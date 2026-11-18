@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from common.numeric_values import finite_number as _finite_number
-from common.text_values import nonempty_string_or_none as _nonempty_string_or_none
+from common.values.numeric_values import finite_number as _finite_number
+from common.values.text_values import nonempty_string_or_none as _nonempty_string_or_none
 from sensors.purpleair.telemetry_values import parse_sensor_timestamp
 
 

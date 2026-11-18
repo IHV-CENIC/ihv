@@ -103,7 +103,7 @@ migration_args=(--manifest "$rendered_sensor_migration_manifest" --journal "$MAP
 if [[ "${MAP_SENSOR_MIGRATION_BOOTSTRAP:-false}" == true ]]; then
   migration_args+=(--bootstrap)
 fi
-PYTHONPATH="$repo_root${PYTHONPATH:+:$PYTHONPATH}" "${PYTHON:-python3}" -m k8s.sensor_migration_deploy "${migration_args[@]}"
+PYTHONPATH="$repo_root${PYTHONPATH:+:$PYTHONPATH}" "${PYTHON:-python3}" -m k8s.migrations.sensor_migration_deploy "${migration_args[@]}"
 
 MAP_NAMESPACE="$namespace" "$repo_root/map/scripts/deploy_titiler.sh"
 kubectl -n "$namespace" apply -f "$rendered_auth_manifest"

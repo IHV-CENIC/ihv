@@ -12,9 +12,9 @@ from ingestion.sensors.contracts import (
     historical_deduplication_id,
 )
 from ingestion.sensors import influx_history_queries as history_queries
-from common.numeric_values import exact_int as _exact_int
-from common.numeric_values import finite_float as _finite_float
-from common.time_helpers import parse_rfc3339_ns
+from common.values.numeric_values import exact_int as _exact_int
+from common.values.numeric_values import finite_float as _finite_float
+from common.values.time_helpers import parse_rfc3339_ns
 
 
 @dataclass

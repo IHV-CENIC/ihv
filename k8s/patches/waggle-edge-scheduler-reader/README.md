@@ -3,7 +3,8 @@
 This patch adds private diagnostics before the upstream scheduler masks a stream-reader error.
 It reports a fixed error class, Go error type, elapsed milliseconds, header milliseconds,
 accepted event count and consumed byte count. It excludes the error message, stream target and
-event payload. The collector in `k8s/waggle_scheduler_diagnostics.py` retains these fields.
+event payload. The collector in `k8s/waggle/waggle_scheduler_diagnostics.py` retains these
+fields.
 
 The patch preserves the original error return, reader limit, HTTP configuration, event parsing,
 retry policy and channel delivery. It does not select a network or reader repair.

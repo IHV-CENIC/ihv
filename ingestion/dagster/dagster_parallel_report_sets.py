@@ -9,7 +9,7 @@ import os
 
 from dagster import DynamicOutput  # type: ignore[import-not-found]
 
-from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
+from ingestion.media.capture_gallery import publish_report_gallery as _publish_report_gallery
 from ingestion.dagster.dagster_artifact_io import write_json_report as _write_json_report
 from ingestion.dagster.dagster_report_writers import (
     partial_report_artifact_path as _partial_report_artifact_path,

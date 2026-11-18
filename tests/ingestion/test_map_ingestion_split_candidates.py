@@ -1,0 +1,361 @@
+"""Tests for split sections, containment, overlap, and capture policy."""
+
+from __future__ import annotations
+
+from ingestion.spatial.spatial_capture_context import SpatialCaptureContext
+from ingestion.sorting.split_candidates import build_split_candidate
+from tests.support.split_candidate_test_support import boundaries as _boundaries
+from tests.support.block_polygon_test_support import split_polygons as _split_polygons
+
+from ingestion.sorting.split_candidate_policy import SplitCandidatePolicy
+
+
+I360_CONTEXT = SpatialCaptureContext.from_values(
+    source="i360",
+    asset_class="i360_row_video",
+    modality="360",
+)
+
+
+def test_build_split_candidate_detects_contiguous_block_sections() -> None:
+    """Ordered multi-block GPS evidence should produce a split review candidate."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4401, 38.5001],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        spatial_boundaries=_boundaries(_split_polygons()),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+    )
+
+    assert candidate is not None
+    assert candidate["action"] == "split_block"
+    assert candidate["blocks"] == ["H4", "H5"]
+    assert candidate["overlap_ratio"] == 0.0
+    assert candidate["section_count"] == 2
+    assert [section["block_id"] for section in candidate["sections"]] == ["H4", "H5"]
+    assert candidate["candidate"] is False
+    assert candidate["potential_candidate"] is True
+    assert candidate["requires_adjacent_set_context_blocks"] == ["H4", "H5"]
+
+
+def test_build_split_candidate_requires_independently_contained_route_footprints() -> None:
+    """Two complete ordered route footprints produce an actionable split candidate."""
+
+    polygons = {
+        "H4": [
+            [(-122.402, 38.498), (-122.398, 38.498), (-122.398, 38.502), (-122.402, 38.502)]
+        ],
+        "H5": [
+            [(-122.442, 38.498), (-122.438, 38.498), (-122.438, 38.502), (-122.442, 38.502)]
+        ],
+    }
+    points = [
+        [-122.403, 38.497],
+        [-122.397, 38.497],
+        [-122.397, 38.503],
+        [-122.4005, 38.4995],
+        [-122.3995, 38.5005],
+        [-122.403, 38.503],
+        [-122.403, 38.500],
+        [-122.443, 38.497],
+        [-122.437, 38.497],
+        [-122.4405, 38.4995],
+        [-122.4395, 38.5005],
+        [-122.437, 38.503],
+        [-122.443, 38.503],
+    ]
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {"points": points},
+            }
+        ],
+        spatial_boundaries=_boundaries(polygons),
+        spatial_assignment={
+            "assignment_method": "gps_footprint_contains_field_block",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": "H4",
+        },
+    )
+
+    assert candidate is not None
+    assert candidate["candidate"] is True
+    assert candidate["route_boundary_verified"] is True
+    assert candidate["requires_adjacent_set_context_blocks"] == []
+    assert [
+        section["route_footprint"]["target_boundary_contained"]
+        for section in candidate["sections"]
+    ] == [True, True]
+
+
+def test_build_split_candidate_suppresses_dominant_field_block_flicker() -> None:
+    """Small adjacent-block blips should not turn a >95% field fit into split rows."""
+
+    block_sequence = (
+        ["H4"] * 80 + ["H5"] + ["H4"] * 5 + ["H5"] + ["H4"] * 5 + ["H5"] + ["H4"] * 5 + ["H5"]
+    )
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": _points_for_blocks(block_sequence),
+                },
+            }
+        ],
+        spatial_boundaries=_boundaries(_split_polygons()),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 95, "H5": 4},
+            "block_id": None,
+        },
+    )
+
+    assert candidate is None
+
+
+def test_build_split_candidate_rejects_i360_context() -> None:
+    """I360 row captures should never generate split candidates."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "I360/20260602_120557_001/video.insv",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4401, 38.5001],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        spatial_boundaries=_boundaries(_split_polygons()),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+        capture_context=I360_CONTEXT,
+    )
+
+    assert candidate is None
+
+
+def test_build_split_candidate_rejects_more_than_three_sections() -> None:
+    """Repeated scan-pattern sections are not actionable split candidates."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "M3M/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4401, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        spatial_boundaries=_boundaries(_split_polygons()),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+        policy=SplitCandidatePolicy(max_overlap_ratio=0.5),
+    )
+
+    assert candidate is None
+
+
+def test_build_split_candidate_ignores_small_home_point_context() -> None:
+    """Tiny home-point runs should be duplicated with splits, not become split blocks."""
+
+    candidate = build_split_candidate(
+        [
+            *_media_files("M3M/DJI_001", 5),
+            {
+                "relative_path": "M3M/DJI_001/DJI_001_Timestamp.MRK",
+                "role": "sidecar",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [0.5, 0.5],
+                        [0.6, 0.5],
+                        [5.5, 0.5],
+                        [10.5, 0.5],
+                        [10.6, 0.5],
+                    ]
+                },
+            },
+        ],
+        spatial_boundaries=_boundaries(
+            {
+                "G": [[(0, 0), (1, 0), (1, 1), (0, 1)]],
+                "H2": [[(5, 0), (6, 0), (6, 1), (5, 1)]],
+                "N": [[(10, 0), (11, 0), (11, 1), (10, 1)]],
+            }
+        ),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"G": 2, "H2": 1, "N": 2},
+            "block_id": None,
+        },
+    )
+
+    assert candidate is not None
+    assert candidate["blocks"] == ["G", "N"]
+    assert candidate["context_block_counts"] == {"H2": 1}
+    assert candidate["shared_context"]["media_file_count"] == 1
+    assert candidate["duplicated_sidecar_file_count"] == 1
+    assert [section["block_id"] for section in candidate["sections"]] == ["G", "N"]
+    assert candidate["sections"][0]["start_file"].endswith("DJI_20260303150001_0001_D.JPG")
+    assert candidate["sections"][0]["end_file"].endswith("DJI_20260303150002_0002_D.JPG")
+    assert candidate["sections"][1]["start_file"].endswith("DJI_20260303150004_0004_D.JPG")
+    assert candidate["sections"][1]["end_file"].endswith("DJI_20260303150005_0005_D.JPG")
+
+
+def test_build_split_candidate_rejects_high_overlap_revisits() -> None:
+    """Alternating block evidence is more likely truly mixed than a clean split."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4401, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        spatial_boundaries=_boundaries(_split_polygons()),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+    )
+
+    assert candidate is None
+
+
+def test_build_split_candidate_uses_custom_overlap_policy() -> None:
+    """Callers can tune thresholds through one policy object when needed."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4401, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        spatial_boundaries=_boundaries(_split_polygons()),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+        policy=SplitCandidatePolicy(max_overlap_ratio=0.5, max_split_section_count=4),
+    )
+
+    assert candidate is not None
+    assert candidate["overlap_ratio"] == 0.5
+    assert candidate["section_count"] == 4
+
+
+def test_build_split_candidate_marks_nonadjacent_contained_fields() -> None:
+    """Disconnected fully contained fields are split candidates without ordered points."""
+
+    candidate = build_split_candidate(
+        [],
+        spatial_boundaries=_boundaries(_split_polygons()),
+        spatial_assignment={
+            "assignment_method": "multi_block_boundary_containment",
+            "block_counts": {},
+            "block_id": None,
+            "boundary_fit": {
+                "contained_field_blocks": ["H4", "H5"],
+                "contained_field_block_components": [["H4"], ["H5"]],
+            },
+        },
+    )
+
+    assert candidate == {
+        "action": "split_block",
+        "candidate": True,
+        "boundary_fit_only": True,
+        "blocks": ["H4", "H5"],
+        "block_components": [["H4"], ["H5"]],
+        "section_count": 0,
+        "sections": [],
+        "message": (
+            "GPS footprint fully contains physically nonadjacent field blocks; "
+            "split review required: H4, H5"
+        ),
+    }
+
+
+def _points_for_blocks(block_ids: list[str]) -> list[list[float]]:
+    points = {
+        "H4": [-122.4001, 38.5001],
+        "H5": [-122.4401, 38.5001],
+    }
+    return [points[block_id] for block_id in block_ids]
+
+
+def _media_files(parent: str, count: int) -> list[dict[str, object]]:
+    """Build a run of sequential drone media files under one set parent."""
+
+    return [
+        {
+            "relative_path": (f"{parent}/DJI_202603031500{index:02d}_{index:04d}_D.JPG"),
+            "file_name": f"DJI_202603031500{index:02d}_{index:04d}_D.JPG",
+            "role": "media",
+            "media_kind": "image",
+            "filename_metadata": {
+                "date_token": "20260303",
+                "time_token": f"1500{index:02d}",
+            },
+        }
+        for index in range(1, count + 1)
+    ]

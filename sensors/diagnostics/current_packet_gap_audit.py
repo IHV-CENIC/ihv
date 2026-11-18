@@ -12,7 +12,7 @@ from sensors.chirpstack.sensor_store_frame_identity import (
     match_frame_identities,
 )
 from sensors.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
-from common.time_helpers import rfc3339_timestamp_ms as parse_timestamp
+from common.values.time_helpers import rfc3339_timestamp_ms as parse_timestamp
 
 from sensors.chirpstack.sensor_store_reconciliation_job import (
     _connect_postgres,

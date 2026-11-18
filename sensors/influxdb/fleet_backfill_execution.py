@@ -22,8 +22,8 @@ from sensors.influxdb.fleet_backfill_sources import (
     read_telemetry_rows,
     telemetry_key_ids,
 )
-from common.summary_values import sorted_string_counts as _sorted_string_counts
-from common.time_helpers import format_unix_timestamp_ms, utc_now_iso
+from common.values.summary_values import sorted_string_counts as _sorted_string_counts
+from common.values.time_helpers import format_unix_timestamp_ms, utc_now_iso
 
 if TYPE_CHECKING:
     from sensors.influxdb.fleet_backfill_contracts import FleetBackfillSettings

@@ -1,0 +1,324 @@
+"""Exercise scoped rendering, registry validation, and review deadlines."""
+
+from copy import deepcopy
+from datetime import date
+import json
+from pathlib import Path
+import re
+import subprocess
+
+import pytest
+import yaml
+
+from k8s.nodes.cluster_node_exclusions import (
+    MANIFEST,
+    ROOT,
+    load_manifest,
+    render,
+    review,
+    sync,
+)
+
+
+def test_checked_in_outputs_and_all_static_exclusions_are_managed():
+    data = load_manifest(MANIFEST)
+    assert sync(data, ROOT, write=False) == []
+    files = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.yaml", "*.yml"],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+    for name in files:
+        text = (ROOT / name).read_text()
+        expressions = re.findall(
+            r"key: kubernetes.io/hostname\s+operator: NotIn\s+([^\n]+)", text
+        )
+        for expression in expressions:
+            assert "# node-exclusions:" in expression, name
+            assert name in data["targets"]
+
+
+def test_archive_heartbeat_releases_keep_other_workload_exclusions():
+    data = load_manifest(MANIFEST)
+    shore = "hcc-nrp-shor-c5834.unl.edu"
+    assert shore in data["profiles"]["monitoring"]
+    assert shore not in data["profiles"]["archive-heartbeat"]
+    archive = (ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml").read_text()
+    assert "# node-exclusions: archive-heartbeat" in archive
+    assert shore not in archive
+
+    for node in (
+        "nautilus01.hsrn.nyu.edu",
+        "k8s-3090-01.usd.edu",
+        "gpn-cisco2-nautilus.greatplains.net",
+    ):
+        assert node in data["profiles"]["monitoring"]
+        assert node in data["profiles"]["dagster-health"]
+        assert node not in data["profiles"]["archive-heartbeat"]
+        assert node not in archive
+
+    northwestern = "starlightdtn108.scidmz.northwestern.edu"
+    cisco2 = "gpn-cisco2-nautilus.greatplains.net"
+    assert northwestern in data["profiles"]["monitoring"]
+    assert northwestern not in data["profiles"]["archive-heartbeat"]
+    assert northwestern not in archive
+
+    retained_targets = (
+        "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/cluster-node-review.yaml",
+        "storage/k8s/chirpstack-archive-backup-east.yaml",
+        "map/k8s/postgis-pgstac.yaml",
+        "map/k8s/postgis-tls-health.yaml",
+        "map/k8s/postgis-regional-replicas.yaml",
+        "map/k8s/postgis-west-replica.yaml",
+        "yolo/k8s/cvat-postgres-tls-health.yaml",
+        "yolo/k8s/cvat-postgres-regional-replicas.yaml",
+    )
+    for target in retained_targets:
+        source = (ROOT / target).read_text()
+        assert "# node-exclusions: monitoring" in source
+        assert shore in source
+        assert northwestern in source
+        assert cisco2 in source
+
+
+def test_cvat_releases_keep_other_workload_exclusions():
+    data = load_manifest(MANIFEST)
+    autoscaler = (ROOT / "yolo/k8s/cvat-import-worker-autoscaler.yaml").read_text()
+    assert "# node-exclusions: cvat-autoscaler" in autoscaler
+    for node in ("ry-gpu-16.sdsc.optiputer.net", "k8s-3090-01.usd.edu"):
+        assert node not in data["profiles"]["cvat-autoscaler"]
+        assert node in data["profiles"]["monitoring"]
+        assert node in data["profiles"]["dagster-health"]
+        assert node not in autoscaler
+
+    assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["archive-heartbeat"]
+
+    hartford = "pas.hart2.net.internet2.edu"
+    assert hartford in data["profiles"]["cvat-autoscaler"]
+    assert hartford in autoscaler
+
+    haosu07 = "k8s-haosu-07.sdsc.optiputer.net"
+    assert haosu07 not in data["nodes"]
+    assert all(haosu07 not in nodes for nodes in data["profiles"].values())
+    assert haosu07 not in autoscaler
+
+
+def test_render_preserves_other_constraints_and_scopes():
+    source = """matchExpressions:
+  - key: kubernetes.io/hostname
+    operator: NotIn
+    values: # node-exclusions: cpu
+      - old.example
+  - key: nvidia.com/gpu.product
+    operator: In
+    values:
+      - NVIDIA-A100
+other:
+  values: # node-exclusions: gpu
+    - gpu.example
+"""
+    result = render(source, {"cpu": ["new.example"], "gpu": ["gpu.example"]})
+    parsed = yaml.safe_load(result)
+    assert parsed["matchExpressions"][0]["values"] == ["new.example"]
+    assert parsed["matchExpressions"][1]["values"] == ["NVIDIA-A100"]
+    assert parsed["other"]["values"] == ["gpu.example"]
+    assert render(result, {"cpu": ["new.example"], "gpu": ["gpu.example"]}) == result
+
+
+def test_empty_affinity_profiles_fail_before_emitting_invalid_kubernetes():
+    source = "values: # node-exclusions: p\n  - node.example\n"
+    with pytest.raises(ValueError, match="empty profile"):
+        render(source, {"p": []})
+
+
+def test_review_is_due_on_deadline_and_never_mutates_policy():
+    data = load_manifest(MANIFEST)
+    original = deepcopy(data)
+    first = next(iter(data["nodes"]))
+    data["nodes"] = {first: {**data["nodes"][first], "review_due": "2026-10-01"}}
+    assert review(data, date(2026, 9, 30))["due"] == []
+    report = review(data, date(2026, 10, 1))
+    assert report["due"][0]["hostname"] == first
+    assert report["due"][0]["profiles"]
+    assert data["profiles"] == original["profiles"]
+    assert review(data, date(2026, 10, 2))["due"]
+
+
+@pytest.mark.parametrize(
+    "fault", ["unknown", "duplicate", "window", "path", "evidence", "empty"]
+)
+def test_invalid_registry_fails_closed(tmp_path: Path, fault: str):
+    data = load_manifest(MANIFEST)
+    profile = next(iter(data["profiles"]))
+    node = data["profiles"][profile][0]
+    if fault == "unknown":
+        del data["nodes"][node]
+    elif fault == "duplicate":
+        data["profiles"][profile].append(node)
+    elif fault == "window":
+        data["nodes"][node].update(last_reviewed="2026-01-01", review_due="2026-12-31")
+    elif fault == "empty":
+        data["profiles"]["empty"] = []
+    elif fault == "path":
+        data["targets"].append("../outside.yaml")
+    else:
+        data["nodes"][node]["evidence"] = []
+    path = tmp_path / "registry.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        load_manifest(path)
+
+
+def test_check_detects_drift_and_sync_repairs_it(tmp_path: Path):
+    target = tmp_path / "pod.yaml"
+    target.write_text("values: # node-exclusions: p\n  - stale.example\n")
+    data = {"targets": ["pod.yaml"], "profiles": {"p": ["current.example"]}}
+    assert sync(data, tmp_path, write=False) == ["pod.yaml"]
+    assert "stale.example" in target.read_text()
+    assert sync(data, tmp_path, write=True) == ["pod.yaml"]
+    assert sync(data, tmp_path, write=False) == []
+
+
+def test_review_cli_exit_status_and_cronjob_contract():
+    result = subprocess.run(
+        [
+            "python3",
+            str(ROOT / "k8s/nodes/cluster_node_exclusions.py"),
+            "review",
+            "--as-of",
+            "9999-12-31",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["due"]
+    cronjob = yaml.safe_load((ROOT / "k8s/monitoring/cluster-node-review.yaml").read_text())
+    assert cronjob["spec"]["schedule"] == "0 16 * * 1"
+    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert pod["automountServiceAccountToken"] is False
+    assert pod["containers"][0]["command"][4] == "--manifest"
+
+
+def _capability_node(name, *, resources=None, labels=None, ready=True):
+    return {
+        "metadata": {"name": name, "labels": labels or {}},
+        "spec": {},
+        "status": {
+            "allocatable": {"cpu": "16", **(resources or {})},
+            "conditions": [{"type": "Ready", "status": "True" if ready else "False"}],
+        },
+    }
+
+
+def test_cpu_placement_excludes_accelerator_hosts_and_retains_shared_health_policy():
+    from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    excluded = load_manifest(MANIFEST)["profiles"]["dagster-runs"][0]
+    nodes = [
+        _capability_node("cpu.example"),
+        _capability_node(excluded),
+        _capability_node("nvidia.example", resources={"nvidia.com/gpu": "2"}),
+        _capability_node("unhealthy-gpu.example", resources={"nvidia.com/gpu": "0"}),
+        _capability_node("amd.example", resources={"amd.com/gpu": "1"}),
+        _capability_node("labelled.example", labels={"nvidia.com/gpu.present": "true"}),
+        _capability_node("down.example", ready=False),
+    ]
+    job = {
+        "kind": "Job",
+        "spec": {
+            "template": {
+                "spec": {
+                    "nodeSelector": {"topology.kubernetes.io/region": "us-west"},
+                    "containers": [
+                        {
+                            "name": "stage",
+                            "resources": {"requests": {"cpu": "2", "nvidia.com/gpu": "0"}},
+                        }
+                    ],
+                }
+            }
+        },
+    }
+    original = deepcopy(job)
+    result = constrain_cpu_job_nodes(job, profiles=["dagster-runs"], node_inventory=nodes)
+    pod = result["spec"]["template"]["spec"]
+    terms = pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ]
+    assert {
+        tuple(e["values"]) for e in terms[0]["matchExpressions"] if e["operator"] == "In"
+    } == {("cpu.example",)}
+    assert any(
+        e["operator"] == "NotIn" and excluded in e["values"]
+        for e in terms[0]["matchExpressions"]
+    )
+    assert pod["nodeSelector"] == original["spec"]["template"]["spec"]["nodeSelector"]
+    assert job == original
+
+
+@pytest.mark.parametrize(
+    "resource",
+    ["nvidia.com/gpu", "nvidia.com/mig-1g.5gb", "amd.com/gpu", "gpu.intel.com/i915"],
+)
+@pytest.mark.parametrize("container_key", ["containers", "initContainers"])
+def test_cpu_placement_rejects_accelerator_reservations(resource, container_key):
+    from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    job = {
+        "kind": "Job",
+        "spec": {
+            "template": {
+                "spec": {
+                    container_key: [{"resources": {"limits": {resource: "1"}}}],
+                }
+            }
+        },
+    }
+    with pytest.raises(ValueError, match="accelerator"):
+        constrain_cpu_job_nodes(
+            job, profiles=["dagster-runs"], node_inventory=[_capability_node("cpu.example")]
+        )
+
+
+def test_cpu_placement_fails_closed_without_cpu_capacity():
+    from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    job = {"kind": "Job", "spec": {"template": {"spec": {"containers": []}}}}
+    with pytest.raises(ValueError, match="CPU-only"):
+        constrain_cpu_job_nodes(
+            job,
+            profiles=["dagster-runs"],
+            node_inventory=[
+                _capability_node("gpu.example", resources={"nvidia.com/gpu": "8"})
+            ],
+        )
+
+
+def test_cpu_placement_rejects_dynamic_device_claims():
+    from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    job = {
+        "kind": "Job",
+        "spec": {
+            "template": {
+                "spec": {
+                    "containers": [{"resources": {"claims": [{"name": "device"}]}}],
+                }
+            }
+        },
+    }
+    with pytest.raises(ValueError, match="accelerator"):
+        constrain_cpu_job_nodes(job, profiles=["dagster-runs"], node_inventory=[])
+
+
+def test_cpu_placement_requires_a_job():
+    from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
+
+    with pytest.raises(ValueError, match="requires a Job"):
+        constrain_cpu_job_nodes(
+            {"kind": "Deployment"}, profiles=["dagster-runs"], node_inventory=[]
+        )

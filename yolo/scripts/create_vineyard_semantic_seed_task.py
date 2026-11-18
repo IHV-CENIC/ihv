@@ -159,7 +159,7 @@ def main() -> int:
         raise ValueError("cloud storage ID must be positive")
 
     cvat_cli = REPO_ROOT / "yolo" / "scripts" / "cvat_cli.sh"
-    labels = REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json"
+    labels = REPO_ROOT / "yolo/config/vineyard-semantic.cvat-labels.json"
     environment = os.environ | {"CVAT_ORGANIZATION": arguments.organization}
 
     def load_images() -> list[str]:

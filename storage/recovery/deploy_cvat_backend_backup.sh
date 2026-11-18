@@ -15,7 +15,7 @@ source_paths=(
   "$repo_root/storage/recovery/cvat_backend_backup.py"
   "$repo_root/storage/recovery/cvat_backend_publication.py"
 )
-code_manifest=$(python3 "$repo_root/k8s/immutable_code_configmap.py" \
+code_manifest=$(python3 "$repo_root/k8s/runtime/immutable_code_configmap.py" \
   --namespace ihv-cenic --name-prefix cvat-backend-backup-code "${source_paths[@]}")
 code_name=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["metadata"]["name"])' <<<"$code_manifest")
 printf '%s\n' "$code_manifest" | kubectl apply -f -

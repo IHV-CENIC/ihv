@@ -43,7 +43,7 @@ original warning. The 85% critical rule and OOM rules still use their original s
 Run the memory regression with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/sensors/test_thingsboard_influxdb_monitoring.py
 ```
 
 The PromQL replay test skips when `promtool` is absent. The other manifest tests still run.
@@ -109,7 +109,7 @@ telemetry. These alerts are sizing signals, not a guarantee of platform complian
 Run the real Prometheus replay with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/test_pod_resource_alerts.py tests/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/k8s/test_pod_resource_alerts.py tests/sensors/test_thingsboard_influxdb_monitoring.py
 ```
 
 ## Prometheus email bridge
@@ -162,9 +162,9 @@ last-success signals retain delivery.
 
 When the query finds a firing series, a separately scoped rule read preserves its
 operator-authored summary and description. The bridge then invokes the repository existing
-`k8s.send_k8s_failure_alert` harness. Firing-series records use the sender-owned temporary
-formatted-JSON attachment lifecycle. Plain-text query-outage diagnostics and all
-bridge-specific state policy remain local.
+`k8s.failure_logging.send_k8s_failure_alert` harness. Firing-series records use the
+sender-owned temporary formatted-JSON attachment lifecycle. Plain-text query-outage diagnostics
+and all bridge-specific state policy remain local.
 
 ### Transition and outage state
 
@@ -181,6 +181,11 @@ mail for that case. The bridge sends a confirmed query outage through the same p
 not falsely resolve the last known alerts. The poll then completes rather than creating a
 failed Kubernetes Job every minute.
 
+The annotation state backend retries a throttled GET up to twice, after one and two seconds.
+Each request keeps its 20-second timeout. Three rejected reads fail the Job with the original
+HTTP error. Other read errors and state writes keep their single-attempt behavior. The retry
+path preserves the loaded annotation and sends no notification by itself.
+
 Before SMTP, the sender writes a uniquely identified `prepared` delivery to the authenticated
 sensor-ingestion PostgreSQL event archive. After SMTP accepts the message, that same record
 becomes `smtp-accepted`. An accepted-record outbox remains in the transition store until the
@@ -194,10 +199,10 @@ covers a stalled run.
 
 Three owners split the bridge:
 
-- `k8s.prometheus_alert_query` owns scoped query/rule transport, parsing, enrichment, and retry
-  policy.
-- `k8s.prometheus_alert_contract` owns pure series identity, filtering, prior-state selection,
-  and operator reasons.
+- `k8s.monitoring.prometheus_alert_query` owns scoped query/rule transport, parsing,
+  enrichment, and retry policy.
+- `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, prior-state
+  selection, and operator reasons.
 - The bridge itself retains SMTP, consecutive-failure state, outage, and CLI orchestration.
 
 ### Job-failure recording rules
@@ -235,6 +240,12 @@ incident-supported exclusions.
 The InfluxDB watchdog runs at minutes 7 and 37. That offset gives the quarter-hour metadata
 snapshot time to write its verification marker before the watchdog evaluates the newest
 directory.
+
+Database alert rules for Map, regional ThingsBoard PostgreSQL and TimescaleDB carry the
+`team=ihv` routing label. Their rule objects carry both central discovery labels. The bridge
+retains its namespace and team filters. A missing routing label excludes an alert from email
+delivery even when Prometheus shows it firing. The deployment regression checks every alert in
+these three manifests against the real bridge selector.
 
 ## Alert delivery audit
 
@@ -441,7 +452,7 @@ applies it. Rules use `team=ihv` and `namespace=nrp-thingsboard` for the existin
 A throttling alert requires at least 30 rejections in a five-minute window for ten minutes. A
 short burst stays silent. See the [API runbook](../../sensors/influxdb/public_api/README.md)
 for limits and response steps. Run its PromQL replay with
-`tests/test_influx_public_monitoring.py`.
+`tests/sensors/test_influx_public_monitoring.py`.
 
 ## Independent alert audit during Map recovery
 
@@ -484,6 +495,16 @@ and incomplete files remain intact. A failed destination does not block the othe
 receipt records source snapshot counts and fingerprints. It does not claim restore verification
 or production roles and grants.
 
+Central reads retry at most twice after HTTP 302 responses that name the exact request URL. The
+HTTPS endpoint, request parameters, timeouts and normal SDK retry settings stay unchanged.
+Other HTTP 302 targets fail without forwarding the signed request. Central HTTP 302 writes stop
+before SDK redirect handling.
+
+Central retention checks the selected version after each delete. An explicit not-found result
+confirms removal. A self-redirect permits another delete only after readback confirms that the
+same version is still present. At most three explicit delete calls occur. Unknown readbacks and
+mismatched version identities stop retention. Retention never issues an unversioned delete.
+
 `IHVAlertAuditBackupStale` alerts after ten minutes when a region has no scheduled success in
 three hours, or its success metric is missing. Check source access and regional object
 readback. Keep prior versions while resolving a failure. Native restore qualification and
@@ -520,7 +541,7 @@ skipped deployment on October 16. Retain the candidate for reference.
 Replay the candidate with `promtool` on `PATH`:
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_container_waiting_alert.py
+.venv/bin/python -m pytest -q tests/dev/test_container_waiting_alert.py
 ```
 
 ## Durable diagnostics for direct monitoring commands
@@ -545,7 +566,7 @@ The CVAT deployer, Weather.gov deployment owner and monitoring reconciler bind t
 before applying their CronJobs. For a direct manifest deployment, render both resources:
 
 ```bash
-python3 k8s/failure_logging_runtime.py --namespace ihv-cenic \
+python3 k8s/failure_logging/failure_logging_runtime.py --namespace ihv-cenic \
   --manifest yolo/k8s/cvat-postgres-tls-health.yaml | kubectl apply -f -
 ```
 

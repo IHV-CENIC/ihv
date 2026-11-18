@@ -17,7 +17,7 @@ from GIS.scripts.ugcs_route_points import (
     closed_polygon_points,
 )
 from GIS.scripts.ugcs_route_sources import SourcePayload
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
 
 @dataclass(frozen=True)

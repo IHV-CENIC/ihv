@@ -1,4 +1,4 @@
-# Kaniko archive build and Skopeo publish Job for notebooks/Dockerfile.yolo-jupyterhub.
+# Kaniko archive build and Skopeo publish Job for notebooks/images/Dockerfile.yolo-jupyterhub.
 #
 # Usage:
 #   kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
@@ -9,7 +9,7 @@
 #   - Secret `kaniko-registry-config` with Skopeo publication credentials.
 #   - Sufficient quota for CPU, memory, and image-build ephemeral storage.
 #
-# Keep the inline Dockerfile synchronized with notebooks/Dockerfile.yolo-jupyterhub.
+# Keep the inline Dockerfile synchronized with notebooks/images/Dockerfile.yolo-jupyterhub.
 
 apiVersion: batch/v1
 kind: Job

@@ -19,7 +19,7 @@ CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted \
 S3_OUTPUT_PREFIX=_test \
 SAMPLE_DENSITY=10 \
 FOLDER_DENSITY=10 \
-bash ingestion/trigger_sort_unsorted_job.sh
+bash ingestion/scripts/trigger_sort_unsorted_job.sh
 ```
 
 The launcher expects the Job template to mount the `ihv-data-cephfs` PVC. It reads unsorted
@@ -221,7 +221,7 @@ registration alone leaves publication unfinished.
 `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The
 requeue uses a fresh Job name, preserved failed-job evidence, and a durable batch-manifest
 audit. CephFS retries use the retained workspace; node-local retries download sources again.
-Run it with `./.venv/bin/python -m ingestion.retry_direct_odm_batch`. For a legacy failed
+Run it with `./.venv/bin/python -m ingestion.odm.retry_direct_odm_batch`. For a legacy failed
 entry, run the same command with `--preflight-only` and a new `--retry-token`. This submits a
 low-resource orientation metadata Job while the entry remains failed. Review the successful Job
 and its orientation report before using the same token for the processor retry. Node-local
@@ -272,13 +272,14 @@ running a replacement. A retry reapplies the additive schema and refreshes stati
 only run `ingestion.sensors.check_schema` during startup. They do not run DDL or `ANALYZE`.
 
 The migration Job now derives its database session name from its Pod UID. The operator-side
-`k8s.sensor_migration_abort` monitor checks committed ingestion writes during a migration. A
-failed write suspends the identified Job with UID and resource-version checks, terminates only
-that Pod's sessions in the selected database, and verifies process exit and write recovery. The
-Job stays suspended for inspection. Observation timeout alone does not restart or replace it.
-Callers must retain the created Job and Pod identities and use the same target database for
-session termination and the write probe. The monitor rejects unrecorded Pods owned by the Job
-before cancellation or completion. Callbacks must set connection, request, and query deadlines.
+`k8s.migrations.sensor_migration_abort` monitor checks committed ingestion writes during a
+migration. A failed write suspends the identified Job with UID and resource-version checks,
+terminates only that Pod's sessions in the selected database, and verifies process exit and
+write recovery. The Job stays suspended for inspection. Observation timeout alone does not
+restart or replace it. Callers must retain the created Job and Pod identities and use the same
+target database for session termination and the write probe. The monitor rejects unrecorded
+Pods owned by the Job before cancellation or completion. Callbacks must set connection,
+request, and query deadlines.
 
 The isolated cluster abort rehearsal passed. An injected table lock caused an HTTP 500. The
 monitor suspended the Job, stopped its tagged database session, and verified committed recovery
@@ -287,7 +288,7 @@ unchanged deployment during that rehearsal. Deployment-runner integration and pr
 rollout are now verified. Evidence:
 `/tmp/ihv-sensor-migration-abort-20260915/cluster-v2/verified.json`.
 
-The deployment command now calls `k8s.sensor_migration_deploy`. Set
+The deployment command now calls `k8s.migrations.sensor_migration_deploy`. Set
 `MAP_SENSOR_MIGRATION_JOURNAL` to a new persistent directory for each deployment. Reuse that
 directory after an observation timeout. The runner retains Job and Pod identities and never
 creates another migration for an existing journal. If a creation response is uncertain, inspect
@@ -320,18 +321,18 @@ implementation contracts. They do not establish deployment or source qualificati
 
 ### Configuration and orchestration
 
-`common.environment` is the direct owner for generic process-environment normalization shared
-by Dagster configuration, guarded S3 clients, Field Capture, and sensor ingestion. Boolean and
-general integer readers retain strict run-config behavior. Bounded readers preserve each
-service's public configuration exception, and the positive-integer reader can deliberately
+`common.config.environment` is the direct owner for generic process-environment normalization
+shared by Dagster configuration, guarded S3 clients, Field Capture, and sensor ingestion.
+Boolean and general integer readers retain strict run-config behavior. Bounded readers preserve
+each service's public configuration exception, and the positive-integer reader can deliberately
 restore maintained client defaults for malformed timeout, retry, and connection-pool overrides.
 Comma-separated process lists and exact required database credentials use the same repository
 owner without normalizing password bytes. The sorted-media configuration owner retains only its
 domain-specific `MAP_INGESTION_STORE_ROOT` default. There is no map-wide, ingestion-specific,
 Dagster-specific, or per-runtime environment facade. Dagster, Field Capture, sensor-ingestion,
-and sorter images stage `common.environment` directly.
+and sorter images stage `common.config.environment` directly.
 
-`storage.s3_client` is the direct boto3 construction owner shared by Field Capture,
+`storage.s3.s3_client` is the direct boto3 construction owner shared by Field Capture,
 embedded-GPS cache transport, and review actions. Each consumer retains its own environment,
 credential, timeout, and retry policy, then supplies one immutable resolved runtime to the
 shared builder. Both Field Capture images and the Dagster image stage this map-wide dependency
@@ -438,22 +439,22 @@ transfer, same-parent batch downloads, final report publication, endpoint select
 bounded AWS CLI retries. Review-action, mismatch-correction, and parallel report publishers
 import that transport directly instead of routing publication through the generic IO owner.
 File-backed ingestion report, approval, manifest, and summary consumers use repository-wide
-`common.json_helpers.load_json_object`, so every local workflow rejects a non-object document
-at the same boundary before applying report-specific policy. Its non-copying `mapping_or_empty`
-adapter owns tolerant nested-object traversal for ingestion reports, all five Dagster previews,
-sensor-event projection, reviewed split planning, capture grouping, and local-archive Compose
-state. Those callers retain their report text, event identity, split-policy, and service-health
-decisions. Review-action report and split-set mutation also reuse the owner's JSON-round-trip
-object clone rather than retaining map-only cloning or mapping surfaces. The Dagster and sensor
-images plus the generated failure-logging ConfigMap and local-archive bundle stage this direct
-dependency. Repository-wide `storage.s3_cli` owns AWS executable/endpoint selection, captured
-text and byte execution, object-shaped JSON validation, and paginated raw-object listing shared
-by map, GIS, sorter, and storage workflows. Sorted sidecar loading retains maximum-size and
-decode policy while reusing that byte runner. Sorted-mismatch corrections pass their bounded
-CLI timeout options through the listing owner while retaining local mutation and verification
-policy. Map scanner and intake owners retain source-specific placeholder filtering, while
-`s3_media_objects.py` owns the normalized object and listing contracts shared by sorted and
-unsorted ingestion.
+`common.io.json_helpers.load_json_object`, so every local workflow rejects a non-object
+document at the same boundary before applying report-specific policy. Its non-copying
+`mapping_or_empty` adapter owns tolerant nested-object traversal for ingestion reports, all
+five Dagster previews, sensor-event projection, reviewed split planning, capture grouping, and
+local-archive Compose state. Those callers retain their report text, event identity,
+split-policy, and service-health decisions. Review-action report and split-set mutation also
+reuse the owner's JSON-round-trip object clone rather than retaining map-only cloning or
+mapping surfaces. The Dagster and sensor images plus the generated failure-logging ConfigMap
+and local-archive bundle stage this direct dependency. Repository-wide `storage.s3.s3_cli` owns
+AWS executable/endpoint selection, captured text and byte execution, object-shaped JSON
+validation, and paginated raw-object listing shared by map, GIS, sorter, and storage workflows.
+Sorted sidecar loading retains maximum-size and decode policy while reusing that byte runner.
+Sorted-mismatch corrections pass their bounded CLI timeout options through the listing owner
+while retaining local mutation and verification policy. Map scanner and intake owners retain
+source-specific placeholder filtering, while `s3_media_objects.py` owns the normalized object
+and listing contracts shared by sorted and unsorted ingestion.
 
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser
@@ -470,7 +471,7 @@ boundary, sensor, and complete GIS archive loaders separate from dataset catalog
 owners provide thin request adapters consumed by `cli_commands.py` in its established early,
 live-source, catalog, and post-catalog phases. `cli_output.py` owns the shared full-payload
 versus summary-only JSON result policy. The thin `cli.py` process owner delegates canonical
-sorted pretty JSON stdout rendering to `common.json_helpers` while retaining parser dispatch
+sorted pretty JSON stdout rendering to `common.io.json_helpers` while retaining parser dispatch
 and exit policy. `media_inspection_options.py` owns the embedded-GPS, cache, and extractor
 fields shared by the sorted and unsorted report contracts, along with their common CLI
 registration and Dagster/namespace translation.
@@ -530,27 +531,27 @@ deterministic gzip+base64 payload construction, while `i360_metadata_attachment_
 owns attachment integrity checks and exact XMP readback parity. `i360_metadata_attachment.py`
 retains command orchestration while using the repository file-digest and JSON document owners.
 The generated processor imports the decoder directly, and the MediaSDK image packages every
-direct dependency, including `common.file_hashes` and `common.json_helpers`. The generated
-processor script emits only options consumed by this active contract. Derivative reports retain
-set eligibility, source identity, report metadata, events, and summaries. `common.text_values`
-owns surrounding and internal whitespace collapse shared by GIS, dashboard, and map
-sensor/reference adapters. Present optional conversion, optional stripped text, strict nonempty
-provider strings, and first-seen stripped-text deduplication shared by catalog, S3 inventory,
-spatial, metadata, review/publish, and upload-watcher adapters. Lowercase ASCII alphanumeric
-keys shared by GPS headers, altitude tags/labels, and capture-source alias matching, and
-false-like report text, lowercase ASCII identifier slugs, and Markdown report-cell escaping
-shared by map dataset identity, lineage, split-planning, and mismatch artifacts. Map and sorter
-callers retain placeholder, field-selection, format-parsing, source-classification, fallback,
-stable-ID length, and report policy. `common.summary_values` owns string coercion, counting,
-and lexical key order shared by map report summaries and dashboard evidence. The Dagster image
-stages that direct dependency. `common.numeric_values` owns finite-float, exact-integer,
-invalid-as-default, loose non-negative, zero-clamping positive, and guarded one-decimal
-percentage normalization shared by bounded sensor-history reconstruction, dashboard source
-adapters, altitude and I360 count projections, sorter persisted assignment versions, direct-ODM
-inventory facts, split planning, mismatch artifacts, and spatial analysis. Those consumers
-retain raw conversion diagnostics, resource tiers, report decisions, refresh policy, and
-unavailable-total rendering. The Dagster, sensor-ingestion, and sorter images stage the direct
-owner.
+direct dependency, including `common.io.file_hashes` and `common.io.json_helpers`. The
+generated processor script emits only options consumed by this active contract. Derivative
+reports retain set eligibility, source identity, report metadata, events, and summaries.
+`common.values.text_values` owns surrounding and internal whitespace collapse shared by GIS,
+dashboard, and map sensor/reference adapters. Present optional conversion, optional stripped
+text, strict nonempty provider strings, and first-seen stripped-text deduplication shared by
+catalog, S3 inventory, spatial, metadata, review/publish, and upload-watcher adapters.
+Lowercase ASCII alphanumeric keys shared by GPS headers, altitude tags/labels, and
+capture-source alias matching, and false-like report text, lowercase ASCII identifier slugs,
+and Markdown report-cell escaping shared by map dataset identity, lineage, split-planning, and
+mismatch artifacts. Map and sorter callers retain placeholder, field-selection, format-parsing,
+source-classification, fallback, stable-ID length, and report policy.
+`common.values.summary_values` owns string coercion, counting, and lexical key order shared by
+map report summaries and dashboard evidence. The Dagster image stages that direct dependency.
+`common.values.numeric_values` owns finite-float, exact-integer, invalid-as-default, loose
+non-negative, zero-clamping positive, and guarded one-decimal percentage normalization shared
+by bounded sensor-history reconstruction, dashboard source adapters, altitude and I360 count
+projections, sorter persisted assignment versions, direct-ODM inventory facts, split planning,
+mismatch artifacts, and spatial analysis. Those consumers retain raw conversion diagnostics,
+resource tiers, report decisions, refresh policy, and unavailable-total rendering. The Dagster,
+sensor-ingestion, and sorter images stage the direct owner.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

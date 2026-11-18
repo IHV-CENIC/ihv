@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 import math
 
-from common.geographic_distance import haversine_distance as _haversine_distance
+from common.values.geographic_distance import haversine_distance as _haversine_distance
 
 
 def nearest_block_for_point(

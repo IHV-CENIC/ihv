@@ -17,7 +17,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from statistics import fmean
-from common import numeric_values as _numeric_values
+from common.values import numeric_values as _numeric_values
 
 
 DAILY_TIMESTAMP_HOUR = 12

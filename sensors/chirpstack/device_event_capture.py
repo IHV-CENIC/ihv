@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 import json
 from typing import Any, Protocol
 
-from common.time_helpers import parse_aware_rfc3339_utc
+from common.values.time_helpers import parse_aware_rfc3339_utc
 
 
 class _StreamedDeviceEvent(Protocol):

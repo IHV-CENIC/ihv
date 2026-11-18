@@ -81,12 +81,12 @@ The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event list
 owns durable cursor decoding plus pure queue-count and replica decisions, and
 `dagster_upload_watcher_scaling` owns Postgres queue access and Kubernetes scale-subresource
 transport. Snapshot and cursor decoding share strict optional-string normalization directly
-from `common.text_values` without sharing provider or state policy. The sensor checks immutable
-ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled starting
-snapshot without replaying historic uploads, and starts a catalog-only production pipeline only
-when a later complete-batch marker appears. It also scales the private field-capture worker and
-STT Deployment from the durable media-job queue. Uploaders must write a ready marker only after
-the batch is complete.
+from `common.values.text_values` without sharing provider or state policy. The sensor checks
+immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled
+starting snapshot without replaying historic uploads, and starts a catalog-only production
+pipeline only when a later complete-batch marker appears. It also scales the private
+field-capture worker and STT Deployment from the durable media-job queue. Uploaders must write
+a ready marker only after the batch is complete.
 
 An intake or report run is safe to launch only when it is configured for report-local catalog
 state and no-copy actions. Any production copy, tag, delete, derivative, or live-catalog action
@@ -264,7 +264,7 @@ separate account can scale the two configured Scout worker/STT Deployments. That
 does not extend to the webserver or launched run Pods. Secrets enter through runtime manifests,
 not reports, image source, or run configuration.
 
-Shared `common` primitives normalize environment values and artifacts. `storage.s3_client`
+Shared `common` primitives normalize environment values and artifacts. `storage.s3.s3_client`
 supplies resolved boto3 clients. Ingestion retains source-specific credentials, timeouts, and
 mutation policy. Build contexts package direct dependencies under their canonical import paths.
 [Implementation contracts](README.md#implementation-contracts) retain the detailed owner map.

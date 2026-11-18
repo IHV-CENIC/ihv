@@ -1,3 +1,5 @@
+# Render this template with storage.scripts.readback_chirpstack_east.
+# Each Job checks one fixed batch. Full qualification requires all batch receipts.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -26,19 +28,19 @@ spec:
           type: RuntimeDefault
       containers:
         - name: readback
-          image: rclone/rclone:1.75.0
-          imagePullPolicy: IfNotPresent
+          image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+          imagePullPolicy: Always
           command:
-            - /bin/ash
-            - -euc
-          args:
-            - |
-              for database in chirpstack_integration chirpstack chirpstack_state; do
-                cd "/archive/${database}"
-                sha256sum -c -- *.sha256
-                sha256sum -- *.age
-                stat -c '%n %s bytes' -- *.age
-              done
+            - python3
+            - -B
+            - /readback/archive_readback.py
+            - verify
+            - --root
+            - /archive
+            - --plan
+            - /readback/plan.json
+            - --batch
+            - $(READBACK_BATCH_INDEX)
           resources:
             requests:
               cpu: "1"
@@ -56,8 +58,17 @@ spec:
             - name: archive
               mountPath: /archive
               readOnly: true
+            - name: readback-input
+              mountPath: /readback
+              readOnly: true
+          env:
+            - name: READBACK_BATCH_INDEX
+              value: "0"
       volumes:
         - name: archive
           persistentVolumeClaim:
             claimName: chirpstack-archive-backup-east
             readOnly: true
+        - name: readback-input
+          configMap:
+            name: chirpstack-archive-readback-input

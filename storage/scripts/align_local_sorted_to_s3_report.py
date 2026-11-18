@@ -7,8 +7,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.json_helpers import load_json_object
-from storage.s3_uri import parse_s3_uri as _parse_s3_uri
+from common.io.json_helpers import load_json_object
+from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
 
 from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
 

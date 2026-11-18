@@ -40,26 +40,26 @@ cases carry review reasons forward for routing into the review queue.
 
 ## How unsorted intake uses the classifier
 
-- `ingestion.unsorted_intake_grouping.group_path` groups objects into logical upload sets. I360
-  captures use their video capture token. Mini files require a supported DJI timestamp/index
-  filename and use its capture token under the parent folder. M3M/DCIM fallbacks still use the
-  camera folder when no explicit DJI set folder is present.
-- `ingestion.unsorted_intake_sets.build_set_records` owns grouped iteration and bounded
+- `ingestion.intake.unsorted_intake_grouping.group_path` groups objects into logical upload
+  sets. I360 captures use their video capture token. Mini files require a supported DJI
+  timestamp/index filename and use its capture token under the parent folder. M3M/DCIM
+  fallbacks still use the camera folder when no explicit DJI set folder is present.
+- `ingestion.intake.unsorted_intake_sets.build_set_records` owns grouped iteration and bounded
   embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
   reviewable set record, inferring capture dates from folders, filename metadata, embedded
   camera metadata, or S3 last-modified time.
-- `ingestion.spatial_boundary_source` loads typed current geometry directly from PostGIS, and
-  `ingestion.spatial_assignment` intersects parsed sidecar or embedded GPS points with those
-  polygons. It binds shared evidence privately across drone containment and ordinary or
-  single-block point-vote decisions.
-- `ingestion.spatial_capture_geometry` turns bounded GPS samples into GeoJSON point or
+- `ingestion.spatial.spatial_boundary_source` loads typed current geometry directly from
+  PostGIS, and `ingestion.spatial.spatial_assignment` intersects parsed sidecar or embedded GPS
+  points with those polygons. It binds shared evidence privately across drone containment and
+  ordinary or single-block point-vote decisions.
+- `ingestion.spatial.spatial_capture_geometry` turns bounded GPS samples into GeoJSON point or
   `LineString` capture geometry, bounds, and derived footprints.
-- `ingestion.spatial_record_candidates` projects that geometry and assignment evidence into
-  stable dataset-facing spatial records.
-- `ingestion.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed sorted
-  destination prefix and marks sets as `ready` or `needs_review`.
-- `ingestion.unsorted_intake.build_unsorted_media_intake_report` returns those candidates in
-  the unsorted intake report.
+- `ingestion.spatial.spatial_record_candidates` projects that geometry and assignment evidence
+  into stable dataset-facing spatial records.
+- `ingestion.intake.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed
+  sorted destination prefix and marks sets as `ready` or `needs_review`.
+- `ingestion.intake.unsorted_intake.build_unsorted_media_intake_report` returns those
+  candidates in the unsorted intake report.
 
 The intake report helps operators decide what to copy into the canonical sorted layout before
 any destructive action happens.
@@ -67,7 +67,7 @@ any destructive action happens.
 ## Approval gate before copy/tagging
 
 `ready` means the extraction and classification evidence is sufficient to propose a sorted
-destination. It does not approve S3 writes. `ingestion.sorting_approval` and the
+destination. It does not approve S3 writes. `ingestion.sorting.sorting_approval` and the
 `sorting-approval-plan` CLI command handle operator approval. The command builds two inert JSON
 artifacts from the unsorted-intake report:
 
@@ -79,10 +79,10 @@ artifacts from the unsorted-intake report:
 The production copy/tagging command consumes the approval manifest, rejects non-approved
 candidates and verifies source keys and ETags against the report. It rejects conflicting
 destinations and reuses destinations that meet the approved copy-matching policy.
-`ingestion.review_action_s3_destinations` owns matching rules, including explicit size-only
-reuse for duplicate-source moves. The review-actions Dagster job can also execute the rollback
-manifest as an explicit rollback request. Rollback verifies the original source object and
-ETag. It verifies that the destination copy exists and deletes destination copies only.
+`ingestion.review.review_action_s3_destinations` owns matching rules, including explicit
+size-only reuse for duplicate-source moves. The review-actions Dagster job can also execute the
+rollback manifest as an explicit rollback request. Rollback verifies the original source object
+and ETag. It verifies that the destination copy exists and deletes destination copies only.
 
 For mixed-block captures, operators can keep the set together by assigning one reviewed block,
 or use a split review action with multiple block IDs. Split actions generate one ready
@@ -109,15 +109,17 @@ The current queue categories are:
 
 ## How sorted registration uses the classifier
 
-- `ingestion.classifier.classify_sorted_media_set` classifies a sorted media set from the
-  parsed sorted path and sampled object names.
-- `ingestion.sorted_media_registration.register_sorted_media_scan` applies that classification,
-  builds dataset metadata, validates the record, and writes to the configured catalog backend.
-- `ingestion.store.CatalogStore` binds local dataset queries and writes, related-record queries
-  and writes, STAC persistence and audit history under one filesystem root.
-- `ingestion.live_catalog.LiveCatalogStore` binds the corresponding PostGIS/pgSTAC owners to
-  one connection and schema. Dataset writes use `gis.map_catalog_datasets`. Separate owners
-  persist spatial rows, pgSTAC collections/items, review rows and append-only audit rows.
+- `ingestion.intake.classifier.classify_sorted_media_set` classifies a sorted media set from
+  the parsed sorted path and sampled object names.
+- `ingestion.sorting.sorted_media_registration.register_sorted_media_scan` applies that
+  classification, builds dataset metadata, validates the record, and writes to the configured
+  catalog backend.
+- `ingestion.catalog.store.CatalogStore` binds local dataset queries and writes, related-record
+  queries and writes, STAC persistence and audit history under one filesystem root.
+- `ingestion.catalog.live_catalog.LiveCatalogStore` binds the corresponding PostGIS/pgSTAC
+  owners to one connection and schema. Dataset writes use `gis.map_catalog_datasets`. Separate
+  owners persist spatial rows, pgSTAC collections/items, review rows and append-only audit
+  rows.
 
 ## What is still pending
 
@@ -129,13 +131,13 @@ The current queue categories are:
 
 ## Related implementation files
 
-- [ingestion/classifier.py](../ingestion/classifier.py)
-- [ingestion/unsorted_intake_sets.py](../ingestion/unsorted_intake_sets.py)
-- [ingestion/unsorted_sorting_candidate.py](../ingestion/unsorted_sorting_candidate.py)
-- [ingestion/spatial_capture_geometry.py](../ingestion/spatial_capture_geometry.py)
-- [ingestion/spatial_record_candidates.py](../ingestion/spatial_record_candidates.py)
-- [ingestion/sorting_approval.py](../ingestion/sorting_approval.py)
-- [ingestion/pipeline.py](../ingestion/pipeline.py)
-- [ingestion/catalog_backends.py](../ingestion/catalog_backends.py)
-- [ingestion/store.py](../ingestion/store.py)
+- [ingestion/intake/classifier.py](../ingestion/intake/classifier.py)
+- [ingestion/intake/unsorted_intake_sets.py](../ingestion/intake/unsorted_intake_sets.py)
+- [ingestion/intake/unsorted_sorting_candidate.py](../ingestion/intake/unsorted_sorting_candidate.py)
+- [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
+- [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
+- [ingestion/sorting/sorting_approval.py](../ingestion/sorting/sorting_approval.py)
+- [ingestion/workflows/pipeline.py](../ingestion/workflows/pipeline.py)
+- [ingestion/catalog/catalog_backends.py](../ingestion/catalog/catalog_backends.py)
+- [ingestion/catalog/store.py](../ingestion/catalog/store.py)
 - [ingestion/dagster/dagster_defs.py](../ingestion/dagster/dagster_defs.py)

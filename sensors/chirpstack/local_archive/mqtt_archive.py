@@ -10,7 +10,7 @@ from typing import Any, Mapping
 from sensors.chirpstack.local_archive import schema as archive_schema
 from sensors.chirpstack.local_archive.contracts import application_event, gateway_event
 from sensors.chirpstack.local_archive.receipt_repository import ArchiveReceiptRepository
-from common.environment import comma_separated_env, required_raw_env
+from common.config.environment import comma_separated_env, required_raw_env
 
 
 DEFAULT_TOPICS = (

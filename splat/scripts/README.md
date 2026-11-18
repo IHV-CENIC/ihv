@@ -34,19 +34,19 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 
 ## Shared Job helpers
 
-- `../k8s/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
+- `../k8s/jobs/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
   flows. Failed waits and failed inspections now also upload triage bundles under
   `s3://ihv-cenic/_logs/job/...`
-- `../k8s/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts. Failed
-  waits now persist the same S3-backed job triage bundles for later debugging
+- `../k8s/jobs/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts.
+  Failed waits now persist the same S3-backed job triage bundles for later debugging
 
 ## Image push recovery
 
-- `../k8s/push_image_from_pod.sh`: shared relay helper for a stalled push step. It recovers a
-  finished `/workspace/image.tar` from a source pod into a dedicated in-cluster skopeo push
-  job. It waits through `../k8s/wait_job.sh` with the existing four-hour bound. It retries
-  failed push jobs with bounded backoff, so a transient registry disconnect can recover without
-  a rebuild
+- `../k8s/images/push_image_from_pod.sh`: shared relay helper for a stalled push step. It
+  recovers a finished `/workspace/image.tar` from a source pod into a dedicated in-cluster
+  skopeo push job. It waits through `../k8s/jobs/wait_job.sh` with the existing four-hour
+  bound. It retries failed push jobs with bounded backoff, so a transient registry disconnect
+  can recover without a rebuild
 
 ## Imagery and Nerfstudio
 
@@ -122,8 +122,15 @@ fails before upload.
 | `LOCAL_S3_ENDPOINT_URL`, `AWS_DEFAULT_REGION`                                           | Set local AWS endpoint fallback and region.                     |
 | `BUILD_CONTEXT_MULTIPART_THRESHOLD`, `BUILD_CONTEXT_MULTIPART_CHUNKSIZE`                | Set local AWS multipart sizes.                                  |
 
-The archive uploader retains `JOB_NAME` and `CONFIGMAP_NAME` as resource-name overrides. Scene
-submission uses the shared `BUILD_CONTEXT_*` names in both local and server modes.
+The archive uploader adds a unique suffix to the shared defaults `upload-buildctx` and
+`buildctx-latest` for each Kubernetes upload. Each archive ConfigMap is immutable. The uploader
+creates both resources and retains them after success or failure. It never replaces an existing
+resource. Concurrent callers must select distinct S3 object keys if their archives differ.
+
+Custom `BUILD_CONTEXT_JOB_NAME` and `BUILD_CONTEXT_CONFIGMAP_NAME` values select exact names.
+The archive uploader also retains `JOB_NAME` and `CONFIGMAP_NAME` as exact resource-name
+overrides. An existing custom name causes an error. Scene submission uses the shared
+`BUILD_CONTEXT_*` names in both local and server modes and keeps its existing lifecycle.
 
 ## Image build helpers
 
@@ -167,8 +174,8 @@ stages do not participate in that check.
 
 Build resources use `IMAGE_BUILD_RESOURCE_<ROLE>_CPU` and `IMAGE_BUILD_RESOURCE_<ROLE>_MEMORY`.
 Set them in the same profile or export them directly. Each quantity applies to both requests
-and limits. The shared [resource defaults](../../k8s/k8s_image_build_resources.sh) retain these
-values:
+and limits. The shared [resource defaults](../../k8s/images/k8s_image_build_resources.sh)
+retain these values:
 
 | Role                | CPU    | Memory  |
 | ------------------- | ------ | ------- |

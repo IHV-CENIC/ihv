@@ -171,7 +171,7 @@ capture boundaries must also be review-job boundaries.
 `--task-name` supplies the exact-name reuse key. Choose a new name for a different source set.
 Remove `--dry-run` from the same command to submit the import after checking its summary.
 
-The creator uses [the four-label scene contract](vineyard-semantic.cvat-labels.json).
+The creator uses [the four-label scene contract](config/vineyard-semantic.cvat-labels.json).
 Background remains unlabeled. `--s3-bucket`, `--s3-endpoint-url`, `--s3-secret`, and
 `--namespace` select the S3 listing connection. For another namespace, also set the wrapper's
 `NAMESPACE` environment variable to the same value. Run with explicit source arguments to avoid
@@ -190,7 +190,7 @@ with no gaps. The creator does not sample or decode the source video.
   --frame-count YOUR_FRAME_COUNT \
   --segment-size 60 \
   --cloud-storage-id YOUR_OUTPUT_STORAGE_ID \
-  --labels-file yolo/vineyard-semantic-v2.cvat-labels.json \
+  --labels-file yolo/config/vineyard-semantic-v2.cvat-labels.json \
   --organization IHVCENIC \
   --dry-run
 ```
@@ -200,8 +200,9 @@ example, the first full bucket key is `_cvat/seed/YOUR_CAPTURE/frames/raw-fishey
 `--frame-count` is the exact number of consecutive images. Verify the stored keys and count
 before submitting. `--segment-size` is the maximum number of images per CVAT review job.
 `--labels-file` selects the label JSON. Use
-[the four-label file](vineyard-semantic.cvat-labels.json) for that scene contract or
-[the 11-label file](vineyard-semantic-v2.cvat-labels.json) for the vineyard candidate contract.
+[the four-label file](config/vineyard-semantic.cvat-labels.json) for that scene contract or
+[the 11-label file](config/vineyard-semantic-v2.cvat-labels.json) for the vineyard candidate
+contract.
 
 The output storage must expose the same bucket and `_cvat/` prefix as the supplied keys. Remove
 `--dry-run` from the same command to submit. The creator retains historical defaults, so always
@@ -244,8 +245,8 @@ The labels are `canopy`, `sky`, `dirt`, `ground_cover`, `pole`, `fence_post`, `t
 grape cluster. `ground_cover` means grass or other low vegetation on soil. `dirt` means exposed
 soil and is derived by subtracting ground cover from the bare-soil candidate. Overlapping
 support, pipe, and plant masks require human decisions before making an exclusive training map.
-See the [prompt map](vineyard-semantic-launcher.prompts.json) and
-[candidate dataset schema](vineyard-semantic-v2.dataset.yaml).
+See the [prompt map](config/vineyard-semantic-launcher.prompts.json) and
+[candidate dataset schema](config/vineyard-semantic-v2.dataset.yaml).
 
 Use [the GPU controls](#scale-dense-sam3-video-runs-from-cvat) to pause, resume, retry, or
 change capacity. Historical fixed-source workers, verifiers, and importers are listed in
@@ -471,7 +472,7 @@ Every staged `model.json` must declare `model_family: "YOLO26"`, the role (`sema
 `instance`), `best.pt` checkpoint name, fixed labels, and a SHA-256 digest. The shim verifies
 that digest before accepting a CVAT invocation, so a task cannot silently use a different
 checkpoint. The sidecar writer uses the repository JSON artifact owner, and it shares the
-streaming `common.file_hashes` digest owner with the detector backend and I360 source
+streaming `common.io.file_hashes` digest owner with the detector backend and I360 source
 attachments. The in-cluster detector build stages that repository owner with the backend so
 generation and runtime validation cannot drift. Generate the sidecar before syncing the
 checkpoint and `model.json` to the matching S3 prefix:
@@ -562,10 +563,10 @@ scaled up.
 
 The shared `ihv-cenic` JupyterHub now includes a `YOLO` profile for Ultralytics training and
 inference. The profile uses the image built from
-[../notebooks/Dockerfile.yolo-jupyterhub](../notebooks/Dockerfile.yolo-jupyterhub). It requests
-one GPU. It mounts only the public IHV data subpaths. The maintained image uses the August 17,
-2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.121. The CUDA 12 line retains compatibility
-with the profile Turing GPU scheduling boundary.
+[../notebooks/images/Dockerfile.yolo-jupyterhub](../notebooks/images/Dockerfile.yolo-jupyterhub).
+It requests one GPU. It mounts only the public IHV data subpaths. The maintained image uses the
+August 17, 2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.121. The CUDA 12 line retains
+compatibility with the profile Turing GPU scheduling boundary.
 
 - `/home/shared/ihv-data/IHV`: public IHV field data, read-only.
 - `/home/shared/ihv-data/IHV_UPLOAD/_unsorted`: public unsorted intake, read-only.
@@ -573,7 +574,7 @@ with the profile Turing GPU scheduling boundary.
 Build and publish the profile image:
 
 ```bash
-notebooks/sync_profile_notebooks.sh
+notebooks/scripts/sync_profile_notebooks.sh
 kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
 kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
@@ -581,11 +582,11 @@ kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
 ```
 
 Then spawn the `YOLO` profile and open
-[../notebooks/yolo_training_inference_workflow.ipynb](../notebooks/yolo_training_inference_workflow.ipynb).
+[../notebooks/workflows/yolo_training_inference_workflow.ipynb](../notebooks/workflows/yolo_training_inference_workflow.ipynb).
 The image mounts the four tracked YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser. Copy a
 notebook into the writable home directory before editing. After a notebook update, rerun
-`notebooks/sync_profile_notebooks.sh`, rebuild the image, and respawn the YOLO server.
+`notebooks/scripts/sync_profile_notebooks.sh`, rebuild the image, and respawn the YOLO server.
 
 The CVAT backend claim, server keys, and recovery directories are excluded. Extract authorized
 YOLO exports into our writable notebook home, then select their `data.yaml` in the current
@@ -595,15 +596,15 @@ kernel. Follow the runnable
 
 The deployment also tracks two dry-run-safe YOLOv8 reference notebooks:
 
-- [../notebooks/yolov8_custom_object_detection_workflow.ipynb](../notebooks/yolov8_custom_object_detection_workflow.ipynb)
+- [../notebooks/workflows/yolov8_custom_object_detection_workflow.ipynb](../notebooks/workflows/yolov8_custom_object_detection_workflow.ipynb)
   covers custom CVAT exports.
-- [../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb](../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb)
+- [../notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb](../notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb)
   covers quick JupyterLab smoke checks.
 
 ### Prepare reviewed training data
 
-The [four-label notebook](../notebooks/yolo26_vineyard_semantic_workflow.ipynb) uses
-[vineyard-semantic.dataset.yaml](vineyard-semantic.dataset.yaml): background, canopy,
+The [four-label notebook](../notebooks/workflows/yolo26_vineyard_semantic_workflow.ipynb) uses
+[vineyard-semantic.dataset.yaml](config/vineyard-semantic.dataset.yaml): background, canopy,
 ground/soil, sky/road, and trellis-row. Its review manifest records block, date, lighting,
 growth stage, camera view, projection, and uncertainty. Keep block and date groups disjoint
 between training and validation. Adjacent frames or two streams of one capture do not provide
@@ -635,13 +636,13 @@ technical experiment and are not a general training command.
 
 The same shared JupyterHub also includes a `SAM3` profile for notebook-side SAM3 experiments.
 The profile uses the image built from
-[../notebooks/Dockerfile.sam3-jupyterhub](../notebooks/Dockerfile.sam3-jupyterhub). It requests
-one GPU and inherits the public data subpaths described above. The CVAT backend volume is
-excluded. It does not expose the operator's Hugging Face token. Use personal model files or
-your own provider credentials for gated `facebook/sam3` access.
+[../notebooks/images/Dockerfile.sam3-jupyterhub](../notebooks/images/Dockerfile.sam3-jupyterhub).
+It requests one GPU and inherits the public data subpaths described above. The CVAT backend
+volume is excluded. It does not expose the operator's Hugging Face token. Use personal model
+files or your own provider credentials for gated `facebook/sam3` access.
 
 Spawn the `SAM3` profile and open
-[../notebooks/sam3_training_inference_workflow.ipynb](../notebooks/sam3_training_inference_workflow.ipynb).
+[../notebooks/workflows/sam3_training_inference_workflow.ipynb](../notebooks/workflows/sam3_training_inference_workflow.ipynb).
 The profile defaults `SAM3_MODEL_DIR` to `/home/jovyan/models/sam3`. The notebook falls back to
 Hugging Face Hub through AutoModel/AutoProcessor when personal model files are absent.
 
@@ -684,7 +685,7 @@ The import-worker autoscaler runs from the pinned `ihv-operations` image. Its so
 Build the image after changing the autoscaler:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=operations bash k8s/build_runtime_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=operations bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 Set `k8s/cvat-import-worker-autoscaler.yaml` to the emitted `IHV_OPERATIONS_IMAGE` digest

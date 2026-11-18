@@ -22,7 +22,7 @@ from sensors.chirpstack.history_recovery import (
 from sensors.chirpstack.milesight_history_probe_capture import (
     MilesightHistoryProbeCapture,
 )
-from common.json_helpers import run_json_report_command
+from common.io.json_helpers import run_json_report_command
 
 
 def _probe_query(

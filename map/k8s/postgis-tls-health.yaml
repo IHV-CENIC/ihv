@@ -60,11 +60,11 @@ spec:
                           - starlightdtn108.scidmz.northwestern.edu
           containers:
             - name: tls-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:ea0e4fd615e342c99ec139c71a8b320c2012ea5a46036fa4ae9183e1fe1ff51b
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
               command:
                 - python
                 - -m
-                - map.postgres_tls_probe
+                - map.postgres.postgres_tls_probe
                 - --host
                 - map-postgis.ihv-cenic.svc
                 - --ca-file
@@ -156,12 +156,12 @@ spec:
             topology.kubernetes.io/region: us-west
           containers:
             - name: tls-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:ea0e4fd615e342c99ec139c71a8b320c2012ea5a46036fa4ae9183e1fe1ff51b
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
               command:
                 - python
                 - -c
                 - >-
-                  from map.postgres_tls_probe import check_reload_health;
+                  from map.postgres.postgres_tls_probe import check_reload_health;
                   check_reload_health("map-postgis-source-metrics.ihv-cenic.svc", 8081)
               securityContext:
                 runAsNonRoot: true

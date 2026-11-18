@@ -12,7 +12,7 @@ from sensors.influxdb.line_protocol import (
     render_field_value,
     render_tags,
 )
-from common.numeric_values import exact_int as _exact_int
+from common.values.numeric_values import exact_int as _exact_int
 
 
 def _field_value(source_key: str, source: _SourceValue) -> str:

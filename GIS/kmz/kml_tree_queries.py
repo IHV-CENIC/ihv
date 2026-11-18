@@ -5,7 +5,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
 
 KML_NS_URI = "http://www.opengis.net/kml/2.2"

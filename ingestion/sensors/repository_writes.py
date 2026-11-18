@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from map.postgres_json import json_adapter
+from map.postgres.postgres_json import json_adapter
 from ingestion.sensors.contracts import SensorUplink
 from ingestion.sensors.event_records import (
     SensorEvent,

@@ -12,13 +12,13 @@ import os
 from pathlib import Path
 import tempfile
 
-from storage.s3_client import is_missing_object_error
+from storage.s3.s3_client import is_missing_object_error
 
 from botocore.exceptions import ClientError
 import numpy as np
 import zstandard as zstd
 
-from common.file_hashes import sha256_file
+from common.io.file_hashes import sha256_file
 
 from yolo.semantic_launcher.contracts import GPU_LABELS, output_prefix
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client, read_json as get_json

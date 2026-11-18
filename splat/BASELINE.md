@@ -36,23 +36,23 @@ execution orchestration. Reuse these owners when integrating qualified experimen
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Incoming and sorted capture triggers             | [Splat sensors](../ingestion/dagster/dagster_splat_sensors.py)                                                                             |
 | Discovery, reconstruction and combination assets | [Splat assets](../ingestion/dagster/dagster_splat_assets.py)                                                                               |
-| Versioned capture discovery                      | [Capture planning](../ingestion/splat_capture_planning.py)                                                                                 |
-| Baseline and joint worker requests               | [Workflow contracts](../ingestion/splat_workflow.py)                                                                                       |
-| Reviewed drone flight membership                 | [Flight registry](../ingestion/reviewed_splat_drone_flights.json)                                                                          |
-| Kubernetes manifest construction                 | [Shared Job factory](../ingestion/kubernetes_job_manifest.py)                                                                              |
-| Node health and process exclusions               | [Shared node policy](../k8s/cluster_node_exclusions.py)                                                                                    |
+| Versioned capture discovery                      | [Capture planning](../ingestion/workflows/splat_capture_planning.py)                                                                       |
+| Baseline and joint worker requests               | [Workflow contracts](../ingestion/workflows/splat_workflow.py)                                                                             |
+| Reviewed drone flight membership                 | [Flight registry](../ingestion/config/reviewed_splat_drone_flights.json)                                                                   |
+| Kubernetes manifest construction                 | [Shared Job factory](../ingestion/kubernetes/kubernetes_job_manifest.py)                                                                   |
+| Node health and process exclusions               | [Shared node policy](../k8s/nodes/cluster_node_exclusions.py)                                                                              |
 | Native COLMAP commands                           | [Reconstruction helpers](images/colmap-runner/colmap_reconstruction_helpers.sh)                                                            |
 | Training and export                              | [Trainer](images/splat-trainer/run_train.sh) and [dataset preparation](images/splat-trainer/nerfstudio_dataset_helpers.sh)                 |
 | Scene configuration                              | [Scene defaults](configs/scene_defaults.yaml), [resource defaults](configs/scene_resources.yaml) and [COLMAP presets](configs/colmap.yaml) |
 
 Experiment scripts under `tmp/` qualify behavior. They are not a second production pipeline.
-The [maintained feature checker](../ingestion/splat_feature_binding.py) owns exact raw pixel
-binding. Existing recovery workers package this helper through their current launcher. Dagster
-worker activation remains unqualified. Promote a proven change into its existing owner and
-update that owner's callers and tests. Do not add another scheduler, Job factory, node list or
-recovery controller for Splat. The [Dagster workflow guide](DAGSTER_VIDEO_WORKFLOW.md)
-describes the current planning scaffold. It does not yet launch qualified video workers
-automatically.
+The [maintained feature checker](../ingestion/workflows/splat_feature_binding.py) owns exact
+raw pixel binding. Existing recovery workers package this helper through their current
+launcher. Dagster worker activation remains unqualified. Promote a proven change into its
+existing owner and update that owner's callers and tests. Do not add another scheduler, Job
+factory, node list or recovery controller for Splat. The
+[Dagster workflow guide](DAGSTER_VIDEO_WORKFLOW.md) describes the current planning scaffold. It
+does not yet launch qualified video workers automatically.
 
 ## Execution qualification for every phase
 
@@ -112,14 +112,14 @@ commands, loaded-library identities, resource budgets and phase timings.
 
 Recovery registration uses native cooperative time limits, rather than killing a whole capture
 at an arbitrary wall time. The shared
-[execution budget](../ingestion/splat_execution_budget.py) separates native registration,
-finalization, measured staging/validation/publication overhead and scheduling. Defaults allow
-30 minutes for native finalization and three times measured overhead, with a 15-minute minimum.
-The default Job deadline rounds up to 15 minutes. Explicit deadlines cannot truncate those
-allowances. These are conservative initial budgets, not progress-aware extensions or completion
-estimates. Standard deadline and failure monitoring remains active. Preserve periodic native
-snapshots and complete published checkpoints. Retire the old 24-hour whole-cohort CPU
-comparison launchers rather than resubmitting them unchanged.
+[execution budget](../ingestion/workflows/splat_execution_budget.py) separates native
+registration, finalization, measured staging/validation/publication overhead and scheduling.
+Defaults allow 30 minutes for native finalization and three times measured overhead, with a
+15-minute minimum. The default Job deadline rounds up to 15 minutes. Explicit deadlines cannot
+truncate those allowances. These are conservative initial budgets, not progress-aware
+extensions or completion estimates. Standard deadline and failure monitoring remains active.
+Preserve periodic native snapshots and complete published checkpoints. Retire the old 24-hour
+whole-cohort CPU comparison launchers rather than resubmitting them unchanged.
 
 The GPU compute runner uses one continuous idle clock across initialization, staging, solving
 and publication. Warn after 300 seconds and stop after 900 seconds without observed GPU

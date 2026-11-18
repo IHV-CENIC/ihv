@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from sensors.thingsboard import thingsboard_template_payloads as template_payloads
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 
 @dataclass(frozen=True)

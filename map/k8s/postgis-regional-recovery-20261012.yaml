@@ -1,9 +1,15 @@
-# Active regional copies on new claims. Retain the fenced original histories.
+# Retained timeline-9 copies after the November 16 writer failover.
+# Preserve original claims and keep these copies fenced and paused.
+# Active replacements use postgis-regional-recovery-20261116.yaml.
+# Retain these October histories on their existing claims.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: map-postgis-east-recovery-20261012
   namespace: ihv-cenic
+  annotations:
+    cnpg.io/fencedInstances: '["map-postgis-east-recovery-20261012-1"]'
+    cnpg.io/reconciliationLoop: disabled
   labels:
     app.kubernetes.io/name: map-postgis
     ihv-storage-region: east
@@ -12,7 +18,7 @@ spec:
   imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
   postgresUID: 70
   postgresGID: 70
-  enablePDB: true
+  enablePDB: false
   certificates:
     serverTLSSecret: map-postgis-east-regional-server
     serverCASecret: map-postgis-east-regional-server
@@ -246,6 +252,9 @@ kind: Cluster
 metadata:
   name: map-postgis-pacific-recovery-20261012
   namespace: ihv-cenic
+  annotations:
+    cnpg.io/fencedInstances: '["map-postgis-pacific-recovery-20261012-1"]'
+    cnpg.io/reconciliationLoop: disabled
   labels:
     app.kubernetes.io/name: map-postgis
     ihv-storage-region: pacific
@@ -254,7 +263,7 @@ spec:
   imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
   postgresUID: 70
   postgresGID: 70
-  enablePDB: true
+  enablePDB: false
   certificates:
     serverTLSSecret: map-postgis-pacific-regional-server
     serverCASecret: map-postgis-pacific-regional-server

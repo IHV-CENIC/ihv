@@ -15,7 +15,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from common.json_helpers import load_json_object  # noqa: E402
+from common.io.json_helpers import load_json_object  # noqa: E402
 
 
 PLAIN_MD5 = re.compile(r"^[0-9a-f]{32}$")

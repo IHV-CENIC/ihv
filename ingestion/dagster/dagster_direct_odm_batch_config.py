@@ -5,7 +5,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from common.environment import bool_env as _bool_env
+from common.config.environment import bool_env as _bool_env
 
 DIRECT_ODM_BATCH_REPORT_DIR = "/var/lib/map-ingestion/reports"
 

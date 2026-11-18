@@ -17,7 +17,7 @@ from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SENSOR_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
+DEFAULT_SENSOR_CSV = REPO_ROOT / "GIS/data/IHV Sensors.csv"
 DEFAULT_THINGSBOARD_CONFIG = REPO_ROOT / THINGSBOARD_CREDENTIALS_PATH
 
 SensorSheetOperation = Callable[[argparse.Namespace], None]

@@ -8,7 +8,7 @@ from typing import Any as _Any
 from ingestion.dagster.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
-from common.environment import int_env as _int_env
+from common.config.environment import int_env as _int_env
 
 
 def map_validation_reports_defaults() -> dict[str, _Any]:
@@ -63,7 +63,7 @@ def reviewed_coverage_defaults() -> dict[str, _Any]:
     return {
         "manifest_path": _os.environ.get(
             "MAP_REVIEWED_COVERAGE_MANIFEST_PATH",
-            "/workspace/ingestion/reviewed_capture_scans.json",
+            "/workspace/ingestion/config/reviewed_capture_scans.json",
         ),
         "output_path": _os.environ.get(
             "MAP_REVIEWED_COVERAGE_OUTPUT_PATH",

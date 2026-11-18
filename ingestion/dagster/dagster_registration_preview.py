@@ -8,8 +8,8 @@ from typing import Any as _Any
 from ingestion.dagster.dagster_sorted_media_defaults import (
     sorted_media_store_root_default as _sorted_media_store_root_default,
 )
-from common.json_helpers import mapping_or_empty as _mapping
-from storage.s3_uri import s3_uri as _s3_uri
+from common.io.json_helpers import mapping_or_empty as _mapping
+from storage.s3.s3_uri import s3_uri as _s3_uri
 
 
 def _source_uri(source: _Mapping[str, _Any]) -> str:

@@ -12,7 +12,7 @@ from typing import Any
 from ingestion.dagster.dagster_artifact_s3 import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
-from ingestion.sorted_mismatch_corrections import (
+from ingestion.sorting.sorted_mismatch_corrections import (
     DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH as _DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH,
     DEFAULT_SORTED_MISMATCH_CSV_PATH as _DEFAULT_SORTED_MISMATCH_CSV_PATH,
     DEFAULT_SORTED_MISMATCH_ROOT_URI as _DEFAULT_SORTED_MISMATCH_ROOT_URI,

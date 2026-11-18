@@ -76,9 +76,9 @@ for filename in ("ihv-live.json", "thingsboard-live.json"):
                     for m in mounts
                 )
                 + (
-                    'if command -v python3 >/dev/null; then python3 -c "import k8s.send_k8'
-                    "s_failure_alert; import k8s.run_with_python_failure_logging; print('i"
-                    "mports passed')\"; fi"
+                    'if command -v python3 >/dev/null; then python3 -c "import k8s.failu'
+                    "re_logging.send_k8s_failure_alert; import k8s.failure_logging.run_w"
+                    "ith_python_failure_logging; print('imports passed')\"; fi"
                 )
             ]
             c["volumeMounts"] = mounts

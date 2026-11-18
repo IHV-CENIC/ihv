@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from common.redis_protocol import redis_scalar_command
+from common.protocols.redis_protocol import redis_scalar_command
 
 
 SERVICE_ACCOUNT_ROOT = Path("/var/run/secrets/kubernetes.io/serviceaccount")

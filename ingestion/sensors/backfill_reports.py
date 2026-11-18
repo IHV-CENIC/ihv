@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
-from common.time_helpers import utc_now_iso
+from common.values.time_helpers import utc_now_iso
 
 
 SCHEMA_VERSION = 1

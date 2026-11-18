@@ -7,7 +7,7 @@ import json
 from sensors.chirpstack.local_archive.delivery_repository import (
     ArchiveDeliveryRepository,
 )
-from common.environment import required_raw_env
+from common.config.environment import required_raw_env
 
 
 def main() -> int:

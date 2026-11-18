@@ -1,0 +1,169 @@
+"""Prevent ordinary CVAT upgrades from dropping TLS or reviving a retired writer."""
+
+import copy
+import pytest
+from yolo.cvat.cvat_postgres_deployment import deployment_mode
+
+
+def resources():
+    labels = {"app": "postgres"}
+    source = {
+        "spec": {
+            "replicas": 1,
+            "selector": {"matchLabels": labels},
+            "template": {
+                "spec": {
+                    "containers": [
+                        {"name": "postgresql"},
+                        {"name": "tls-reload", "args": ["--tls-only"]},
+                    ]
+                }
+            },
+        },
+        "status": {"readyReplicas": 1},
+    }
+    certificate = {
+        "metadata": {"generation": 1},
+        "status": {
+            "conditions": [{"type": "Ready", "status": "True", "observedGeneration": 1}]
+        },
+    }
+    return [
+        source,
+        certificate,
+        {"status": {"phase": "Bound"}},
+        {"spec": {"selector": labels}},
+    ]
+
+
+def test_fresh_install_and_existing_tls_have_distinct_values():
+    assert deployment_mode({}, {}, {}, {}) == "bootstrap"
+    assert deployment_mode(*resources()) == "regional"
+    legacy = resources()
+    legacy[0]["spec"]["template"]["spec"]["containers"].pop()
+    legacy[1] = {}
+    assert deployment_mode(*legacy) == "bootstrap"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "scaled_down",
+        "redirected",
+        "missing_certificate",
+        "removed_reloader",
+        "unbound",
+        "stale_certificate",
+        "deleted_source",
+    ],
+)
+def test_incomplete_tls_or_retired_writer_fails_closed(change):
+    objects = copy.deepcopy(resources())
+    if change == "scaled_down":
+        objects[0]["spec"]["replicas"] = 0
+    elif change == "redirected":
+        objects[3]["spec"]["selector"] = {"cnpg.io/cluster": "promoted-replica"}
+    elif change == "missing_certificate":
+        objects[1] = {}
+    elif change == "removed_reloader":
+        objects[0]["spec"]["template"]["spec"]["containers"].pop()
+    elif change == "unbound":
+        objects[2]["status"]["phase"] = "Pending"
+    elif change == "stale_certificate":
+        objects[1]["metadata"]["generation"] = 2
+    elif change == "deleted_source":
+        objects[0] = {}
+        objects[1] = {}
+    with pytest.raises(RuntimeError):
+        deployment_mode(*objects)
+
+
+def test_legacy_source_cannot_ignore_redirected_writer():
+    objects = resources()
+    objects[0]["spec"]["template"]["spec"]["containers"].pop()
+    objects[1] = {}
+    objects[3]["spec"]["selector"] = {"cnpg.io/cluster": "promoted-replica"}
+    with pytest.raises(RuntimeError, match="another writer"):
+        deployment_mode(*objects)
+
+
+def test_retained_tls_volume_prevents_silent_bootstrap_downgrade():
+    objects = resources()
+    objects[0]["spec"]["template"]["spec"]["containers"].pop()
+    objects[1] = {}
+    objects[0]["spec"]["template"]["spec"]["volumes"] = [{"name": "regional-tls"}]
+    with pytest.raises(RuntimeError, match="incomplete"):
+        deployment_mode(*objects)
+
+
+@pytest.mark.parametrize("mode", ["bootstrap", "regional"])
+@pytest.mark.parametrize("index", range(4))
+def test_deleting_input_is_rejected_in_both_modes(mode, index):
+    objects = resources()
+    if mode == "bootstrap":
+        objects[0]["spec"]["template"]["spec"]["containers"].pop()
+        objects[1] = {}
+    objects[index].setdefault("metadata", {})["deletionTimestamp"] = "2026-10-10T00:00:00Z"
+    with pytest.raises(RuntimeError, match="is deleting"):
+        deployment_mode(*objects)
+
+
+def test_deletion_check_precedes_legacy_writer_and_tls_selection():
+    source = {"metadata": {"deletionTimestamp": "2026-10-10T00:00:00Z"}}
+    with pytest.raises(RuntimeError, match="source StatefulSet is deleting"):
+        deployment_mode(source, {}, {}, {})
+
+
+@pytest.mark.parametrize("index", range(4))
+def test_deployment_script_stops_before_secret_or_helm_writes(tmp_path, index):
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    objects = resources()
+    objects[0]["spec"]["template"]["spec"]["containers"].pop()
+    objects[1] = {}
+    objects[index].setdefault("metadata", {})["deletionTimestamp"] = "2026-10-10T00:00:00Z"
+    mapping = dict(zip(["statefulset", "certificate", "pvc", "service"], objects))
+    (tmp_path / "resources.json").write_text(json.dumps(mapping))
+    commands = tmp_path / "commands.jsonl"
+    stub = tmp_path / "kubectl"
+    stub.write_text(
+        "#!" + sys.executable + "\n"
+        "import json, os, sys\n"
+        "from pathlib import Path\n"
+        "root = Path(os.environ['CVAT_GUARD_FIXTURE'])\n"
+        "args = sys.argv[1:]\n"
+        "with (root / 'commands.jsonl').open('a') as f: f.write(json.dumps(args) + '\\n')\n"
+        "assert 'create' not in args and 'patch' not in args and 'delete' not in args\n"
+        "kind = args[args.index('get') + 1]\n"
+        "if kind not in ('namespace', 'secret'):\n"
+        "    print(json.dumps(json.loads((root / 'resources.json').read_text())[kind]))\n"
+    )
+    stub.chmod(0o700)
+    helm = tmp_path / "helm"
+    helm.write_text("#!/bin/sh\nexit 99\n")
+    helm.chmod(0o700)
+    environment = {
+        **os.environ,
+        "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
+        "CVAT_GUARD_FIXTURE": str(tmp_path),
+        "NAMESPACE": "ihv-cenic",
+        "RELEASE": "cvat",
+    }
+    result = subprocess.run(
+        ["bash", str(root / "yolo/scripts/deploy_cvat.sh")],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode != 0
+    assert "is deleting. Reconcile before deployment." in result.stderr
+    assert "bootstrap" not in result.stdout and "regional" not in result.stdout
+    calls = [json.loads(line) for line in commands.read_text().splitlines()]
+    assert len(calls) == 6
+    assert all("get" in call for call in calls)

@@ -19,6 +19,40 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
+<!-- working-on: Restore failure-log uploads rejected with HTTP 507. -->
+
+- [/] Restore failure-log uploads rejected with HTTP 507. Six captured uploads failed at the
+  internal S3 gateway. Fresh West pool metrics report 99.99% usage. The 24-hour range reaches
+  100% usage and zero available bytes. Ceph administration reads are forbidden. Restore
+  capacity or qualify a private target and its readers and retention before changing routes.
+  Preserve stored objects, credentials and notification policy. See the
+  [upload evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-summary.json)
+  and
+  [capacity evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-capacity-20261118T0524Z/capacity-qualified.json).
+
+<!-- working-on: Diagnose three consecutive CVAT import-worker autoscaler failures. -->
+
+- [/] Diagnose three consecutive CVAT import-worker autoscaler failures. Preserve six failed
+  Pod logs. Redis connections fail during liveness-triggered restarts. Its previous log reports
+  a slow AOF fsync. Current CPU checks show no throttling.
+
+  New runs still fail between successful runs. Verify stable Redis reads and persistence before
+  choosing a repair. Preserve scaling rules, probes, resources, credentials and stored data.
+  See the
+  [native evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/redis-events.json).
+
+<!-- working-on: Recover the failed CVAT East backend backup. -->
+
+- [/] Recover the failed CVAT East backend backup. A retry with the original template passes in
+  24 seconds under its 900-second limit. Independent exact-version reads verify the new private
+  archive and receipt. Only two policy candidates are removed, and all protected prior versions
+  remain. The run preserves the source claim and daily schedule.
+
+  A separate observer awaits the normal November 18 run at 06:27 UTC. The earlier timeout and
+  capture error remain unexplained. Keep this task open for natural completion and its
+  independent readback. See the
+  [verified copy](tmp/tasks/storage/cvat-east-backup-2026-11-17/post-readback/readback-qualified.json).
+
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
@@ -92,6 +126,38 @@
 
 ### Priority
 
+<!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
+
+- [/] Qualify consistent alert state across both public Prometheus replicas. The latest
+  22-sample window fails sustained main-scrape and broad alert checks. A fresh paired read has
+  84 and 79 pending alerts. Both replicas report two firing CVAT East backup alerts. A separate
+  Urgent task owns that recovery. Monitoring Pod and EndpointSlice reads remain denied.
+  Preserve rules, routing and notification state. See the
+  [fresh comparison](tmp/tasks/k8s/prometheus-replica-qualification-2026-11-17/fresh-2335-summary.json).
+
+<!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
+
+- [/] Qualify retained Job logs and unpublished checkpoints before further cleanup. Preserve 31
+  encrypted Pod archives and 23 available current streams. Ten current execution streams remain
+  missing. All 33 absent previous streams have zero recorded restarts. Four other Pods were
+  absent before export. Publish all nine selected checkpoint candidates with private
+  exact-version readbacks. Preserve 120 persisted log files in a verified private archive.
+  Their paths do not yet prove execution identity. The one default S3 log bundle contains
+  unavailable-log errors. Keep the original Jobs, Pods, claims and data. See the
+  [gap classification](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/log-gap-classification.json),
+  [path map](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/persisted-log-job-path-map.json)
+  and
+  [publication](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/publication-qualified.json).
+
+<!-- working-on: Review the next node exclusion deadlines before November 18 and November 22 UTC. -->
+
+- [/] Review the next node exclusion deadlines before November 18 and November 22 UTC. Keep the
+  Central hold on `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`.
+  Current reads find no Pods on either node in the two project namespaces. Direct node reads
+  are denied. Neither original workload has a verified successful control. Preserve both
+  exclusions and review dates. Node administration remains outside tenant scope. See the
+  [current check](tmp/tasks/k8s/node-deadline-review-2026-11-17/decision-pending.json).
+
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The
   pinned-source candidate passes all 54 upstream and regression tests plus the full race run. A
@@ -115,7 +181,10 @@
   error. The inspection code never starts, so no fresh file inventory is available. The owned
   Pod is removed and the claim UID, full spec and Bound state are preserved. Keep the retained
   data and recovery hold. Reconcile the filesystem mount failure before another inspection. The
-  prior three attachment warnings do not establish file contents or active use. See the
+  prior three attachment warnings do not establish file contents or active use. Reconcile the
+  November 16 critical attachment alert for `map-direct-odm-scratch` without deleting retained
+  data. See the
+  [alert audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json),
   [native mount attempt](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md) and
   [earlier warning recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
 

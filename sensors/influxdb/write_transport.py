@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from sensors.http_transport import HttpResponse as _HttpResponse
-from sensors.http_transport import post_bytes as _post_bytes
+from sensors.transport.http_transport import HttpResponse as _HttpResponse
+from sensors.transport.http_transport import post_bytes as _post_bytes
 
 
 ACCEPTED_WRITE_STATUS = 204

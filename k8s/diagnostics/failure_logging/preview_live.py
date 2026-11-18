@@ -20,7 +20,7 @@ subprocess.run(
     [
         ".venv/bin/python",
         "-m",
-        "k8s.failure_log_maintenance",
+        "k8s.failure_logging.failure_log_maintenance",
         "--retention-days",
         "90",
         "--output-dir",

@@ -10,7 +10,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 from GIS.kmz.kml_text_helpers import is_photo_description
 from GIS.kmz.kml_tree_queries import (
     child_text,

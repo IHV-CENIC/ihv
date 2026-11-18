@@ -18,7 +18,7 @@ from sensors.thingsboard.block_gdd import (
 from sensors.thingsboard.block_gdd_sources import BlockGddSources
 from typing import Any
 from sensors.thingsboard.gdd_daily_contract import BASE_TEMPERATURE_C, iter_dates
-from common.summary_values import sorted_string_counts as _sorted_string_counts
+from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 
 
 _DailyKeyMeans = Mapping[str, Mapping[str, Mapping[date, float]]]

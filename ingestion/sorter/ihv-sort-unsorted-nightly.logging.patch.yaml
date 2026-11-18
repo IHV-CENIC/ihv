@@ -5,7 +5,7 @@ spec:
         spec:
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c6dfe4dcbad21efc83d4cd380dff887813c2b70f4e97340b3b97b6b3383571f6
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -34,7 +34,7 @@ spec:
             - name: sort-unsorted
               workingDir: /scripts
               command:
-                - /scripts/k8s/wrap_k8s_job_with_logging.sh
+                - /scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh
                 - sh
                 - -lc
               env:

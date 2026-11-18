@@ -11,7 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from common.json_helpers import load_json_object
+from common.io.json_helpers import load_json_object
 from dataclasses import dataclass
 from typing import Any
 
@@ -32,7 +32,7 @@ from sensors.thingsboard.thingsboard_device_queries import (
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_MAPPING_PATH = REPO_ROOT / "sensors/device_block_map.json"
+DEFAULT_MAPPING_PATH = REPO_ROOT / "sensors/data/device_block_map.json"
 DEFAULT_CONFIG_PATH = REPO_ROOT / THINGSBOARD_CREDENTIALS_PATH
 
 

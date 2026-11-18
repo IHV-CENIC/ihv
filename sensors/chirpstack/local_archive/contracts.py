@@ -10,8 +10,8 @@ import re
 from typing import Any, Mapping
 from uuid import UUID
 
-from common.json_helpers import required_json_text as _required_json_text
-from common.time_helpers import parse_rfc3339_ns as _parse_rfc3339_ns
+from common.io.json_helpers import required_json_text as _required_json_text
+from common.values.time_helpers import parse_rfc3339_ns as _parse_rfc3339_ns
 
 
 _APPLICATION_TOPIC = re.compile(

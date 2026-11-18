@@ -20,7 +20,7 @@ wait_for_k8s_job_completion() {
 	local job_name="$1"
 	local namespace="$2"
 	local wait_mode="${3:-required}"
-	local wait_helper="${SPLAT_ROOT}/../k8s/wait_job.sh"
+	local wait_helper="${SPLAT_ROOT}/../k8s/jobs/wait_job.sh"
 
 	case "$wait_mode" in
 		required)
@@ -88,6 +88,29 @@ apply_file_configmap() {
 	kubectl -n "$namespace" create configmap "$configmap_name" "$@" \
 		--dry-run=client -o yaml | \
 		kubectl -n "$namespace" apply --server-side --force-conflicts -f - >/dev/null
+}
+
+# create_immutable_file_configmap creates an archive ConfigMap and rejects existing names.
+# Args: namespace, ConfigMap name, then kubectl create configmap file flags.
+create_immutable_file_configmap() {
+	local namespace="$1"
+	local configmap_name="$2"
+	shift 2
+
+	kubectl -n "$namespace" create configmap "$configmap_name" "$@" --dry-run=client -o yaml | {
+		cat
+		printf '\nimmutable: true\n'
+	} | kubectl -n "$namespace" create -f - >/dev/null
+}
+
+# create_rendered_k8s_manifest creates a rendered resource and rejects existing names.
+# Args: template path, namespace, then alternating placeholder names and values.
+create_rendered_k8s_manifest() {
+	local template_path="$1"
+	local namespace="$2"
+	shift 2
+
+	render_placeholder_template "$template_path" "$@" | kubectl -n "$namespace" create -f -
 }
 
 # delete_k8s_job_if_present removes one Job if it already exists.

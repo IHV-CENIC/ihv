@@ -89,7 +89,7 @@ spec:
             defaultMode: 292
             items:
               - key: storage-init.py
-                path: storage/__init__.py
+                path: storage/s3/__init__.py
               - key: report_readback.py
                 path: storage/recovery/report_readback.py
               - key: report_readback_budget.py

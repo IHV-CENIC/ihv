@@ -5,8 +5,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import ingestion.dagster.dagster_outputs as _dagster_outputs
-import ingestion.review_action_requests as _review_action_requests
-from common.json_helpers import mapping_or_empty as _mapping
+import ingestion.review.review_action_requests as _review_action_requests
+from common.io.json_helpers import mapping_or_empty as _mapping
 
 
 def cluster_smoke_review_request(

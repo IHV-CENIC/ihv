@@ -44,60 +44,63 @@ external-tool execution over every object.
 
 ## What runs today
 
-- `ingestion.media_report_content_options` owns read-only content settings shared by sorted
-  cache, unsorted cache, and unsorted record option views. Each view retains its additional
-  fields; cache signatures and extraction behavior remain with their existing owners.
-- `ingestion.unsorted_intake_options` owns the unsorted source defaults and immutable
+- `ingestion.media.media_report_content_options` owns read-only content settings shared by
+  sorted cache, unsorted cache, and unsorted record option views. Each view retains its
+  additional fields; cache signatures and extraction behavior remain with their existing
+  owners.
+- `ingestion.intake.unsorted_intake_options` owns the unsorted source defaults and immutable
   discovery, extraction, cache, and report settings without importing the S3 workflow.
-- `ingestion.unsorted_intake.build_unsorted_media_intake_report` scans `IHV_UPLOAD/_unsorted/`,
-  groups candidate upload sets, and records per-file metadata.
-- `ingestion.unsorted_intake_metadata.file_record` captures object key, URI, size, ETag,
+- `ingestion.intake.unsorted_intake.build_unsorted_media_intake_report` scans
+  `IHV_UPLOAD/_unsorted/`, groups candidate upload sets, and records per-file metadata.
+- `ingestion.intake.unsorted_intake_metadata.file_record` captures object key, URI, size, ETag,
   last-modified time, filename-derived hints, media role, and extraction requirements.
-- `ingestion.unsorted_intake_set_record_files` owns per-set file construction plus deferred
-  extractor and I360 enrichment, then selects sidecar-first or bounded embedded-GPS handling.
-- `ingestion.unsorted_embedded_gps_records` owns eligible file selection and canonical
-  extracted, oversized, and sidecar-satisfied metadata. `ingestion.unsorted_embedded_gps` owns
-  typed extraction limits, cache coordination, and single/batch loader dispatch without
-  forwarding that record policy.
-- `ingestion.unsorted_intake_set_record_analysis` owns derived capture, classification,
+- `ingestion.intake.unsorted_intake_set_record_files` owns per-set file construction plus
+  deferred extractor and I360 enrichment, then selects sidecar-first or bounded embedded-GPS
+  handling.
+- `ingestion.intake.unsorted_embedded_gps_records` owns eligible file selection and canonical
+  extracted, oversized, and sidecar-satisfied metadata.
+  `ingestion.intake.unsorted_embedded_gps` owns typed extraction limits, cache coordination,
+  and single/batch loader dispatch without forwarding that record policy.
+- `ingestion.intake.unsorted_intake_set_record_analysis` owns derived capture, classification,
   altitude, spatial, split, and sorting evidence. `..._set_records` assembles those direct
   payloads into the stable report envelope.
-- `ingestion.extractor_requirements.extraction_requirements` enumerates the planned toolchain
-  for each file type:
+- `ingestion.media.extractor_requirements.extraction_requirements` enumerates the planned
+  toolchain for each file type:
   - `exiftool` for image and container metadata.
   - `ffmpeg` / `ffprobe` for video streams and timing.
   - `gdalinfo` for raster spatial metadata.
   - `rasterio` for Python-side raster inspection.
   - `sidecar_parser` for GPS-bearing text sidecars.
-- `ingestion.extractor_recording_config` owns immutable recording options, shared runner,
+- `ingestion.media.extractor_recording_config` owns immutable recording options, shared runner,
   Rasterio-reader and S3-materializer types, and normalized config construction.
-- `ingestion.extractor_object_recording` owns complete per-object input admission, commands,
-  Rasterio reads, bounded output decoding, and normalized outcomes. Private execution binds the
-  selected local input and actual settings. S3 acquisition retains its concrete adapter.
-- `ingestion.extractor_recording` owns concurrent attachment of extractor records to report
-  file collections.
-- `ingestion.extractor_output_summary` owns pure per-report status and tool aggregation without
-  importing local execution policy.
-- `ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
-  summarizes GPS points plus DJI altitude samples when parsing is enabled.
+- `ingestion.media.extractor_object_recording` owns complete per-object input admission,
+  commands, Rasterio reads, bounded output decoding, and normalized outcomes. Private execution
+  binds the selected local input and actual settings. S3 acquisition retains its concrete
+  adapter.
+- `ingestion.media.extractor_recording` owns concurrent attachment of extractor records to
+  report file collections.
+- `ingestion.media.extractor_output_summary` owns pure per-report status and tool aggregation
+  without importing local execution policy.
+- `ingestion.intake.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text
+  and summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - Sidecar parsers drop `(0, 0)` missing-GPS markers before point counts, samples, and spatial
   assignment. They keep valid points before or after a dropout. A set with no usable sidecar,
   embedded, or inferred points enters `missing_gps` review and has no block candidate. A dated
   `NO_GPS` source move still needs the normal review and approval.
-- `ingestion.altitude_samples` owns finite-value coercion, source tags, and altitude-reference
-  classification. `ingestion.altitude_summaries` owns report-facing and weighted set-level
-  aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import their direct
-  owner.
-- `ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
+- `ingestion.media.altitude_samples` owns finite-value coercion, source tags, and
+  altitude-reference classification. `ingestion.media.altitude_summaries` owns report-facing
+  and weighted set-level aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers
+  import their direct owner.
+- `ingestion.media.embedded_gps` can localize bounded media samples and parse ExifTool
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
-- `ingestion.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to the GPS
-  telemetry rows in `metadata/I360_EMBEDDED.csv`.
-- `ingestion.glasses_i360_matching` can locate GPS-less glasses media from timestamped I360
-  samples collected in the report or supplied by `i360_reference_report_path`. A track must
-  span the capture instant, and its nearest sample must be within 60 seconds. Native GPS stays
-  authoritative. Same-track distance ties choose the earlier sample; conflicting equally close
-  positions across tracks or at one timestamp remain unresolved. Each match keeps the source
-  key, ETag, sample time, distance in seconds and method in file provenance.
+- `ingestion.media.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to
+  the GPS telemetry rows in `metadata/I360_EMBEDDED.csv`.
+- `ingestion.media.glasses_i360_matching` can locate GPS-less glasses media from timestamped
+  I360 samples collected in the report or supplied by `i360_reference_report_path`. A track
+  must span the capture instant, and its nearest sample must be within 60 seconds. Native GPS
+  stays authoritative. Same-track distance ties choose the earlier sample; conflicting equally
+  close positions across tracks or at one timestamp remain unresolved. Each match keeps the
+  source key, ETag, sample time, distance in seconds and method in file provenance.
 - Intake analysis excludes nested folders that explicitly name another capture date from all
   three GPS summaries. Direct files and unmarked child folders remain; the complete file
   inventory stays intact. This scope does not validate every file's capture timestamp.
@@ -105,99 +108,103 @@ external-tool execution over every object.
   `inferred_gps_summary` and the `i360_timestamp_match` geometry source label. Matches supply
   coordinates without altitude. Non-I360 set altitude prefers sidecar evidence, then embedded
   evidence; I360 sets omit this set-level altitude selection.
-- `ingestion.spatial_assignment` consumes sidecar, embedded, or inferred GPS points and typed
-  block polygons. It binds shared point/footprint evidence to private containment and
+- `ingestion.spatial.spatial_assignment` consumes sidecar, embedded, or inferred GPS points and
+  typed block polygons. It binds shared point/footprint evidence to private containment and
   point-vote decisions, with review fallthrough in the complete assignment owner.
-  `ingestion.spatial_assignment_contract` owns the immutable decision and optional-field report
-  serialization. `ingestion.spatial_assignment_payload` owns review, block, and route-boundary
-  decision builders without re-exporting the contract.
-- `ingestion.spatial_footprint_points` separates implausible GPS jumps and short launch/landing
-  endpoints before hull construction. `ingestion.spatial_footprint_geometry` owns segmented
-  convex rings and their GeoJSON serialization, while `ingestion.spatial_boundary_geometry`
-  owns polygon coverage and field adjacency. `ingestion.spatial_boundary_fit` composes that
-  evidence into the stable fit report, and `ingestion.spatial_capture_geometry` retains the raw
-  capture path and derived footprint. `ingestion.spatial_record_candidates` separately projects
+  `ingestion.spatial.spatial_assignment_contract` owns the immutable decision and
+  optional-field report serialization. `ingestion.spatial.spatial_assignment_payload` owns
+  review, block, and route-boundary decision builders without re-exporting the contract.
+- `ingestion.spatial.spatial_footprint_points` separates implausible GPS jumps and short
+  launch/landing endpoints before hull construction.
+  `ingestion.spatial.spatial_footprint_geometry` owns segmented convex rings and their GeoJSON
+  serialization, while `ingestion.spatial.spatial_boundary_geometry` owns polygon coverage and
+  field adjacency. `ingestion.spatial.spatial_boundary_fit` composes that evidence into the
+  stable fit report, and `ingestion.spatial.spatial_capture_geometry` retains the raw capture
+  path and derived footprint. `ingestion.spatial.spatial_record_candidates` separately projects
   that evidence into local dataset-facing records.
-- `ingestion.split_candidates` derives ordered route sections and independently checks each
-  section footprint. `ingestion.sorted_split_media_assignment` inventories media and sidecars,
-  groups capture points, resolves direct and paired section evidence, and reports unassigned,
-  ambiguous, or empty destinations. `ingestion.sorted_split_candidate_plan` applies route and
-  combination safety gates, duplicates complete sidecars, and emits plaintext split-lineage
-  marker plans.
-- `ingestion.spatial_classifier` can re-run block and route assignment against an existing
-  unsorted intake report when `capture_geometry` already exists.
-- `ingestion.asset_organizer` rewrites ready sorting candidates from an intake report into
-  `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` destinations for approval planning.
-- `ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
-  proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets. It owns
-  complete file and in-memory reports with private source facts and product rules.
-- `ingestion.kubernetes_job_identity` owns bounded names, slugs, and stage labels.
-  `ingestion.kubernetes_job_manifest` owns the shared `batch/v1` Job envelope, resource
-  requirements, and volume mounts, and `ingestion.kubernetes_rclone_container` owns the
-  transfer image, secret, S3 bootstrap, generated configuration volume, and common 12-hour
-  one-container transfer Job assembly. Direct-ODM and I360 transfer renderers share that
-  assembly while retaining pipeline-specific names, labels, containers, resource-profile
-  choices, PVC contracts, validation, and scheduling. The multi-container full-resolution COG
-  Job continues to use the generic manifest owner directly.
-- `ingestion.direct_odm_batch_job_support` owns the direct-ODM namespace, shared scratch PVC,
-  and bounded names. `ingestion.direct_odm_batch_process_job` owns the high-resource ODM
-  processor, while `ingestion.direct_odm_batch_transfer_jobs` owns low-resource source download
-  and workspace publication. Lifecycle and retry owners consume those stages directly.
-- `ingestion.i360_stitch_transfer_jobs` owns raw-source download and verified stitched-output
-  publication, while `ingestion.i360_stitch_process_job` owns the GPU-scheduled Media SDK
-  stage. `ingestion.i360_stitch_job_support` owns only their shared derivative validation,
-  batch workspace identity, PVC contract, and bounded names. `ingestion.i360_stitch_runner`
-  owns complete manifest construction and serial execution with private selection, summaries,
-  and validated Job records. It admits every dataset before submission, then creates and waits
-  for source download, stitching, and publication in order.
-- `ingestion.i360_stitch_process_scripts` owns the processor script contract for the
-  `ihv-i360-media-sdk-stitch` adapter. `ingestion.i360_media_sdk_adapter` owns complete
+- `ingestion.sorting.split_candidates` derives ordered route sections and independently checks
+  each section footprint. `ingestion.sorted_split_media_assignment` inventories media and
+  sidecars, groups capture points, resolves direct and paired section evidence, and reports
+  unassigned, ambiguous, or empty destinations. `ingestion.sorting.sorted_split_candidate_plan`
+  applies route and combination safety gates, duplicates complete sidecars, and emits plaintext
+  split-lineage marker plans.
+- `ingestion.spatial.spatial_classifier` can re-run block and route assignment against an
+  existing unsorted intake report when `capture_geometry` already exists.
+- `ingestion.intake.asset_organizer` rewrites ready sorting candidates from an intake report
+  into `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` destinations for approval planning.
+- `ingestion.workflows.derivative_planning` builds planned COG, NDVI COG, thumbnail,
+  frame-sample, proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets.
+  It owns complete file and in-memory reports with private source facts and product rules.
+- `ingestion.kubernetes.kubernetes_job_identity` owns bounded names, slugs, and stage labels.
+  `ingestion.kubernetes.kubernetes_job_manifest` owns the shared `batch/v1` Job envelope,
+  resource requirements, and volume mounts, and
+  `ingestion.kubernetes.kubernetes_rclone_container` owns the transfer image, secret, S3
+  bootstrap, generated configuration volume, and common 12-hour one-container transfer Job
+  assembly. Direct-ODM and I360 transfer renderers share that assembly while retaining
+  pipeline-specific names, labels, containers, resource-profile choices, PVC contracts,
+  validation, and scheduling. The multi-container full-resolution COG Job continues to use the
+  generic manifest owner directly.
+- `ingestion.odm.direct_odm_batch_job_support` owns the direct-ODM namespace, shared scratch
+  PVC, and bounded names. `ingestion.odm.direct_odm_batch_process_job` owns the high-resource
+  ODM processor, while `ingestion.odm.direct_odm_batch_transfer_jobs` owns low-resource source
+  download and workspace publication. Lifecycle and retry owners consume those stages directly.
+- `ingestion.media.i360_stitch_transfer_jobs` owns raw-source download and verified
+  stitched-output publication, while `ingestion.media.i360_stitch_process_job` owns the
+  GPU-scheduled Media SDK stage. `ingestion.media.i360_stitch_job_support` owns only their
+  shared derivative validation, batch workspace identity, PVC contract, and bounded names.
+  `ingestion.media.i360_stitch_runner` owns complete manifest construction and serial execution
+  with private selection, summaries, and validated Job records. It admits every dataset before
+  submission, then creates and waits for source download, stitching, and publication in order.
+- `ingestion.media.i360_stitch_process_scripts` owns the processor script contract for the
+  `ihv-i360-media-sdk-stitch` adapter. `ingestion.media.i360_media_sdk_adapter` owns complete
   admission, environment defaults, probing, private sizing and model policy, command
   construction, and execution. One stitch vocabulary drives parser choices and SDK names.
-  `ingestion.i360_metadata_attachment_contracts` owns typed inputs, schema markers, source
-  validation, and telemetry summaries. Direct encoder and decoder modules own deterministic
-  payload construction and complete integrity/readback validation, respectively.
-  `ingestion.i360_metadata_attachment` retains build and verify command orchestration while
-  consuming the repository file-digest and JSON document owners. The generated script imports
-  the decoder directly, and the processor image packages every direct dependency, including
-  `common.file_hashes` and `common.json_helpers`. The script emits only options consumed by
-  this active contract. Together they wrap Insta360's Desktop MediaSDK C++ APIs for `.insv` to
-  2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding, and source-bitrate
-  preservation. Processor Jobs select MediaSDK's software codec path because Nautilus' isolated
-  GPU device contract does not expose NVENC video capabilities. The GPU remains reserved for
-  MediaSDK stitching and rendering. The script groups common dual-lens `_00_`/`_10_` raw tracks
-  as one MediaSDK segment. Ffmpeg is only used for concat-copying multiple stitched segments.
-  ExifTool 13.59 expands every source's Insta360 trailer, the processor packages the complete
-  JSON as deterministic gzip+base64, and ExifTool embeds that verifiable attachment into the
-  final MP4's XMP description. GPS, accelerometer, gyroscope, and other source fields are
-  retained when present. Validation compares an MP4 readback with the attachment before
-  publication. The processor image also wires MediaSDK's public `SetStabDataOutputPath` API to
-  each segment and includes any native stabilization payload it emits in the same attachment.
-  MediaSDK 3.1.1 emitted no separate payload for the live proof, so the complete attached raw
-  motion trailer remains authoritative. The public Linux API does not expose Studio's private
-  metadata writer.
-- `ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
-  sorted-copy destinations, and planned processed-output locations.
-- `ingestion.stac_registrar` owns complete report registration with private readiness, required
-  identity, optional geometry and telemetry evidence, and derivative grouping. Catalog writers
-  remain persistence adapters for local STAC and live pgSTAC registration.
-- `ingestion.stac_query` owns the normalized STAC-style query contract and query payload.
-  `ingestion.stac_collections` owns collection definitions and stable IDs.
-  `ingestion.stac_items` owns dataset item/asset serialization, and `ingestion.stac` owns local
-  FeatureCollection assembly and dataset-record matching.
-- `ingestion.live_catalog_dataset_queries` owns validated dataset reads.
-  `ingestion.live_catalog_dataset_writes` owns audited dataset, geometry, and review upserts.
-  `ingestion.live_catalog_related_record_queries` owns live asset/product reads. And
-  `ingestion.live_catalog_related_record_writes` owns their audited upserts.
-  `ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter serialization.
-  `ingestion.live_catalog_record_queries` owns current-record reads.
-  `ingestion.live_catalog_audit` owns shared audit writes. `ingestion.live_catalog_spatial`
-  owns boundary/sensor persistence and taxonomy repair.
-- `ingestion.publish_service` applies registration-report publish decisions, either promoting
-  selected datasets to `published` or recording catalog-only audit events while preserving
-  current dataset state.
-- `ingestion.sorted_media_registration` scans, classifies, de-duplicates, and batch-registers
-  sorted S3 media sets. `ingestion.pipeline` remains the dataset lifecycle owner.
+  `ingestion.media.i360_metadata_attachment_contracts` owns typed inputs, schema markers,
+  source validation, and telemetry summaries. Direct encoder and decoder modules own
+  deterministic payload construction and complete integrity/readback validation, respectively.
+  `ingestion.media.i360_metadata_attachment` retains build and verify command orchestration
+  while consuming the repository file-digest and JSON document owners. The generated script
+  imports the decoder directly, and the processor image packages every direct dependency,
+  including `common.io.file_hashes` and `common.io.json_helpers`. The script emits only options
+  consumed by this active contract. Together they wrap Insta360's Desktop MediaSDK C++ APIs for
+  `.insv` to 2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding, and
+  source-bitrate preservation. Processor Jobs select MediaSDK's software codec path because
+  Nautilus' isolated GPU device contract does not expose NVENC video capabilities. The GPU
+  remains reserved for MediaSDK stitching and rendering. The script groups common dual-lens
+  `_00_`/`_10_` raw tracks as one MediaSDK segment. Ffmpeg is only used for concat-copying
+  multiple stitched segments. ExifTool 13.59 expands every source's Insta360 trailer, the
+  processor packages the complete JSON as deterministic gzip+base64, and ExifTool embeds that
+  verifiable attachment into the final MP4's XMP description. GPS, accelerometer, gyroscope,
+  and other source fields are retained when present. Validation compares an MP4 readback with
+  the attachment before publication. The processor image also wires MediaSDK's public
+  `SetStabDataOutputPath` API to each segment and includes any native stabilization payload it
+  emits in the same attachment. MediaSDK 3.1.1 emitted no separate payload for the live proof,
+  so the complete attached raw motion trailer remains authoritative. The public Linux API does
+  not expose Studio's private metadata writer.
+- `ingestion.storage.storage_locations` writes a non-destructive manifest of raw source
+  objects, sorted-copy destinations, and planned processed-output locations.
+- `ingestion.catalog.stac_registrar` owns complete report registration with private readiness,
+  required identity, optional geometry and telemetry evidence, and derivative grouping. Catalog
+  writers remain persistence adapters for local STAC and live pgSTAC registration.
+- `ingestion.catalog.stac_query` owns the normalized STAC-style query contract and query
+  payload. `ingestion.catalog.stac_collections` owns collection definitions and stable IDs.
+  `ingestion.catalog.stac_items` owns dataset item/asset serialization, and
+  `ingestion.catalog.stac` owns local FeatureCollection assembly and dataset-record matching.
+- `ingestion.catalog.live_catalog_dataset_queries` owns validated dataset reads.
+  `ingestion.catalog.live_catalog_dataset_writes` owns audited dataset, geometry, and review
+  upserts. `ingestion.catalog.live_catalog_related_record_queries` owns live asset/product
+  reads. And `ingestion.catalog.live_catalog_related_record_writes` owns their audited upserts.
+  `ingestion.catalog.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter
+  serialization. `ingestion.catalog.live_catalog_record_queries` owns current-record reads.
+  `ingestion.catalog.live_catalog_audit` owns shared audit writes.
+  `ingestion.catalog.live_catalog_spatial` owns boundary/sensor persistence and taxonomy
+  repair.
+- `ingestion.workflows.publish_service` applies registration-report publish decisions, either
+  promoting selected datasets to `published` or recording catalog-only audit events while
+  preserving current dataset state.
+- `ingestion.sorting.sorted_media_registration` scans, classifies, de-duplicates, and
+  batch-registers sorted S3 media sets. `ingestion.workflows.pipeline` remains the dataset
+  lifecycle owner.
 - `ingestion.dagster.dagster_asset_jobs` constructs the named
   `map_ingestion_production_pipeline_job`. Use
   `load_definitions().get_repository_def().get_job("map_ingestion_production_pipeline_job")`
@@ -205,27 +212,28 @@ external-tool execution over every object.
   chain as numbered Dagster assets: unsorted intake, spatial classification, asset
   organization, derivative planning, storage locations, STAC registration, publish decision,
   and final summary.
-- `ingestion.sorted_metadata_report_inventory` owns sorted S3 source normalization,
+- `ingestion.sorting.sorted_metadata_report_inventory` owns sorted S3 source normalization,
   scannable-object filtering, derivative exclusion, bounded extractor-media selection, and
   independently processable set discovery for full reports, selected-set extraction, and
   Dagster fan-out.
-- `ingestion.metadata_report.build_sorted_media_metadata_report` owns the full-inventory
+- `ingestion.media.metadata_report.build_sorted_media_metadata_report` owns the full-inventory
   sorted-report entrypoint. `sorted_metadata_report_fanout` owns per-set discovery, cache
   routing, construction, and merging. `sorted_metadata_report_assembly` owns shared
   object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
   typing, and file role/kind policy. `metadata_report_files` owns extractor-backed file records
   and sidecar relation payloads.
-- `ingestion.sorted_set_report_cache.SortedSetReportCache` binds source, inventory, options,
-  and boundary revision across per-set lookup and publication. Each operation reads the current
-  referenced inputs; shared optional local/S3 JSON transport keeps its best-effort contract.
-- `ingestion.metadata_set_validation` groups sorted files, classifies each set, and builds
-  validation summary counts.
-- `ingestion.metadata_set_validation_findings` compares sorted paths with classifier, split,
-  and spatial evidence to produce the set's review findings.
-- `ingestion.sorted_metadata_report_assembly` reuses current unsorted-intake set assembly for
-  sorted reports and preserves embedded-GPS cache status before validation runs. It also adds
-  sorted-path metadata, sidecar links, sidecar content evidence, and coordinate summaries to
-  those set records.
+- `ingestion.sorting.sorted_set_report_cache.SortedSetReportCache` binds source, inventory,
+  options, and boundary revision across per-set lookup and publication. Each operation reads
+  the current referenced inputs; shared optional local/S3 JSON transport keeps its best-effort
+  contract.
+- `ingestion.media.metadata_set_validation` groups sorted files, classifies each set, and
+  builds validation summary counts.
+- `ingestion.media.metadata_set_validation_findings` compares sorted paths with classifier,
+  split, and spatial evidence to produce the set's review findings.
+- `ingestion.sorting.sorted_metadata_report_assembly` reuses current unsorted-intake set
+  assembly for sorted reports and preserves embedded-GPS cache status before validation runs.
+  It also adds sorted-path metadata, sidecar links, sidecar content evidence, and coordinate
+  summaries to those set records.
 - `ingestion/dagster/k8s/Dockerfile.dagster` packages the cluster runtime tools, product Python
   packages, and immutable fixtures used by extractor-capable Dagster jobs. Run pods do not
   overlay source from ConfigMaps.
@@ -270,11 +278,11 @@ external-tool execution over every object.
   skipped dataset reasons.
 - First-class `review_queue` records for unresolved timestamp, GPS, source-type, and block
   assignment decisions.
-- Approval and rollback payloads composed by `ingestion.sorting_approval`, with report loading
-  and manifest writes owned by `sorting_approval_workflow`. `sorting_approval_candidates` owns
-  forward candidate and copy plans, while `sorting_rollback_operations` owns approved-candidate
-  selection and guarded destination deletes. These manifests are inert and do not copy, tag,
-  move, or delete S3 objects.
+- Approval and rollback payloads composed by `ingestion.sorting.sorting_approval`, with report
+  loading and manifest writes owned by `sorting_approval_workflow`.
+  `sorting_approval_candidates` owns forward candidate and copy plans, while
+  `sorting_rollback_operations` owns approved-candidate selection and guarded destination
+  deletes. These manifests are inert and do not copy, tag, move, or delete S3 objects.
 - Fresh sorted-media metadata reports that do not depend on standalone sorter output, including
   set-level validation findings for sorted groups whose path metadata or classification
   confidence still need review.
@@ -296,64 +304,64 @@ external-tool execution over every object.
 
 ## Related implementation files
 
-- [ingestion/unsorted_intake_options.py](../ingestion/unsorted_intake_options.py)
-- [ingestion/unsorted_intake.py](../ingestion/unsorted_intake.py)
-- [ingestion/unsorted_intake_set_records.py](../ingestion/unsorted_intake_set_records.py)
-- [ingestion/unsorted_intake_set_record_files.py](../ingestion/unsorted_intake_set_record_files.py)
-- [ingestion/unsorted_intake_set_record_analysis.py](../ingestion/unsorted_intake_set_record_analysis.py)
-- [ingestion/extractor_requirements.py](../ingestion/extractor_requirements.py)
-- [ingestion/extractor_recording_config.py](../ingestion/extractor_recording_config.py)
-- [ingestion/extractor_object_recording.py](../ingestion/extractor_object_recording.py)
-- [ingestion/extractor_recording.py](../ingestion/extractor_recording.py)
-- [ingestion/extractor_output_summary.py](../ingestion/extractor_output_summary.py)
-- [ingestion/unsorted_intake_metadata.py](../ingestion/unsorted_intake_metadata.py)
-- [ingestion/metadata_file_contracts.py](../ingestion/metadata_file_contracts.py)
-- [ingestion/metadata_report_files.py](../ingestion/metadata_report_files.py)
-- [ingestion/metadata_report.py](../ingestion/metadata_report.py)
-- [ingestion/sorted_metadata_report_fanout.py](../ingestion/sorted_metadata_report_fanout.py)
-- [ingestion/sorted_metadata_report_merge.py](../ingestion/sorted_metadata_report_merge.py)
-- [ingestion/single_block_source_grouping_policy.py](../ingestion/single_block_source_grouping_policy.py)
-- [ingestion/single_block_source_grouping.py](../ingestion/single_block_source_grouping.py)
-- [ingestion/spatial_boundary_fit.py](../ingestion/spatial_boundary_fit.py)
-- [ingestion/spatial_boundary_geometry.py](../ingestion/spatial_boundary_geometry.py)
-- [ingestion/spatial_footprint_geometry.py](../ingestion/spatial_footprint_geometry.py)
-- [ingestion/spatial_set_relations.py](../ingestion/spatial_set_relations.py)
-- [ingestion/metadata_set_validation.py](../ingestion/metadata_set_validation.py)
-- [ingestion/metadata_set_validation_findings.py](../ingestion/metadata_set_validation_findings.py)
-- [ingestion/sorted_metadata_report_inventory.py](../ingestion/sorted_metadata_report_inventory.py)
-- [ingestion/sorted_metadata_report_assembly.py](../ingestion/sorted_metadata_report_assembly.py)
-- [ingestion/asset_organizer.py](../ingestion/asset_organizer.py)
-- [ingestion/derivative_planning.py](../ingestion/derivative_planning.py)
-- [ingestion/direct_odm_batch_job_support.py](../ingestion/direct_odm_batch_job_support.py)
-- [ingestion/direct_odm_batch_process_job.py](../ingestion/direct_odm_batch_process_job.py)
-- [ingestion/direct_odm_batch_transfer_jobs.py](../ingestion/direct_odm_batch_transfer_jobs.py)
-- [ingestion/i360_stitch_job_support.py](../ingestion/i360_stitch_job_support.py)
-- [ingestion/i360_stitch_process_job.py](../ingestion/i360_stitch_process_job.py)
-- [ingestion/i360_stitch_transfer_jobs.py](../ingestion/i360_stitch_transfer_jobs.py)
-- [ingestion/i360_stitch_runner.py](../ingestion/i360_stitch_runner.py)
-- [ingestion/i360_stitch_process_scripts.py](../ingestion/i360_stitch_process_scripts.py)
-- [ingestion/storage_locations.py](../ingestion/storage_locations.py)
-- [ingestion/sorted_media_registration.py](../ingestion/sorted_media_registration.py)
-- [ingestion/stac_query.py](../ingestion/stac_query.py)
-- [ingestion/stac_collections.py](../ingestion/stac_collections.py)
-- [ingestion/stac_items.py](../ingestion/stac_items.py)
-- [ingestion/stac.py](../ingestion/stac.py)
-- [ingestion/stac_registrar.py](../ingestion/stac_registrar.py)
-- [ingestion/live_catalog_sql_params.py](../ingestion/live_catalog_sql_params.py)
-- [ingestion/live_catalog_record_queries.py](../ingestion/live_catalog_record_queries.py)
-- [ingestion/live_catalog_audit.py](../ingestion/live_catalog_audit.py)
-- [ingestion/live_catalog_spatial.py](../ingestion/live_catalog_spatial.py)
-- [ingestion/live_catalog_related_record_queries.py](../ingestion/live_catalog_related_record_queries.py)
-- [ingestion/live_catalog_related_record_writes.py](../ingestion/live_catalog_related_record_writes.py)
-- [ingestion/publish_service.py](../ingestion/publish_service.py)
-- [ingestion/spatial_classifier.py](../ingestion/spatial_classifier.py)
-- [ingestion/spatial_capture_geometry.py](../ingestion/spatial_capture_geometry.py)
-- [ingestion/spatial_record_candidates.py](../ingestion/spatial_record_candidates.py)
-- [ingestion/sorting_approval_candidates.py](../ingestion/sorting_approval_candidates.py)
-- [ingestion/sorting_rollback_operations.py](../ingestion/sorting_rollback_operations.py)
-- [ingestion/sorting_approval.py](../ingestion/sorting_approval.py)
-- [ingestion/sorting_approval_workflow.py](../ingestion/sorting_approval_workflow.py)
+- [ingestion/intake/unsorted_intake_options.py](../ingestion/intake/unsorted_intake_options.py)
+- [ingestion/intake/unsorted_intake.py](../ingestion/intake/unsorted_intake.py)
+- [ingestion/intake/unsorted_intake_set_records.py](../ingestion/intake/unsorted_intake_set_records.py)
+- [ingestion/intake/unsorted_intake_set_record_files.py](../ingestion/intake/unsorted_intake_set_record_files.py)
+- [ingestion/intake/unsorted_intake_set_record_analysis.py](../ingestion/intake/unsorted_intake_set_record_analysis.py)
+- [ingestion/media/extractor_requirements.py](../ingestion/media/extractor_requirements.py)
+- [ingestion/media/extractor_recording_config.py](../ingestion/media/extractor_recording_config.py)
+- [ingestion/media/extractor_object_recording.py](../ingestion/media/extractor_object_recording.py)
+- [ingestion/media/extractor_recording.py](../ingestion/media/extractor_recording.py)
+- [ingestion/media/extractor_output_summary.py](../ingestion/media/extractor_output_summary.py)
+- [ingestion/intake/unsorted_intake_metadata.py](../ingestion/intake/unsorted_intake_metadata.py)
+- [ingestion/media/metadata_file_contracts.py](../ingestion/media/metadata_file_contracts.py)
+- [ingestion/media/metadata_report_files.py](../ingestion/media/metadata_report_files.py)
+- [ingestion/media/metadata_report.py](../ingestion/media/metadata_report.py)
+- [ingestion/sorting/sorted_metadata_report_fanout.py](../ingestion/sorting/sorted_metadata_report_fanout.py)
+- [ingestion/sorting/sorted_metadata_report_merge.py](../ingestion/sorting/sorted_metadata_report_merge.py)
+- [ingestion/sorting/single_block_source_grouping_policy.py](../ingestion/sorting/single_block_source_grouping_policy.py)
+- [ingestion/sorting/single_block_source_grouping.py](../ingestion/sorting/single_block_source_grouping.py)
+- [ingestion/spatial/spatial_boundary_fit.py](../ingestion/spatial/spatial_boundary_fit.py)
+- [ingestion/spatial/spatial_boundary_geometry.py](../ingestion/spatial/spatial_boundary_geometry.py)
+- [ingestion/spatial/spatial_footprint_geometry.py](../ingestion/spatial/spatial_footprint_geometry.py)
+- [ingestion/spatial/spatial_set_relations.py](../ingestion/spatial/spatial_set_relations.py)
+- [ingestion/media/metadata_set_validation.py](../ingestion/media/metadata_set_validation.py)
+- [ingestion/media/metadata_set_validation_findings.py](../ingestion/media/metadata_set_validation_findings.py)
+- [ingestion/sorting/sorted_metadata_report_inventory.py](../ingestion/sorting/sorted_metadata_report_inventory.py)
+- [ingestion/sorting/sorted_metadata_report_assembly.py](../ingestion/sorting/sorted_metadata_report_assembly.py)
+- [ingestion/intake/asset_organizer.py](../ingestion/intake/asset_organizer.py)
+- [ingestion/workflows/derivative_planning.py](../ingestion/workflows/derivative_planning.py)
+- [ingestion/odm/direct_odm_batch_job_support.py](../ingestion/odm/direct_odm_batch_job_support.py)
+- [ingestion/odm/direct_odm_batch_process_job.py](../ingestion/odm/direct_odm_batch_process_job.py)
+- [ingestion/odm/direct_odm_batch_transfer_jobs.py](../ingestion/odm/direct_odm_batch_transfer_jobs.py)
+- [ingestion/media/i360_stitch_job_support.py](../ingestion/media/i360_stitch_job_support.py)
+- [ingestion/media/i360_stitch_process_job.py](../ingestion/media/i360_stitch_process_job.py)
+- [ingestion/media/i360_stitch_transfer_jobs.py](../ingestion/media/i360_stitch_transfer_jobs.py)
+- [ingestion/media/i360_stitch_runner.py](../ingestion/media/i360_stitch_runner.py)
+- [ingestion/media/i360_stitch_process_scripts.py](../ingestion/media/i360_stitch_process_scripts.py)
+- [ingestion/storage/storage_locations.py](../ingestion/storage/storage_locations.py)
+- [ingestion/sorting/sorted_media_registration.py](../ingestion/sorting/sorted_media_registration.py)
+- [ingestion/catalog/stac_query.py](../ingestion/catalog/stac_query.py)
+- [ingestion/catalog/stac_collections.py](../ingestion/catalog/stac_collections.py)
+- [ingestion/catalog/stac_items.py](../ingestion/catalog/stac_items.py)
+- [ingestion/catalog/stac.py](../ingestion/catalog/stac.py)
+- [ingestion/catalog/stac_registrar.py](../ingestion/catalog/stac_registrar.py)
+- [ingestion/catalog/live_catalog_sql_params.py](../ingestion/catalog/live_catalog_sql_params.py)
+- [ingestion/catalog/live_catalog_record_queries.py](../ingestion/catalog/live_catalog_record_queries.py)
+- [ingestion/catalog/live_catalog_audit.py](../ingestion/catalog/live_catalog_audit.py)
+- [ingestion/catalog/live_catalog_spatial.py](../ingestion/catalog/live_catalog_spatial.py)
+- [ingestion/catalog/live_catalog_related_record_queries.py](../ingestion/catalog/live_catalog_related_record_queries.py)
+- [ingestion/catalog/live_catalog_related_record_writes.py](../ingestion/catalog/live_catalog_related_record_writes.py)
+- [ingestion/workflows/publish_service.py](../ingestion/workflows/publish_service.py)
+- [ingestion/spatial/spatial_classifier.py](../ingestion/spatial/spatial_classifier.py)
+- [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
+- [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
+- [ingestion/sorting/sorting_approval_candidates.py](../ingestion/sorting/sorting_approval_candidates.py)
+- [ingestion/sorting/sorting_rollback_operations.py](../ingestion/sorting/sorting_rollback_operations.py)
+- [ingestion/sorting/sorting_approval.py](../ingestion/sorting/sorting_approval.py)
+- [ingestion/sorting/sorting_approval_workflow.py](../ingestion/sorting/sorting_approval_workflow.py)
 - [ingestion/dagster/dagster_asset_jobs.py](../ingestion/dagster/dagster_asset_jobs.py)
 - [ingestion/dagster/dagster_schedules.py](../ingestion/dagster/dagster_schedules.py)
 - [ingestion/dagster/dagster_defs.py](../ingestion/dagster/dagster_defs.py)
-- [ingestion/cli.py](../ingestion/cli.py)
+- [ingestion/commands/cli.py](../ingestion/commands/cli.py)

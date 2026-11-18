@@ -19,7 +19,7 @@ from sensors.purpleair.environment import (
 from sensors.purpleair.influxdb_authorization import ensure_bucket_write_token
 from sensors.thingsboard import thingsboard_reference_device as _reference_device
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
-from common.config_placeholders import is_placeholder
+from common.config.config_placeholders import is_placeholder
 
 
 def _required_config_value(config: dict[str, Any], key: str) -> str:

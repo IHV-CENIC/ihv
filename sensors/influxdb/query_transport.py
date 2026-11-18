@@ -2,7 +2,7 @@
 
 Recovery workflows retain their Flux source, timeout, row interpretation, and retry policy.
 This module owns InfluxDB endpoint, token, JSON-dialect, and CSV decoding policy while
-``sensors.http_transport`` owns request construction and execution.
+``sensors.transport.http_transport`` owns request construction and execution.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import json
 from collections.abc import Iterator
 from urllib.parse import urlencode
 
-from sensors.http_transport import open_http_response as _open_http_response
+from sensors.transport.http_transport import open_http_response as _open_http_response
 
 
 def stream_flux_csv_rows(

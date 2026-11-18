@@ -24,7 +24,7 @@ from sensors.chirpstack.milesight_dr2_pilot_planning import (
 )
 from sensors.chirpstack.milesight_dr2_pilot_reporting import build_pilot_report
 from sensors.chirpstack.milesight_reliability_policy import MilesightTarget
-from common.time_helpers import utc_now_iso
+from common.values.time_helpers import utc_now_iso
 
 
 def _ensure_pilot_profile(

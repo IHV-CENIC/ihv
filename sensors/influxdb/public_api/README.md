@@ -40,11 +40,11 @@ other measurement types from `/anonymous/v1/measurements`.
 curl --fail 'https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings?measurement=co2&include_metadata=true&limit=100'
 ```
 
-Metadata comes from `sensors/device_block_map.json`, matched by exact DevEUI. It describes the
-inventory snapshot at API deployment, not the sensor location at the observation time. Missing
-values remain `null`. Unmatched devices and PurpleAir readings return `null` for all eleven
-fields. PurpleAir retains its existing provider-based alias. The existing `sensor` alias stays
-unchanged. Reuse `include_metadata=true` on subsequent pages.
+Metadata comes from `sensors/data/device_block_map.json`, matched by exact DevEUI. It describes
+the inventory snapshot at API deployment, not the sensor location at the observation time.
+Missing values remain `null`. Unmatched devices and PurpleAir readings return `null` for all
+eleven fields. PurpleAir retains its existing provider-based alias. The existing `sensor` alias
+stays unchanged. Reuse `include_metadata=true` on subsequent pages.
 
 The Python client supports `load_public_readings(..., include_metadata=True)`. It exports the
 eleven metadata columns and uses pages of 10,000 readings. The default client keeps its four
@@ -291,7 +291,7 @@ The shared monitoring reconcile script also applies these alert rules. Run focus
 with:
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_influx_public_api.py tests/test_influx_public_monitoring.py tests/test_influx_public_decoded_measurements.py tests/test_influx_public_uv_purpleair.py
+.venv/bin/python -m pytest -q tests/sensors/test_influx_public_api.py tests/sensors/test_influx_public_monitoring.py tests/sensors/test_influx_public_decoded_measurements.py tests/sensors/test_influx_public_uv_purpleair.py
 ```
 
 The monitoring test uses `promtool` to verify burst suppression, sustained firing, and

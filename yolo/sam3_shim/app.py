@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from yolo.cvat_shim_contracts import CvatDashboardVersionSettings, CvatShimAppSettings
-from yolo.cvat_shim_http import create_cvat_shim_app
+from yolo.cvat.cvat_shim_contracts import CvatDashboardVersionSettings, CvatShimAppSettings
+from yolo.cvat.cvat_shim_http import create_cvat_shim_app
 from yolo.sam3_shim.backends import SegmentationBackend, sam3_backend_from_env
 from yolo.sam3_shim.cvat import function_document, function_name
 

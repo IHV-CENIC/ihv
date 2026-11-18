@@ -14,7 +14,7 @@ from sensors.thingsboard.weather_gov_client import (
     WEATHER_GOV_BASE_URL as _WEATHER_GOV_BASE_URL,
     fetch_json as _fetch_json,
 )
-from common.geographic_distance import haversine_distance as _haversine_distance
+from common.values.geographic_distance import haversine_distance as _haversine_distance
 
 
 VINEYARD_LATITUDE = 38.455323544

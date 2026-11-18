@@ -11,7 +11,7 @@ images = re.findall(
 )
 assert images, "No verified image digest"
 image = images[-1]
-p = Path("notebooks/config.yaml")
+p = Path("notebooks/k8s/config.yaml")
 s = p.read_text()
 s = re.sub(
     r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub(?::[^\s]+|@sha256:[0-9a-f]{64})",

@@ -19,7 +19,7 @@ from sensors.purpleair.source import fetch_api_sample as _fetch_api_sample
 from sensors.thingsboard.thingsboard_device_telemetry import (
     upload_telemetry as _write_thingsboard,
 )
-from common.json_helpers import canonical_json_bytes, emit_json_report
+from common.io.json_helpers import canonical_json_bytes, emit_json_report
 
 
 def _environment_value(name: str, *, enabled: bool = True) -> str:

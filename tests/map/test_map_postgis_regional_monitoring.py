@@ -1,0 +1,216 @@
+"""Verify Map replica discovery and replay alert behavior with exporter label shapes."""
+
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+import yaml
+
+ROOT = Path("map/k8s")
+
+
+def test_metrics_discovery_follows_both_clusters():
+    """Keep both standby metrics targets discoverable with their expected role labels."""
+    documents = list(
+        yaml.safe_load_all((ROOT / "postgis-regional-monitoring.yaml").read_text())
+    )
+    services = [d for d in documents if d["kind"] == "Service"]
+    monitor = next(d for d in documents if d["kind"] == "ServiceMonitor")
+    assert {s["spec"]["selector"]["cnpg.io/cluster"] for s in services} == {
+        "map-postgis-east-recovery-20261116",
+        "map-postgis-pacific-recovery-20261116",
+    }
+    for service in services:
+        assert service["metadata"]["namespace"] == "ihv-cenic"
+        assert service["metadata"]["labels"] == {
+            **monitor["spec"]["selector"]["matchLabels"],
+            "ihv_expected_role": "standby",
+        }
+        assert service["spec"]["ports"] == [
+            {"name": "metrics", "port": 9187, "targetPort": 9187}
+        ]
+    assert monitor["spec"]["selector"] == {
+        "matchLabels": {"app.kubernetes.io/name": "ihv-map-postgres-metrics"}
+    }
+    assert monitor["spec"]["targetLabels"] == ["ihv_expected_role"]
+    assert monitor["spec"]["namespaceSelector"] == {"matchNames": ["ihv-cenic"]}
+    assert monitor["spec"]["endpoints"][0]["scrapeTimeout"] == "10s"
+
+
+@pytest.mark.parametrize(
+    ("scenario", "alert"),
+    [
+        ("healthy", None),
+        ("missing_target", "ReplicaUnavailable"),
+        ("down_target", "ReplicaUnavailable"),
+        ("missing_metric", "ReplicaMetricsMissing"),
+        ("missing_wal_metric", "ReplicaMetricsMissing"),
+        ("lag", "ReplicaLagHigh"),
+        ("lag_recovered", None),
+        ("receiver", "WalReceiverStopped"),
+        ("writer", "UnexpectedWriter"),
+        ("approved_writer", None),
+        ("missing_role", "ExpectedRoleInvalid"),
+        ("invalid_role", "ExpectedRoleInvalid"),
+        ("missing_role_writer", "ExpectedRoleInvalid,UnexpectedWriter"),
+        ("expected_writer_readonly", "ExpectedWriterReadOnly"),
+        ("two_approved_writers", "MultipleWriters"),
+        ("native_and_regional_writer", "MultipleWriters"),
+        ("wal", "WalStorageHigh"),
+        ("wal_capacity", None),
+        ("west_disk", "VolumeSpaceLow"),
+        ("replica_disk", "VolumeSpaceLow"),
+        ("recovery_disk", "VolumeSpaceLow"),
+        ("recovery_wal_disk", "VolumeSpaceLow"),
+        ("other_disk", None),
+    ],
+)
+@pytest.mark.parametrize("affected_region", ["west", "east", "pacific"])
+def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected_region):
+    """Exercise metric loss, thresholds, role changes, and recovery on actual alert rules."""
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for alert verification"
+    document = yaml.safe_load((ROOT / "postgis-regional-alerts.yaml").read_text())
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(yaml.safe_dump({"groups": document["spec"]["groups"]}))
+    series = {}
+    for region in ("west", "east", "pacific"):
+        labels = (
+            f'namespace="ihv-cenic",service="map-postgis-{region}-metrics",'
+            f'pod="map-postgis-{region}-1",ihv_expected_role="standby"'
+        )
+        for metric, value in [
+            ("up", 1),
+            ("cnpg_pg_replication_in_recovery", 1),
+            ("cnpg_pg_replication_lag", 0),
+            ("cnpg_pg_replication_is_wal_receiver_up", 1),
+        ]:
+            series[f"{metric}{{{labels}}}"] = f"{value}+0x24"
+        series[f'cnpg_collector_pg_wal{{{labels},value="size"}}'] = "2147483648+0x24"
+    labels = (
+        f'namespace="ihv-cenic",service="map-postgis-{affected_region}-metrics",'
+        f'pod="map-postgis-{affected_region}-1",ihv_expected_role="standby"'
+    )
+    updates = {
+        "down_target": ("up", "0+0x24"),
+        "lag": ("cnpg_pg_replication_lag", "301+0x24"),
+        "lag_recovered": ("cnpg_pg_replication_lag", "301+0x16 0+0x8"),
+        "receiver": ("cnpg_pg_replication_is_wal_receiver_up", "0+0x24"),
+        "writer": ("cnpg_pg_replication_in_recovery", "0+0x24"),
+    }
+    if scenario in updates:
+        metric, values = updates[scenario]
+        series[f"{metric}{{{labels}}}"] = values
+    if scenario == "missing_target":
+        del series[f"up{{{labels}}}"]
+    if scenario == "missing_metric":
+        del series[f"cnpg_pg_replication_lag{{{labels}}}"]
+    if scenario == "missing_wal_metric":
+        del series[f'cnpg_collector_pg_wal{{{labels},value="size"}}']
+    if scenario in {"wal", "wal_capacity"}:
+        value = "size" if scenario == "wal" else "volume_size"
+        series[f'cnpg_collector_pg_wal{{{labels},value="{value}"}}'] = "8589934592+0x24"
+    if scenario in {
+        "approved_writer",
+        "missing_role_writer",
+        "two_approved_writers",
+        "native_and_regional_writer",
+    }:
+        series[f"cnpg_pg_replication_in_recovery{{{labels}}}"] = "0+0x24"
+        series[f"cnpg_pg_replication_is_wal_receiver_up{{{labels}}}"] = "0+0x24"
+    if scenario in {
+        "approved_writer",
+        "expected_writer_readonly",
+        "two_approved_writers",
+        "native_and_regional_writer",
+        "missing_role",
+        "invalid_role",
+        "missing_role_writer",
+    }:
+        role = ',ihv_expected_role="writer"'
+        if scenario in {"missing_role", "missing_role_writer"}:
+            role = ""
+        elif scenario == "invalid_role":
+            role = ',ihv_expected_role="unknown"'
+        series = {
+            name.replace(',ihv_expected_role="standby"', role)
+            if f'service="map-postgis-{affected_region}-metrics"' in name
+            else name: value
+            for name, value in series.items()
+        }
+    if scenario == "two_approved_writers":
+        other_region = next(r for r in ("west", "east", "pacific") if r != affected_region)
+        updated = {}
+        for name, value in series.items():
+            if f'service="map-postgis-{other_region}-metrics"' in name:
+                name = name.replace(
+                    'ihv_expected_role="standby"', 'ihv_expected_role="writer"'
+                )
+                if name.startswith(
+                    (
+                        "cnpg_pg_replication_in_recovery{",
+                        "cnpg_pg_replication_is_wal_receiver_up{",
+                    )
+                ):
+                    value = "0+0x24"
+            updated[name] = value
+        series = updated
+    if scenario == "native_and_regional_writer":
+        series[
+            'ihv_map_source_in_recovery{namespace="ihv-cenic",service="map-postgis-source-metrics",pod="map-postgis-0"}'
+        ] = "0+0x24"
+    if scenario.endswith("_disk"):
+        claim = {
+            "west_disk": "map-postgis-data",
+            "replica_disk": f"map-postgis-{affected_region}-1-wal",
+            "recovery_disk": "map-postgis-west-recovery-20261002-1",
+            "recovery_wal_disk": "map-postgis-west-recovery-20261002-1-wal",
+            "other_disk": "unrelated-database",
+        }[scenario]
+        for metric, value in [("available", 10), ("capacity", 100)]:
+            series[
+                f'kubelet_volume_stats_{metric}_bytes{{namespace="ihv-cenic",persistentvolumeclaim="{claim}"}}'
+            ] = f"{value}+0x24"
+    alerts = alert.split(",") if alert else []
+    expression_tests = [
+        {
+            "expr": 'count(ALERTS{alertstate="firing"}) or vector(0)',
+            "eval_time": "10m",
+            "exp_samples": [{"labels": "{}", "value": len(alerts)}],
+        }
+    ]
+    for expected_alert in alerts:
+        expression_tests.append(
+            {
+                "expr": (
+                    f'count(ALERTS{{alertname="IHVMapPostgres{expected_alert}",'
+                    'alertstate="firing"}) or vector(0)'
+                ),
+                "eval_time": "10m",
+                "exp_samples": [{"labels": "{}", "value": 1}],
+            }
+        )
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {
+                "rule_files": [str(rules)],
+                "evaluation_interval": "30s",
+                "tests": [
+                    {
+                        "interval": "30s",
+                        "input_series": [
+                            {"series": name, "values": values}
+                            for name, values in series.items()
+                        ],
+                        "promql_expr_test": expression_tests,
+                    }
+                ],
+            }
+        )
+    )
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

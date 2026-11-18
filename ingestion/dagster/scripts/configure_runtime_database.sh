@@ -32,6 +32,9 @@ for obj in yaml.safe_load_all(Path(source).read_text().replace('__RUNTIME_ROLE_C
         resources.append(obj)
 Path(directory,'resources.yaml').write_text(yaml.safe_dump_all(resources))
 PY
+kubectl -n "$namespace" create configmap map-dagster-queue-count-code \
+  --from-file="dagster_upload_watcher_scaling.py=$repo_root/ingestion/dagster/dagster_upload_watcher_scaling.py" \
+  --dry-run=client -o yaml | kubectl -n "$namespace" apply -f -
 kubectl -n "$namespace" apply -f "$work_dir/resources.yaml"
 job="$(kubectl -n "$namespace" create -f "$work_dir/job.yaml" -o name)"
 kubectl -n "$namespace" wait --for=condition=Complete "$job" --timeout=180s

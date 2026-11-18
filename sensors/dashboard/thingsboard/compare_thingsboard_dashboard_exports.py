@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from common.json_helpers import load_json_object, write_json
+from common.io.json_helpers import load_json_object, write_json
 from sensors.dashboard.thingsboard.thingsboard_dashboard_payloads import (
     REPO_CONTROLLED_FIELDS as _REPO_CONTROLLED_FIELDS,
 )

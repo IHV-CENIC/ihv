@@ -9,9 +9,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from common.numeric_values import finite_float as _finite_float
-from common.numeric_values import finite_number as _finite_number
-from common.time_helpers import rfc3339_timestamp_ms as _rfc3339_timestamp_ms
+from common.values.numeric_values import finite_float as _finite_float
+from common.values.numeric_values import finite_number as _finite_number
+from common.values.time_helpers import rfc3339_timestamp_ms as _rfc3339_timestamp_ms
 
 
 TEMPERATURE_KEY = "airTemperature"

@@ -138,16 +138,23 @@ when we maintain these copies. A key rotation needs a separate backup recovery p
 ## East regional copy
 
 The `ihv-cenic/chirpstack-archive-backup-east` PVC uses the `rook-cephfs-east` storage class
-and has 50 GiB of requested capacity. The
-[`chirpstack-archive-backup-east` CronJob](../k8s/chirpstack-archive-backup-east.yaml) runs at
-minute 30 each hour. It reads ciphertext from private West S3, copies new files to East CephFS,
-and compares full SHA-256 values before it publishes each file. It retains completed East files
-if West deletes an object. The copy never needs the Studio or the recovery identity. The first
-transfer ran on September 28 and copied both available encrypted dumps. The hourly Job fails if
-the East claim has less than 10 GiB free before or after a transfer. The existing Job-failure
-and three-hour stale-copy alerts then report the condition. A September 28 read-only probe
-measured the 50 GiB quota, 562,036,736 bytes used, and 53,125,054,464 bytes free. The floor
-gives time to expand the claim or investigate retention before the claim fills.
+and requests 100 GiB. The original 50 GiB claim reached its 10 GiB safety floor in November.
+The retained 30-day West window then totals about 42.1 GiB, with about 4.9 GiB missing from
+East. The larger claim preserves the existing files, allows the missing sets to copy and leaves
+room above the unchanged safety floor. The claim UID and bound volume stay unchanged.
+
+The original September sizing figures below describe the smaller daily backup set at that time.
+Use current source and destination inventories before another capacity change.
+
+The [`chirpstack-archive-backup-east` CronJob](../k8s/chirpstack-archive-backup-east.yaml) runs
+at minute 30 each hour. It reads ciphertext from private West S3, copies new files to East
+CephFS, and compares full SHA-256 values before it publishes each file. It retains completed
+East files if West deletes an object. The copy never needs the Studio or the recovery identity.
+The first transfer ran on September 28 and copied both available encrypted dumps. The hourly
+Job fails if the East claim has less than 10 GiB free before or after a transfer. The existing
+Job-failure and three-hour stale-copy alerts then report the condition. A September 28
+read-only probe measured the 50 GiB quota, 562,036,736 bytes used, and 53,125,054,464 bytes
+free. The floor gives time to expand the claim or investigate retention before the claim fills.
 
 At the September 29 raw dump size of 286,196,678 bytes, the 40 GiB above the free-space floor
 holds 150 raw copies if they are stored alone. The core dump and three service-state files also
@@ -216,15 +223,55 @@ Evidence is under `/tmp/ihv-sections-1-2-20260929/east-latest-restore/`. This ve
 first natural daily dump from the East copy against its source snapshot. It does not test a
 West outage or restore the core ChirpStack database and broker state.
 
-To repeat the East readback, remove the earlier completed readback Job and create a new one:
+## Bounded East archive readback
+
+The [readback runner](../scripts/readback_chirpstack_east.py) freezes the complete East
+ciphertext inventory before hashing. It assigns every ciphertext to one batch of at most 2 GiB
+by default. Each batch reads its ciphertext once and compares full SHA-256 values with the
+frozen checksum sidecars. File identities, sizes and modification times must stay unchanged.
+
+Every database directory must have at least one complete ciphertext/checksum pair.
+
+The inventory includes every ciphertext and sidecar in the three database directories. It
+records empty `.incoming` staging directories. Unfinished staging data, unexpected entries,
+missing pairs and symbolic links stop qualification. A fresh final inventory must match the
+starting inventory. Missing, duplicate or mixed batch receipts cannot qualify full readback.
+
+The runner creates at most two batch Jobs at once. Each Job retains the original 900-second
+deadline. The Jobs mount only the East claim and immutable readback inputs, both read-only.
+They have no West credentials, recovery key, notification credentials or Kubernetes API token.
+The runner checks native success, image digests, commands and mount isolation before accepting
+a receipt. It also checks that the claim UID and specification stay unchanged.
+
+Full qualification proves ciphertext consistency with the frozen East sidecars. It does not
+prove decryption, database restore, application recovery or a West outage. Total run time grows
+with archive size. A file larger than the batch limit stops planning. A slow batch still fails
+at the original deadline.
+
+Run the readback from the repository root with the existing Kubernetes context:
 
 ```bash
-kubectl -n ihv-cenic delete job chirpstack-archive-backup-east-readback --ignore-not-found
-kubectl apply -f storage/k8s/chirpstack-archive-backup-east-readback.job.yaml
-kubectl -n ihv-cenic wait --for=condition=complete \
-  job/chirpstack-archive-backup-east-readback --timeout=300s
-kubectl -n ihv-cenic logs job/chirpstack-archive-backup-east-readback
+.venv/bin/python -m storage.scripts.readback_chirpstack_east \
+  --context nautilus \
+  --output "tmp/chirpstack-east-readback-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
+
+If a native Job fails, the runner starts no replacement Jobs. Already running Jobs keep their
+original deadlines. Their data mounts remain read-only. The failed attempt cannot qualify.
+
+Use `--eligible-nodes` with a comma-separated hostname list to select a known reader pool.
+Normal scheduler placement and registry exclusions still apply. This option does not release
+node exclusions or change production copy placement.
+
+Use a new output directory for each attempt. The runner preserves existing evidence
+directories. Read `qualified.json` only after the command returns zero. Keep failed receipts
+and native Jobs while diagnosis needs them. The Jobs retain their existing one-day cleanup
+period. The content-bound ConfigMaps remain available for diagnosis.
+
+The [Job manifest](../k8s/chirpstack-archive-backup-east-readback.job.yaml) is a one-batch
+rendering template. The runner sets its immutable input reference and batch index. A single
+successful template Job does not prove full archive readback. Preserve all receipts from the
+same plan and require the final full qualification.
 
 ## Recovery check
 

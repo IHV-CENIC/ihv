@@ -12,8 +12,11 @@ import os
 from pathlib import Path
 import tempfile
 
-from sensors import kubectl_transport
-from k8s.failure_logging_runtime import build_runtime_configmap, render_manifest
+from sensors.transport import kubectl_transport
+from k8s.failure_logging.failure_logging_runtime import (
+    build_runtime_configmap,
+    render_manifest,
+)
 
 
 NAMESPACE = "ihv-cenic"

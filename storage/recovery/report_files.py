@@ -1,13 +1,13 @@
 """Persist recovery reports through their fixed temporary report paths.
 
 Recovery commands serialize writes to each report. Their temporary files remain available
-if replacement fails. JSON encoding belongs to ``common.json_helpers``.
+if replacement fails. JSON encoding belongs to ``common.io.json_helpers``.
 """
 
 from pathlib import Path
 from typing import Any
 
-from common.json_helpers import write_json
+from common.io.json_helpers import write_json
 
 
 def write_recovery_report(

@@ -32,7 +32,7 @@ The `cron_alerts/` commands accept explicit job names and report paths. Run each
 
 Probe, smoke, and retry commands write JSON by default. Add `--apply` to create the rendered
 job. A retry preview reads the cluster. Review its inputs and current state before applying it.
-Use `k8s/check_job.sh JOB NAMESPACE --wait` for status polling and log tails.
+Use `k8s/jobs/check_job.sh JOB NAMESPACE --wait` for status polling and log tails.
 
 On Linux, use `cron_alerts/read-transfer-files.sh PID [path-prefix]` to inspect open data
 files. The default prefix is `/data/`. This command reads descriptor metadata, not file

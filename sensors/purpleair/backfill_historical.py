@@ -25,12 +25,12 @@ from sensors.purpleair.historical_request_plan import (
 )
 from sensors.purpleair.historical_source import download_history
 from sensors.purpleair.source import DEFAULT_SENSOR_INDEX
-from common.json_helpers import (
+from common.io.json_helpers import (
     emit_json_report,
     load_json_object,
     write_json_object_atomically,
 )
-from k8s.incluster_runtime import require_incluster_runtime
+from k8s.runtime.incluster_runtime import require_incluster_runtime
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 

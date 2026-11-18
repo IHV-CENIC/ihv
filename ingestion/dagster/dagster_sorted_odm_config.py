@@ -5,7 +5,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from ingestion.sorted_odm_contracts import PUBLIC_S3_BASE_URL as _PUBLIC_S3_BASE_URL
+from ingestion.sorting.sorted_odm_contracts import PUBLIC_S3_BASE_URL as _PUBLIC_S3_BASE_URL
 
 SORTED_ODM_REPORT_DIR = "/var/lib/map-ingestion/reports"
 

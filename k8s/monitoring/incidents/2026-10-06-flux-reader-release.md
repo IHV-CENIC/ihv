@@ -7,8 +7,8 @@ now use the released sensor image.
 
 ## Published images and consumers
 
-The [image exports](../../../sensors/runtime-images.env) contain immutable registry digests.
-The sensor image serves `map-sensor-ingestion` and `ihv-alert-audit`. Their API and
+The [image exports](../../../sensors/config/runtime-images.env) contain immutable registry
+digests. The sensor image serves `map-sensor-ingestion` and `ihv-alert-audit`. Their API and
 schema-check containers use the new digest. The maintained alert API and schema manifests use
 the same image. Sensor deployment and schema templates retain their image placeholders.
 

@@ -124,13 +124,13 @@ task readiness, safe empty-task recovery and frame contracts.
 `semantic_launcher/review_masks.py` binds each stream for missing-mask preparation and sampled
 pixel readback. The workflow verifies all prepared inputs before publishing its verification
 summary and making CVAT writes. Both media and candidate stages hash files through
-`common/file_hashes.py`. The launcher Dockerfile and maintained build context include that
+`common/io/file_hashes.py`. The launcher Dockerfile and maintained build context include that
 shared owner.
 
 The launcher composes the [run identity contract](semantic_launcher/contracts.py),
 [Job builder](semantic_launcher/jobs.py), and [controller](semantic_launcher/controller.py).
-The [candidate dataset schema](vineyard-semantic-v2.dataset.yaml) and
-[prompt profile](vineyard-semantic-launcher.prompts.json) own label and prompt data.
+The [candidate dataset schema](config/vineyard-semantic-v2.dataset.yaml) and
+[prompt profile](config/vineyard-semantic-launcher.prompts.json) own label and prompt data.
 Architecture changes do not replace those executable contracts.
 
 ## Packages and deployment

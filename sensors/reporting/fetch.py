@@ -15,7 +15,7 @@ import time
 
 import pandas as pd
 
-from common.file_hashes import sha256_file
+from common.io.file_hashes import sha256_file
 from sensors.influxdb.public_client import (
     DEFAULT_URL,
     load_public_readings,

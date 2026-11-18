@@ -3,7 +3,8 @@ FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/opt/ihv
 COPY ingestion/dagster/ /map-health/
 COPY yolo/scripts/cvat_import_worker_autoscaler.py /opt/ihv/autoscaler.py
-COPY common/__init__.py common/redis_protocol.py /opt/ihv/common/
+COPY common/config/__init__.py /opt/ihv/common/config/__init__.py
+COPY common/protocols/redis_protocol.py /opt/ihv/common/protocols/redis_protocol.py
 RUN chmod 755 /map-health/check_dagster_run_pods.sh \
     && python3 -c "import runpy; runpy.run_path('/opt/ihv/autoscaler.py', run_name='image_check')" \
     && python3 /map-health/dagster_run_pod_health_cli.py --help >/dev/null \

@@ -17,7 +17,7 @@ import pandas as pd
 import polars as pl
 
 # Saved user notebooks retain this public entrypoint. File hashing has one owner.
-from common.file_hashes import sha256_file as sha256_file
+from common.io.file_hashes import sha256_file as sha256_file
 
 from .sensor_notebook_sources import (
     ATMOS41_DEVICE,

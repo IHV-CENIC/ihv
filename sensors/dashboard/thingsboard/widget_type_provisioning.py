@@ -29,7 +29,7 @@ from sensors.dashboard.thingsboard.widget_type_payloads import (
 from sensors.dashboard.thingsboard.widget_type_payloads import (
     build_widget_type_payload as _build_widget_type_payload,
 )
-from common.json_helpers import emit_json_report as _emit_json_report
+from common.io.json_helpers import emit_json_report as _emit_json_report
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 _DEFAULT_CONFIG_PATH = THINGSBOARD_CREDENTIALS_PATH

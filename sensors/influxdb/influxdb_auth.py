@@ -13,10 +13,10 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
-from common import config_loading
-from common.config_loading import load_config_section
-from common.config_placeholders import is_placeholder
-from common.service_urls import normalize_influxdb_base_url
+from common.config import config_loading
+from common.config.config_loading import load_config_section
+from common.config.config_placeholders import is_placeholder
+from common.config.service_urls import normalize_influxdb_base_url
 
 
 INFLUXDB_CREDENTIALS_PATH = Path("_private/credentials/influxdb-credentials.secret.yaml")

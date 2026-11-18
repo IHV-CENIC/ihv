@@ -28,7 +28,7 @@ for relative in \
     mkdir -p "$destination/$(dirname "$relative")"
     cp "$source_root/splat/$relative" "$destination/$relative"
 done
-mkdir -p "$destination/python/common"
-cp "$source_root/common/__init__.py" "$destination/python/common/__init__.py"
-cp "$source_root/common/subprocess_helpers.py" "$destination/python/common/subprocess_helpers.py"
+mkdir -p "$destination/python/common/config" "$destination/python/common/io"
+cp "$source_root/common/config/__init__.py" "$destination/python/common/config/__init__.py"
+cp "$source_root/common/io/subprocess_helpers.py" "$destination/python/common/io/subprocess_helpers.py"
 cp "$destination/images/colmap-runner/Dockerfile" "$destination/Dockerfile"

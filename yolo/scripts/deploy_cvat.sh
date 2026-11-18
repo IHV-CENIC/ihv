@@ -55,7 +55,7 @@ ensure_secret() {
 kubectl get namespace "${NAMESPACE}" >/dev/null
 kubectl -n "${NAMESPACE}" get secret jhub-hub-restart-email >/dev/null
 
-POSTGRES_VALUES_MODE="$(python3 "${YOLO_DIR}/cvat_postgres_deployment.py" \
+POSTGRES_VALUES_MODE="$(python3 "${YOLO_DIR}/cvat/cvat_postgres_deployment.py" \
   --namespace "${NAMESPACE}" --release "${RELEASE}")"
 
 ensure_secret cvat-postgres-secret \
@@ -195,7 +195,7 @@ kubectl -n "${NAMESPACE}" patch deployment cvat-backend-worker-import \
 # The import worker's 4-CPU/8-GiB exception is needed only while RQ has queued
 # or active imports. The pinned operations image contains the controller.
 # Its minute CronJob owns the zero-or-one replica count.
-python3 "${YOLO_DIR}/../k8s/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
+python3 "${YOLO_DIR}/../k8s/failure_logging/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
   --manifest "${YOLO_DIR}/k8s/cvat-import-worker-autoscaler.yaml" | kubectl -n "${NAMESPACE}" apply -f -
 
 kubectl apply -f "${YOLO_DIR}/k8s/cvat-ingress.yaml"
@@ -205,7 +205,7 @@ fi
 
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-postgresql --timeout=10m
 if [[ "${POSTGRES_VALUES_MODE}" == "regional" ]]; then
-  python3 "${YOLO_DIR}/../k8s/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
+  python3 "${YOLO_DIR}/../k8s/failure_logging/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
   --manifest "${YOLO_DIR}/k8s/cvat-postgres-tls-health.yaml" | kubectl -n "${NAMESPACE}" apply -f -
 fi
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-redis-master --timeout=10m

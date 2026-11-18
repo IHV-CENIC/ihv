@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
-from common.subprocess_helpers import run_text_command
+from common.io.subprocess_helpers import run_text_command
 from splat.scripts.cli_utils import prefixed_stderr_logger, run_cli as _run_cli
 
 

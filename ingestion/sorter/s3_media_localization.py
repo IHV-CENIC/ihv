@@ -11,10 +11,10 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from common.subprocess_helpers import run_text_command
+from common.io.subprocess_helpers import run_text_command
 from ingestion.sorter.models import S3Context
-from storage.s3_cli import aws_cli_base as _aws_cli_base
-from storage.s3_uri import s3_uri as _s3_uri
+from storage.s3.s3_cli import aws_cli_base as _aws_cli_base
+from storage.s3.s3_uri import s3_uri as _s3_uri
 
 S3_DOWNLOAD_ATTEMPTS = 5
 S3_DOWNLOAD_RETRY_DELAYS_SECONDS = (1.0, 2.0, 4.0, 8.0)

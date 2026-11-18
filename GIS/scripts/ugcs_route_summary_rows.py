@@ -28,8 +28,8 @@ from GIS.scripts.ugcs_route_summary_values import (
     clean_actions,
     clean_mapping,
 )
-from ingestion.spatial_kml import BlockPolygons
-from common.text_values import stripped_text as _stripped_text
+from ingestion.spatial.spatial_kml import BlockPolygons
+from common.values.text_values import stripped_text as _stripped_text
 from collections import Counter
 from dataclasses import dataclass
 from GIS.scripts.coordinate_parsing import format_decimal

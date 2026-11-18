@@ -12,15 +12,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from common.numeric_values import int_or_default as _int_or_default
-from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
+from common.values.numeric_values import int_or_default as _int_or_default
+from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 from ingestion.sorter.block_hit_summaries import UNKNOWN_BLOCK
 from ingestion.sorter.gps_sidecar import SIDECAR_POINT_EXTS
 from ingestion.sorter.models import MediaSet
 from ingestion.sorter.scan_discovery_i360 import i360_lrv_proxy_name
 from ingestion.sorter.scan_inventory import normalize_inventory_entry
 from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
-from storage.s3_object_metadata import normalize_s3_etag
+from storage.s3.s3_object_metadata import normalize_s3_etag
 
 
 @dataclass(frozen=True)

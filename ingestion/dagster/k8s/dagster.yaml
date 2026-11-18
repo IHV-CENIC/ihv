@@ -435,7 +435,7 @@ spec:
               PY
               export PATH="$VENV/bin:$PATH"
               export MAP_AWS_CLI=/usr/local/bin/aws
-              touch /workspace/map/__init__.py
+              touch /workspace/map/postgres/__init__.py
               cd /workspace
               exec "$VENV/bin/dagster-webserver" \
                 -h 0.0.0.0 \
@@ -464,6 +464,10 @@ spec:
               cpu: "1"
               memory: 2Gi
           volumeMounts:
+            - name: queue-count-code
+              mountPath: /workspace/ingestion/dagster/dagster_upload_watcher_scaling.py
+              subPath: dagster_upload_watcher_scaling.py
+              readOnly: true
             - name: dagster-home
               mountPath: /dagster-home
             - name: dagster-instance
@@ -477,6 +481,9 @@ spec:
               subPath: workspace.yaml
               readOnly: true
       volumes:
+        - name: queue-count-code
+          configMap:
+            name: map-dagster-queue-count-code
         - name: dagster-home
           emptyDir: {}
         - name: dagster-instance
@@ -640,7 +647,7 @@ spec:
               PY
               export PATH="$VENV/bin:$PATH"
               export MAP_AWS_CLI=/usr/local/bin/aws
-              touch /workspace/map/__init__.py
+              touch /workspace/map/postgres/__init__.py
               cd /workspace
               exec "$VENV/bin/dagster-daemon" run
           # The daemon evaluates schedules and launches per-run Kubernetes Jobs.
@@ -655,6 +662,10 @@ spec:
               cpu: "1"
               memory: 2Gi
           volumeMounts:
+            - name: queue-count-code
+              mountPath: /workspace/ingestion/dagster/dagster_upload_watcher_scaling.py
+              subPath: dagster_upload_watcher_scaling.py
+              readOnly: true
             - name: dagster-home
               mountPath: /dagster-home
             - name: dagster-instance
@@ -668,6 +679,9 @@ spec:
               subPath: workspace.yaml
               readOnly: true
       volumes:
+        - name: queue-count-code
+          configMap:
+            name: map-dagster-queue-count-code
         - name: dagster-home
           emptyDir: {}
         - name: dagster-instance

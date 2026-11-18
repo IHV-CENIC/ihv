@@ -16,7 +16,7 @@ from typing import Sequence
 
 from sensors.thingsboard import thingsboard_upgrade_backup_policy as _backup_policy
 from sensors.thingsboard import thingsboard_upgrade_backup_kubernetes as _kubernetes
-from common.time_helpers import utc_now_compact
+from common.values.time_helpers import utc_now_compact
 
 _HELPER_DIR = Path(__file__).resolve().parent
 _BACKUP_HELPER = _HELPER_DIR / "thingsboard_upgrade_backup_remote.sh"

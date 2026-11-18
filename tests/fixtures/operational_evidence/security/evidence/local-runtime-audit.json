@@ -20,7 +20,7 @@
     "sensors/influxdb/replay_primary_device_window.py",
     "sensors/purpleair/backfill_historical.py",
     "sensors/purpleair/verify_historical.py",
-    "ingestion/live_catalog.py",
+    "ingestion/catalog/live_catalog.py",
     "ingestion/sensors/backfill_influx.py",
     "ingestion/sensors/merge_backfill_reports.py"
   ],
@@ -50,7 +50,7 @@
       "reason": "The isolated staging UI permits an attached foreground tunnel only for interactive migration review."
     },
     {
-      "owner": "map/docker-compose.yml and mcp/Dockerfile.combined",
+      "owner": "map/deployment/docker-compose.yml and mcp/Dockerfile.combined",
       "reason": "These are isolated development stacks and are prohibited from using production credentials."
     }
   ],

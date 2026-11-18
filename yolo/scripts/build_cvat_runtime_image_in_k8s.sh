@@ -19,10 +19,10 @@ root="$(cd "${here}/../.." && pwd)"
 
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
-# shellcheck source=../../k8s/k8s_runtime_images.sh
-source "${root}/k8s/k8s_runtime_images.sh"
-# shellcheck source=../../k8s/k8s_image_build_common.sh
-source "${root}/k8s/k8s_image_build_common.sh"
+# shellcheck source=../../k8s/images/k8s_runtime_images.sh
+source "${root}/k8s/images/k8s_runtime_images.sh"
+# shellcheck source=../../k8s/images/k8s_image_build_common.sh
+source "${root}/k8s/images/k8s_image_build_common.sh"
 
 : "${CVAT_COMPONENT:=server}"
 : "${K8S_NAMESPACE:=ihv-cenic}"
@@ -37,7 +37,7 @@ source "${root}/k8s/k8s_image_build_common.sh"
 : "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 : "${IMAGE_PUBLISH_PARALLEL_COPIES:=1}"
 
-component_spec="$(k8s_image_component_spec "${root}/k8s/native-image-catalog.tsv" cvat "${CVAT_COMPONENT}")" || {
+component_spec="$(k8s_image_component_spec "${root}/k8s/images/native-image-catalog.tsv" cvat "${CVAT_COMPONENT}")" || {
     echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}" >&2
     exit 2
 }
@@ -52,8 +52,8 @@ dockerfile_path="${root}/${dockerfile_relative_path}"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 [[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }
-[[ -x "${root}/k8s/wait_job.sh" ]] || {
-    echo "Missing ${root}/k8s/wait_job.sh" >&2
+[[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {
+    echo "Missing ${root}/k8s/jobs/wait_job.sh" >&2
     exit 2
 }
 
@@ -92,12 +92,12 @@ else
     semantic-frontend)
         python3 "${root}/yolo/cvat_ui/prepare_source.py" "${tmpdir}/context/cvat-source"
         mkdir -p "${tmpdir}/context/yolo/semantic_launcher"
-        cp "${root}/yolo/semantic_launcher/cvat-plugin.js" "${tmpdir}/context/yolo/semantic_launcher/cvat-plugin.js"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/semantic_launcher/cvat-plugin.js"
         ;;
     semantic-launcher)
         mkdir -p "${tmpdir}/context/storage"
-        cp "${root}/storage/__init__.py" "${tmpdir}/context/storage/__init__.py"
-        cp "${root}/storage/s3_client.py" "${tmpdir}/context/storage/s3_client.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/__init__.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"
         cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
         ;;
     esac
@@ -105,17 +105,17 @@ else
     # Both runtimes import the same file digest owner from the staged package.
     if [[ "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "semantic-launcher" ]]; then
         mkdir -p "${tmpdir}/context/common"
-        cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
-        cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/file_hashes.py"
     fi
 
     if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "gateway" ]]; then
-        cp "${root}/yolo/cvat_shim_routes.py" "${tmpdir}/context/yolo/cvat_shim_routes.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_routes.py"
     fi
     if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" ]]; then
-        cp "${root}/yolo/cvat_shim_support.py" "${tmpdir}/context/yolo/cvat_shim_support.py"
-        cp "${root}/yolo/cvat_shim_contracts.py" "${tmpdir}/context/yolo/cvat_shim_contracts.py"
-        cp "${root}/yolo/cvat_shim_http.py" "${tmpdir}/context/yolo/cvat_shim_http.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_support.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_contracts.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_http.py"
     fi
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
     find "${tmpdir}/context" -type f -name '*.pyc' -delete
@@ -146,7 +146,7 @@ k8s_image_render_archive_job \
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}" \
-    "${root}/k8s/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+    "${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}" "digest")"

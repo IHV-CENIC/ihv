@@ -10,7 +10,7 @@ from uuid import UUID
 
 from ingestion.sensors.migration_sessions import terminate_migration_sessions
 from ingestion.sensors.settings import SensorIngestionSettings
-from map.postgres_runtime import open_postgres_connection
+from map.postgres.postgres_runtime import open_postgres_connection
 
 if TYPE_CHECKING:
     from psycopg2.extensions import connection as PostgresConnection

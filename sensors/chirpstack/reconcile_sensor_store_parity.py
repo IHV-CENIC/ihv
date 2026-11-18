@@ -14,7 +14,7 @@ from sensors.thingsboard.thingsboard_auth import (
 )
 from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
-from common.time_helpers import utc_now_iso
+from common.values.time_helpers import utc_now_iso
 
 
 def thingsboard_values_from_uplink(

@@ -11,7 +11,7 @@ import json
 from typing import Any, Mapping
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
-from sensors import http_transport
+from sensors.transport import http_transport
 from sensors.chirpstack.local_archive.delivery_contracts import (
     DeviceIntegrations,
     ReplayItem,

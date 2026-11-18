@@ -1,0 +1,282 @@
+"""Exercise canonical image context staging without upload or cluster mutation."""
+
+import os
+import shlex
+from pathlib import Path, PurePosixPath
+import shutil
+import subprocess
+import sys
+import tarfile
+
+import pytest
+
+from dev.images import image_push_pipeline as pipeline
+
+
+@pytest.mark.parametrize(
+    "image_key,copy_target,payload_relative",
+    [
+        ("auth", "better_auth", "./map/better_auth/notes.DS_Store.txt"),
+        ("dagster", "ingestion", "./ingestion/notes.DS_Store.txt"),
+    ],
+)
+def test_runtime_context_excludes_changing_finder_metadata(
+    tmp_path, monkeypatch, image_key, copy_target, payload_relative
+):
+    """Finder state must not enter published contexts or alter their content identity."""
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    real_cp = shutil.which("cp")
+    assert real_cp
+    copier = bin_dir / "cp"
+    copier.write_text(
+        f"#!{sys.executable}\n"
+        "import os,subprocess,sys\n"
+        "from pathlib import Path, PurePosixPath\n"
+        f"subprocess.run([{real_cp!r},*sys.argv[1:]],check=True)\n"
+        "target=Path(sys.argv[-1])\n"
+        "if target.is_dir() and target.name==os.environ['FINDER_TEST_TARGET']:\n"
+        " for folder in (target,target.parent,target.parent.parent):\n"
+        "  (folder/'.DS_Store').write_text(os.environ['FINDER_TEST_CONTENT'])\n"
+        " (target/'notes.DS_Store.txt').write_text(os.environ['PAYLOAD_TEST_CONTENT'])\n"
+    )
+    copier.chmod(0o755)
+    kubectl = bin_dir / "kubectl"
+    kubectl.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    kubectl.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("FINDER_TEST_TARGET", copy_target)
+    monkeypatch.setenv("FINDER_TEST_CONTENT", "first Finder state")
+    monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "real build input")
+    root = Path(__file__).resolve().parents[2]
+    first = tmp_path / "first.tgz"
+    first_digest = pipeline.prepare(root, pipeline.IMAGES[image_key], first).inputs_sha256
+    with tarfile.open(first) as archive:
+        assert not any(Path(name).name == ".DS_Store" for name in archive.getnames())
+        source = archive.extractfile(payload_relative)
+        assert source is not None and source.read() == b"real build input"
+    monkeypatch.setenv("FINDER_TEST_CONTENT", "different Finder state")
+    assert (
+        first_digest
+        == pipeline.prepare(
+            root, pipeline.IMAGES[image_key], tmp_path / "second.tgz"
+        ).inputs_sha256
+    )
+    monkeypatch.setenv("PAYLOAD_TEST_CONTENT", "changed build input")
+    assert (
+        first_digest
+        != pipeline.prepare(
+            root, pipeline.IMAGES[image_key], tmp_path / "changed.tgz"
+        ).inputs_sha256
+    )
+
+
+@pytest.mark.parametrize(
+    "component,dockerfile,required",
+    [
+        (
+            "cvat-postgres",
+            "yolo/k8s/Dockerfile.postgres-replica",
+            "yolo/k8s/Dockerfile.postgres-replica",
+        ),
+        (
+            "postgres-tls",
+            "map/k8s/Dockerfile.postgres-tls",
+            "map/postgres/postgres_tls_service.py",
+        ),
+        (
+            "sensor",
+            "ingestion/sensors/k8s/Dockerfile.sensor-ingestion",
+            "k8s/runtime/incluster_runtime.py",
+        ),
+        (
+            "sensor-notebook",
+            "notebooks/images/Dockerfile.sensor-jupyterhub",
+            "notebooks/sensor-notebooks/influx-sensor-export.ipynb",
+        ),
+        (
+            "failure-runtime",
+            "k8s/images/Dockerfile.failure-runtime",
+            "k8s/failure_logging/run_with_python_failure_logging.py",
+        ),
+        (
+            "sensor-reconciliation",
+            "sensors/chirpstack/Dockerfile.reconciliation",
+            "sensors/chirpstack/sensor_store_reconciliation_job.py",
+        ),
+        ("collectors", "sensors/k8s/Dockerfile.collectors", "sensors/purpleair/sync.py"),
+        (
+            "alert-audit-backup",
+            "storage/recovery/Dockerfile.alert-audit-backup",
+            "storage/recovery/alert_audit_backup.py",
+        ),
+        (
+            "operations",
+            "k8s/images/Dockerfile.operations",
+            "ingestion/dagster/dagster_run_pod_health_cli.py",
+        ),
+        (
+            "influx-runtime",
+            "sensors/influxdb/runtime/Dockerfile.python",
+            "sensors/influxdb/runtime/watchdog.py",
+        ),
+        (
+            "dagster",
+            "ingestion/dagster/k8s/Dockerfile.dagster",
+            "ingestion/dagster/dagster_defs.py",
+        ),
+        (
+            "sorter",
+            "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+            "ingestion/sorter/scan_discovery_policy.py",
+        ),
+    ],
+)
+def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, required):
+    """The real builder must stage each relocated payload before any network operation."""
+
+    executable = tmp_path / "bin" / "kubectl"
+    executable.parent.mkdir()
+    executable.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    executable.chmod(0o755)
+    archive = tmp_path / "context.tgz"
+    env = {
+        **os.environ,
+        "FIELD_CAPTURE_COMPONENT": component,
+        "BUILD_CONTEXT_OUTPUT": str(archive),
+        "PATH": str(executable.parent) + os.pathsep + os.environ["PATH"],
+    }
+    builder = (
+        "ingestion/dagster/build_dagster_image_in_k8s.sh"
+        if component == "dagster"
+        else "k8s/images/build_support_image_in_k8s.sh"
+        if component in {"sorter"}
+        else "k8s/images/build_runtime_image_in_k8s.sh"
+    )
+    env["DOCKERFILE"] = dockerfile
+    result = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    with tarfile.open(archive) as bundle:
+        names = {name.removeprefix("./") for name in bundle.getnames()}
+        assert {dockerfile, required} <= names
+        member = bundle.extractfile("./" + dockerfile)
+        assert member is not None
+        source = member.read().decode()
+        for line in source.replace("\\\n", " ").splitlines():
+            if not line.startswith("COPY "):
+                continue
+            tokens = shlex.split(line)[1:]
+            if any(token.startswith("--from=") for token in tokens):
+                continue
+            sources = [token for token in tokens[:-1] if not token.startswith("--")]
+            for source_path in sources:
+                pattern = source_path.removeprefix("./").rstrip("/")
+                assert any(
+                    PurePosixPath(name).full_match(pattern, case_sensitive=True)
+                    for name in names
+                ), (
+                    dockerfile,
+                    source_path,
+                    "COPY has no staged input",
+                )
+        if component in {"sorter", "dagster"}:
+            helper = bundle.extractfile("./common/io/subprocess_helpers.py")
+            assert helper is not None
+            assert helper.read() == Path("common/io/subprocess_helpers.py").read_bytes()
+        if component == "sorter":
+            assert {
+                "common/values/geographic_distance.py",
+                "common/values/summary_values.py",
+            } <= names
+        if component == "dagster":
+            assert {
+                "k8s/jobs/kubectl_batch_api.py",
+                "k8s/jobs/kubectl_job_commands.py",
+            } <= names
+            assert not any(name.startswith("mcp/") for name in names)
+        if component == "sensor-reconciliation":
+            for package in ("sensors", "map", "common", "k8s", "ingestion"):
+                assert (
+                    "COPY --chown=reconciliation:reconciliation "
+                    f"{package}/ /workspace/{package}/" in source
+                )
+                assert any(name.startswith(package + "/") for name in names)
+            assert "common/io/file_hashes.py" in names
+            assert "ingestion/sensors/repository.py" in names
+            report = bundle.getmember(
+                "./sensors/chirpstack/reconciliation/sensor-store-parity.json"
+            )
+            assert report.mode == 0o644
+            report_file = bundle.extractfile(report)
+            assert report_file is not None
+            assert (
+                report_file.read()
+                == Path(
+                    "sensors/chirpstack/reconciliation/sensor-store-parity.json"
+                ).read_bytes()
+            )
+        if component == "sensor":
+            assert "ingestion/sensors/main.py" in names
+            assert "ingestion/sensors/sensors/main.py" not in names
+        if component == "sensor-notebook":
+            assert f"COPY {required} /opt/ihv/{required}" in source
+            assert "common/io/file_hashes.py" in names
+            staged_hashes = bundle.extractfile("./common/io/file_hashes.py")
+            assert staged_hashes is not None
+            assert staged_hashes.read() == Path("common/io/file_hashes.py").read_bytes()
+        if component == "operations":
+            assert "ingestion/dagster/dagster_application_health.py" in names
+        if component == "influx-runtime":
+            assert {
+                "sensors/influxdb/sensor_notebook_sources.py",
+                "sensors/influxdb/runtime/active_field_sources.py",
+                "sensors/influxdb/runtime/field_freshness.py",
+            } <= names
+            assert "COPY sensors/influxdb/sensor_notebook_sources.py /app/" in source
+        assert not any("__pycache__" in name or ".secret." in name for name in names)
+    if component in {"sorter", "sensor-reconciliation", "dagster", "sensor-notebook"}:
+        payload = tmp_path / "payload"
+        with tarfile.open(archive) as bundle:
+            bundle.extractall(payload, filter="data")
+        imported = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import "
+                + {
+                    "dagster": "ingestion.review.review_action_copy_requests",
+                    "sorter": "ingestion.sorter.sort_unsorted_media_by_block",
+                    "sensor-reconciliation": (
+                        "sensors.chirpstack.sensor_store_reconciliation_job"
+                    ),
+                    "sensor-notebook": "sensors.influxdb.sensor_csv_analysis_cache",
+                }[component],
+            ],
+            cwd=payload,
+            env={
+                **os.environ,
+                "PYTHONPATH": str(payload),
+            },
+            capture_output=True,
+            text=True,
+        )
+        assert imported.returncode == 0, imported.stderr
+        if component == "dagster":
+            help_result = subprocess.run(
+                [sys.executable, "-m", "ingestion.odm.retry_direct_odm_batch", "--help"],
+                cwd=payload,
+                env={
+                    **os.environ,
+                    "PYTHONPATH": str(payload),
+                },
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            assert help_result.returncode == 0, help_result.stderr
+            assert "--retry-token" in help_result.stdout
+    previous = archive.read_bytes()
+    repeated = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
+    assert repeated.returncode != 0
+    assert archive.read_bytes() == previous

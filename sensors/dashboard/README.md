@@ -21,9 +21,9 @@ credentials.
 
 ## Current Assets
 
-- `sensors/device_block_map.json`: a normalized device identity map that joins the GIS sensor
-  sheet block assignments to live ThingsBoard `device_name` and `dev_eui` values, with lookups
-  by device name, by dev_eui, and by block
+- `sensors/data/device_block_map.json`: a normalized device identity map that joins the GIS
+  sensor sheet block assignments to live ThingsBoard `device_name` and `dev_eui` values, with
+  lookups by device name, by dev_eui, and by block
 
 - `sensors/dashboard/thingsboard/device_health.json`: a compact fleet-health ThingsBoard
   dashboard export with battery, battery telemetry, battery voltage, RSSI, SNR, link margin,
@@ -31,7 +31,7 @@ credentials.
 
 - `sensors/dashboard/thingsboard/soil_sensors_by_block.json`: a block-grouped soil-sensor
   ThingsBoard dashboard export generated from the live `Soil Sensors` widget schema plus
-  `sensors/device_block_map.json`
+  `sensors/data/device_block_map.json`
 
 - `sensors/dashboard/thingsboard/soil_sensors_by_block_slope.json`: a soil-only ThingsBoard
   dashboard export grouped by canonical block/slope pairs while preserving the split slope
@@ -221,16 +221,16 @@ credentials.
   `min.insync.replicas` workflow with durable exact-override rollback reports and CLI
   sequencing
 
-- `sensors/http_transport.py`: shared GET/POST request construction and bounded response
-  opening, JSON/text response decoding, and complete success/HTTP-error response capture for
-  PurpleAir, Weather.gov, NOAA, InfluxDB query/mutation, and ChirpStack replay owners.
-  Endpoints, headers, timeouts, credentials, payloads, stream decoding, empty-body behavior,
-  and accepted-status policy remain caller-owned
+- `sensors/transport/http_transport.py`: shared GET/POST request construction and bounded
+  response opening, JSON/text response decoding, and complete success/HTTP-error response
+  capture for PurpleAir, Weather.gov, NOAA, InfluxDB query/mutation, and ChirpStack replay
+  owners. Endpoints, headers, timeouts, credentials, payloads, stream decoding, empty-body
+  behavior, and accepted-status policy remain caller-owned
 
-- `common.numeric_values`: repository-wide value-preserving native finite-number validation. It
-  also owns non-boolean finite-float coercion with optional inclusive bounds and finite
-  exact-integer normalization. The PurpleAir, ChirpStack replay, ThingsBoard, fleet recovery,
-  Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters reuse it
+- `common.values.numeric_values`: repository-wide value-preserving native finite-number
+  validation. It also owns non-boolean finite-float coercion with optional inclusive bounds and
+  finite exact-integer normalization. The PurpleAir, ChirpStack replay, ThingsBoard, fleet
+  recovery, Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters reuse it
 
 - `sensors/thingsboard/ksts_archive_normalization.py`: complete NOAA KSTS CSV normalization. It
   owns unit conversion, daily-summary selection, equal-weighted day/hour aggregation for
@@ -302,8 +302,8 @@ credentials.
 - `sensors/thingsboard/weather_gov_reference_device.py`: the immutable KSTS reference-device
   profile and station/distance provenance-attribute owner
 
-- `sensors/kubectl_transport.py`: checked, captured kubectl subprocess execution and stdin-only
-  rendered-manifest application shared by dashboard collector deployments
+- `sensors/transport/kubectl_transport.py`: checked, captured kubectl subprocess execution and
+  stdin-only rendered-manifest application shared by dashboard collector deployments
 
 - `sensors/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret, and
   hourly Kubernetes collector deployment composition owner
@@ -658,9 +658,9 @@ credentials.
 - `sensors/dashboard/thingsboard/thingsboard_dashboards.py`: direct dashboard endpoint
   operations for summary/definition reads, exact-title lookup, and create/update saves
 
-- `sensors/inventory_command.py`: shared service-configuration arguments, expected collection
-  failures, canonical JSON writes, and summary/Markdown output dispatch for InfluxDB and
-  ThingsBoard inventory commands
+- `sensors/inventory/inventory_command.py`: shared service-configuration arguments, expected
+  collection failures, canonical JSON writes, and summary/Markdown output dispatch for InfluxDB
+  and ThingsBoard inventory commands
 
 - `sensors/thingsboard/thingsboard_inventory.py`: redacted access/dashboard collection and
   summary policy, composed by the shared command owner without re-exporting client internals
@@ -1006,14 +1006,14 @@ server-assigned metadata differences, not functional dashboard drift.
 
 ## Device Block Mapping
 
-`sensors/device_block_map.json` is the current normalized join between vineyard block labels
-and telemetry-facing device identifiers.
+`sensors/data/device_block_map.json` is the current normalized join between vineyard block
+labels and telemetry-facing device identifiers.
 
 It is generated by `GIS/scripts/generate_device_block_map.py`, which reads
-`GIS/IHV Sensors.csv` for block, label, and slope assignments plus live ThingsBoard device
+`GIS/data/IHV Sensors.csv` for block, label, and slope assignments plus live ThingsBoard device
 metadata for canonical `device_name` and `dev_eui` values. Canonical device coordinates now
 come from `gis.map_catalog_sensors` via the enriched `PostGIS coords` column in
-`GIS/IHV Sensors.csv`, and the artifact records them as `latitude` / `longitude` fields on
+`GIS/data/IHV Sensors.csv`, and the artifact records them as `latitude` / `longitude` fields on
 resolved device entries. The artifact exposes:
 
 - `by_device_name` for dashboard builders who already have ThingsBoard or InfluxDB device names
@@ -1032,7 +1032,7 @@ To add that GIS metadata into ThingsBoard itself, write it as `SERVER_SCOPE` dev
 
 The repo now includes `sensors/thingsboard/sync_thingsboard_device_blocks.py`. It composes
 direct live-device inventory, typed planning, and pure preview owners from
-`sensors/device_block_map.json` and the authenticated device snapshot. It then optionally
+`sensors/data/device_block_map.json` and the authenticated device snapshot. It then optionally
 delegates the reviewed plan to the direct execution owner. The plan matches live ThingsBoard
 devices by canonical `device_name`. It falls back to the immutable DevEUI when an
 integration-facing name differs.
@@ -1058,15 +1058,15 @@ Reconcile the checked-in dashboard map with the PostGIS-enriched sensor sheet be
 location updates:
 
 ```bash
-python3 -m sensors.compare_sensor_locations
+python3 -m sensors.inventory.compare_sensor_locations
 ```
 
 `sensor_location_comparison.py` directly owns name/EUI identity resolution and coordinate-drift
 classification. The command module owns only checked-in source loading and human-readable
 reporting, and does not forward the comparison API.
 
-Refresh `GIS/IHV Sensors.csv` with `python3 -m GIS.scripts.enrich_sensor_sheet`. That command
-reads canonical field coordinates and altitude directly from PostGIS.
+Refresh `GIS/data/IHV Sensors.csv` with `python3 -m GIS.scripts.enrich_sensor_sheet`. That
+command reads canonical field coordinates and altitude directly from PostGIS.
 
 Recommended workflow:
 
@@ -1106,7 +1106,7 @@ POST /api/plugins/telemetry/DEVICE/{deviceId}/attributes/SERVER_SCOPE
 
 The current live verification pass matches 25 devices from the GIS-backed map and leaves 1 live
 device untouched (`RAK12027 WisBlock Seismic Sensor`) because it is not in
-`sensors/device_block_map.json`.
+`sensors/data/device_block_map.json`.
 
 ## Gaps To Confirm With Live Access
 
@@ -1219,7 +1219,7 @@ Fleet recovery splits across direct owners:
 
 - `fleet_backfill_packets.py` owns typed source-packet projection.
 - `fleet_backfill_planning.py` owns safe frame-counter correlation and missing-point selection.
-- `common.time_helpers` owns direct shared RFC 3339 and Unix-millisecond rendering.
+- `common.values.time_helpers` owns direct shared RFC 3339 and Unix-millisecond rendering.
 - `sensor_store_payload_reads.py` shares frame conversion and payload grouping across both
   stores. Readers retain their key mappings; only ThingsBoard skips null encoded values.
 - `payload_scalars.py` owns shared repair-safe scalar semantics, including scalar admission for
@@ -1229,8 +1229,8 @@ Fleet recovery splits across direct owners:
 - `fleet_backfill_serialization.py` owns canonical Influx rendering.
 
 Packet and line-protocol owners share finite exact-integer normalization from
-`common.numeric_values`. They retain ThingsBoard storage and diagnostic policy. Fleet query,
-report, and Dragino artifact owners select their exact precision directly. They use no
+`common.values.numeric_values`. They retain ThingsBoard storage and diagnostic policy. Fleet
+query, report, and Dragino artifact owners select their exact precision directly. They use no
 fleet-local timestamp facade.
 
 `fleet_backfill_sources.py` projects the shared ChirpStack tenant-device traversal into
@@ -1254,7 +1254,7 @@ Load the released image before rendering a manual reconciliation Job. Keep its a
 for an audit.
 
 ```bash
-source sensors/runtime-images.env
+source sensors/config/runtime-images.env
 sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|g" \
   sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml | \
   kubectl -n ihv-cenic create --dry-run=server -f -
@@ -1308,9 +1308,9 @@ omits even those samples and is retained at
 Apply `sensors/chirpstack/k8s/reconciliation-rbac.yaml`, then run the bounded
 `sync-thingsboard-postgres-secret.job.yaml` credential copy before submitting the Job. Build
 the image with `FIELD_CAPTURE_COMPONENT=sensor-reconciliation` through
-`k8s/build_runtime_image_in_k8s.sh`. The Mac may package uncommitted source for submission, but
-Kaniko builds and publishes on a Kubernetes node. Do not restore the deleted local CLI,
-database port-forward, credential-copy helper, or persistent tunnel workflow.
+`k8s/images/build_runtime_image_in_k8s.sh`. The Mac may package uncommitted source for
+submission, but Kaniko builds and publishes on a Kubernetes node. Do not restore the deleted
+local CLI, database port-forward, credential-copy helper, or persistent tunnel workflow.
 
 The 2026-08-22 dry run completed in `ihv-cenic` on immutable digest
 `sha256:4183afc1114b6f519fc492f3ac37e4d60b4c9300b1358130c64726d2a1b61f1c`. It evaluated 10
@@ -1487,8 +1487,8 @@ non-system tag inventories. A private schema window binds authenticated context,
 range once, with key/value query choice derived from the requested tag. The real
 `influxdb_variable_markdown` adapter retains report rendering. Common JSON/Markdown output and
 the handled-failure lifecycle are shared with the ThingsBoard variable probe through
-`sensors.inventory_command`. Likewise, `sensors/influxdb/influxdb_inventory.py` composes
-`influxdb_bucket_inventory` for live bucket, measurement, and field collection with
+`sensors.inventory.inventory_command`. Likewise, `sensors/influxdb/influxdb_inventory.py`
+composes `influxdb_bucket_inventory` for live bucket, measurement, and field collection with
 `influxdb_inventory_summary` for console output, then uses the same command owner for
 configuration parsing, expected failures, and optional canonical JSON output.
 
@@ -1614,11 +1614,11 @@ and fleet-wide alias/data-key aggregation private. The collected payload goes to
 `thingsboard_variable_markdown.py` for review output. `thingsboard_variable_traversal.py`
 collects data keys, alias IDs, widget titles, and navigation targets in one configuration walk.
 It retains data-key bucket policy and shares sorted unique string handling with the inventory
-owner through `common.text_values`. Raw alias IDs retain empty strings until private redaction
-resolves their names. The InfluxDB and ThingsBoard variable probes share only their output
-arguments, expected-failure handling, canonical JSON, and Markdown destination behavior through
-`sensors.inventory_command`. Their direct collection and rendering owners remain separate from
-authenticated client and transport behavior.
+owner through `common.values.text_values`. Raw alias IDs retain empty strings until private
+redaction resolves their names. The InfluxDB and ThingsBoard variable probes share only their
+output arguments, expected-failure handling, canonical JSON, and Markdown destination behavior
+through `sensors.inventory.inventory_command`. Their direct collection and rendering owners
+remain separate from authenticated client and transport behavior.
 
 ### Root Rule-Chain Health
 
@@ -1828,9 +1828,9 @@ stale. Use `--replace-layout` only with an explicit request to move, resize, add
 widgets.
 
 The nearby `SDI-12-LS-US915-2` is a Cc matric-sensor device. It must not receive the weather
-station label or dashboard datasource. Regenerate `sensors/device_block_map.json` after any GIS
-inventory correction, review a targeted sync, and apply it only to the affected device names
-when repairing this pair.
+station label or dashboard datasource. Regenerate `sensors/data/device_block_map.json` after
+any GIS inventory correction, review a targeted sync, and apply it only to the affected device
+names when repairing this pair.
 
 ### Growing Degree Days and Weather.gov Comparison Contract
 
@@ -1900,9 +1900,9 @@ observations and serializes them with telemetry keys, local timestamps, and cumu
 daily observation types and recovery helpers stay private. The historical backfill command
 consumes the source owner, while hybrid GDD imports its KSTS telemetry keys from the
 normalization owner. KSTS coverage, hybrid and block GDD evidence, and fleet-backfill reports
-reuse `common.summary_values` for deterministic string-count mappings while retaining their own
-report fields and value selection. The normalization owner does not expose the internal
-observation API.
+reuse `common.values.summary_values` for deterministic string-count mappings while retaining
+their own report fields and value selection. The normalization owner does not expose the
+internal observation API.
 
 The current KSTS cumulative telemetry contains 216 contiguous January 1–August 4 daily points.
 The two handoff gaps on July 20–21 were recovered from the official NCEI Data Service daily
@@ -1990,18 +1990,18 @@ response-shape and pagination-link adaptation, while `weather_gov_observations` 
 bounded page loop and timestamp deduplication. `weather_gov_client` owns shared source request
 policy. Shared GET/JSON mechanics live in `http_transport`, without a compatibility export from
 the source owner. `weather_gov_telemetry` owns source-object shape and physical bounds, while
-`common.numeric_values` owns repository-wide non-boolean finite-float coercion.
-`common.time_helpers` owns strict timezone-qualified parsing, UTC query rendering, and exact
-Unix-millisecond conversion. Weather.gov owners retain malformed-row skipping, source-window
-bounds, and CLI diagnostics. `thingsboard_telemetry_batches` owns positive-size validation and
-order-preserving request partitioning. `thingsboard_device_telemetry` owns device-scoped
-endpoint adaptation and is also consumed directly by the historical archive backfill, while
-`thingsboard_transport` owns its bounded HTTP/JSON execution. Station discovery and
-vineyard-distance ranking remain in `weather_gov_station`, which reuses the exact kilometre
-policy in `common.geographic_distance`. Sorter and map-ingestion distance consumers select the
-same owner metre policy. The collector CLI retains only time-window selection and report
-composition, with insertion-order emission delegated to `common.json_helpers`. Its image
-contains every direct Python owner used by the package command, including the shared
+`common.values.numeric_values` owns repository-wide non-boolean finite-float coercion.
+`common.values.time_helpers` owns strict timezone-qualified parsing, UTC query rendering, and
+exact Unix-millisecond conversion. Weather.gov owners retain malformed-row skipping,
+source-window bounds, and CLI diagnostics. `thingsboard_telemetry_batches` owns positive-size
+validation and order-preserving request partitioning. `thingsboard_device_telemetry` owns
+device-scoped endpoint adaptation and is also consumed directly by the historical archive
+backfill, while `thingsboard_transport` owns its bounded HTTP/JSON execution. Station discovery
+and vineyard-distance ranking remain in `weather_gov_station`, which reuses the exact kilometre
+policy in `common.values.geographic_distance`. Sorter and map-ingestion distance consumers
+select the same owner metre policy. The collector CLI retains only time-window selection and
+report composition, with insertion-order emission delegated to `common.io.json_helpers`. Its
+image contains every direct Python owner used by the package command, including the shared
 geographic-distance, JSON, numeric, time, source-transport, and ThingsBoard-transport
 dependencies.
 

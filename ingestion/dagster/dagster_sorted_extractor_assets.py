@@ -29,10 +29,10 @@ from ingestion.dagster.dagster_stage_outputs import report_stage_output as _repo
 from ingestion.dagster.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile_name as _sorted_extractor_resource_profile_name,
 )
-from ingestion.metadata_report_options import (
+from ingestion.media.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
-from ingestion.sorted_extractor import (
+from ingestion.sorting.sorted_extractor import (
     build_selected_sorted_extractor_report as _build_extractor_report,
 )
 

@@ -14,7 +14,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: install-runtime-scripts
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
@@ -43,7 +43,7 @@ spec:
         - name: validation
           image: alpine/k8s:1.34.9@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
           command:
-            - /scripts/k8s/wrap_k8s_job_with_logging.sh
+            - /scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh
             - sh
             - -lc
           args:

@@ -7,7 +7,7 @@ from typing import Any
 
 from ingestion.sorter.field_extraction import as_dict, int_field, text_field
 from ingestion.sorter.block_hit_summaries import UNKNOWN_BLOCK
-from common.summary_values import format_count as _format_count
+from common.values.summary_values import format_count as _format_count
 
 
 def format_report_range_line(

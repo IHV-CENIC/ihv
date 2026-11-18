@@ -11,11 +11,14 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import boto3
 from botocore.config import Config
+from botocore.exceptions import ClientError
 import psycopg2
 from psycopg2 import sql
 
@@ -23,6 +26,47 @@ PREFIX = "_backups/ihv_alert_audit/v1/"
 BUCKET = "ihv-cenic"
 RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
 ARCHIVE_NAME = re.compile(r"alert-audit-\d{8}T\d{6}Z-[0-9a-f]{8}\.dump\.age\Z")
+
+
+class _CentralSelfRedirect(ClientError):
+    """Identify an exact Central delete redirect before SDK retry handlers run."""
+
+
+def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
+    """Bound exact Central read retries and expose uncertain deletes to retention."""
+    if response is None or response[0].status_code != 302:
+        return None
+    url = request_dict["url"]
+    target = urlsplit(url)
+    if not (
+        target.scheme == "https"
+        and target.hostname == "s3-central.nrp-nautilus.io"
+        and target.port in {None, 443}
+        and target.username is None
+    ):
+        return None
+    same_target = response[0].headers.get("location") == url
+    if (
+        same_target
+        and operation.name
+        in {
+            "GetBucketVersioning",
+            "HeadObject",
+            "GetObject",
+            "GetObjectAcl",
+            "ListObjectVersions",
+        }
+        and request_dict["method"] in {"GET", "HEAD"}
+    ):
+        request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
+            True
+        )
+        if attempts >= 3:
+            raise ClientError(response[1], operation.name)
+        return 0.25 * attempts
+    if same_target and operation.name == "DeleteObject" and request_dict["method"] == "DELETE":
+        raise _CentralSelfRedirect(response[1], operation.name)
+    raise ClientError(response[1], operation.name)
 
 
 def table_fingerprints(cursor: Any) -> dict[str, Any]:
@@ -157,6 +201,42 @@ def retention_plan(
     return [item for base in sorted(complete - retained) for item in groups[base]]
 
 
+def _delete_retained_version(client: Any, version: dict[str, str]) -> None:
+    """Verify exact-version removal before accepting or repeating a Central delete."""
+    key, identity = version.get("Key"), version.get("VersionId")
+    if (
+        set(version) != {"Key", "VersionId"}
+        or not isinstance(key, str)
+        or not key.startswith(PREFIX)
+        or not ARCHIVE_NAME.fullmatch(key.removeprefix(PREFIX).removesuffix(".receipt.json"))
+        or not isinstance(identity, str)
+        or identity in {"", "null"}
+    ):
+        raise ValueError("Invalid audit retention version")
+    for attempt in range(3):
+        redirect = None
+        try:
+            client.delete_object(Bucket=BUCKET, **version)
+        except _CentralSelfRedirect as error:
+            redirect = error
+        try:
+            head = client.head_object(Bucket=BUCKET, **version)
+        except ClientError as error:
+            if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404 and (
+                error.response.get("Error", {}).get("Code")
+                in {"404", "NoSuchKey", "NoSuchVersion", "NotFound"}
+            ):
+                return
+            raise
+        if head.get("VersionId") != identity:
+            raise ValueError("Retention readback returned another version")
+        if redirect is None:
+            raise ValueError("Retention deletion left the selected version present")
+        if attempt == 2:
+            raise redirect
+        time.sleep(0.25 * (attempt + 1))
+
+
 def publish(
     client: Any, archive: Path, receipt: dict[str, Any], region: str
 ) -> dict[str, Any]:
@@ -198,7 +278,10 @@ def publish(
     ]
     removals = retention_plan(versions, name)
     for version in removals:
-        client.delete_object(Bucket=BUCKET, **version)
+        if region == "central":
+            _delete_retained_version(client, version)
+        else:
+            client.delete_object(Bucket=BUCKET, **version)
     return {**result, "removedObjectVersions": len(removals)}
 
 
@@ -273,6 +356,10 @@ def main() -> None:
             endpoint_url=f"https://s3-{region}.nrp-nautilus.io",
             config=Config(connect_timeout=5, read_timeout=30, retries={"max_attempts": 2}),
         )
+        if region == "central":
+            client.meta.events.register_first(
+                "needs-retry.s3", _central_response_retry, unique_id="alert-audit-central-302"
+            )
         result = publish(client, archive, receipt, region)
         print(
             json.dumps(

@@ -44,13 +44,13 @@ from sensors.thingsboard.thingsboard_metric_entries import (
     group_key_parts,
     grouped_entries,
 )
-from common.json_helpers import load_json_object_if_exists
+from common.io.json_helpers import load_json_object_if_exists
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TEMPLATE = REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_live.json"
 DEFAULT_TELEMETRY = REPO_ROOT / "sensors/thingsboard/thingsboard_telemetry_keys.json"
-DEFAULT_MAPPING = REPO_ROOT / "sensors/device_block_map.json"
+DEFAULT_MAPPING = REPO_ROOT / "sensors/data/device_block_map.json"
 DEFAULT_BLOCK_LAYOUT_DASHBOARD = (
     REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_by_block.json"
 )

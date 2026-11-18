@@ -26,7 +26,7 @@ from GIS.kmz.kml_tree_queries import (
     visible_name,
 )
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 from GIS.kmz.kmz_sensor_description import (
     description_fields,
     load_sensor_rows,
@@ -36,7 +36,7 @@ from GIS.kmz.kmz_sensor_description import (
 GIS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = GIS_ROOT.parent
 DEFAULT_INPUT = GIS_ROOT / "IHV.kmz"
-DEFAULT_SENSORS_CSV = GIS_ROOT / "IHV Sensors.csv"
+DEFAULT_SENSORS_CSV = GIS_ROOT / "data/IHV Sensors.csv"
 
 
 REFERENCE_NAMES = {"SE0X-LS-2 SOIL 1", "SE0X-LS-2 SENSOR 1"}

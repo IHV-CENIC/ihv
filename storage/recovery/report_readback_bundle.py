@@ -10,7 +10,7 @@ from typing import Any
 
 READBACK_CONFIGMAP_NAME = "regional-s3-report-readback-bundle-v1"
 READBACK_SOURCE_PATHS = {
-    "storage-init.py": "storage/__init__.py",
+    "storage-init.py": "storage/s3/__init__.py",
     "report_readback.py": "storage/recovery/report_readback.py",
     "report_readback_budget.py": "storage/recovery/report_readback_budget.py",
     "report_readback_core.py": "storage/recovery/report_readback_core.py",

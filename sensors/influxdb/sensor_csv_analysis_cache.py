@@ -16,7 +16,7 @@ import json
 import pandas as pd
 import polars as pl
 
-from common.file_hashes import sha256_file
+from common.io.file_hashes import sha256_file
 
 from . import sensor_csv_analysis as analysis
 from . import sensor_csv_decoding as decoding

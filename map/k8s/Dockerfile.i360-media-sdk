@@ -33,17 +33,17 @@ RUN curl --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 -fsSL 
     && test "$(exiftool -ver)" = "${EXIFTOOL_VERSION}"
 
 COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip
-COPY common/__init__.py /opt/ihv/common/__init__.py
-COPY common/file_hashes.py /opt/ihv/common/file_hashes.py
-COPY common/json_helpers.py /opt/ihv/common/json_helpers.py
-COPY map/__init__.py /opt/ihv/map/__init__.py
-COPY ingestion/__init__.py /opt/ihv/ingestion/__init__.py
-COPY ingestion/i360_media_sdk_adapter.py /opt/ihv/ingestion/i360_media_sdk_adapter.py
-COPY ingestion/i360_metadata_attachment.py /opt/ihv/ingestion/i360_metadata_attachment.py
-COPY ingestion/i360_metadata_attachment_contracts.py /opt/ihv/ingestion/i360_metadata_attachment_contracts.py
-COPY ingestion/i360_metadata_attachment_decoder.py /opt/ihv/ingestion/i360_metadata_attachment_decoder.py
-COPY ingestion/i360_metadata_attachment_encoder.py /opt/ihv/ingestion/i360_metadata_attachment_encoder.py
-COPY ingestion/i360_stitch_validation.py /opt/ihv/ingestion/i360_stitch_validation.py
+COPY common/config/__init__.py /opt/ihv/common/config/__init__.py
+COPY common/io/file_hashes.py /opt/ihv/common/io/file_hashes.py
+COPY common/io/json_helpers.py /opt/ihv/common/io/json_helpers.py
+COPY map/postgres/__init__.py /opt/ihv/map/postgres/__init__.py
+COPY ingestion/commands/__init__.py /opt/ihv/ingestion/commands/__init__.py
+COPY ingestion/media/i360_media_sdk_adapter.py /opt/ihv/ingestion/media/i360_media_sdk_adapter.py
+COPY ingestion/media/i360_metadata_attachment.py /opt/ihv/ingestion/media/i360_metadata_attachment.py
+COPY ingestion/media/i360_metadata_attachment_contracts.py /opt/ihv/ingestion/media/i360_metadata_attachment_contracts.py
+COPY ingestion/media/i360_metadata_attachment_decoder.py /opt/ihv/ingestion/media/i360_metadata_attachment_decoder.py
+COPY ingestion/media/i360_metadata_attachment_encoder.py /opt/ihv/ingestion/media/i360_metadata_attachment_encoder.py
+COPY ingestion/media/i360_stitch_validation.py /opt/ihv/ingestion/media/i360_stitch_validation.py
 
 RUN set -eux; \
     mkdir -p /opt/insta360/sdk /opt/insta360/mediasdk; \
@@ -65,7 +65,7 @@ RUN set -eux; \
     printf '%s\n' \
         '#!/usr/bin/env bash' \
         'set -euo pipefail' \
-        'exec python3 -m ingestion.i360_media_sdk_adapter "$@"' \
+        'exec python3 -m ingestion.media.i360_media_sdk_adapter "$@"' \
         > /usr/local/bin/ihv-i360-media-sdk-stitch; \
     chmod 755 /usr/local/bin/ihv-i360-media-sdk-stitch; \
     rm -rf /tmp/i360-sdk /tmp/i360-sdk.zip

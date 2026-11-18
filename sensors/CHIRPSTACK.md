@@ -1041,8 +1041,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `sensors/chirpstack/application_integration_command.py` owns the synchronizers' shared
   dry-run arguments, fresh command-specific parser construction, authenticated client
   construction, handled operator errors, and canonical JSON reporting. Exact secret lookup uses
-  the repository-wide `common.environment` owner. Both protocol commands bind their parser and
-  synchronization policy directly to this lifecycle without local command wrappers.
+  the repository-wide `common.config.environment` owner. Both protocol commands bind their
+  parser and synchronization policy directly to this lifecycle without local command wrappers.
 - `sensors/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
   InfluxDB v2 token replacement, post-apply authentication checks, and rollback policy.
 - `sensors/chirpstack/sync_postgres_http_integration.py` owns HTTPS preflight, desired JSON
@@ -1071,19 +1071,19 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
   schema. `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,
   guarded Influx writes, report persistence, and CLI diagnostics.
-- `sensors/http_transport.py` owns shared GET/POST request construction and bounded response
-  opening plus environmental decoding and complete success/HTTP-error response capture.
-  `sensors/influxdb/write_transport.py` retains InfluxDB token authentication and line/payload
-  media-type policy for ChirpStack token probes, ATMOS/fleet/Dragino recovery, primary-replica
-  replay, and PurpleAir collection. Each caller retains its exact endpoint, precision,
-  batching, timeout, accepted-status policy, and report schema.
+- `sensors/transport/http_transport.py` owns shared GET/POST request construction and bounded
+  response opening plus environmental decoding and complete success/HTTP-error response
+  capture. `sensors/influxdb/write_transport.py` retains InfluxDB token authentication and
+  line/payload media-type policy for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
+  primary-replica replay, and PurpleAir collection. Each caller retains its exact endpoint,
+  precision, batching, timeout, accepted-status policy, and report schema.
 - `sensors/influxdb/query_transport.py` owns token-authenticated JSON-dialect Flux policy and
   streaming unannotated CSV decoding over the canonical dashboard request executor for fleet
   reconciliation and primary-replica replay. Each caller retains its query, timeout, row
   interpretation, and recovery policy.
 - `sensors/influxdb/fleet_backfill_packets.py` owns typed ThingsBoard column adaptation,
   packet-correlation field validation, and complete source-packet projection while reusing
-  `common.numeric_values` for finite exact-integer normalization.
+  `common.values.numeric_values` for finite exact-integer normalization.
 - `sensors/influxdb/fleet_backfill_planning.py` owns safe frame-counter timestamp correlation
   and missing-point selection. `fleet_backfill_serialization.py` owns canonical field typing,
   tags, and Influx line rendering over the same exact-integer primitive. All three remain free
@@ -1096,7 +1096,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   timestamp-window and replay admission. `fleet_backfill_execution.py` owns the ThingsBoard
   connection lifecycle, target/source orchestration, full-history exception, planning, optional
   writes, exact identity verification, and credential-free report assembly over its private
-  typed execution plan. It reuses `common.summary_values` for deterministic counts.
+  typed execution plan. It reuses `common.values.summary_values` for deterministic counts.
   `backfill_thingsboard_fleet.py` retains only CLI defaults and arguments, environment
   credentials, report persistence, and diagnostics.
 - `sensors/influxdb/dragino_numeric_schema.py` owns the numeric field names shared by source
@@ -1157,8 +1157,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   no-replay decision for the authentication gap.
 - [chirpstack-upgrade.json](../tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json)
   preserves the credential-free version, runtime-owner, backup, and post-upgrade health result.
-- `tests/test_chirpstack_history_recovery.py` protects query byte order, timestamp handling,
-  decoding, raw-report authority, deduplication, and settings precedence.
+- `tests/sensors/test_chirpstack_history_recovery.py` protects query byte order, timestamp
+  handling, decoding, raw-report authority, deduplication, and settings precedence.
 
 Vendor references:
 

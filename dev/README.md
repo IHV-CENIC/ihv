@@ -9,8 +9,8 @@ Keep generated reports and task notes in `tmp/`. Follow the
 
 Developer-only diagnostics live under `dev/`.
 
-Use `python3 -m dev.check_sage_delivery` to verify recent H02A application records in Sage's
-cloud store. The command checks a fixed two-minute window and exits nonzero for empty,
+Use `python3 -m dev.checks.check_sage_delivery` to verify recent H02A application records in
+Sage's cloud store. The command checks a fixed two-minute window and exits nonzero for empty,
 malformed, stale or incomplete results. Pass `--plugin` with an exact published image reference
 to qualify a release. The JSON output contains counts, timestamps, response hashes and failure
 categories. It does not retain sensor values or device identities. A passing readback proves
@@ -18,14 +18,15 @@ destination records, while an empty readback leaves the cause undetermined. It d
 native runtime, restart or previous-writer shutdown gates. See
 [Sage operations](../sage/README.md).
 
-Use `python3 -m dev.audit_python_maintainability` to rank large Python modules by direct import
-fan-in. It also reports exact duplicate bodies, same-name similarity candidates, and one-call
-forwarding wrappers across tracked first-party source. The audit excludes tests and vendored or
-scratch trees by default. Pass `--include-tests` when test helpers are also in scope.
+Use `python3 -m dev.tools.audit_python_maintainability` to rank large Python modules by direct
+import fan-in. It also reports exact duplicate bodies, same-name similarity candidates, and
+one-call forwarding wrappers across tracked first-party source. The audit excludes tests and
+vendored or scratch trees by default. Pass `--include-tests` when test helpers are also in
+scope.
 
-`dev.python_sources` owns Git discovery for the audit, Mypy, and six analysis commands. The
-audit and Mypy omit missing files. The similarity and forwarding-family commands retain missing
-paths so reads fail. They exclude test directories at every depth. Private-function and
+`dev.tools.python_sources` owns Git discovery for the audit, Mypy, and six analysis commands.
+The audit and Mypy omit missing files. The similarity and forwarding-family commands retain
+missing paths so reads fail. They exclude test directories at every depth. Private-function and
 forwarder-reference scans count uses from tests and omit missing files. The complexity scan can
 include root tests, excludes `.venv`, and skips files with filesystem or syntax errors. The
 audit can also include root tests.
@@ -45,9 +46,10 @@ GIS_PYTHON=/opt/homebrew/bin/python3.15 make all
 The GIS group retains native source analysis with `--follow-untyped-imports`. This cache repair
 adds no source exclusions or diagnostic suppressions.
 
-`dev.python_source_facts` owns parsed module records, normalized function bodies, and direct
-forwarder facts. Maintainability scoring and report formatting stay in
-`dev.python_maintainability`. Strict queries raise source errors. Batch queries collect them.
+`dev.tools.python_source_facts` owns parsed module records, normalized function bodies, and
+direct forwarder facts. Maintainability scoring and report formatting stay in
+`dev.tools.python_maintainability`. Strict queries raise source errors. Batch queries collect
+them.
 
 Direct forwarders keep lexical paths and immediate module or class scope. Full module facts
 resolve paths and retain nested functions. `FunctionRecord` stays exported through the public
@@ -72,22 +74,23 @@ The scoring code is vendored from the `asd-ste100` skill under `dev/_vendor/asd_
 Score a single draft directly with
 `python3 dev/_vendor/asd_ste100/ste-lint.py --fail-over 2.5 <file>`.
 
-Use `python3 -m dev.check_emojis` to scan repo-owned text files for stray emoji characters. The
-`dev.emoji_scan` module owns the immutable scan request/result contract, filesystem discovery,
-ignore policy, and text matching. The package command only parses flags and renders terminal
-output.
+Use `python3 -m dev.checks.check_emojis` to scan repo-owned text files for stray emoji
+characters. The `dev.checks.emoji_scan` module owns the immutable scan request/result contract,
+filesystem discovery, ignore policy, and text matching. The package command only parses flags
+and renders terminal output.
 
 The scan ignores `CHANGELOG.md` by default. That keeps the historical entry about removed emoji
 characters from producing a false positive. The scan accepts repeatable `--ignore-path` globs
 for narrower sweeps. It exits non-zero on any match and prints root-relative `path:line`
 locations for each match.
 
-Use `python3 -m dev.document_python_definitions <mapping.json> <paths...>` to preview
-docstrings for module-level definitions, or `python3 -m dev.format_python_literals <paths...>`
-to preview string literal wrapping. Add `--apply` to write changes. Both commands validate all
-selected files before writing. `dev.source_edit_output` owns ordered diffs, UTF-8 writes, and
-the final count; a failed write stops later writes but does not undo earlier writes. Both tools
-also support invocation by filename without `PYTHONPATH`.
+Use `python3 -m dev.tools.document_python_definitions <mapping.json> <paths...>` to preview
+docstrings for module-level definitions, or
+`python3 -m dev.tools.format_python_literals <paths...>` to preview string literal wrapping.
+Add `--apply` to write changes. Both commands validate all selected files before writing.
+`dev.tools.source_edit_output` owns ordered diffs, UTF-8 writes, and the final count; a failed
+write stops later writes but does not undo earlier writes. Both tools also support invocation
+by filename without `PYTHONPATH`.
 
 ## Image dependency installers
 
@@ -161,7 +164,7 @@ project's tagged jobs on protected refs only.
 Prepare one context without publication:
 
 ```sh
-python3 -m dev.image_push_pipeline \
+python3 -m dev.images.image_push_pipeline \
   --image operations --report tmp/image-review/operations.json
 ```
 
@@ -180,8 +183,8 @@ personal access token from `.env`.
 ```bash
 # Create .env with GITLAB_URL, GITLAB_USER, and GITLAB_TOKEN.
 
-VERIFY_ONLY=1 bash dev/gitlab_push_https.sh
-BRANCH=<branch> bash dev/gitlab_push_https.sh
+VERIFY_ONLY=1 bash dev/scripts/gitlab_push_https.sh
+BRANCH=<branch> bash dev/scripts/gitlab_push_https.sh
 ```
 
 The expected project user is `ihv-cenic1`, so the remote resolves to:

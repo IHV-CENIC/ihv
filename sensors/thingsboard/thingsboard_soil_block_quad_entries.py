@@ -31,7 +31,7 @@ from sensors.thingsboard.thingsboard_telemetry_helpers import (
     telemetry_devices_by_name,
     telemetry_key_names,
 )
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 QUAD_SENSOR_COUNT = 4
 

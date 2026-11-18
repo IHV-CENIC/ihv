@@ -9,18 +9,18 @@ paths = [
     "sensors/influxdb/generate_sensor_notebooks.py",
     "notebooks/sensor-notebooks/influx-sensor-export.ipynb",
     "tests/test_sensor_export.py",
-    "tests/test_sensor_notebook_runtime.py",
+    "tests/sensors/test_sensor_notebook_runtime.py",
     "notebooks/sensor-notebooks/README.md",
     "requirements-dev.txt",
     "TODO.md",
     "CHANGELOG.md",
-    "notebooks/Dockerfile.sensor-jupyterhub",
-    "notebooks/start-sensor-notebook.sh",
-    "notebooks/sensor-image-sources.list",
-    "notebooks/config.yaml",
+    "notebooks/images/Dockerfile.sensor-jupyterhub",
+    "notebooks/images/start-sensor-notebook.sh",
+    "notebooks/images/sensor-image-sources.list",
+    "notebooks/k8s/config.yaml",
     "notebooks/README.md",
-    "k8s/build_runtime_image_in_k8s.sh",
-    "tests/test_sensor_notebook_image.py",
+    "k8s/images/build_runtime_image_in_k8s.sh",
+    "tests/sensors/test_sensor_notebook_image.py",
     "tests/test_yolo_jupyterhub_profile.py",
 ]
 patch = ""
@@ -32,7 +32,7 @@ for p in paths:
             if p.startswith("notebooks/")
             or p
             in [
-                "k8s/build_runtime_image_in_k8s.sh",
+                "k8s/images/build_runtime_image_in_k8s.sh",
                 "tests/test_yolo_jupyterhub_profile.py",
             ]
             else "baseline"

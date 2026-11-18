@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ingestion.spatial_kml import BlockPolygons
+    from ingestion.spatial.spatial_kml import BlockPolygons
 
 
 def route_blocks_covered(
@@ -26,8 +26,8 @@ def route_blocks_covered(
 
     if not points or not block_polygons:
         return ""
-    from ingestion.spatial_assignment import assign_points_to_block
-    from ingestion.spatial_kml import SpatialBoundaryPolygons
+    from ingestion.spatial.spatial_assignment import assign_points_to_block
+    from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 
     assignment = assign_points_to_block(
         points,

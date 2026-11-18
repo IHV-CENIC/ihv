@@ -10,9 +10,9 @@ mature, this sorter should call the map-owned APIs. The alternative is to retire
 the Dagster-backed map workflow.
 
 The cluster entrypoint remains
-[../trigger_sort_unsorted_job.sh](../trigger_sort_unsorted_job.sh). The Python CLI entrypoint
-is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py). Run it from the
-repository root as `./.venv/bin/python -m ingestion.sorter.sort_unsorted_media_by_block`.
+[../trigger_sort_unsorted_job.sh](../scripts/trigger_sort_unsorted_job.sh). The Python CLI
+entrypoint is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py). Run it from
+the repository root as `./.venv/bin/python -m ingestion.sorter.sort_unsorted_media_by_block`.
 Direct file execution is not supported.
 
 ## What It Does
@@ -57,7 +57,7 @@ CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted \
 S3_OUTPUT_PREFIX=_test \
 SAMPLE_DENSITY=10 \
 FOLDER_DENSITY=10 \
-bash ingestion/trigger_sort_unsorted_job.sh
+bash ingestion/scripts/trigger_sort_unsorted_job.sh
 ```
 
 The launcher uses:
@@ -181,14 +181,14 @@ Build and push the sorter image only in Kubernetes:
 
 ```bash
 eval "$(IMAGE_NAME=ihv-sort-unsorted TAG=sorter-<tag> \
-  DOCKERFILE=ingestion/sorter/k8s/Dockerfile.sort-unsorted bash k8s/build_support_image_in_k8s.sh)"
+  DOCKERFILE=ingestion/sorter/k8s/Dockerfile.sort-unsorted bash k8s/images/build_support_image_in_k8s.sh)"
 ```
 
 Then pass the emitted immutable digest when launching a Job or installing the CronJob:
 
 ```bash
 SORTER_IMAGE="$SUPPORT_IMAGE" \
-  bash ingestion/trigger_sort_unsorted_job.sh
+  bash ingestion/scripts/trigger_sort_unsorted_job.sh
 ```
 
 The image installs a current `Image::ExifTool` from CPAN plus `psycopg2-binary` for the PostGIS
@@ -229,8 +229,8 @@ Internally, four modules own S3 access:
 - `runtime_s3` filters the raw inventory and builds only the sorter input context.
 - `kmz_source` reuses the raw listing to select the newest matching export.
 
-Repository-wide `storage.s3_cli` owns AWS executable/endpoint selection, checked JSON decoding,
-and paginated raw-object listing.
+Repository-wide `storage.s3.s3_cli` owns AWS executable/endpoint selection, checked JSON
+decoding, and paginated raw-object listing.
 
 `temporary_s3_download` owns each staged file until its consumer exits. GPS parsing and media
 staging use this same cleanup scope. Media staging releases completed downloads if a later
@@ -313,7 +313,7 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
 
 - `block_polygon_lookup.py` and `block_hit_summaries.py`: direct polygon containment/bounds and
   block-hit counting/ranking/report contracts. The `kml_distance.py` module owns nearest-block
-  traversal. The `common.geographic_distance` module supplies the shared unit-selected
+  traversal. The `common.values.geographic_distance` module supplies the shared unit-selected
   Haversine calculation that this traversal and seam analysis use
 
 - remaining `gps_*` and `kmz_source.py`: GPS sampling, sidecar handling, block assignment, and
@@ -334,8 +334,8 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
 
 - `reporting*.py` and `report_section_*.py`: text/JSON report assembly, paths, progress and
   plaintext output writes, and focused report-section renderers. These modules reuse canonical
-  JSON persistence directly from `common.json_helpers`. Current report and heartbeat timestamps
-  reuse the repository time owner
+  JSON persistence directly from `common.io.json_helpers`. Current report and heartbeat
+  timestamps reuse the repository time owner
 
 - `build_i360_embedded_table.py`: complete metadata catalog construction from sampled dumps.
   Private field records bind counts, first nonempty samples, and group tie order through row
@@ -367,32 +367,32 @@ README into an API reference.
 
 Focused coverage lives in:
 
-- `tests/test_gps_seam_detection.py`
-- `tests/test_gps_exiftool.py`
-- `tests/test_gps_exiftool_parsing.py`
-- `tests/test_gps_sidecar.py`
-- `tests/test_sorter_reporting_failures.py`
-- `tests/test_sorter_reporting_helpers.py`
-- `tests/test_sorter_reporting_payload.py`
-- `tests/test_sorter_reporting_paths.py`
-- `tests/test_sorter_reporting_records.py`
-- `tests/test_sorter_reporting_rendering.py`
-- `tests/test_sorter_runtime.py`
+- `tests/ingestion/test_gps_seam_detection.py`
+- `tests/ingestion/test_gps_exiftool.py`
+- `tests/ingestion/test_gps_exiftool_parsing.py`
+- `tests/ingestion/test_gps_sidecar.py`
+- `tests/ingestion/test_sorter_reporting_failures.py`
+- `tests/ingestion/test_sorter_reporting_helpers.py`
+- `tests/ingestion/test_sorter_reporting_payload.py`
+- `tests/ingestion/test_sorter_reporting_paths.py`
+- `tests/ingestion/test_sorter_reporting_records.py`
+- `tests/ingestion/test_sorter_reporting_rendering.py`
+- `tests/ingestion/test_sorter_runtime.py`
 
 Run the focused suite with:
 
 ```bash
-./.venv/bin/python -m pytest tests/test_gps_seam_detection.py \
-  tests/test_gps_exiftool.py \
-  tests/test_gps_exiftool_parsing.py \
-  tests/test_gps_sidecar.py \
-  tests/test_sorter_reporting_failures.py \
-  tests/test_sorter_reporting_helpers.py \
-  tests/test_sorter_reporting_payload.py \
-  tests/test_sorter_reporting_paths.py \
-  tests/test_sorter_reporting_records.py \
-  tests/test_sorter_reporting_rendering.py \
-  tests/test_sorter_runtime.py
+./.venv/bin/python -m pytest tests/ingestion/test_gps_seam_detection.py \
+  tests/ingestion/test_gps_exiftool.py \
+  tests/ingestion/test_gps_exiftool_parsing.py \
+  tests/ingestion/test_gps_sidecar.py \
+  tests/ingestion/test_sorter_reporting_failures.py \
+  tests/ingestion/test_sorter_reporting_helpers.py \
+  tests/ingestion/test_sorter_reporting_payload.py \
+  tests/ingestion/test_sorter_reporting_paths.py \
+  tests/ingestion/test_sorter_reporting_records.py \
+  tests/ingestion/test_sorter_reporting_rendering.py \
+  tests/ingestion/test_sorter_runtime.py
 ```
 
 `set_reuse.py` owns previous-report indexes, relevant inventory paths, fingerprints,

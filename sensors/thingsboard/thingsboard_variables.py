@@ -10,10 +10,10 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     add_inventory_config_argument as _add_inventory_config_argument,
 )
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     build_variable_inventory_command as _build_variable_inventory_command,
 )
 from sensors.thingsboard.thingsboard_auth import (
@@ -35,7 +35,7 @@ from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 from sensors.thingsboard.thingsboard_variable_traversal import (
     collect_configuration_references as _collect_configuration_references,
 )
-from common.text_values import (
+from common.values.text_values import (
     sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
 )
 from sensors.thingsboard.thingsboard_variable_traversal import (

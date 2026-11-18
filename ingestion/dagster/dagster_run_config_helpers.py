@@ -15,7 +15,7 @@ from ingestion.dagster.dagster_sorted_media_defaults import (
 from ingestion.dagster.dagster_unsorted_media_defaults import (
     UNSORTED_MEDIA_INTAKE_DEFAULTS as _UNSORTED_MEDIA_INTAKE_DEFAULTS,
 )
-from common.environment import int_env as _int_env
+from common.config.environment import int_env as _int_env
 
 
 def ops_run_config(ops: _Mapping[str, _Mapping[str, _Any]]) -> dict[str, _Any]:

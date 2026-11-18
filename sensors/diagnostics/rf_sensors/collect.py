@@ -15,7 +15,9 @@ snapshot = load_device_snapshot(THINGSBOARD_CREDENTIALS_PATH, page_size=100)
 old = json.loads(
     Path("tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json").read_text()
 )
-inventory = {r["euid"].lower(): r for r in csv.DictReader(Path("GIS/IHV Sensors.csv").open())}
+inventory = {
+    r["euid"].lower(): r for r in csv.DictReader(Path("GIS/data/IHV Sensors.csv").open())
+}
 end = datetime.now(timezone.utc)
 start = end - timedelta(hours=72)
 report: dict[str, Any] = {

@@ -10,10 +10,10 @@ import socket
 import sys
 from typing import Any
 
-from sensors import kubectl_transport
+from sensors.transport import kubectl_transport
 from sensors.thingsboard import public_transport_contract
-from common.json_helpers import run_json_report_command
-from common.time_helpers import utc_now_iso
+from common.io.json_helpers import run_json_report_command
+from common.values.time_helpers import utc_now_iso
 
 
 DEFAULT_OUTPUT = Path(

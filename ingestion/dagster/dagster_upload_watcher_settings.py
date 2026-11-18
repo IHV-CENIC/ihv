@@ -6,8 +6,8 @@ from dataclasses import dataclass
 import os
 from typing import Mapping
 
-from common.environment import bounded_int_env
-from storage.s3_uri import parse_s3_uri as _parse_s3_uri
+from common.config.environment import bounded_int_env
+from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
 
 _DEFAULT_MAX_OBJECTS = 5_000
 _DEFAULT_SETTLE_SECONDS = 90

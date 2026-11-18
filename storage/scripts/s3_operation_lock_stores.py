@@ -13,7 +13,7 @@ from pathlib import Path
 import tempfile
 from typing import Any, Mapping, Protocol, Sequence
 
-import storage.s3_cli as _s3_cli
+import storage.s3.s3_cli as _s3_cli
 
 
 _S3_KEY = "_s3_key"

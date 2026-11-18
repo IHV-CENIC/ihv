@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import threading
 
-from k8s.send_k8s_failure_alert import AlertTransition, send_transition
+from k8s.failure_logging.send_k8s_failure_alert import AlertTransition, send_transition
 
 events: list[dict[str, Any]] = []
 

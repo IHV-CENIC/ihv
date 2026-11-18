@@ -24,7 +24,7 @@ from sensors.dashboard.thingsboard.thingsboard_dashboards import (
     save_dashboard,
 )
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
-from common.json_helpers import load_json_object, write_json
+from common.io.json_helpers import load_json_object, write_json
 
 
 def _public_customer_id(dashboard: dict[str, Any]) -> str:

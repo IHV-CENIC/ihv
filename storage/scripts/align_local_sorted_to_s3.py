@@ -35,7 +35,7 @@ from .align_local_sorted_to_s3_report import (
 )
 from .align_local_sorted_to_s3_shell import write_shell_script
 from .local_files import prune_empty_directories
-from storage.s3_uri import parse_s3_uri
+from storage.s3.s3_uri import parse_s3_uri
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:

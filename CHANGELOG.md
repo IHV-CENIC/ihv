@@ -51,7 +51,318 @@
   Reconstruction and baseline quality remain open. See the [baseline](splat/BASELINE.md) and
   [monitoring contract](k8s/monitoring/README.md#independent-batch-jobs).
 
+- Diagnose the retained haosu uploader startup timeout. Image pull and waiting took 413
+  seconds, beyond the original 300-second wait. A same-node control with the cached image
+  passes in 24 seconds. Exact-version S3 readback matches the frozen archive. Preserve 1,030
+  protected Jobs, 80 claims, node exclusions and deadlines. Cold-cache startup and the later
+  runtime termination error remain unqualified. See the
+  [diagnosis](tmp/tasks/k8s/haosu-uploader-startup-2026-11-17/qualified.json).
+
+- Isolate concurrent Kubernetes build-context uploads with unique default Job and ConfigMap
+  names. Create immutable archive ConfigMaps and reject existing custom resource names.
+  Preserve local uploads, S3 destinations, credentials and workload settings. Two concurrent
+  native uploads pass with exact-version S3 readback. All 26 focused tests and 6,890 Python
+  tests pass, with nine skips in the full repository gate. Both independent reviews pass. See
+  the [verification](tmp/tasks/build-context-isolation-2026-11-17/verification.json).
+
+- Organize code, configuration, data and tests under named owner folders. Move 1,329 files and
+  update their callers, package inputs and links. Keep documents at the requested project
+  roots. Preserve existing test definitions and stored data. Keep Coder and MCP in their
+  separate repositories. Their local remnants contain only Finder metadata and bytecode caches.
+
+  Rebuild and qualify the failure-logging and PostgreSQL TLS images. Update source references
+  without a production rollout. Preserve application audit queries across both module layouts.
+  The moved Compose file resolves to its original settings, including the data path. Both
+  reviews pass. All 6,885 Python tests pass with nine skips in the full repository gate.
+
+- Add bounded HTTP status and S3 request IDs to rejected Python failure-log uploads. Exclude
+  credentials, URLs and response bodies. Preserve the original HTTP error and upload behavior.
+  All 56 focused tests and 6,874 Python tests pass, with nine skips in the full gate. Both
+  reviews pass. The packaged native HTTP 507 check and two natural autoscaler runs pass. Update
+  only the autoscaler failure-code reference. Keep the intermittent S3 fault open.
+
+- Restore Central alert-audit backup reads and retention after HTTP 302 self-redirects. Bound
+  read retries and verify the exact stored version after an uncertain delete. Repeat a delete
+  only after the same version remains present. Reject foreign redirects and unknown readback
+  results. Preserve the 720-pair policy, other regions and all other CronJob settings.
+
+  The rebuilt immutable image passes seven native SDK fault checks. The normal 23:21 UTC run
+  completes in 30 seconds under its original 900-second limit. Independent exact-version reads
+  verify the private archive and receipt. All protected prior versions remain, and only four
+  policy candidates are removed. All 720 complete pairs remain. All 105 focused tests and 6,867
+  Python tests pass, with nine skips in the full gate. Both reviews pass. Restore and
+  decryption remain unqualified. See the
+  [readback](tmp/tasks/storage/alert-audit-retention-redirect-2026-11-17/independent-qualified.json).
+
+- Reconcile the weekly node-review ConfigMap with the maintained registry. Update 46 evidence
+  lists, add the two maintained profiles and reconcile render targets. Preserve all 54 node
+  records, review dates, process policies and script bytes. Preserve the CronJob identity, full
+  specification and original 120-second limit.
+
+  The read-only native review verifies the mounted registry and script hashes. Its original
+  command passes in 11 seconds. No reviews are due at the check time. Existing holds remain
+  active. Keep the November 18 Central deadline and the November 22 GPU deadline. Both reviews
+  pass. Reuse the current passing repository gate because product source is unchanged. See the
+  [verification](tmp/tasks/k8s/node-review-registry-sync-2026-11-17/qualified.json).
+
+- Reproduce the direct-ODM Python loader failure on its original node with the same immutable
+  image and no data mounts or credentials. The same startup check passes in West. Add a node
+  exclusion only for this resubmitter and a maintained CronJob manifest. Preserve its image,
+  command, mounts, resources, selectors, ten-minute schedule and 120-second deadline.
+
+  Guard the live CronJob and weekly-review registry updates with their identities, resource
+  versions and current contents. Preserve all prior source and live registry entries. The
+  normal 19:32 UTC run passes in 17 seconds. All 40 focused tests and 6,844 Python tests pass,
+  with nine skips in the full gate. Both final reviews have no findings. Review the scoped
+  exclusion by November 24. The underlying node fault and scientific outputs remain
+  unqualified. See the [incident](k8s/monitoring/incidents/2026-11-17-odm-python-startup.md).
+
+- Preserve all 120 persisted log candidates, totaling 223,250,625 bytes, from the retained run
+  roots. Use a read-only source mount. Restore every file and compare its checksum against the
+  embedded manifest. Verify the complete stored archive at its exact version in the private
+  recovery bucket. Anonymous current and version access is denied.
+
+  Original files, Jobs, Pods and the claim remain unchanged. Both reviews have no findings.
+  Reuse the current passing repository gate because product source is unchanged. The execution
+  log audit still has ten missing current streams and four Pods absent before export. All 33
+  absent previous streams have zero recorded restarts. The persisted files do not yet prove
+  execution identity. See the
+  [archive verification](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/persisted-log-archive-qualified.json).
+
+- Archive and remove nine temporary audit Job records and four remaining Pods. The encrypted
+  archive preserves full metadata and all available current, previous, init and regular log
+  responses. Exact UID, resource version, specification and owner-reference checks guard each
+  foreground deletion. Disable transport retries and preserve normal deletion bounds.
+
+  All prior claim UIDs and specifications match after cleanup. Protected original workloads,
+  source data and stored objects remain unchanged. Both reviews pass. Reuse the current passing
+  repository gate because no product source changes. See the
+  [readback](tmp/tasks/k8s/owned-audit-diagnostic-cleanup-2026-11-17/cleanup-qualified.json).
+
+- Define the checkpoint publication contract and document it from the Splat guide. Create a
+  dedicated private West recovery bucket with versioning. A disposable control at the proposed
+  shared prefix allows anonymous access, so no scientific files are uploaded there. Existing
+  bucket settings remain unchanged.
+
+  Publish all nine selected files, totaling 5,332,857,771 bytes, and the final manifest. Verify
+  every complete stored object at its exact version against the source byte count and SHA-256.
+  Verify anonymous current and version access is denied. Preserve the source claim and original
+  files. Model resume, complete training output and scientific validity remain unqualified.
+
+  Native controls also reject a wrong source checksum before writing and preserve a conflicting
+  stored object. All 6,844 Python tests pass with nine skips. Both final reviews have no
+  findings. See the [contract](splat/CHECKPOINT_PUBLICATION.md) and
+  [verification](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/final-native-verification.json).
+
+  The verified manifest locator is:
+
+  ```text
+  endpoint: https://s3-west.nrp-nautilus.io
+  bucket: ihv-splat-recovery-d4e2d14f5dbf
+  prefix: IHV/RECOVERY/SPLAT/video-e2e-20261113/20261117T165822Z-d4e2d14f5dbf/manifests/
+  manifest: 827b3fbc18716f5501531bd165476079beacbc95a464548e797c4db2c6a7c09e.json
+  version: itSh7rkBCoL5jPxOOrZqvm81DBjarUL
+  ```
+
+- Correct the Central node-review deadline in TODO and the November 17 incident note. The
+  registry requires November 18. The Splat GPU date remains November 22. No registry,
+  exclusion, resource or release-gate change.
+
+- Capture current and previous init-container logs in native failure bundles. Keep regular logs
+  first so an init-log transport error preserves their artifacts. Keep request timeouts, tail
+  limits and HTTP error files.
+
+  Publish the qualified runtime image and update all 21 references in 17 files. Guard the image
+  updates in 13 live CronJobs with their identities and full specifications. Preserve commands,
+  schedules, credentials, retention and normal notifications. Normal scheduled bridge and
+  archive deadman runs pass. Archive and remove only the two synthetic fixtures.
+
+  All 24 focused tests and 6,844 Python tests pass, with nine skips in the full gate. Native
+  checks prove failed-init capture, regular log capture and regular log retention after an init
+  transport error. Both reviews have no findings. See the
+  [native qualification](tmp/tasks/k8s/init-container-log-capture-2026-11-17/native-qualified-v2.json)
+  and
+  [release readback](tmp/tasks/k8s/init-container-log-capture-2026-11-17/release-qualified.json).
+
 ## 2026-11-16
+
+- Review the Kafka CPU advisory and retain the qualified two-CPU allocation. Broker 0 uses less
+  CPU on average than its peers. That observation does not qualify a smaller reservation. Keep
+  the existing advisory rule and its threshold.
+
+  All three brokers pass the original 10-second API command. All 435 topics have three replicas
+  in sync. The metadata quorum has three voters and zero lag. All Pod UIDs, resource settings
+  and probes match before and after the read-only review. No resource, message or alert-rule
+  change. See the
+  [qualification](tmp/tasks/k8s/kafka-cpu-sizing-review-2026-11-17/native-qualified.json).
+
+- Reconcile the old bridge Pod's waiting warning without mutation. The first fresh cleanup read
+  returns `NotFound`. Native reads confirm that the original Pod and failed Job are absent.
+  Both replicas show no matching Pod or waiting-alert series, with fresh successful scrapes and
+  coverage of more than 900 Pods.
+
+  The original live CronJob has a new scheduled success. No archive or deletion occurs in this
+  task. Keep the historical init failure cause and removal actor unknown. See the
+  [native readback](tmp/tasks/k8s/terminal-bridge-pod-2026-11-17/native-absence.json) and
+  [paired metrics](tmp/tasks/k8s/terminal-bridge-pod-2026-11-17/paired-metrics.json).
+
+- Restore Python 3.14's missing default CA file through its bundled certificate installer.
+  Install the base certifi bundle and its standard relative link. Preserve verification flags,
+  hostname checks and user environment settings. No project dependency changes.
+
+  The default registry probe verifies the original runtime digest without a CA override. A
+  wrong hostname is rejected, and the existing Kubernetes identity still works. The new full
+  gate passes 6,842 Python tests with nine skips. Both reviews have no findings. See the
+  [qualification](tmp/tasks/k8s/local-python-trust-2026-11-17/tls-qualified.json).
+
+- Review all 60 retained Job UIDs and the separate failed Splat reader. Eleven prior CronJob
+  UIDs are absent before this cleanup. Preserve full encrypted metadata for six terminal
+  CronJob records with no Pods and newer successful runs. Remove only those records through
+  guarded orphan propagation. All 19 unsafe guard cases are rejected. Both reviews have no
+  findings.
+
+  Both direct replicas show the selected Job and firing-alert series absent. Each has fresh
+  successful exporter data and coverage of 1,079 Jobs. The three referenced claims and failed
+  reader retain their UIDs and full specifications. No Pod or data deletion. Keep 43 other
+  original records and the reader. Its original Pod is already absent. Logs and checkpoint
+  contents remain unqualified. See the
+  [accounting](tmp/tasks/k8s/retained-job-owner-review-2026-11-17/final-accounting.json).
+
+- Close the direct-ODM resubmitter timeout diagnosis as unreproduced. The original 06:22 UTC
+  scheduled Job completes in nine seconds under its unchanged 120-second deadline. Its full Pod
+  template and retry limit match the failed Job and current CronJob. Server-side dry run
+  confirms the unchanged retention default on both Jobs.
+
+  Keep the historical cause unknown. This read-only check does not qualify the scientific work
+  or reproduce the historical set of live Jobs. No production mutation. See the
+  [readback](tmp/tasks/k8s/odm-resubmitter-timeout-2026-11-17/native-qualified.json).
+
+- Recover throttled annotation-state reads with at most three GET attempts and waits of one and
+  two seconds. Keep the 20-second request timeout and single-attempt state writes. Preserve
+  transition data, authorization and the bridge's 360-second Job deadline.
+
+  Publish and qualify the runtime through the bridge's original copy step. The native HTTP
+  fault check passes in 144 seconds without notifications or production writes. It verifies
+  transient recovery, exhausted retries, forbidden reads and one-attempt PATCH rejection. The
+  normal scheduled bridge then passes in 80 seconds. All 6,842 Python tests pass with nine
+  skips. Both reviews have no findings. The API throttling cause and shared scrape failures
+  remain separate work. See the
+  [qualification](tmp/tasks/k8s/alert-state-read-retry-2026-11-17/natural-schedule-qualified.json).
+
+- Correct eight existing Mypy errors in the annotation-state test fixture. Change only request
+  typing and the deliberate budget-client type exception. All helper bodies and assertions
+  remain unchanged. All 12 original tests, 18 current tests, direct Mypy and Ruff pass. Keep
+  the retry repair separate. See the
+  [evidence](tmp/tasks/k8s/annotation-fixture-types-2026-11-17/).
+
+- Audit changing public alert counts. Eight identical fixed-time queries return either 50
+  pending series or none. Both Prometheus replicas serve the public endpoint. A brief main
+  scrape gap also resets rule timers. Keep the scratch recovery hold. No runtime changes.
+
+  Record the Splat reader's new native deadline failure and a bridge GET rejected with
+  HTTP 429. Two later scheduled bridge runs succeed. Queue replica qualification and bounded
+  read retries. Keep remaining Pods, claims, checkpoints and notification state. See the
+  [audit](k8s/monitoring/incidents/2026-11-17-alert-state-audit.md).
+
+- Restore the Map Dagster maintenance schedule. Pin its live image to the maintained digest
+  already observed in the preflight. The 54-second manual check disables notifications. The
+  original 05:00 UTC Job then succeeds in 82 seconds under the unchanged 2,400-second deadline
+  and 900-second per-service timeout.
+
+  Both services retain their UIDs, images, mounts, replica counts and all 86 runtime files.
+  Only their restart annotations change. No runs are active at the natural run's start. Normal
+  notification settings remain intact. The fresh success metric includes the original scheduled
+  run, and its stale alert is clear. The historical failure cause remains unknown. See the
+  [qualification](tmp/tasks/k8s/dagster-restart-recovery-2026-11-16/normal-schedule-qualified.json).
+
+- Review the Map address bridges and keep all six original ClusterIPs. Eight native TLS paths
+  pass from the application Pod. The source scan finds no address use outside the bridge
+  definition. External clients and cached addresses remain unknown. Keep the bridges until
+  client migration passes its own checks. The original Service UID check still fails.
+
+  Update the paused October manifest's historical comment. Its decoded resources match the
+  baseline. Both focused tests and the generated-output check pass. No Service or database
+  changes. See the
+  [review](tmp/tasks/k8s/map-address-bridge-review-2026-11-16/retention-decision.json).
+
+- Restore three ready Kafka members through guarded, one-member replacement. Keep the original
+  claims, cluster identity, image, memory, heap, probe deadlines and durability settings.
+  Reserve two CPUs for broker work and readiness client startup. Use `exec` so the probe owns
+  its client process. Keep full replication between replacements and resume observations from
+  checkpoints without another eviction.
+
+  All three members pass the original 10-second API probe and two minutes of natural readiness.
+  No new defunct probe clients remain. All 435 original topics and 610 partitions have three
+  in-sync replicas. Fresh Kafka alerts are clear. The full gate passes 6,836 Python tests with
+  nine skips. Nodes changed during replacement, so CPU-only causation is unproved. The
+  historical heartbeat cause remains unknown. See the
+  [qualification](tmp/tasks/k8s/thingsboard-kafka-readiness-2026-11-16/final-native-qualified.json).
+
+- Reduce stale experiment alerts through guarded metadata cleanup. Audit 107 failed or retried
+  Jobs and the separate active workspace reader. Preserve complete encrypted Job and Pod
+  snapshots with verified decryption hashes. Remove 46 terminal Job records with no Pods.
+  Confirm one earlier target is absent after a version conflict, without retrying that
+  mutation. All 47 selected names have no firing alerts, with fresh metrics and a healthy
+  exporter.
+
+  Preserve every dependent resource through orphan propagation. All six data claim UIDs and
+  specifications remain unchanged. The active v2 reader and its Pod keep their UIDs. Retain 60
+  other histories and record the active reader's completion warning for owner review.
+  Checkpoint contents remain unqualified. See the
+  [accounting](tmp/tasks/k8s/retained-failed-jobs-2026-11-16/cleanup-results.json).
+
+- Bound full East archive readback with one fixed inventory, byte-limited batches and complete
+  receipt checks. Read every ciphertext once. Preserve the 900-second Job deadline, original
+  claim and destination-only read access. Require every database group and stop submissions
+  after a failed batch.
+
+  All 150 ciphertexts, totaling 45,154,656,074 bytes, pass 25 native batches. Both inventories
+  match all 300 file entries. All 27 native Jobs finish within the original deadline. The full
+  gate passes 6,836 Python tests with nine skips. Both review fixes pass regression checks. The
+  earlier broad and first batched attempts remain unqualified. See the
+  [qualification](tmp/tasks/k8s/archive-batched-readback-2026-11-16/native-run-2/qualified.json).
+
+- Review all 52 overdue node exclusions and retain each hold. Use current node reads, 32
+  passing startup probes, four deadline results and two passing controls. Preserve each
+  original qualification gap, all placement memberships and unrelated live registry fields. The
+  fresh original-template review succeeds in 20 seconds under its 120-second deadline. Its
+  stale alert clears. Keep the November 20 and November 22 deadlines as separate work. See the
+  [review](k8s/monitoring/incidents/2026-11-17-node-review.md).
+
+- Correct the alert bridge test helper's YAML return type. Preserve the helper body and every
+  assertion. Direct Mypy, Ruff and all seven fixture tests pass. An AST comparison confirms
+  that only the type annotation and its import change. See the
+  [proof](tmp/tasks/k8s/bridge-fixture-types-2026-11-16/ast-preservation.json).
+
+- Recover East ChirpStack archive copying with 100 GiB on the original claim. Keep its UID,
+  bound volume, safety floor, copy code, schedule and deadlines. Verify all 15 expired copies
+  before unchanged retention removes files.
+
+  Independently check all 15 new ciphertexts and account for every original entry. The original
+  scheduled copy succeeds and its stale alert clears. The initial manual catch-up remains
+  unqualified after its original deadline. The broad full-archive diagnostic remains
+  unqualified, with bounded readback work queued separately. See the
+  [qualification](tmp/tasks/k8s/chirpstack-east-archive-capacity-2026-11-16/README.md).
+
+- Restore the Dagster upload watcher's private queue counts through a restricted database
+  function. Its dedicated owner has no login and can read only four queue columns. Keep raw
+  records denied to the runtime role. Preserve credentials, scaling rules, image pins and other
+  deployed modules.
+
+  Native privacy tests and 6,809 full-gate Python tests pass, with nine skips. Both services
+  are ready, and two natural watcher ticks complete. Both source reviews have no remaining
+  findings. See the
+  [qualification](tmp/tasks/k8s/dagster-queue-count-privacy-2026-11-16/README.md).
+
+- Reconcile Map's divergent database histories and recover all three replicas on timeline 10.
+  Restore 614 terminal Dagster runs, 37,544 event rows, 44,483 raw sensor events and 32,897
+  uplinks. Preserve newer writer records, scientific values, quality metadata and all 15
+  original claims. Keep the existing tick-retention policy and protected full history. Verify
+  native replay, exact batch readback, TLS, healthy metrics and STAC's seven collections.
+  Record the failed alias UID-retention check and restore all six original addresses through
+  standalone bridges. The frozen full gate passes 6,802 Python tests with nine skips. Queue the
+  separate private queue-count repair without broadening field-capture grants. See the
+  [qualification](tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
 
 - Reproduce the goals-stream cutoff with independent clients on H02A and the workstation.
   HTTP/1.1 and HTTP/2 both receive 882 bytes and fail about 60 seconds after headers from the
@@ -60,6 +371,14 @@
   75-second counterexample. Keep the Deployment, runtime, deadlines, retry behavior and rules
   unchanged. Service-side route and backend evidence remain required for a repair. See the
   [diagnosis](tmp/tasks/dev/scheduler-http2-2026-11-16/README.md).
+
+- Restore email routing for all 25 Map, regional PostgreSQL and TimescaleDB alerts. Add the
+  required team and central discovery labels. All 131 focused tests and both review axes pass.
+  Prometheus loads every rule with healthy evaluations. A normal bridge run records SMTP
+  acceptance for the Pacific WAL-receiver alert at 18:34:43 UTC. Preserve detection thresholds,
+  transition state and notification ownership. Record eight audit tasks, update the existing
+  scratch task, and retain a separate baseline fixture-typing follow-up. See the
+  [qualification](tmp/tasks/k8s/database-alert-routing-2026-11-16/README.md).
 
 ## 2026-11-15
 
@@ -156,7 +475,7 @@
   sorter and publisher contexts. Keep the remaining retrieval modules in MCP. See the
   [ownership audit](tmp/tasks/ingestion/sorter-ownership-2026-11-14/README.md).
 
-- Move the shared subprocess helper from MCP to `common/subprocess_helpers.py`. Keep its
+- Move the shared subprocess helper from MCP to `common/io/subprocess_helpers.py`. Keep its
   implementation unchanged and update every maintained consumer. Stage the common dependency in
   MCP images and remove MCP source inputs from COLMAP and Dagster builds. Verify isolated
   source archives and image contexts. Preserve running jobs and published artifacts. The MCP
@@ -6764,9 +7083,9 @@
 
 - Remove two dead failure-logging test helpers. `wrapped_command_failure_log_shell_args()` had
   no caller, and it was the only caller of `wrapped_command_failure_log_args()`. Both built
-  persistence-helper argv that no test asserts on now. `tests/failure_logging_test_support.py`
-  drops from 260 to 205 lines, and `tests/README.md` no longer claims the module holds
-  persistence-helper expectations.
+  persistence-helper argv that no test asserts on now.
+  `tests/support/failure_logging_test_support.py` drops from 260 to 205 lines, and
+  `tests/README.md` no longer claims the module holds persistence-helper expectations.
 
 - Share one support module across the InfluxDB runtime programs. Added
   `sensors/influxdb/runtime/runtime_support.py` with the operator log line, the whole-second
@@ -7456,10 +7775,10 @@
   template, so onboarding read the root README's `.env` guidance as the whole contract. That
   guidance covered only the GitLab and Coder keys, while the live file holds 39 keys across
   nine subsystems. The README now names the template, states which key families it covers, and
-  warns that `dev/gitlab_push_https.sh` needs a `GITLAB_TOKEN` the template does not carry.
-  Thirty of the 39 keys are already documented by the subsystem README that owns each one,
-  which is where the repository's documentation boundary puts them. `EMBEDDING_MODEL` was the
-  one gap that tracked code reads: `mcp/README.md` listed four `EMBEDDING_*` variables and
+  warns that `dev/scripts/gitlab_push_https.sh` needs a `GITLAB_TOKEN` the template does not
+  carry. Thirty of the 39 keys are already documented by the subsystem README that owns each
+  one, which is where the repository's documentation boundary puts them. `EMBEDDING_MODEL` was
+  the one gap that tracked code reads: `mcp/README.md` listed four `EMBEDDING_*` variables and
   omitted the one that selects the model, so it now lists it with its `BAAI/bge-base-en-v1.5`
   default. No tracked source reads the remaining eight keys; an operator holds them to create
   Secrets by hand. `NEXTCLOUD_SHARE` left the template, because no tracked source reads it
@@ -7646,25 +7965,25 @@
   covered three owners at once, so the Compose-stack checks, the host and upload checks, and
   the watchdog command with its heartbeat and LaunchAgent contract each got their own suite.
   The watchdog configuration and the static command runner moved to
-  `tests/chirpstack_watchdog_test_support.py`. Nine tests carried no docstring, and every
-  definition now has one. The heartbeat test also dropped a redundant `__import__("json")` in
-  favor of the module-scope import. Verified by stripping docstrings from both sides and
-  comparing unparsed ASTs, with the same 24 tests collected before and after, including the
-  eight parametrized data-check cases.
+  `tests/support/chirpstack_watchdog_test_support.py`. Nine tests carried no docstring, and
+  every definition now has one. The heartbeat test also dropped a redundant
+  `__import__("json")` in favor of the module-scope import. Verified by stripping docstrings
+  from both sides and comparing unparsed ASTs, with the same 24 tests collected before and
+  after, including the eight parametrized data-check cases.
 
-- Split and documented the 623-line `tests/test_prometheus_alert_email_bridge.py`. Its 16 tests
-  covered four owners at once, so the scoped Prometheus query and the deployed manifest each
-  moved to their own suite and the bridge kept the transition, recovery, and outage coverage.
-  The shared alert record became one documented `firing_alert()` fixture in
-  `tests/prometheus_alert_test_support.py`. The suite had 23 undocumented definitions,
+- Split and documented the 623-line `tests/k8s/test_prometheus_alert_email_bridge.py`. Its 16
+  tests covered four owners at once, so the scoped Prometheus query and the deployed manifest
+  each moved to their own suite and the bridge kept the transition, recovery, and outage
+  coverage. The shared alert record became one documented `firing_alert()` fixture in
+  `tests/support/prometheus_alert_test_support.py`. The suite had 23 undocumented definitions,
   including 13 of its 16 tests, and every definition now carries a docstring. Verified by
   stripping docstrings from both sides and comparing unparsed ASTs: all 19 top-level
   definitions keep identical logic, with 16 tests collected before and after.
 
 - Split the 672-line `tests/test_json_helpers.py` along the line between what
-  `common.json_helpers` does and who uses it. Decoding, file persistence, and report emission
-  each became their own behavior suite. The 11 repository adoption manifests and their 13
-  consumer tests moved to `tests/test_json_helper_adoption.py`, where one
+  `common.io.json_helpers` does and who uses it. Decoding, file persistence, and report
+  emission each became their own behavior suite. The 11 repository adoption manifests and their
+  13 consumer tests moved to `tests/sensors/test_json_helper_adoption.py`, where one
   `repository_sources()` reader replaced the repository-root lookup and read loop that was
   written out 11 times, and `MAP_OBJECT_REPORT_READERS` gained full repository-relative paths
   so every manifest reads the same way. The behavior tests are byte-identical to the pre-split
@@ -7675,18 +7994,18 @@
   first-party file after the InfluxDB split, into four per-owner suites covering REST transport
   and login, the dashboard-read client, inventory collection, and the command surface. The
   largest of them is 235 lines. The five identical `ThingsBoardSession` literals now call the
-  new `probe_session()` factory in `tests/thingsboard_test_support.py`, which takes base URL,
-  token, and auth mode as keyword arguments so the remaining 18 inline constructions can adopt
-  it later. All 14 tests moved with no other change, proved by comparing unparsed ASTs against
-  the pre-split revision. No first-party test file is above 700 lines now.
+  new `probe_session()` factory in `tests/support/thingsboard_test_support.py`, which takes
+  base URL, token, and auth mode as keyword arguments so the remaining 18 inline constructions
+  can adopt it later. All 14 tests moved with no other change, proved by comparing unparsed
+  ASTs against the pre-split revision. No first-party test file is above 700 lines now.
 
 - Split the 724-line `tests/test_dashboard_probe_influxdb.py`, the largest first-party file in
   the repository, into five per-owner suites covering transport and auth, operator read-token
   rotation, Flux queries, bucket inventory, and variables. The largest of them is 196 lines.
   The canonical authenticated request context and the urllib response shape moved to
-  `tests/dashboard_probe_influxdb_support.py`. All 23 definitions moved unchanged, proved by
-  comparing unparsed ASTs against the pre-split revision, and the same 21 tests are collected
-  before and after.
+  `tests/support/dashboard_probe_influxdb_support.py`. All 23 definitions moved unchanged,
+  proved by comparing unparsed ASTs against the pre-split revision, and the same 21 tests are
+  collected before and after.
 
 - Separated the audit acceptance rule from its retry policy. `record_delivery` was the last
   first-party function above thirty code lines at four levels of nesting. It drops to 24 code
@@ -7888,8 +8207,8 @@
   temperature is compared as a float, because ThingsBoard returns a numeric reading as a
   string. The new `_parse_args`, `_known_ksts_dates`, `_gap_report`, and `_apply_gap_records`
   own the remaining four jobs. The module had no test of its own, so
-  `tests/test_ksts_daily_summary_gap_command.py` adds seven. Mismatch lists are unchanged on
-  258 generated readbacks compared against the pre-refactor implementation.
+  `tests/sensors/test_ksts_daily_summary_gap_command.py` adds seven. Mismatch lists are
+  unchanged on 258 generated readbacks compared against the pre-refactor implementation.
 
 - Decomposed `synchronize` in the HTTP integration sync, the longest first-party function left.
   It drops from 92 lines at three levels of nesting to 40 at one. The new `_apply_integrations`
@@ -7931,9 +8250,9 @@
   which records why the order matters. The report is written before the error propagates, so an
   operator reading the report file learns the reason without recovering the command output. The
   new `_parse_args`, `_write_plan_records`, and `_verify_written_plan` own the remaining three
-  jobs. No test reached the command before, so `tests/test_block_gdd_command.py` adds six for
-  failure persistence, a plan-only failure with no report path, per-device write progress, a
-  stopped write, an exact readback, and a bounded mismatch report.
+  jobs. No test reached the command before, so `tests/sensors/test_block_gdd_command.py` adds
+  six for failure persistence, a plan-only failure with no report path, per-device write
+  progress, a stopped write, an exact readback, and a bounded mismatch report.
 
 - Decomposed `execute_fleet_backfill`, the longest first-party function left. It drops from 112
   lines at three levels of nesting to 62 at one, and now reads as plan, apply, report. The new
@@ -7989,12 +8308,12 @@
   `_write_planned_records` owns the retrying write phase and records that the report is updated
   as batches land, so a stopped run still says what was written. The orchestrator had no direct
   coverage, and its six existing tests all cover helpers.
-  `tests/test_reconcile_postgres_payload_orchestration.py` adds nine tests for the parity
-  guard, both malformed-report rejections, the missing frame-counter key, a missing device
-  source, timestamp merging, skipped non-scalar keys, a full apply, and a stopped write. One of
-  those tests pins a contract the refactor nearly broke: device entries are checked as they are
-  reached, so a device failure earlier in the report still surfaces before a malformed entry
-  later in it.
+  `tests/sensors/test_reconcile_postgres_payload_orchestration.py` adds nine tests for the
+  parity guard, both malformed-report rejections, the missing frame-counter key, a missing
+  device source, timestamp merging, skipped non-scalar keys, a full apply, and a stopped write.
+  One of those tests pins a contract the refactor nearly broke: device entries are checked as
+  they are reached, so a device failure earlier in the report still surfaces before a malformed
+  entry later in it.
 
 - Decomposed the batched S3 embedded-GPS loader. `load_s3_embedded_gps_metadata_batch` drops
   from 59 lines at four levels of nesting to 24 at three. It was the deepest first-party
@@ -8012,10 +8331,11 @@
   why tags are matched by suffix. The new `_unique_file_stem` records that sanitizing the name
   is what keeps a placemark from directing the write outside the output directory. The
   three-point polygon minimum is now the named `MINIMUM_POLYGON_POINTS`. One happy-path test
-  covered the whole function, so `tests/test_sorter_kmz_source.py` adds six direct tests for
-  first-name selection, a nameless placemark, sanitizing and numbering, the polygon minimum,
-  repeated names, and an archive with nothing usable. Output is unchanged on 2,625 generated
-  archives compared against the pre-refactor implementation, comparing the written KML bytes.
+  covered the whole function, so `tests/ingestion/test_sorter_kmz_source.py` adds six direct
+  tests for first-name selection, a nameless placemark, sanitizing and numbering, the polygon
+  minimum, repeated names, and an archive with nothing usable. Output is unchanged on 2,625
+  generated archives compared against the pre-refactor implementation, comparing the written
+  KML bytes.
 
 - Decomposed and documented the sorted-media set-relation rows. `_relation_rows` drops from 76
   lines at four levels of nesting to 28 at two. It was the deepest first-party function left,
@@ -8145,7 +8465,7 @@
   boundaries, and end-to-end command delivery at once. All 20 tests move into
   `test_send_k8s_failure_alert_transitions.py` (296 lines), `_contracts.py` (139),
   `_packaging.py` (92), and `_command.py` (308). The audited SMTP environment now belongs to
-  `tests/k8s_failure_alert_test_support.py` beside the in-memory state store. Verified by
-  comparing unparsed ASTs against the pre-split revision: 20 collected tests before and after.
-  One deliberate edit -- the private `_set_required_smtp_env` helper became the public
+  `tests/support/k8s_failure_alert_test_support.py` beside the in-memory state store. Verified
+  by comparing unparsed ASTs against the pre-split revision: 20 collected tests before and
+  after. One deliberate edit -- the private `_set_required_smtp_env` helper became the public
   `set_required_smtp_env`, with a typed `monkeypatch` parameter and a documented contract.

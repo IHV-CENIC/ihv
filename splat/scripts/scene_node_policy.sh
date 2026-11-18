@@ -25,5 +25,5 @@ constrain_scene_job_nodes() {
 	esac
 	local policy_args=(constrain --profiles "$profile" --eligible-nodes "$pool" --avoid-nodes "${avoids},${extra_avoids}")
 	if [[ -n "$process" ]]; then policy_args+=(--gpu-process "$process"); fi
-	"$python_bin" "${policy_root}/k8s/cluster_node_exclusions.py" "${policy_args[@]}"
+	"$python_bin" "${policy_root}/k8s/nodes/cluster_node_exclusions.py" "${policy_args[@]}"
 }

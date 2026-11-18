@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from common.json_helpers import required_json_text as _required_json_text
+from common.io.json_helpers import required_json_text as _required_json_text
 
 
 _SYSTEM_ASSIGNED_FIELDS = {

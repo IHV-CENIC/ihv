@@ -23,7 +23,7 @@ from psycopg2 import sql
 from storage.recovery import cvat_backend_backup as backend
 from storage.recovery import cvat_backend_publication as publication
 from storage.recovery import cvat_cloud_copy as cloud
-from common.redis_protocol import redis_scalar_command
+from common.protocols.redis_protocol import redis_scalar_command
 
 
 MAX_DATABASE_BYTES = 128 * 1024 * 1024

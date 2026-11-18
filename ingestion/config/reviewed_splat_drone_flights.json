@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "flights": [
+    {
+      "flight_id": "P-20260724-mini-cross-grid",
+      "capture_date": "2026-07-24",
+      "block_id": "P",
+      "reason": "The user identifies these as one continuous cross-grid flight. Consecutive native SRT times and GPS endpoints support recording continuation. Keep both grid directions in the flight and use RGB only.",
+      "evidence_uri": "repository:ingestion/config/reviewed_splat_drone_flights.json#P-20260724-mini-cross-grid",
+      "recordings": [
+        {
+          "objects": [
+            {
+              "key": "IHV/SORTED/BLOCKS/P/2026-07-24/mini/DJI_20260724110754_0006/DJI_20260724110754_0006_D_point0.MP4",
+              "size": 3762805619,
+              "etag": "1c0e2fe1f6c21c4f1b41e77127c9ce9f-449"
+            }
+          ],
+          "parameters": {
+            "camera": "DJI Mini 4 Pro",
+            "spectral_mode": "rgb",
+            "focal_length_mm": 24.0,
+            "focal_length_reference": "native_SRT_focal_len",
+            "resolution": [3840, 2160],
+            "fps": 29.97002997002997,
+            "gimbal_pitch_deg": -35
+          },
+          "sidecar": {
+            "key": "IHV/SORTED/BLOCKS/P/2026-07-24/mini/DJI_20260724110754_0006/DJI_20260724110754_0006_D_point0.SRT",
+            "sha256": "5c4be917b09dd8a7ac6ca361621d9f47707f65bc029a491d7d20df9294d49d9f",
+            "first_recorded_time": "2026-07-24 11:07:54.694",
+            "last_recorded_time": "2026-07-24 11:13:20.285",
+            "first_point": [-122.898623, 38.462298],
+            "last_point": [-122.898486, 38.461528]
+          },
+          "parameter_evidence": {
+            "tool": "ExifTool 13.59",
+            "native_metadata_sha256": "fd974d38cc2cdc35aabf6097fef7376ccbb162bb80c492fd683ad041a5d0a5d4",
+            "gimbal_pitch_sample_count": 9759,
+            "native_frame_count": 9759
+          }
+        },
+        {
+          "objects": [
+            {
+              "key": "IHV/SORTED/BLOCKS/P/2026-07-24/mini/DJI_20260724111320_0007/DJI_20260724111320_0007_D_point126.MP4",
+              "size": 3763276375,
+              "etag": "55d3b5931f5fec5c190d0ac03f9b07d1-449"
+            }
+          ],
+          "parameters": {
+            "camera": "DJI Mini 4 Pro",
+            "spectral_mode": "rgb",
+            "focal_length_mm": 24.0,
+            "focal_length_reference": "native_SRT_focal_len",
+            "resolution": [3840, 2160],
+            "fps": 29.97002997002997,
+            "gimbal_pitch_deg": -35
+          },
+          "sidecar": {
+            "key": "IHV/SORTED/BLOCKS/P/2026-07-24/mini/DJI_20260724111320_0007/DJI_20260724111320_0007_D_point126.SRT",
+            "sha256": "ece306c1eaa19da883257bd9112e673fa2aa66c727dad93834d343259cab95f9",
+            "first_recorded_time": "2026-07-24 11:13:20.318",
+            "last_recorded_time": "2026-07-24 11:18:46.044",
+            "first_point": [-122.898486, 38.461528],
+            "last_point": [-122.898593, 38.46238]
+          },
+          "parameter_evidence": {
+            "tool": "ExifTool 13.59",
+            "native_metadata_sha256": "7f66b4be85c214cdff13c8ab7eb69730f566ed2744e496f87c420564df007fd2",
+            "gimbal_pitch_sample_count": 9763,
+            "native_frame_count": 9763
+          }
+        },
+        {
+          "objects": [
+            {
+              "key": "IHV/SORTED/BLOCKS/P/2026-07-24/mini/DJI_20260724111845_0008/DJI_20260724111845_0008_D_point278.MP4",
+              "size": 2473747813,
+              "etag": "c28485b1ff9f0cb08e11c78a21eb6248-295"
+            }
+          ],
+          "parameters": {
+            "camera": "DJI Mini 4 Pro",
+            "spectral_mode": "rgb",
+            "focal_length_mm": 24.0,
+            "focal_length_reference": "native_SRT_focal_len",
+            "resolution": [3840, 2160],
+            "fps": 29.97002997002997,
+            "gimbal_pitch_deg": -35
+          },
+          "sidecar": {
+            "key": "IHV/SORTED/BLOCKS/P/2026-07-24/mini/DJI_20260724111845_0008/DJI_20260724111845_0008_D_point278.SRT",
+            "sha256": "3a875c7050651fafc89d1f1b4e6c2a99e503af3685b45994d81e48497c8ed034",
+            "first_recorded_time": "2026-07-24 11:18:46.076",
+            "last_recorded_time": "2026-07-24 11:22:20.063",
+            "first_point": [-122.898587, 38.462381],
+            "last_point": [-122.898794, 38.462182]
+          },
+          "frame_selection": {
+            "start_seconds": 0,
+            "end_seconds": 183,
+            "sidecar_sha256": "3a875c7050651fafc89d1f1b4e6c2a99e503af3685b45994d81e48497c8ed034",
+            "reason": "Retain the scan before the return climb starts at about 184 seconds."
+          },
+          "parameter_evidence": {
+            "tool": "ExifTool 13.59",
+            "native_metadata_sha256": "fefb5c15092de2eae9de2e0f1bbf04fcd8c658055ad149cb9e5849ea9bcf9f86",
+            "gimbal_pitch_sample_count": 6414,
+            "native_frame_count": 6414
+          }
+        }
+      ],
+      "recording_links": [
+        {
+          "first_recording_index": 0,
+          "second_recording_index": 1,
+          "gap_seconds": 0.033,
+          "endpoint_distance_m": 0.0
+        },
+        {
+          "first_recording_index": 1,
+          "second_recording_index": 2,
+          "gap_seconds": 0.032,
+          "endpoint_distance_m": 0.534
+        }
+      ]
+    }
+  ]
+}

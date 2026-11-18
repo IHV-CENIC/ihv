@@ -78,7 +78,7 @@ database.
           inventory in `sensors/thingsboard/thingsboard_telemetry_keys.json`
     - [x] Create `sensors/dashboard/thingsboard/soil_sensors_by_block.json` by reusing the live
           `Soil Sensors` widget schema and regrouping those widgets by the canonical block
-          order in `sensors/device_block_map.json`
+          order in `sensors/data/device_block_map.json`
     - [x] Update `sensors/dashboard/thingsboard/soil_sensors_by_block.json` so it renders one
           graph per block with all sensor datasources for that block merged into the same
           widget, and update the live `Soil Sensors by Block` dashboard in place at
@@ -91,7 +91,7 @@ database.
           and `F`
     - [x] Create `sensors/thingsboard/soil_matric_co2_by_block_slope.json` with fixed soil,
           matric, and CO2 metric columns, grouped by canonical block/slope pairs from
-          `sensors/device_block_map.json`
+          `sensors/data/device_block_map.json`
     - [x] Reshape `sensors/thingsboard/soil_matric_co2_by_block_slope.json` to mirror the
           `Soil Sensors by Block` layout style: one grouped widget per block-group/slope pair,
           with eight widgets total (`B North`, `F`, `Ca-Cc`, and `P`, each split into `upslope`
@@ -115,24 +115,24 @@ database.
             `CO2 by Block` (`810be3b0-59ec-11f1-8f07-39f8212df08f`)
       - [x] Export all three live dashboards and verify they still match the tracked JSON on
             the repo-controlled fields
-      - [x] Generate `sensors/device_block_map.json` from `GIS/IHV Sensors.csv` plus live
-            ThingsBoard `dev_eui` attributes so future dashboards can group devices by vineyard
-            block without rejoining the GIS sheet by hand
+      - [x] Generate `sensors/data/device_block_map.json` from `GIS/data/IHV Sensors.csv` plus
+            live ThingsBoard `dev_eui` attributes so future dashboards can group devices by
+            vineyard block without rejoining the GIS sheet by hand
       - [x] Add `sensors/thingsboard/sync_thingsboard_device_blocks.py` so the normalized block
             map can be written back into ThingsBoard as `SERVER_SCOPE` device attributes before
             block-aware dashboard work - [x] Import
             `sensors/dashboard/thingsboard/device_health.json` into the live tenant and
             validate widget readability once dashboard write access is confirmed - [x]
-            Propagate updated `GIS/IHV Sensors.csv` metadata (`label`, `slope`, confirmed
-            `block`) into ThingsBoard and InfluxDB - Updated `GIS/IHV Sensors.csv` now carries
-            per-device `Block`, `Label`, and `Slope` columns with complete data for all
+            Propagate updated `GIS/data/IHV Sensors.csv` metadata (`label`, `slope`, confirmed
+            `block`) into ThingsBoard and InfluxDB - Updated `GIS/data/IHV Sensors.csv` now
+            carries per-device `Block`, `Label`, and `Slope` columns with complete data for all
             instrumented sensors.
     - Options analysis:
 
       **ThingsBoard (easiest, highest value now):**
       1. **Extend the existing attribute-sync pipeline** _(implemented)_ -
          `generate_device_block_map.py` now reads `Label` and `Slope` and includes them in
-         `sensors/device_block_map.json`. `sync_thingsboard_device_blocks.py` now writes
+         `sensors/data/device_block_map.json`. `sync_thingsboard_device_blocks.py` now writes
          `slope` as a `SERVER_SCOPE` attribute alongside `block` and the canonical location
          fields, removes omitted managed keys when the mapping no longer supplies them, and
          updates the device entity `label`. Regenerate the map (requires live ThingsBoard) then
@@ -160,8 +160,9 @@ database.
     - [x] Update `generate_device_block_map.py` and `sync_thingsboard_device_blocks.py` to read
           `label`/`slope` from the updated CSV, sync `slope` as a `SERVER_SCOPE` attribute, and
           set the device entity `label`
-    - [x] Regenerate `sensors/device_block_map.json` against the live tenant once ThingsBoard
-          credentials are available (re-run `GIS/scripts/generate_device_block_map.py`)
+    - [x] Regenerate `sensors/data/device_block_map.json` against the live tenant once
+          ThingsBoard credentials are available (re-run
+          `GIS/scripts/generate_device_block_map.py`)
     - [x] Re-run `python3 -m sensors.thingsboard.sync_thingsboard_device_blocks --apply` after
           regenerating the map to write refreshed `block`, `slope`, coordinates, legacy-key
           cleanup, managed-key cleanup, and device entity labels into ThingsBoard

@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from sensors.http_transport import get_json as _http_get_json
+from sensors.transport.http_transport import get_json as _http_get_json
 from sensors.purpleair.historical_cache import (
     CACHE_SCHEMA_VERSION as _CACHE_SCHEMA_VERSION,
 )
@@ -17,7 +17,7 @@ from sensors.purpleair.historical_request_plan import (
 )
 from sensors.purpleair.source import _api_request_headers
 from sensors.purpleair.request_contract import HISTORICAL_FIELDS as _HISTORICAL_FIELDS
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 
 API_REQUEST_INTERVAL_SECONDS = 1.1

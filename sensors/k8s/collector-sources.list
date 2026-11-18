@@ -1,4 +1,4 @@
-sensors/http_transport.py
+sensors/transport/http_transport.py
 sensors/influxdb/line_protocol.py
 sensors/influxdb/write_transport.py
 sensors/purpleair/__init__.py
@@ -17,9 +17,9 @@ sensors/thingsboard/weather_gov_observation_sync.py
 sensors/thingsboard/weather_gov_observations.py
 sensors/thingsboard/weather_gov_station.py
 sensors/thingsboard/weather_gov_telemetry.py
-common/__init__.py
-common/geographic_distance.py
-common/json_helpers.py
-common/numeric_values.py
-common/text_values.py
-common/time_helpers.py
+common/config/__init__.py
+common/values/geographic_distance.py
+common/io/json_helpers.py
+common/values/numeric_values.py
+common/values/text_values.py
+common/values/time_helpers.py

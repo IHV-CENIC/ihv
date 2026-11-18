@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from common.text_values import (
+from common.values.text_values import (
     sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
 )
 

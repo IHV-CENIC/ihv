@@ -22,9 +22,9 @@ from ingestion.dagster.dagster_artifact_io import (
     read_json_reports,
     write_json_report,
 )
-from ingestion.splat_capture_planning import build_splat_capture_plan
-from ingestion.splat_drone_grouping import resolve_reviewed_drone_groupings
-from ingestion.splat_workflow import (
+from ingestion.workflows.splat_capture_planning import build_splat_capture_plan
+from ingestion.workflows.splat_drone_grouping import resolve_reviewed_drone_groupings
+from ingestion.workflows.splat_workflow import (
     build_splat_combination_requests,
     build_splat_reconstruction_requests,
 )
@@ -95,7 +95,8 @@ def map_splat_01_discovery(context) -> Any:
         "drone_flight_registry_path": Field(
             str,
             default_value=str(
-                Path(__file__).resolve().parents[1] / "reviewed_splat_drone_flights.json"
+                Path(__file__).resolve().parents[1]
+                / "config/reviewed_splat_drone_flights.json"
             ),
         ),
     },

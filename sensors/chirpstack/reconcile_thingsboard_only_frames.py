@@ -28,7 +28,7 @@ from ingestion.sensors.contracts import (
     historical_deduplication_id,
 )
 from ingestion.sensors.repository import SensorRepository
-from common.time_helpers import utc_now_iso
+from common.values.time_helpers import utc_now_iso
 
 
 _UPLINK_WRITE_BATCH = 2_000

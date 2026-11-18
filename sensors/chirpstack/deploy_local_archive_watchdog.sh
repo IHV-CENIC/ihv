@@ -41,7 +41,7 @@ trap 'rm -rf "$temporary_directory"' EXIT
 
 cd "$repo_root"
 # shellcheck disable=SC1091
-source k8s/failure_logging_asset_paths.sh
+source k8s/failure_logging/failure_logging_asset_paths.sh
 
 if [[ -z "$qos_cutoff" ]]; then
   qos_cutoff=$(python3 -c '
@@ -158,8 +158,8 @@ rsync -aR \
   sensors/chirpstack/local_archive/nextcloud_temp_audit.py \
   sensors/chirpstack/local_archive/run_watchdog.sh \
   sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
-  common/time_helpers.py \
-  storage/nextcloud_temp_files.py \
+  common/values/time_helpers.py \
+  storage/diagnostics/nextcloud_temp_files.py \
   "${alert_assets[@]}" \
   "$remote_user@$remote_host:$remote_bundle/"
 scp "${ssh_options[@]}" "$watchdog_env" "$remote_user@$remote_host:$remote_env.new"

@@ -13,10 +13,10 @@ from ingestion.dagster.dagster_media_environment import (
     DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES as _DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES,
     embedded_gps_defaults as _embedded_gps_defaults,
 )
-from ingestion.sorted_media_scan_contracts import (
+from ingestion.sorting.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
 )
-from common.environment import bool_env as _bool_env, int_env as _int_env
+from common.config.environment import bool_env as _bool_env, int_env as _int_env
 
 
 def sorted_media_store_root_default() -> str:

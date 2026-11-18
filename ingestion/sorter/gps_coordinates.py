@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from common.numeric_values import finite_float
+from common.values.numeric_values import finite_float
 
 
 def coerce_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:

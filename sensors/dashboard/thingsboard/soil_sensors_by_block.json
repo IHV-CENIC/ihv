@@ -4,7 +4,7 @@
   "mobileHide": false,
   "mobileOrder": null,
   "configuration": {
-    "description": "One soil-sensor line chart per vineyard block using sensors/device_block_map.json, including standard and quad soil sensors only.",
+    "description": "One soil-sensor line chart per vineyard block using sensors/data/device_block_map.json, including standard and quad soil sensors only.",
     "widgets": {
       "8fa5d31d-d6cb-5044-8925-4ac20eaa352a": {
         "typeFullFqn": "system.line_chart",

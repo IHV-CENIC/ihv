@@ -9,12 +9,13 @@ repo workflows can reuse those modules when they need the same map rules.
 
 Use `gis.map_catalog_boundaries` as the authoritative operational boundary source. Sorter,
 report, and classification jobs query its typed rows directly and do not materialize a KMZ
-adapter. `GIS/IHV-2026-06-24.kmz` is the archived migration snapshot, and `GIS/_archive/`
+adapter. `GIS/maps/IHV-2026-06-24.kmz` is the archived migration snapshot, and `GIS/_archive/`
 contains older historical assets.
 
-`ingestion.geojson_polygon_geometry` owns PostGIS Polygon, MultiPolygon, and GeometryCollection
-decoding for direct map reference reads and explicit KMZ exports. Map lookup projects exterior
-rings from the shared groups, while KMZ export preserves usable interior rings.
+`ingestion.spatial.geojson_polygon_geometry` owns PostGIS Polygon, MultiPolygon, and
+GeometryCollection decoding for direct map reference reads and explicit KMZ exports. Map lookup
+projects exterior rings from the shared groups, while KMZ export preserves usable interior
+rings.
 
 The table has two non-interchangeable geometry types: `vineyard_block` is a physical block and
 `ugcs_route_boundary` is a mission/capture envelope spanning several blocks. Nearest-block,
@@ -30,9 +31,9 @@ resource. No operational consumer should read the checked-in archive.
 Use the existing sensor references as the starting point for map sensor identity:
 
 - `gis.map_catalog_sensors` is the canonical field-GPS point and NAVD88 ASL altitude reference.
-- `GIS/IHV Sensors.csv` is the maintained, PostGIS-enriched audit/export sheet.
-- `sensors/device_block_map.json` is the normalized bridge from those GIS block assignments to
-  telemetry-facing `device_name` and `dev_eui` values.
+- `GIS/data/IHV Sensors.csv` is the maintained, PostGIS-enriched audit/export sheet.
+- `sensors/data/device_block_map.json` is the normalized bridge from those GIS block
+  assignments to telemetry-facing `device_name` and `dev_eui` values.
 - `metadata/influxdb device query.csv` is the current InfluxDB device inventory export.
 - InfluxDB remains the live/time-series source for sensor readings.
 - Live access was reconfirmed on June 13, 2026 through the existing InfluxDB credential
@@ -41,7 +42,7 @@ Use the existing sensor references as the starting point for map sensor identity
   for map-facing sensor layers.
 
 The map app should not maintain a separate manual sensor registry without an import from those
-files and the InfluxDB tag model. Prefer `sensors/device_block_map.json` when we need a
+files and the InfluxDB tag model. Prefer `sensors/data/device_block_map.json` when we need a
 ready-made join from block labels to telemetry identities, and preserve both the physical
 deployment fields and the InfluxDB identity fields so readings can be linked back to vineyard
 blocks and nearby capture sessions.
@@ -50,8 +51,8 @@ Use the live InfluxDB `dev_eui` tag as the primary telemetry join key and `devic
 human-facing Influx device label. The current checked-in GIS sheet produces 41
 coordinate-bearing sensor records, all with `dev_eui` values. The checked-in Influx inventory
 export now matches all 41 rows to 25 unique `device_name` values. The current
-`ingestion.sensor_catalog` loader consumes the GIS sheet plus the checked-in inventory export.
-It does not import the dashboard map automatically.
+`ingestion.catalog.sensor_catalog` loader consumes the GIS sheet plus the checked-in inventory
+export. It does not import the dashboard map automatically.
 
 The live PostGIS catalog contains 41 operational sensor rows. Thirty-eight nonzero GPS
 ellipsoid heights were converted to `altitude_asl_m` in NAVD88 with NOAA GEOID18. The sensor
@@ -73,8 +74,8 @@ Use existing I360 metadata and map-owned grouping rules for row-video captures:
   same canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
 - `metadata/I360_EMBEDDED.csv` is the starting table for embedded GPS, timestamps, and camera
   metadata.
-- `ingestion.unsorted_intake_sets` contains the map-owned I360 video-set grouping rules: each
-  video is assigned from its own GPS evidence, then adjacent same-day videos with the same
+- `ingestion.intake.unsorted_intake_sets` contains the map-owned I360 video-set grouping rules:
+  each video is assigned from its own GPS evidence, then adjacent same-day videos with the same
   canonical block become one review/approval/move set. The standalone sorter remains useful for
   operational comparisons while both paths run.
 
@@ -115,13 +116,14 @@ Treat existing drone data as distinct map asset classes:
 - Drone multispectral captures.
 - Derived rasters such as NDVI or other vegetation-index products.
 
-`ingestion.unsorted_intake_paths` and `ingestion.unsorted_intake_sets` own the map intake
-grouping for drone folder sets and video sets. Mini DCIM folders can contain multiple logical
-video sets, so DJI timestamp/index file tokens define the starting Mini set boundary before
-downstream GPS, split-candidate, and review routing logic runs. Intake rejects Mini media
-without that DJI contract rather than silently grouping it by folder. Use the standalone sorter
-output as an operational comparison source, then add catalog fields for raster products,
-footprints, flight paths, and derived vegetation-index outputs in the map pipeline.
+`ingestion.intake.unsorted_intake_paths` and `ingestion.intake.unsorted_intake_sets` own the
+map intake grouping for drone folder sets and video sets. Mini DCIM folders can contain
+multiple logical video sets, so DJI timestamp/index file tokens define the starting Mini set
+boundary before downstream GPS, split-candidate, and review routing logic runs. Intake rejects
+Mini media without that DJI contract rather than silently grouping it by folder. Use the
+standalone sorter output as an operational comparison source, then add catalog fields for
+raster products, footprints, flight paths, and derived vegetation-index outputs in the map
+pipeline.
 
 ## Raw and Derived Storage Rules
 
@@ -155,9 +157,9 @@ proven. Each ingestion step should have a clear write target:
 - The sorter/organizer uses extracted metadata to copy or tag files into
   `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`.
 - Set assembly groups sorted files into logical map datasets.
-- Block assignment uses `ingestion.spatial_assignment` after metadata extraction to validate
-  and intersect sidecar or embedded GPS points with PostGIS-derived polygons. Direct footprint
-  and point-policy owners emit the assignment confidence and review evidence.
+- Block assignment uses `ingestion.spatial.spatial_assignment` after metadata extraction to
+  validate and intersect sidecar or embedded GPS points with PostGIS-derived polygons. Direct
+  footprint and point-policy owners emit the assignment confidence and review evidence.
 - Direct GPU OpenDroneMap Jobs are the canonical cluster-backed photogrammetry path for
   orthomosaics, DEMs, and point clouds. Multispectral Jobs request radiometric calibration.
   NDVI and other vegetation-index rasters remain downstream GDAL products derived from the
@@ -177,12 +179,12 @@ The standalone sorter still runs operationally, but map-domain ownership now liv
 `ingestion`. Treat the sorter as a source of current behavior to compare against when
 validating map outputs, not as the place for new map ingestion decisions.
 
-- `ingestion.spatial_assignment` builds bounds, maps GPS points to blocks, records
+- `ingestion.spatial.spatial_assignment` builds bounds, maps GPS points to blocks, records
   nearest-block evidence for no-hit samples, and binds private containment and point-vote
   decisions to that same evidence.
-- `ingestion.unsorted_intake_sets` groups I360 videos, drone videos, and drone folder-based
-  image sets before sorting-candidate generation.
-- `ingestion.prefixes` derives canonical map storage prefixes.
+- `ingestion.intake.unsorted_intake_sets` groups I360 videos, drone videos, and drone
+  folder-based image sets before sorting-candidate generation.
+- `ingestion.storage.prefixes` derives canonical map storage prefixes.
 - `ingestion/sorter` can still be used as an operational comparison source while it remains
   deployed, but new reusable behavior should be promoted to `ingestion`.
 - `storage/` and GIS/KMZ helper scripts can prepare source files or low-level storage context,

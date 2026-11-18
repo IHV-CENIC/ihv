@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 from typing import Any, Mapping, Protocol
 
-from common.text_values import nonempty_string_or_none as _optional_text
+from common.values.text_values import nonempty_string_or_none as _optional_text
 
 
 class S3ListClient(Protocol):

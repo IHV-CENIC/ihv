@@ -183,9 +183,9 @@ extensions. The regional Cluster must use those numeric IDs. The isolated operat
 passed. Later sections record the completed initial physical replication checks.
 
 The cluster build uses `FIELD_CAPTURE_COMPONENT=cvat-postgres` with
-`k8s/build_runtime_image_in_k8s.sh`. The current candidate recipe builds PostgreSQL 18.6. Use
-an `18.6-` tag and preserve the existing 15.2 production pins until migration checks pass. See
-the
+`k8s/images/build_runtime_image_in_k8s.sh`. The current candidate recipe builds PostgreSQL
+18.6. Use an `18.6-` tag and preserve the existing 15.2 production pins until migration checks
+pass. See the
 [CloudNativePG 1.29 image requirements](https://cloudnative-pg.io/docs/1.29/container_images/).
 East and Pacific now have physical 15.2 replicas. A new major version requires reseeding.
 

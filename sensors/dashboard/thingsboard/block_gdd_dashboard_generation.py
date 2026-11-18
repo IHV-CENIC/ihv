@@ -97,7 +97,7 @@ main = partial(
         ),
         _GeneratedDashboardJsonInput(
             "mapping",
-            Path("sensors/device_block_map.json"),
+            Path("sensors/data/device_block_map.json"),
         ),
     ),
     create_output_parents=True,

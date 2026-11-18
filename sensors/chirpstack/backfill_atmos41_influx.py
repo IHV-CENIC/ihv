@@ -33,7 +33,7 @@ from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_device_queries import fetch_device_infos
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from common.json_helpers import load_json_object, run_json_report_command
+from common.io.json_helpers import load_json_object, run_json_report_command
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 

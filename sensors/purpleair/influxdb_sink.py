@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Protocol
 
 from sensors.influxdb.line_protocol import render_line
-from sensors.http_transport import HttpResponse
+from sensors.transport.http_transport import HttpResponse
 from sensors.influxdb.write_transport import bucket_write_endpoint, post_line_protocol
 import sensors.purpleair.telemetry_values as _telemetry_values
 

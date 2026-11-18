@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Mapping
 
 from map.field_capture import stt_audio_preparation as _audio
-from common.environment import bounded_int_env
+from common.config.environment import bounded_int_env
 
 
 CANARY_QWEN_MODEL = "nvidia/canary-qwen-2.5b"

@@ -22,7 +22,7 @@ from sensors.chirpstack.sensor_store_sources import (
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
-from common.time_helpers import rfc3339_timestamp_ms, utc_now_iso
+from common.values.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 def _read_scalar_postgres_rows(

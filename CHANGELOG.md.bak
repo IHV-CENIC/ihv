@@ -35,7 +35,7 @@ References to 63 retired paths remain as code spans in this dated record.
   disagreement, and partial-write detection now have direct tests instead of only being
   reachable through the command.
 
-- Gave the audited failure-alert SMTP send its own owner. `k8s.k8s_failure_alert_delivery`
+- Gave the audited failure-alert SMTP send its own owner. `k8s.failure_logging.k8s_failure_alert_delivery`
   now holds the ordering that makes an accepted delivery recoverable -- prepared audit record,
   send, persisted transition status, SMTP-accepted record, acknowledgement -- and
   `send_transition` drops from 149 lines at three levels of nesting to 71 at two, with the four
@@ -45,21 +45,21 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - Split the 1,091-line `tests/test_sensor_ingestion.py` into five per-owner suites covering
   contracts, the HTTP app, the repository, InfluxDB history, and deployment. The canonical
-  uplink payload and bound settings moved to `tests/sensor_ingestion_support.py`; all 33
+  uplink payload and bound settings moved to `tests/support/sensor_ingestion_support.py`; all 33
   collected tests are unchanged apart from hoisting one redundant function-local `datetime`
   import to module scope.
 
 - Split the 1,156-line `tests/test_chirpstack_local_archive.py` into five per-module suites
   covering storage contracts, MQTT dispatch, replay, installation, and cutover, so an archive
   failure names the owner that broke. The canonical uplink event, replay item, and
-  delivery-ledger row moved to `tests/chirpstack_local_archive_support.py`; all 25 tests moved
+  delivery-ledger row moved to `tests/support/chirpstack_local_archive_support.py`; all 25 tests moved
   unchanged.
 
 - Split the 1,720-line map frontend stylesheet into ten ownership-scoped partials under
   `map/frontend/src/styles/`, leaving `styles.css` as an import manifest that preserves the
   original cascade order. The built stylesheet is byte-identical to the pre-split output.
   Frontend style assertions now read the partials as one sheet through
-  `tests/map_frontend_support.py`.
+  `tests/support/map_frontend_support.py`.
 
 - Consolidated the map-ingestion cross-set annotation helpers onto single owners.
   `metadata_file_contracts` now holds the primary-media-kind set and its sidecar-excluding
@@ -358,7 +358,7 @@ References to 63 retired paths remain as code spans in this dated record.
   durable.
 
 - Routed the static boundary and sensor GeoJSON exporters directly through
-  `common.json_helpers.write_json`. Its explicit compact mode retains exact insertion-order
+  `common.io.json_helpers.write_json`. Its explicit compact mode retains exact insertion-order
   keys, parent creation, UTF-8 bytes, and one trailing newline while the map owner keeps
   FeatureCollection extent aggregation; the frontend-only persistence wrapper is retired and
   both generated map assets remain byte-for-byte unchanged. The generated failure-logging
@@ -487,7 +487,7 @@ References to 63 retired paths remain as code spans in this dated record.
   route owner, and its five duplicate FastAPI endpoint definitions are retired.
 
 - Replaced the environmental GET owner and separate Influx/archive POST implementations with
-  one `sensors.http_transport` request boundary and one `HttpResponse` contract. PurpleAir,
+  one `sensors.transport.http_transport` request boundary and one `HttpResponse` contract. PurpleAir,
   Weather.gov, NOAA, authenticated Influx mutations, and ChirpStack archive delivery now share
   request execution and complete success/HTTP-error response capture while retaining exact
   endpoints, headers, timeouts, payloads, decoding, and accepted-status policy; all three
@@ -688,7 +688,7 @@ References to 63 retired paths remain as code spans in this dated record.
   database endpoints remained ready, later reconciles reported zero drift, and the durable
   resource reconciler now reapplies the retry policy.
 
-- Promoted strict decoded JSON object/list validation to `common.json_helpers` and migrated
+- Promoted strict decoded JSON object/list validation to `common.io.json_helpers` and migrated
   ThingsBoard transport/template traversal, InfluxDB API responses, and PurpleAir live,
   history, and comparison readers. Exact caller diagnostics remain unchanged, template-local
   validators are retired, and both the PurpleAir collector and generated failure-logging
@@ -704,32 +704,32 @@ References to 63 retired paths remain as code spans in this dated record.
   deadline. The failed health-check Job never started its container; later scheduled checks
   completed normally and cleared the Prometheus transition.
 
-- Extended `common.json_helpers.required_json_text` with caller-owned diagnostics and migrated
+- Extended `common.io.json_helpers.required_json_text` with caller-owned diagnostics and migrated
   Influx operator-read rotation, PurpleAir source validation, and ThingsBoard dashboard titles.
   These consumers now share strict string typing and trimming while retaining exact domain
   errors; the PurpleAir collector ConfigMap already stages the shared owner.
 
-- Added exact-integer normalization to `common.numeric_values` and reused the repository
+- Added exact-integer normalization to `common.values.numeric_values` and reused the repository
   finite-float owner for bounded Influx history reconstruction. Sensor-history parsing and
   ThingsBoard fleet packet/line projection now share finite/integral checks while retaining
   source conversion, typed errors, and field policy; the isolated sensor image stages the
   direct dependency.
 
-- Promoted streaming file SHA-256 calculation to `common.file_hashes` for I360 source
+- Promoted streaming file SHA-256 calculation to `common.io.file_hashes` for I360 source
   attachments and YOLO26 checkpoint provenance/runtime validation. Both workflows retain
   lowercase digest and file-read failure behavior while the map-private implementation and
   YOLO-specific digest module are retired; the Dagster, I360 MediaSDK, and YOLO26 shim image
   build paths now stage the repository owner directly.
 
 - Centralized filtered source-download shell assembly in
-  `ingestion.kubernetes_rclone_container` for direct ODM and I360 transfer Jobs. Both
+  `ingestion.kubernetes.kubernetes_rclone_container` for direct ODM and I360 transfer Jobs. Both
   pipelines now share batch-workspace reset, generated-derivative exclusions, S3 copy, and
   nonempty-result enforcement while retaining image versus panorama/sidecar filters, exact
   selected-source support, required INSV policy, resource reservations, paths, and stage
   identities.
 
 - Centralized intentional alert-delivery failure/recovery execution in
-  `k8s.send_k8s_failure_alert` for the local archive watchdog, external cluster monitor,
+  `k8s.failure_logging.send_k8s_failure_alert` for the local archive watchdog, external cluster monitor,
   and Prometheus email bridge. Each command retains its identity, reasons, JSON diagnostics,
   exit-code contract, and CLI flag; the shared lifecycle uses temporary file-backed state,
   explicitly enables failure and recovery delivery, restores caller environment settings, and
@@ -738,7 +738,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 ## 2026-08-30
 
-- Finished explicit-offset current UTC ownership in `common.time_helpers` across map approval
+- Finished explicit-offset current UTC ownership in `common.values.time_helpers` across map approval
   and rollback manifests, PurpleAir comparison reports, ChirpStack watchdog state and output,
   Kubernetes failure-alert state, the macOS media-operation lock, and YOLO26 provenance. The
   shared renderer now accepts caller-selected precision while retaining automatic-microsecond
@@ -746,7 +746,7 @@ References to 63 retired paths remain as code spans in this dated record.
   macOS agents share one lock-runtime installer, and the refreshed failure-logging ConfigMap
   now has byte-alignment coverage against every declared source asset.
 
-- Promoted explicit-offset current UTC rendering to `common.time_helpers` for MCP index state
+- Promoted explicit-offset current UTC rendering to `common.values.time_helpers` for MCP index state
   and sorter metadata caches, reused-set records, progress heartbeats, and final report
   payloads. Persisted `+00:00` timestamps remain byte-compatible, both runtime images already
   stage the shared time owner, and the MCP-private clock is retired.
@@ -757,30 +757,30 @@ References to 63 retired paths remain as code spans in this dated record.
   download reservations remain explicit at their direct owners.
 
 - Centralized ordered approved sorting-candidate selection in
-  `ingestion.sorting_approval_candidates`. Approval summaries, forward-copy and marker
+  `ingestion.sorting.sorting_approval_candidates`. Approval summaries, forward-copy and marker
   requests, rollback plans, and local alignment now share the exact nested-status gate while
   retaining their manifest order, operation projection, mutation, and artifact policies; the
   rollback owner and alignment planner no longer carry private selection copies.
 
-- Reused `common.json_helpers.emit_json_report` for Postgres sensor backfill, contiguous
+- Reused `common.io.json_helpers.emit_json_report` for Postgres sensor backfill, contiguous
   report merge, and InfluxDB operator-read token rotation artifacts plus stdout. Sorted bytes,
   parent creation, per-window flushed progress, and handled failures remain unchanged; the
   former `default=str` stdout fallbacks were unreachable because canonical artifact
   serialization already ran first.
 
-- Reused `common.json_helpers.emit_json_report` across PurpleAir historical replay and
+- Reused `common.io.json_helpers.emit_json_report` across PurpleAir historical replay and
   verification, sink and dashboard provisioning, ATMOS comparison, collection, and deployment
   commands. Established insertion-order stdout and handled-error behavior remain unchanged;
   historical evidence now calls the shared atomic writer directly instead of importing a
   backfill-CLI facade, and the collector ConfigMap stages its direct JSON dependency.
 
-- Reused `common.json_helpers.emit_json_report` across ThingsBoard block/hybrid/KSTS
+- Reused `common.io.json_helpers.emit_json_report` across ThingsBoard block/hybrid/KSTS
   backfills, rolling-rainfall reconciliation, widget provisioning, and Weather.gov collection
   and provisioning. Existing insertion-order stdout and artifacts, parent-path requirements,
   and intermediate failure evidence remain unchanged; the isolated Weather.gov ConfigMap now
   stages the direct JSON owner.
 
-- Promoted deterministic string-count summaries from map ingestion to `common.summary_values`
+- Promoted deterministic string-count summaries from map ingestion to `common.values.summary_values`
   and migrated map reports, fleet backfill planning/reporting, block and hybrid GDD evidence,
   and KSTS archive coverage directly. String coercion, lexical key order, and report fields
   remain unchanged; the map-local owner and fleet measurement-count facade are retired, and the
@@ -790,7 +790,7 @@ References to 63 retired paths remain as code spans in this dated record.
   removing a full-suite scheduling race while retaining the production lock lifecycle and
   timeout assertions.
 
-- Promoted sorted unique non-empty string normalization to `common.text_values` for
+- Promoted sorted unique non-empty string normalization to `common.values.text_values` for
   ThingsBoard dashboard-variable traversal, alias aggregation, and data-key buckets plus UgCS
   route-summary cells. Dashboard traversal and CSV joining remain with their domain owners,
   whitespace-only values retain their prior meaning, and the dashboard-local primitive is
@@ -806,7 +806,7 @@ References to 63 retired paths remain as code spans in this dated record.
   false-like values, stripped boundaries, flattened line breaks, and escaped backslashes and
   table separators while their private encoders are retired.
 
-- Promoted lowercase ASCII alphanumeric matching-key normalization to `common.text_values` for
+- Promoted lowercase ASCII alphanumeric matching-key normalization to `common.values.text_values` for
   GPS CSV headers, map altitude tags and sidecar labels, and capture-source aliases. Their
   field selection, format parsing, source classification, and fallback policy remain local
   while three private regex owners are retired.
@@ -822,7 +822,7 @@ References to 63 retired paths remain as code spans in this dated record.
   dependencies explicitly.
 
 - Promoted filesystem-mtime UTC rendering from MCP chunk metadata and sorter inventories to
-  `common.time_helpers`. Both consumers retain their persisted `+00:00` representation, and
+  `common.values.time_helpers`. Both consumers retain their persisted `+00:00` representation, and
   MCP/sorter image contexts stage the direct shared dependency.
 
 - Reused repository aware-RFC3339 parsing and rendering across the Weather.gov collector CLI,
@@ -830,7 +830,7 @@ References to 63 retired paths remain as code spans in this dated record.
   bounds, malformed-row skipping, CLI diagnostics, and explicit ConfigMap staging remain with
   their direct owners.
 
-- Promoted optional stripped-text normalization from map ingestion to `common.text_values` and
+- Promoted optional stripped-text normalization from map ingestion to `common.values.text_values` and
   reused it for UgCS route summaries. Map report/catalog fields and UgCS CSV cells retain their
   domain policy, while Dagster and sorter image contexts stage the direct dependency.
 
@@ -842,12 +842,12 @@ References to 63 retired paths remain as code spans in this dated record.
   GPX sidecars. KML document, feature, geometry, and GPX coordinate policy remain with their
   direct owners, while both runtime images explicitly import the shared GIS XML helper.
 
-- Reused `common.numeric_values` for repository GPS coordinates, map altitude samples, and the
+- Reused `common.values.numeric_values` for repository GPS coordinates, map altitude samples, and the
   block-GDD numerical core. Geographic bounds, tagged-altitude extraction/provenance, KSTS
   offsets, and complete-until-gap series policy remain with their direct domain owners; invalid
   boolean and non-finite coordinates or measurements are consistently omitted.
 
-- Promoted finite-float normalization from the dashboard package to `common.numeric_values`
+- Promoted finite-float normalization from the dashboard package to `common.values.numeric_values`
   and reused it for UgCS route coordinates. Dashboard source-specific bounds, UgCS coordinate
   conversion, and the Weather.gov ConfigMap import layout remain explicit at their owners;
   Dagster and sorter image contexts stage the new direct dependency beside copied GIS modules.
@@ -858,12 +858,12 @@ References to 63 retired paths remain as code spans in this dated record.
   workflows preserve their domain-specific failure diagnostics.
 
 - Removed the fleet-backfill Unix-millisecond timestamp facade. Influx query windows, recovery
-  reports, Dragino artifacts, and UgCS summary cells now use `common.time_helpers` directly
+  reports, Dragino artifacts, and UgCS summary cells now use `common.values.time_helpers` directly
   while retaining their exact millisecond or whole-second output precision.
 
 - Retired the redundant `map.environment` facade. Dagster, Field Capture, sensor ingestion, and
   guarded S3 clients now import boolean, integer, bounded, required-text, and safe-default
-  parsing directly from `common.environment`; sorted-media defaults own their catalog-root
+  parsing directly from `common.config.environment`; sorted-media defaults own their catalog-root
   setting, and all isolated image/build contexts stage the direct dependencies.
 
 - Split reusable boto3 and AWS CLI operation-lock stores, candidate-key adaptation, and S3
@@ -939,7 +939,7 @@ References to 63 retired paths remain as code spans in this dated record.
   COG inspection retain their own parsing, invalid-input, and serialization policy while
   sharing coordinate extrema.
 
-- Added a locked reconnectable repository lifecycle to `map.postgres_runtime`. Field Capture
+- Added a locked reconnectable repository lifecycle to `map.postgres.postgres_runtime`. Field Capture
   and sensor ingestion retain their service-specific connection settings, schemas, direct
   persistence owners, and transaction retry policy while sharing closed-state detection,
   one-at-a-time replacement, and process-owned closure.
@@ -1081,28 +1081,28 @@ References to 63 retired paths remain as code spans in this dated record.
   while retaining their command-specific arguments, default paths, execution, and reporting.
 
 - Centralized ordered path parsing and validation dispatch for the INI and Nginx development
-  gates in `dev.path_validation`. The concrete validators retain their independent
+  gates in `dev.tools.path_validation`. The concrete validators retain their independent
   parsing, external-tool, and diagnostic policy, while both command entrypoints now accept one
   or more paths and propagate validator failures through the same lifecycle.
 
-- Reused `common.time_helpers.parse_aware_rfc3339_utc` across packaged Dragino mutation,
+- Reused `common.values.time_helpers.parse_aware_rfc3339_utc` across packaged Dragino mutation,
   ChirpStack event freshness, RF-extension evidence, local-archive cutover and temporary-file
   confirmation, and EM300-DI audit readers. Invalid or naive evidence still fails closed, the
   cutover keeps its operator-specific missing-timezone diagnostic, and intentionally
   naive-compatible or standalone ConfigMap parsers remain local.
 
-- Centralized timezone-aware RFC 3339 rendering in `common.time_helpers`. ChirpStack fleet,
+- Centralized timezone-aware RFC 3339 rendering in `common.values.time_helpers`. ChirpStack fleet,
   RF, history, cutover, replay, Influx replication, and sensor-ingestion reports now share the
   offset-preserving formatter, and the private sensor-backfill facade is retired. Standalone
   ConfigMap commands retain colocated rendering because their deployed source sets do not
   include the shared package.
 
-- Centralized Unix-millisecond RFC 3339 rendering in `common.time_helpers`. ChirpStack frame
+- Centralized Unix-millisecond RFC 3339 rendering in `common.values.time_helpers`. ChirpStack frame
   reports and the EM300-DI audit plus PurpleAir Influx query windows now use the shared
   millisecond-precision owner; the history module retains its optional public facade and exact
   legacy automatic precision without retaining another datetime conversion.
 
-- Centralized whole-second UTC `Z` timestamps in `common.time_helpers`. Failure-alert
+- Centralized whole-second UTC `Z` timestamps in `common.values.time_helpers`. Failure-alert
   observation and delivery audits, direct-ODM retry audits, and local catalog records now
   select second precision from the shared owner while retaining full-precision defaults,
   explicit observation overrides, and their existing persisted field formats; the redundant
@@ -1118,7 +1118,7 @@ References to 63 retired paths remain as code spans in this dated record.
   commands retain their dry-run paths, target selection, resume behavior, handled gRPC and
   local failures, durable report paths, and operation-specific completeness status.
 
-- Centralized JSON-report command execution in `common.json_helpers`. The Apogee UV, EM500
+- Centralized JSON-report command execution in `common.io.json_helpers`. The Apogee UV, EM500
   history-integrity, RF, and DR2-extension runtime audits now share expected-failure rendering,
   canonical report emission, and optional post-emission status selection while retaining their
   command-specific collection, handled exception types, artifact paths, and completeness
@@ -1169,18 +1169,18 @@ References to 63 retired paths remain as code spans in this dated record.
   telemetry reads; four generator-local mutation flows are retired.
 
 - Centralized one-container rclone transfer Job assembly in
-  `ingestion.kubernetes_rclone_container`. Direct ODM source/workspace transfers and I360
+  `ingestion.kubernetes.kubernetes_rclone_container`. Direct ODM source/workspace transfers and I360
   source/publication stages retain their names, labels, scripts, resources, PVCs, validation,
   and node-selection policy while sharing the 12-hour Job envelope and generated configuration
   volume; the multi-container full-resolution COG path remains distinct.
 
-- Centralized map-service migration bootstrapping in `map.postgres_runtime`. Field Capture and
+- Centralized map-service migration bootstrapping in `map.postgres.postgres_runtime`. Field Capture and
   sensor ingestion retain their distinct environment settings, repository constructors,
   schemas, and module entrypoints while sharing nested PostgreSQL selection plus the
   established initialize/always-close lifecycle; the two duplicated migration `main` functions
   are retired.
 
-- Centralized delivery-validation CLI parsing in `k8s.send_k8s_failure_alert`. The archive
+- Centralized delivery-validation CLI parsing in `k8s.failure_logging.send_k8s_failure_alert`. The archive
   watchdog, external cluster monitor, and Prometheus bridge retain their established flag
   spelling, help text, configuration, and delivery policy while sharing one boolean-action
   parser; the three duplicated monitor-local argument parsers are retired.
@@ -1195,7 +1195,7 @@ References to 63 retired paths remain as code spans in this dated record.
   authenticated transport, and annotated-CSV parsing; the two unused public query helpers are
   retired.
 
-- Centralized exact required environment-value validation in `common.environment`. ChirpStack
+- Centralized exact required environment-value validation in `common.config.environment`. ChirpStack
   integration/archive/reconciliation, Influx recovery, and sensor-report merge commands now
   share missing-value errors while preserving secret, DSN, hash, and username bytes; the
   overlapping integration-secret and reconciliation-job helpers are retired.
@@ -1234,16 +1234,16 @@ References to 63 retired paths remain as code spans in this dated record.
   terminal status selection.
 
 - Consolidated the separate ThingsBoard summary and cross-service variable inventory command
-  owners in `sensors.inventory_command`. InfluxDB and ThingsBoard probes now share
+  owners in `sensors.inventory.inventory_command`. InfluxDB and ThingsBoard probes now share
   configuration arguments, parsing, expected collection failures, canonical JSON, and output
   dispatch through declarative command factories while retaining service-specific collectors,
   summaries, Markdown, and domain flags; the two narrower command modules are retired.
 
-- Centralized normalized environment-driven backend selection in `yolo.cvat_shim_support`. SAM3
+- Centralized normalized environment-driven backend selection in `yolo.cvat.cvat_shim_support`. SAM3
   and YOLO26 now declare their independent environment names, defaults, constructors, and exact
   unknown-value errors to one shared factory while retaining model-specific inference.
 
-- Extended `tests.thingsboard_test_support` with strict exported-dashboard widget selectors.
+- Extended `tests.support.thingsboard_test_support` with strict exported-dashboard widget selectors.
   Block GDD, weather-station GDD, and weather-station regressions now share
   configuration/widget shape validation and stable ID/title lookup without sharing
   dashboard-specific assertions.
@@ -1255,16 +1255,16 @@ References to 63 retired paths remain as code spans in this dated record.
   watchdog runs seven minutes after metadata snapshot creation instead of racing a
   not-yet-written verification marker.
 
-- Centralized compact unsigned JWT fixtures in `tests/jwt_test_support.py`. Dagster run-pod
+- Centralized compact unsigned JWT fixtures in `tests/support/jwt_test_support.py`. Dagster run-pod
   freshness and shell-runtime tests now share URL-safe header/claims encoding without
   duplicating test-local token builders or coupling their separate health scenarios.
 
 - Centralized local file-backed alert setup and temporary JSON diagnostic dispatch in
-  `k8s.send_k8s_failure_alert`. The Mac archive watchdog and external cluster monitor keep
+  `k8s.failure_logging.send_k8s_failure_alert`. The Mac archive watchdog and external cluster monitor keep
   their independent notification modes, identities, state paths, and health policies without
   duplicating recovery environment or details-file lifecycle mechanics.
 
-- Consolidated positive numeric environment parsing in `common.environment`. Public integer
+- Consolidated positive numeric environment parsing in `common.config.environment`. Public integer
   and float readers retain their typed conversion behavior while sharing environment/default
   selection, optional blank fallback, and strict-greater-than-zero validation.
 
@@ -1272,7 +1272,7 @@ References to 63 retired paths remain as code spans in this dated record.
   CSV commands now share parser composition, argument-to-source loading, empty-source errors,
   and canonical JSON report emission while retaining command-specific options and artifacts.
 
-- Centralized required-field checks in `ingestion.contract_validation`. Dataset and
+- Centralized required-field checks in `ingestion.contracts.contract_validation`. Dataset and
   operator-note validation now share ordered missing/falsey-field detection while retaining
   their independent field lists, record types, schema-specific rules, and exact diagnostics.
 
@@ -1295,14 +1295,14 @@ References to 63 retired paths remain as code spans in this dated record.
   public builders retain their explicit offset constants while sharing finite-value filtering
   and per-day offset application.
 
-- Added repository-wide comma-separated environment parsing to `common.environment`.
+- Added repository-wide comma-separated environment parsing to `common.config.environment`.
   Prometheus namespaces, ChirpStack archive topics and replay sinks, sensor-reconciliation
   selections, Field Capture origins, and Dagster node exclusions now share trimming, empty-item
   removal, caller-controlled blank/default selection, and opt-in stable de-duplication;
   isolated runtime images stage the shared owner explicitly.
 
 - Moved the generated rclone configuration volume and `/config/rclone` mount into
-  `ingestion.kubernetes_rclone_container`. Direct ODM, full-resolution COG, and I360
+  `ingestion.kubernetes.kubernetes_rclone_container`. Direct ODM, full-resolution COG, and I360
   transfer Jobs now reuse the same image, credential, bootstrap, mount, and `emptyDir` contract
   while retaining their independent workspace volumes, resources, and stage commands.
 
@@ -1318,7 +1318,7 @@ References to 63 retired paths remain as code spans in this dated record.
   inner-partition pruning.
 
 - Routed ChirpStack recovery-query timestamps through the canonical
-  `common.time_helpers.parse_aware_rfc3339_utc` owner. The history module retains its public
+  `common.values.time_helpers.parse_aware_rfc3339_utc` owner. The history module retains its public
   Unix-second adapter and vendor query encoding without maintaining a private ISO-8601 parser.
 
 - Centralized Dagster per-set discovery outputs and partial-report persistence in
@@ -1327,15 +1327,15 @@ References to 63 retired paths remain as code spans in this dated record.
   while retaining independent configuration, discovery, report, merge, and publication policy.
 
 - Routed sensor backfill report-part loading through the canonical
-  `common.json_helpers.load_json_object` owner. The in-cluster merger now shares object-shape
+  `common.io.json_helpers.load_json_object` owner. The in-cluster merger now shares object-shape
   validation with other repository report consumers while retaining its contiguity and
   persisted-parity policy.
 
 - Routed S3 operation-lock ordering and lease expiry through the canonical
-  `common.time_helpers.parse_aware_rfc3339_utc` owner. The queued lease keeps its existing
+  `common.values.time_helpers.parse_aware_rfc3339_utc` owner. The queued lease keeps its existing
   fail-closed handling for malformed expiry candidates without maintaining a private parser.
 
-- Centralized structured failure-alert dispatch in `k8s.send_k8s_failure_alert`. The
+- Centralized structured failure-alert dispatch in `k8s.failure_logging.send_k8s_failure_alert`. The
   Prometheus bridge, ChirpStack dead-man, Mac archive watchdog, and external cluster monitor
   now submit one typed `AlertTransition` request instead of rebuilding the sender's internal
   CLI arguments, while the shell command and transition behavior remain unchanged.
@@ -1348,7 +1348,7 @@ References to 63 retired paths remain as code spans in this dated record.
   reports. Five cache, extraction, and limit regressions now reuse one stable H4 fixture owner,
   while scenario-specific GPS behaviors remain local to their tests.
 
-- Centralized operational environment parsing in `common.environment`. The Mac archive
+- Centralized operational environment parsing in `common.config.environment`. The Mac archive
   watchdog, external cluster monitor, ChirpStack deadman, Prometheus query owner, and email
   bridge now share stripped/default text, required text, positive integer, and positive float
   parsing instead of retaining private copies. Prometheus keeps its historical blank-as-default
@@ -1545,7 +1545,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - Finished the canonical sorted pretty JSON stdout migration for the ChirpStack integration
   synchronizers, InfluxDB operator-token rotation, and the map-ingestion entrypoint. All four
-  now use `common.json_helpers.emit_json_report` while retaining their separate artifact-path,
+  now use `common.io.json_helpers.emit_json_report` while retaining their separate artifact-path,
   process-exit, and protocol policies.
 
 ## 2026-08-25
@@ -1556,7 +1556,7 @@ References to 63 retired paths remain as code spans in this dated record.
   mutation, verification, and rollback contracts.
 
 - Centralized canonical dashboard operator-report emission in
-  `common.json_helpers.emit_json_report`. Sixteen ChirpStack, InfluxDB, and ThingsBoard
+  `common.io.json_helpers.emit_json_report`. Sixteen ChirpStack, InfluxDB, and ThingsBoard
   commands now share optional parent-creating artifact persistence and sorted pretty stdout
   while retaining their command-specific collection, mutation, checkpoint, and exit policies.
 
@@ -1648,7 +1648,7 @@ References to 63 retired paths remain as code spans in this dated record.
   repository now retains connection recovery, transactions, and read queries while composing
   the write owner without private compatibility exports.
 
-- Added `common.time_helpers.utc_now_compact` as the shared filename-safe UTC owner for
+- Added `common.values.time_helpers.utc_now_compact` as the shared filename-safe UTC owner for
   failure-log bundles, map-alignment artifacts, local archive backups, ThingsBoard backups, and
   pre-upload reconciliation. Standalone failure-logging and macOS payloads now package the
   helper explicitly; SigV4 retains its single-instant dual-format timestamp policy.
@@ -1658,11 +1658,11 @@ References to 63 retired paths remain as code spans in this dated record.
   record projection and unchanged commands without private collection builders.
 
 - Routed the remaining identical dashboard current-UTC expressions through
-  `common.time_helpers.utc_now_iso`. Influx token rotation, local archive install/heartbeat,
+  `common.values.time_helpers.utc_now_iso`. Influx token rotation, local archive install/heartbeat,
   and public-transport audit records retain their exact `Z`-suffixed timestamps with one owner.
 
 - Routed primary-device Influx replay timestamps through the shared
-  `common.time_helpers.parse_rfc3339_ns` owner. Line-protocol output retains exact nanosecond
+  `common.values.time_helpers.parse_rfc3339_ns` owner. Line-protocol output retains exact nanosecond
   identity while the replay-local regex/parser and redundant datetime dependencies are gone.
 
 - Added `ingestion.sensors.backfill_reports` as the shared schema-v1 owner for bounded
@@ -1692,7 +1692,7 @@ References to 63 retired paths remain as code spans in this dated record.
   DataFrame loading, and plotting; all 13 generated notebooks now import both owners directly
   without source-contract compatibility exports.
 
-- Added `k8s.prometheus_alert_contract` as the pure owner for stable alert-series identity,
+- Added `k8s.monitoring.prometheus_alert_contract` as the pure owner for stable alert-series identity,
   IHV namespace/team filtering, prior firing-state selection, and operator reason composition.
   The email bridge retains Prometheus API, SMTP, Kubernetes transition-state, outage, and CLI
   orchestration without re-exporting policy helpers; shared asset inventory and the generated
@@ -1790,14 +1790,14 @@ References to 63 retired paths remain as code spans in this dated record.
   history recovery and profile management. The recovery client adds only its event service, the
   manager adds only its profile service, and the EM300-DI audit reuses the tenant stub.
 
-- Added `map.postgres_runtime.open_postgres_connection` and routed Field Capture plus sensor
+- Added `map.postgres.postgres_runtime.open_postgres_connection` and routed Field Capture plus sensor
   ingestion through its structural settings and UUID-registration boundary. Field Capture keeps
   its existing connection defaults, while sensor ingestion retains its application name,
   20-second timeout, and independent reconnection/transaction policy.
 
 ## 2026-08-23
 
-- Added `map.postgres_runtime.initialize_repository` and migrated the Field Capture and
+- Added `map.postgres.postgres_runtime.initialize_repository` and migrated the Field Capture and
   sensor-ingestion init containers to its initialize-and-always-close lifecycle. Their
   settings, repository construction, additive schemas, failure propagation, and runtime
   packaging remain service-specific and intact.
@@ -1826,12 +1826,12 @@ References to 63 retired paths remain as code spans in this dated record.
   synchronizers. Their discovery, mutation, rollback, verification, and reporting policies
   remain local and unchanged.
 
-- Added the shared `common.environment.positive_float_env` parser and removed identical
+- Added the shared `common.config.environment.positive_float_env` parser and removed identical
   private implementations from the Mac Studio archive watchdog and its in-cluster deadman.
   Default selection, numeric conversion failures, positive bounds, deployment bundles, and the
   generated failure-logging ConfigMap remain synchronized.
 
-- Centralized decoded-JSON required-text validation in `common.json_helpers` and migrated the
+- Centralized decoded-JSON required-text validation in `common.io.json_helpers` and migrated the
   ChirpStack local-archive plus sensor-ingestion contracts off their exact private copies.
   String typing, whitespace stripping, field-specific errors, and runtime image contents remain
   unchanged.
@@ -1841,7 +1841,7 @@ References to 63 retired paths remain as code spans in this dated record.
   public configuration exception types and stripped-value behavior without private parser
   copies.
 
-- Added the strict `common.time_helpers.parse_aware_rfc3339_utc` owner and routed
+- Added the strict `common.values.time_helpers.parse_aware_rfc3339_utc` owner and routed
   primary-device replay, sensor-history backfill, and Unix-millisecond conversion through it.
   The two CLI-local window parsers are retired, timezone-less windows still fail closed, and
   the legacy lenient UTC-normalization contract remains unchanged.
@@ -1853,10 +1853,10 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - Removed three dashboard-local RFC 3339-to-millisecond parsers and routed sensor-store parity,
   payload repair and classification, fleet-backfill admission, and Dragino materialization
-  through the strict `common.time_helpers.rfc3339_timestamp_ms` owner. Timezone-less
+  through the strict `common.values.time_helpers.rfc3339_timestamp_ms` owner. Timezone-less
   timestamps now fail closed while Flux and UTC rendering stay with their domain owners.
 
-- Centralized timezone-qualified RFC 3339 nanosecond parsing in `common.time_helpers` and
+- Centralized timezone-qualified RFC 3339 nanosecond parsing in `common.values.time_helpers` and
   migrated the ChirpStack local archive plus sensor-ingestion HTTP, history, and persistence
   paths to that shared owner. Both immutable runtime images package the helper explicitly,
   while focused ownership guards keep the retired contract-local parser exports absent.
@@ -1887,7 +1887,7 @@ References to 63 retired paths remain as code spans in this dated record.
   and deletes.
 
 - Closed the stale JupyterHub chart rollout gate after proving live Helm revision 26 already
-  runs chart 4.4.1/JupyterHub 5.5.1 with values exactly matching `notebooks/config.yaml`. A
+  runs chart 4.4.1/JupyterHub 5.5.1 with values exactly matching `notebooks/k8s/config.yaml`. A
   warning-free server-side admission dry-run, Hub HTTP 200, ready Hub/proxy Deployments, zero
   Hub restarts, and clean schema-coercion logs passed without creating a redundant revision.
 
@@ -2075,7 +2075,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - Audited and cleared the 2.6 GiB local `tmp/` backlog, retaining only its tracked policy
   README. Consolidated four recurring Python maintainability probes into one tested
-  `dev.audit_python_maintainability` command that reports duplicate and similar
+  `dev.tools.audit_python_maintainability` command that reports duplicate and similar
   functions, forwarding wrappers, and large-module import fan-in.
 
 - Removed the unreferenced sensor-sheet nearest-block suggestion and GPS-sidecar truncation
@@ -2250,7 +2250,7 @@ References to 63 retired paths remain as code spans in this dated record.
   multi-architecture digest.
 
 - Consolidated CVAT's duplicated Kubernetes HTTP smoke runtime on the shared
-  `k8s/k8s_runtime_images.sh` owner and upgraded its immutable default from curl 8.10.1 to
+  `k8s/images/k8s_runtime_images.sh` owner and upgraded its immutable default from curl 8.10.1 to
   current stable curl 8.21.0. Both the full CVAT health check and YOLO26 activation discovery
   now consume the same overrideable, digest-pinned image reference.
 
@@ -2300,7 +2300,7 @@ References to 63 retired paths remain as code spans in this dated record.
   2.3.1 as a declared development tool and aligned the VS Code Python Environments, Mypy, and
   Ruff extensions on the portable workspace interpreter path. Moved the dependency-incompatible
   Dagster environment from a nested root venv to its owning `map/.venv` subtree and added the
-  corresponding checked-in `map/.envrc`; `make all` now discovers every tracked environment
+  corresponding checked-in `map/environment/.envrc`; `make all` now discovers every tracked environment
   loader for ShellCheck. Documented the remaining older-looking transitive packages as upstream
   compatibility contracts: FastMCP 3.4 requires MCP SDK <2, Qdrant client 1.19 requires
   portalocker <4, Dagster 1.13 requires coloredlogs <=14, grpcio-health-checking <1.82, and
@@ -2430,14 +2430,14 @@ References to 63 retired paths remain as code spans in this dated record.
   enumeration to `list_tools()`, and removed the deprecated `authlib.jose` JWT import path.
 
 - Routed ChirpStack Apogee/EM300 and PurpleAir RFC3339-to-Unix-millisecond conversion through
-  `common.time_helpers`, removing repeated operational timestamp arithmetic.
+  `common.values.time_helpers`, removing repeated operational timestamp arithmetic.
 
 - Consolidated repeated GDD command-line date parsing and last-complete vineyard-day defaults
   under a shared ThingsBoard owner used by block, hybrid, and KSTS daily-summary workflows.
 
 - Consolidated routine current-UTC report timestamps and aware RFC3339 parsing across
   ChirpStack, InfluxDB, ThingsBoard, map-ingestion, and cluster-audit workflows under
-  `common.time_helpers`. The Dagster image and in-cluster build context now stage the shared
+  `common.values.time_helpers`. The Dagster image and in-cluster build context now stage the shared
   dependency directly.
 
 - Consolidated reusable InfluxDB scalar-field and identifier rendering on the shared line-
@@ -2498,22 +2498,22 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - Consolidated canonical two-space, newline-terminated JSON artifact writing across GIS route
   and schedule outputs, ThingsBoard snapshots and dashboards, i360 attachments, and YOLO26
-  provenance under `common.json_helpers.write_json`.
+  provenance under `common.io.json_helpers.write_json`.
 
-- Staged `common.json_helpers` in the isolated i360 MediaSDK Dockerfile and in-cluster build
+- Staged `common.io.json_helpers` in the isolated i360 MediaSDK Dockerfile and in-cluster build
   context after attachment report loading moved to the shared owner. Static image-contract
   coverage now prevents a green repository build from omitting that runtime dependency.
 
-- Reused `common.json_helpers.write_json_object_atomically` for PurpleAir history caches and
+- Reused `common.io.json_helpers.write_json_object_atomically` for PurpleAir history caches and
   reconciliation reports. Both domain writers retain their active APIs and private mode while
   dropping collision-prone fixed temporary paths.
 
 - Routed sorted-mismatch AWS subprocess execution and object-response decoding through
-  `storage.s3_cli`. The correction transport retains its bounded timeout and operation-specific
+  `storage.s3.s3_cli`. The correction transport retains its bounded timeout and operation-specific
   error policy without public map-local generic runner wrappers.
 
 - Consolidated object-shaped JSON file loading across dashboard, GIS, sorter, and storage
-  workflows under `common.json_helpers`. Report and dashboard-source consumers retain their
+  workflows under `common.io.json_helpers`. Report and dashboard-source consumers retain their
   schema and recovery policy while sharing one file-decoding and top-level shape boundary.
 
 - Consolidated token-authenticated InfluxDB JSON-dialect query construction and streaming CSV
@@ -2522,7 +2522,7 @@ References to 63 retired paths remain as code spans in this dated record.
   stacks.
 
 - Consolidated file-backed map-ingestion report, approval, manifest, and summary loading on
-  `common.json_helpers`. Workflow readers now share one object-shaped JSON boundary and reject
+  `common.io.json_helpers`. Workflow readers now share one object-shaped JSON boundary and reject
   array or scalar documents before applying planning or mutation policy.
 
 ## 2026-08-14
@@ -2552,7 +2552,7 @@ References to 63 retired paths remain as code spans in this dated record.
   policy without locally splitting S3 URIs.
 
 - Routed the remaining executable S3 URI construction in GIS source loading, sorter media
-  localization, and map ingestion through `storage.s3_uri`. Callers retain their copy, sync,
+  localization, and map ingestion through `storage.s3.s3_uri`. Callers retain their copy, sync,
   retry, and report policy without reconstructing bucket/key locations locally.
 
 - Consolidated local file identity, byte comparison, conflict-path allocation, and empty-tree
@@ -2565,7 +2565,7 @@ References to 63 retired paths remain as code spans in this dated record.
   while dropping its duplicate continuation-token loop.
 
 - Consolidated paginated raw S3 listing across UgCS source discovery, local sorted-storage
-  alignment, and sorter KMZ selection under `storage.s3_cli`. Explicit executable and profile
+  alignment, and sorter KMZ selection under `storage.s3.s3_cli`. Explicit executable and profile
   inputs remain supported, and the installed macOS nightly payload carries the shared
   transport.
 
@@ -3101,12 +3101,12 @@ References to 63 retired paths remain as code spans in this dated record.
   Existing owner tests cover the direct boundaries without adding duplicate scenarios.
 
 - Consolidated the byte-identical Field Capture and live-catalog psycopg JSON adapters in
-  `map.postgres_json`. Every PostGIS writer and runtime image now consumes that map-wide owner
+  `map.postgres.postgres_json`. Every PostGIS writer and runtime image now consumes that map-wide owner
   directly, the two domain-local definitions are gone without forwarding aliases, and their
   duplicate driver-contract tests are replaced by one direct owner test.
 
 - Consolidated duplicated map-ingestion and sorter AWS CLI command construction, checked JSON
-  decoding, and paginated raw-object listing in `storage.s3_cli`. All map consumers and sorter
+  decoding, and paginated raw-object listing in `storage.s3.s3_cli`. All map consumers and sorter
   S3 runtime paths now import the repository-wide owner directly, both runtime images stage it,
   and the two map-local modules plus sorter-local transport copies are removed without
   forwarding aliases while consumer-specific placeholder filtering remains unchanged.
@@ -3122,7 +3122,7 @@ References to 63 retired paths remain as code spans in this dated record.
   parser inputs and failures remain solely in the canonical S3 URI suite.
 
 - Removed three canonical S3 URI parsing cases that remained in the map-local path suite after
-  parser ownership moved to `storage.s3_uri`. Normalization, delimiter preservation, and
+  parser ownership moved to `storage.s3.s3_uri`. Normalization, delimiter preservation, and
   malformed-root rejection stay covered once by the direct parser suite; the map suite now
   tests only its case-sensitive classification and URI construction helpers.
 
@@ -3871,7 +3871,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `RS485-LS-US915` and `WT201-915M`, which are deployed at another location; workbook
   enrichment, CSV refresh, PostGIS adapters, dashboard-map generation, and ThingsBoard block
   sync now omit them by name or immutable DevEUI while preserving the source workbook.
-- Converted the live PostGIS sensor-height contract and `GIS/IHV Sensors.csv` from ambiguous
+- Converted the live PostGIS sensor-height contract and `GIS/data/IHV Sensors.csv` from ambiguous
   GPS ellipsoid heights to explicit NAVD88 altitude above sea level. NOAA GEOID18 corrections
   now produce 38 measured `altitude_asl_m` values. Apogee derives altitude from its co-mounted
   ATMOS 41, while `EM500-PP-4842` and `SenseCAP-S2103-CO2-1` derive 60.537 m from the nearby
@@ -3886,7 +3886,7 @@ References to 63 retired paths remain as code spans in this dated record.
   sorter boundary-type override, added a defensive mixed-source filter and audited loader
   reconciliation, regenerated the sensor CSV and typed frontend GeoJSON, and verified the live
   sorter export contains 39 blocks with no route-boundary leaks.
-- Audited and regenerated `GIS/IHV Sensors.csv` from live PostGIS and ThingsBoard. All 43
+- Audited and regenerated `GIS/data/IHV Sensors.csv` from live PostGIS and ThingsBoard. All 43
   operational inventory rows now carry populated ASL-altitude and firmware columns; 41
   field-deployed rows have PostGIS coordinates and the two operational devices without a field
   fix use `unknown`. Corrected the stale SDI-12 units 2/3 placemark-name swap by immutable EUID
@@ -4744,7 +4744,7 @@ References to 63 retired paths remain as code spans in this dated record.
   behavior. Both image build paths stage that owner, and focused HTTP contracts run from the
   explicit FastAPI development test dependency.
 
-- Consolidated common S3 URI parsing in `storage.s3_uri`. Map ingestion, the sorter, UgCS
+- Consolidated common S3 URI parsing in `storage.s3.s3_uri`. Map ingestion, the sorter, UgCS
   source loading, and storage alignment retain their caller-specific listing and operation
   policies without local parser facades; the macOS nightly installer now stages the shared
   package dependency.
@@ -5984,7 +5984,7 @@ References to 63 retired paths remain as code spans in this dated record.
   executable and endpoint resolution path.
 
 - Replaced the mixed sorted ODM pipeline facade with direct planning and registration owners.
-  COG reachability remains in `ingestion.sorted_odm_publication`.
+  COG reachability remains in `ingestion.sorting.sorted_odm_publication`.
 
 - Moved ScaleODM request construction and HTTP task creation into `scaleodm_client`. The
   submission module now owns only report execution and persistence.
@@ -6184,17 +6184,17 @@ References to 63 retired paths remain as code spans in this dated record.
   runtime settings by privatizing implementation-only type, environment, and typing imports;
   added export-boundary regressions without changing generated configs.
 
-- Narrowed `ingestion.spatial_assignment` to its two assignment-owner APIs by privatizing
+- Narrowed `ingestion.spatial.spatial_assignment` to its two assignment-owner APIs by privatizing
   imported geometry, payload, and sorter helpers; added an export-boundary regression without
   changing block-assignment behavior.
 
-- Split catalog backend selection into `ingestion.catalog_backends`, leaving
-  `ingestion.store` focused on filesystem persistence; updated CLI/Dagster callers, added
+- Split catalog backend selection into `ingestion.catalog.catalog_backends`, leaving
+  `ingestion.catalog.store` focused on filesystem persistence; updated CLI/Dagster callers, added
   an export-boundary regression, and documented the new owner without changing backend
   behavior.
 
-- Split sorted-media S3 scan registration into `ingestion.sorted_media_registration`,
-  leaving `ingestion.pipeline` focused on dataset lifecycle and search operations; updated
+- Split sorted-media S3 scan registration into `ingestion.sorting.sorted_media_registration`,
+  leaving `ingestion.workflows.pipeline` focused on dataset lifecycle and search operations; updated
   CLI/Dagster callers, boundary coverage, and map workflow documentation without changing
   registration behavior.
 
@@ -6254,7 +6254,7 @@ References to 63 retired paths remain as code spans in this dated record.
   still-empty capture-path/footprint side tables plus the distinction between operational,
   canonical, and published S3 prefixes.
 
-- Refreshed live PostGIS spatial data from `GIS/IHV-2026-06-24.kmz` and `GIS/IHV Sensors.csv`.
+- Refreshed live PostGIS spatial data from `GIS/maps/IHV-2026-06-24.kmz` and `GIS/data/IHV Sensors.csv`.
   Verified 44 boundary rows, 40 sensor rows, canonical source URIs, and 36 populated
   `record.influx_device_id` links; four sensor rows remain unmatched for Phase 4 follow-up.
 
@@ -6297,25 +6297,25 @@ References to 63 retired paths remain as code spans in this dated record.
 - Removed the `ingestion.sorter` package's `direct_script_bootstrap` module facade; package
   initialization now calls the private bootstrap binding without publishing aggregate exports.
 
-- Reduced `ingestion.live_catalog` to its `LiveCatalogStore` owner by privatizing SQL,
+- Reduced `ingestion.catalog.live_catalog` to its `LiveCatalogStore` owner by privatizing SQL,
   schema, dataset, and pgSTAC implementation dependencies without changing catalog behavior.
 
 - Kept `ingestion.live_catalog_datasets` focused on `save_live_dataset` by privatizing its
   SQL, geometry-parameter, JSON, and review-reason dependencies.
 
-- Kept `ingestion.live_catalog_stac` focused on its four pgSTAC operations by privatizing
+- Kept `ingestion.catalog.live_catalog_stac` focused on its four pgSTAC operations by privatizing
   the shared audit writer and JSON adapter dependencies.
 
-- Kept `ingestion.stac` focused on its two search operations by privatizing the dataset and
+- Kept `ingestion.catalog.stac` focused on its two search operations by privatizing the dataset and
   STAC-serialization owner imports.
 
 - Kept `ingestion.live_catalog_sql` focused on its declared SQL operations by privatizing
   the store-support audit-source dependency.
 
-- Kept `ingestion.live_catalog_sql_params` focused on its six parameter operations by
+- Kept `ingestion.catalog.live_catalog_sql_params` focused on its six parameter operations by
   privatizing the imported dataset-record contract.
 
-- Kept `ingestion.unsorted_intake_sets` focused on its three set-planning operations by
+- Kept `ingestion.intake.unsorted_intake_sets` focused on its three set-planning operations by
   privatizing imported grouping, metadata, GPS, spatial, and sorting helpers.
 
 - Removed the obsolete `gis.ihv_2026_03_25_features` PostGIS import from the live database and
@@ -6395,12 +6395,12 @@ References to 63 retired paths remain as code spans in this dated record.
   `ingestion.dagster.dagster_standalone_assets`, leaving the typed asset set and tuple as its only
   aggregate surface and adding a regression test for the boundary.
 
-- Split the normalized STAC query contract into `ingestion.stac_query`, leaving
-  `ingestion.stac` responsible for local FeatureCollection assembly and dataset matching
+- Split the normalized STAC query contract into `ingestion.catalog.stac_query`, leaving
+  `ingestion.catalog.stac` responsible for local FeatureCollection assembly and dataset matching
   while preserving search filters and payloads.
 
 - Split live-catalog SQL parameter and GeoJSON serialization into
-  `ingestion.live_catalog_sql_params`, leaving `live_catalog_sql` responsible for
+  `ingestion.catalog.live_catalog_sql_params`, leaving `live_catalog_sql` responsible for
   connection-backed lookups, boundary/sensor upserts, and audit writes while preserving all
   catalog payloads.
 
@@ -6409,21 +6409,21 @@ References to 63 retired paths remain as code spans in this dated record.
   registration entrypoints while preserving dataset payloads.
 
 - Split split-candidate review-table cell serialization into
-  `ingestion.review_table_split_cells`, leaving `review_table_split_rows` responsible for
+  `ingestion.review.review_table_split_cells`, leaving `review_table_split_rows` responsible for
   split eligibility, row identity, and routing decisions while preserving the review-table
   output schema.
 
 - Split sorted metadata report record adaptation from S3/report orchestration into
   `ingestion.sorted_metadata_report_records`, preserving the current intake assembly while
-  leaving `ingestion.metadata_report` responsible for sorted listing, public entrypoints,
+  leaving `ingestion.media.metadata_report` responsible for sorted listing, public entrypoints,
   cache envelope calls, and report payload assembly.
 
-- Split review-action Python S3 runtime policy into `ingestion.review_action_s3_config`, so
+- Split review-action Python S3 runtime policy into `ingestion.review.review_action_s3_config`, so
   timeout, retry, connection-pool, and path-style settings have one documented owner while
   guarded copy/delete execution and its CLI fallback remain unchanged.
 
 - Split sorted-media mismatch value normalization into
-  `ingestion.sorted_media_tag_mismatch_values`, leaving row assembly responsible for report
+  `ingestion.sorting.sorted_media_tag_mismatch_values`, leaving row assembly responsible for report
   traversal and review decisions while JSON, CSV, Markdown, and correction artifacts share one
   direct value-formatting owner.
 
@@ -6497,7 +6497,7 @@ References to 63 retired paths remain as code spans in this dated record.
   now contains only unsorted intake orchestration operations.
 
 - Removed the sorted-media scanner's helper pass-through attributes; scanner models and
-  entrypoints now remain owned by `ingestion.s3_scanner`.
+  entrypoints now remain owned by `ingestion.storage.s3_scanner`.
 
 - Removed altitude helper pass-throughs from the shared embedded-GPS contract module; altitude
   parsing/provenance and report aggregation now have direct owners.
@@ -6546,7 +6546,7 @@ References to 63 retired paths remain as code spans in this dated record.
   now map the canonical group executor directly.
 
 - Removed the sorter KML parser re-export; the enrichment regression now imports the parser
-  from its defining `ingestion.spatial_kml` module.
+  from its defining `ingestion.spatial.spatial_kml` module.
 
 - Removed sorter date-metadata re-exports; inventory preparation and metadata tests now import
   cache and candidate helpers from `set_date_metadata_resolution`, their defining module.
@@ -6646,7 +6646,7 @@ References to 63 retired paths remain as code spans in this dated record.
   artifact/decision modules with shared report fixtures.
 
 - Split review-table row construction from row summary/count policy into
-  `ingestion.review_table_summary`, so artifact and decision-sheet callers import summary
+  `ingestion.review.review_table_summary`, so artifact and decision-sheet callers import summary
   ownership directly.
 
 - Split field-capture sensor/KML source parsing into
@@ -6654,7 +6654,7 @@ References to 63 retired paths remain as code spans in this dated record.
   payload orchestration in `analyze_drone_schedule_inputs.py`.
 
 - Removed stale metadata-report helper aliases so sorted-report orchestration references
-  `ingestion.metadata_report_files` directly for `SidecarLoader` and parent-path
+  `ingestion.media.metadata_report_files` directly for `SidecarLoader` and parent-path
   normalization.
 
 - Split sidecar altitude parsing from GPS point and metadata serialization helpers while
@@ -6970,7 +6970,7 @@ References to 63 retired paths remain as code spans in this dated record.
   inventory record descriptions in `enrich_sensor_sheet_inventory`.
 
 - Split review-action copy result rows and summary counts into
-  `ingestion.review_action_copy_report`, leaving `review_action_copy_move` focused on
+  `ingestion.review.review_action_copy_report`, leaving `review_action_copy_move` focused on
   copy/delete orchestration while the report owner builds stable operation rows and count
   summaries.
 
@@ -6979,7 +6979,7 @@ References to 63 retired paths remain as code spans in this dated record.
   grouping owner handles source-key groups and same-size duplicate-destination allowance.
 
 - Moved spatial-assignment best-fit suggestion and weak route-boundary checks into
-  `ingestion.spatial_best_fit`, leaving assignment decisions to consume the best-fit policy
+  `ingestion.spatial.spatial_best_fit`, leaving assignment decisions to consume the best-fit policy
   owner instead of carrying route-boundary interpretation helpers locally.
 
 - Removed the checked-in generated local sorted-storage alignment move script and plan CSV, and
@@ -6996,11 +6996,11 @@ References to 63 retired paths remain as code spans in this dated record.
   `ingestion.review_action_python_s3`, leaving `review_action_s3_execution` focused on
   runtime dispatch, rollback, and AWS CLI execution helpers.
 
-- Centralized review-queue report refreshes in `ingestion.report_update_helpers`, so
+- Centralized review-queue report refreshes in `ingestion.media.report_update_helpers`, so
   spatial classification and asset organization share one path for replacement set records,
   review queue rows, and sorting-status summary counts.
 
-- Centralized post-processor report payload updates in `ingestion.report_update_helpers`,
+- Centralized post-processor report payload updates in `ingestion.media.report_update_helpers`,
   so spatial classification, asset organization, and derivative planning share the same
   clone/summary/section replacement helper.
 
@@ -7022,7 +7022,7 @@ References to 63 retired paths remain as code spans in this dated record.
   sorted metadata's dependency on unsorted intake for required-tool/package bookkeeping.
 
 - Moved sidecar GPS metadata loading and sampled point serialization into
-  `ingestion.unsorted_intake_sidecar_gps`, so sorted and unsorted file-record builders use
+  `ingestion.intake.unsorted_intake_sidecar_gps`, so sorted and unsorted file-record builders use
   the sidecar GPS owner directly.
 
 - Moved unsorted intake summary-count construction into
@@ -7030,7 +7030,7 @@ References to 63 retired paths remain as code spans in this dated record.
   grouped set-record assembly.
 
 - Moved unsorted sorting-candidate destination planning into
-  `ingestion.unsorted_sorting_candidate`, leaving unsorted set-record assembly focused on
+  `ingestion.intake.unsorted_sorting_candidate`, leaving unsorted set-record assembly focused on
   grouping, metadata extraction, and spatial evidence.
 
 - Split unsorted intake report payload assembly into
@@ -7038,15 +7038,15 @@ References to 63 retired paths remain as code spans in this dated record.
   scanning, per-set fanout, cache reads/writes, and report file output.
 
 - Moved split-candidate thresholds and home-point context filtering into
-  `ingestion.split_candidate_policy.SplitCandidatePolicy`, replacing the detector's loose
+  `ingestion.sorting.split_candidate_policy.SplitCandidatePolicy`, replacing the detector's loose
   threshold keyword bundle with one documented policy object.
 
 - Split split-candidate section payload construction into
-  `ingestion.split_candidate_sections`, leaving split-candidate detection focused on the
+  `ingestion.sorting.split_candidate_sections`, leaving split-candidate detection focused on the
   report-level decision while the helper owns contiguous sections, shared context media
   summaries, and revisit counting.
 
-- Split launch/landing GPS outlier counting into `ingestion.spatial_assignment_outliers`,
+- Split launch/landing GPS outlier counting into `ingestion.spatial.spatial_assignment_outliers`,
   leaving spatial assignment focused on assignment decisions and report payload assembly while
   the helper owns the strict 1% H2/H4/I tail policy.
 
@@ -7061,7 +7061,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `ingestion.spatial_route_boundaries`, leaving `spatial_best_fit` focused on best-fit
   scoring.
 
-- Added `ingestion.spatial_capture_context` so spatial assignment and split-candidate
+- Added `ingestion.spatial.spatial_capture_context` so spatial assignment and split-candidate
   detection share one documented capture-context object when filtering Big-number route
   boundaries.
 
@@ -7077,7 +7077,7 @@ References to 63 retired paths remain as code spans in this dated record.
   selection, metadata normalization, M3M band reuse, and attachment while the cache helper owns
   schema versioning, cache keys, cache paths, reads, and writes.
 
-- Split unsorted intake inventory discovery into `ingestion.unsorted_intake_inventory`,
+- Split unsorted intake inventory discovery into `ingestion.intake.unsorted_intake_inventory`,
   leaving `unsorted_intake` focused on full, per-set, merged, and written report payload
   orchestration while the helper owns scannable object listing, processed-copy filtering,
   grouped set-path discovery, and narrow per-set listing-prefix calculation.
@@ -7094,7 +7094,7 @@ References to 63 retired paths remain as code spans in this dated record.
   shared context, and split reason/category merging.
 
 - Split unsorted intake extracted metadata assembly into
-  `ingestion.unsorted_intake_extracted_metadata`, leaving `unsorted_intake_sets` focused on
+  `ingestion.intake.unsorted_intake_extracted_metadata`, leaving `unsorted_intake_sets` focused on
   grouping, file-record construction, spatial assignment, split candidates, and sorting hints.
 
 - Split Dagster media step-pod runtime settings into `ingestion.dagster.dagster_step_config`,
@@ -7108,7 +7108,7 @@ References to 63 retired paths remain as code spans in this dated record.
   row-builder tests.
 
 - Split review-action existing-destination matching into
-  `ingestion.review_action_s3_destinations`, leaving the S3 execution runtime focused on
+  `ingestion.review.review_action_s3_destinations`, leaving the S3 execution runtime focused on
   AWS CLI/boto3 side effects while preserving already-copied, already-moved, and same-size
   duplicate-destination decisions through focused tests.
 
@@ -7147,7 +7147,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - Split unsorted intake report tests by ownership, moving processed-copy filtering, ETag
   reupload, and max-set bounded-run coverage into
-  `tests/test_map_ingestion_unsorted_intake_filtering.py` while keeping report construction,
+  `tests/ingestion/test_map_ingestion_unsorted_intake_filtering.py` while keeping report construction,
   extractor-output, spatial assignment, and review queue assertions in the original report test
   module.
 
@@ -7168,7 +7168,7 @@ References to 63 retired paths remain as code spans in this dated record.
   one radian/degree conversion and polygon-closing path.
 
 - Split split-candidate GPS evidence ordering and capture grouping into
-  `ingestion.split_candidate_evidence`, keeping `split_candidates` focused on block-section
+  `ingestion.sorting.split_candidate_evidence`, keeping `split_candidates` focused on block-section
   decisions and candidate payload assembly.
 
 - Split review-action copy/move report planning and execution into
@@ -7232,7 +7232,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `device_name` tag matching to the live sensor loader and exposing the
   `--influx-device-source` CLI option.
 
-- Promoted `GIS/IHV-2026-06-24.kmz` as the current boundary source of truth, updated KMZ helper
+- Promoted `GIS/maps/IHV-2026-06-24.kmz` as the current boundary source of truth, updated KMZ helper
   defaults and docs, copied it to the live Dagster `IHV-current.kmz` alias, and loaded 44
   boundary records into the live catalog.
 
@@ -7289,23 +7289,23 @@ References to 63 retired paths remain as code spans in this dated record.
   prefix-report parsing separate from move planning.
 
 - Split sorted metadata cache coverage into
-  `tests/test_map_ingestion_sorted_metadata_cache.py`, leaving the sorted GPS test suite
+  `tests/ingestion/test_map_ingestion_sorted_metadata_cache.py`, leaving the sorted GPS test suite
   focused on embedded GPS extraction strategy and reducing it from 472 to 311 lines.
 
 - Split embedded GPS test ownership into local extraction, ExifTool parser, and S3 loader
   modules, reducing the original broad embedded GPS test file from 498 to 258 lines.
 
 - Split review-action local alignment artifact tests into
-  `tests/test_map_ingestion_review_action_alignment.py` and moved shared review-action workflow
-  fixture setup into `tests/map_ingestion_review_action_support.py`.
+  `tests/ingestion/test_map_ingestion_review_action_alignment.py` and moved shared review-action workflow
+  fixture setup into `tests/support/map_ingestion_review_action_support.py`.
 
 - Split the local sorted-folder alignment planner into a thin
   `storage/scripts/align_local_sorted_to_s3.py` CLI plus planning and shell-rendering helper
   modules, and documented that copied planner runs need the sibling helper files.
 
 - Split sorted metadata GPS/cache tests and mismatch-artifact tests into
-  `tests/test_map_ingestion_sorted_metadata_gps.py` and
-  `tests/test_map_ingestion_sorted_metadata_mismatches.py`, leaving the main sorted metadata
+  `tests/ingestion/test_map_ingestion_sorted_metadata_gps.py` and
+  `tests/ingestion/test_map_ingestion_sorted_metadata_mismatches.py`, leaving the main sorted metadata
   report test module focused on sidecar linking, extractor output, CLI, and preview coverage.
 
 - Split Dagster run-config/defaults tests into
@@ -7313,30 +7313,30 @@ References to 63 retired paths remain as code spans in this dated record.
   entrypoint suite below 500 lines.
 
 - Split sorted metadata merge/payload tests into
-  `tests/test_map_ingestion_sorted_metadata_report_payload.py`, keeping the main sorted
+  `tests/ingestion/test_map_ingestion_sorted_metadata_report_payload.py`, keeping the main sorted
   metadata report test module focused on report construction and extraction behavior.
 
 - Split sorted metadata partial-report merge, report envelope construction, and summary
   aggregation into `ingestion.sorted_metadata_report_payload`, keeping
-  `ingestion.metadata_report` focused on sorted S3 listing, per-set report construction,
+  `ingestion.media.metadata_report` focused on sorted S3 listing, per-set report construction,
   cache use, and JSON writing.
 
 - Split sorted mismatch AWS CLI/S3 execution helpers into `ingestion.sorted_mismatch_s3`,
-  keeping `ingestion.sorted_mismatch_corrections` focused on correction workflow
+  keeping `ingestion.sorting.sorted_mismatch_corrections` focused on correction workflow
   orchestration, report assembly, and conflict bookkeeping.
 
 - Split ExifTool GPS CSV and expanded Insta360 telemetry parsing into
-  `ingestion.embedded_gps_exiftool`, narrowing `ingestion.embedded_gps` to local
+  `ingestion.embedded_gps_exiftool`, narrowing `ingestion.media.embedded_gps` to local
   extraction orchestration, payload normalization, media support checks, and summary
   serialization.
 
-- Split unsorted set-level GPS/altitude aggregation into `ingestion.gps_metadata_summary`
+- Split unsorted set-level GPS/altitude aggregation into `ingestion.media.gps_metadata_summary`
   and unsorted embedded GPS attachment/cache handling into
-  `ingestion.unsorted_embedded_gps`, narrowing `ingestion.unsorted_intake_metadata` to
+  `ingestion.intake.unsorted_embedded_gps`, narrowing `ingestion.intake.unsorted_intake_metadata` to
   file records, sidecar parsing, and classification helpers.
 
 - Split sorted split-candidate action-plan construction into
-  `ingestion.sorted_split_candidate_plan`, keeping media/sidecar assignment logic separate
+  `ingestion.sorting.sorted_split_candidate_plan`, keeping media/sidecar assignment logic separate
   from sorted mismatch report artifact writing.
 
 - Moved catalog-only adjacent I360 video segment grouping into
@@ -7347,23 +7347,23 @@ References to 63 retired paths remain as code spans in this dated record.
   approved-row object plans, split-candidate parsing, and object comparison helpers separate
   from S3 copy/delete execution.
 
-- Split S3 embedded GPS media loading into `ingestion.embedded_gps_s3`, removed an unused
-  private GPS CSV parser wrapper, and narrowed `ingestion.embedded_gps` to local ExifTool
+- Split S3 embedded GPS media loading into `ingestion.media.embedded_gps_s3`, removed an unused
+  private GPS CSV parser wrapper, and narrowed `ingestion.media.embedded_gps` to local ExifTool
   parsing and metadata normalization.
 
 - Moved unsorted per-set report cache schema, path hashing, reads, and writes into
-  `ingestion.unsorted_set_report_cache`, bringing `unsorted_intake.py` below 500 lines.
+  `ingestion.intake.unsorted_set_report_cache`, bringing `unsorted_intake.py` below 500 lines.
 
 - Moved sorted set-level evidence extraction, embedded GPS gating, coordinate summaries, GPS
   evidence file rows, and spatial assignment into `ingestion.sorted_set_metadata`, bringing
   `metadata_report.py` below 500 lines.
 
 - Split sorted file-record construction into `ingestion.sorted_file_records` and moved the
-  shared AWS CLI-backed sidecar text loader into `ingestion.s3_text_objects`, removing
+  shared AWS CLI-backed sidecar text loader into `ingestion.storage.s3_text_objects`, removing
   those responsibilities from the sorted metadata report assembly module.
 
 - Moved sorted per-set metadata report cache reads, writes, path hashing, and signature payload
-  construction into `ingestion.sorted_set_report_cache`, trimming cache ownership out of
+  construction into `ingestion.sorting.sorted_set_report_cache`, trimming cache ownership out of
   the sorted report assembly module.
 
 - Split sorted embedded-GPS extraction helpers into `ingestion.sorted_embedded_gps`,
@@ -8867,7 +8867,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Split map review-action candidate updates**: Moved in-memory review candidate amendments,
   block overrides, split-block candidate creation, and reviewed destination-prefix handling
-  into `ingestion.review_action_updates`, leaving `review_actions.py` focused on workflow
+  into `ingestion.review.review_action_updates`, leaving `review_actions.py` focused on workflow
   orchestration and artifact writes without changing review behavior.
 
 - **Document map review-table helpers**: Expanded the operator review-table artifact docstrings
@@ -8875,7 +8875,7 @@ References to 63 retired paths remain as code spans in this dated record.
   writes, JSON cells, and file/JSON errors without changing review-table output.
 
 - **Split map review-decision parsing owner**: Moved review-sheet and Dagster form parsing into
-  `ingestion.review_decisions`, repointed the review workflow, package exports, and tests
+  `ingestion.review.review_decisions`, repointed the review workflow, package exports, and tests
   to the direct owner, and brought `review_actions.py` back under the 500-line hotspot
   threshold without changing review behavior.
 
@@ -9162,12 +9162,12 @@ References to 63 retired paths remain as code spans in this dated record.
   helpers in Dagster definition modules with `ingestion.dagster.dagster_schema`.
 
 - **Centralize catalog store selection**: Moved local/live catalog backend construction into
-  `ingestion.store` and reused it from both the map ingestion CLI and Dagster payload
+  `ingestion.catalog.store` and reused it from both the map ingestion CLI and Dagster payload
   helpers.
 
 - **Share map ingestion JSON report writing**: Replaced repeated hand-written sorted JSON file
   writes in the CLI, Dagster payload helpers, production report stages, review artifacts, and
-  approval manifests with the repo's shared `common.json_helpers.write_json` helper.
+  approval manifests with the repo's shared `common.io.json_helpers.write_json` helper.
 
 - **Add storage-location reports**: Added a `storage-locations` CLI path and production Dagster
   artifact that locates raw source files, sorted-copy destinations, and planned
@@ -9420,7 +9420,7 @@ References to 63 retired paths remain as code spans in this dated record.
   dashboard probes plus service helper tests to the canonical service-specific URL normalizer
   names instead of generic `normalize_base_url` aliases.
 
-- **Hide generic service URL normalization**: Kept `common.service_urls` exports limited to
+- **Hide generic service URL normalization**: Kept `common.config.service_urls` exports limited to
   the InfluxDB and ThingsBoard URL normalizers and made the shared generic implementation
   private.
 
@@ -9583,12 +9583,12 @@ References to 63 retired paths remain as code spans in this dated record.
   while preserving direct `python3 sensors/thingsboard/*.py --help` execution.
 
 - **Consolidate sorter reporting-record fixtures**: Replaced repeated M3M media-set and
-  report-record setup in `tests/test_sorter_reporting_records.py` with one local builder while
+  report-record setup in `tests/ingestion/test_sorter_reporting_records.py` with one local builder while
   preserving waypoint, position, nearest-block, and GPS-warning coverage.
 
 - **Consolidate review-action test fixtures**: Replaced repeated review workflow path,
   intake-report, and editable decision-sheet setup in
-  `tests/test_map_ingestion_review_actions.py` with local builders while preserving the
+  `tests/ingestion/test_map_ingestion_review_actions.py` with local builders while preserving the
   operator approval, split, copy-report, and rollback coverage.
 
 - **Remove splat test runpy bootstraps**: Replaced the splat CLI bootstrap and scene-submit
@@ -9637,11 +9637,11 @@ References to 63 retired paths remain as code spans in this dated record.
   `sensors/thingsboard` helper modules.
 
 - **Remove dev emoji-checker test runpy bootstrap**: Replaced the emoji-checker regression
-  test's `runpy` globals setup with direct imports from `dev.check_emojis`.
+  test's `runpy` globals setup with direct imports from `dev.checks.check_emojis`.
 
 - **Remove sorted metadata helper aliases**: Replaced private helper imports in
-  `ingestion.metadata_report` with qualified calls into
-  `ingestion.metadata_report_files`.
+  `ingestion.media.metadata_report` with qualified calls into
+  `ingestion.media.metadata_report_files`.
 
 - **Clarify sorter reuse stale-note handling**: Renamed the outside-polygon reuse refresh guard
   and focused test away from legacy terminology while preserving the reprocess behavior for
@@ -9656,24 +9656,24 @@ References to 63 retired paths remain as code spans in this dated record.
   qualified module dependency.
 
 - **Promote unsorted set-planning owner functions**: Renamed the cross-module
-  `ingestion.unsorted_intake_sets` helpers used by intake/tests/docs from private
+  `ingestion.intake.unsorted_intake_sets` helpers used by intake/tests/docs from private
   underscored names to explicit public functions.
 
 - **Remove map STAC helper aliases**: Replaced underscored bbox and serialization helper
-  imports in `ingestion.stac` and `ingestion.stac_serialization` with qualified
+  imports in `ingestion.catalog.stac` and `ingestion.stac_serialization` with qualified
   owner-module calls.
 
 - **Remove unsorted set-planning metadata aliases**: Replaced the many underscored metadata
-  helper imports in `ingestion.unsorted_intake_sets` with one qualified
-  `ingestion.unsorted_intake_metadata` dependency.
+  helper imports in `ingestion.intake.unsorted_intake_sets` with one qualified
+  `ingestion.intake.unsorted_intake_metadata` dependency.
 
 - **Remove unsorted-intake set-helper aliases**: Dropped private grouping/routing helper
-  aliases from `ingestion.unsorted_intake` and repointed the focused tests to
-  `ingestion.unsorted_intake_sets`.
+  aliases from `ingestion.intake.unsorted_intake` and repointed the focused tests to
+  `ingestion.intake.unsorted_intake_sets`.
 
 - **Remove unsorted-intake sidecar parser pass-through**: Dropped the
   `unsorted_intake.parse_sidecar_gps_points_text` alias and moved sidecar parser coverage into
-  `tests/test_map_ingestion_unsorted_intake_sidecar_gps.py`.
+  `tests/ingestion/test_map_ingestion_unsorted_intake_sidecar_gps.py`.
 
 - **Remove sorter runtime S3 pass-throughs**: Dropped S3 helper re-exports from
   `ingestion.sorter.runtime` and repointed the sorter CLI, GPS localization, and runtime
@@ -9681,15 +9681,15 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Remove map STAC serialization pass-throughs**: Repointed pipeline, package exports, and
   live-catalog tests to import STAC collection/item serializers from
-  `ingestion.stac_serialization`, leaving `ingestion.stac` focused on catalog search.
+  `ingestion.stac_serialization`, leaving `ingestion.catalog.stac` focused on catalog search.
 
 - **Remove sorter metadata-cache orchestration wrapper**: Dropped the unused
   `orchestration.load_media_metadata_cache` re-export so metadata-cache loading stays owned by
   `ihv_sorter.set_date_resolution`.
 
 - **Remove map metadata-report regex aliases**: Dropped unused filename-parser regex re-exports
-  from `ingestion.metadata_report`; parser constants remain owned by
-  `ingestion.metadata_report_files`.
+  from `ingestion.media.metadata_report`; parser constants remain owned by
+  `ingestion.media.metadata_report_files`.
 
 - **Remove sorter discovery pass-through exports**: Simplified
   `ingestion.sorter.scan_discovery` so source-specific media extension constants and set
@@ -9706,18 +9706,18 @@ References to 63 retired paths remain as code spans in this dated record.
   use the canonical helper from `ihv_sorter.set_reuse`.
 
 - **Split shared shell helper regressions**: Moved `splat/scripts/common.sh` regression
-  coverage into `tests/test_common_sh_helpers.py`, leaving `tests/test_subprocess_helpers.py`
+  coverage into `tests/common/test_common_sh_helpers.py`, leaving `tests/common/test_subprocess_helpers.py`
   focused on the Python subprocess helper and its Python script consumers.
 
 - **Split sort-unsorted launcher regression tests**: Moved shared fake repo/manifests setup
-  into `tests/sort_unsorted_launch_support.py` and split manual Job trigger coverage into
-  `tests/test_sort_unsorted_trigger_launch.py`, leaving
-  `tests/test_sort_unsorted_launch_scripts.py` focused on CronJob installer behavior.
+  into `tests/support/sort_unsorted_launch_support.py` and split manual Job trigger coverage into
+  `tests/dev/test_sort_unsorted_trigger_launch.py`, leaving
+  `tests/dev/test_sort_unsorted_launch_scripts.py` focused on CronJob installer behavior.
 
 - **Split sorter GPS ExifTool extraction**: Moved embedded GPS extraction, Insta360 expanded
   ExifTool parsing, LRV proxy selection, and network-video temp-copy handling into
   `ingestion.sorter.gps_exiftool`. `gps_sidecar.py` now only owns sidecar discovery/parsing,
-  and ExifTool-specific regression coverage lives in `tests/test_gps_exiftool.py`.
+  and ExifTool-specific regression coverage lives in `tests/ingestion/test_gps_exiftool.py`.
 
 - **Split field-capture i360 calibration helpers**: Moved i360 report parsing, ffprobe duration
   loading, manual observation overrides, and i360 minutes-per-acre calibration into
@@ -9742,17 +9742,17 @@ References to 63 retired paths remain as code spans in this dated record.
   assets, jobs, schedules, and `load_definitions()`.
 
 - **Split unsorted-intake embedded GPS report tests**: Moved embedded-GPS-specific unsorted
-  intake report coverage into `tests/test_map_ingestion_unsorted_intake_embedded_gps_report.py`
-  and shared S3/GIS fixtures through `tests/map_ingestion_unsorted_report_support.py`, reducing
+  intake report coverage into `tests/ingestion/test_map_ingestion_unsorted_intake_embedded_gps_report.py`
+  and shared S3/GIS fixtures through `tests/support/map_ingestion_unsorted_report_support.py`, reducing
   the original report test file below the 500-line split threshold.
 
 - **Split live map catalog schema initialization**: Moved PostGIS/pgSTAC table and index
-  initialization SQL from `ingestion.live_catalog.LiveCatalogStore` into
-  `ingestion.live_catalog_schema`, keeping the live catalog API unchanged while bringing
+  initialization SQL from `ingestion.catalog.live_catalog.LiveCatalogStore` into
+  `ingestion.catalog.live_catalog_schema`, keeping the live catalog API unchanged while bringing
   `live_catalog.py` below the 500-line split threshold.
 
 - **Split map review-action S3 execution helpers**: Moved guarded S3 copy/tagging and rollback
-  execution from `ingestion.review_actions` into `ingestion.review_action_s3`, leaving
+  execution from `ingestion.review.review_actions` into `ingestion.review_action_s3`, leaving
   review action parsing and workflow orchestration below the 500-line split threshold while
   preserving existing public imports and tests.
 
@@ -9775,7 +9775,7 @@ References to 63 retired paths remain as code spans in this dated record.
   sorted-folder audit can be reviewed without opening the full JSON report.
 
 - **Add opt-in live PostGIS/pgSTAC catalog writes**: Added
-  `ingestion.live_catalog.LiveCatalogStore`, a live catalog backend with the same method
+  `ingestion.catalog.live_catalog.LiveCatalogStore`, a live catalog backend with the same method
   surface as the local JSON store. It initializes `gis.map_catalog_*` tables, writes dataset
   rows and spatial geometry columns into PostGIS, upserts STAC collections/items through
   pgSTAC, preserves review rows, and records append-only audit rows with `previous_state` and
@@ -9834,7 +9834,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `validation_reports` so materializing the review-table path from Assets does not look like
   the same action as materializing every operational asset.
 
-- **Add a map sorting approval and rollback workflow**: Added `ingestion.sorting_approval`
+- **Add a map sorting approval and rollback workflow**: Added `ingestion.sorting.sorting_approval`
   and the `sorting-approval-plan` CLI command to turn a full unsorted-intake report into an
   explicit approval manifest plus destination-copy rollback manifest. Ready sorting candidates
   now remain `pending` unless a set ID is explicitly approved, and the validation reports job
@@ -9851,7 +9851,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `dagster-run-10ac2092-ddad-4b04-89e8-13d0151107de` and wrote
   `/var/lib/map-ingestion/reports/k8s-run-launcher-smoke.json`.
 
-- **Surface unsorted map review tables in Dagster**: Added `ingestion.review_table` and the
+- **Surface unsorted map review tables in Dagster**: Added `ingestion.review.review_table` and the
   `map_unsorted_media_review_table` Dagster asset, which writes Markdown, CSV, and JSON
   operator-review artifacts from the unsorted intake report. Added
   `map_unsorted_media_review_table_job` for UI-launched review-table refreshes and included the
@@ -9883,14 +9883,14 @@ References to 63 retired paths remain as code spans in this dated record.
   The historical `upload-buildctx` Kubernetes Job remains available with
   `BUILD_CONTEXT_UPLOAD_MODE=k8s`.
 
-- **Make local map PostGIS/STAC access manual-only**: Changed `map/docker-compose.yml` so local
+- **Make local map PostGIS/STAC access manual-only**: Changed `map/deployment/docker-compose.yml` so local
   PostGIS and stac-fastapi services do not restart automatically, changed the macOS
   `com.ihv.map-port-forwards` installer/template so local map tunnels are not loaded at login
   until manually started, stopped the live Homebrew `postgresql@16` service, unloaded the live
   map port-forward LaunchAgent, and removed the local `map-postgis-1` Compose container.
 
 - **Consolidate unsorted-intake report test fixtures**: Added shared object-list and block
-  polygon builders in `tests/test_map_ingestion_unsorted_intake_report.py`, removing repeated
+  polygon builders in `tests/ingestion/test_map_ingestion_unsorted_intake_report.py`, removing repeated
   fake S3 lister payloads while preserving report, review-queue, sidecar GPS, embedded GPS, and
   max-set coverage.
 
@@ -9901,8 +9901,8 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Split unsorted map intake report tests**: Moved the report-building, GPS-backed block
   assignment, review-queue, and bounded dry-run tests into
-  `tests/test_map_ingestion_unsorted_intake_report.py`, leaving
-  `tests/test_map_ingestion_unsorted_intake.py` focused on grouping helpers, metadata
+  `tests/ingestion/test_map_ingestion_unsorted_intake_report.py`, leaving
+  `tests/ingestion/test_map_ingestion_unsorted_intake.py` focused on grouping helpers, metadata
   classification helpers, sidecar parsing, CLI output, and Dagster preview rendering.
 
 - **Split map Dagster helper logic out of the definitions module**: Moved zero-config
@@ -10116,9 +10116,9 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Redesign Kubernetes failure logging by image family**: Replaced the failed
   one-size-fits-all runtime assumption with three explicit paths. Python jobs now use
-  `k8s/run_with_python_failure_logging.py` and `k8s/persist_k8s_failure_logs.py` for
+  `k8s/failure_logging/run_with_python_failure_logging.py` and `k8s/failure_logging/persist_k8s_failure_logs.py` for
   direct Kubernetes API capture and SigV4 S3 uploads; rclone/sync jobs now use
-  `k8s/run_with_rclone_failure_logging.sh`; and kubectl-based restart CronJobs now target a
+  `k8s/failure_logging/run_with_rclone_failure_logging.sh`; and kubectl-based restart CronJobs now target a
   dedicated `k8s/Dockerfile.restart-tools` image that carries `bash`, `kubectl`, and `awscli`.
   Updated the failure-logging ConfigMap generator to ship all family-specific scripts, added
   `rclone` to the sorter image build, regenerated
@@ -10134,8 +10134,8 @@ References to 63 retired paths remain as code spans in this dated record.
   blocked pending a compatible tools image or redesign.
 
 - **Consolidate shared JSON file helpers for the map ingestion store**: Extended
-  `common/json_helpers.py` with missing-file object loads, stable record-directory loads, and
-  configurable parent-creation/key-sorting writes; updated `ingestion/store.py` to use the
+  `common/io/json_helpers.py` with missing-file object loads, stable record-directory loads, and
+  configurable parent-creation/key-sorting writes; updated `ingestion/catalog/store.py` to use the
   shared helpers directly; removed the duplicate `read_json` / `save_json` /
   `load_json_records` implementation from `ingestion/store_support.py`; and added focused
   JSON-helper regression coverage.
@@ -10148,8 +10148,8 @@ References to 63 retired paths remain as code spans in this dated record.
   `s3://ihv-cenic/_logs/`.
 
 - **Implement S3-backed failure logging for Kubernetes CronJobs**: Added
-  `k8s/wrap_k8s_job_with_logging.sh` wrapper script and
-  `k8s/generate_failure_logging_configmap.sh` generator for creating the
+  `k8s/failure_logging/wrap_k8s_job_with_logging.sh` wrapper script and
+  `k8s/failure_logging/generate_failure_logging_configmap.sh` generator for creating the
   k8s-failure-logging-scripts ConfigMap. The infrastructure captures kubectl describe/logs
   output on job failure and uploads it to
   `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`. Wired up all priority
@@ -10218,7 +10218,7 @@ References to 63 retired paths remain as code spans in this dated record.
   now checks the `https://host` fallback directly.
 
 - **Share script `run_text_command` bootstrapping**: Added `scripts/subprocess_bootstrap.py` so
-  `k8s/retry_k8s_job.py`, `k8s/dev/check_registry_access.py`,
+  `k8s/jobs/retry_k8s_job.py`, `k8s/dev/check_registry_access.py`,
   `k8s/dev/audit_cluster.py`, and `k8s/dev/gitlab_registry_v2_probe.py` no longer keep
   separate copies of the same repo- and `mcp/src`-bootstrap logic before importing
   `ihv.subprocess_helpers.run_text_command`. The scripts still expose module-level
@@ -10226,8 +10226,8 @@ References to 63 retired paths remain as code spans in this dated record.
   continues to work.
 
 - **Share map-ingestion media classification rules**: Consolidated the overlapping sorted and
-  unsorted media classification decision trees so `ingestion/classifier.py` now owns the
-  shared suffix/token logic and `ingestion/unsorted_intake_metadata.py` delegates to it.
+  unsorted media classification decision trees so `ingestion/intake/classifier.py` now owns the
+  shared suffix/token logic and `ingestion/intake/unsorted_intake_metadata.py` delegates to it.
   The unsorted path keeps its stricter confidence policy for RGB image/video files from unknown
   sources, and focused regression coverage now checks that policy directly.
 
@@ -10242,32 +10242,32 @@ References to 63 retired paths remain as code spans in this dated record.
   also backs the nested unsorted-intake `media_kind_counts` block.
 
 - **Use the direct STAC collection-id helper in pipeline registration**:
-  `ingestion/pipeline.py` now calls `stac_collection_id()` directly when populating
+  `ingestion/workflows/pipeline.py` now calls `stac_collection_id()` directly when populating
   `stac_collection_id`, instead of building a full STAC item and reading back its `collection`
   field.
 
 - **Consolidate unsorted-intake metadata classification helpers**: Removed the duplicated
   filename-token parsing and base extension-classification logic from
-  `ingestion/unsorted_intake_metadata.py` and reused the shared helpers in
-  `ingestion/metadata_report_files.py` instead. The shared helper APIs now accept explicit
+  `ingestion/intake/unsorted_intake_metadata.py` and reused the shared helpers in
+  `ingestion/media/metadata_report_files.py` instead. The shared helper APIs now accept explicit
   extension overrides so unsorted intake can keep its extra `.lrf` video and `.scr`/`.thm`
   sidecar handling without carrying a full private copy of the common logic.
 
 - **Share STAC bbox normalization across search and serialization**: Added the shared
-  `ingestion/bbox_helpers.py` owner for bbox parsing so the search helpers in
-  `ingestion/stac.py` and the item serializer in `ingestion/stac_serialization.py` no
+  `ingestion/spatial/bbox_helpers.py` owner for bbox parsing so the search helpers in
+  `ingestion/catalog/stac.py` and the item serializer in `ingestion/stac_serialization.py` no
   longer maintain parallel bbox-normalization code. Search queries still enforce bbox min/max
   ordering, and catalog tests now cover inverted-bbox rejection explicitly.
 
 - **Extract shared map-ingestion optional string normalization**: Added
-  `ingestion/value_helpers.py` so `ingestion/stac.py`, `ingestion/s3_inventory.py`,
-  and `ingestion/s3_scanner.py` now share one `optional_str()` owner instead of duplicating
+  `ingestion/value_helpers.py` so `ingestion/catalog/stac.py`, `ingestion/s3_inventory.py`,
+  and `ingestion/storage/s3_scanner.py` now share one `optional_str()` owner instead of duplicating
   the conversion or importing a private helper across modules.
 
 - **Share map-ingestion object grouping accumulation**: Added
-  `ingestion/grouping_helpers.py` so the unsorted-intake grouping path in
-  `ingestion/unsorted_intake_sets.py` and the sorted-scan grouping path in
-  `ingestion/s3_scanner.py` now reuse the same keyed accumulation/sorted-group helper while
+  `ingestion/media/grouping_helpers.py` so the unsorted-intake grouping path in
+  `ingestion/intake/unsorted_intake_sets.py` and the sorted-scan grouping path in
+  `ingestion/storage/s3_scanner.py` now reuse the same keyed accumulation/sorted-group helper while
   keeping their different grouping keys and output record shaping local.
 
 - **Complete `import_module` elimination (batch E/F)**: Converted the remaining 13 files that
@@ -10282,7 +10282,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `ihv_sorter` package modules now use relative imports. Scripts that need path bootstrap
   before importing siblings use `# noqa: E402` post-bootstrap imports, matching the existing
   pattern in `audit_cluster.py`. The only remaining `importlib.import_module` calls in the
-  codebase are intentional importability-probing tests in `tests/test_subprocess_helpers.py`.
+  codebase are intentional importability-probing tests in `tests/common/test_subprocess_helpers.py`.
 
 - **Convert all scripts from `import_module` to direct imports**: Replaced the
   `importlib.import_module` + `sys.path.insert` + module-alias pattern with standard direct
@@ -10296,13 +10296,13 @@ References to 63 retired paths remain as code spans in this dated record.
   `kml_text_helpers.is_photo_description`), and `reorganize_kmz_presentation.py` had a leftover
   `normalize_text = text_normalization.normalize_text` assignment removed.
 
-- **Split `tests/test_enrich_sensor_sheet.py`**: Extracted the inventory and KMZ sub-suites
-  into two new focused modules — `tests/test_enrich_sensor_sheet_inventory.py` (3 tests, 142
+- **Split `tests/GIS/test_enrich_sensor_sheet.py`**: Extracted the inventory and KMZ sub-suites
+  into two new focused modules — `tests/GIS/test_enrich_sensor_sheet_inventory.py` (3 tests, 142
   lines) and `tests/test_enrich_sensor_sheet_kmz.py` (5 tests, 195 lines) — reducing the
   original file from 536 lines to 240 lines. Removed stale duplicate test copies that were left
   behind in the trimmed original.
 
-- **Fix S3 failure-log upload (credentials not loaded)**: `k8s/persist_k8s_failure_logs.sh`
+- **Fix S3 failure-log upload (credentials not loaded)**: `k8s/failure_logging/persist_k8s_failure_logs.sh`
   now auto-loads `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `S3_ENDPOINT_URL` from the
   `s3-credentials` k8s Secret when those variables are absent from the environment. This was
   the root cause of no files appearing in `s3://ihv-cenic/_logs/`: every upload attempt
@@ -10311,7 +10311,7 @@ References to 63 retired paths remain as code spans in this dated record.
   via `PERSIST_K8S_SECRET_NAME` (default: `s3-credentials`). A new pre-upload warning is now
   printed when credentials remain absent after the load attempt.
 
-- **Add `k8s/check_failure_logs_s3.sh`**: New diagnostic script that loads S3 credentials
+- **Add `k8s/failure_logging/check_failure_logs_s3.sh`**: New diagnostic script that loads S3 credentials
   (same auto-load path as `persist_k8s_failure_logs.sh`), lists `s3://ihv-cenic/_logs/`
   recursively, and prints actionable guidance when the prefix is empty or unreachable.
 
@@ -10331,7 +10331,7 @@ References to 63 retired paths remain as code spans in this dated record.
   same module.
 
 - **Consolidate JSON output writing**: Added the shared `write_json()` owner in
-  `common/json_helpers.py` and updated the maintained ThingsBoard, InfluxDB, dashboard-
+  `common/io/json_helpers.py` and updated the maintained ThingsBoard, InfluxDB, dashboard-
   generation, and device-map scripts to reuse it instead of repeating inline
   `json.dumps(..., indent=2) + "\n"` file writes.
 
@@ -10339,17 +10339,17 @@ References to 63 retired paths remain as code spans in this dated record.
   `scripts/enrich_sensor_sheet.py` so header normalization no longer names the removed
   `Nearest block suggestion` column as a live compatibility case, and added focused regression
   coverage for the resulting generic extra-header behavior in
-  `tests/test_enrich_sensor_sheet.py`.
+  `tests/GIS/test_enrich_sensor_sheet.py`.
 
 - **Remove dead sensor-sheet `Coords` header compatibility**: Updated
   `scripts/enrich_sensor_sheet.py` to stop naming the removed `Coords` column as a live
   compatibility case and added focused regression coverage for the maintained GIS sensor CSV
-  header contract in `tests/test_enrich_sensor_sheet.py`.
+  header contract in `tests/GIS/test_enrich_sensor_sheet.py`.
 
 - **Remove stale KMZ block-suggestion fallback**: Updated `scripts/kmz_sensor_description.py`
   to resolve KMZ block descriptions from the maintained `Block` column only, dropping the
   removed `Nearest block suggestion` compatibility path and adding focused regression coverage
-  in `tests/test_normalize_ihv_kmz.py`.
+  in `tests/GIS/test_normalize_ihv_kmz.py`.
 
 - **Align ThingsBoard block-sync cleanup wording**: Updated
   [sensors/dashboard/README.md](sensors/dashboard/README.md) to describe the live delete-key cleanup as stale
@@ -10358,29 +10358,29 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Consolidate ThingsBoard sync JSON loading**: Removed the duplicate object-shaped JSON
   loader from `scripts/sync_thingsboard_device_blocks.py` and reused the shared owner in
-  `common/json_helpers.py` instead.
+  `common/io/json_helpers.py` instead.
 
 - **Consolidate splat shell test bash wrappers**: Expanded the shared
-  `tests/shell_script_test_support.py` shell runner so it can inherit the default environment
+  `tests/support/shell_script_test_support.py` shell runner so it can inherit the default environment
   when needed, and updated the splat shell regression modules to reuse it instead of keeping
   duplicate local bash subprocess wrappers.
 
 - **Consolidate Nerfstudio standalone test executable helper**: Updated
-  `tests/test_run_nerfstudio_standalone_assets.py` to reuse the shared
-  `tests/shell_script_test_support.py` executable-stub helper instead of keeping a local
+  `tests/splat/test_run_nerfstudio_standalone_assets.py` to reuse the shared
+  `tests/support/shell_script_test_support.py` executable-stub helper instead of keeping a local
   duplicate under a different helper name.
 
 - **Consolidate shell-script test shell runners**: Expanded
-  `tests/shell_script_test_support.py` to own the shared `run_shell(script, env)` wrapper and
+  `tests/support/shell_script_test_support.py` to own the shared `run_shell(script, env)` wrapper and
   updated the shell-helper regression modules to import it instead of repeating identical local
   bash subprocess wrappers.
 
-- **Consolidate shell-script test copy helpers**: Expanded `tests/shell_script_test_support.py`
+- **Consolidate shell-script test copy helpers**: Expanded `tests/support/shell_script_test_support.py`
   to own the shared `copy_executable()` helper and updated the shell-wrapper regression modules
   to import it instead of repeating identical local script-copy helpers.
 
 - **Consolidate shell-script test executable helpers**: Added the shared
-  `tests/shell_script_test_support.py` owner for executable shell test doubles and updated the
+  `tests/support/shell_script_test_support.py` owner for executable shell test doubles and updated the
   shell-entrypoint regression modules to import it instead of repeating identical local
   `write_executable()` helpers.
 
@@ -10389,13 +10389,13 @@ References to 63 retired paths remain as code spans in this dated record.
   `scripts/kmz_placemark_normalization.py` so the XML and text fallback normalization paths use
   the same internal flow while the existing KMZ normalization regressions stay green.
 
-- **Consolidate config loading and TLS helpers**: Added the neutral `common/config_loading.py`
+- **Consolidate config loading and TLS helpers**: Added the neutral `common/config/config_loading.py`
   owner for required top-level YAML section loading plus TLS verification overrides, and
   updated the ThingsBoard and Influx auth helpers to reuse it instead of keeping duplicate
   service-local implementations.
 
 - **Consolidate config placeholder detection**: Moved the shared `is_placeholder()` helper into
-  `common/config_placeholders.py` and updated both the ThingsBoard and Influx auth helpers to
+  `common/config/config_placeholders.py` and updated both the ThingsBoard and Influx auth helpers to
   import the neutral owner instead of keeping duplicate local copies.
 
 - **Consolidate KML text normalization helper**: Removed the private whitespace normalizer from
@@ -10408,7 +10408,7 @@ References to 63 retired paths remain as code spans in this dated record.
   wrapper-facing regressions green.
 
 - **Consolidate GPS sidecar text parsers**: Reused the unsorted-intake text parsing helpers
-  from `ingestion/unsorted_intake_sidecar_gps.py` inside
+  from `ingestion/intake/unsorted_intake_sidecar_gps.py` inside
   `ingestion/sorter/gps_parsing.py`, parameterized the shared CSV and labeled-coordinate
   parsing paths to preserve caller-specific behavior, and added focused sorter-side regressions
   for GPX plus short `lat`/`lon` aliases.
@@ -10438,7 +10438,7 @@ References to 63 retired paths remain as code spans in this dated record.
   modules plus a shared local support helper, and kept the replacement pytest slice green.
 
 - **Split Nerfstudio notebook generator**: Extracted the tracked standalone notebook's cell
-  builders plus setup/run section assembly from `notebooks/gen_nerfstudio_notebook.py` into
+  builders plus setup/run section assembly from `notebooks/generators/gen_nerfstudio_notebook.py` into
   focused helper modules, kept the writer entrypoint thin, and added a focused notebook-spec
   regression after regenerating the tracked notebook successfully.
 
@@ -10494,7 +10494,7 @@ References to 63 retired paths remain as code spans in this dated record.
   keeping the focused dashboard variable regression green.
 
 - **Split map-ingestion S3 inventory helpers**: Extracted the AWS CLI pagination and S3 object
-  normalization helpers from `ingestion/s3_scanner.py` into
+  normalization helpers from `ingestion/storage/s3_scanner.py` into
   `ingestion/s3_inventory.py`, reducing the scanner owner to 245 lines while keeping the
   focused map-ingestion scanner regression green.
 
@@ -10505,8 +10505,8 @@ References to 63 retired paths remain as code spans in this dated record.
   green.
 
 - **Split unsorted intake set planners**: Extracted the set grouping, capture-date inference,
-  sorting-candidate routing, and summary builders from `ingestion/unsorted_intake.py` into
-  `ingestion/unsorted_intake_sets.py`, reducing the owner module to 103 lines while keeping
+  sorting-candidate routing, and summary builders from `ingestion/intake/unsorted_intake.py` into
+  `ingestion/intake/unsorted_intake_sets.py`, reducing the owner module to 103 lines while keeping
   the focused unsorted-intake regressions green.
 
 - **Split GitLab registry probe parser/helpers**: Extracted the pure parser, auth-header, URL,
@@ -10515,7 +10515,7 @@ References to 63 retired paths remain as code spans in this dated record.
   while keeping the focused registry-probe regression green.
 
 - **Split map ingestion store support helpers**: Extracted review-reason evaluation plus
-  low-level JSON, audit, and history persistence helpers from `ingestion/store.py` into
+  low-level JSON, audit, and history persistence helpers from `ingestion/catalog/store.py` into
   `ingestion/store_support.py`, reducing the owner module to 293 lines while keeping the
   focused map-ingestion registration regressions green.
 
@@ -10541,8 +10541,8 @@ References to 63 retired paths remain as code spans in this dated record.
   while keeping a focused sorter set-date regression green.
 
 - **Split unsorted-intake sidecar GPS helpers**: Extracted the standalone CSV/GPX/SRT GPS
-  parser cluster from `ingestion/unsorted_intake_metadata.py` into
-  `ingestion/unsorted_intake_sidecar_gps.py`, reducing the owner module to 302 lines while
+  parser cluster from `ingestion/intake/unsorted_intake_metadata.py` into
+  `ingestion/intake/unsorted_intake_sidecar_gps.py`, reducing the owner module to 302 lines while
   keeping the focused map-ingestion regression green.
 
 - **Move remaining block-label geometry helpers**: Moved the line-span and major-axis polygon
@@ -10577,8 +10577,8 @@ References to 63 retired paths remain as code spans in this dated record.
   while keeping the focused sorter-reporting regression green.
 
 - **Split metadata-report file helpers**: Extracted the sidecar/media pairing, sidecar-content
-  parsing, and filename metadata helpers from `ingestion/metadata_report.py` into
-  `ingestion/metadata_report_files.py`, reducing the owner module to 300 lines while
+  parsing, and filename metadata helpers from `ingestion/media/metadata_report.py` into
+  `ingestion/media/metadata_report_files.py`, reducing the owner module to 300 lines while
   keeping the full map-ingestion regression green.
 
 - **Split KMZ normalizer sensor-description helpers**: Extracted the sensor-row lookup and
@@ -10588,7 +10588,7 @@ References to 63 retired paths remain as code spans in this dated record.
   regressions stayed green.
 
 - **Split STAC serialization helpers**: Extracted the collection and item payload builders from
-  `ingestion/stac.py` into `ingestion/stac_serialization.py`, reducing the owner module
+  `ingestion/catalog/stac.py` into `ingestion/stac_serialization.py`, reducing the owner module
   to 298 lines while keeping the full map-ingestion regression green.
 
 - **Split block-label KMZ geometry helpers**: Extracted the coordinate parsing and
@@ -10597,8 +10597,8 @@ References to 63 retired paths remain as code spans in this dated record.
   focused block-label regression green.
 
 - **Split unsorted-intake metadata and classification helpers**: Extracted the file-record,
-  sidecar GPS parsing, and set-classification logic from `ingestion/unsorted_intake.py`
-  into `ingestion/unsorted_intake_metadata.py`, reducing the owner module to 403 lines
+  sidecar GPS parsing, and set-classification logic from `ingestion/intake/unsorted_intake.py`
+  into `ingestion/intake/unsorted_intake_metadata.py`, reducing the owner module to 403 lines
   while keeping the focused unsorted-intake tests green.
 
 - **Split soil-by-block dashboard helper modules**: Extracted the widget/datasource and
@@ -10644,7 +10644,7 @@ References to 63 retired paths remain as code spans in this dated record.
   revalidated the focused dashboard regression.
 
 - **Renamed shared shell standalone/bootstrap wording**: Replaced the remaining generic
-  `fallback` comment wording in `k8s/push_image_from_pod.sh` and `splat/scripts/common.sh`
+  `fallback` comment wording in `k8s/images/push_image_from_pod.sh` and `splat/scripts/common.sh`
   with current standalone/bootstrap terminology, kept behavior unchanged, and revalidated the
   touched shell surfaces with focused syntax checks.
 
@@ -10712,7 +10712,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Removed hardcoded workspace roots from subprocess-helper tests**: Replaced the fixed
   `/Users/josephording/Downloads/ihv/.../common.sh` references in
-  `tests/test_subprocess_helpers.py` with one repo-relative shared path constant and
+  `tests/common/test_subprocess_helpers.py` with one repo-relative shared path constant and
   revalidated the focused subprocess-helper regression file.
 
 - **Standardized i360 embedded-table owner paths**: Removed the hardcoded repo-root and stale
@@ -10748,7 +10748,7 @@ References to 63 retired paths remain as code spans in this dated record.
   sorted-media scan default to `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/`, updated the
   map-ingestion runbook/examples plus focused fixtures to the current root-relative
   `relative_set_path` contract, removed the legacy `BLOCKS/...` parser shim from
-  `ingestion/sorted_paths.py`, and revalidated the focused map-ingestion regression suite.
+  `ingestion/sorting/sorted_paths.py`, and revalidated the focused map-ingestion regression suite.
 
 - **Centralized ThingsBoard entity ID normalization**: Moved the remaining nested-or-flat
   ThingsBoard entity-ID handling in the inventory and telemetry paths onto one shared helper in
@@ -10776,7 +10776,7 @@ References to 63 retired paths remain as code spans in this dated record.
   surface, updated the storage runbooks, and revalidated the operator-facing entrypoint with
   focused shell syntax and `--help` checks.
 
-- **Removed legacy GPS sidecar field aliases**: Tightened `ingestion/unsorted_intake.py` to
+- **Removed legacy GPS sidecar field aliases**: Tightened `ingestion/intake/unsorted_intake.py` to
   accept canonical `latitude` / `longitude` labels in CSV and text sidecars, kept GPX parsing
   on its standard attribute names, and extended the focused map-ingestion regression to lock
   that contract in place.
@@ -10831,7 +10831,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `scripts/thingsboard_variables.py`, removed the duplicate page-fetch logic, and added focused
   regression coverage for the shared wrapper contract.
 
-- **Consolidated duplicated dashboard JSON loading**: Reused `common/json_helpers.py` for the
+- **Consolidated duplicated dashboard JSON loading**: Reused `common/io/json_helpers.py` for the
   ThingsBoard dashboard import, compare, and replace scripts, removed the duplicated local
   `load_dashboard` helpers, and revalidated the focused dashboard import/compare tests plus the
   CLI entrypoints.
@@ -10878,7 +10878,7 @@ References to 63 retired paths remain as code spans in this dated record.
   and `scripts/influxdb_variables.py` to use the shared module, and extended
   `tests/test_dashboard_variable_probes.py` to lock the shared auth/config contract.
 
-- **Consolidated duplicated service URL normalizers**: Added `common/service_urls.py` as the
+- **Consolidated duplicated service URL normalizers**: Added `common/config/service_urls.py` as the
   shared owner for ThingsBoard and InfluxDB base-URL normalization, updated the current
   inventory, dashboard, and device-map callsites to use the shared service-specific helpers
   directly, and added focused regression coverage in `tests/test_dashboard_variable_probes.py`.
@@ -10892,7 +10892,7 @@ References to 63 retired paths remain as code spans in this dated record.
 - **Removed the splat raw-run job-name compatibility fallback**: Simplified
   `splat/scripts/verify_run.sh` and `splat/scripts/cleanup_scene.sh` to use only the shared
   bounded job names from the current submit flow, updated
-  `tests/test_splat_job_name_refactors.py` to assert the bounded-name-only contract, refreshed
+  `tests/splat/test_splat_job_name_refactors.py` to assert the bounded-name-only contract, refreshed
   `splat/scripts/README.md`, and recorded the code-quality audit slice in `TODO.md`.
 
 - **Removed the last stale tmp helper and closed the tmp audit**: Deleted
@@ -10962,7 +10962,7 @@ References to 63 retired paths remain as code spans in this dated record.
   maintained manifests are no longer hidden under `tmp/`.
 
 - **Promoted the nerfstudio notebook generator out of tmp/**: Moved the standalone notebook
-  authoring helper into `notebooks/gen_nerfstudio_notebook.py` so the notebook subtree now owns
+  authoring helper into `notebooks/generators/gen_nerfstudio_notebook.py` so the notebook subtree now owns
   both the tracked `nerfstudio_standalone_workflow.ipynb` asset and the generator that rewrites
   it, and updated the notebook/tmp docs to point at the new canonical location.
 
@@ -10980,7 +10980,7 @@ References to 63 retired paths remain as code spans in this dated record.
   scratch-only dashboard/KML artifact families that intentionally still live under `tmp/`.
 
 - **Shared the dashboard JSON-object loader across generator scripts**: Added
-  `common/json_helpers.py`, switched `scripts/generate_device_health_dashboard.py`,
+  `common/io/json_helpers.py`, switched `scripts/generate_device_health_dashboard.py`,
   `scripts/generate_soil_sensors_by_block_dashboard.py`, and
   `scripts/generate_soil_matric_co2_by_block_slope_dashboard.py` onto the shared
   `load_json_object` helper with a direct-script import fallback, added focused unit coverage
@@ -10993,113 +10993,113 @@ References to 63 retired paths remain as code spans in this dated record.
   to staging directories, scratch exports, and incident-specific helpers.
 
 - **Generalized the shared failure-log persistence helper**: Updated
-  `k8s/job_failure_logging_common.sh` so `persist_k8s_failure_logs_if_enabled` now handles
-  arbitrary resource types, then switched `k8s/check_job.sh`, `k8s/wait_job.sh`, and
+  `k8s/failure_logging/job_failure_logging_common.sh` so `persist_k8s_failure_logs_if_enabled` now handles
+  arbitrary resource types, then switched `k8s/jobs/check_job.sh`, `k8s/jobs/wait_job.sh`, and
   `mcp/scripts/validate_mcp_restart_cronjob.sh` onto that single env-gated helper path.
   Existing failure-log regressions for the job helpers and the MCP validator stayed green.
 
 - **Shared the job-helper CLI preflight**: Moved `require_cmd` into
-  `k8s/job_failure_logging_common.sh`, switched `k8s/wait_job.sh` and
+  `k8s/failure_logging/job_failure_logging_common.sh`, switched `k8s/jobs/wait_job.sh` and
   `mcp/scripts/validate_mcp_restart_cronjob.sh` onto the shared command check, and added the
-  same deterministic `kubectl` preflight to `k8s/check_job.sh`. Added direct regression
-  coverage in `tests/test_job_failure_logging_common.py`.
+  same deterministic `kubectl` preflight to `k8s/jobs/check_job.sh`. Added direct regression
+  coverage in `tests/dev/test_job_failure_logging_common.py`.
 
 - **Shared the sort-unsorted defaults and repo path setup**: Added
   `sort_unsorted_load_common_env_defaults` and `sort_unsorted_resolve_repo_paths` to
   `mcp/scripts/sort_unsorted_common.sh` so `mcp/scripts/install_sort_unsorted_cronjob.sh` and
-  `ingestion/trigger_sort_unsorted_job.sh` stop duplicating the same runtime defaults and
+  `ingestion/scripts/trigger_sort_unsorted_job.sh` stop duplicating the same runtime defaults and
   checked-in path resolution before staging and rendering their manifests. The focused
-  subprocess coverage in `tests/test_sort_unsorted_launch_scripts.py` stayed green.
+  subprocess coverage in `tests/dev/test_sort_unsorted_launch_scripts.py` stayed green.
 
 - **Shared the sort-unsorted CLI preflight**: Added `sort_unsorted_require_cmd` to
   `mcp/scripts/sort_unsorted_common.sh` so `mcp/scripts/install_sort_unsorted_cronjob.sh` and
-  `ingestion/trigger_sort_unsorted_job.sh` both fail fast on a missing local `kubectl`
+  `ingestion/scripts/trigger_sort_unsorted_job.sh` both fail fast on a missing local `kubectl`
   dependency. Added focused missing-`kubectl` coverage to
-  `tests/test_sort_unsorted_launch_scripts.py`.
+  `tests/dev/test_sort_unsorted_launch_scripts.py`.
 
 - **Shared the sort-unsorted wrapper setup path**: Added
   `sort_unsorted_prepare_manifest_assets` to `mcp/scripts/sort_unsorted_common.sh` so
-  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `ingestion/trigger_sort_unsorted_job.sh`
+  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `ingestion/scripts/trigger_sort_unsorted_job.sh`
   both reuse the same asset validation, ConfigMap staging, and common template-argument setup
   before rendering their manifests. Added focused failure coverage in
-  `tests/test_sort_unsorted_launch_scripts.py` so the manual trigger now stops immediately when
+  `tests/dev/test_sort_unsorted_launch_scripts.py` so the manual trigger now stops immediately when
   ConfigMap staging fails.
 
 - **Shared the single-bucket storage Job wrapper path**: Added `run_single_bucket_storage_job`
   to `storage/scripts/common.sh` so `storage/scripts/create_s3_bucket.sh` and
   `storage/scripts/set_public_read_policy.sh` both reuse the same blocking single-bucket job
-  flow. The focused wrapper regression in `tests/test_set_public_read_policy.py` stayed green
+  flow. The focused wrapper regression in `tests/storage/test_set_public_read_policy.py` stayed green
   across both callers.
 
 - **Shared the sorter manifest placeholder/value bundle**: Added
   `sort_unsorted_build_common_template_args` to `mcp/scripts/sort_unsorted_common.sh` so
-  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `ingestion/trigger_sort_unsorted_job.sh`
+  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `ingestion/scripts/trigger_sort_unsorted_job.sh`
   both reuse the same shared template argument array before rendering their manifests. The
-  focused subprocess coverage in `tests/test_sort_unsorted_launch_scripts.py` stayed green
+  focused subprocess coverage in `tests/dev/test_sort_unsorted_launch_scripts.py` stayed green
   across both callers.
 
 - **Shared the sorter asset ConfigMap staging path**: Added `sort_unsorted_stage_configmap` to
   `mcp/scripts/sort_unsorted_common.sh` so `mcp/scripts/install_sort_unsorted_cronjob.sh` and
-  `ingestion/trigger_sort_unsorted_job.sh` both reuse the same create-vs-idempotent-apply
+  `ingestion/scripts/trigger_sort_unsorted_job.sh` both reuse the same create-vs-idempotent-apply
   ConfigMap staging flow while the focused subprocess coverage in
-  `tests/test_sort_unsorted_launch_scripts.py` stays green.
+  `tests/dev/test_sort_unsorted_launch_scripts.py` stays green.
 
 - **Shared the sorter manifest render/apply path**: Added
   `sort_unsorted_apply_rendered_manifest` to `mcp/scripts/sort_unsorted_common.sh` so
-  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `ingestion/trigger_sort_unsorted_job.sh`
+  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `ingestion/scripts/trigger_sort_unsorted_job.sh`
   both reuse the same placeholder rendering and `kubectl apply` flow. Added focused subprocess
-  coverage in `tests/test_sort_unsorted_launch_scripts.py` for the CronJob installer and the
+  coverage in `tests/dev/test_sort_unsorted_launch_scripts.py` for the CronJob installer and the
   manual Job trigger.
 
 - **Shared the manual CronJob trigger path across storage and MCP scripts**: Added
-  `k8s/cronjob_manual_trigger_common.sh` so `storage/scripts/trigger_s3_to_cephfs_now.sh`
+  `k8s/jobs/cronjob_manual_trigger_common.sh` so `storage/scripts/trigger_s3_to_cephfs_now.sh`
   and `mcp/scripts/validate_mcp_restart_cronjob.sh` both reuse the same bounded manual-Job
   naming and `kubectl create job --from=cronjob/...` flow. Added focused regression coverage in
-  `tests/test_manual_cronjob_trigger.py` and kept the existing MCP validator logging regression
+  `tests/dev/test_manual_cronjob_trigger.py` and kept the existing MCP validator logging regression
   green through the refactor.
 
 - **Shared the bounded storage Job submission spine**: Added `storage/scripts/common.sh` so
   `storage/scripts/create_s3_bucket.sh`, `storage/scripts/copy_s3_bucket.sh`, and
   `storage/scripts/set_public_read_policy.sh` all reuse the same storage-config load,
   bounded-run-token allocation, and rendered-Job submission path. Expanded
-  `tests/test_set_public_read_policy.py` to lock the create, copy, and public-read wrapper call
+  `tests/storage/test_set_public_read_policy.py` to lock the create, copy, and public-read wrapper call
   shapes against the shared helper.
 
 - **Fixed the storage public-read policy wrapper after wait-mode cleanup**: Updated
   `storage/scripts/set_public_read_policy.sh` to use the supported blocking wait mode instead
   of the removed `fallback` mode from `splat/scripts/common.sh`, and added focused wrapper
-  coverage in `tests/test_set_public_read_policy.py` for the confirmation path and submit call.
+  coverage in `tests/storage/test_set_public_read_policy.py` for the confirmation path and submit call.
 
 - **Shared the repeated job failure-triage command bundles**: Added
-  `print_k8s_job_failure_diagnostics` to `k8s/job_failure_logging_common.sh`, switched the
-  failure and timeout paths in `k8s/check_job.sh` and `k8s/wait_job.sh` to the shared
-  helper, and added focused coverage in `tests/test_job_failure_logging_common.py` while
+  `print_k8s_job_failure_diagnostics` to `k8s/failure_logging/job_failure_logging_common.sh`, switched the
+  failure and timeout paths in `k8s/jobs/check_job.sh` and `k8s/jobs/wait_job.sh` to the shared
+  helper, and added focused coverage in `tests/dev/test_job_failure_logging_common.py` while
   keeping the existing failure-log persistence regressions green.
 
 - **Shared the duplicated job failure-log persistence glue**: Added
-  `k8s/job_failure_logging_common.sh`, switched `k8s/check_job.sh` and
-  `k8s/wait_job.sh` to the shared helper, and kept the existing failure-log regressions in
-  `tests/test_check_job_failure_logging.py` and `tests/test_wait_job_failure_logging.py` green
+  `k8s/failure_logging/job_failure_logging_common.sh`, switched `k8s/jobs/check_job.sh` and
+  `k8s/jobs/wait_job.sh` to the shared helper, and kept the existing failure-log regressions in
+  `tests/k8s/test_check_job_failure_logging.py` and `tests/k8s/test_wait_job_failure_logging.py` green
   through the refactor.
 
 - **Shared the scene/storage optional YAML config load path and repaired the loader**:
   Simplified `splat/scripts/load_yaml_env.sh` by repairing its embedded Python loader and
   adding `load_yaml_env_if_present`, switched `splat/scripts/scene_env.sh` and
   `splat/scripts/storage_env.sh` to the shared optional-load helper, and added focused
-  regressions in `tests/test_load_yaml_env.py` for both structured-value imports and missing
+  regressions in `tests/dev/test_load_yaml_env.py` for both structured-value imports and missing
   optional config warnings.
 
 - **Collapsed repeated GPU preflight diagnostics handling**: Simplified
   `splat/scripts/scene_gpu_preflight.sh` by extracting one
   `print_gpu_preflight_job_diagnostics` helper for the repeated failure and timeout reporting
-  paths, and added focused shell regressions in `tests/test_scene_gpu_preflight.py` for both
+  paths, and added focused shell regressions in `tests/splat/test_scene_gpu_preflight.py` for both
   the helper and the failure path that uses it.
 
 - **Extracted a shared rendered-manifest apply helper for splat scripts**: Added
   `apply_rendered_k8s_manifest` to `splat/scripts/common.sh`, switched
   `splat/scripts/upload_buildctx_from_archive.sh` and
   `splat/scripts/expose_nerfstudio_viewer.sh` to the shared render/apply/cleanup flow, and
-  extended `tests/test_splat_common_k8s_helpers.py` with focused regression coverage for the
+  extended `tests/splat/test_splat_common_k8s_helpers.py` with focused regression coverage for the
   new helper.
 
 - **Shared the submit-scene placeholder renderer and repaired YAML config loading**: Simplified
@@ -11107,26 +11107,26 @@ References to 63 retired paths remain as code spans in this dated record.
   shared `render_placeholder_template` helper from `splat/scripts/common.sh` while preserving
   the existing Perl multiline block rendering, fixed the missing-file branch syntax bug in
   `splat/scripts/load_yaml_env.sh`, and added focused render regressions in
-  `tests/test_submit_scene_rendering.py` for both local and server manifest paths.
+  `tests/splat/test_submit_scene_rendering.py` for both local and server manifest paths.
 
 - **Collapsed the overlapping splat build-context upload entrypoints**: Simplified
   `splat/scripts/upload_splat_buildctx.sh` to only create the local `splat/` archive and then
   delegate the shared upload flow to `splat/scripts/upload_buildctx_from_archive.sh`, keeping
   the ConfigMap render/apply/wait logic in one place and adding focused subprocess coverage in
-  `tests/test_splat_buildctx_upload_scripts.py`.
+  `tests/splat/test_splat_buildctx_upload_scripts.py`.
 
 - **Extracted shared ConfigMap and rerun Job helpers for splat submit scripts**: Simplified
   `splat/scripts/common.sh` by adding shared ConfigMap-apply and idempotent Job-deletion
   helpers, switched `splat/scripts/submit_nerfstudio_job.sh`,
   `splat/scripts/submit_nerfstudio_viewer_job.sh`, `splat/scripts/upload_splat_buildctx.sh`,
   and `splat/scripts/upload_buildctx_from_archive.sh` to the shared path, and added focused
-  shell regression coverage in `tests/test_splat_common_k8s_helpers.py`.
+  shell regression coverage in `tests/splat/test_splat_common_k8s_helpers.py`.
 
 - **Fixed and simplified Nerfstudio checkpoint-flag detection**: Moved the `ns-train --help`
   parsing in `splat/images/splat-trainer/run_train.sh` onto a shared helper in
   `splat/images/splat-trainer/nerfstudio_helpers.sh`, fixed the substring-matching bug that
   could misread `--logging.steps-per-save` as `--steps-per-save`, and added focused regression
-  coverage in `tests/test_nerfstudio_checkpoint_args.py` for the supported help-output shapes.
+  coverage in `tests/splat/test_nerfstudio_checkpoint_args.py` for the supported help-output shapes.
 
 - **Removed the local splat registry-alias compatibility layer**: Simplified
   `splat/images/build_push.sh` to use only `REGISTRY_*` variables plus optional
@@ -11137,20 +11137,20 @@ References to 63 retired paths remain as code spans in this dated record.
 - **Collapsed duplicated Nerfstudio entrypoint dispatch logic**: Simplified
   `splat/images/splat-trainer/nerfstudio_helpers.sh` so `ns_process_data`, `ns_train`,
   `ns_export`, and `ns_render` all share one console-script-or-module dispatch helper, and
-  added focused shell regression coverage in `tests/test_nerfstudio_helpers_entrypoints.py`
+  added focused shell regression coverage in `tests/splat/test_nerfstudio_helpers_entrypoints.py`
   across both the preferred CLI path and the retained Python-module fallback.
 
 - **Removed the dead Nerfstudio runner helper fallback**: Simplified
   `splat/scripts/run_nerfstudio_standalone.sh` to require the sibling helper assets already
   packaged beside the runner by `splat/scripts/submit_nerfstudio_job.sh`, aligned the
   `shellcheck` hints with that layout, and added focused subprocess coverage in
-  `tests/test_run_nerfstudio_standalone_assets.py` for both the retained sibling-asset path and
+  `tests/splat/test_run_nerfstudio_standalone_assets.py` for both the retained sibling-asset path and
   explicit rejection of the removed `../images/splat-trainer` fallback.
 
 - **Removed the dead splat wait-helper relocation shim**: Simplified `splat/scripts/common.sh`
   and `splat/images/build_images_in_k8s.sh` to resolve the shared Job waiter directly from the
-  live repo-level `k8s/wait_job.sh` path and extended
-  `tests/test_splat_common_wait_modes.py` to lock that resolution behavior in place.
+  live repo-level `k8s/jobs/wait_job.sh` path and extended
+  `tests/splat/test_splat_common_wait_modes.py` to lock that resolution behavior in place.
 
 - **Simplified the COLMAP frame-extraction bootstrap path**: Removed the one-use CLI bootstrap
   wrapper from `splat/scripts/extract_video_frames.py`, kept the subprocess-helper import
@@ -11160,7 +11160,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Removed the dead splat wait-mode fallback branch**: Simplified `splat/scripts/common.sh` to
   support only `required|skip` wait modes in the shared job-wait helpers and added focused
-  regression coverage in `tests/test_splat_common_wait_modes.py` for the retained `skip` path
+  regression coverage in `tests/splat/test_splat_common_wait_modes.py` for the retained `skip` path
   and explicit rejection of the removed `fallback` mode.
 
 - **Renamed the scene-config submit helper to match current behavior**: Replaced the stale
@@ -11177,19 +11177,19 @@ References to 63 retired paths remain as code spans in this dated record.
 - **Removed dead submit-scene manifest compatibility code**: Simplified
   `splat/scripts/submit_scene_config.py` to accept only checked-in scene YAML configs, fixed
   its sibling `cli_bootstrap.py` and `submit_scene.sh` resolution, updated the helper docs, and
-  added focused regressions in `tests/test_submit_scene_config.py` for `SCENE_CONFIG_PATH`
+  added focused regressions in `tests/splat/test_submit_scene_config.py` for `SCENE_CONFIG_PATH`
   submission and explicit legacy-payload rejection.
 
 - **Simplified splat job-name compatibility handling**: Removed duplicate bounded-name probes
   from `splat/scripts/verify_run.sh`, collapsed the current cleanup targets in
   `splat/scripts/cleanup_scene.sh` onto one shared prefix list, and added focused subprocess
-  regressions in `tests/test_splat_job_name_refactors.py` to cover the remaining historical
+  regressions in `tests/splat/test_splat_job_name_refactors.py` to cover the remaining historical
   raw-run fallback path.
 
-- **Added S3-backed Kubernetes failure logging**: Added `k8s/persist_k8s_failure_logs.sh`
+- **Added S3-backed Kubernetes failure logging**: Added `k8s/failure_logging/persist_k8s_failure_logs.sh`
   to capture pod/job/deployment triage bundles under
   `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`, wired
-  `k8s/wait_job.sh` and `k8s/check_job.sh` to persist shared job failures
+  `k8s/jobs/wait_job.sh` and `k8s/jobs/check_job.sh` to persist shared job failures
   automatically, wired `mcp/scripts/validate_mcp_restart_cronjob.sh` to persist restart-job and
   deployment rollout failures, and added focused regression coverage for each integration path.
 
@@ -11197,9 +11197,9 @@ References to 63 retired paths remain as code spans in this dated record.
   `scripts/enrich_sensor_sheet.py`, `scripts/generate_device_block_map.py`,
   `scripts/add_block_labels_to_kmz.py`, `scripts/sync_thingsboard_device_blocks.py`,
   `scripts/thingsboard_telemetry_keys.py`, `scripts/generate_device_health_dashboard.py`,
-  `splat/scripts/cli_utils.py`, and the focused regression files `tests/test_audit_cluster.py`,
-  `tests/test_gitlab_registry_v2_probe.py`, `tests/test_gps_seam_detection.py`,
-  `tests/test_sorter_reporting.py`, `tests/test_gps_sidecar.py`, and
+  `splat/scripts/cli_utils.py`, and the focused regression files `tests/k8s/test_audit_cluster.py`,
+  `tests/k8s/test_gitlab_registry_v2_probe.py`, `tests/ingestion/test_gps_seam_detection.py`,
+  `tests/test_sorter_reporting.py`, `tests/ingestion/test_gps_sidecar.py`, and
   `tests/test_map_ingestion.py`; the final AST sweep over tracked first-party Python files now
   reports zero missing class/function docstrings outside excluded scratch/vendor trees.
 
@@ -11224,7 +11224,7 @@ References to 63 retired paths remain as code spans in this dated record.
   and added focused regression coverage for row summarization and table rendering.
 
 - **Deleted stale tmp duplicate of promoted job-retry helper**: Removed `tmp/retry_k8s_job.py`
-  so the maintained `k8s/retry_k8s_job.py` entrypoint is the only remaining Kubernetes Job
+  so the maintained `k8s/jobs/retry_k8s_job.py` entrypoint is the only remaining Kubernetes Job
   retry helper on the live repo path.
 
 - **Deleted stale tmp duplicate of promoted registry probe**: Removed
@@ -11242,7 +11242,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Kept single-notebook Nerfstudio generator in tmp**: Audited
   `tmp/gen_nerfstudio_notebook.py` and left it in `tmp/` because it is a notebook-authoring
-  helper for the single tracked `notebooks/nerfstudio_standalone_workflow.ipynb` asset rather
+  helper for the single tracked `notebooks/workflows/nerfstudio_standalone_workflow.ipynb` asset rather
   than a reusable operator utility. Updated the notebook and tmp runbooks to document that
   current regeneration path.
 
@@ -11269,7 +11269,7 @@ References to 63 retired paths remain as code spans in this dated record.
   coverage for repo-controlled field diffs.
 
 - **Promoted reusable emoji checker into permanent dev tooling**: Moved `tmp/check_emojis.py`
-  into `dev/check_emojis.py`, added a reusable CLI with default ignore patterns for
+  into `dev/checks/check_emojis.py`, added a reusable CLI with default ignore patterns for
   intentional historical changelog references, updated the scripts/tmp scratch docs, deleted
   the tmp copy, and added focused regression tests for the default and custom ignore-pattern
   behavior.
@@ -11277,7 +11277,7 @@ References to 63 retired paths remain as code spans in this dated record.
 - **Deleted stale Sheet2 KMZ reconciler from tmp**: Removed `tmp/reconcile_sheet2_with_kmz.py`
   because it only targeted the missing historical `GIS/IHV Sensors - Sheet2.csv` export and its
   current-sheet reconciliation behavior is already covered by `scripts/enrich_sensor_sheet.py`
-  against `GIS/IHV Sensors.csv`.
+  against `GIS/data/IHV Sensors.csv`.
 
 - **Promoted reusable KMZ presentation reorganizer out of tmp**: Moved
   `tmp/reorganize_kmz_presentation.py` into `scripts/reorganize_kmz_presentation.py`, switched
@@ -11314,7 +11314,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `tmp/` because it still rewrites the scratch `GIS/Thingsboard.kmz` export.
 
 - **Deleted superseded tmp COLMAP watcher**: Removed `tmp/watch_colmap.sh` now that
-  `k8s/check_job.sh --wait` fully covers the same job-polling workflow and no live docs or
+  `k8s/jobs/check_job.sh --wait` fully covers the same job-polling workflow and no live docs or
   callsites still referenced the scratch helper.
 
 - **Promoted reusable device-health dashboard generator out of tmp**: Moved
@@ -11337,11 +11337,11 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Extended docstring coverage for KMZ normalization helper**: Added the missing top-level
   function docstrings to `tmp/normalize_ihv_kmz.py`. Verified the slice with
-  `tests/test_normalize_ihv_kmz.py` and file-scoped diagnostics.
+  `tests/GIS/test_normalize_ihv_kmz.py` and file-scoped diagnostics.
 
 - **Extended docstring coverage for sensor-sheet enrichment helper**: Added the missing
   top-level function docstrings to `tmp/enrich_sensor_sheet.py`. Verified the slice with
-  `tests/test_enrich_sensor_sheet.py` and file-scoped diagnostics.
+  `tests/GIS/test_enrich_sensor_sheet.py` and file-scoped diagnostics.
 
 - **Extended docstring coverage for device/block map generator helper**: Added the missing
   top-level function docstrings to `tmp/generate_device_block_map.py`. Verified the slice with
@@ -11376,7 +11376,7 @@ References to 63 retired paths remain as code spans in this dated record.
   calls were not exercised during validation.
 
 - **Extended docstring coverage for unsorted intake planning helpers**: Added helper docstrings
-  throughout `ingestion/unsorted_intake.py` and tightened the local collection type
+  throughout `ingestion/intake/unsorted_intake.py` and tightened the local collection type
   annotations in the same module. Verified the slice with focused unsorted-intake pytest cases
   and file-scoped diagnostics.
 
@@ -11387,7 +11387,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Extended documentation-review cleanup for GIS sensor CSV references**: Updated
   `tmp/analyze_drone_schedule_inputs.py`, `GIS/Field Capture Schedule.md`, `map/MAP.md`,
-  `map/ASSET_SOURCES.md`, and `map/SCHEMA.md` to use the live `GIS/IHV Sensors.csv` filename
+  `map/ASSET_SOURCES.md`, and `map/SCHEMA.md` to use the live `GIS/data/IHV Sensors.csv` filename
   instead of the stale `GIS/IHV Sensors - Sheet1.csv` reference. Verified the slice by running
   the planning helper against the live GIS assets, checking diagnostics on the touched files,
   and sweeping the live docs for remaining stale references.
@@ -11434,15 +11434,15 @@ References to 63 retired paths remain as code spans in this dated record.
 - **Extended documentation-review cleanup for push relay helpers**: Corrected
   `push_image_from_pod.sh` path guidance in `splat/README.md` and `splat/scripts/README.md`,
   and clarified the shared helper description in `k8s/README.md`, so the docs now point at
-  the real `./k8s/push_image_from_pod.sh` relay helper. Verified the slice with focused
+  the real `./k8s/images/push_image_from_pod.sh` relay helper. Verified the slice with focused
   README path checks and markdown diagnostics.
 
 - **Started documentation-review cleanup for shared wait helpers**: Corrected `wait_job.sh`
   path guidance in `splat/scripts/README.md` and clarified the shared helper role in
-  `k8s/README.md` so the docs now point at the real `./k8s/wait_job.sh` helper.
+  `k8s/README.md` so the docs now point at the real `./k8s/jobs/wait_job.sh` helper.
   Verified the slice with focused markdown diagnostics.
 
-- **Improved shared job-inspection shell readability**: Updated `k8s/check_job.sh` with
+- **Improved shared job-inspection shell readability**: Updated `k8s/jobs/check_job.sh` with
   clearer comments around namespace parsing, timeout/default status semantics, and non-wait
   success handling, and refreshed the matching `k8s/README.md` entry to describe the
   helper's pod/log triage output. Verified the slice with focused `bash -n`.
@@ -11460,7 +11460,7 @@ References to 63 retired paths remain as code spans in this dated record.
 - **Fixed splat check-job helper references**: Corrected stale `splat/scripts/check_job.sh`
   guidance across `splat/scripts/submit_scene.sh`, `splat/images/build_images_in_k8s.sh`,
   `splat/README.md`, `splat/scripts/README.md`, and `splat/TODO.md` so the live docs and shell
-  output now point at the real shared helper path, `./k8s/check_job.sh`. Verified the shell
+  output now point at the real shared helper path, `./k8s/jobs/check_job.sh`. Verified the shell
   slice with focused `bash -n`.
 
 - **Improved standalone Nerfstudio runner shell readability**: Updated
@@ -11517,19 +11517,19 @@ References to 63 retired paths remain as code spans in this dated record.
   focused `pytest` run covering that file.
 
 - **Expanded GPS sidecar test docstrings**: Added the missing module docstring and documented
-  the regression tests in `tests/test_gps_sidecar.py`. Verified the slice with a focused
+  the regression tests in `tests/ingestion/test_gps_sidecar.py`. Verified the slice with a focused
   `pytest` run covering that file.
 
 - **Expanded sensor-sheet test docstrings**: Added module, helper, and test-function docstrings
-  to `tests/test_enrich_sensor_sheet.py`. Verified the slice with a focused `pytest` run
+  to `tests/GIS/test_enrich_sensor_sheet.py`. Verified the slice with a focused `pytest` run
   covering that file.
 
 - **Expanded sorter runtime test docstrings**: Added the missing module docstring to
-  `tests/test_sorter_runtime.py`. Verified the slice with a focused `pytest` run covering that
+  `tests/ingestion/test_sorter_runtime.py`. Verified the slice with a focused `pytest` run covering that
   file.
 
 - **Expanded GPS seam test docstrings**: Added helper and class docstrings to
-  `tests/test_gps_seam_detection.py`. Verified the slice with a focused `pytest` run covering
+  `tests/ingestion/test_gps_seam_detection.py`. Verified the slice with a focused `pytest` run covering
   that file.
 
 - **Expanded experimental Helm validator shell comments**: Added the missing purpose and usage
@@ -11543,26 +11543,26 @@ References to 63 retired paths remain as code spans in this dated record.
   Verified the slice with focused `bash -n` and file-scoped diagnostics.
 
 - **Expanded sorter reporting-path test docstrings**: Added test-function docstrings to
-  `tests/test_sorter_reporting_paths.py`. Verified the slice with a focused `pytest` run
+  `tests/ingestion/test_sorter_reporting_paths.py`. Verified the slice with a focused `pytest` run
   covering that file.
 
 - **Expanded ThingsBoard sync test docstrings**: Added module and function docstrings to
-  `tests/test_sync_thingsboard_device_blocks.py`. Verified the slice with a focused `pytest`
+  `tests/sensors/test_sync_thingsboard_device_blocks.py`. Verified the slice with a focused `pytest`
   run covering that file.
 
 - **Expanded mapping and KMZ test docstrings**: Added module and function docstrings to
-  `tests/test_generate_device_block_map.py` and `tests/test_normalize_ihv_kmz.py`. Verified the
+  `tests/test_generate_device_block_map.py` and `tests/GIS/test_normalize_ihv_kmz.py`. Verified the
   slice with a focused `pytest` run covering both files.
 
 - **Expanded subprocess helper docstrings**: Updated `mcp/src/ihv/subprocess_helpers.py` with
   fuller shared command-runner documentation and added module/function docstrings to
-  `tests/test_subprocess_helpers.py`. Verified the slice with a focused `pytest` run covering
+  `tests/common/test_subprocess_helpers.py`. Verified the slice with a focused `pytest` run covering
   that file.
 
 - **Expanded dashboard test docstrings**: Added module and test-function docstrings to
-  `tests/test_thingsboard_import_dashboard.py`,
-  `tests/test_generate_soil_sensors_by_block_dashboard.py`, and
-  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`. Verified the slice with a
+  `tests/sensors/test_thingsboard_import_dashboard.py`,
+  `tests/sensors/test_generate_soil_sensors_by_block_dashboard.py`, and
+  `tests/GIS/test_generate_soil_matric_co2_by_block_slope_dashboard.py`. Verified the slice with a
   focused `pytest` run covering those three files.
 
 - **Expanded MCP video indexer docstrings**: Updated `mcp/src/ihv/video_indexer.py` with fuller
@@ -11699,7 +11699,7 @@ References to 63 retired paths remain as code spans in this dated record.
   already used in the sorter package. Verified the slice with focused `python -m py_compile`
   and file-scoped diagnostics.
 
-- **Expanded STAC helper docstrings**: Updated `ingestion/stac.py` with fuller Google-style
+- **Expanded STAC helper docstrings**: Updated `ingestion/catalog/stac.py` with fuller Google-style
   documentation for the catalog query model, STAC item/collection builders, and lower-level
   bbox/time/query helpers. Also tightened `_normalize_bbox()` to return an explicit
   fixed-length tuple so file-scoped typing stays aligned with the declared signature. Verified
@@ -11712,13 +11712,13 @@ References to 63 retired paths remain as code spans in this dated record.
   installed. Verified the slice with focused `python -m py_compile` and file-scoped
   diagnostics.
 
-- **Expanded ingestion CLI docstrings**: Updated `ingestion/cli.py` with fuller
+- **Expanded ingestion CLI docstrings**: Updated `ingestion/commands/cli.py` with fuller
   Google-style documentation for the parser builder and CLI entrypoints that drive local
   dataset registration, publishing, and report generation commands. Verified the slice with
   focused `python -m py_compile` and file-scoped diagnostics.
 
-- **Expanded ingestion store and pipeline helper docstrings**: Updated `ingestion/store.py`
-  and `ingestion/pipeline.py` with fuller Google-style documentation for local catalog JSON
+- **Expanded ingestion store and pipeline helper docstrings**: Updated `ingestion/catalog/store.py`
+  and `ingestion/workflows/pipeline.py` with fuller Google-style documentation for local catalog JSON
   helpers, review-reason helpers, STAC snapshot helpers, and review-note/asset-id utilities.
   Also tightened the local STAC collection typing boundary used by the pipeline path. Verified
   the slice with focused `python -m py_compile` and file-scoped diagnostics.
@@ -11729,7 +11729,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `python -m py_compile` and file-scoped diagnostics.
 
 - **Expanded sorted-media metadata report docstrings**: Updated
-  `ingestion/metadata_report.py` with fuller Google-style documentation for the S3 report
+  `ingestion/media/metadata_report.py` with fuller Google-style documentation for the S3 report
   builder, sidecar parsing helpers, filename metadata extraction, and summary helpers. Verified
   the slice with focused `python -m py_compile` and file-scoped diagnostics.
 
@@ -11739,11 +11739,11 @@ References to 63 retired paths remain as code spans in this dated record.
   including a tiny documented wrapper around the repo-local MCP server launcher. Verified the
   slice with focused `python -m py_compile` and file-scoped diagnostics.
 
-- **Expanded sorted-media scan docstrings**: Updated `ingestion/s3_scanner.py` with fuller
+- **Expanded sorted-media scan docstrings**: Updated `ingestion/storage/s3_scanner.py` with fuller
   Google-style documentation for the S3 scan helpers, grouping logic, and serialization
   routines. Verified the slice with focused `python -m py_compile` and file-scoped diagnostics.
 
-- **Expanded prefix and count utility docstrings**: Updated `ingestion/prefixes.py` and
+- **Expanded prefix and count utility docstrings**: Updated `ingestion/storage/prefixes.py` and
   `mcp/scripts/qdrant_counts.py` with fuller Google-style documentation for S3 prefix building
   and Qdrant collection count reporting. Verified the slice with focused `python -m py_compile`
   and file-scoped diagnostics.
@@ -11754,7 +11754,7 @@ References to 63 retired paths remain as code spans in this dated record.
   helpers and the pytest import bootstrap. Verified the slice with focused
   `python -m py_compile`, CLI `--help` smoke checks, and file-scoped diagnostics.
 
-- **Expanded Nextcloud and job-retry utility docstrings**: Updated `k8s/retry_k8s_job.py`,
+- **Expanded Nextcloud and job-retry utility docstrings**: Updated `k8s/jobs/retry_k8s_job.py`,
   `scripts/list_nextcloud_share.py`, and `scripts/nextcloud_share.py` with fuller Google-style
   helper docstrings and a direct-script safe import path for the Nextcloud listing CLI.
   Verified the slice with focused `python -m py_compile`, a `--help` entrypoint smoke check,
@@ -11774,7 +11774,7 @@ References to 63 retired paths remain as code spans in this dated record.
   validation and file-scoped diagnostics.
 
 - **Expanded operational helper comments across image push, job inspection, and mounts**:
-  Updated `k8s/push_image_from_pod.sh`, `k8s/check_job.sh`,
+  Updated `k8s/images/push_image_from_pod.sh`, `k8s/jobs/check_job.sh`,
   `storage/scripts/mount_s3_s3fs.sh`, and `mcp/scripts/install_sort_unsorted_cronjob.sh` to
   clarify the relay-job retry path, lightweight job inspection flow, s3fs credential handling,
   and CronJob asset/template rendering. Verified the slice with focused `bash -n` validation
@@ -11801,7 +11801,7 @@ References to 63 retired paths remain as code spans in this dated record.
   file-scoped diagnostics.
 
 - **Expanded Google-style docstrings and shell usage comments across shared helpers**: Updated
-  `mcp/src/ihv/env_helpers.py`, `ingestion/sorted_paths.py`, `ingestion/classifier.py`,
+  `mcp/src/ihv/env_helpers.py`, `ingestion/sorting/sorted_paths.py`, `ingestion/intake/classifier.py`,
   `mcp/src/ihv/subprocess_helpers.py`, `storage/scripts/blocks_prefixes.py`,
   `ingestion/sorter/gps_sidecar.py`, `ingestion/sorter/set_reports.py`,
   `ingestion/sorter/orchestration.py`, `ingestion/sorter/reporting_io.py`,
@@ -11813,7 +11813,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `splat/images/colmap-runner/colmap_helpers.sh`, `mcp/scripts/macos_bootstrap.sh`,
   `mcp/scripts/install_launchagent.sh`, `mcp/scripts/uninstall_launchagent.sh`, and
   `mcp/scripts/ngrok_tunnel.sh`, `storage/scripts/trigger_s3_to_cephfs_now.sh`,
-  `k8s/wait_job.sh`, `ingestion/trigger_sort_unsorted_job.sh`,
+  `k8s/jobs/wait_job.sh`, `ingestion/scripts/trigger_sort_unsorted_job.sh`,
   `splat/scripts/cleanup_scene.sh`, `storage/macos/run-nightly-upload.sh`, and
   `map/macos/install.sh`, `storage/macos/run-s3-mount.sh`, and
   `storage/macos/run-cephfs-mount.sh`, `storage/scripts/upload_ihv_data.sh`,
@@ -11822,14 +11822,14 @@ References to 63 retired paths remain as code spans in this dated record.
   `splat/scripts/submit_nerfstudio_viewer_job.sh` to replace minimal helper docstrings and
   shell headers with the repo's fuller Google-style Args/Returns/Raises and purpose/usage
   comment format. Verified the pass with `tests/test_map_ingestion.py`,
-  `tests/test_subprocess_helpers.py`, `tests/test_gps_sidecar.py`,
+  `tests/common/test_subprocess_helpers.py`, `tests/ingestion/test_gps_sidecar.py`,
   `tests/test_sorter_reporting.py`, a direct `storage/scripts/blocks_prefixes.py --help` check,
   narrow `py_compile` validation for the HTTP/discovery/video slices, and focused
   `bash -n`/`sh -n` validation for all shell-comment slices.
 
 - **Split the mixed block/slope dashboard into dedicated soil, matric, and CO2 views**: Updated
   `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py` and
-  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py` so the generator now emits
+  `tests/GIS/test_generate_soil_matric_co2_by_block_slope_dashboard.py` so the generator now emits
   `sensors/dashboard/thingsboard/soil_sensors_by_block_slope.json`,
   `sensors/dashboard/thingsboard/matric_sensors_by_block.json`, and
   `sensors/dashboard/thingsboard/co2_by_block.json`. Added `tmp/replace_thingsboard_dashboard.py` plus
@@ -11842,7 +11842,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Removed CO2 series from `Soil, Matric, and CO2 by Block/Slope`**: Updated
   `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py`,
-  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, and
+  `tests/GIS/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, and
   `sensors/thingsboard/soil_matric_co2_by_block_slope.json` so the dashboard keeps the same
   eight grouped block/slope widgets but now includes only soil and matric series. Re-imported
   the dashboard in place as `Soil, Matric, and CO2 by Block/Slope`
@@ -11851,7 +11851,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Grouped `Soil, Matric, and CO2 by Block/Slope` into eight block/slope widgets**: Updated
   `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py`,
-  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, and
+  `tests/GIS/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, and
   `sensors/thingsboard/soil_matric_co2_by_block_slope.json` so the dashboard now renders one
   mixed sensor widget per block-group/slope pair instead of separate metric tiles. The layout
   now follows the tracked `Soil Sensors by Block` dashboard pattern, with grouped widgets for
@@ -11873,7 +11873,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Combined `Ca` and `Cc` into one `Ca-Cc` soil widget**: Updated
   `tmp/generate_soil_sensors_by_block_dashboard.py`,
-  `tests/test_generate_soil_sensors_by_block_dashboard.py`, and
+  `tests/sensors/test_generate_soil_sensors_by_block_dashboard.py`, and
   `sensors/dashboard/thingsboard/soil_sensors_by_block.json` so `Soil Sensors by Block` can merge
   configured block groups into one rendered widget while still preserving the existing live
   layout baseline. Re-imported the dashboard in place as `Soil Sensors by Block`
@@ -11882,7 +11882,7 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Preserved the live `Soil Sensors by Block` layout while adding quad soil sensors**: Updated
   `tmp/generate_soil_sensors_by_block_dashboard.py`,
-  `tests/test_generate_soil_sensors_by_block_dashboard.py`, and
+  `tests/sensors/test_generate_soil_sensors_by_block_dashboard.py`, and
   `sensors/dashboard/thingsboard/soil_sensors_by_block.json` so regeneration now preserves the current
   dashboard layout, removes matric series from `Soil Sensors by Block`, and adds quad soil
   devices from the numbered soil telemetry keys. Re-imported the dashboard in place as
@@ -11899,7 +11899,7 @@ References to 63 retired paths remain as code spans in this dated record.
   the tracked JSON on the repo-controlled fields.
 
 - **Imported the new block-aware dashboards into live ThingsBoard**: Added
-  `tmp/thingsboard_import_dashboard.py` plus `tests/test_thingsboard_import_dashboard.py`, then
+  `tmp/thingsboard_import_dashboard.py` plus `tests/sensors/test_thingsboard_import_dashboard.py`, then
   imported `sensors/dashboard/thingsboard/soil_sensors_by_block.json` as `Soil Sensors by Block`
   (`0f2c97f0-5981-11f1-8f07-39f8212df08f`) and
   `sensors/thingsboard/soil_matric_co2_by_block_slope.json` as
@@ -11909,23 +11909,23 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Consolidated the duplicate S3 URI parser helper**: Removed the second copy of
   `parse_s3_uri()` from `ingestion/sorter/runtime.py` so the sorter now reuses the existing
-  implementation in `ingestion/s3_scanner.py`. Added `tests/test_sorter_runtime.py` to keep
+  implementation in `ingestion/storage/s3_scanner.py`. Added `tests/ingestion/test_sorter_runtime.py` to keep
   the sorter-side re-export covered, and verified both the focused parse tests and the direct
   sorter `--help` entrypoint.
 
 - **Created a mixed soil, matric, and CO2 dashboard artifact**: Added
   `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py` plus
-  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, then generated
+  `tests/GIS/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, then generated
   `sensors/thingsboard/soil_matric_co2_by_block_slope.json` from the live soil-dashboard
-  template, live telemetry inventory, and `sensors/device_block_map.json`. The new export
+  template, live telemetry inventory, and `sensors/data/device_block_map.json`. The new export
   lays out fixed soil-moisture, matric-potential, and CO2 columns per canonical block/slope
   pair.
 
 - **Created a block-grouped soil sensor dashboard artifact**: Added
   `tmp/generate_soil_sensors_by_block_dashboard.py` plus
-  `tests/test_generate_soil_sensors_by_block_dashboard.py`, then generated
+  `tests/sensors/test_generate_soil_sensors_by_block_dashboard.py`, then generated
   `sensors/dashboard/thingsboard/soil_sensors_by_block.json` from the live `Soil Sensors` export, live
-  telemetry inventory, and `sensors/device_block_map.json`. The new dashboard keeps the
+  telemetry inventory, and `sensors/data/device_block_map.json`. The new dashboard keeps the
   existing live widget schemas but reorders and retitles the widgets by canonical vineyard
   block.
 
@@ -11951,8 +11951,8 @@ References to 63 retired paths remain as code spans in this dated record.
   repo, and updated the storage docs/runbooks to the post-cutover state.
 
 - **Canonical KMZ coordinates now sync into ThingsBoard and the block-map artifact**: Updated
-  `tmp/generate_device_block_map.py` so `sensors/device_block_map.json` carries canonical
-  `latitude` / `longitude` values sourced from `GIS/IHV.kmz` (via `GIS/IHV Sensors.csv`) and
+  `tmp/generate_device_block_map.py` so `sensors/data/device_block_map.json` carries canonical
+  `latitude` / `longitude` values sourced from `GIS/IHV.kmz` (via `GIS/data/IHV Sensors.csv`) and
   prefers exact parent-row matches when multiple GIS rows share one live device, such as the
   `SE0X-LS-*` parent/child rows. The serialized artifact now omits internal matching-only
   fields (`gis_device_name`, `block_kind`, `resolution`) from the published lookup views and
@@ -11967,16 +11967,16 @@ References to 63 retired paths remain as code spans in this dated record.
   current mapping no longer provides them.
 
 - **Removed `Nearest block suggestion` from GIS sensor CSV**: Updated
-  `tmp/enrich_sensor_sheet.py` and `tests/test_enrich_sensor_sheet.py` so enrichment no longer
+  `tmp/enrich_sensor_sheet.py` and `tests/GIS/test_enrich_sensor_sheet.py` so enrichment no longer
   emits the `Nearest block suggestion` column. The script now keeps the per-source
   nearest-block columns (`Nearest block (thingsboard)` and `Nearest block (kmz)`) while
-  dropping legacy suggestion-column output from regenerated `GIS/IHV Sensors.csv`.
+  dropping legacy suggestion-column output from regenerated `GIS/data/IHV Sensors.csv`.
 
 - **KMZ device description normalization + CSV Fix expansion**: Extended
   `tmp/normalize_ihv_kmz.py` to normalize all device-point placemark descriptions in
   `GIS/IHV.kmz` to a consistent field template (`Device Name`, `Block`, `Label`, `Slope`,
   `Fix Quality`, `EUID`) while still preserving polygon/photo placemarks. Added
-  `GIS/IHV Sensors.csv` lookup support (`--sensors-csv`) with KMZ description fallback for
+  `GIS/data/IHV Sensors.csv` lookup support (`--sensors-csv`) with KMZ description fallback for
   missing slope/fix/euid values, plus a malformed-KML fallback normalization path for KMZs that
   contain unbound namespace prefixes. Extended `tmp/enrich_sensor_sheet.py` to add a `Fix`
   column sourced from KMZ `Fix Quality`, preserve SE0X parent `sensor 2/3` averaging for parent
@@ -11992,12 +11992,12 @@ References to 63 retired paths remain as code spans in this dated record.
 - **SE0X KMZ coordinate averaging for quad sensors**: Updated `tmp/enrich_sensor_sheet.py` so
   SE0X rows average KMZ `sensor 2` and `sensor 3` (including `SOIL 2` / `SOIL 3` naming
   variants) into a single canonical `kmz coords` point when both markers are present. Added
-  focused coverage in `tests/test_enrich_sensor_sheet.py` and regenerated `GIS/IHV Sensors.csv`
-  plus `sensors/device_block_map.json` with the updated KMZ handling.
+  focused coverage in `tests/GIS/test_enrich_sensor_sheet.py` and regenerated `GIS/data/IHV Sensors.csv`
+  plus `sensors/data/device_block_map.json` with the updated KMZ handling.
 
 - **Regenerated live device block map artifact**: Re-ran `tmp/generate_device_block_map.py`
   with live ThingsBoard credentials after the `Label`/`label` schema migration and refreshed
-  `sensors/device_block_map.json`. The regenerated artifact contains `label` fields and no
+  `sensors/data/device_block_map.json`. The regenerated artifact contains `label` fields and no
   legacy `alias` keys.
 
 - **Singleton restart safeguards, failure alerts, and CephFS sync scope fix**: Reworked
@@ -12020,11 +12020,11 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **GIS label naming alignment for ThingsBoard metadata**: Updated the GIS-driven device
   metadata pipeline to use `Label`/`label` instead of `Alias`/`alias` so the generated
-  `sensors/device_block_map.json` and `tmp/sync_thingsboard_device_blocks.py` attributes
-  align with the current `GIS/IHV Sensors.csv` schema and dashboard label terminology. Adjusted
+  `sensors/data/device_block_map.json` and `tmp/sync_thingsboard_device_blocks.py` attributes
+  align with the current `GIS/data/IHV Sensors.csv` schema and dashboard label terminology. Adjusted
   focused unit tests and dashboard planning/runbook documentation to match.
 
-- **GIS sensor CSV renamed and enriched**: `GIS/IHV Sensors.csv` (formerly
+- **GIS sensor CSV renamed and enriched**: `GIS/data/IHV Sensors.csv` (formerly
   `GIS/IHV Sensors - Sheet1.csv`) now carries complete `Block`, `Label`, and `Slope` columns
   for all instrumented sensors. Updated default CSV paths in `tmp/generate_device_block_map.py`
   and `tmp/enrich_sensor_sheet.py` to reference the new filename. The `euid` column replaces
@@ -12032,11 +12032,11 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Device block map and ThingsBoard sync extended with label and slope**: Updated
   `tmp/generate_device_block_map.py` to read the `Label` and `Slope` columns from
-  `GIS/IHV Sensors.csv` and include them in all three lookup indexes of
-  `sensors/device_block_map.json` (`by_device_name`, `by_dev_eui`, `by_block`). Updated
+  `GIS/data/IHV Sensors.csv` and include them in all three lookup indexes of
+  `sensors/data/device_block_map.json` (`by_device_name`, `by_dev_eui`, `by_block`). Updated
   `tmp/sync_thingsboard_device_blocks.py` to write `label` and `slope` as additional
   `SERVER_SCOPE` device attributes (present only when non-empty) and corrected `block_source`
-  to reference `GIS/IHV Sensors.csv`. Options for InfluxDB enrichment (static `device_meta`
+  to reference `GIS/data/IHV Sensors.csv`. Options for InfluxDB enrichment (static `device_meta`
   bucket with Flux join vs. ingestion-side tags) documented in `sensors/dashboard/DASHBOARD.md`.
 
 - **GIS sensor sheet provenance enrichment**: Added `tmp/enrich_sensor_sheet.py` to rewrite
@@ -12048,14 +12048,14 @@ References to 63 retired paths remain as code spans in this dated record.
   polygon in `GIS/BLOCKS`.
 
 - **ThingsBoard block attribute sync helper**: Added `tmp/sync_thingsboard_device_blocks.py` to
-  preview and optionally write normalized block metadata from `sensors/device_block_map.json`
+  preview and optionally write normalized block metadata from `sensors/data/device_block_map.json`
   into live ThingsBoard `SERVER_SCOPE` device attributes via the Attributes API. The helper
   writes `block`, `block_source`, optional `label` / `slope`, and canonical coordinate fields,
   and the dashboard runbook now documents the dry-run and `--apply` workflow.
 
 - **Dashboard device/block mapping artifact**: Added `tmp/generate_device_block_map.py` to join
   `GIS/IHV Sensors - Sheet1.csv` block assignments with live ThingsBoard `device_name` and
-  `dev_eui` attributes, and checked in `sensors/device_block_map.json` with normalized
+  `dev_eui` attributes, and checked in `sensors/data/device_block_map.json` with normalized
   lookups by device name, by `dev_eui`, by block, and an explicit unresolved placeholder list.
   Updated the dashboard runbook, project TODO, and map planning docs to treat that artifact as
   the canonical bridge between block labels and telemetry-facing device identities.
@@ -12203,12 +12203,12 @@ References to 63 retired paths remain as code spans in this dated record.
   Linked the new map planning docs from the root `README.md`.
 
 - **JupyterHub UC Riverside IdP**: Added University of California, Riverside to the CILogon
-  allowed IdP list in `notebooks/config.yaml` using EntityID `urn:mace:incommon:ucr.edu`, with
+  allowed IdP list in `notebooks/k8s/config.yaml` using EntityID `urn:mace:incommon:ucr.edu`, with
   `ucr.edu` as the allowed email domain.
 
 - **JupyterHub shared IHV data volume**: Mounted the existing `ihv-data-cephfs` PVC read-only
   into every JupyterHub user pod at `/home/shared/ihv-data` via
-  `singleuser.storage.extraVolumes` and `extraVolumeMounts` in `notebooks/config.yaml`, and set
+  `singleuser.storage.extraVolumes` and `extraVolumeMounts` in `notebooks/k8s/config.yaml`, and set
   `NOTEBOOK_DATA_ROOT` to that path. Updated notebook and storage docs to describe the shared
   mount.
 
@@ -12250,7 +12250,7 @@ References to 63 retired paths remain as code spans in this dated record.
   mode to direct CephFS read. The `ihv-data-cephfs` PVC is now mounted at `/cephfs` in sort
   pods; `--unsorted-root` receives a local path instead of an `s3://` URI. Renamed env var
   `S3_SOURCE_PREFIX` → `CEPHFS_SOURCE_PATH` across `sort-unsorted-job.yaml`,
-  `sort-unsorted-cronjob.yaml`, `ingestion/trigger_sort_unsorted_job.sh`, and
+  `sort-unsorted-cronjob.yaml`, `ingestion/scripts/trigger_sort_unsorted_job.sh`, and
   `mcp/scripts/install_sort_unsorted_cronjob.sh`. Removed now-unneeded `--s3-endpoint-url`
   injection from the inline sort script. Updated `README.md` and `mcp/README.md` command
   examples. Fixed a separate bug where `media_set.source` was stored with its original
@@ -12268,7 +12268,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `${root}/k8s/jobs/*.job.yaml` instead of the correct `${root}/splat/k8s/jobs/` path. Updated
   all internal path references in moved files (shell scripts, Python, K8s YAML, plist
   templates). Updated all documentation references in `README.md`, `mcp/README.md`,
-  `notebooks/README.md`, and `notebooks/s3_ihv_cenic_workflow.ipynb`. Wrote comprehensive
+  `notebooks/README.md`, and `notebooks/workflows/s3_ihv_cenic_workflow.ipynb`. Wrote comprehensive
   `storage/README.md` covering the full upload flow, all K8s manifests, scripts, and macOS
   LaunchAgent setup. Ruff and pytest clean (61 tests pass).
 
@@ -12382,8 +12382,8 @@ References to 63 retired paths remain as code spans in this dated record.
 
 - **Fix E501 line-length violations**: Wrapped long docstring and function-signature lines in
   `mcp/src/ihv/mcp_server_auth.py`, `mcp/src/ihv/video_indexer.py`,
-  `ingestion/sorter/scan_inventory.py`, `tests/test_gps_sidecar.py`,
-  `tests/test_sorter_reporting.py`, and `tests/test_subprocess_helpers.py`. All pre-existing;
+  `ingestion/sorter/scan_inventory.py`, `tests/ingestion/test_gps_sidecar.py`,
+  `tests/test_sorter_reporting.py`, and `tests/common/test_subprocess_helpers.py`. All pre-existing;
   `ruff check` now exits clean with zero errors.
 
 - **Add shell script header and function comments**: Added per-function comments to all
@@ -12395,7 +12395,7 @@ References to 63 retired paths remain as code spans in this dated record.
   shell scripts already had purpose/usage header blocks.
 
 - **Add Google-style docstrings to 25 identified gaps**: Added module docstring to
-  `k8s/retry_k8s_job.py`; added function docstrings to `flush_current` in
+  `k8s/jobs/retry_k8s_job.py`; added function docstrings to `flush_current` in
   `mcp/src/ihv/chunk_utils.py`, `_index_image_path` in `mcp/src/ihv/image_indexer.py`,
   `_index_paper_path` and `_index_code_path` in `mcp/src/ihv/indexer.py`,
   `build_current_config` in `mcp/src/ihv/indexing_runtime.py`, `_assert_allowed_tools` in
@@ -12407,7 +12407,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `ingestion/sorter/gps_localization.py`, `ensure_directory` and `sort_children` in
   `ingestion/sorter/scan_inventory.py`, `emit_line` in `scripts/list_nextcloud_share.py`, and
   `__init__`, `_build_url`, `_request`, `_propfind` in `scripts/nextcloud_share.py`. All 6
-  functions in `k8s/retry_k8s_job.py` also covered. Docstring check now reports 0 missing
+  functions in `k8s/jobs/retry_k8s_job.py` also covered. Docstring check now reports 0 missing
   across `mcp/src/ihv`, `ingestion/sorter`, and `scripts`.
 
 - **Fix stale test-suite references in README.md**: Removed aspirational references to
@@ -12437,14 +12437,14 @@ References to 63 retired paths remain as code spans in this dated record.
 ## 2026-04-22
 
 - **Nerfstudio notebook repo-root detection**: Updated
-  [notebooks/nerfstudio_standalone_workflow.ipynb](notebooks/nerfstudio_standalone_workflow.ipynb)
+  [notebooks/workflows/nerfstudio_standalone_workflow.ipynb](notebooks/workflows/nerfstudio_standalone_workflow.ipynb)
   and `tmp/gen_nerfstudio_notebook.py` so the notebook now honors `NOTEBOOK_REPO_ROOT` and
   searches common JupyterHub mount points before falling back to `Path.cwd()`. That keeps the
   standalone workflow working when the kernel starts in `/home/jovyan` instead of the repo
   checkout.
 
 - **Nerfstudio notebook kubectl support**: Added `kubectl` to
-  [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
+  [notebooks/images/Dockerfile.nerfstudio-jupyterhub](notebooks/images/Dockerfile.nerfstudio-jupyterhub) and
   the inline Dockerfile in
   [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml),
   and taught `splat/scripts/common.sh` to derive the source namespace
@@ -12453,7 +12453,7 @@ References to 63 retired paths remain as code spans in this dated record.
   `s3-credentials` without a manual kubeconfig.
 
 - **Nerfstudio notebook service-account mount**: Enabled
-  [notebooks/config.yaml](notebooks/config.yaml) to mount the Nerfstudio profile's pod
+  [notebooks/k8s/config.yaml](notebooks/k8s/config.yaml) to mount the Nerfstudio profile's pod
   service-account token again so the shared kubectl bootstrap can create a kubeconfig inside
   JupyterHub instead of falling back to localhost.
 
@@ -12463,7 +12463,7 @@ References to 63 retired paths remain as code spans in this dated record.
   Updated the notebook notes to describe the cache path used for that fallback.
 
 - **Nerfstudio notebook image git support**: Added `git` to
-  [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
+  [notebooks/images/Dockerfile.nerfstudio-jupyterhub](notebooks/images/Dockerfile.nerfstudio-jupyterhub) and
   the inline Dockerfile in
   [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml)
   so the notebook container can clone the repo without relying on runtime package installation.
@@ -12471,7 +12471,7 @@ References to 63 retired paths remain as code spans in this dated record.
 ## 2026-04-21
 
 - **Nerfstudio JupyterHub asset-path fix**: Updated
-  [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
+  [notebooks/images/Dockerfile.nerfstudio-jupyterhub](notebooks/images/Dockerfile.nerfstudio-jupyterhub) and
   [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml)
   so the image points JUPYTERLAB_DIR at `/usr/local/share/jupyter/lab`, matching the base image
   layout. Rebuilt the local image and reran the cluster Job successfully.
@@ -12498,7 +12498,7 @@ References to 63 retired paths remain as code spans in this dated record.
   [ingestion/sorter/set_report_ranges.py](ingestion/sorter/set_report_ranges.py) and had
   seam analysis reuse the public distance helper from
   `ingestion/sorter/kml_blocks.py`. Updated
-  [tests/test_gps_seam_detection.py](tests/test_gps_seam_detection.py) to exercise the shared
+  [tests/ingestion/test_gps_seam_detection.py](tests/ingestion/test_gps_seam_detection.py) to exercise the shared
   helper directly.
 
 - **Sorter module splits**: Split `ingestion/sorter/gps_assignment.py` into low-level
@@ -12513,11 +12513,11 @@ References to 63 retired paths remain as code spans in this dated record.
   scene submitter below 500 lines while keeping the preflight retry/manifest logic reusable.
 
 - **Exhaustive subprocess sweep**: Finished the remaining tracked command wrappers by switching
-  [k8s/retry_k8s_job.py](k8s/retry_k8s_job.py),
+  [k8s/jobs/retry_k8s_job.py](k8s/jobs/retry_k8s_job.py),
   [ingestion/sorter/kmz_source.py](ingestion/sorter/kmz_source.py), and
   [k8s/dev/check_registry_access.py](k8s/dev/check_registry_access.py) over to the
   shared [run_text_command()](mcp/src/ihv/subprocess_helpers.py) helper. Extended
-  [tests/test_subprocess_helpers.py](tests/test_subprocess_helpers.py) to cover the new call
+  [tests/common/test_subprocess_helpers.py](tests/common/test_subprocess_helpers.py) to cover the new call
   paths.
 
 - **Subprocess helper consolidation**: Added a shared
@@ -12525,7 +12525,7 @@ References to 63 retired paths remain as code spans in this dated record.
   execution, migrated the sorter and MCP command callsites to it, updated the splat frame
   extractor to reuse the shared helper, removed the old `run_process` / `run_quiet_command` /
   `run_logged_subprocess` wrappers, and added
-  [tests/test_subprocess_helpers.py](tests/test_subprocess_helpers.py).
+  [tests/common/test_subprocess_helpers.py](tests/common/test_subprocess_helpers.py).
 
 - **Sorter reporting helpers split**: Split the oversized
   [ingestion/sorter/reporting.py](ingestion/sorter/reporting.py) module into
@@ -12534,7 +12534,7 @@ References to 63 retired paths remain as code spans in this dated record.
   [ingestion/sorter/reporting_io.py](ingestion/sorter/reporting_io.py) for progress / JSON
   / append helpers, and a trimmed reporting module that now only formats plaintext set reports.
   Updated the sorter callsites to use the new modules and added focused coverage in
-  [tests/test_sorter_reporting_paths.py](tests/test_sorter_reporting_paths.py).
+  [tests/ingestion/test_sorter_reporting_paths.py](tests/ingestion/test_sorter_reporting_paths.py).
 
 - **CephFS infrastructure for primary field-data storage**: Implements the
   `local → CephFS → S3` backup flow, replacing the planned S3→Nextcloud K8s CronJob approach.
@@ -12594,7 +12594,7 @@ the boundary range, finding the largest timestamp gap (via mtime) and largest GP
 sub-dict with `timestamp_seam_before`, `timestamp_seam_after`, `timestamp_gap_s`,
 `gps_seam_before`, `gps_seam_after`, and `gps_distance_m`. Report line in `reporting.py`
 extended to surface seam analysis details. Added `conftest.py` for pytest PYTHONPATH setup and
-new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
+new test suite `tests/ingestion/test_gps_seam_detection.py` (18 tests, all passing).
 
 - **Backup flow migration plan**: Planned the eventual `local → S3 → CephFS` cutover in
   [storage/local-s3-cephfs-migration-plan.md](tmp/tasks/storage/local-s3-cephfs-migration-plan.md).
@@ -12603,7 +12603,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   parallel-run cutover steps, and (5) retirement of the legacy `ihv-nextcloud-mirror-nightly`
   CronJob. Sub-tasks recorded in TODO.md.
 - **Nerfstudio standalone workflow notebook**: Added
-  [notebooks/nerfstudio_standalone_workflow.ipynb](notebooks/nerfstudio_standalone_workflow.ipynb),
+  [notebooks/workflows/nerfstudio_standalone_workflow.ipynb](notebooks/workflows/nerfstudio_standalone_workflow.ipynb),
   the interactive JupyterHub companion to the production standalone Nerfstudio Kubernetes Job.
   The notebook drives `splat/scripts/submit_nerfstudio_job.sh` directly so changes to the
   production script are immediately reflected. Sections: environment setup, repo detection,
@@ -12630,7 +12630,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   `nerfstudio-jupyterhub:latest` registry image was missing the `jupyterhub` package entirely —
   the kaniko build job had been hitting disk-pressure failures on small cluster nodes and never
   successfully pushing the built image. The fix:
-  - Updated `notebooks/Dockerfile.nerfstudio-jupyterhub` to `pip install jupyterhub==5.4.3` on
+  - Updated `notebooks/images/Dockerfile.nerfstudio-jupyterhub` to `pip install jupyterhub==5.4.3` on
     top of the nerfstudio base image.
   - Rewrote `notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml`: kaniko builds with
     `--no-push --tarPath=/workspace/image.tar`, then a skopeo init container copies the tar to
@@ -12670,7 +12670,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 - **Repo cleanup and reorganisation**: Organised `tmp/` scratch workspace, added missing
   READMEs, and promoted reusable helpers to canonical locations.
   - Moved `Iron-Horse.qgs` → `GIS/qgis/Iron-Horse.qgs`.
-  - Promoted `tmp/retry_k8s_job.py` → `k8s/retry_k8s_job.py` (generic k8s job retry
+  - Promoted `tmp/retry_k8s_job.py` → `k8s/jobs/retry_k8s_job.py` (generic k8s job retry
     utility).
   - Promoted `tmp/check_registry_access.py` → `k8s/dev/check_registry_access.py` (GitLab
     registry diagnostic tool).
@@ -12714,7 +12714,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   dataset tree for configs that still point at `/scratch/workspace/dataset`, load its saved
   `config.yml`, and keep `ns-viewer` running independently of the training pod lifecycle.
 - **JupyterHub Nerfstudio profile**: Add a new `Nerfstudio` singleuser profile in
-  [notebooks/config.yaml](notebooks/config.yaml) and document it in
+  [notebooks/k8s/config.yaml](notebooks/k8s/config.yaml) and document it in
   [notebooks/README.md](notebooks/README.md) so the shared `ihv-cenic` hub exposes the
   standalone Nerfstudio notebook workflow directly in the spawn screen.
 - **tmp workspace inventory**: Add a tracked [tmp/README.md](tmp/README.md) inventory, wire it
@@ -12770,7 +12770,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 - **GitLab registry diagnosis guardrail**: Add
   [k8s/dev/gitlab_registry_diagnose.py](k8s/dev/gitlab_registry_diagnose.py) plus
   focused tests in
-  [tests/test_gitlab_registry_diagnose.py](tests/test_gitlab_registry_diagnose.py) to make
+  [tests/k8s/test_gitlab_registry_diagnose.py](tests/k8s/test_gitlab_registry_diagnose.py) to make
   GitLab API v4 the first stop for registry metadata checks and classify `/v2` Bearer
   challenges correctly; refresh [README.md](README.md) and [splat/README.md](splat/README.md)
   with the auth-handshake guidance.
@@ -13164,7 +13164,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   `tests/test_docstring_coverage.py` to enforce first-party
   Python docstrings and shell header comments.
 - **Shell helper documentation slice**: Add missing top-of-file purpose/usage comments to
-  [dev/gitlab_push_https.sh](dev/gitlab_push_https.sh),
+  [dev/scripts/gitlab_push_https.sh](dev/scripts/gitlab_push_https.sh),
   [mcp/scripts/install_sort_unsorted_cronjob.sh](mcp/scripts/install_sort_unsorted_cronjob.sh),
   and `splat/scripts/storage/mount_s3_rclone.sh`, add
   clarifying inline comments to the shared splat shell helpers, and extend the focused
@@ -13251,7 +13251,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 - **Sorter exiftool container**: Add `mcp/Dockerfile.sort-unsorted`, update the sorter Job and
   CronJob templates to use a configurable `SORTER_IMAGE`, document the local build tag flow in
   the README files, and keep the focused helper-script regression slice green (`3 passed`).
-- **Sorter in-cluster launcher repair**: Update `ingestion/trigger_sort_unsorted_job.sh`,
+- **Sorter in-cluster launcher repair**: Update `ingestion/scripts/trigger_sort_unsorted_job.sh`,
   `mcp/scripts/install_sort_unsorted_cronjob.sh`, `mcp/k8s/sort-unsorted-job.yaml`, and
   `mcp/k8s/sort-unsorted-cronjob.yaml` so the ad hoc and nightly sorter launch paths accept
   dated `GIS/*.kmz` exports, stage the split `ingestion/sorter/*.py` helper package into the
@@ -13619,7 +13619,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   uploads during long runs.
 - **Notebook docs**: Document how to access the shared `ihv-cenic` JupyterHub, including the
   public URL, CILogon institution flow, available notebook profiles, and the moved
-  `notebooks/config.yaml` Helm values path.
+  `notebooks/k8s/config.yaml` Helm values path.
 - **JupyterHub auth config**: Fix the malformed `hub.config.CILogonOAuthenticator.allowed_idps`
   mapping in `config.yaml`, then replace the UCSD placeholder hostname with the official
   CILogon/InCommon EntityID `urn:mace:incommon:ucsd.edu`, so Helm values parse correctly and
@@ -13730,7 +13730,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   `notebooks/README.md`, add a CephFS-backed persistent notebook storage section, update the
   root README to point to the new notebook runbook, and remove the stale embedded notebook
   instructions from `splat/README.md`.
-- **Notebook workflow**: Update `notebooks/s3_ihv_cenic_workflow.ipynb` to document
+- **Notebook workflow**: Update `notebooks/workflows/s3_ihv_cenic_workflow.ipynb` to document
   `rook-cephfs`-backed persistent local storage and replace the old write-back-to-`ihv-cenic`
   examples with local CephFS staging flows.
 - **Documentation**: Audit the root, MCP, and splat READMEs against the current repository
@@ -13742,7 +13742,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   `image_extract.py`, `image_indexer.py`, `indexer.py`, `mcp_server.py`, and
   `build_i360_embedded_table.py` to the changed-file coverage target; add a reusable
   `tmp/coverage_summary.py` helper for reading JSON coverage reports.
-- **GitLab push helper**: Fix `dev/gitlab_push_https.sh` so it resolves the repository root
+- **GitLab push helper**: Fix `dev/scripts/gitlab_push_https.sh` so it resolves the repository root
   correctly, reads the repo-local `.env`, reports the active GitLab user, and supports
   `VERIFY_ONLY=1` auth checks before pushing to `ihv-cenic/ihv.git`.
 - **GitLab auth docs**: Document the macOS `osxkeychain` stale-credential failure mode where
@@ -13774,7 +13774,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   references, add `mcp/README.md`, and reduce the root README to a project-level overview.
 - **MCP layout**: Move the remaining MCP-only local bootstrap helpers and combined Qdrant+MCP
   container assets under `mcp/` to make the operational layout strict.
-- **Sorter launcher**: Harden `ingestion/trigger_sort_unsorted_job.sh` log following by retrying
+- **Sorter launcher**: Harden `ingestion/scripts/trigger_sort_unsorted_job.sh` log following by retrying
   while pods are still initializing, reducing false-negative exits caused by early
   `ContainerCreating` races.
 - **Documentation**: Update unsorted sorter runbook defaults to publish reports under
@@ -13791,7 +13791,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 - **Kubernetes jobs**: Add an in-cluster unsorted-media sorter Job template and launcher script
   to avoid local mount bottlenecks by syncing from S3 in pod-local storage, running
   `ingestion/sorter/sort_unsorted_media_by_block.py`, and uploading `SORTED_<date>.txt` back
-  to S3 (`mcp/k8s/sort-unsorted-job.yaml`, `ingestion/trigger_sort_unsorted_job.sh`,
+  to S3 (`mcp/k8s/sort-unsorted-job.yaml`, `ingestion/scripts/trigger_sort_unsorted_job.sh`,
   `README.md`).
 - **Sorter**: Add native `s3://` input mode to
   `ingestion/sorter/sort_unsorted_media_by_block.py` so it can enumerate S3 keys and download

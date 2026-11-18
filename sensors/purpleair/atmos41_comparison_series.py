@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from common import numeric_values as _numeric_values
-from common.json_helpers import required_json_container as _required_json_container
+from common.values import numeric_values as _numeric_values
+from common.io.json_helpers import required_json_container as _required_json_container
 
 
 TEMPERATURE_CORRECTION_F = -8.0

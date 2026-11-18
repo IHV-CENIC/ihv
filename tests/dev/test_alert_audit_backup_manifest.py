@@ -1,0 +1,143 @@
+"""Require independent regional backup jobs without writer or key ownership changes."""
+
+from pathlib import Path
+
+import shutil
+import subprocess
+
+import pytest
+import yaml
+
+
+def test_backups_use_separate_regions_application_credentials_and_no_database_claims() -> None:
+    """Export each region through verified TLS without privileged storage access."""
+    root = Path(__file__).resolve().parents[2]
+    docs = list(
+        yaml.safe_load_all((root / "k8s/monitoring/alert-audit-backup.yaml").read_text())
+    )
+    recipient, *jobs = docs
+    assert recipient["immutable"] is True
+    assert (
+        recipient["data"]["recipient.txt"]
+        == (root / "storage/recovery/chirpstack-archive-backup-recipient.txt").read_text()
+    )
+    assert {job["metadata"]["name"] for job in jobs} == {
+        "ihv-alert-audit-backup-" + r for r in ("west", "central", "east")
+    }
+    for job in jobs:
+        region = job["metadata"]["name"].removeprefix("ihv-alert-audit-backup-")
+        spec = job["spec"]
+        assert (
+            spec["concurrencyPolicy"] == "Forbid"
+            and spec["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 900
+        )
+        pod = spec["jobTemplate"]["spec"]["template"]["spec"]
+        assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-" + region
+        assert pod["automountServiceAccountToken"] is False
+        assert not any("persistentVolumeClaim" in v for v in pod["volumes"])
+        secret_names = {v["secret"]["secretName"] for v in pod["volumes"] if "secret" in v}
+        assert secret_names == {"map-postgis-native-ca"}
+        assert pod["securityContext"]["runAsNonRoot"] is True
+        container = pod["containers"][0]
+        assert "@sha256:" in container["image"]
+        assert container["securityContext"]["readOnlyRootFilesystem"] is True
+        assert (
+            container["resources"]["requests"]["cpu"] == "1"
+            and container["resources"]["requests"]["memory"] == "2Gi"
+        )
+        env = {item["name"]: item for item in container["env"]}
+        assert env["BACKUP_REGION"]["value"] == region
+        for variable, key in {
+            "PGHOST": "host",
+            "PGPORT": "port",
+            "PGSSLMODE": "sslmode",
+            "PGSSLROOTCERT": "sslrootcert",
+        }.items():
+            assert env[variable]["valueFrom"] == {
+                "configMapKeyRef": {"name": "ihv-alert-audit-connection", "key": key}
+            }
+            assert "value" not in env[variable]
+        assert (
+            env["PGPASSWORD"]["valueFrom"]["secretKeyRef"]["name"]
+            == "ihv-alert-audit-postgres-app"
+        )
+        assert all("identity" not in str(v) for v in pod["volumes"])
+
+
+@pytest.mark.parametrize("region", ["west", "central", "east"])
+@pytest.mark.parametrize(
+    "success_time,fires",
+    [(None, True), ("0+0x250", True), ("7200+0x250", False), ("3600+0x250", False)],
+)
+def test_backup_freshness_alert_detects_each_missing_or_stale_region(
+    tmp_path: Path, region: str, success_time: str | None, fires: bool
+) -> None:
+    """Replay absence, stale success, fresh success, and the strict age boundary."""
+    root = Path(__file__).resolve().parents[2]
+    rule = next(
+        item
+        for item in list(
+            yaml.safe_load_all(
+                (root / "k8s/monitoring/alert-audit-monitoring.yaml").read_text()
+            )
+        )[-1]["spec"]["groups"][0]["rules"]
+        if item["alert"] == "IHVAlertAuditBackupStale"
+    )
+    series = []
+    for location in ("west", "central", "east"):
+        values = success_time if region == location else "7200+0x250"
+        if values is not None:
+            series.append(
+                {
+                    "series": 'kube_cronjob_status_last_successful_time{namespace="ihv-cenic",'
+                    f'cronjob="ihv-alert-audit-backup-{location}"}}',
+                    "values": values,
+                }
+            )
+    series.append(
+        {
+            "series": 'kube_cronjob_status_last_successful_time{namespace="other",'
+            f'cronjob="ihv-alert-audit-backup-{region}"}}',
+            "values": "7200+0x250",
+        }
+    )
+    labels = {"namespace": "ihv-cenic", "cronjob": "ihv-alert-audit-backup-" + region}
+    annotations = {
+        k: v.replace("{{ $labels.cronjob }}", labels["cronjob"])
+        for k, v in rule["annotations"].items()
+    }
+    expected = (
+        [{"exp_labels": {**rule["labels"], **labels}, "exp_annotations": annotations}]
+        if fires
+        else []
+    )
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(yaml.safe_dump({"groups": [{"name": "backup", "rules": [rule]}]}))
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {
+                "rule_files": [str(rules)],
+                "evaluation_interval": "30s",
+                "tests": [
+                    {
+                        "interval": "1m",
+                        "input_series": series,
+                        "alert_rule_test": [
+                            {
+                                "eval_time": "4h",
+                                "alertname": rule["alert"],
+                                "exp_alerts": expected,
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    promtool = shutil.which("promtool")
+    assert promtool is not None
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -19,7 +19,8 @@ helper stack:
 
 - Bash-capable restart jobs use `wrap_k8s_job_with_logging.sh` with the pinned `alpine/k8s`
   helper image
-- Python jobs use `run_with_python_failure_logging.py` plus `k8s.persist_k8s_failure_logs`
+- Python jobs use `run_with_python_failure_logging.py` plus
+  `k8s.failure_logging.persist_k8s_failure_logs`
 - Rclone/shell sync jobs use `run_with_rclone_failure_logging.sh`
 
 ## Runtime and validation surface
@@ -29,18 +30,18 @@ CLI, curl, and jq surface serves every restart workload. Restart CronJobs reques
 `500m` CPU / `512Mi` memory so diagnostic capture can complete while satisfying the cluster
 request/limit ratio policy.
 
-The apply helper lives at `k8s/apply_restart_failure_logging_manifests.sh`, with the restart
-validation manifest at `notebooks/k8s/failure-log-validation-restart.job.yaml`. The reusable
-validation RBAC and the Python/rclone validation Jobs live at
-`notebooks/k8s/failure-log-validation.rbac.yaml` and
+The apply helper lives at `k8s/failure_logging/apply_restart_failure_logging_manifests.sh`,
+with the restart validation manifest at
+`notebooks/k8s/failure-log-validation-restart.job.yaml`. The reusable validation RBAC and the
+Python/rclone validation Jobs live at `notebooks/k8s/failure-log-validation.rbac.yaml` and
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`.
 
 SMTP alerts are transition-based. The wrappers report both failing and successful child
-commands to `k8s.send_k8s_failure_alert`. The helper sends a failure email only when the stored
-workload state moves from OK/unknown to failing. Repeated failing runs update the state backend
-but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
-recovery email on failing-to-OK transitions. The default `file` backend needs a persistent
-writable mount for cross-pod dedupe. Python-wrapped CronJobs may instead select
+commands to `k8s.failure_logging.send_k8s_failure_alert`. The helper sends a failure email only
+when the stored workload state moves from OK/unknown to failing. Repeated failing runs update
+the state backend but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should
+also send a recovery email on failing-to-OK transitions. The default `file` backend needs a
+persistent writable mount for cross-pod dedupe. Python-wrapped CronJobs may instead select
 `kubernetes-annotation`, pass a stable CronJob through `ALERT_RESOURCE_*`, and grant that pod
 `get`/`patch` access to the named CronJob while leaving `RESOURCE_*` tied to diagnostic
 capture.
@@ -58,23 +59,33 @@ Contains the scripts needed for failure log capture:
   credentials
 - `failure_log_aws_upload.sh` - AWS CLI uploader for one captured bundle
 - `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
-- `k8s.failure_log_upload_settings` - Python-native S3 environment, credential, and canonical
-  object-prefix policy
-- `k8s.failure_log_upload` - Python-native direct path-style SigV4 upload transport
-- `k8s.k8s_service_account` - In-cluster authentication and read-only Kubernetes API transport
-- `k8s.k8s_failure_bundle_artifacts` - Stable JSON/text and per-Pod container-log artifacts
-- `k8s.k8s_failure_capture` - typed Job/controller selection, dependent-resource capture, and
-  shared selected-Pod traversal
-- `k8s.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python jobs
-- `k8s.k8s_failure_alert_state` - JSON state persistence for workload alert transitions
-- `k8s.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation state backend
-- `k8s.k8s_failure_alert_state_runtime` - Local-versus-Kubernetes state-backend routing
-- `k8s.k8s_failure_alert_notification` - Transition selection and SMTP message composition
-- `k8s.k8s_failure_alert_smtp` - SMTP configuration, security, authentication, and delivery
-- `k8s.k8s_failure_alert_delivery` - Audited send ordering that makes an accepted delivery
-  recoverable after a crash
-- `k8s.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by wrapper entrypoints
-  and coordinator for the direct state runtime, notification, delivery, and transport owners
+- `k8s.failure_logging.failure_log_upload_settings` - Python-native S3 environment, credential,
+  and canonical object-prefix policy
+- `k8s.failure_logging.failure_log_upload` - Python-native direct path-style SigV4 upload
+  transport
+- `k8s.runtime.k8s_service_account` - In-cluster authentication and read-only Kubernetes API
+  transport
+- `k8s.failure_logging.k8s_failure_bundle_artifacts` - Stable JSON/text and per-Pod
+  container-log artifacts
+- `k8s.failure_logging.k8s_failure_capture` - typed Job/controller selection,
+  dependent-resource capture, and shared selected-Pod traversal
+- `k8s.failure_logging.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader
+  for Python jobs
+- `k8s.failure_logging.k8s_failure_alert_state` - JSON state persistence for workload alert
+  transitions
+- `k8s.failure_logging.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation
+  state backend
+- `k8s.failure_logging.k8s_failure_alert_state_runtime` - Local-versus-Kubernetes state-backend
+  routing
+- `k8s.failure_logging.k8s_failure_alert_notification` - Transition selection and SMTP message
+  composition
+- `k8s.failure_logging.k8s_failure_alert_smtp` - SMTP configuration, security, authentication,
+  and delivery
+- `k8s.failure_logging.k8s_failure_alert_delivery` - Audited send ordering that makes an
+  accepted delivery recoverable after a crash
+- `k8s.failure_logging.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by
+  wrapper entrypoints and coordinator for the direct state runtime, notification, delivery, and
+  transport owners
 - `job_failure_logging_common.sh` - Shared target-resolution functions, a single bounded and
   fail-soft pod-owner lookup, and the colocated Bash persistence entrypoint
 - `run_kubectl_with_retry.sh` - Bounded direct-kubectl retries with a fresh projected token on
@@ -85,7 +96,7 @@ Contains the scripts needed for failure log capture:
 - `run_with_python_failure_logging.py` - Python wrapper entrypoint for Python jobs
 - `run_with_rclone_failure_logging.sh` - Shell wrapper entrypoint for rclone/sync jobs
 
-### Bash Wrapper: `k8s/wrap_k8s_job_with_logging.sh`
+### Bash Wrapper: `k8s/failure_logging/wrap_k8s_job_with_logging.sh`
 
 A wrapper that can be used as the container entrypoint for restart jobs. It:
 
@@ -107,7 +118,7 @@ Add this to the command of our CronJob container:
 containers:
   - name: my-job
     image: my-image
-    command: ["/k8s/wrap_k8s_job_with_logging.sh", "sh", "-lc"]
+    command: ["/k8s/failure_logging/wrap_k8s_job_with_logging.sh", "sh", "-lc"]
     args:
       - |
         # Your actual job command here
@@ -170,7 +181,15 @@ containers:
   - name: safe-restart
     image: python:3.14.7-alpine3.24
     command:
-      ["python", "-m", "k8s.run_with_python_failure_logging", "--", "python", "-u", "-c"]
+      [
+        "python",
+        "-m",
+        "k8s.failure_logging.run_with_python_failure_logging",
+        "--",
+        "python",
+        "-u",
+        "-c",
+      ]
     env:
       - name: PERSIST_FAILURE_LOGS
         value: "1"
@@ -198,7 +217,7 @@ Use the rclone wrapper in shell-driven sync/sorter jobs that already carry `sh` 
 containers:
   - name: sync
     image: rclone/rclone:1.75.0
-    command: ["/k8s/run_with_rclone_failure_logging.sh", "sh", "-lc"]
+    command: ["/k8s/failure_logging/run_with_rclone_failure_logging.sh", "sh", "-lc"]
 ```
 
 ### Option 4: Call the Persist Script Directly
@@ -206,7 +225,7 @@ containers:
 In our job error handler:
 
 ```bash
-/k8s/persist_k8s_failure_logs.sh statefulset my-statefulset ihv-cenic --reason "Processing failed" --tail 2000
+/k8s/failure_logging/persist_k8s_failure_logs.sh statefulset my-statefulset ihv-cenic --reason "Processing failed" --tail 2000
 ```
 
 ## Environment Variables
@@ -310,7 +329,7 @@ kubectl -n <dev-namespace> apply -f notebooks/k8s/k8s-failure-logging-scripts.co
 Apply the pinned upstream runtime and run the controlled failure validation:
 
 ```bash
-bash k8s/apply_restart_failure_logging_manifests.sh
+bash k8s/failure_logging/apply_restart_failure_logging_manifests.sh
 ```
 
 That reapplies the restart-family manifests and recreates the controlled restart validation Job
@@ -333,7 +352,7 @@ kubectl -n ihv-cenic apply -f notebooks/k8s/failure-log-validation-python-rclone
 Use the check script:
 
 ```bash
-bash k8s/check_failure_logs_s3.sh
+bash k8s/failure_logging/check_failure_logs_s3.sh
 ```
 
 Or directly with AWS CLI:
@@ -358,7 +377,7 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 1. Check that `PERSIST_FAILURE_LOGS=1` in the job environment
 2. Verify S3 credentials are correctly loaded from the secret
 3. Check the job stderr output for upload errors
-4. Run `k8s/check_failure_logs_s3.sh` to verify S3 connectivity
+4. Run `k8s/failure_logging/check_failure_logs_s3.sh` to verify S3 connectivity
 
 ### Development ConfigMap not found
 

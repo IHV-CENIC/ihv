@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import storage.s3_cli as _s3_cli
-from storage.s3_uri import parse_s3_uri, s3_uri as _s3_uri
-from common.text_values import collapsed_text as _collapsed_text
+import storage.s3.s3_cli as _s3_cli
+from storage.s3.s3_uri import parse_s3_uri, s3_uri as _s3_uri
+from common.values.text_values import collapsed_text as _collapsed_text
 
 
 @dataclass(frozen=True)

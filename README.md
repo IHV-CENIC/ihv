@@ -71,6 +71,30 @@ Database services have setup links where no public browser endpoint exists.
 - `tests/` - first-party pytest coverage for shared helpers and operational behavior
 - `tmp/` - task documents, logs, and retained evidence; keep executable code with its owner.
 
+## Folder organization
+
+Project roots contain documents and subfolders. Reusable code, configuration, workflows and
+data live in named subfolders. Import each module from its owner. Do not add wrappers at
+retired root paths.
+
+| Folder       | Main owners                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `common/`    | `config/`, `io/`, `protocols/`, `values/`                                                                                       |
+| `dev/`       | `checks/`, `tools/`, `images/`, `install/`, `scripts/`                                                                          |
+| `ingestion/` | `catalog/`, `commands/`, `contracts/`, `intake/`, `media/`, `odm/`, `review/`, `sorting/`, `spatial/`, `storage/`, `workflows/` |
+| `k8s/`       | `failure_logging/`, `images/`, `jobs/`, `migrations/`, `monitoring/`, `nodes/`, `runtime/`, `waggle/`                           |
+| `map/`       | `postgres/`, `deployment/`, `environment/` and the existing application folders                                                 |
+| `notebooks/` | `generators/`, `images/`, `k8s/`, `scripts/`, `workflows/`                                                                      |
+| `sensors/`   | `inventory/`, `transport/`, `config/`, `data/` and the existing integration folders                                             |
+| `storage/`   | `s3/`, `config/`, `diagnostics/` and the existing recovery and platform folders                                                 |
+| `yolo/`      | `cvat/`, `config/` and the existing model and deployment folders                                                                |
+| `GIS/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                 |
+| `tests/`     | Production domain folders, shared helpers in `support/`, and Dagster cases in `ingestion/dagster/`                              |
+
+Coder and MCP belong to separate repositories. IHV keeps cross-project links and commands but
+no local source copies. The local residual folders contained only Finder metadata and Python
+bytecode caches.
+
 ## Start Here
 
 - System structure, dependency families, and related repositories:
@@ -203,11 +227,12 @@ descriptions directly to one shared ordered path-validation command owner.
 Both development environments use the latest Python 3.14 patch. Dagster and dagster-k8s still
 use the dedicated `map/.venv` environment because their Protobuf constraint is incompatible
 with the ChirpStack API generated-code runtime required by the general environment. The
-checked-in `map/.envrc` activates that environment when working in the map subtree. `make all`
-excludes Dagster modules from the general pytest phase and runs every matching Dagster test
-once through `make test-dagster`. A missing isolated environment is a hard failure rather than
-a skip. `requirements-dagster.txt` pins the same five direct Dagster packages used by the
-runtime image build, so rerun its install command after that file changes.
+checked-in `map/environment/.envrc` selects that environment through
+`direnv exec map/environment <command>` from the repository root. `make all` excludes Dagster
+modules from the general pytest phase and runs every matching Dagster test once through
+`make test-dagster`. A missing isolated environment is a hard failure rather than a skip.
+`requirements-dagster.txt` pins the same five direct Dagster packages used by the runtime image
+build, so rerun its install command after that file changes.
 
 The checked-in VS Code settings discover both environments through the Python Environments
 extension and select the root venv for general Python, Ruff, and Mypy work. Mypy is installed
@@ -266,8 +291,8 @@ pull request list setting does not change that branch lookup.
 
 The Python Environments extension manages both Python projects. After moving a checkout, check
 both `.venv` and `map/.venv` for old interpreter paths. Run `direnv allow` in the repository
-root and in `map` after reviewing their `.envrc` files. Check Git credential-helper paths and
-linked worktrees as well.
+root and `direnv allow map/environment` after reviewing both `.envrc` files. Check Git
+credential-helper paths and linked worktrees as well.
 
 Reload the VS Code window after replacing an environment so extension processes release the old
 interpreter before rediscovery.
@@ -281,7 +306,7 @@ vendored sources. ShellCheck discovers only tracked first-party shell scripts.
 
 - Copy `.env.example` to `.env` to start. The template covers the Qdrant, MCP, embedding,
   S3/Ceph, and GitLab keys. Add the SMTP, ChirpStack, PurpleAir, and InfluxDB keys that each
-  subsystem README documents when we need them. `dev/gitlab_push_https.sh` also needs
+  subsystem README documents when we need them. `dev/scripts/gitlab_push_https.sh` also needs
   `GITLAB_TOKEN`, which the template does not carry. `make coder-deploy` delegates to the
   standalone Coder repository. That repository reads its own protected `.env`, fills an empty
   `CODER_PASS` with a generated password, and enforces mode `0600`. The extraction preserves

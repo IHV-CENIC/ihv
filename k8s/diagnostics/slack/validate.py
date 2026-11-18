@@ -14,21 +14,22 @@ if image_match is None:
     raise ValueError("Required pattern was not found in retained input")
 image = image_match.group(1)
 program = (
-    "import json\nfrom pathlib import Path\nfrom k8s.send_k8s_failure_alert import AlertTr"
-    "ansition, send_transition\nfrom k8s.k8s_failure_alert_state import previous_status\nf"
-    "rom scripts import k8s_failure_alert_webhook as webhook\noriginal = webhook.urllib.re"
-    "quest.build_opener\ncalls = []\nclass Receiver:\n    def __init__(self, opener): self"
-    ".opener = opener\n    def open(self, request, **kwargs):\n        response = self.ope"
-    "ner.open(request, **kwargs)\n        calls.append(response.status)\n        return re"
-    "sponse\nwebhook.urllib.request.build_opener = lambda *args: Receiver(original(*args))"
-    '\nidentity = dict(resource_type="job", resource_name="slack-delivery-validation", nam'
-    'espace="ihv-cenic")\nfor status in ("failing", "failing", "ok", "ok"):\n    send_tran'
-    'sition(AlertTransition(**identity, status=status, reason="TEST: Slack integration ver'
-    'ification; no production outage"))\n    state = json.loads(Path("/tmp/slack-validatio'
-    'n.json").read_text())\n    assert previous_status(state.get("slack", {}), **identity)'
-    ' == status, "Slack did not accept transition"\nassert calls == [200, 200], calls\npri'
-    'nt(json.dumps({"slack_http_statuses": calls, "failure_and_recovery_accepted": True, "'
-    'duplicates_suppressed": True}))\n'
+    "import json\nfrom pathlib import Path\nfrom k8s.failure_logging.send_k8s_failure_al"
+    "ert import AlertTransition, send_transition\nfrom k8s.failure_logging.k8s_failure_a"
+    "lert_state import previous_status\nfrom scripts import k8s_failure_alert_webhook as"
+    " webhook\noriginal = webhook.urllib.request.build_opener\ncalls = []\nclass Receive"
+    "r:\n    def __init__(self, opener): self.opener = opener\n    def open(self, reques"
+    "t, **kwargs):\n        response = self.opener.open(request, **kwargs)\n        call"
+    "s.append(response.status)\n        return response\nwebhook.urllib.request.build_op"
+    'ener = lambda *args: Receiver(original(*args))\nidentity = dict(resource_type="job"'
+    ', resource_name="slack-delivery-validation", namespace="ihv-cenic")\nfor status in '
+    '("failing", "failing", "ok", "ok"):\n    send_transition(AlertTransition(**identity'
+    ', status=status, reason="TEST: Slack integration verification; no production outage'
+    '"))\n    state = json.loads(Path("/tmp/slack-validation.json").read_text())\n    as'
+    'sert previous_status(state.get("slack", {}), **identity) == status, "Slack did not '
+    'accept transition"\nassert calls == [200, 200], calls\nprint(json.dumps({"slack_htt'
+    'p_statuses": calls, "failure_and_recovery_accepted": True, "duplicates_suppressed":'
+    " True}))\n"
 )
 base = json.loads(Path("/tmp/ihv-slack-workloads.json").read_text())["items"]
 source = next(

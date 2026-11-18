@@ -12,8 +12,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from dev.python_source_facts import FunctionRecord, parse_module  # noqa: E402
-from dev.python_sources import tracked_python_paths  # noqa: E402
+from dev.tools.python_source_facts import FunctionRecord, parse_module  # noqa: E402
+from dev.tools.python_sources import tracked_python_paths  # noqa: E402
 
 
 MIN_TOKENS = 35

@@ -4,5 +4,5 @@ ingestion/dagster/dagster_run_pod_health.py
 ingestion/dagster/dagster_run_pod_health_cli.py
 yolo/scripts/cvat_import_worker_autoscaler.py
 ingestion/dagster/dagster_application_health.py
-common/__init__.py
-common/redis_protocol.py
+common/config/__init__.py
+common/protocols/redis_protocol.py

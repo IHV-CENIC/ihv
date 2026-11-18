@@ -70,10 +70,10 @@ backlog preservation, capacity, backfill and fresh ingestion gates stay required
 
 ## Queue preservation
 
-The [archive receiver](../k8s/waggle_queue_archive.py) and
-[native agent](../k8s/waggle_queue_archive_agent.py) preserve original message bodies, routing
-metadata and complete AMQP properties. The agent holds at most 250 messages. It acknowledges
-them only after a matching permit from the receiver.
+The [archive receiver](../k8s/waggle/waggle_queue_archive.py) and
+[native agent](../k8s/waggle/waggle_queue_archive_agent.py) preserve original message bodies,
+routing metadata and complete AMQP properties. The agent holds at most 250 messages. It
+acknowledges them only after a matching permit from the receiver.
 
 The receiver verifies hashes and counts, saves owner-only data and receipt files, fully syncs
 file data and syncs every ancestor directory. It verifies readback before permitting an
@@ -175,7 +175,7 @@ cause and repair. Do not claim continuous health from one bounded check.
 Run the maintained collector for one bounded sample:
 
 ```bash
-.venv/bin/python -m k8s.waggle_scheduler_diagnostics --host waggle-dev-node-H02A
+.venv/bin/python -m k8s.waggle.waggle_scheduler_diagnostics --host waggle-dev-node-H02A
 ```
 
 The collector reads production state without changing settings or creating consumers. It uses

@@ -18,7 +18,7 @@ from typing import Any as _Any, Protocol
 from sensors.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH as _THINGSBOARD_CREDENTIALS_PATH,
 )
-from common.json_helpers import write_json as _write_json
+from common.io.json_helpers import write_json as _write_json
 
 
 @_dataclass(frozen=True)

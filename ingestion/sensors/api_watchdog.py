@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from ingestion.sensors.api_requests import json_body, require_authorization
 from ingestion.sensors.repository import SensorRepository
 from ingestion.sensors.settings import SensorIngestionSettings
-from common.time_helpers import parse_rfc3339_ns
+from common.values.time_helpers import parse_rfc3339_ns
 
 
 _WATCHDOG_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")

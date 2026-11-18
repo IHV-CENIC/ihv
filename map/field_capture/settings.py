@@ -7,11 +7,11 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Mapping
 
-from map.postgres_runtime import PostgresSettings as _PostgresSettings
-from map.postgres_runtime import (
+from map.postgres.postgres_runtime import PostgresSettings as _PostgresSettings
+from map.postgres.postgres_runtime import (
     postgres_settings_from_environment as _postgres_settings_from_environment,
 )
-from common.environment import bounded_int_env, comma_separated_env, required_text_env
+from common.config.environment import bounded_int_env, comma_separated_env, required_text_env
 
 
 class ConfigurationError(ValueError):

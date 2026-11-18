@@ -1,0 +1,80 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: map-direct-odm-big-sets-20261027-r2
+  namespace: ihv-cenic
+  labels:
+    ihv-task: big-sets-20261027
+spec:
+  schedule: 2,12,22,32,42,52 * * * *
+  timeZone: Etc/UTC
+  startingDeadlineSeconds: 120
+  concurrencyPolicy: Forbid
+  suspend: false
+  jobTemplate:
+    metadata: {}
+    spec:
+      activeDeadlineSeconds: 120
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            ihv-task: big-sets-20261027
+        spec:
+          volumes:
+            - name: task
+              configMap:
+                name: odm-big-sets-tick-444bd25d770b
+                defaultMode: 420
+            - name: dagster-data
+              persistentVolumeClaim:
+                claimName: map-dagster-data-west-v1
+          containers:
+            - name: tick
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64
+              command:
+                - python
+                - -B
+                - /task/tick.py
+              resources:
+                limits:
+                  cpu: "1"
+                  ephemeral-storage: 1Gi
+                  memory: 512Mi
+                requests:
+                  cpu: "1"
+                  ephemeral-storage: 1Gi
+                  memory: 512Mi
+              volumeMounts:
+                - name: task
+                  readOnly: true
+                  mountPath: /task
+                - name: dagster-data
+                  readOnly: true
+                  mountPath: /var/lib/map-ingestion
+                  subPath: map-ingestion-west
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              imagePullPolicy: IfNotPresent
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 30
+          dnsPolicy: ClusterFirst
+          nodeSelector:
+            kubernetes.io/os: linux
+            topology.kubernetes.io/region: us-west
+          serviceAccountName: map-dagster
+          serviceAccount: map-dagster
+          automountServiceAccountToken: false
+          securityContext: {}
+          schedulerName: default-scheduler
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: direct-odm-resubmitter
+                          - k8s-haosu-06.sdsc.optiputer.net
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3

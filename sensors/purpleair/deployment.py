@@ -8,9 +8,9 @@ import stat
 
 import yaml
 
-from sensors import kubectl_transport
-from k8s import failure_logging_runtime as _failure_logging_runtime
-from common.json_helpers import emit_json_report
+from sensors.transport import kubectl_transport
+from k8s.failure_logging import failure_logging_runtime as _failure_logging_runtime
+from common.io.json_helpers import emit_json_report
 
 
 NAMESPACE = "ihv-cenic"

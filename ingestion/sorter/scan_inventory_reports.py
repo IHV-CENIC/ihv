@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.sorter.scan_inventory import normalize_inventory_entry
-from common.json_helpers import load_json_object
+from common.io.json_helpers import load_json_object
 
 
 def inventory_counts(inventory: dict[str, dict[str, Any]]) -> dict[str, int]:

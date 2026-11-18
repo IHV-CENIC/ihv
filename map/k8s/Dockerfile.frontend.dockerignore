@@ -11,4 +11,4 @@ map/frontend/dist
 map/frontend/node_modules
 
 !ingestion/
-!ingestion/boundary_aliases.json
+!ingestion/config/boundary_aliases.json

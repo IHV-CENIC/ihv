@@ -7,9 +7,10 @@ RUN apt-get update \
        fastapi==0.117.1 uvicorn==0.36.0 kubernetes==36.0.0 \
        boto3==1.40.30 cvat-cli==2.73.0 numpy==2.3.3 zstandard==0.25.0 pillow==11.3.0
 WORKDIR /app
-COPY common/__init__.py /app/common/__init__.py
-COPY common/file_hashes.py /app/common/file_hashes.py
-COPY storage/__init__.py storage/s3_client.py /app/storage/
+COPY common/config/__init__.py /app/common/config/__init__.py
+COPY common/io/file_hashes.py /app/common/io/file_hashes.py
+COPY storage/s3/__init__.py /app/storage/s3/__init__.py
+COPY storage/s3/s3_client.py /app/storage/s3/s3_client.py
 COPY yolo/semantic_launcher /app/yolo/semantic_launcher
 EXPOSE 8080
 CMD ["uvicorn", "yolo.semantic_launcher.app:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

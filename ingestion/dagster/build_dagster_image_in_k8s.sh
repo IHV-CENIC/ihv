@@ -104,7 +104,7 @@ dockerfile_path="${root}/ingestion/dagster/k8s/Dockerfile.dagster"
 dagster_requirements_path="${root}/requirements-dagster.txt"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
-image_build_common_sh="${root}/k8s/k8s_image_build_common.sh"
+image_build_common_sh="${root}/k8s/images/k8s_image_build_common.sh"
 
 if [[ ! -f "${manifest_rendering_sh}" ]]; then
     echo "Missing manifest-rendering helper: ${manifest_rendering_sh}" >&2
@@ -117,9 +117,9 @@ fi
 
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${manifest_rendering_sh}"
-# shellcheck source=../../k8s/k8s_runtime_images.sh
-source "${root}/k8s/k8s_runtime_images.sh"
-# shellcheck source=../../k8s/k8s_image_build_common.sh
+# shellcheck source=../../k8s/images/k8s_runtime_images.sh
+source "${root}/k8s/images/k8s_runtime_images.sh"
+# shellcheck source=../../k8s/images/k8s_image_build_common.sh
 source "${image_build_common_sh}"
 
 : "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
@@ -136,8 +136,8 @@ k8s_image_require_cmd python3
     echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
     exit 2
 }
-[[ -x "${root}/k8s/wait_job.sh" ]] || {
-    echo "Missing wait helper: ${root}/k8s/wait_job.sh" >&2
+[[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {
+    echo "Missing wait helper: ${root}/k8s/jobs/wait_job.sh" >&2
     exit 2
 }
 
@@ -172,42 +172,37 @@ else
         "${tmpdir}/context/storage/scripts"
     cp "${dockerfile_path}" "${tmpdir}/context/ingestion/dagster/k8s/Dockerfile.dagster"
     cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
-    cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
-    cp "${root}/storage/s3_client.py" "${tmpdir}/context/storage/s3_client.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postgres_json.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"
     cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"
     cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
-    cp "${root}/common/subprocess_helpers.py" "${tmpdir}/context/common/subprocess_helpers.py"
-    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
-    cp "${root}/common/environment.py" "${tmpdir}/context/common/environment.py"
-    cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
-    cp "${root}/common/geographic_distance.py" \
-        "${tmpdir}/context/common/geographic_distance.py"
-    cp "${root}/dev/install_aws_cli.sh" "${tmpdir}/context/dev/install_aws_cli.sh"
-    cp "${root}/dev/install_exiftool.sh" "${tmpdir}/context/dev/install_exiftool.sh"
-    cp "${root}/common/json_helpers.py" "${tmpdir}/context/common/json_helpers.py"
-    cp "${root}/k8s/k8s_service_account.py" "${tmpdir}/context/k8s/k8s_service_account.py"
-    cp "${root}/k8s/incluster_runtime.py" "${tmpdir}/context/k8s/incluster_runtime.py"
-    cp "${root}/k8s/kubectl_batch_api.py" "${tmpdir}/context/k8s/kubectl_batch_api.py"
-    cp "${root}/k8s/kubectl_job_commands.py" "${tmpdir}/context/k8s/kubectl_job_commands.py"
-    cp "${root}/storage/nextcloud_temp_files.py" \
-        "${tmpdir}/context/storage/nextcloud_temp_files.py"
-    cp "${root}/common/numeric_values.py" "${tmpdir}/context/common/numeric_values.py"
-    cp "${root}/storage/s3_cli.py" "${tmpdir}/context/storage/s3_cli.py"
-    cp "${root}/storage/s3_object_metadata.py" "${tmpdir}/context/storage/s3_object_metadata.py"
-    cp "${root}/storage/s3_copy_receipt.py" "${tmpdir}/context/storage/s3_copy_receipt.py"
-    cp "${root}/storage/s3_uri.py" "${tmpdir}/context/storage/s3_uri.py"
-    cp "${root}/storage/verified_s3_promotion.py" "${tmpdir}/context/storage/verified_s3_promotion.py"
-    cp "${root}/common/summary_values.py" "${tmpdir}/context/common/summary_values.py"
-    cp "${root}/common/text_values.py" "${tmpdir}/context/common/text_values.py"
-    cp "${root}/common/time_helpers.py" "${tmpdir}/context/common/time_helpers.py"
-    cp "${root}/ingestion/dagster/k8s/sitecustomize.py" "${tmpdir}/context/ingestion/dagster/k8s/sitecustomize.py"
-    cp "${root}/storage/__init__.py" "${tmpdir}/context/storage/__init__.py"
-    cp "${root}/storage/scripts/__init__.py" \
-        "${tmpdir}/context/storage/scripts/__init__.py"
-    cp "${root}/storage/scripts/s3_operation_lock.py" \
-        "${tmpdir}/context/storage/scripts/s3_operation_lock.py"
-    cp "${root}/storage/scripts/s3_operation_lock_stores.py" \
-        "${tmpdir}/context/storage/scripts/s3_operation_lock_stores.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/subprocess_helpers.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/environment.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/file_hashes.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/geographic_distance.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_aws_cli.sh"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_exiftool.sh"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/json_helpers.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/k8s_service_account.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/incluster_runtime.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_batch_api.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_job_commands.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/diagnostics/nextcloud_temp_files.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/numeric_values.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_cli.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_object_metadata.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_copy_receipt.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_uri.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/verified_s3_promotion.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/summary_values.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/text_values.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/time_helpers.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "ingestion/dagster/k8s/sitecustomize.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/__init__.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/__init__.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/s3_operation_lock.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/s3_operation_lock_stores.py"
     cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
     cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
@@ -236,7 +231,7 @@ k8s_image_render_archive_job \
     "/workspace/ingestion/dagster/k8s/Dockerfile.dagster" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-WAIT_TIMEOUT=60m "${root}/k8s/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+WAIT_TIMEOUT=60m "${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

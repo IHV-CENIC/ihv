@@ -136,7 +136,7 @@ task and stream arguments select destinations within this specific trial's S3 la
 The second pass reused all 64 sealed proxy segments and wrote candidates under
 `_cvat/semantic/i360-p-20260724-161356-001-v2/`. The original masks and tasks remained
 available. The prompt map is
-[vineyard-semantic-v2.prompts.json](vineyard-semantic-v2.prompts.json).
+[vineyard-semantic-v2.prompts.json](config/vineyard-semantic-v2.prompts.json).
 
 The eight new concepts covered ground cover, poles, fence posts, vine trunks, pipes, grape
 clusters, humans, and vehicles. Dirt subtracted new ground cover from the first pass's

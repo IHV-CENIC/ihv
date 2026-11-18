@@ -30,7 +30,7 @@ fi
 
 cd "$repo_root"
 # shellcheck disable=SC1091
-source k8s/failure_logging_asset_paths.sh
+source k8s/failure_logging/failure_logging_asset_paths.sh
 
 alert_assets=()
 while IFS= read -r relative_path; do
@@ -48,13 +48,13 @@ rsync -aR \
   --exclude __pycache__ \
   --exclude '*.pyc' \
   -e "$rsync_ssh" \
-  sensors/http_transport.py \
+  sensors/transport/http_transport.py \
   sensors/chirpstack/__init__.py \
   sensors/chirpstack/dragino_history_codec.py \
   sensors/chirpstack/sensor_telemetry_safety.py \
   sensors/chirpstack/local_archive \
   sensors/influxdb/line_protocol.py \
-  common/numeric_values.py \
+  common/values/numeric_values.py \
   "${alert_assets[@]}" \
   "$remote_user@$remote_host:$remote_bundle/"
 remote_path=/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin

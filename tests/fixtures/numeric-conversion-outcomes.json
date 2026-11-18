@@ -2,13 +2,13 @@
   "baseline_ref": "70281584734ba3be2a7b215d8c8bd989e442b832",
   "sources": [
     {
-      "current_module": "ingestion.spatial_points",
-      "baseline_path": "map/ingestion/spatial_points.py",
+      "current_module": "ingestion.spatial.spatial_points",
+      "baseline_path": "map/ingestion/spatial/spatial_points.py",
       "sha256": "1f74cd2e7fa43eed919a79e931f55621b748577b434a70ba462e22b12cc9aa56"
     },
     {
-      "current_module": "ingestion.review_action_s3_destinations",
-      "baseline_path": "map/ingestion/review_action_s3_destinations.py",
+      "current_module": "ingestion.review.review_action_s3_destinations",
+      "baseline_path": "map/ingestion/review/review_action_s3_destinations.py",
       "sha256": "299e09ecb54ac54b9471279c72decb08364324bd649f55c75a8e274f7163130d"
     },
     {

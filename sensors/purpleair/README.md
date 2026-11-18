@@ -72,8 +72,8 @@ from the latest seven days of 30-minute ThingsBoard averages:
 Two owners build the comparison:
 
 - `atmos41_comparison_series.py` owns ThingsBoard row decoding, PurpleAir corrections, and
-  ATMOS unit conversion. It builds on `common.json_helpers` object/list validation and
-  `common.numeric_values` finite-float normalization.
+  ATMOS unit conversion. It builds on `common.io.json_helpers` object/list validation and
+  `common.values.numeric_values` finite-float normalization.
 - `atmos41_comparison.py` owns complete reports with private exact alignment, local-hour
   selection, error statistics, correlation, and hourly bias. Reported corrected summaries also
   supply the assessments, so each summary is calculated once.
@@ -118,10 +118,11 @@ Five modules own the telemetry boundary:
   diagnostics, including slash-date and lowercase-`z` compatibility. It reuses the repository
   strict decoded JSON and aware-timestamp validators.
 
-- `sensors/http_transport.py` owns the shared GET/JSON mechanics for live and historical reads.
-  It also owns the success/HTTP-error response contract for authenticated Influx writes.
+- `sensors/transport/http_transport.py` owns the shared GET/JSON mechanics for live and
+  historical reads. It also owns the success/HTTP-error response contract for authenticated
+  Influx writes.
 
-Both telemetry owners use `common.numeric_values` directly for value-preserving finite,
+Both telemetry owners use `common.values.numeric_values` directly for value-preserving finite,
 non-boolean numeric filtering. Neither one forwards the other APIs.
 
 The collector image contains every Python owner that the package command uses. Those owners
@@ -194,7 +195,7 @@ exact `PURPLEAIR_API_KEY` assignment from `.env` and does not evaluate unrelated
 Build the shared collector image in Kubernetes:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=collectors bash k8s/build_runtime_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=collectors bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 Set both collector manifests to the emitted `ENVIRONMENTAL_COLLECTORS_IMAGE` digest before
@@ -229,15 +230,16 @@ A successful request marks its sink `accepted` and records `acceptedRecords`. Th
 `thingsboardWritten` and `influxdbWritten` keys retain those accepted counts. The report sets
 `deliveryVerified` to false because it performs no independent datastore readback. Use source
 timestamps, execution IDs and hashes to correlate a later delivery audit. The shared
-[failure logger](../../k8s/run_with_python_failure_logging.py) preserves failed-run reports
-after the original Pod expires.
+[failure logger](../../k8s/failure_logging/run_with_python_failure_logging.py) preserves
+failed-run reports after the original Pod expires.
 
 InfluxDB writes use the direct in-cluster service. The public hostname intentionally terminates
 at a read-only proxy whose write path returns HTTP 404.
 
-The deployment command builds these PurpleAir resources. The shared `sensors.kubectl_transport`
-module captures kubectl execution and applies generated manifests only through stdin. The image
-contains the shared time package and ThingsBoard JSON transport.
+The deployment command builds these PurpleAir resources. The shared
+`sensors.transport.kubectl_transport` module captures kubectl execution and applies generated
+manifests only through stdin. The image contains the shared time package and ThingsBoard JSON
+transport.
 
 ```bash
 ./.venv/bin/python -m sensors.purpleair.deployment

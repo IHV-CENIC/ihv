@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.sorter.models import S3Context
-from storage.s3_object_metadata import normalize_s3_etag
-from common.time_helpers import format_file_mtime_utc as _format_file_mtime_utc
+from storage.s3.s3_object_metadata import normalize_s3_etag
+from common.values.time_helpers import format_file_mtime_utc as _format_file_mtime_utc
 
 
 def inventory_entry_signature(entry: dict[str, Any]) -> str:

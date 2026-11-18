@@ -11,7 +11,7 @@ import math
 from typing import Any, cast
 
 from sensors.influxdb.line_protocol import escape_measurement, render_tags
-from common.time_helpers import utc_now_iso
+from common.values.time_helpers import utc_now_iso
 
 
 APPLICATION_NAME = "SDI-12-LS"

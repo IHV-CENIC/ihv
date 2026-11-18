@@ -13,7 +13,7 @@ from ingestion.dagster.dagster_production_config import (
     MAP_PRODUCTION_INGESTION_DEFAULTS as _MAP_PRODUCTION_INGESTION_DEFAULTS,
     production_report_path as _production_report_path,
 )
-from common.environment import bool_env as _bool_env, int_env as _int_env
+from common.config.environment import bool_env as _bool_env, int_env as _int_env
 from ingestion.dagster.dagster_production_stage_fields import (
     PRODUCTION_STAGE_CONFIG_FIELD_GROUPS as _PRODUCTION_STAGE_CONFIG_FIELD_GROUPS,
 )

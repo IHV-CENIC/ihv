@@ -37,7 +37,7 @@ def build_unified_upload_watcher_sensor(job: Any) -> Any:
     from ingestion.dagster.dagster_production_run_config import (
         map_production_ingestion_run_config,
     )
-    from ingestion.review_action_s3_transport import review_action_s3_client
+    from ingestion.review.review_action_s3_transport import review_action_s3_client
 
     @sensor(
         name="map_unified_upload_watcher",

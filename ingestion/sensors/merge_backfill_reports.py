@@ -8,13 +8,13 @@ import sys
 
 import psycopg2
 
-from map.postgres_runtime import PostgresSettings
+from map.postgres.postgres_runtime import PostgresSettings
 from ingestion.sensors import backfill_reports
 from ingestion.sensors.repository import SensorRepository
-from common.environment import required_raw_env
-from common.json_helpers import emit_json_report, load_json_object
-from k8s.incluster_runtime import require_incluster_runtime
-from common.time_helpers import parse_rfc3339_utc
+from common.config.environment import required_raw_env
+from common.io.json_helpers import emit_json_report, load_json_object
+from k8s.runtime.incluster_runtime import require_incluster_runtime
+from common.values.time_helpers import parse_rfc3339_utc
 
 
 def main() -> int:

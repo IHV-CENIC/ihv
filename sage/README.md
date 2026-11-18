@@ -150,7 +150,7 @@ are preserved. See the
 Run the maintained destination check from the IHV repository root:
 
 ```bash
-.venv/bin/python -m dev.check_sage_delivery \
+.venv/bin/python -m dev.checks.check_sage_delivery \
   --plugin registry.sagecontinuum.org/ordingj/ihv-cenic-chirpstack-devices:0.2.7
 ```
 

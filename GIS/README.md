@@ -121,9 +121,9 @@ retains its separate positional-path and dry-run lifecycle.
 ### Presentation and review exports
 
 Group direct photo placemarks into per-block `<block> Photos` folders with
-`python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo
-placemarks that still sit directly under each block `Document` into a dedicated photo folder.
-The KMZ then stays easier to browse after new field-photo imports.
+`python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/maps/IHV-2026-06-24.kmz'`. The helper moves
+photo placemarks that still sit directly under each block `Document` into a dedicated photo
+folder. The KMZ then stays easier to browse after new field-photo imports.
 
 Promote per-block presentation folders into shared top-level `Photos` and `Markers` folders
 with `python3 -m GIS.kmz.reorganize_kmz_presentation`. The helper defaults to the archived
@@ -217,19 +217,19 @@ Shared repository owners support both route commands:
 
 - `coordinate_parsing.py` owns compact decimal formatting for coordinates and summary cells.
 
-- `storage.s3_cli` owns AWS command construction, response validation, and paginated raw-object
-  listing.
-- `common.numeric_values` owns finite-float conversion.
-- `common.text_values` owns present optional text stripping shared with map ingestion, and
-  sorted unique non-empty strings shared with dashboard-variable aggregation.
+- `storage.s3.s3_cli` owns AWS command construction, response validation, and paginated
+  raw-object listing.
+- `common.values.numeric_values` owns finite-float conversion.
+- `common.values.text_values` owns present optional text stripping shared with map ingestion,
+  and sorted unique non-empty strings shared with dashboard-variable aggregation.
 - `GIS.kmz.kml_tree_mutations` supplies the namespaced child creation and text mutation that
   the boundary KML renderer uses.
 
 The summary-value owner retains blank, scalar, and separator policy. It uses
-`common.time_helpers.format_unix_timestamp_ms` for whole-second UTC mission timestamps. The
-boundary and summary entrypoints retain only command-specific options and rendering. The shared
-route CLI delegates canonical operator output to `common.json_helpers.emit_json_report`. No
-catch-all geometry module sits between them.
+`common.values.time_helpers.format_unix_timestamp_ms` for whole-second UTC mission timestamps.
+The boundary and summary entrypoints retain only command-specific options and rendering. The
+shared route CLI delegates canonical operator output to
+`common.io.json_helpers.emit_json_report`. No catch-all geometry module sits between them.
 
 ### Sensor sheet enrichment
 
@@ -274,7 +274,7 @@ CSV. It and `generate_device_block_map` reuse `sensor_sheet_command` for the can
 CSV and ThingsBoard configuration defaults, page-size/output arguments, expected source
 failures, and exit status. Their enrichment, mapping, and output policies remain independent.
 
-Generic surrounding and internal whitespace collapse belongs to `common.text_values`.
+Generic surrounding and internal whitespace collapse belongs to `common.values.text_values`.
 Inventory, KMZ, UgCS, dashboard-attribute, and map-reference code consume it directly. The
 focused `GIS.scripts.text_normalization` owner applies one blank-and-dash placeholder contract
 directly to block and other optional GIS fields. It also owns distinct EUI-hint and fix-label
@@ -286,13 +286,13 @@ primitive.
 `gis.map_catalog_boundaries` and `gis.map_catalog_sensors` are the operational boundary and
 field-GPS projections. `gis.map_catalog_gis_archives`, `gis.map_catalog_gis_features`, and
 `gis.map_catalog_gis_resources` retain the complete June 24 snapshot and its queryable
-placemarks. Use `python -m ingestion.cli --store-kind live migrate-gis-reference` only to
-repeat or verify the historical migration. Downstream workflows read PostGIS.
+placemarks. Use `python -m ingestion.commands.cli --store-kind live migrate-gis-reference` only
+to repeat or verify the historical migration. Downstream workflows read PostGIS.
 
 The archive contract has four owners:
 
-- `ingestion.gis_reference_archive` owns complete archive retention, ZIP manifests, embedded
-  resource joins and binary parity.
+- `ingestion.spatial.gis_reference_archive` owns complete archive retention, ZIP manifests,
+  embedded resource joins and binary parity.
 - `gis_reference_kml` owns KML hierarchy, feature identity, embedded references and normalized
   feature projection.
 - `gis_reference_kml_queries` owns document and definition queries over the shared XML

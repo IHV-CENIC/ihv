@@ -37,12 +37,13 @@ settings. A fresh Pod using this digest, without recovery mounts, passed imports
 checks, interrupted serialization, valid JSON readback, Unicode, and permission preservation.
 The CronJob now uses this image and includes `/app` in `PYTHONPATH`.
 
-The first owned retry exposed a missing `common.time_helpers` dependency before indexing began.
-Its evidence is retained. The corrected rebuild uses the preserved inputs and valid atomic
-checkpoints. The indexer can return zero with document errors in its checkpoint. The nightly
-command now checks that persisted JSON after indexing and exits nonzero when document errors
-remain. A command-level fixture accepts healthy state and rejects both failed-document and
-malformed state. Document errors must still be checked separately during recovery acceptance.
+The first owned retry exposed a missing `common.values.time_helpers` dependency before indexing
+began. Its evidence is retained. The corrected rebuild uses the preserved inputs and valid
+atomic checkpoints. The indexer can return zero with document errors in its checkpoint. The
+nightly command now checks that persisted JSON after indexing and exits nonzero when document
+errors remain. A command-level fixture accepts healthy state and rejects both failed-document
+and malformed state. Document errors must still be checked separately during recovery
+acceptance.
 
 The full rebuild completed with 743 processed PDFs and one failed document. A manual retry
 overlapped the existing `qdrant-restart-29858520` maintenance run. Its two attempts passed S3

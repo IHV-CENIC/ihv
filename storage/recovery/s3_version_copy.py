@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from storage.recovery import byte_samples
-from storage.s3_object_metadata import normalize_s3_etag
+from storage.s3.s3_object_metadata import normalize_s3_etag
 
 
 MULTIPART_COPY_PART_BYTES = 1024 * 1024 * 1024

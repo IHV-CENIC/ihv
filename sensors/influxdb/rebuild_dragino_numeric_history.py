@@ -20,9 +20,9 @@ from sensors.influxdb.dragino_numeric_mutation import (
 )
 from sensors.influxdb.dragino_numeric_planning import HISTORY_START
 from sensors.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
-from common.environment import required_raw_env
-from common.json_helpers import emit_json_report
-from k8s.incluster_runtime import require_incluster_runtime
+from common.config.environment import required_raw_env
+from common.io.json_helpers import emit_json_report
+from k8s.runtime.incluster_runtime import require_incluster_runtime
 
 
 def main() -> int:

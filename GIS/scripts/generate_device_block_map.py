@@ -17,8 +17,8 @@ from GIS.scripts.sensor_sheet_command import (
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )
 from GIS.scripts import text_normalization
-from common.json_helpers import write_json
-from common.text_values import collapsed_text as _collapsed_text
+from common.io.json_helpers import write_json
+from common.values.text_values import collapsed_text as _collapsed_text
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_device_queries import (
     device_name,
@@ -27,7 +27,7 @@ from sensors.thingsboard.thingsboard_device_queries import (
 )
 
 
-DEFAULT_OUTPUT = REPO_ROOT / "sensors/device_block_map.json"
+DEFAULT_OUTPUT = REPO_ROOT / "sensors/data/device_block_map.json"
 
 
 DEVICE_BLOCK_ATTRIBUTE_KEYS = ("dev_eui", "application_name", "device_name")

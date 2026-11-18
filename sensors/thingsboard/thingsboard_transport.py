@@ -13,7 +13,7 @@ from dataclasses import dataclass as _dataclass
 from typing import Any as _Any
 from urllib.request import Request as _Request, urlopen as _urlopen
 
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 
 @_dataclass(frozen=True)

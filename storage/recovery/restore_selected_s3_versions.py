@@ -20,7 +20,7 @@ from boto3.session import Session
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from storage.recovery.report_files import write_recovery_report  # noqa: E402
-from storage.s3_object_metadata import normalize_s3_etag  # noqa: E402
+from storage.s3.s3_object_metadata import normalize_s3_etag  # noqa: E402
 from storage.recovery import s3_version_copy as version_copy  # noqa: E402
 
 

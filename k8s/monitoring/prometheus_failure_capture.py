@@ -1,0 +1,219 @@
+"""Archive independent batch failures through the existing Kubernetes and S3 owners."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable, Mapping
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from typing import Any
+import urllib.error
+
+from common.config.environment import text_env
+from common.values.time_helpers import utc_now_compact
+from k8s.failure_logging.failure_log_upload import S3Uploader
+from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
+from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
+from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
+
+
+STATE_KEY = "prometheus_failure_captures"
+ALERTS = frozenset({"IHVBatchJobFailed", "IHVBatchJobDisappeared"})
+_NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,251}[a-z0-9])?")
+SPLAT_JOB_PREFIXES = ("video-splat-", "colmap-sfm-", "train-3dgs-", "export-splat-")
+
+
+def failure_target(alert: Mapping[str, Any]) -> tuple[str, str] | None:
+    """Select an owned Splat batch failure without accepting arbitrary API targets."""
+    labels = alert.get("labels", {})
+    if not isinstance(labels, Mapping):
+        return None
+    name = labels.get("job_name", "")
+    if (
+        labels.get("namespace") != "ihv-cenic"
+        or labels.get("alertname") not in ALERTS
+        or labels.get("team") != "ihv"
+        or not isinstance(name, str)
+        or not name.startswith(SPLAT_JOB_PREFIXES)
+        or not _NAME.fullmatch(name)
+    ):
+        return None
+    return "ihv-cenic", name
+
+
+def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
+    """Persist alert evidence and native diagnostics, publishing a completion marker last.
+
+    A missing Job remains an explicitly unknown outcome. Other API or upload failures
+    propagate so the next bridge poll retries without recording a successful capture.
+    """
+    target = failure_target(alert)
+    if target is None:
+        raise ValueError("The alert is not an owned batch failure.")
+    namespace, name = target
+    settings = FailureLogUploadSettings.from_environment()
+    settings.require_credentials()
+    client = KubernetesServiceAccountClient.from_environment()
+    prefix = settings.object_prefix("job", namespace, name, utc_now_compact())
+    uploader = S3Uploader(
+        settings.endpoint_url,
+        settings.bucket,
+        settings.access_key_id,
+        settings.secret_access_key,
+        settings.region,
+    )
+    with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
+        root = Path(directory)
+        (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
+        status = "resources_captured"
+        try:
+            capture_workload_bundle(
+                client,
+                root,
+                namespace,
+                resource_type="job",
+                resource_name=name,
+                tail_lines=2000,
+            )
+        except KubernetesApiError as error:
+            if error.status_code != 404:
+                raise
+            status = "resource_missing_outcome_unknown"
+        # Events are independent of log availability and explain scheduling and eviction.
+        pods_file = root / "pods.json"
+        pods = json.loads(pods_file.read_text()).get("items", []) if pods_file.exists() else []
+        identities = [name, *(p["metadata"]["name"] for p in pods)]
+        for index, identity in enumerate(identities):
+            events = client.request(
+                f"/api/v1/namespaces/{namespace}/events",
+                query={"fieldSelector": "involvedObject.name=" + identity},
+            )
+            (root / f"events-{index}.json").write_text(json.dumps(events) + "\n")
+        receipt = {"s3_prefix": f"s3://{settings.bucket}/{prefix}/", "status": status}
+        uploader.upload_directory(root, prefix)
+        complete = root / "capture-complete.json"
+        complete.write_text(json.dumps(receipt) + "\n")
+        uploader.upload_file(complete, prefix + "/capture-complete.json")
+        return receipt
+
+
+def capture_job_failure_alerts(
+    alerts: Mapping[tuple[str, str], dict[str, Any]],
+    state: dict[str, Any],
+    *,
+    persist: Callable[[dict[str, Any]], None] | None = None,
+) -> tuple[bool, bool]:
+    """Capture up to two failures per poll, independently of email transition deduplication.
+
+    Returns state-change and capture-failure flags. A failed capture does not suppress its
+    notification. Captures retry on later polls even when notification already succeeded.
+    """
+    if text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") != "1":
+        return False, False
+    previous = state.get(STATE_KEY) or {"pending": {}, "captured": {}}
+    queue = json.loads(json.dumps(previous))
+    pending = queue["pending"]
+    captured = queue["captured"]
+    current: dict[str, dict[str, Any]] = {}
+    for identity, alert in alerts.items():
+        if failure_target(alert) is not None:
+            key = json.dumps([*identity, alert.get("activeAt", "")])
+            current[key] = alert
+            if key not in captured and key not in pending:
+                pending[key] = {"alert": json.loads(json.dumps(alert)), "attempts": 0}
+    keys = sorted(pending)
+    cursor = queue.get("cursor", "")
+    # Rotate after the last attempt, including failed attempts, to avoid starvation.
+    keys = [k for k in keys if k > cursor] + [k for k in keys if k <= cursor]
+    failed = False
+    for key in keys[:2]:
+        entry = pending[key]
+        queue["cursor"] = key
+        entry["attempts"] += 1
+        # Persist pending work before starting a helper that may itself be killed.
+        state[STATE_KEY] = queue
+        if persist is not None:
+            persist(state)
+        try:
+            with tempfile.TemporaryDirectory(prefix="ihv-alert-capture-") as directory:
+                path = Path(directory) / "alert.json"
+                path.write_text(json.dumps(entry["alert"]))
+                completed = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "k8s.monitoring.prometheus_failure_capture",
+                        "--alert-file",
+                        str(path),
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=45,
+                )
+                receipt = json.loads(completed.stdout)
+                if (
+                    not isinstance(receipt, dict)
+                    or not isinstance(receipt.get("s3_prefix"), str)
+                    or not receipt["s3_prefix"].startswith("s3://")
+                ):
+                    raise ValueError("The capture receipt is invalid.")
+                captured[key] = receipt
+                del pending[key]
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            failed = True
+            detail: dict[str, Any] = {"error_type": type(error).__name__}
+            if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+                try:
+                    payload = json.loads(error.stderr.splitlines()[-1])
+                    for field in ["source", "error_type"]:
+                        value = payload.get(field)
+                        if isinstance(value, str) and re.fullmatch(r"[a-zA-Z_]{1,64}", value):
+                            detail[field] = value
+                    if isinstance(payload.get("status_code"), int):
+                        detail["status_code"] = payload["status_code"]
+                except (ValueError, AttributeError, IndexError):
+                    pass
+            entry["last_error"] = detail
+            print(f"Batch diagnostic capture failed: {json.dumps(detail)}", file=sys.stderr)
+    # Pending entries outlive alert windows. Completed artifacts already remain in S3.
+    queue["captured"] = {k: v for k, v in captured.items() if k in current}
+    for key, alert in current.items():
+        if key in queue["captured"]:
+            alert["diagnostic_capture"] = queue["captured"][key]
+    changed = queue != previous
+    if changed:
+        state[STATE_KEY] = queue
+        if persist is not None:
+            persist(state)
+    return changed, failed
+
+
+def main() -> int:
+    """Run one bounded helper capture without sending application notifications."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--alert-file", required=True, type=Path)
+    args = parser.parse_args()
+    try:
+        print(json.dumps(archive_alert(json.loads(args.alert_file.read_text()))))
+        return 0
+    except (Exception, SystemExit) as error:
+        detail: dict[str, Any] = {"error_type": type(error).__name__}
+        if isinstance(error, KubernetesApiError):
+            detail.update(source="kubernetes", status_code=error.status_code)
+        elif isinstance(error, urllib.error.HTTPError):
+            detail.update(source="object_store", status_code=error.code)
+        elif isinstance(error, urllib.error.URLError):
+            detail.update(source="object_store_transport")
+        elif isinstance(error, SystemExit):
+            detail.update(source="configuration")
+        print(json.dumps(detail), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

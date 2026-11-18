@@ -22,7 +22,7 @@ from sensors.chirpstack import (
     milesight_reliability_rollout,
 )
 from sensors.chirpstack.client import load_settings
-from common.json_helpers import run_json_report_command
+from common.io.json_helpers import run_json_report_command
 
 
 def _operation_succeeded(report: dict[str, Any]) -> bool:

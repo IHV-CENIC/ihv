@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
-from storage.s3_cli import list_s3_objects as _list_s3_objects
+from storage.s3.s3_cli import list_s3_objects as _list_s3_objects
 
 
 MINIMUM_POLYGON_POINTS = 3
