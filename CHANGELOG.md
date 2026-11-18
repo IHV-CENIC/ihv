@@ -2,6 +2,12 @@
 
 ## 2026-11-18
 
+- Complete four fast Splat patch comparisons using the existing native phase owners. Keep
+  shared views and known suspect geometry, use half resolution and 2,000 steps, and verify all
+  held-out renders plus viewer exports. GPU workers take 271 to 311 seconds and peak below 0.9
+  GiB. Add a reusable experimental profile and record remaining visual acceptance in
+  [the Splat baseline](splat/BASELINE.md#fast-patch-comparisons-november-18).
+
 - Prepare public-only VineSet trunk, grape-cluster, and PlantVillage leaf datasets. Freeze
   grouped splits and archive hashes, preserve source attribution, and submit three bounded
   training Jobs. Keep IHV fine-tuning separate. Prepare a 24-frame image-only IHV transfer

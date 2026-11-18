@@ -363,3 +363,62 @@ alternative. Keep height filtering diagnostic. The
 [primary-source research](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md)
 records supported native controls, alternative trainers and limits. No new GPU trial starts as
 part of this read-only investigation.
+
+## Fast patch comparisons, November 18
+
+Four smaller tests complete training, evaluation and Gaussian export through the existing
+native phase owners. The [experimental profile](configs/scenes/fast-patch-diagnostic.yaml) uses
+the existing YAML environment loader. No new ingestion or Dagster orchestrator is added.
+
+The fixed cohort has 32 training views and four held-out views, split equally between verified
+flight directions. Selection uses point co-visibility in a 24 by 18 metre horizontal patch and
+spatially diverse camera positions. Native image deletion keeps 20,969 supported seed points.
+It preserves all retained poses and known upper and below-ground outliers. No height filter is
+applied. Full-capture coverage gates remain separate.
+
+CPU workers prepare and verify the native half-resolution cache. Cached images measure 959 by
+539 pixels after undistortion. The cache has 55.8 MB of uint8 pixels. The GPU worker stages
+137.9 MB of inputs onto local scratch in 15.3 seconds. Final checkpoints, renders and exports
+remain on the PVC.
+
+All cases use seed 42, 2,000 steps, opacity culling 0.005 and the same held-out views. The fast
+profile shortens refinement and stops splitting at step 1,000. Model resolution downscales are
+zero, so short training uses the declared half resolution. Only camera refinement and scale
+regularization differ within this matrix. Scale regularization keeps its native ratio of ten.
+
+| Camera refinement | Scale regularization |  PSNR |  SSIM | LPIPS | GPU worker seconds | Peak GPU MiB |
+| ----------------- | -------------------- | ----: | ----: | ----: | -----------------: | -----------: |
+| SO3xR3            | off                  | 13.83 | 0.226 | 0.734 |                311 |          880 |
+| off               | off                  | 14.50 | 0.305 | 0.652 |                276 |          876 |
+| SO3xR3            | on                   | 13.69 | 0.232 | 0.729 |                298 |          880 |
+| off               | on                   | 14.35 | 0.302 | 0.646 |                271 |          894 |
+
+Worker times use container start and exit, excluding queue time. Every run stops at checkpoint
+1,999 and produces all four held-out renders. Full export hashes, PLY payloads, viewer
+coordinate composition and local HTTP delivery pass. Checkpoint hashes remain in the trial
+record. The existing viewer now includes focused patch views. No new browser is opened.
+
+Fixed cameras have the best PSNR and SSIM. Fixed cameras with regularization have slightly
+better LPIPS. These scores do not establish a clear regularization benefit. Held-out renders
+show recognizable rows with blur. Free-view blob improvement and visual acceptance remain open.
+Do not increase quality solely because image scores improve.
+
+The 11 GB worker requests 500m CPU and 4 GiB host RAM. Its CPU limit is 600m with one native
+thread. The runtime confirms the container quota. Peak GPU memory stays below 0.9 GiB. Mean GPU
+use across all phases is about eight percent. The longest observed zero-use span is 84.2
+seconds, below the idle thresholds. Small tests expose startup cost, so profile native imports,
+compilation and repeated phase setup before increasing CPU reservations.
+
+Native CLI validation, exact input checks, all four end-to-end worker runs and both review axes
+pass. The maintained change is experimental configuration and records. Focused validation
+covers that scope. New trainer image publication, production Dagster adoption and
+incoming-video automation remain unqualified.
+
+The full geometry repair advances separately. All four matching shards now have complete 0.80
+and 0.75 receipts with verified geometry bytes. The final shard reuses its accepted 0.80
+control. Both fixed-pose point rebuilds are submitted as CPU-only Jobs with four native
+threads. They use the maintained geometry auditor and its qualified compiled projection helper.
+Their output audits remain required before repaired-geometry training.
+
+See the [fast-test record](../tmp/tasks/splat/fast-iteration-20261118/) for exact selection,
+parameters, profiles, native results, artifact hashes, viewer links and repeat instructions.

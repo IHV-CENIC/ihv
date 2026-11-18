@@ -10,13 +10,26 @@
 
 ## Priority Tasks
 
+- [x] Complete four fast patch comparisons through the existing native phase owners. All cases
+      train for 2,000 steps at half resolution on the same 36 views. They retain known suspect
+      seeds and use local scratch. Every case passes held-out evaluation and verified viewer
+      delivery. GPU workers take 271 to 311 seconds and peak below 0.9 GiB. Fixed cameras give
+      the best PSNR and SSIM. Regularization has no clear overall benefit. Visual acceptance
+      remains open. See the [fast-test record](../tmp/tasks/splat/fast-iteration-20261118/).
+
+- [ ] Compare repaired geometry with the inherited geometry on the same fast patch. Audit both
+      new point models first. Reuse the exact 36-view cohort, fixed-camera control, held-out
+      views and 2k profile. Review free-view blobs before increasing quality. Keep full-capture
+      acceptance and production ingestion adoption separate.
+
 - [/] Diagnose the unchanged central blobs before baseline adoption. User review finds the same
   artifact in both completed direction splats. They inherit the original suspect SfM geometry.
   Finish the existing guided-matching 0.80/0.75 comparison using unchanged features, raw
-  matches, pairs and cameras. Shards 1 and 3 have complete receipts; 0 and 2 do not. Recover
-  valid partial work, then rebuild points with fixed poses and intrinsics. Check fresh
-  outliers, reference support, coverage and depth before training. Hold further equal-iteration
-  reruns of the inherited geometry. Preserve all source files and trained references. See the
+  matches, pairs and cameras. All four shards now have complete receipts and verified geometry
+  bytes. Both CPU-only point rebuilds are submitted with fixed poses and intrinsics. Check
+  fresh outliers, reference support, coverage and depth before training. Hold further
+  equal-iteration reruns of the inherited geometry. Preserve all source files and trained
+  references. See the
   [next-test research](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md).
 
 - [x] Repair native Gaussian checkpoint restoration without losing optimizer bindings. The
