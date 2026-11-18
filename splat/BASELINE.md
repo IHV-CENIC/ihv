@@ -11,11 +11,14 @@ failure passes automatic S3 archive readback. See [TODO.md](TODO.md).
 
 Recovery now advances each comparison independently. The 1,802-camera ODM perpendicular and
 1,302-camera Adaptive perpendicular checkpoints pass full geometry audits and the GPS check.
-Their GPS RMS errors are 2.24 m and 0.92 m. Adaptive parallel passes a trajectory-only screen
-at 902 cameras, before later checkpoints drift. Its full audit is active. The next ODM parallel
-worker fails before mapping with a shared-workspace write error. A read-only capacity probe
-reports 3.6 TiB available under the 4 TiB quota. The storage cause remains unknown. One CPU-only
-retry is active. No new comparison splat has completed. See the
+Their GPS RMS errors are 2.24 m and 0.92 m. The earlier 902-camera Adaptive parallel checkpoint
+also passes its full geometry audit and GPS check. Later checkpoints drift. The ODM parallel
+retry completes at 1,309 cameras with zero negative-depth observations and 1.0332-pixel RMS
+error. Its GPS check passes at 4.368 m RMS and 9.990 m p95. CPU preparation for its next GPU
+refinement is submitted. The retry takes 798 seconds, including 560 seconds for input/output
+geometry audits and database binding. The earlier shared-workspace write error remains
+unexplained. A read-only probe reports 3.6 TiB available under the 4 TiB quota. No new comparison
+splat has completed. See the
 [recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/).
 
 The goal is a parameterized ingestion pipeline that produces verified splats from new captures.

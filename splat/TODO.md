@@ -25,11 +25,12 @@
   Record the storage mount delay and preserve checkpoints when releasing stalled allocations.
 
 - [/] Recover all four comparisons independently. Both perpendicular checkpoints pass full
-  geometry audits and the GPS check. Audit the earlier 902-camera Adaptive parallel checkpoint
-  before resuming it. Its later checkpoints fail the GPS bound. The ODM parallel retry fails
-  before mapping with a shared-workspace write error. The claim reports 3.6 TiB available, so
-  its quota does not explain that failure. One CPU-only retry is active. Preserve the accepted
-  1,307-camera model and all source databases. See the
+  geometry audits and the GPS check. The earlier 902-camera Adaptive parallel checkpoint now
+  passes both checks. Its later checkpoints fail the GPS bound. The ODM parallel retry completes
+  at 1,309 cameras and passes the GPS check. CPU preparation for its next GPU refinement is
+  submitted. Validation takes 560 of 798 seconds. Improve its speed without removing checks.
+  The earlier shared-workspace write error remains unexplained despite 3.6 TiB reported free.
+  Preserve accepted checkpoints and all source databases. See the
   [recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/).
 
 - [/] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
