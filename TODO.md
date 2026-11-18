@@ -4,6 +4,16 @@
 
 ### Urgent
 
+<!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
+
+- [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
+  West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
+  replaced destination files and disable destination deletions. The East seed is running.
+  Require complete initial checksum receipts and independent destination-only readbacks before
+  activating either daily schedule. Pacific filesystem mounts fail before startup on three
+  nodes. Restore access before its copy can run. See the
+  [task evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/verification.json).
+
 - [x] Repair reproduced gateway MQTT session expiry and queued-uplink ordering failures. Deploy
       the qualified ChirpStack image with fixed QoS-1 subscriber identities in both enabled
       regions. Retain CRC-invalid Kona receptions through both forwarding filters and exclude
@@ -32,9 +42,11 @@
   Pod logs. Redis connections fail during liveness-triggered restarts. Its previous log reports
   a slow AOF fsync. Current CPU checks show no throttling.
 
-  New runs still fail between successful runs. Verify stable Redis reads and persistence before
-  choosing a repair. Preserve scaling rules, probes, resources, credentials and stored data.
-  See the
+  All 20 current reads pass over 285 seconds, but the delayed AOF fsync counter rises from four
+  to five. The restart count stays at 19, and two recent natural runs pass. Persistence
+  stability remains unqualified. Correlate the new delay with storage timing before choosing a
+  repair. Preserve scaling rules, probes, resources, credentials and stored data. See the
+  [current window](tmp/tasks/k8s/redis-resume-20261117/qualified.json) and
   [native evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/redis-events.json).
 
 - [x] Recover the failed CVAT East backend backup. The original-template retry passes in 24
@@ -119,11 +131,23 @@
 
 ### Priority
 
+- [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
+  controls and one Pacific control fail to mount `ihv-data-cephfs` before code starts. CSI
+  reports `DeadlineExceeded` and an existing operation. Pacific reports slow metadata I/O, slow
+  requests and unavailable placement groups. Ceph filesystem administration reads are denied.
+  Preserve the original claim identity, settings and data. Qualify its mount and in-place copy
+  before activating the prepared daily schedule. See the
+  [native evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/pacific-mount-blocker.json).
+
 - [ ] Diagnose the failed normal CVAT Central backend backup from November 18 at 06:17 UTC.
-      Capture and encryption complete, then publication reports `ClientError`. Determine the
-      exact S3 error before choosing a repair. Preserve the original Job, Pod, source claim,
-      schedule and stored versions. See the
-      [retained log](tmp/tasks/k8s/failure-upload-resume-20261117/central-backup-output.log).
+      Capture and encryption complete, then publication reports `ClientError`. A native
+      read-only control reproduces HTTP 302 on `GetBucketVersioning`, the first publication
+      check. Listing and complete archive reads pass. Qualify the redirect target and bounded
+      recovery before choosing a repair. Preserve the original Job, Pod, source claim, schedule
+      and stored versions. See the
+      [operation evidence](tmp/tasks/k8s/failure-upload-resume-20261117/central-read-output.log)
+      and
+      [original log](tmp/tasks/k8s/failure-upload-resume-20261117/central-backup-output.log).
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 

@@ -118,6 +118,13 @@ recovery and YOLO/SAM3 full-profile acceptance remain open. Follow the
 acceptance. The nightly mirror syncs intake and then copies canonical sorted media under the
 same Lease. Sorted copy is additive and preserves destination-only files.
 
+### Daily shared-media copies
+
+The [regional copy guide](shared-media-mirrors.md) defines daily East and Pacific copies of the
+West shared-media claim. Pacific uses its existing claim and paths. Both destinations retain
+replaced files and require complete checksum receipts and independent readback before initial
+activation. West keeps its existing daily refresh and remains the application source.
+
 ### One-time cluster setup
 
 ```bash

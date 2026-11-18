@@ -1128,6 +1128,8 @@
     "sensors/influxdb/runtime/influxdb-restore-drill.yaml",
     "storage/k8s/cvat-backend-backup.yaml",
     "storage/k8s/dagster-artifacts-east.yaml",
+    "storage/k8s/ihv-data-cephfs-east-mirror.yaml",
+    "storage/k8s/ihv-data-cephfs-pacific-mirror.yaml",
     "storage/k8s/cvat-coordinated-backup.yaml",
     "sensors/thingsboard/k8s/native/02-kafka.yaml",
     "map/k8s/direct-odm-big-sets-resubmitter.yaml"
