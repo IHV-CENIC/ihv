@@ -2,12 +2,20 @@
 
 ## 2026-11-17
 
+- Reuse hash-bound native validation receipts and accelerate projection arithmetic on CPU. A
+  controlled fresh audit improves from 66.8 to 58.2 seconds. Final native input checks take
+  9.11 seconds with receipts versus 76.57 seconds forced fresh, preserving every metric and
+  proof hash. Changed outputs still force full checks. Verify the qualified binary digest
+  before loading a private local copy, including cache-hit admission. Both reviews, 53 focused
+  controls, 6,845 main tests and 171 Dagster tests pass, with nine skips. Preserve the
+  concurrent owner-folder merge and adapt active experiment paths. See the
+  [baseline](splat/BASELINE.md).
+
 - Accelerate exact raw feature binding through a maintained ingestion helper and existing
   recovery packaging. The same single-core native benchmark checks 24.85 million rows in 3.1
   seconds versus 21.4 seconds, preserving complete proofs. No runtime dependency is added. Both
   reviews, 308 Splat tests and packaged-worker controls pass. Full geometry and trajectory
-  gates remain required. Receipt reuse and geometry acceleration remain pending. See the
-  [baseline](splat/BASELINE.md).
+  gates remain required. See the [baseline](splat/BASELINE.md).
 
 - Qualify a continuous GPU worker idle clock and separate productive solve limits. Preserve
   typed failure evidence and reap native children after monitoring faults. Correct fractional

@@ -100,10 +100,10 @@ performance claims. All 308 Splat tests pass, including 26 feature-binding contr
 reviews pass. See the
 [benchmark evidence](../tmp/tasks/splat/validation-performance-20261118/).
 
-This benchmark does not establish a whole-cycle speedup across different hosts. Full geometry
-audits remain unchanged. Next, qualify reuse of accepted input receipts bound to exact file,
-normalized-database, validator and policy hashes. Profile geometry before selecting compiled or
-parallel execution. Keep every changed-output acceptance check.
+The feature-binding benchmark does not establish a whole-cycle speedup across different hosts.
+The receipt and geometry qualifications above extend this work without dropping changed-output
+checks. Both reviews, 53 focused controls and the merged full gate pass. That gate verifies
+6,845 main tests and 171 Dagster tests, with nine skips.
 
 Before worker activation, verify each actual process, including nested tools. Record the exact
 image and binary build, supported CPU/GPU backends, effective command, all thread pools and

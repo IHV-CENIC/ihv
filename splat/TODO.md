@@ -17,19 +17,20 @@
       trajectory checks. See the
       [validation benchmark](../tmp/tasks/splat/validation-performance-20261118/).
 
-- [/] Reuse accepted input-validation receipts without repeating unchanged audits. Bind every
-  check's model inputs, normalized database where used, validator, runtime and policy by hash.
-  Native qualification passes: combined input checks take 9.11 seconds with receipts versus
-  76.57 seconds forced fresh. Changed outputs still force full checks. Mutation, corruption and
-  replaced-library controls pass. Finish the full moved-layout merge gate before closeout. See
-  the [qualification](../tmp/tasks/splat/validation-cache-geometry-20261118/).
+- [x] Reuse accepted input-validation receipts without repeating unchanged audits. Bind every
+      check's model inputs, normalized database where used, validator, runtime and policy by
+      hash. Native qualification passes: combined input checks take 9.11 seconds with receipts
+      versus 76.57 seconds forced fresh. Changed outputs still force full checks. Mutation,
+      corruption and replaced-library controls pass. Both reviews, native qualification, 53
+      focused controls and the full moved-layout gate pass. See the
+      [qualification](../tmp/tasks/splat/validation-cache-geometry-20261118/).
 
-- [/] Profile and accelerate full geometry audits. Keep local scratch and preserve every track,
-  projection, depth check and proof hash. Native profiling and the compiled CPU projection path
-  pass exact full-model comparison. The controlled fresh-audit trial improves from 66.8 to 58.2
-  seconds. Use the qualified binary digest and a verified local copy. Finish the full
-  moved-layout merge gate before closeout. See the
-  [qualification](../tmp/tasks/splat/validation-cache-geometry-20261118/).
+- [x] Profile and accelerate full geometry audits. Keep local scratch and preserve every track,
+      projection, depth check and proof hash. Native profiling and the compiled CPU projection
+      path pass exact full-model comparison. The controlled fresh-audit trial improves from
+      66.8 to 58.2 seconds. Use the qualified binary digest and a verified local copy. Both
+      reviews and the full moved-layout gate pass. See the
+      [qualification](../tmp/tasks/splat/validation-cache-geometry-20261118/).
 
 - [ ] Profile remaining Python track processing, hashing and sorting before a larger native
       rewrite. Preserve complete independent validation. Amortize redundant fingerprint reads
