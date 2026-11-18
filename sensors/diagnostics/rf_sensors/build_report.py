@@ -4,7 +4,7 @@ from pathlib import Path
 
 base = Path("tmp/tasks/sensors/chirpstack")
 report = json.loads(Path("tmp/task-rf-sensors/current.json").read_text())
-inventory = list(csv.DictReader(Path("GIS/IHV Sensors.csv").open()))
+inventory = list(csv.DictReader(Path("GIS/data/IHV Sensors.csv").open()))
 for d in report["devices"]:
     rows = [r for r in inventory if r["euid"].lower() == d["dev_eui"]]
     parent = [r for r in rows if " Sensor " not in r["Device Name"]]

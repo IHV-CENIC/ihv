@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from common.time_helpers import parse_aware_rfc3339_utc
+from common.values.time_helpers import parse_aware_rfc3339_utc
 
 
 DEVICE_NAME = "EM300-DI"

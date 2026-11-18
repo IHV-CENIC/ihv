@@ -7,7 +7,7 @@ validation and standalone jobs.
 
 from __future__ import annotations
 
-from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
+from ingestion.media.capture_gallery import publish_report_gallery as _publish_report_gallery
 
 import os
 from datetime import datetime, timezone
@@ -18,19 +18,19 @@ from ingestion.dagster.dagster_artifact_io import ArtifactLocation as _ArtifactL
 from ingestion.dagster.dagster_report_writers import (
     write_configured_report as _write_configured_report,
 )
-import ingestion.metadata_report as _metadata_report
-from ingestion.metadata_report_options import (
+import ingestion.media.metadata_report as _metadata_report
+from ingestion.media.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
-from ingestion.media_inspection_options import (
+from ingestion.media.media_inspection_options import (
     MediaInspectionOptions as _MediaInspectionOptions,
 )
-import ingestion.unsorted_intake as _unsorted_intake
-from ingestion.unsorted_intake_options import (
+import ingestion.intake.unsorted_intake as _unsorted_intake
+from ingestion.intake.unsorted_intake_options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
     UnsortedIntakeOptions as _UnsortedIntakeOptions,
 )
-from common.numeric_values import positive_int_or_none as _positive_int_or_none
+from common.values.numeric_values import positive_int_or_none as _positive_int_or_none
 
 
 def sorted_metadata_report_output(

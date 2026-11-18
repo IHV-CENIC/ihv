@@ -65,7 +65,7 @@ other changes.
 | Deployment  | `cvat-nuclio-dashboard`            | 0.500 |        512 | 1 replica  | Helm `cvat-nuclio`, maintained values not found             |
 | Deployment  | `cvat-opa`                         | 0.500 |        512 | 1 replica  | `yolo/k8s/cvat-values.yaml`                                 |
 | Deployment  | `cvat-serverless-gateway`          | 0.500 |        512 | 1 replica  | `yolo/k8s/cvat-serverless-gateway.yaml`                     |
-| Deployment  | `hub`                              |     1 |       1024 | 1 replica  | `notebooks/config.yaml`                                     |
+| Deployment  | `hub`                              |     1 |       1024 | 1 replica  | `notebooks/k8s/config.yaml`                                 |
 | Deployment  | `ihv-cephfs-webdav`                | 0.500 |        512 | 1 replica  | `storage/k8s/cephfs-webdav.yaml`                            |
 | Deployment  | `ihv-dagster-webdav`               | 0.500 |        512 | 1 replica  | `ingestion/dagster/k8s/dagster-pvc-webdav.yaml`             |
 | Deployment  | `map-better-auth`                  | 0.420 |        448 | 1 replica  | `map/k8s/better-auth.yaml`                                  |
@@ -73,7 +73,7 @@ other changes.
 | Deployment  | `map-frontend`                     | 0.250 |        256 | 1 replica  | `map/k8s/map-frontend.yaml`                                 |
 | Deployment  | `map-sensor-ingestion`             |     1 |       1024 | 2 replicas | `ingestion/sensors/k8s/sensor-ingestion.yaml`               |
 | Deployment  | `map-stac-api`                     |     1 |       1024 | 1 replica  | `map/k8s/postgis-pgstac.yaml`                               |
-| Deployment  | `proxy`                            |     1 |       1024 | 1 replica  | `notebooks/config.yaml`                                     |
+| Deployment  | `proxy`                            |     1 |       1024 | 1 replica  | `notebooks/k8s/config.yaml`                                 |
 | StatefulSet | `cvat-redis-master`                | 0.500 |       1024 | 1 replica  | `yolo/k8s/cvat-values.yaml`                                 |
 | CronJob     | `cephfs-webdav-restart`            | 0.500 |        512 | scheduled  | `storage/k8s/cephfs-webdav-restart.yaml`                    |
 | CronJob     | `cvat-import-worker-autoscaler`    | 0.050 |         64 | scheduled  | `yolo/k8s/cvat-import-worker-autoscaler.yaml`               |

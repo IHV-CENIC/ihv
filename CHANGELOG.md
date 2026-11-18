@@ -2,6 +2,16 @@
 
 ## 2026-11-17
 
+- Organize code, configuration, data and tests under named owner folders. Move 1,329 files and
+  update their callers, package inputs and links. Keep documents at the requested project
+  roots. Preserve existing test definitions and stored data. Keep Coder and MCP in their
+  separate repositories. Their local remnants contain only Finder metadata and bytecode caches.
+
+  Rebuild and qualify the failure-logging and PostgreSQL TLS images. Update source references
+  without a production rollout. Preserve application audit queries across both module layouts.
+  The moved Compose file resolves to its original settings, including the data path. Both
+  reviews pass. All 6,885 Python tests pass with nine skips in the full repository gate.
+
 - Add bounded HTTP status and S3 request IDs to rejected Python failure-log uploads. Exclude
   credentials, URLs and response bodies. Preserve the original HTTP error and upload behavior.
   All 56 focused tests and 6,874 Python tests pass, with nine skips in the full gate. Both
@@ -402,7 +412,7 @@
   sorter and publisher contexts. Keep the remaining retrieval modules in MCP. See the
   [ownership audit](tmp/tasks/ingestion/sorter-ownership-2026-11-14/README.md).
 
-- Move the shared subprocess helper from MCP to `common/subprocess_helpers.py`. Keep its
+- Move the shared subprocess helper from MCP to `common/io/subprocess_helpers.py`. Keep its
   implementation unchanged and update every maintained consumer. Stage the common dependency in
   MCP images and remove MCP source inputs from COLMAP and Dagster builds. Verify isolated
   source archives and image contexts. Preserve running jobs and published artifacts. The MCP
@@ -7010,9 +7020,9 @@
 
 - Remove two dead failure-logging test helpers. `wrapped_command_failure_log_shell_args()` had
   no caller, and it was the only caller of `wrapped_command_failure_log_args()`. Both built
-  persistence-helper argv that no test asserts on now. `tests/failure_logging_test_support.py`
-  drops from 260 to 205 lines, and `tests/README.md` no longer claims the module holds
-  persistence-helper expectations.
+  persistence-helper argv that no test asserts on now.
+  `tests/support/failure_logging_test_support.py` drops from 260 to 205 lines, and
+  `tests/README.md` no longer claims the module holds persistence-helper expectations.
 
 - Share one support module across the InfluxDB runtime programs. Added
   `sensors/influxdb/runtime/runtime_support.py` with the operator log line, the whole-second
@@ -7702,10 +7712,10 @@
   template, so onboarding read the root README's `.env` guidance as the whole contract. That
   guidance covered only the GitLab and Coder keys, while the live file holds 39 keys across
   nine subsystems. The README now names the template, states which key families it covers, and
-  warns that `dev/gitlab_push_https.sh` needs a `GITLAB_TOKEN` the template does not carry.
-  Thirty of the 39 keys are already documented by the subsystem README that owns each one,
-  which is where the repository's documentation boundary puts them. `EMBEDDING_MODEL` was the
-  one gap that tracked code reads: `mcp/README.md` listed four `EMBEDDING_*` variables and
+  warns that `dev/scripts/gitlab_push_https.sh` needs a `GITLAB_TOKEN` the template does not
+  carry. Thirty of the 39 keys are already documented by the subsystem README that owns each
+  one, which is where the repository's documentation boundary puts them. `EMBEDDING_MODEL` was
+  the one gap that tracked code reads: `mcp/README.md` listed four `EMBEDDING_*` variables and
   omitted the one that selects the model, so it now lists it with its `BAAI/bge-base-en-v1.5`
   default. No tracked source reads the remaining eight keys; an operator holds them to create
   Secrets by hand. `NEXTCLOUD_SHARE` left the template, because no tracked source reads it
@@ -7892,25 +7902,25 @@
   covered three owners at once, so the Compose-stack checks, the host and upload checks, and
   the watchdog command with its heartbeat and LaunchAgent contract each got their own suite.
   The watchdog configuration and the static command runner moved to
-  `tests/chirpstack_watchdog_test_support.py`. Nine tests carried no docstring, and every
-  definition now has one. The heartbeat test also dropped a redundant `__import__("json")` in
-  favor of the module-scope import. Verified by stripping docstrings from both sides and
-  comparing unparsed ASTs, with the same 24 tests collected before and after, including the
-  eight parametrized data-check cases.
+  `tests/support/chirpstack_watchdog_test_support.py`. Nine tests carried no docstring, and
+  every definition now has one. The heartbeat test also dropped a redundant
+  `__import__("json")` in favor of the module-scope import. Verified by stripping docstrings
+  from both sides and comparing unparsed ASTs, with the same 24 tests collected before and
+  after, including the eight parametrized data-check cases.
 
-- Split and documented the 623-line `tests/test_prometheus_alert_email_bridge.py`. Its 16 tests
-  covered four owners at once, so the scoped Prometheus query and the deployed manifest each
-  moved to their own suite and the bridge kept the transition, recovery, and outage coverage.
-  The shared alert record became one documented `firing_alert()` fixture in
-  `tests/prometheus_alert_test_support.py`. The suite had 23 undocumented definitions,
+- Split and documented the 623-line `tests/k8s/test_prometheus_alert_email_bridge.py`. Its 16
+  tests covered four owners at once, so the scoped Prometheus query and the deployed manifest
+  each moved to their own suite and the bridge kept the transition, recovery, and outage
+  coverage. The shared alert record became one documented `firing_alert()` fixture in
+  `tests/support/prometheus_alert_test_support.py`. The suite had 23 undocumented definitions,
   including 13 of its 16 tests, and every definition now carries a docstring. Verified by
   stripping docstrings from both sides and comparing unparsed ASTs: all 19 top-level
   definitions keep identical logic, with 16 tests collected before and after.
 
 - Split the 672-line `tests/test_json_helpers.py` along the line between what
-  `common.json_helpers` does and who uses it. Decoding, file persistence, and report emission
-  each became their own behavior suite. The 11 repository adoption manifests and their 13
-  consumer tests moved to `tests/test_json_helper_adoption.py`, where one
+  `common.io.json_helpers` does and who uses it. Decoding, file persistence, and report
+  emission each became their own behavior suite. The 11 repository adoption manifests and their
+  13 consumer tests moved to `tests/sensors/test_json_helper_adoption.py`, where one
   `repository_sources()` reader replaced the repository-root lookup and read loop that was
   written out 11 times, and `MAP_OBJECT_REPORT_READERS` gained full repository-relative paths
   so every manifest reads the same way. The behavior tests are byte-identical to the pre-split
@@ -7921,18 +7931,18 @@
   first-party file after the InfluxDB split, into four per-owner suites covering REST transport
   and login, the dashboard-read client, inventory collection, and the command surface. The
   largest of them is 235 lines. The five identical `ThingsBoardSession` literals now call the
-  new `probe_session()` factory in `tests/thingsboard_test_support.py`, which takes base URL,
-  token, and auth mode as keyword arguments so the remaining 18 inline constructions can adopt
-  it later. All 14 tests moved with no other change, proved by comparing unparsed ASTs against
-  the pre-split revision. No first-party test file is above 700 lines now.
+  new `probe_session()` factory in `tests/support/thingsboard_test_support.py`, which takes
+  base URL, token, and auth mode as keyword arguments so the remaining 18 inline constructions
+  can adopt it later. All 14 tests moved with no other change, proved by comparing unparsed
+  ASTs against the pre-split revision. No first-party test file is above 700 lines now.
 
 - Split the 724-line `tests/test_dashboard_probe_influxdb.py`, the largest first-party file in
   the repository, into five per-owner suites covering transport and auth, operator read-token
   rotation, Flux queries, bucket inventory, and variables. The largest of them is 196 lines.
   The canonical authenticated request context and the urllib response shape moved to
-  `tests/dashboard_probe_influxdb_support.py`. All 23 definitions moved unchanged, proved by
-  comparing unparsed ASTs against the pre-split revision, and the same 21 tests are collected
-  before and after.
+  `tests/support/dashboard_probe_influxdb_support.py`. All 23 definitions moved unchanged,
+  proved by comparing unparsed ASTs against the pre-split revision, and the same 21 tests are
+  collected before and after.
 
 - Separated the audit acceptance rule from its retry policy. `record_delivery` was the last
   first-party function above thirty code lines at four levels of nesting. It drops to 24 code
@@ -8134,8 +8144,8 @@
   temperature is compared as a float, because ThingsBoard returns a numeric reading as a
   string. The new `_parse_args`, `_known_ksts_dates`, `_gap_report`, and `_apply_gap_records`
   own the remaining four jobs. The module had no test of its own, so
-  `tests/test_ksts_daily_summary_gap_command.py` adds seven. Mismatch lists are unchanged on
-  258 generated readbacks compared against the pre-refactor implementation.
+  `tests/sensors/test_ksts_daily_summary_gap_command.py` adds seven. Mismatch lists are
+  unchanged on 258 generated readbacks compared against the pre-refactor implementation.
 
 - Decomposed `synchronize` in the HTTP integration sync, the longest first-party function left.
   It drops from 92 lines at three levels of nesting to 40 at one. The new `_apply_integrations`
@@ -8177,9 +8187,9 @@
   which records why the order matters. The report is written before the error propagates, so an
   operator reading the report file learns the reason without recovering the command output. The
   new `_parse_args`, `_write_plan_records`, and `_verify_written_plan` own the remaining three
-  jobs. No test reached the command before, so `tests/test_block_gdd_command.py` adds six for
-  failure persistence, a plan-only failure with no report path, per-device write progress, a
-  stopped write, an exact readback, and a bounded mismatch report.
+  jobs. No test reached the command before, so `tests/sensors/test_block_gdd_command.py` adds
+  six for failure persistence, a plan-only failure with no report path, per-device write
+  progress, a stopped write, an exact readback, and a bounded mismatch report.
 
 - Decomposed `execute_fleet_backfill`, the longest first-party function left. It drops from 112
   lines at three levels of nesting to 62 at one, and now reads as plan, apply, report. The new
@@ -8235,12 +8245,12 @@
   `_write_planned_records` owns the retrying write phase and records that the report is updated
   as batches land, so a stopped run still says what was written. The orchestrator had no direct
   coverage, and its six existing tests all cover helpers.
-  `tests/test_reconcile_postgres_payload_orchestration.py` adds nine tests for the parity
-  guard, both malformed-report rejections, the missing frame-counter key, a missing device
-  source, timestamp merging, skipped non-scalar keys, a full apply, and a stopped write. One of
-  those tests pins a contract the refactor nearly broke: device entries are checked as they are
-  reached, so a device failure earlier in the report still surfaces before a malformed entry
-  later in it.
+  `tests/sensors/test_reconcile_postgres_payload_orchestration.py` adds nine tests for the
+  parity guard, both malformed-report rejections, the missing frame-counter key, a missing
+  device source, timestamp merging, skipped non-scalar keys, a full apply, and a stopped write.
+  One of those tests pins a contract the refactor nearly broke: device entries are checked as
+  they are reached, so a device failure earlier in the report still surfaces before a malformed
+  entry later in it.
 
 - Decomposed the batched S3 embedded-GPS loader. `load_s3_embedded_gps_metadata_batch` drops
   from 59 lines at four levels of nesting to 24 at three. It was the deepest first-party
@@ -8258,10 +8268,11 @@
   why tags are matched by suffix. The new `_unique_file_stem` records that sanitizing the name
   is what keeps a placemark from directing the write outside the output directory. The
   three-point polygon minimum is now the named `MINIMUM_POLYGON_POINTS`. One happy-path test
-  covered the whole function, so `tests/test_sorter_kmz_source.py` adds six direct tests for
-  first-name selection, a nameless placemark, sanitizing and numbering, the polygon minimum,
-  repeated names, and an archive with nothing usable. Output is unchanged on 2,625 generated
-  archives compared against the pre-refactor implementation, comparing the written KML bytes.
+  covered the whole function, so `tests/ingestion/test_sorter_kmz_source.py` adds six direct
+  tests for first-name selection, a nameless placemark, sanitizing and numbering, the polygon
+  minimum, repeated names, and an archive with nothing usable. Output is unchanged on 2,625
+  generated archives compared against the pre-refactor implementation, comparing the written
+  KML bytes.
 
 - Decomposed and documented the sorted-media set-relation rows. `_relation_rows` drops from 76
   lines at four levels of nesting to 28 at two. It was the deepest first-party function left,
@@ -8391,7 +8402,7 @@
   boundaries, and end-to-end command delivery at once. All 20 tests move into
   `test_send_k8s_failure_alert_transitions.py` (296 lines), `_contracts.py` (139),
   `_packaging.py` (92), and `_command.py` (308). The audited SMTP environment now belongs to
-  `tests/k8s_failure_alert_test_support.py` beside the in-memory state store. Verified by
-  comparing unparsed ASTs against the pre-split revision: 20 collected tests before and after.
-  One deliberate edit -- the private `_set_required_smtp_env` helper became the public
+  `tests/support/k8s_failure_alert_test_support.py` beside the in-memory state store. Verified
+  by comparing unparsed ASTs against the pre-split revision: 20 collected tests before and
+  after. One deliberate edit -- the private `_set_required_smtp_env` helper became the public
   `set_required_smtp_env`, with a typed `monkeypatch` parameter and a documented contract.

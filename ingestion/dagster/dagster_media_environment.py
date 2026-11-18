@@ -13,8 +13,8 @@ from typing import Any as _Any
 from ingestion.dagster.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
-from common.environment import bool_env as _bool_env, int_env as _int_env
-from ingestion.spatial_boundary_source import (
+from common.config.environment import bool_env as _bool_env, int_env as _int_env
+from ingestion.spatial.spatial_boundary_source import (
     POSTGIS_BOUNDARY_SOURCE as _POSTGIS_BOUNDARY_SOURCE,
 )
 

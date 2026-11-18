@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from typing import Any, cast
 
-from common.subprocess_helpers import run_text_command
+from common.io.subprocess_helpers import run_text_command
 from k8s.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
     build_manifest_url,

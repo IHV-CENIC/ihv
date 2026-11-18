@@ -25,7 +25,7 @@ from sensors.thingsboard.thingsboard_datasource_payloads import (
     configure_data_key_post_processing,
     retarget_datasource,
 )
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
     ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
 )

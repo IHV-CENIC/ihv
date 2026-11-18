@@ -25,7 +25,7 @@ print_scene_runner_tracking_instructions() {
 	echo "Track it with:" >&2
 	echo "  kubectl -n ${namespace} get job ${job_name}" >&2
 	echo "  kubectl -n ${namespace} logs -l job-name=${job_name} --all-containers --tail=200" >&2
-	echo "  ./k8s/check_job.sh ${job_name} ${namespace}" >&2
+	echo "  ./k8s/jobs/check_job.sh ${job_name} ${namespace}" >&2
 }
 
 # apply_server_scene_manifests applies delegated-runner RBAC before its Job manifest.

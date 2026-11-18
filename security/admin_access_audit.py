@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
-from common.json_helpers import write_json
+from common.io.json_helpers import write_json
 
 OWNER = "http://cilogon.org/serverE/users/415358"
 NAMESPACES = ("ihv-cenic", "nrp-thingsboard", "ihv-cenic-coder")

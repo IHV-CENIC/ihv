@@ -84,7 +84,7 @@ spec:
               subPath: sensor_notebook_sources.py
               readOnly: true
             - name: source
-              mountPath: /app/sensors/device_block_map.json
+              mountPath: /app/sensors/data/device_block_map.json
               subPath: device_block_map.json
               readOnly: true
             - name: source

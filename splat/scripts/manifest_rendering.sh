@@ -59,12 +59,12 @@ render_kaniko_job_template() {
 		local dockerfile="$4"
 
 		if grep -q '__IMAGE_BUILD_RESOURCE_' "${template_path}"; then
-			local resource_defaults="${_IHV_MANIFEST_RENDERING_ROOT}/k8s/k8s_image_build_resources.sh"
+			local resource_defaults="${_IHV_MANIFEST_RENDERING_ROOT}/k8s/images/k8s_image_build_resources.sh"
 			if [[ ! -r "${resource_defaults}" ]]; then
 				echo "Missing image build resource defaults: ${resource_defaults}" >&2
 				return 2
 			fi
-			# shellcheck source=../../k8s/k8s_image_build_resources.sh
+			# shellcheck source=../../k8s/images/k8s_image_build_resources.sh
 			source "${resource_defaults}"
 		fi
 

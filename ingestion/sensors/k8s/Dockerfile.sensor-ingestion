@@ -11,19 +11,20 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       "uvicorn[standard]>=0.52.3,<1"
 
 WORKDIR /workspace
-COPY sensors/http_transport.py /workspace/sensors/http_transport.py
+COPY sensors/transport/http_transport.py /workspace/sensors/transport/http_transport.py
 COPY sensors/influxdb/query_transport.py /workspace/sensors/influxdb/query_transport.py
 COPY sensors/influxdb/sensor_notebook.py /workspace/sensors/influxdb/sensor_notebook.py
 COPY sensors/influxdb/sensor_notebook_sources.py /workspace/sensors/influxdb/sensor_notebook_sources.py
-COPY map/__init__.py /workspace/map/__init__.py
-COPY map/postgres_json.py /workspace/map/postgres_json.py
-COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py
+COPY map/postgres/__init__.py /workspace/map/postgres/__init__.py
+COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py
+COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py
 COPY ingestion/sensors/ /workspace/ingestion/sensors/
-COPY common/__init__.py common/environment.py /workspace/common/
-COPY common/json_helpers.py /workspace/common/json_helpers.py
-COPY common/numeric_values.py /workspace/common/numeric_values.py
-COPY common/time_helpers.py /workspace/common/time_helpers.py
-COPY k8s/incluster_runtime.py /workspace/k8s/incluster_runtime.py
+COPY common/config/__init__.py /workspace/common/config/__init__.py
+COPY common/config/environment.py /workspace/common/config/environment.py
+COPY common/io/json_helpers.py /workspace/common/io/json_helpers.py
+COPY common/values/numeric_values.py /workspace/common/values/numeric_values.py
+COPY common/values/time_helpers.py /workspace/common/values/time_helpers.py
+COPY k8s/runtime/incluster_runtime.py /workspace/k8s/runtime/incluster_runtime.py
 RUN python -c "import importlib.util; import ingestion.sensors.api; import ingestion.sensors.backfill_influx; assert importlib.util.find_spec('ingestion.sensors.main')"
 
 USER sensoringestion

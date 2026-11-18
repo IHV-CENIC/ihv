@@ -20,7 +20,7 @@ from sensors.chirpstack.local_archive.integration_repository import (
 )
 from sensors.chirpstack.local_archive import schema as archive_schema
 from sensors.chirpstack.local_archive.schema import SINKS
-from common.environment import comma_separated_env
+from common.config.environment import comma_separated_env
 
 
 @dataclass(frozen=True)

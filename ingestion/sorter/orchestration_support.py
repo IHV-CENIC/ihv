@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.postgis_reference import load_postgis_block_polygons
+from ingestion.spatial.postgis_reference import load_postgis_block_polygons
 from ingestion.sorter.block_polygon_lookup import build_block_bounds
 
 

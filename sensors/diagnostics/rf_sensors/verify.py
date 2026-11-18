@@ -8,7 +8,7 @@ report = Path("tmp/tasks/sensors/chirpstack/sensor-rf-summary-2026-09-09.md")
 p = json.loads(
     Path("tmp/tasks/sensors/chirpstack/evidence/2026-09-09-sensor-rf-summary.json").read_text()
 )
-rows = list(csv.DictReader(Path("GIS/IHV Sensors.csv").open()))
+rows = list(csv.DictReader(Path("GIS/data/IHV Sensors.csv").open()))
 assert len(p["devices"]) == 25
 for d in p["devices"]:
     assert d["resets"] == d["duplicates"] == 0

@@ -54,7 +54,7 @@ recovery, [PurpleAir guidance](purpleair/README.md) for collector operations, an
 
 ## Inventory and field work
 
-[GIS/IHV Sensors.csv](../GIS/IHV%20Sensors.csv) owns the sensor inventory.
+[GIS/data/IHV Sensors.csv](../GIS/IHV%20Sensors.csv) owns the sensor inventory.
 [GIS guidance](../GIS/README.md) and
 [device block mapping](dashboard/README.md#device-block-mapping) describe the joins to
 ThingsBoard identities and vineyard blocks. Preserve DevEUI identity when a device name
@@ -102,11 +102,11 @@ while preserving their existing report-parent requirement.
 `sensors.chirpstack.local_archive.delivery_contracts` owns leased replay items, device sink
 configuration, and pure database-row normalization shared by persistence, replay, and payload
 renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration
-validation, payloads, URLs, and accepted-status policy while `sensors.http_transport` owns
-bounded request execution and complete success/HTTP-error response evidence. `replay` retains
-settings, integration caching, lease outcomes, and loop timing. `postgres_connection` owns
-bounded UUID-aware connections for both local databases, while `schema` owns additive database
-initialization. `receipt_repository` owns exact application and gateway MQTT commits.
+validation, payloads, URLs, and accepted-status policy while `sensors.transport.http_transport`
+owns bounded request execution and complete success/HTTP-error response evidence. `replay`
+retains settings, integration caching, lease outcomes, and loop timing. `postgres_connection`
+owns bounded UUID-aware connections for both local databases, while `schema` owns additive
+database initialization. `receipt_repository` owns exact application and gateway MQTT commits.
 
 `delivery_repository` owns replay leases, attempts, outcomes, frozen-boundary verification, and
 credential-free status reads, and `integration_repository` owns credential snapshots plus

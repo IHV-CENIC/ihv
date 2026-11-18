@@ -12,7 +12,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from common.file_hashes import sha256_file
+from common.io.file_hashes import sha256_file
 
 from yolo.semantic_launcher.contracts import OUTPUT_ROOT, output_prefix, validate_source_key
 from yolo.semantic_launcher.storage import BUCKET, client as _s3, read_json as _json

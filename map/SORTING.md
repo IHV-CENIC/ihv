@@ -73,11 +73,11 @@ its safety margin without blocking the next nightly upload for the queue's 36-ho
 ### Coverage review policy
 
 The current area-coverage policy is defined in
-[`capture_coverage_policy.json`](../ingestion/capture_coverage_policy.json). The September 18
-operator decision lowers the threshold from 90% to **85%**. An individual set is complete at
-85% or above. An incomplete set qualifies through a reviewed same-day group only when its union
-covers **more than 85%** of the assigned boundary. Count overlap once. Do not combine capture
-dates. Keep each source folder and all approved boundary associations.
+[`capture_coverage_policy.json`](../ingestion/config/capture_coverage_policy.json). The
+September 18 operator decision lowers the threshold from 90% to **85%**. An individual set is
+complete at 85% or above. An incomplete set qualifies through a reviewed same-day group only
+when its union covers **more than 85%** of the assigned boundary. Count overlap once. Do not
+combine capture dates. Keep each source folder and all approved boundary associations.
 
 Apply this policy to measured footprint intersection area, not GPS-point shares or sampled
 boundary-containment scores. Keep individual coverage, group coverage, and uncovered estimates
@@ -85,15 +85,15 @@ in each review and approval record. Classify missing evidence as unknown. GPS fo
 estimates; use valid raster pixels for final orthomosaic coverage when available.
 
 The read-only area estimator is
-[`capture_coverage_review.py`](../ingestion/capture_coverage_review.py). It reads
-[`reviewed_capture_scans.json`](../ingestion/reviewed_capture_scans.json). It checks the source
-file listing and each sidecar SHA-256. PostGIS measures the union of separate scan hulls within
-the assigned boundary in UTM zone 10. The manifest stores zero-based GPS ranges. The output
-keeps excluded ranges and reasons. The scheduled unsorted intake job definition calls this
-estimator after its review-table report. Its separate area report keeps individual decisions
-and unions reviewed sets only when their capture date and assigned boundary match. New sets
-need reviewed scan selections; an unreviewed set does not acquire an inferred coverage estimate
-from the schedule.
+[`capture_coverage_review.py`](../ingestion/media/capture_coverage_review.py). It reads
+[`reviewed_capture_scans.json`](../ingestion/config/reviewed_capture_scans.json). It checks the
+source file listing and each sidecar SHA-256. PostGIS measures the union of separate scan hulls
+within the assigned boundary in UTM zone 10. The manifest stores zero-based GPS ranges. The
+output keeps excluded ranges and reasons. The scheduled unsorted intake job definition calls
+this estimator after its review-table report. Its separate area report keeps individual
+decisions and unions reviewed sets only when their capture date and assigned boundary match.
+New sets need reviewed scan selections; an unreviewed set does not acquire an inferred coverage
+estimate from the schedule.
 
 A sorted copy must match the reviewed relative filenames and sizes. S3 ETags can change during
 a copy. The estimator checks the telemetry bytes with SHA-256. A pitch band can narrow video
@@ -606,15 +606,15 @@ These focused owners implement the behavior in this document:
   and tunable thresholds.
 - `filename_metadata.py` - capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
-- `common.text_values` - present optional-value stripping, lowercase ASCII alphanumeric keys,
-  false-like report text, identifier slugs, and Markdown report-cell escaping shared by map
-  report/catalog fields, UgCS CSV cells, GPS headers, altitude tags/labels, capture-source
+- `common.values.text_values` - present optional-value stripping, lowercase ASCII alphanumeric
+  keys, false-like report text, identifier slugs, and Markdown report-cell escaping shared by
+  map report/catalog fields, UgCS CSV cells, GPS headers, altitude tags/labels, capture-source
   aliases, source/day/block grouping, dataset identity, lineage, and mismatch artifacts without
   absorbing their field, format, classification, fallback, or length policy.
-- `common.numeric_values` - loose non-negative and zero-clamping positive integer coercion plus
-  guarded one-decimal percentages shared by direct-ODM inventory tiers, split planning,
-  mismatch rows, and spatial analysis while those modules retain resource, availability, and
-  report policy.
+- `common.values.numeric_values` - loose non-negative and zero-clamping positive integer
+  coercion plus guarded one-decimal percentages shared by direct-ODM inventory tiers, split
+  planning, mismatch rows, and spatial analysis while those modules retain resource,
+  availability, and report policy.
 - `sorted_media_tag_mismatches.py` - complete mismatch reports, private finding projection, CSV
   schema, paired Markdown labels and fields, and ordered artifact writes.
 - `sorted_media_tag_mismatch_values.py` - domain-specific percentage, block-count, and
@@ -631,7 +631,7 @@ These focused owners implement the behavior in this document:
   `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` - operation-specific AWS
   object mutation, destination verification, shared execution context, conflict-backup
   preflight, guarded copy/write/delete execution, and report-lifecycle coordination for those
-  plans. Raw listing and pagination come from repository-wide `storage.s3_cli` with the
+  plans. Raw listing and pagination come from repository-wide `storage.s3.s3_cli` with the
   correction runtime's bounded CLI timeout options.
 - `review_queue.py` - operator-facing review routing.
 - `review_table_base_rows.py` - complete base evidence projection, including private GPS source

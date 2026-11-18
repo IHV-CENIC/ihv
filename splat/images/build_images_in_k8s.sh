@@ -69,10 +69,10 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
-wait_job_helper="${root}/../k8s/wait_job.sh"
+wait_job_helper="${root}/../k8s/jobs/wait_job.sh"
 manifest_rendering_sh="${root}/scripts/manifest_rendering.sh"
-image_build_common_sh="${root}/../k8s/k8s_image_build_common.sh"
-k8s_runtime_images_sh="${root}/../k8s/k8s_runtime_images.sh"
+image_build_common_sh="${root}/../k8s/images/k8s_image_build_common.sh"
+k8s_runtime_images_sh="${root}/../k8s/images/k8s_runtime_images.sh"
 build_context_sh="${here}/splat_image_build_context.sh"
 build_manifest_sh="${here}/splat_image_build_manifest.sh"
 config_loader_sh="${root}/scripts/load_yaml_env.sh"
@@ -105,7 +105,7 @@ fi
 
 # shellcheck source=../scripts/manifest_rendering.sh
 source "${manifest_rendering_sh}"
-# shellcheck source=../../k8s/k8s_image_build_common.sh
+# shellcheck source=../../k8s/images/k8s_image_build_common.sh
 source "${image_build_common_sh}"
 # shellcheck source=./splat_image_build_context.sh
 source "${build_context_sh}"
@@ -121,7 +121,7 @@ k8s_image_require_env REGISTRY_REPO
 
 load_yaml_env "${root}/configs/image_build.yaml"
 # Load shared image defaults after the explicit profile so profile image choices stay authoritative.
-# shellcheck source=../../k8s/k8s_runtime_images.sh
+# shellcheck source=../../k8s/images/k8s_runtime_images.sh
 source "${k8s_runtime_images_sh}"
 
 GIT_CLONE_SECRET_NAME="${GIT_CLONE_SECRET_NAME:-}"
@@ -250,9 +250,9 @@ if [[ "${WAIT_FOR_COMPLETION}" != "1" ]]; then
 	[[ -n "${colmap_image}" ]] && echo "Track colmap build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${colmap_job} --all-containers --tail=200" >&2
 	[[ -n "${train_base_image}" ]] && echo "Track train base build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${train_base_job} --all-containers --tail=200" >&2
 	[[ -n "${train_image}" ]] && echo "Track train build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${train_job} --all-containers --tail=200" >&2
-	[[ -n "${colmap_image}" ]] && echo "Check colmap status: ./k8s/check_job.sh ${colmap_job} ${K8S_NAMESPACE}" >&2
-	[[ -n "${train_base_image}" ]] && echo "Check train base status: ./k8s/check_job.sh ${train_base_job} ${K8S_NAMESPACE}" >&2
-	[[ -n "${train_image}" ]] && echo "Check train status: ./k8s/check_job.sh ${train_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${colmap_image}" ]] && echo "Check colmap status: ./k8s/jobs/check_job.sh ${colmap_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${train_base_image}" ]] && echo "Check train base status: ./k8s/jobs/check_job.sh ${train_base_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${train_image}" ]] && echo "Check train status: ./k8s/jobs/check_job.sh ${train_job} ${K8S_NAMESPACE}" >&2
 fi
 
 # Print exports to make chaining easy.

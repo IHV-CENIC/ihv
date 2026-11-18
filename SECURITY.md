@@ -138,7 +138,7 @@ Bucket-root listing and other prefixes remain private. Anonymous writes and dele
 granted.
 
 The applied policy is
-[storage/ihv-public-read-policy.json](storage/ihv-public-read-policy.json). See
+[storage/config/ihv-public-read-policy.json](storage/config/ihv-public-read-policy.json). See
 [ACCESS.md](ACCESS.md#read-only-object-storage) for anonymous client instructions.
 
 ## Anonymous sensor API: September 17, 2026

@@ -8,7 +8,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from common.numeric_values import exact_int as _exact_int
+from common.values.numeric_values import exact_int as _exact_int
 
 
 @dataclass(frozen=True)

@@ -9,13 +9,13 @@ from __future__ import annotations
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
-from ingestion.report_sets import report_source as _report_source
-from ingestion.sorting_candidates import (
+from ingestion.media.report_sets import report_source as _report_source
+from ingestion.sorting.sorting_candidates import (
     sorting_candidate as _sorting_candidate,
     sorting_candidate_reasons as _sorting_candidate_reasons,
     sorting_candidate_status as _sorting_candidate_status,
 )
-from common.json_helpers import mapping_or_empty as _mapping
+from common.io.json_helpers import mapping_or_empty as _mapping
 
 
 def _human_readable_bytes(value: int) -> str:

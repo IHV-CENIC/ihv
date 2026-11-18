@@ -103,7 +103,7 @@ Build the maintained backup image through the native workflow:
 ```bash
 FIELD_CAPTURE_COMPONENT=alert-audit-backup TAG=20261009-audit-regional-writer-age132 \
   BUILD_CONTEXT_UPLOAD_MODE=local WAIT_TIMEOUT=60s \
-  bash k8s/build_runtime_image_in_k8s.sh
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 A client observation timeout does not stop the build Job. Check that same Job before another

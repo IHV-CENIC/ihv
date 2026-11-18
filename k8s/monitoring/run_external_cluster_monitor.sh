@@ -24,4 +24,4 @@ export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$monitor_repo"
 
-exec /usr/bin/python3 -m k8s.external_cluster_monitor "$@"
+exec /usr/bin/python3 -m k8s.monitoring.external_cluster_monitor "$@"

@@ -1,6 +1,6 @@
 **
 !dashboard/
-!sensors/http_transport.py
+!sensors/transport/http_transport.py
 !sensors/chirpstack/
 !sensors/chirpstack/__init__.py
 !sensors/chirpstack/dragino_history_codec.py
@@ -10,8 +10,8 @@
 !sensors/influxdb/
 !sensors/influxdb/line_protocol.py
 !scripts/
-!common/__init__.py
-!common/environment.py
-!common/json_helpers.py
-!common/numeric_values.py
-!common/time_helpers.py
+!common/config/__init__.py
+!common/config/environment.py
+!common/io/json_helpers.py
+!common/values/numeric_values.py
+!common/values/time_helpers.py

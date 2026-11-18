@@ -8,8 +8,8 @@ from datetime import date, datetime
 from typing import Any
 from urllib.parse import urlencode
 
-from common import numeric_values as _numeric_values
-from sensors.http_transport import get_json as _http_get_json
+from common.values import numeric_values as _numeric_values
+from sensors.transport.http_transport import get_json as _http_get_json
 from sensors.thingsboard.gdd_daily_contract import TIMEZONE
 from sensors.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,

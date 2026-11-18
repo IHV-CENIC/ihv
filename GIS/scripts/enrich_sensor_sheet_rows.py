@@ -18,7 +18,7 @@ from GIS.scripts.enrich_sensor_sheet_reference import (
     SensorSheetRowEvidence,
 )
 from GIS.scripts.text_normalization import clean_fix_value
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
 
 ENRICHMENT_HEADERS = [

@@ -20,7 +20,7 @@ from map.field_capture.scout_event_queries import ScoutEventQueryRepository
 from map.field_capture.scout_event_revisions import ScoutEventRevisionRepository
 from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
-from map.postgres_runtime import (
+from map.postgres.postgres_runtime import (
     PostgresSettings,
     ReconnectablePostgresRepository,
     open_postgres_connection,

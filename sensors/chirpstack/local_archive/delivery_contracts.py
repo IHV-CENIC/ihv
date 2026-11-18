@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from common.time_helpers import format_aware_rfc3339
+from common.values.time_helpers import format_aware_rfc3339
 
 
 @dataclass(frozen=True)

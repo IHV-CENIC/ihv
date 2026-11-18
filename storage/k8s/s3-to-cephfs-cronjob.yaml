@@ -96,7 +96,7 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -293,7 +293,12 @@ spec:
             - name: sync
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:105b7333ef3e878b1f39ccdc35eb7f05bd1f1e48e895d16ee8adbbb5686ff7fb
               imagePullPolicy: IfNotPresent
-              command: ["/scripts/k8s/run_with_rclone_failure_logging.sh", "sh", "-lc"]
+              command:
+                [
+                  "/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh",
+                  "sh",
+                  "-lc",
+                ]
               args:
                 - |
                   set -eu
@@ -558,7 +563,7 @@ spec:
                           - pas.hart2.net.internet2.edu
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -588,7 +593,14 @@ spec:
               image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
               imagePullPolicy: IfNotPresent
               command:
-                ["python", "-m", "k8s.run_with_python_failure_logging", "--", "python", "-c"]
+                [
+                  "python",
+                  "-m",
+                  "k8s.failure_logging.run_with_python_failure_logging",
+                  "--",
+                  "python",
+                  "-c",
+                ]
               args:
                 - |
                   import os
@@ -632,11 +644,11 @@ spec:
                   mountPath: /scripts
                   readOnly: true
                 - name: command-log-code
-                  mountPath: /scripts/k8s/failure_log_python_commands.py
+                  mountPath: /scripts/k8s/failure_logging/failure_log_python_commands.py
                   subPath: failure_log_python_commands.py
                   readOnly: true
                 - name: command-log-code
-                  mountPath: /scripts/k8s/persist_k8s_failure_logs.py
+                  mountPath: /scripts/k8s/failure_logging/persist_k8s_failure_logs.py
                   subPath: persist_k8s_failure_logs.py
                   readOnly: true
               env:
@@ -702,4 +714,4 @@ spec:
               emptyDir: {}
             - name: command-log-code
               configMap:
-                name: ihv-cephfs-free-space-failure-code-6ea42d8dcf66244abc08d1da1f988f0d67beba05c8cf95c636c34cc8268e2f3c
+                name: ihv-cephfs-free-space-failure-code-e7603c16b9c0d504c0e75026949f2d6bc6544c371f90a23b4f153acda18e59f8

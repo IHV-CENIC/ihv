@@ -15,11 +15,11 @@ execution orchestration. Reuse these owners when integrating qualified experimen
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Incoming and sorted capture triggers             | [Splat sensors](../ingestion/dagster/dagster_splat_sensors.py)                                                                             |
 | Discovery, reconstruction and combination assets | [Splat assets](../ingestion/dagster/dagster_splat_assets.py)                                                                               |
-| Versioned capture discovery                      | [Capture planning](../ingestion/splat_capture_planning.py)                                                                                 |
-| Baseline and joint worker requests               | [Workflow contracts](../ingestion/splat_workflow.py)                                                                                       |
-| Reviewed drone flight membership                 | [Flight registry](../ingestion/reviewed_splat_drone_flights.json)                                                                          |
-| Kubernetes manifest construction                 | [Shared Job factory](../ingestion/kubernetes_job_manifest.py)                                                                              |
-| Node health and process exclusions               | [Shared node policy](../k8s/cluster_node_exclusions.py)                                                                                    |
+| Versioned capture discovery                      | [Capture planning](../ingestion/workflows/splat_capture_planning.py)                                                                       |
+| Baseline and joint worker requests               | [Workflow contracts](../ingestion/workflows/splat_workflow.py)                                                                             |
+| Reviewed drone flight membership                 | [Flight registry](../ingestion/config/reviewed_splat_drone_flights.json)                                                                   |
+| Kubernetes manifest construction                 | [Shared Job factory](../ingestion/kubernetes/kubernetes_job_manifest.py)                                                                   |
+| Node health and process exclusions               | [Shared node policy](../k8s/nodes/cluster_node_exclusions.py)                                                                              |
 | Native COLMAP commands                           | [Reconstruction helpers](images/colmap-runner/colmap_reconstruction_helpers.sh)                                                            |
 | Training and export                              | [Trainer](images/splat-trainer/run_train.sh) and [dataset preparation](images/splat-trainer/nerfstudio_dataset_helpers.sh)                 |
 | Scene configuration                              | [Scene defaults](configs/scene_defaults.yaml), [resource defaults](configs/scene_resources.yaml) and [COLMAP presets](configs/colmap.yaml) |

@@ -5,7 +5,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY common/ /opt/ihv-runtime/common/
 COPY k8s/ /opt/ihv-runtime/k8s/
 COPY sensors/ /opt/ihv-runtime/sensors/
-RUN python -m compileall -q /opt/ihv-runtime/k8s \
-    && python -c "import k8s.run_with_python_failure_logging; import k8s.prometheus_alert_email_bridge; import sensors.chirpstack.chirpstack_archive_deadman" \
+RUN touch /opt/ihv-runtime/k8s/__init__.py /opt/ihv-runtime/common/__init__.py \
+    && python -m compileall -q /opt/ihv-runtime/k8s \
+    && python -c "import k8s.failure_logging.run_with_python_failure_logging; import k8s.monitoring.prometheus_alert_email_bridge; import sensors.chirpstack.chirpstack_archive_deadman" \
     && chmod -R a+rX /opt/ihv-runtime/k8s \
-    && chmod a+rx /opt/ihv-runtime/k8s/*.sh
+    && find /opt/ihv-runtime/k8s -type f -name '*.sh' -exec chmod a+rx {} +

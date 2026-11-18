@@ -431,15 +431,15 @@ before loading the v1.1 dongle application.
 Run this command from the repository root:
 
 ```bash
-python3 -m sensors.generate_dragino_device_list \
+python3 -m sensors.inventory.generate_dragino_device_list \
   --output _private/dragino-devices.txt
 ```
 
-The script reads `GIS/IHV Sensors.csv`. Use `--inventory /path/to/inventory.csv` for another
-copy. It selects the project's SDI-12, SE01, and SE0X LB/LS transmitters and excludes other
-vendors and project-excluded identities. It merges probe rows by DevEUI and sorts the result by
-transmitter name. Invalid or conflicting identities stop generation. An existing output file
-remains unchanged.
+The script reads `GIS/data/IHV Sensors.csv`. Use `--inventory /path/to/inventory.csv` for
+another copy. It selects the project's SDI-12, SE01, and SE0X LB/LS transmitters and excludes
+other vendors and project-excluded identities. It merges probe rows by DevEUI and sorts the
+result by transmitter name. Invalid or conflicting identities stop generation. An existing
+output file remains unchanged.
 
 The output matches the rebuilt Mac v1.1 utility's **DEUI_File** importer. It contains a header
 and seven comma-terminated fields per device. Credential fields remain empty because the

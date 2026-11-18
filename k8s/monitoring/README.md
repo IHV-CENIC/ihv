@@ -43,7 +43,7 @@ original warning. The 85% critical rule and OOM rules still use their original s
 Run the memory regression with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/sensors/test_thingsboard_influxdb_monitoring.py
 ```
 
 The PromQL replay test skips when `promtool` is absent. The other manifest tests still run.
@@ -109,7 +109,7 @@ telemetry. These alerts are sizing signals, not a guarantee of platform complian
 Run the real Prometheus replay with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/test_pod_resource_alerts.py tests/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/k8s/test_pod_resource_alerts.py tests/sensors/test_thingsboard_influxdb_monitoring.py
 ```
 
 ## Prometheus email bridge
@@ -132,9 +132,9 @@ last-success signals retain delivery.
 
 When the query finds a firing series, a separately scoped rule read preserves its
 operator-authored summary and description. The bridge then invokes the repository existing
-`k8s.send_k8s_failure_alert` harness. Firing-series records use the sender-owned temporary
-formatted-JSON attachment lifecycle. Plain-text query-outage diagnostics and all
-bridge-specific state policy remain local.
+`k8s.failure_logging.send_k8s_failure_alert` harness. Firing-series records use the
+sender-owned temporary formatted-JSON attachment lifecycle. Plain-text query-outage diagnostics
+and all bridge-specific state policy remain local.
 
 ### Transition and outage state
 
@@ -169,10 +169,10 @@ covers a stalled run.
 
 Three owners split the bridge:
 
-- `k8s.prometheus_alert_query` owns scoped query/rule transport, parsing, enrichment, and retry
-  policy.
-- `k8s.prometheus_alert_contract` owns pure series identity, filtering, prior-state selection,
-  and operator reasons.
+- `k8s.monitoring.prometheus_alert_query` owns scoped query/rule transport, parsing,
+  enrichment, and retry policy.
+- `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, prior-state
+  selection, and operator reasons.
 - The bridge itself retains SMTP, consecutive-failure state, outage, and CLI orchestration.
 
 ### Job-failure recording rules
@@ -422,7 +422,7 @@ applies it. Rules use `team=ihv` and `namespace=nrp-thingsboard` for the existin
 A throttling alert requires at least 30 rejections in a five-minute window for ten minutes. A
 short burst stays silent. See the [API runbook](../../sensors/influxdb/public_api/README.md)
 for limits and response steps. Run its PromQL replay with
-`tests/test_influx_public_monitoring.py`.
+`tests/sensors/test_influx_public_monitoring.py`.
 
 ## Independent alert audit during Map recovery
 
@@ -511,7 +511,7 @@ skipped deployment on October 16. Retain the candidate for reference.
 Replay the candidate with `promtool` on `PATH`:
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_container_waiting_alert.py
+.venv/bin/python -m pytest -q tests/dev/test_container_waiting_alert.py
 ```
 
 ## Durable diagnostics for direct monitoring commands
@@ -536,7 +536,7 @@ The CVAT deployer, Weather.gov deployment owner and monitoring reconciler bind t
 before applying their CronJobs. For a direct manifest deployment, render both resources:
 
 ```bash
-python3 k8s/failure_logging_runtime.py --namespace ihv-cenic \
+python3 k8s/failure_logging/failure_logging_runtime.py --namespace ihv-cenic \
   --manifest yolo/k8s/cvat-postgres-tls-health.yaml | kubectl apply -f -
 ```
 

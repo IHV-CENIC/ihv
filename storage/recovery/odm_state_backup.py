@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 from typing import Any
 
-from common.file_hashes import sha256_file
+from common.io.file_hashes import sha256_file
 
 
 STATE_PATHS = (

@@ -27,12 +27,12 @@ from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,
 )
-from common.json_helpers import emit_json_report, load_json_object, write_json
+from common.io.json_helpers import emit_json_report, load_json_object, write_json
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_CONFIG = THINGSBOARD_CREDENTIALS_PATH
-DEFAULT_MAPPING = Path("sensors/device_block_map.json")
+DEFAULT_MAPPING = Path("sensors/data/device_block_map.json")
 DEFAULT_TELEMETRY_INVENTORY = Path("sensors/thingsboard/thingsboard_telemetry_keys.json")
 
 

@@ -25,12 +25,12 @@ from sensors.influxdb.sensor_notebook import (
     DEFAULT_ORG,
     DEFAULT_URL,
 )
-from common.time_helpers import parse_aware_rfc3339_utc
+from common.values.time_helpers import parse_aware_rfc3339_utc
 from . import sensor_export_records as export_records
 from . import sensor_export_files as export_files
 
 
-CATALOG_PATH = Path(__file__).resolve().parents[1] / "device_block_map.json"
+CATALOG_PATH = Path(__file__).resolve().parents[1] / "data/device_block_map.json"
 
 
 @dataclass(frozen=True)

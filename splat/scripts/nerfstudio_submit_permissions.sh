@@ -34,7 +34,7 @@ ensure_kubectl_auth_can_i() {
 ensure_nerfstudio_submit_permissions() {
 	local namespace="$1"
 	local secret_source_namespace="${2:-$namespace}"
-	local failure_message="ERROR: Nerfstudio notebook permissions are missing. Stop the current JupyterHub server, respawn the Nerfstudio profile, and make sure notebooks/config.yaml and k8s/rbac/nerfstudio-notebook-access.yaml have been applied."
+	local failure_message="ERROR: Nerfstudio notebook permissions are missing. Stop the current JupyterHub server, respawn the Nerfstudio profile, and make sure notebooks/k8s/config.yaml and k8s/rbac/nerfstudio-notebook-access.yaml have been applied."
 	local check verb resource check_namespace
 
 	for check in \

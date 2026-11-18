@@ -11,8 +11,8 @@ from typing import Any, Mapping
 from GIS.kmz.kml_style_helpers import resolve_style_selector
 from GIS.kmz.kml_tree_queries import child_text, iter_kml_children
 from GIS.scripts.text_normalization import normalize_optional_text
-from ingestion.gis_reference_archive import DEFAULT_GIS_REFERENCE_ID
-from ingestion.live_catalog import LiveCatalogStore
+from ingestion.spatial.gis_reference_archive import DEFAULT_GIS_REFERENCE_ID
+from ingestion.catalog.live_catalog import LiveCatalogStore
 
 
 FIELD_CAPTURE_DIR = Path(__file__).resolve().parent

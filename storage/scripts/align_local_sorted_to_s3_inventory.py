@@ -6,8 +6,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-import storage.s3_cli as _s3_cli
-from storage.s3_object_metadata import (
+import storage.s3.s3_cli as _s3_cli
+from storage.s3.s3_object_metadata import (
     is_ignored_s3_object_path as _is_ignored_s3_object_path,
 )
 

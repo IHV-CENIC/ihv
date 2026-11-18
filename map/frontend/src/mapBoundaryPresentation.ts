@@ -7,7 +7,7 @@
  * changing the canonical boundary properties.
  */
 
-import boundaryAliases from "../../../ingestion/boundary_aliases.json";
+import boundaryAliases from "../../../ingestion/config/boundary_aliases.json";
 
 import { boundaryBounds, boundaryName } from "./mapBoundaryGeometry";
 

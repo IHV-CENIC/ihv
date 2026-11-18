@@ -123,7 +123,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -159,7 +159,7 @@ spec:
                 - --
                 - python3
                 - -m
-                - k8s.prometheus_alert_email_bridge
+                - k8s.monitoring.prometheus_alert_email_bridge
               env:
                 - name: PYTHONPATH
                   value: /failure-code/failure-logging.pyz:/app/scripts

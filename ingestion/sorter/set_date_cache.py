@@ -8,7 +8,7 @@ from typing import Any, Callable
 
 from ingestion.sorter.field_extraction import as_dict
 
-from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
+from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 @dataclass

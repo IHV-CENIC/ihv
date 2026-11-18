@@ -38,10 +38,10 @@ RUN pip install --no-cache-dir --no-deps \
 RUN pip install --no-cache-dir --no-deps torch==2.13.0
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
-COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py
-COPY yolo/cvat_shim_contracts.py /app/yolo/cvat_shim_contracts.py
-COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py
-COPY yolo/cvat_shim_http.py /app/yolo/cvat_shim_http.py
+COPY yolo/cvat/cvat_shim_support.py /app/yolo/cvat/cvat_shim_support.py
+COPY yolo/cvat/cvat_shim_contracts.py /app/yolo/cvat/cvat_shim_contracts.py
+COPY yolo/cvat/cvat_shim_routes.py /app/yolo/cvat/cvat_shim_routes.py
+COPY yolo/cvat/cvat_shim_http.py /app/yolo/cvat/cvat_shim_http.py
 COPY yolo/sam3_shim /app/yolo/sam3_shim
 RUN touch /app/yolo/__init__.py
 

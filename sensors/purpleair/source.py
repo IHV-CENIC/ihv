@@ -9,9 +9,9 @@ from sensors.purpleair.request_contract import (
     API_FIELDS as _API_FIELDS,
     PURPLEAIR_API_URL as _PURPLEAIR_API_URL,
 )
-from sensors.http_transport import get_json as _http_get_json
+from sensors.transport.http_transport import get_json as _http_get_json
 import sensors.purpleair.telemetry_values as _telemetry_values
-from common.json_helpers import (
+from common.io.json_helpers import (
     required_json_container as _required_json_container,
     required_json_text as _required_json_text,
 )

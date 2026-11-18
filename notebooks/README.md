@@ -26,9 +26,9 @@ and the official `ghcr.io/nerfstudio-project/nerfstudio:1.1.5` runtime used by t
 The notebook image also includes `git` and `kubectl`. We can therefore clone the repo inside
 the notebook container and submit jobs from JupyterHub without extra image surgery.
 
-The `notebooks/gen_nerfstudio_notebook.py` helper regenerates the current tracked notebook and
-maintains the generated notebook asset. It delegates cell construction and section assembly to
-`nerfstudio_notebook_cells.py`, `nerfstudio_notebook_environment_cells.py`,
+The `notebooks/generators/gen_nerfstudio_notebook.py` helper regenerates the current tracked
+notebook and maintains the generated notebook asset. It delegates cell construction and section
+assembly to `nerfstudio_notebook_cells.py`, `nerfstudio_notebook_environment_cells.py`,
 `nerfstudio_notebook_input_cells.py`, `nerfstudio_notebook_submission_cells.py`,
 `nerfstudio_notebook_monitoring_cells.py`, `nerfstudio_notebook_output_cells.py`, and
 `nerfstudio_notebook_spec.py`. The spec imports each phase privately and directly. There is no
@@ -70,7 +70,7 @@ only their institutional sign-in:
 1. After authentication, JupyterHub sends us to JupyterLab by default.
 1. Select the notebook image/profile we want if the spawner presents profile choices.
 
-The current hub exposes these notebook profiles from [config.yaml](config.yaml). The Server
+The current hub exposes these notebook profiles from [config.yaml](k8s/config.yaml). The Server
 Options page groups the IHV-maintained images separately from the default NRP images:
 
 IHV containers:
@@ -133,7 +133,7 @@ Build its image through the shared cluster builder:
 
 ```bash
 FIELD_CAPTURE_COMPONENT=sensor-notebook TAG=<release-tag> \
-  bash k8s/build_runtime_image_in_k8s.sh
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 Set the Sensor Data profile's `image_spec` in `config.yaml` to the returned immutable digest.
@@ -147,11 +147,11 @@ then starts the Jupyter single-user server. The profile can therefore run Nerfst
 JupyterHub without per-spawn package installs.
 
 The YOLO profile uses the immutable `yolo-jupyterhub` digest recorded in
-[config.yaml](config.yaml), built from
-[Dockerfile.yolo-jupyterhub](Dockerfile.yolo-jupyterhub). It starts from the CUDA 12 notebook
-snapshot dated August 17, 2026. It inherits the Jupyter and PyTorch stack of that snapshot. It
-adds Ultralytics 8.4.121 plus the latest stable CVAT/export helper libraries. The image
-requests one GPU and inherits the public data mounts described below. Private CVAT server
+[config.yaml](k8s/config.yaml), built from
+[Dockerfile.yolo-jupyterhub](images/Dockerfile.yolo-jupyterhub). It starts from the CUDA 12
+notebook snapshot dated August 17, 2026. It inherits the Jupyter and PyTorch stack of that
+snapshot. It adds Ultralytics 8.4.121 plus the latest stable CVAT/export helper libraries. The
+image requests one GPU and inherits the public data mounts described below. Private CVAT server
 storage, server keys, task files, and recovery directories are not mounted into notebooks.
 Export an authorized CVAT dataset through CVAT and upload it into your own home directory. YOLO
 defaults to `/home/jovyan/datasets/cvat/yolo-dataset/data.yaml`. SAM3 uses personal model files
@@ -166,43 +166,44 @@ through the `yolo-profile-notebooks` ConfigMap. Copy one into our home directory
 personal edits.
 
 The tracked workflow notebook is
-[yolo_training_inference_workflow.ipynb](yolo_training_inference_workflow.ipynb). Spawn the
-YOLO profile before opening it so the expected packages and mounts are already available.
+[yolo_training_inference_workflow.ipynb](workflows/yolo_training_inference_workflow.ipynb).
+Spawn the YOLO profile before opening it so the expected packages and mounts are already
+available.
 
 Two additional YOLO references cover common browser-notebook flows:
 
-- [yolov8_custom_object_detection_workflow.ipynb](yolov8_custom_object_detection_workflow.ipynb)
+- [yolov8_custom_object_detection_workflow.ipynb](workflows/yolov8_custom_object_detection_workflow.ipynb)
   handles CVAT-exported custom datasets.
-- [ultralytics_yolov8_quickstart_workflow.ipynb](ultralytics_yolov8_quickstart_workflow.ipynb)
+- [ultralytics_yolov8_quickstart_workflow.ipynb](workflows/ultralytics_yolov8_quickstart_workflow.ipynb)
   gives a quick import/model/predict smoke path.
 
 Both default to dry-run behavior until their environment flags point at real data.
 
 For vineyard scene parsing, use
-[yolo26_vineyard_semantic_workflow.ipynb](yolo26_vineyard_semantic_workflow.ipynb). It fixes
-the semantic class IDs to background, canopy, ground/soil, sky/road, and trellis-row. It
-validates lossless PNG/TIFF masks and block/date-disjoint review groups. It keeps training and
-prediction disabled until we set their explicit environment flags. Its semantic predictions are
-candidate regions for manual instance review, never direct per-vine or per-cluster labels.
+[yolo26_vineyard_semantic_workflow.ipynb](workflows/yolo26_vineyard_semantic_workflow.ipynb).
+It fixes the semantic class IDs to background, canopy, ground/soil, sky/road, and trellis-row.
+It validates lossless PNG/TIFF masks and block/date-disjoint review groups. It keeps training
+and prediction disabled until we set their explicit environment flags. Its semantic predictions
+are candidate regions for manual instance review, never direct per-vine or per-cluster labels.
 
 The SAM3 profile uses the immutable `sam3-jupyterhub` digest recorded in
-[config.yaml](config.yaml), built from
-[Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA 12 notebook
-snapshot dated August 17, 2026. It inherits the Jupyter/PyTorch stack of that snapshot. It pins
-the current Transformers 5.15, Hugging Face Hub 1.28, and supporting model packages. It
-requests one GPU and inherits only the public IHV data subpaths. It does not mount the
-operator's `huggingface-token` Secret. Use personal model files or your own provider token for
-gated `facebook/sam3` access.
+[config.yaml](k8s/config.yaml), built from
+[Dockerfile.sam3-jupyterhub](images/Dockerfile.sam3-jupyterhub). It starts from the CUDA 12
+notebook snapshot dated August 17, 2026. It inherits the Jupyter/PyTorch stack of that
+snapshot. It pins the current Transformers 5.15, Hugging Face Hub 1.28, and supporting model
+packages. It requests one GPU and inherits only the public IHV data subpaths. It does not mount
+the operator's `huggingface-token` Secret. Use personal model files or your own provider token
+for gated `facebook/sam3` access.
 
 The tracked workflow notebook is
-[sam3_training_inference_workflow.ipynb](sam3_training_inference_workflow.ipynb). Spawn the
-SAM3 profile before we open it. The kernel then has the Hugging Face AutoModel/AutoProcessor
-path and mounted data roots. Set `HF_TOKEN_FILE` only for a token in your private home if
-needed, or use the provider's personal authentication cache.
+[sam3_training_inference_workflow.ipynb](workflows/sam3_training_inference_workflow.ipynb).
+Spawn the SAM3 profile before we open it. The kernel then has the Hugging Face
+AutoModel/AutoProcessor path and mounted data roots. Set `HF_TOKEN_FILE` only for a token in
+your private home if needed, or use the provider's personal authentication cache.
 
 Build and publish the rolling release tag of the wrapper image with the checked-in Kaniko Job.
-Then resolve that tag to a digest. Update [config.yaml](config.yaml) plus the matching check
-Pod before we enable the profile in production. Use the same path to recover from a
+Then resolve that tag to a digest. Update [config.yaml](k8s/config.yaml) plus the matching
+check Pod before we enable the profile in production. Use the same path to recover from a
 registry-side blob corruption. That corruption shows as the `unexpected commit digest` or
 `ImagePullBackOff` error when K8s nodes cannot pull a partially-pushed layer.
 
@@ -234,7 +235,7 @@ kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c image-publish --tai
 Build and publish the YOLO wrapper image with the matching checked-in Kaniko Job:
 
 ```bash
-notebooks/sync_profile_notebooks.sh
+notebooks/scripts/sync_profile_notebooks.sh
 kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
 kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
@@ -251,7 +252,7 @@ kubectl -n ihv-cenic wait pod/yolo-jh-env-check \
 kubectl -n ihv-cenic logs pod/yolo-jh-env-check
 ```
 
-After publication, update the YOLO digest in [config.yaml](config.yaml) and the
+After publication, update the YOLO digest in [config.yaml](k8s/config.yaml) and the
 environment-check Pod. Change only that image in current live Hub values, then apply those
 values before respawning a YOLO server. The new server shows `ihv-notebooks/` in its JupyterLab
 root. Full authenticated startup and restart acceptance remain open until CVAT backend
@@ -287,20 +288,20 @@ package versions. It confirms `jupyterhub-singleuser` is present on `PATH`. It c
 
 If login fails, first make sure we selected the right institution in CILogon. The hub is not
 open to arbitrary IdPs. It currently admits only the Sonoma, UCSD, and UC Riverside EntityIDs.
-The CILogonOAuthenticator `idps` setting in [config.yaml](config.yaml) configures them. The
+The CILogonOAuthenticator `idps` setting in [config.yaml](k8s/config.yaml) configures them. The
 accompanying `Authenticator.any_allow_config` acknowledgement tells JupyterHub that this
 authenticator-specific domain policy is the intentional allow rule.
 
 ## JupyterHub operations
 
-The shared hub keeps its Helm values in [config.yaml](config.yaml). From the repository root,
-apply changes with:
+The shared hub keeps its Helm values in [config.yaml](k8s/config.yaml). From the repository
+root, apply changes with:
 
 ```bash
 helm upgrade --cleanup-on-fail --install jhub jupyterhub/jupyterhub \
   --namespace ihv-cenic \
   --version=4.4.1 \
-  --values notebooks/config.yaml
+  --values notebooks/k8s/config.yaml
 ```
 
 After an upgrade, confirm the hub rollout with:

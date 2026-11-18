@@ -1,0 +1,307 @@
+"""Regression tests for the shared subprocess helper module and Python consumers."""
+
+from __future__ import annotations
+
+import base64
+import importlib
+import json
+import subprocess
+from pathlib import Path
+import zipfile
+
+import pytest
+
+from common.io.subprocess_helpers import require_binary, run_text_command
+from tests.support.subprocess_test_support import RecordingTextCommandRunner
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_require_binary_returns_the_resolved_path(monkeypatch):
+    """Return the executable location resolved from the caller's path."""
+    monkeypatch.setattr(
+        "common.io.subprocess_helpers.shutil.which", lambda _name: "/usr/bin/tool"
+    )
+
+    assert require_binary("tool") == "/usr/bin/tool"
+
+
+def test_require_binary_reports_a_missing_executable(monkeypatch):
+    """Raise a clear error when the requested executable is unavailable."""
+    monkeypatch.setattr("common.io.subprocess_helpers.shutil.which", lambda _name: None)
+
+    with pytest.raises(FileNotFoundError, match="tool"):
+        require_binary("tool")
+
+
+def test_run_text_command_uses_text_capture_defaults(monkeypatch):
+    """Forward the shared text-capture defaults into ``subprocess.run``."""
+    runner = RecordingTextCommandRunner(stdout="ok\n", stderr="warn\n")
+    monkeypatch.setattr(subprocess, "run", runner)
+
+    result = run_text_command(["tool", "arg"], input_text="payload")
+
+    assert result.stdout == "ok\n"
+    assert result.stderr == "warn\n"
+    assert runner.calls[0].args == ["tool", "arg"]
+    assert runner.calls[0].kwargs == {
+        "check": False,
+        "capture_output": True,
+        "text": True,
+        "input": "payload",
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+
+
+def test_run_text_command_honors_check_flag(monkeypatch):
+    """Propagate the caller's ``check`` preference into ``subprocess.run``."""
+    runner = RecordingTextCommandRunner(stdout="done")
+    monkeypatch.setattr(subprocess, "run", runner)
+
+    run_text_command(["tool"], check=True)
+
+    assert runner.calls[0].kwargs == {
+        "check": True,
+        "capture_output": True,
+        "text": True,
+        "input": None,
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+
+
+def test_run_text_command_forwards_an_explicit_timeout(monkeypatch):
+    """Pass a timeout through only when the caller explicitly supplies one."""
+    runner = RecordingTextCommandRunner(stdout="done")
+    monkeypatch.setattr(subprocess, "run", runner)
+
+    run_text_command(["tool"], timeout=2.5)
+
+    assert runner.calls[0].kwargs == {
+        "check": False,
+        "capture_output": True,
+        "text": True,
+        "input": None,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "timeout": 2.5,
+    }
+
+
+def test_retry_k8s_job_uses_shared_job_commands(monkeypatch):
+    """Route retry-job kubectl calls through the shared Job command owner."""
+    retry_k8s_job = importlib.import_module("k8s.jobs.retry_k8s_job")
+    recorded: dict[str, object] = {}
+
+    def fake_get(
+        namespace: str,
+        name: str,
+        *,
+        check: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        """Record the Job read while returning one minimal manifest."""
+        recorded["get"] = (namespace, name, check)
+        return subprocess.CompletedProcess([], 0, stdout='{"kind":"Job"}', stderr="")
+
+    def fake_create(namespace: str, job: dict, *, check: bool) -> None:
+        """Record the Job create request and strict failure policy."""
+        recorded["create"] = (namespace, job, check)
+
+    monkeypatch.setattr(retry_k8s_job, "run_kubectl_job_get", fake_get)
+    monkeypatch.setattr(retry_k8s_job, "run_kubectl_job_create", fake_create)
+
+    job = retry_k8s_job.load_job("ns", "source-job")
+    assert job == {"kind": "Job"}
+
+    retry_k8s_job.create_job("ns", {"metadata": {"name": "new-job"}})
+
+    assert recorded == {
+        "get": ("ns", "source-job", True),
+        "create": ("ns", {"metadata": {"name": "new-job"}}, True),
+    }
+
+
+def test_retry_k8s_job_main_accepts_explicit_argv(monkeypatch):
+    """Run the retry-job entrypoint with an explicit argument vector."""
+    retry_k8s_job = importlib.import_module("k8s.jobs.retry_k8s_job")
+    calls: dict[str, object] = {}
+    loaded_job = {"metadata": {"name": "source-job"}}
+    sanitized_job = {"metadata": {"name": "retry-job"}}
+
+    def fake_load_job(namespace: str, source_job: str) -> dict[str, object]:
+        calls["load"] = (namespace, source_job)
+        return loaded_job
+
+    def fake_sanitize_job(
+        job: dict[str, object],
+        new_job: str,
+        backoff_limit: int | None,
+    ) -> dict[str, object]:
+        calls["sanitize"] = (job, new_job, backoff_limit)
+        return sanitized_job
+
+    def fake_create_job(namespace: str, job: dict[str, object]) -> None:
+        calls["create"] = (namespace, job)
+
+    monkeypatch.setattr(retry_k8s_job, "load_job", fake_load_job)
+    monkeypatch.setattr(retry_k8s_job, "sanitize_job", fake_sanitize_job)
+    monkeypatch.setattr(retry_k8s_job, "create_job", fake_create_job)
+
+    exit_code = retry_k8s_job.main(
+        [
+            "source-job",
+            "retry-job",
+            "--namespace",
+            "ihv-cenic",
+            "--backoff-limit",
+            "2",
+        ]
+    )
+
+    assert exit_code == 0
+    assert calls == {
+        "load": ("ihv-cenic", "source-job"),
+        "sanitize": (loaded_job, "retry-job", 2),
+        "create": ("ihv-cenic", sanitized_job),
+    }
+
+
+def test_kmz_source_uses_shared_listing_and_extracts_placemarks(
+    tmp_path: Path,
+    monkeypatch,
+):
+    """Use shared paginated listing while preserving placemark extraction."""
+    kmz_source = importlib.import_module("ingestion.sorter.kmz_source")
+    assert "run_text_command" not in kmz_source.__dict__
+    recorded: dict[str, object] = {}
+
+    def fake_list_s3_objects(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, str]]:
+        """Return a deterministic S3 listing for the KMZ discovery path."""
+        recorded.update(
+            bucket=bucket,
+            prefix=prefix,
+            endpoint_url=endpoint_url,
+        )
+        return [
+            {"Key": "exports/older.kmz", "LastModified": "2025-01-01T00:00:00Z"},
+            {"Key": "exports/newer.kmz", "LastModified": "2025-01-02T00:00:00Z"},
+        ]
+
+    monkeypatch.setattr(kmz_source, "_list_s3_objects", fake_list_s3_objects)
+
+    assert kmz_source.select_latest_kmz_key("bucket", "exports/", None) == "exports/newer.kmz"
+    assert recorded == {
+        "bucket": "bucket",
+        "prefix": "exports/",
+        "endpoint_url": None,
+    }
+
+    kmz_path = tmp_path / "sample.kmz"
+    with zipfile.ZipFile(kmz_path, "w") as archive:
+        archive.writestr(
+            "doc.kml",
+            """<?xml version='1.0' encoding='UTF-8'?>
+<kml xmlns='http://www.opengis.net/kml/2.2'>
+  <Document>
+    <Placemark>
+      <name>Block A</name>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -122.0,38.0,0 -122.0,38.1,0 -122.1,38.1,0 -122.0,38.0,0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Placemark>
+      <name>Invalid Token Polygon</name>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              invalid -122.0,38.0,0 still-invalid -122.0,38.1,0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>
+""",
+        )
+
+    output_dir = tmp_path / "out"
+    output_dir.mkdir()
+    assert kmz_source.extract_kmz_placemarks(kmz_path, output_dir) == 1
+    assert (output_dir / "Block_A.kml").exists()
+    assert not (output_dir / "Invalid_Token_Polygon.kml").exists()
+
+
+def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
+    """Use the shared runner when the registry access helper reads Kubernetes secrets."""
+    check_registry_access = importlib.import_module("k8s.dev.check_registry_access")
+    secret_payload = {
+        "data": {
+            ".dockerconfigjson": base64.b64encode(
+                json.dumps(
+                    {
+                        "auths": {
+                            "gitlab-registry.nrp-nautilus.io": {
+                                "username": "gitlab-user",
+                                "password": "token-value",
+                            }
+                        }
+                    }
+                ).encode("utf-8")
+            ).decode("utf-8")
+        }
+    }
+    fetch_calls: list[tuple[str, str]] = []
+    runner = RecordingTextCommandRunner(stdout=json.dumps(secret_payload))
+    monkeypatch.setattr(check_registry_access, "run_text_command", runner)
+
+    def fake_fetch(url: str, token: str) -> tuple[int, str]:
+        """Record GitLab API requests and return deterministic probe responses."""
+        fetch_calls.append((url, token))
+        if url.endswith("/projects/ihv-cenic%2Fihv"):
+            return (
+                200,
+                json.dumps(
+                    {
+                        "id": 42,
+                        "path_with_namespace": "ihv-cenic/ihv",
+                        "container_registry_enabled": True,
+                        "container_registry_access_level": "enabled",
+                    }
+                ),
+            )
+        return (200, json.dumps([{"path": "repo", "status": "ready", "location": "loc"}]))
+
+    monkeypatch.setattr(check_registry_access, "fetch", fake_fetch)
+
+    exit_code = check_registry_access.main()
+    assert runner.calls[0].args == [
+        "kubectl",
+        "-n",
+        "ihv-cenic",
+        "get",
+        "secret",
+        "gitlab-registry-push",
+        "-o",
+        "json",
+    ]
+    assert runner.calls[0].kwargs == {"check": True}
+
+    assert exit_code == 0
+    assert [token for _, token in fetch_calls] == ["token-value", "token-value"]
+    output = capsys.readouterr().out
+    assert "PROJECT_STATUS 200" in output
+    assert "REPOS_COUNT 1" in output

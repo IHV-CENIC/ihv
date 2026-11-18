@@ -7,8 +7,12 @@ RUN groupadd --gid 70 postgres && useradd --uid 70 --gid 70 --no-create-home pos
 RUN python -m pip install --disable-pip-version-check --no-cache-dir psycopg2-binary==2.9.12
 
 WORKDIR /workspace
-COPY map/__init__.py map/postgres_tls_probe.py map/postgres_tls_reload.py map/postgres_tls_service.py map/postgres_source_metrics.py /workspace/map/
+COPY map/postgres/__init__.py /workspace/map/postgres/__init__.py
+COPY map/postgres/postgres_tls_probe.py /workspace/map/postgres/postgres_tls_probe.py
+COPY map/postgres/postgres_tls_reload.py /workspace/map/postgres/postgres_tls_reload.py
+COPY map/postgres/postgres_tls_service.py /workspace/map/postgres/postgres_tls_service.py
+COPY map/postgres/postgres_source_metrics.py /workspace/map/postgres/postgres_source_metrics.py
 
 USER 70:70
 EXPOSE 8081
-CMD ["python", "-m", "map.postgres_tls_service"]
+CMD ["python", "-m", "map.postgres.postgres_tls_service"]

@@ -27,7 +27,7 @@ from ingestion.dagster.dagster_schema import (
 from ingestion.dagster.dagster_standalone_outputs import (
     standalone_report_output as _standalone_report_output,
 )
-from ingestion.review_table import (
+from ingestion.review.review_table import (
     write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
 )
 

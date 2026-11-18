@@ -23,7 +23,7 @@ from sensors.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
     session_request,
 )
-from common.json_helpers import emit_json_report, write_json
+from common.io.json_helpers import emit_json_report, write_json
 
 
 def fetch_device_calculated_fields(session: ThingsBoardSession) -> list[dict[str, Any]]:

@@ -161,11 +161,11 @@ spec:
               mountPath: /writer-guard
               readOnly: true
         - name: tls-reload
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:ea0e4fd615e342c99ec139c71a8b320c2012ea5a46036fa4ae9183e1fe1ff51b
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
           args:
             - python
             - -m
-            - map.postgres_tls_service
+            - map.postgres.postgres_tls_service
             - --hostname
             - map-postgis.ihv-cenic.svc
             - --certificate

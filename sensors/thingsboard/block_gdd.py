@@ -15,7 +15,7 @@ from datetime import date
 from typing import Literal
 
 from sensors.thingsboard.gdd_daily_contract import accumulate_gdd
-from common.numeric_values import finite_float
+from common.values.numeric_values import finite_float
 
 
 KSTS_SOURCE = "KSTS"

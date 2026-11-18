@@ -73,7 +73,7 @@ spec:
           restartPolicy: Never
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -105,7 +105,7 @@ spec:
                 [
                   "python",
                   "-m",
-                  "k8s.run_with_python_failure_logging",
+                  "k8s.failure_logging.run_with_python_failure_logging",
                   "--",
                   "python",
                   "-u",
@@ -122,7 +122,7 @@ spec:
                   import urllib.parse
                   import urllib.request
 
-                  from k8s.k8s_service_account import build_service_account_ssl_context
+                  from k8s.runtime.k8s_service_account import build_service_account_ssl_context
 
                   namespace = os.environ["POD_NAMESPACE"]
                   resource_kind = os.environ["TARGET_RESOURCE_KIND"]

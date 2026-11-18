@@ -435,7 +435,7 @@ spec:
               PY
               export PATH="$VENV/bin:$PATH"
               export MAP_AWS_CLI=/usr/local/bin/aws
-              touch /workspace/map/__init__.py
+              touch /workspace/map/postgres/__init__.py
               cd /workspace
               exec "$VENV/bin/dagster-webserver" \
                 -h 0.0.0.0 \
@@ -647,7 +647,7 @@ spec:
               PY
               export PATH="$VENV/bin:$PATH"
               export MAP_AWS_CLI=/usr/local/bin/aws
-              touch /workspace/map/__init__.py
+              touch /workspace/map/postgres/__init__.py
               cd /workspace
               exec "$VENV/bin/dagster-daemon" run
           # The daemon evaluates schedules and launches per-run Kubernetes Jobs.

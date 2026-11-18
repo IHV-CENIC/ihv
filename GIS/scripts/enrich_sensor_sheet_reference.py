@@ -16,7 +16,7 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
     BlockPolygons,
     PostGISReference,
 )
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
 
 @dataclass(frozen=True)

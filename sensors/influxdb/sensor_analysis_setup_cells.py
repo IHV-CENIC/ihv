@@ -130,7 +130,7 @@ if repo_root is None:
 # Let Python import the sensors package from the chosen helper folder.
 if str(repo_root) not in sys.path:
     sys.path.insert(0, str(repo_root))
-from common.file_hashes import sha256_file  # noqa: E402
+from common.io.file_hashes import sha256_file  # noqa: E402
 from sensors.influxdb import sensor_csv_analysis as analysis  # noqa: E402
 from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache  # noqa: E402
 """,

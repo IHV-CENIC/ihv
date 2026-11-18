@@ -13,7 +13,7 @@ from ingestion.sorter.set_report_ranges import compress_value_ranges
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from functools import partial
-from common.geographic_distance import haversine_distance as _haversine_distance
+from common.values.geographic_distance import haversine_distance as _haversine_distance
 
 
 def build_folder_gps_seam_summary(

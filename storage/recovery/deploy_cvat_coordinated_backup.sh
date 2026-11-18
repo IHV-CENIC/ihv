@@ -18,17 +18,17 @@ source_paths=(
   "$repo_root/storage/recovery/cvat_cloud_copy.py"
   "$repo_root/storage/recovery/cvat_coordinated_backup.py"
   "$repo_root/storage/recovery/s3_version_copy.py"
-  "$repo_root/storage/s3_object_metadata.py"
-  "$repo_root/common/__init__.py"
-  "$repo_root/common/redis_protocol.py"
+  "$repo_root/storage/s3/s3_object_metadata.py"
+  "$repo_root/common/config/__init__.py"
+  "$repo_root/common/protocols/redis_protocol.py"
 )
-# shellcheck source=../../k8s/failure_logging_asset_paths.sh
-source "$repo_root/k8s/failure_logging_asset_paths.sh"
+# shellcheck source=../../k8s/failure_logging/failure_logging_asset_paths.sh
+source "$repo_root/k8s/failure_logging/failure_logging_asset_paths.sh"
 while IFS= read -r relative_path; do
-  [[ "$relative_path" == common/__init__.py ]] && continue
+  [[ "$relative_path" == common/config/__init__.py ]] && continue
   source_paths+=("$repo_root/$relative_path")
 done < <(failure_logging_asset_paths)
-code_manifest=$(python3 "$repo_root/k8s/immutable_code_configmap.py" \
+code_manifest=$(python3 "$repo_root/k8s/runtime/immutable_code_configmap.py" \
   --namespace ihv-cenic --name-prefix cvat-coordinated-backup-code "${source_paths[@]}")
 code_name=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["metadata"]["name"])' <<<"$code_manifest")
 printf '%s\n' "$code_manifest" | kubectl apply -f -

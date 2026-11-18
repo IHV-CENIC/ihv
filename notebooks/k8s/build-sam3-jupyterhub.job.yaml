@@ -1,4 +1,4 @@
-# Kaniko archive build and Skopeo publish Job for notebooks/Dockerfile.sam3-jupyterhub.
+# Kaniko archive build and Skopeo publish Job for notebooks/images/Dockerfile.sam3-jupyterhub.
 #
 # Usage:
 #   kubectl -n ihv-cenic delete job build-sam3-jupyterhub --ignore-not-found
@@ -9,7 +9,7 @@
 #   - Secret `kaniko-registry-config` with Skopeo publication credentials.
 #   - Sufficient quota for CPU, memory, and image-build ephemeral storage.
 #
-# Keep the inline Dockerfile synchronized with notebooks/Dockerfile.sam3-jupyterhub.
+# Keep the inline Dockerfile synchronized with notebooks/images/Dockerfile.sam3-jupyterhub.
 
 apiVersion: batch/v1
 kind: Job

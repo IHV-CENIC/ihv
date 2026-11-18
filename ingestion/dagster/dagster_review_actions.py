@@ -15,7 +15,7 @@ from typing import Any
 from ingestion.dagster.dagster_artifact_s3 import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
-from ingestion.review_actions import (
+from ingestion.review.review_actions import (
     write_review_action_workflow as _write_review_action_workflow,
 )
 

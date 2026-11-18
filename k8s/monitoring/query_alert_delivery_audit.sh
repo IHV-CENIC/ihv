@@ -8,4 +8,4 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-exec "${PYTHON:-python3}" "$repo_root/k8s/alert_delivery_audit_query.py" "$@"
+exec "${PYTHON:-python3}" "$repo_root/k8s/monitoring/alert_delivery_audit_query.py" "$@"

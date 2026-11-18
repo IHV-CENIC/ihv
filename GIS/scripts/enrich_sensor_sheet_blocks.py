@@ -8,7 +8,7 @@ from ingestion.sorter.block_polygon_lookup import (
     blocks_for_point,
 )
 from ingestion.sorter.kml_distance import nearest_block_across_points
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
 
 def containing_block_hits(

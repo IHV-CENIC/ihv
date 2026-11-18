@@ -14,7 +14,7 @@ import grpc
 
 from sensors.chirpstack.client import ChirpStackClient, DeviceEventStream
 from sensors.chirpstack.milesight_status_probe_capture import MilesightStatusProbeCapture
-from common.time_helpers import utc_now_iso
+from common.values.time_helpers import utc_now_iso
 
 
 STATUS_RESPONSE_F_PORT = 85

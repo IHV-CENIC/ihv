@@ -59,7 +59,7 @@ spec:
                           - us-west
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -85,13 +85,13 @@ spec:
                 - name: scripts-volume
                   mountPath: /runtime
             - name: secure-rclone-failure-wrapper
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:206ede7a08497fe91c57dd6c7031e87a3ef2ea0bdd04e83363971d84a6da9885
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
                 - -ec
               args:
-                - cp /opt/ihv-runtime/k8s/run_with_rclone_failure_logging.sh /runtime/k8s/run_with_rclone_failure_logging.sh
+                - cp /opt/ihv-runtime/k8s/failure_logging/run_with_rclone_failure_logging.sh /runtime/k8s/failure_logging/run_with_rclone_failure_logging.sh
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
@@ -115,7 +115,12 @@ spec:
               workingDir: /scripts
               image: __SORTER_IMAGE__
               imagePullPolicy: IfNotPresent
-              command: ["/scripts/k8s/run_with_rclone_failure_logging.sh", "sh", "-lc"]
+              command:
+                [
+                  "/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh",
+                  "sh",
+                  "-lc",
+                ]
               args:
                 - |
                   set -eu

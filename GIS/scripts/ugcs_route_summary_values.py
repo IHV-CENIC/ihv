@@ -7,10 +7,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from GIS.scripts.coordinate_parsing import format_decimal
-from common.text_values import (
+from common.values.text_values import (
     sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
 )
-from common.time_helpers import format_unix_timestamp_ms
+from common.values.time_helpers import format_unix_timestamp_ms
 
 
 def selected_mapping(value: Any, fields: Sequence[str]) -> dict[str, Any]:

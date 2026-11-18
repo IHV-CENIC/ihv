@@ -12,10 +12,10 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     add_inventory_config_argument as _add_inventory_config_argument,
 )
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     build_summary_inventory_command as _build_summary_inventory_command,
 )
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH

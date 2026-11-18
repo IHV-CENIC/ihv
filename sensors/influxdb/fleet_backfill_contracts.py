@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.time_helpers import rfc3339_timestamp_ms
+from common.values.time_helpers import rfc3339_timestamp_ms
 
 
 @dataclass(frozen=True)

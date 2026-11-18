@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.error import HTTPError
 
-from common import numeric_values as _numeric_values
+from common.values import numeric_values as _numeric_values
 from sensors.thingsboard.block_gdd_materialization import BlockGddPlan
 from sensors.thingsboard.block_gdd_sources import (
     BlockGddSources,

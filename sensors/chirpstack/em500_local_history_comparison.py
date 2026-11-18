@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from common.json_helpers import clone_json_object
+from common.io.json_helpers import clone_json_object
 
 
 MEASUREMENT_KEYS = (

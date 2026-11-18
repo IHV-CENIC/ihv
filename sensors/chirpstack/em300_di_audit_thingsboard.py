@@ -18,7 +18,7 @@ from sensors.thingsboard.thingsboard_device_queries import (
 )
 from sensors.thingsboard.thingsboard_telemetry_snapshot_reads import fetch_timeseries_keys
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from common.time_helpers import format_unix_timestamp_ms
+from common.values.time_helpers import format_unix_timestamp_ms
 
 
 def _latest_payload(

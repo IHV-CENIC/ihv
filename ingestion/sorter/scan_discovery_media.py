@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from common.subprocess_helpers import run_text_command
+from common.io.subprocess_helpers import run_text_command
 from ingestion.sorter.models import S3Context
 
 IMAGE_EXTS = {

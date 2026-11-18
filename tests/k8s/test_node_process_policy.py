@@ -1,0 +1,311 @@
+"""Verify process scope and capability parity across shared placement entrypoints."""
+
+from copy import deepcopy
+import json
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from k8s.nodes.cluster_node_exclusions import MANIFEST, constrain_job_nodes, load_manifest
+
+
+@pytest.fixture
+def registry(tmp_path):
+    """Keep existing exclusions while adding one independently scoped runtime contract."""
+    data = load_manifest(MANIFEST)
+    data["process_policies"] = {
+        "cuda-worker": {
+            "profiles": ["dagster-runs"],
+            "requirements": [
+                {
+                    "capability": "cuda-driver",
+                    "selector": {"key": "driver-major", "operator": "Gt", "values": ["569"]},
+                    "reason": "The runtime requires driver major 570 or newer.",
+                    "evidence": ["tests/fixtures/runtime-contract"],
+                    "last_reviewed": "2026-11-14",
+                    "review_due": "2026-11-21",
+                }
+            ],
+            "exclusions": [
+                {
+                    "hostname": "scoped.example",
+                    "kind": "compatibility",
+                    "reason": "This runtime fails its native qualification.",
+                    "evidence": ["tests/fixtures/runtime-qualification"],
+                    "last_reviewed": "2026-11-14",
+                    "review_due": "2026-11-21",
+                }
+            ],
+        }
+    }
+    path = tmp_path / "registry.json"
+    path.write_text(json.dumps(data))
+    return path
+
+
+def job():
+    """Use two affinity alternatives so added constraints must cover both."""
+    return {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "spec": {
+            "template": {
+                "spec": {
+                    "affinity": {
+                        "nodeAffinity": {
+                            "requiredDuringSchedulingIgnoredDuringExecution": {
+                                "nodeSelectorTerms": [
+                                    {
+                                        "matchExpressions": [
+                                            {"key": "zone", "operator": "Exists"}
+                                        ]
+                                    },
+                                    {
+                                        "matchFields": [
+                                            {
+                                                "key": "metadata.name",
+                                                "operator": "In",
+                                                "values": ["good.example"],
+                                            }
+                                        ]
+                                    },
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    }
+
+
+def inventory(data):
+    """Provide ready, incompatible, excluded and unready hosts with independent labels."""
+    names = [
+        "good.example",
+        "old.example",
+        "missing.example",
+        "scoped.example",
+        "down.example",
+        data["profiles"]["dagster-runs"][0],
+    ]
+    return {
+        "items": [
+            {
+                "metadata": {
+                    "name": name,
+                    "labels": {}
+                    if name == "missing.example"
+                    else {"driver-major": "560" if name == "old.example" else "570"},
+                },
+                "status": {
+                    "conditions": [
+                        {
+                            "type": "Ready",
+                            "status": "False" if name == "down.example" else "True",
+                        }
+                    ]
+                },
+            }
+            for name in names
+        ]
+    }
+
+
+def cli(registry, *args, payload):
+    """Run the maintained shared CLI with explicit inventory or manifest input."""
+    return subprocess.run(
+        [
+            str(Path(".venv/bin/python").resolve()),
+            "-m",
+            "k8s.nodes.cluster_node_exclusions",
+            *args,
+            "--manifest",
+            str(registry),
+        ],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+
+
+def test_process_placement_preserves_other_processes_and_all_affinity_alternatives(registry):
+    """A runtime incompatibility blocks its process without becoming a global fault."""
+    original = job()
+    before = deepcopy(original)
+    plain = constrain_job_nodes(original, profiles=["dagster-runs"], registry_path=registry)
+    scoped = constrain_job_nodes(
+        original, profiles=["dagster-runs"], process="cuda-worker", registry_path=registry
+    )
+    assert original == before
+
+    def terms(j):
+        return j["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+            "requiredDuringSchedulingIgnoredDuringExecution"
+        ]["nodeSelectorTerms"]
+
+    for term in terms(plain):
+        assert all(
+            "scoped.example" not in e.get("values", []) for e in term["matchExpressions"]
+        )
+    for term in terms(scoped):
+        assert any(
+            e["operator"] == "NotIn" and "scoped.example" in e["values"]
+            for e in term["matchExpressions"]
+        )
+        assert {"key": "driver-major", "operator": "Gt", "values": ["569"]} in term[
+            "matchExpressions"
+        ]
+
+
+def test_discovery_and_preflight_use_the_worker_capability_contract(registry):
+    """Discovery and preflight reject old drivers, absent labels, faults and unready hosts."""
+    nodes = inventory(load_manifest(registry))
+    result = cli(
+        registry,
+        "discover",
+        "--profiles",
+        "dagster-runs",
+        "--process",
+        "cuda-worker",
+        payload=nodes,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["eligible_nodes"] == ["good.example"]
+    for name in ["good.example", "old.example", "missing.example", "scoped.example"]:
+        result = cli(
+            registry, "preflight", "--process", "cuda-worker", "--node", name, payload=nodes
+        )
+        assert result.returncode == (0 if name == "good.example" else 1), result.stderr
+        assert json.loads(result.stdout)["eligible"] is (name == "good.example")
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["unknown-process", "wrong-profile", "operator", "numeric", "evidence", "review", "kind"],
+)
+def test_invalid_process_policy_fails_closed(registry, fault):
+    """Unknown scope and malformed capability evidence cannot produce placement."""
+    data = json.loads(registry.read_text())
+    policy = data["process_policies"]["cuda-worker"]
+    requirement = policy["requirements"][0]
+    process = "cuda-worker"
+    profiles = ["dagster-runs"]
+    if fault == "unknown-process":
+        process = "typo"
+    elif fault == "wrong-profile":
+        profiles = ["monitoring"]
+    elif fault == "operator":
+        requirement["selector"]["operator"] = "Maybe"
+    elif fault == "numeric":
+        requirement["selector"]["values"] = ["not-a-version"]
+    elif fault == "evidence":
+        requirement["evidence"] = []
+    elif fault == "review":
+        requirement["review_due"] = "2026-11-13"
+    else:
+        policy["exclusions"][0]["kind"] = "unknown"
+    registry.write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        constrain_job_nodes(job(), profiles=profiles, process=process, registry_path=registry)
+
+
+@pytest.mark.parametrize(
+    ("selector", "labels", "expected"),
+    [
+        ({"key": "x", "operator": "In", "values": ["yes"]}, {"x": "yes"}, True),
+        ({"key": "x", "operator": "In", "values": ["yes"]}, {}, False),
+        ({"key": "x", "operator": "NotIn", "values": ["no"]}, {}, True),
+        ({"key": "x", "operator": "NotIn", "values": ["no"]}, {"x": "no"}, False),
+        ({"key": "x", "operator": "Exists", "values": []}, {"x": ""}, True),
+        ({"key": "x", "operator": "Exists", "values": []}, {}, False),
+        ({"key": "x", "operator": "DoesNotExist", "values": []}, {}, True),
+        ({"key": "x", "operator": "DoesNotExist", "values": []}, {"x": ""}, False),
+        ({"key": "x", "operator": "Gt", "values": ["570"]}, {"x": "570"}, False),
+        ({"key": "x", "operator": "Gt", "values": ["570"]}, {"x": "571"}, True),
+        ({"key": "x", "operator": "Lt", "values": ["570"]}, {"x": "569"}, True),
+        ({"key": "x", "operator": "Lt", "values": ["570"]}, {"x": "570"}, False),
+        ({"key": "x", "operator": "Lt", "values": ["570"]}, {"x": "invalid"}, False),
+        (
+            {"key": "x", "operator": "Gt", "values": ["570"]},
+            {"x": "9223372036854775808"},
+            False,
+        ),
+        (
+            {"key": "x", "operator": "Lt", "values": ["570"]},
+            {"x": "-9223372036854775809"},
+            False,
+        ),
+    ],
+)
+def test_capability_discovery_matches_scheduling_expressions(
+    registry, selector, labels, expected
+):
+    """Kubernetes label operators retain their missing-label and integer semantics."""
+    from k8s.nodes.cluster_node_exclusions import discover_nodes
+
+    data = json.loads(registry.read_text())
+    data["process_policies"]["cuda-worker"]["requirements"][0]["selector"] = selector
+    registry.write_text(json.dumps(data))
+    nodes = [
+        {
+            "metadata": {"name": "probe.example", "labels": labels},
+            "status": {"conditions": [{"type": "Ready", "status": "True"}]},
+        }
+    ]
+    assert (
+        bool(
+            discover_nodes(
+                nodes, profiles=["dagster-runs"], process="cuda-worker", registry_path=registry
+            )
+        )
+        is expected
+    )
+
+
+def test_due_process_reviews_retain_scope_and_never_release_placement(registry):
+    """Expired fault and compatibility evidence stays active and appears in review output."""
+    from datetime import date
+    from k8s.nodes.cluster_node_exclusions import review
+
+    data = load_manifest(registry)
+    data["process_policies"]["cuda-worker"]["exclusions"][0]["kind"] = "fault"
+    registry.write_text(json.dumps(data))
+    report = review(load_manifest(registry), date(2026, 11, 21))
+    assert len(report["process_due"]) == 2
+    assert all(rule["process"] == "cuda-worker" for rule in report["process_due"])
+    assert all(rule["profiles"] == ["dagster-runs"] for rule in report["process_due"])
+    constrained = constrain_job_nodes(
+        job(), profiles=["dagster-runs"], process="cuda-worker", registry_path=registry
+    )
+    assert "scoped.example" in json.dumps(constrained)
+
+
+@pytest.mark.parametrize("container_kind", ["containers", "initContainers"])
+@pytest.mark.parametrize("resource_kind", ["requests", "limits"])
+@pytest.mark.parametrize("gpus", [0, 1])
+def test_gpu_conditional_policy_uses_actual_reservations(
+    registry, container_kind, resource_kind, gpus
+):
+    """Apply GPU scope to init and limit-only reservations while preserving CPU scope."""
+    original = job()
+    original["spec"]["template"]["spec"][container_kind] = [
+        {"resources": {resource_kind: {"nvidia.com/gpu": str(gpus)}}}
+    ]
+    result = constrain_job_nodes(
+        original,
+        profiles=["dagster-runs"],
+        eligible_nodes=["scoped.example", "good.example"],
+        gpu_process="cuda-worker",
+        registry_path=registry,
+    )
+    terms = result["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    for term in terms:
+        rules = term["matchExpressions"]
+        pool = next(rule["values"] for rule in rules if rule["operator"] == "In")
+        assert ("scoped.example" in pool) == (gpus == 0)
+        assert any(rule["key"] == "driver-major" for rule in rules) == bool(gpus)

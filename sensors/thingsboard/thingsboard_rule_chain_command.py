@@ -23,7 +23,7 @@ from enum import StrEnum as _StrEnum
 from sensors.thingsboard.thingsboard_rule_chain_metadata import (
     fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
 )
-from common.json_helpers import write_json as _write_json
+from common.io.json_helpers import write_json as _write_json
 
 
 _MetadataUpdate = _Callable[

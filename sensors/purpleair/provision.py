@@ -20,7 +20,7 @@ from sensors.purpleair.source import DEFAULT_SENSOR_URL
 from sensors.purpleair import thingsboard_device as _device_profile
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 from sensors.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
-from common.json_helpers import emit_json_report
+from common.io.json_helpers import emit_json_report
 
 
 DEFAULT_INFLUXDB_CONFIG = INFLUXDB_CREDENTIALS_PATH

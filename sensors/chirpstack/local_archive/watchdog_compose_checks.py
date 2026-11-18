@@ -9,7 +9,7 @@ from sensors.chirpstack.local_archive import watchdog_contracts
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
 )
-from common.json_helpers import mapping_or_empty as _mapping
+from common.io.json_helpers import mapping_or_empty as _mapping
 
 
 MONITORED_SERVICES = (

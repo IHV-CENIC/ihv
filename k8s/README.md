@@ -67,7 +67,7 @@ outside this directory.
   to status values. ODM retry and diagnostic commands import this shared adapter directly.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
-  `python3 -m k8s.retry_k8s_job` from the repo root.
+  `python3 -m k8s.jobs.retry_k8s_job` from the repo root.
 
 ### Alert state storage
 
@@ -108,21 +108,21 @@ file owns the immutable default image pin.
 
 ## Python failure helpers
 
-### `k8s.failure_log_upload_settings` and `k8s.failure_log_upload`
+### `k8s.failure_logging.failure_log_upload_settings` and `k8s.failure_logging.failure_log_upload`
 
 They resolve the Python-native destination, credentials, and canonical object prefix separately
 from direct path-style SigV4 upload transport.
 
 ### Kubernetes failure capture
 
-`k8s.k8s_service_account`, `k8s.k8s_failure_bundle_artifacts`, and `k8s.k8s_failure_capture`
-own authenticated Kubernetes API transport, per-Pod log materialization, and workload traversal
-respectively. Failure capture and annotation-backed alert state reuse the service-account
-client for JSON/text GET and merge-PATCH requests. Each one retains its own endpoint discovery
-and error policy. Job, Deployment, and StatefulSet capture select one typed workload policy and
-share the same selected-Pod traversal. Direct Pod capture retains its narrower path. Their
-generated ConfigMap also stages `common.json_helpers`, which owns stable JSON artifacts and
-decoded-value validation.
+`k8s.runtime.k8s_service_account`, `k8s.failure_logging.k8s_failure_bundle_artifacts`, and
+`k8s.failure_logging.k8s_failure_capture` own authenticated Kubernetes API transport, per-Pod
+log materialization, and workload traversal respectively. Failure capture and annotation-backed
+alert state reuse the service-account client for JSON/text GET and merge-PATCH requests. Each
+one retains its own endpoint discovery and error policy. Job, Deployment, and StatefulSet
+capture select one typed workload policy and share the same selected-Pod traversal. Direct Pod
+capture retains its narrower path. Their generated ConfigMap also stages
+`common.io.json_helpers`, which owns stable JSON artifacts and decoded-value validation.
 
 The service-account owner also builds the shared Python 3.13+ TLS context for the cluster
 legacy CA. It installs an optional urllib3 adapter scoped to that CA path. That adapter does
@@ -162,10 +162,12 @@ Kubernetes API capture. The persistence CLI exposes the same mode as `--command-
 requires an included bundle with `stdout.log` and `stderr.log`. The default mode retains
 Kubernetes resource capture. Callers must keep secrets out of command arguments and output.
 
-Seven modules own the alert path: `k8s.k8s_failure_alert_state`,
-`k8s.k8s_failure_alert_state_runtime`, `k8s.k8s_failure_alert_notification`,
-`k8s.k8s_failure_alert_smtp`, `k8s.k8s_failure_alert_audit`, `k8s.k8s_failure_alert_delivery`,
-and `k8s.send_k8s_failure_alert`.
+Seven modules own the alert path: `k8s.failure_logging.k8s_failure_alert_state`,
+`k8s.failure_logging.k8s_failure_alert_state_runtime`,
+`k8s.failure_logging.k8s_failure_alert_notification`,
+`k8s.failure_logging.k8s_failure_alert_smtp`, `k8s.failure_logging.k8s_failure_alert_audit`,
+`k8s.failure_logging.k8s_failure_alert_delivery`, and
+`k8s.failure_logging.send_k8s_failure_alert`.
 
 They persist transition-aware workload state and select its local or Kubernetes backend. They
 compose notifications and run SMTP delivery. They retain the prepared/SMTP-accepted delivery
@@ -188,11 +190,11 @@ Kubernetes annotation owner.
 
 Three modules own the Prometheus path:
 
-- `k8s.prometheus_alert_contract` owns stable series identity, IHV namespace/team selection,
-  prior firing-state reads, and operator reasons.
-- `k8s.prometheus_alert_query` owns scoped PromQL/rule reads, parsing, enrichment, and bounded
-  retries.
-- `k8s.prometheus_alert_email_bridge` retains SMTP, consecutive-failure and
+- `k8s.monitoring.prometheus_alert_contract` owns stable series identity, IHV namespace/team
+  selection, prior firing-state reads, and operator reasons.
+- `k8s.monitoring.prometheus_alert_query` owns scoped PromQL/rule reads, parsing, enrichment,
+  and bounded retries.
+- `k8s.monitoring.prometheus_alert_email_bridge` retains SMTP, consecutive-failure and
   recovery-confirmation state, outage, and CLI orchestration for per-series deduplication on
   one CronJob.
 
@@ -216,7 +218,7 @@ Run `make install-git-hooks` once per clone. Its pre-commit hook strictly checks
 YAML manifest. A new or edited resource block therefore cannot add an out-of-policy ratio.
 
 Use
-`bash k8s/persist_k8s_failure_logs.sh statefulset map-postgis ihv-cenic --reason "rollout failed"`
+`bash k8s/failure_logging/persist_k8s_failure_logs.sh statefulset map-postgis ihv-cenic --reason "rollout failed"`
 to capture an on-demand pod/job/deployment/statefulset triage bundle. It uploads the bundle to
 the shared `s3://ihv-cenic/_logs/` prefix when AWS/S3 credentials are available in the local
 shell.
@@ -235,7 +237,7 @@ consuming its body.
 For restart-family rollouts, apply the pinned manifests and run their controlled validation:
 
 ```bash
-bash k8s/apply_restart_failure_logging_manifests.sh
+bash k8s/failure_logging/apply_restart_failure_logging_manifests.sh
 ```
 
 The shared validation RBAC and reusable validation manifests live at
@@ -296,9 +298,9 @@ Use the shared CLI for all three stages:
 
 ```bash
 kubectl get nodes -o json > tmp/node-inventory.json
-python3 -m k8s.cluster_node_exclusions discover --process PROCESS < tmp/node-inventory.json
-python3 -m k8s.cluster_node_exclusions preflight --process PROCESS --node HOST < tmp/node-inventory.json
-python3 -m k8s.cluster_node_exclusions constrain --process PROCESS < tmp/worker-job.yaml
+python3 -m k8s.nodes.cluster_node_exclusions discover --process PROCESS < tmp/node-inventory.json
+python3 -m k8s.nodes.cluster_node_exclusions preflight --process PROCESS --node HOST < tmp/node-inventory.json
+python3 -m k8s.nodes.cluster_node_exclusions constrain --process PROCESS < tmp/worker-job.yaml
 ```
 
 Replace `PROCESS` with a registered process and `HOST` with its exact hostname. Pass
@@ -323,7 +325,7 @@ publication:
 
 ```sh
 FIELD_CAPTURE_COMPONENT=sensor BUILD_CONTEXT_OUTPUT=/tmp/sensor-context.tgz \
-  bash k8s/build_runtime_image_in_k8s.sh
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 The Dagster, MCP, frontend, and CVAT builders accept the same variable. Each exports its actual

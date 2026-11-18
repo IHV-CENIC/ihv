@@ -2,7 +2,7 @@
 
 These modules hold primitives used by multiple subsystems. Keep domain policy with each caller.
 
-## `common.environment`
+## `common.config.environment`
 
 It parses shared raw boolean, integer, float, comma-separated, positive-integer, and
 integer-list values. It also parses environment-selected bounded integers, normalized or exact
@@ -17,7 +17,7 @@ deliberately restore safe maintained defaults. MCP configuration and map runtime
 repository owner directly. Their isolated images stage the dependency under the same package
 path.
 
-## `common.file_hashes`
+## `common.io.file_hashes`
 
 It streams file SHA-256 calculation for I360 source-attachment identity and YOLO26 checkpoint
 provenance/runtime validation. Both domains import the same lowercase hexadecimal digest owner.
@@ -26,9 +26,10 @@ I360 MediaSDK, YOLO26 shim, and semantic launcher image paths stage that depende
 Sensor CSV caches and new analysis notebook cells import this owner directly. The sensor
 notebook image stages the same file. Saved user notebooks retain the public
 `analysis.sha256_file` entrypoint through a direct import in the analysis module. Stage
-`common/__init__.py` and `common/file_hashes.py` with analysis helpers in persistent overlays.
+`common/config/__init__.py` and `common/io/file_hashes.py` with analysis helpers in persistent
+overlays.
 
-## `common.geographic_distance`
+## `common.values.geographic_distance`
 
 It calculates unit-selected WGS84 Haversine distances. Consumers are Weather.gov station
 ranking, sorter nearest-block and seam analysis, and map footprint segmentation. It preserves
@@ -36,7 +37,7 @@ the established mean-Earth kilometre and sorter metre radius conventions. Every 
 latitude before longitude explicitly. The mounted Weather.gov collector stages this dependency
 directly.
 
-## `common.numeric_values`
+## `common.values.numeric_values`
 
 It preserves native non-boolean finite integers/floats without coercion. It normalizes finite
 floats with optional inclusive bounds and finite exact integers. It owns invalid-as-default and
@@ -55,7 +56,7 @@ Several images stage this direct dependency under the same package path. They ar
 and Weather.gov ConfigMaps plus the local-archive, MCP, Dagster, sorter, and sensor-ingestion
 images.
 
-## `common.summary_values`
+## `common.values.summary_values`
 
 It counts values after exact string coercion, returns lexical key order, and formats
 caller-selected singular/plural count labels. Map-ingestion reports, fleet-backfill measurement
@@ -64,7 +65,7 @@ lines and map review-table summaries also share unit selection while retaining t
 number-grouping and report schemas. The Dagster image stages this direct dependency under the
 same package path.
 
-## `common.text_values`
+## `common.values.text_values`
 
 It collapses surrounding and internal whitespace for GIS inventory, KMZ, dashboard attribute,
 and map sensor/reference values. It converts present optional values with or without stripping.
@@ -88,7 +89,7 @@ placeholder, EUI, fix-label, stable-ID length, source-classification, fallback, 
 joining, and report policy. Dagster and sorter images stage this direct dependency under the
 same package path.
 
-## `common.json_helpers`
+## `common.io.json_helpers`
 
 It owns canonical decoded JSON validation, tolerant non-copying mapping adaptation,
 object-shaped cloning/readers, and writers for reusable Python workflows.
@@ -102,8 +103,8 @@ The development/test failure-logging ConfigMap embeds this module. After you cha
 regenerate the local manifest and verify the declared assets:
 
 ```bash
-bash k8s/generate_failure_logging_configmap.sh
-.venv/bin/python -m pytest -W error tests/test_send_k8s_failure_alert_packaging.py
+bash k8s/failure_logging/generate_failure_logging_configmap.sh
+.venv/bin/python -m pytest -W error tests/k8s/test_send_k8s_failure_alert_packaging.py
 ```
 
 Its strict object/list validator centralizes container shape checks for ThingsBoard transport
@@ -150,7 +151,7 @@ from the backfill CLI. Optional directory and file modes let the Mac archive wat
 observation state owner-only. Local failure-alert state reuses the same writer under its
 fail-soft policy.
 
-## `common.time_helpers`
+## `common.values.time_helpers`
 
 It renders canonical current UTC in `Z` and explicit `+00:00` forms with caller-selected
 precision. It owns timezone-qualified UTC window and operation-lock parsing, exact nanosecond
@@ -175,7 +176,7 @@ filename-safe failure-log, map-alignment, archive, ThingsBoard-backup, and pre-u
 reconciliation identities. Standalone ConfigMap commands retain colocated rendering when the
 shared package is not staged. Multi-format SigV4 signing remains with its direct owner.
 
-## `common.subprocess_helpers`
+## `common.io.subprocess_helpers`
 
 It resolves required CLI binaries and runs commands with captured UTF-8 output, optional input,
 strict exit checking and optional timeouts. COLMAP frame extraction, ingestion, cluster and

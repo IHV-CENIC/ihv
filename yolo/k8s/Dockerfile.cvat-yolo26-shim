@@ -3,12 +3,12 @@ FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:ba6b
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY common/__init__.py /app/common/__init__.py
-COPY common/file_hashes.py /app/common/file_hashes.py
-COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py
-COPY yolo/cvat_shim_contracts.py /app/yolo/cvat_shim_contracts.py
-COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py
-COPY yolo/cvat_shim_http.py /app/yolo/cvat_shim_http.py
+COPY common/config/__init__.py /app/common/config/__init__.py
+COPY common/io/file_hashes.py /app/common/io/file_hashes.py
+COPY yolo/cvat/cvat_shim_support.py /app/yolo/cvat/cvat_shim_support.py
+COPY yolo/cvat/cvat_shim_contracts.py /app/yolo/cvat/cvat_shim_contracts.py
+COPY yolo/cvat/cvat_shim_routes.py /app/yolo/cvat/cvat_shim_routes.py
+COPY yolo/cvat/cvat_shim_http.py /app/yolo/cvat/cvat_shim_http.py
 COPY yolo/yolo26_shim /app/yolo/yolo26_shim
 RUN touch /app/yolo/__init__.py
 

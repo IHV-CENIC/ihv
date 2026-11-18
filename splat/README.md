@@ -86,7 +86,7 @@ source ./splat/scripts/scene_env.sh
 
 ```bash
 ./splat/scripts/submit_scene.sh --server
-./k8s/check_job.sh <job-name> ${K8S_NAMESPACE}
+./k8s/jobs/check_job.sh <job-name> ${K8S_NAMESPACE}
 ./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
@@ -342,13 +342,13 @@ If a build fails near the end of the push step, retry the Job. Publication runs 
 `image-publish` container, so the old Kaniko push-retry advice no longer applies.
 
 Kaniko may finish and write `/workspace/image.tar` while the final `image-publish` container
-stalls. Use [../k8s/push_image_from_pod.sh](../k8s/push_image_from_pod.sh) to keep the recovery
-path in-cluster. It launches a separate relay Job that streams the tarball from the source pod
-over `kubectl exec`. That Job then runs only the registry push step.
+stalls. Use [../k8s/images/push_image_from_pod.sh](../k8s/images/push_image_from_pod.sh) to
+keep the recovery path in-cluster. It launches a separate relay Job that streams the tarball
+from the source pod over `kubectl exec`. That Job then runs only the registry push step.
 
 The same `/workspace/image.tar` path stays valid inside the source pod when the original build
 set `IMAGE_TAR_PVC_NAME`. The relay flow therefore needs no different fetch path. Completion
-uses the canonical `k8s/wait_job.sh` diagnostics with the relay four-hour timeout.
+uses the canonical `k8s/jobs/wait_job.sh` diagnostics with the relay four-hour timeout.
 
 Note for the NRP GitLab registry: a GitLab project owns each registry path. A push to a project
 that does not exist yet can fail with `UNAUTHORIZED`, for example
@@ -427,7 +427,7 @@ export SOURCE_POD=<build-pod-name>
 export SOURCE_CONTAINER=image-publish
 export DESTINATION_IMAGE=<registry>/<namespace>/<image>:<tag>
 
-./k8s/push_image_from_pod.sh
+./k8s/images/push_image_from_pod.sh
 ```
 
 The relay helper retries the full push job on failure by default, which helps recover from
@@ -971,14 +971,14 @@ export VIDEO_FRAME_QUALITY=95  # JPEG quality (1-100)
 The scene runner job name is printed by `submit_scene.sh --server`. Check it like this:
 
 ```bash
-./k8s/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
+./k8s/jobs/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
 ```
 
 If we want to check the sub-jobs directly:
 
 ```bash
-./k8s/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
-./k8s/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./k8s/jobs/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./k8s/jobs/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 Or do a single end-to-end verification (Jobs succeeded + log markers):

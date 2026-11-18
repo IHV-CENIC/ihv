@@ -83,7 +83,7 @@ does not walk the entire bucket.
 The mirror uses the native `s3-mirror` image with rclone 1.75.0 and Python. Its failure wrapper
 uploads diagnostic files without its temporary credential configuration. SMTP alerts use the
 existing email Secret and authenticated delivery archive. The installer supplies the
-image-owned failure scripts. Build this image through `dev.image_push_pipeline` with
+image-owned failure scripts. Build this image through `dev.images.image_push_pipeline` with
 `--image s3-mirror` and the same environment as CI.
 
 **Local upload preflight:** Keep the verified local sorted tree at `IHV/SORTED`. Confirm the
@@ -157,9 +157,9 @@ pinned. Other wrapper callers retain their default API capture. The generated JS
 artifact of the two maintained `k8s/` sources. Regenerate it after either source changes:
 
 ```bash
-python3 k8s/immutable_code_configmap.py \
+python3 k8s/runtime/immutable_code_configmap.py \
   --namespace ihv-cenic --name-prefix ihv-cephfs-free-space-failure-code \
-  k8s/failure_log_python_commands.py k8s/persist_k8s_failure_logs.py \
+  k8s/failure_logging/failure_log_python_commands.py k8s/failure_logging/persist_k8s_failure_logs.py \
   > storage/k8s/cephfs-free-space-failure-code.configmap.json
 ```
 
@@ -256,14 +256,14 @@ put the private key in a tracked manifest or S3 object.
 
 The live `ihv-cenic` policy allows anonymous list/get under `IHV/` and `IHV_UPLOAD/_unsorted/`
 as of September 17, 2026. The policy is saved in
-[`ihv-public-read-policy.json`](ihv-public-read-policy.json). See [Access](../ACCESS.md) for
-client instructions.
+[`ihv-public-read-policy.json`](config/ihv-public-read-policy.json). See [Access](../ACCESS.md)
+for client instructions.
 
 To reapply this policy, use a bucket-owner credential:
 
 ```bash
 aws --endpoint-url https://s3-west.nrp-nautilus.io s3api put-bucket-policy \
-  --bucket ihv-cenic --policy file://storage/ihv-public-read-policy.json
+  --bucket ihv-cenic --policy file://storage/config/ihv-public-read-policy.json
 ```
 
 Run this command from the repository root. It replaces the bucket policy, so review the current
@@ -467,7 +467,7 @@ the repository strict timezone-aware RFC 3339 parser. A timezone-less lease time
 becomes a local time.
 
 The AWS CLI fallback shares endpoint-aware command construction and captured text execution
-with `storage.s3_cli`. The boto3 and CLI stores also share candidate-key filtering,
+with `storage.s3.s3_cli`. The boto3 and CLI stores also share candidate-key filtering,
 current-payload reads, missing-object filtering, and server-timestamp enrichment. Pagination,
 token/version handling, command failures, and operation-specific errors remain with their
 backend owners.
@@ -545,9 +545,9 @@ environment, URI, S3-prefix, and subprocess policy remain in `preupload_reconcil
 All three are installed with the nightly `storage.scripts` payload.
 
 The workflow-specific modules do not forward the shared filesystem APIs. The alignment-report
-and rclone adapters reuse `storage.s3_uri` for S3 scheme, bucket, and key normalization. They
-apply their own root validation or rclone syntax after that. No aggregate reconcile module sits
-between them.
+and rclone adapters reuse `storage.s3.s3_uri` for S3 scheme, bucket, and key normalization.
+They apply their own root validation or rclone syntax after that. No aggregate reconcile module
+sits between them.
 
 ### Mirror the source volume onto the external backup drive
 
@@ -653,10 +653,10 @@ them, then run
 execution or copying of loose sibling Python files is not a supported runtime.
 
 The alignment package keeps its immutable `MovePlan` in the contracts module. Planning owns
-only S3/local target selection, while repository-wide `storage.s3_cli` owns AWS command
+only S3/local target selection, while repository-wide `storage.s3.s3_cli` owns AWS command
 construction, checked JSON decoding, and paginated raw-object listing. The inventory module
 adapts those raw objects into sorted-root entries. The report module owns correction-report
-policy plus CSV/count audit output while repository-wide `common.json_helpers` owns its
+policy plus CSV/count audit output while repository-wide `common.io.json_helpers` owns its
 object-shaped file boundary. Execution owns local filesystem identity and mutation, and the
 shell module owns standalone script rendering. The CLI and pre-upload reconciler compose those
 direct owners, with the composed audit persisted through the repository JSON artifact writer.
@@ -724,8 +724,8 @@ chasing the installed plist templates first.
 The nightly uploader and `IHV-UPLOAD` bisync agent share one installed
 `storage.scripts.local_operation_lock` runtime. Both wrappers expose the installed payload root
 through `PYTHONPATH` and invoke that package owner directly. The installer stages its
-`common.time_helpers` dependency so lock metadata retains explicit `+00:00` timestamps even
-when only the bisync agent is installed.
+`common.values.time_helpers` dependency so lock metadata retains explicit `+00:00` timestamps
+even when only the bisync agent is installed.
 
 ### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
 
@@ -870,12 +870,12 @@ storage/macos/install.sh --only-nightly --install-rclone
 ```
 
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, the
-required `storage.scripts` package modules, and the shared `storage.s3_cli`, `storage.s3_uri`,
-`storage.s3_object_metadata`, `common.json_helpers`, and `common.time_helpers` owners. The
-launcher invokes the package reconcile and nightly-state entrypoints directly. Report
-retrieval, processed-unsorted reconciliation, sorted-prefix alignment, and watchdog state
-therefore keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if
-missing, but does not overwrite an existing env file.
+required `storage.scripts` package modules, and the shared `storage.s3.s3_cli`,
+`storage.s3.s3_uri`, `storage.s3.s3_object_metadata`, `common.io.json_helpers`, and
+`common.values.time_helpers` owners. The launcher invokes the package reconcile and
+nightly-state entrypoints directly. Report retrieval, processed-unsorted reconciliation,
+sorted-prefix alignment, and watchdog state therefore keep their explicit module dependencies.
+It creates `~/.config/ihv/upload.env` if missing, but does not overwrite an existing env file.
 
 Prerequisites:
 
@@ -916,7 +916,7 @@ open until we unmount the drive.
 
 ## Shared S3 helpers
 
-`storage.s3_cli`, `storage.s3_uri`, and `storage.s3_object_metadata` own the shared S3
+`storage.s3.s3_cli`, `storage.s3.s3_uri`, and `storage.s3.s3_object_metadata` own the shared S3
 boundary. That boundary covers canonical AWS CLI command/JSON/paginated raw-listing transport,
 S3 URI classification/construction/parsing, ETag normalization, and
 Finder/repository-placeholder filtering. Map ingestion, GIS, the sorter, and storage

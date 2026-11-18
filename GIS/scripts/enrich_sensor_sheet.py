@@ -36,9 +36,9 @@ from sensors.thingsboard.thingsboard_device_queries import (
 from sensors.thingsboard.thingsboard_telemetry_snapshot_reads import (
     fetch_latest_timeseries_values,
 )
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
-DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
+DEFAULT_INVENTORY = REPO_ROOT / "GIS/data/IHV-LoRaWAN Devices.xlsx"
 THINGSBOARD_ATTRIBUTE_KEYS = (
     "dev_eui",
     "device_name",

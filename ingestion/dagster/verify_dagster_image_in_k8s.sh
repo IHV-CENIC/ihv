@@ -29,8 +29,8 @@ print(json.dumps({
             "containers": [{
                 "name": "verify", "image": image,
                 "command": ["python", "-c", (
-                    "from ingestion.review_action_copy_requests import run_copy_tagging_request; "
-                    "from storage.s3_copy_receipt import listed_identity; "
+                    "from ingestion.review.review_action_copy_requests import run_copy_tagging_request; "
+                    "from storage.s3.s3_copy_receipt import listed_identity; "
                     "assert callable(run_copy_tagging_request) and callable(listed_identity); "
                     "print('Published-image sorting imports verified')"
                 )],

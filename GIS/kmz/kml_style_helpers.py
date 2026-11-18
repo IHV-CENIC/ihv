@@ -18,7 +18,7 @@ from GIS.kmz.kml_tree_queries import (
     placemark_style_id,
     style_url_id,
 )
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
 STYLE_SELECTOR_TAGS = {f"{KML}Style", f"{KML}StyleMap"}
 ID_SANITIZE_RE = re.compile(r"[^A-Za-z0-9_]+")

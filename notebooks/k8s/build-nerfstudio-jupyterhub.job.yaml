@@ -1,4 +1,4 @@
-# Kaniko archive build and Skopeo publish Job for notebooks/Dockerfile.nerfstudio-jupyterhub.
+# Kaniko archive build and Skopeo publish Job for notebooks/images/Dockerfile.nerfstudio-jupyterhub.
 #
 # This Job builds the thin JupyterHub wrapper image on top of the official
 # nerfstudio:latest image and publishes it to the GitLab project registry so

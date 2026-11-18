@@ -141,8 +141,8 @@ at 260 MiB. Growth beyond any limit fails the run.
    ```
 
 The code ConfigMap contains the complete deployed dependency set. Its content hash fixes every
-file. Redis command encoding and scalar reply parsing use `common/redis_protocol.py`, also
-packaged by the operations image for the import autoscaler. Each caller retains its own
+file. Redis command encoding and scalar reply parsing use `common/protocols/redis_protocol.py`,
+also packaged by the operations image for the import autoscaler. Each caller retains its own
 connection and queue policy. Existing Jobs retain their original code. Keep old ConfigMaps
 while retained Jobs refer to them. The shared alerts cover failures, approaching deadlines, and
 a 30-hour last-success window. A manual Job does not prove the next natural daily outcome.

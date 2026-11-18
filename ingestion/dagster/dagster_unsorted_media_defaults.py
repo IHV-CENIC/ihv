@@ -8,13 +8,13 @@ from typing import Any as _Any
 from ingestion.dagster.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
-from common.environment import bool_env as _bool_env, int_env as _int_env
+from common.config.environment import bool_env as _bool_env, int_env as _int_env
 from ingestion.dagster.dagster_media_environment import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
     DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES as _DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES,
     embedded_gps_defaults as _embedded_gps_defaults,
 )
-from ingestion.unsorted_intake_options import (
+from ingestion.intake.unsorted_intake_options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
     DEFAULT_UNSORTED_MEDIA_URI as _DEFAULT_UNSORTED_MEDIA_URI,
 )

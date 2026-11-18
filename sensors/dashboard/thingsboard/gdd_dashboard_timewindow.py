@@ -11,7 +11,7 @@ from sensors.thingsboard.gdd_daily_contract import (
     TIMEZONE_NAME,
     season_bounds,
 )
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 
 def configure_gdd_timewindow(configuration: dict[str, Any]) -> None:

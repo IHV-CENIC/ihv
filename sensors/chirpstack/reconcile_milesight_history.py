@@ -25,7 +25,7 @@ from sensors.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_complete_timeseries_rows,
 )
 from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
-from common.json_helpers import load_json_object, write_json
+from common.io.json_helpers import load_json_object, write_json
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 

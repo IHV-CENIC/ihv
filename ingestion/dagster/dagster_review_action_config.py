@@ -16,7 +16,7 @@ from dagster import (  # type: ignore[import-not-found]
     String as _String,
 )
 
-from ingestion.review_action_requests import (
+from ingestion.review.review_action_requests import (
     ReviewActionWorkflowRequest as _ReviewActionWorkflowRequest,
 )
 

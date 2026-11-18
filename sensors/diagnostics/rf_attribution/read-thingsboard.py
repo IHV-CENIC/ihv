@@ -14,7 +14,7 @@ s = load_device_snapshot(THINGSBOARD_CREDENTIALS_PATH, page_size=100)
 start = int(datetime.fromisoformat(p["start"]).timestamp() * 1000)
 end = int(datetime.fromisoformat(p["end"]).timestamp() * 1000)
 out = json.loads(Path("tmp/task-rf-attribution/thingsboard-frames.json").read_text())
-inv = list(csv.DictReader(Path("GIS/IHV Sensors.csv").open()))
+inv = list(csv.DictReader(Path("GIS/data/IHV Sensors.csv").open()))
 for d in p["devices"]:
     if d["dev_eui"] in out:
         continue

@@ -30,7 +30,7 @@ from sensors.dashboard.thingsboard.thingsboard_dashboards import (
 from sensors.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
 )
-from common.json_helpers import load_json_object as _load_json_object
+from common.io.json_helpers import load_json_object as _load_json_object
 
 
 @_dataclass(frozen=True)

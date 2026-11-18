@@ -6,7 +6,7 @@ import html
 import re
 from typing import Any
 
-from common.text_values import collapsed_text as _collapsed_text
+from common.values.text_values import collapsed_text as _collapsed_text
 
 HTML_TAG_RE = re.compile(r"<[^>]+>")
 FIX_QUALITY_RE = re.compile(r"(?:^|\b)FIX QUALITY:\s*(.+)$", re.IGNORECASE)

@@ -23,7 +23,7 @@ from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
 from sensors.thingsboard.thingsboard_telemetry_helpers import (
     telemetry_device_names_by_id,
 )
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 SOIL_DEVICE_PREFIX = "SE01-LS-"
 QUAD_DEVICE_PREFIX = "SE0X-LS-"

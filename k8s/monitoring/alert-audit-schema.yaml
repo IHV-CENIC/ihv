@@ -1,4 +1,4 @@
-# Run through k8s.sensor_migration_deploy with --bootstrap --api-name ihv-alert-audit.
+# Run through k8s.migrations.sensor_migration_deploy with --bootstrap --api-name ihv-alert-audit.
 apiVersion: batch/v1
 kind: Job
 metadata:

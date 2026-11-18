@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from ingestion.geojson_polygon_geometry import (
+from ingestion.spatial.geojson_polygon_geometry import (
     Coordinate,
     GeoJsonGeometry,
     polygon_groups_from_geojson,

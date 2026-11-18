@@ -11,13 +11,13 @@ from typing import Any, Mapping
 import urllib.error
 import urllib.request
 
-from common.environment import (
+from common.config.environment import (
     positive_float_env as _positive_float_env,
     required_text_env as _required_text_env,
 )
-from common.time_helpers import parse_aware_rfc3339_utc
-from k8s.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
-from k8s.send_k8s_failure_alert import (
+from common.values.time_helpers import parse_aware_rfc3339_utc
+from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
+from k8s.failure_logging.send_k8s_failure_alert import (
     AlertTransition,
     send_transition_with_json_details,
 )

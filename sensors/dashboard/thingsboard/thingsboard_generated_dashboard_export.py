@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from common.json_helpers import (
+from common.io.json_helpers import (
     load_json_object,
     required_json_container as _required_json_container,
     write_json,

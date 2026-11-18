@@ -18,7 +18,7 @@ from sensors.thingsboard.ksts_archive_source import (
 from sensors.thingsboard import thingsboard_reference_device as _reference_device
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_device_telemetry import upload_telemetry
-from common.json_helpers import emit_json_report
+from common.io.json_helpers import emit_json_report
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 

@@ -7,7 +7,7 @@ import os
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from yolo.cvat_shim_support import (
+from yolo.cvat.cvat_shim_support import (
     CvatFunctionDocumentSettings,
     build_cvat_function_document,
     mask_to_cvat_rle as mask_to_cvat_rle,

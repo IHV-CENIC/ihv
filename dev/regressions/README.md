@@ -21,13 +21,13 @@ bytecode files.
 Check executable Python structure after edits to comments or docstrings:
 
 ```sh
-python dev/check_source_preservation.py /path/to/before.py /path/to/after.py --kind python
+python dev/checks/check_source_preservation.py /path/to/before.py /path/to/after.py --kind python
 ```
 
 Check command blocks, inline identifiers, links, and numbers after Markdown edits:
 
 ```sh
-python dev/check_prose_facts.py /path/to/before.md /path/to/after.md
+python dev/checks/check_prose_facts.py /path/to/before.md /path/to/after.md
 ```
 
 These mechanical checks supplement review. They do not prove that all behavior or meaning is
@@ -48,7 +48,7 @@ flow or the rest of the module.
 
 ## Development audit reports
 
-Use `python dev/summarize_mypy.py LOG --depth 2` to group a Mypy log by subsystem and error
-code. Use `python dev/audit_source_documentation.py --root CHECKOUT` to report source lengths
-and missing documentation. Set `--max-lines`, `--shell-min-lines`, or `--shell-min-comments` to
-change the audit thresholds. Both tools leave source unchanged.
+Use `python dev/tools/summarize_mypy.py LOG --depth 2` to group a Mypy log by subsystem and
+error code. Use `python dev/tools/audit_source_documentation.py --root CHECKOUT` to report
+source lengths and missing documentation. Set `--max-lines`, `--shell-min-lines`, or
+`--shell-min-comments` to change the audit thresholds. Both tools leave source unchanged.

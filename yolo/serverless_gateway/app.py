@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
-from yolo import cvat_shim_routes
+from yolo.cvat import cvat_shim_routes
 from yolo.serverless_gateway.registry import Upstream, discover, upstreams_from_env
 
 

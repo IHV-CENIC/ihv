@@ -10,7 +10,7 @@ from typing import Any
 
 from dagster import MetadataValue, Output, String, asset  # type: ignore[import-not-found]
 
-from ingestion.catalog_backends import catalog_store_from_settings as _catalog_store
+from ingestion.catalog.catalog_backends import catalog_store_from_settings as _catalog_store
 from ingestion.dagster.dagster_report_writers import write_configured_report as _write_report
 from ingestion.dagster.dagster_sorted_odm_config import (
     SORTED_ODM_PIPELINE_DEFAULTS as _SORTED_ODM_PIPELINE_DEFAULTS,
@@ -20,13 +20,13 @@ from ingestion.dagster.dagster_schema import (
     runtime_config_from_defaults as _runtime_config_from_defaults,
 )
 from ingestion.dagster.dagster_stage_outputs import report_stage_output as _report_stage_output
-from ingestion.sorted_odm_planning import (
+from ingestion.sorting.sorted_odm_planning import (
     build_sorted_odm_pipeline_report_from_path as _build_plan,
 )
-from ingestion.sorted_odm_registration import (
+from ingestion.sorting.sorted_odm_registration import (
     register_published_sorted_odm_products_from_path as _register_products,
 )
-from ingestion.sorted_odm_rtk_gate import (
+from ingestion.sorting.sorted_odm_rtk_gate import (
     prepare_verified_sorted_odm_plan as _prepare_verified_plan,
 )
 

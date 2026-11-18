@@ -30,7 +30,7 @@ from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from sensors.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from common.json_helpers import emit_json_report, write_json
+from common.io.json_helpers import emit_json_report, write_json
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 

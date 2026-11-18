@@ -16,10 +16,10 @@ from sensors.thingsboard.thingsboard_transport import (
     api_request as _api_request,
     session_object_request as _session_object_request,
 )
-from common.config_loading import build_ssl_context as _build_ssl_context
-from common.config_loading import load_config_section as _load_config_section
-from common.config_placeholders import is_placeholder as _is_placeholder
-from common.service_urls import normalize_thingsboard_base_url as _normalize_base_url
+from common.config.config_loading import build_ssl_context as _build_ssl_context
+from common.config.config_loading import load_config_section as _load_config_section
+from common.config.config_placeholders import is_placeholder as _is_placeholder
+from common.config.service_urls import normalize_thingsboard_base_url as _normalize_base_url
 
 
 THINGSBOARD_CREDENTIALS_PATH = _Path(

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from common.json_helpers import required_json_text as _required_json_text
-from common.time_helpers import parse_aware_rfc3339_utc
+from common.io.json_helpers import required_json_text as _required_json_text
+from common.values.time_helpers import parse_aware_rfc3339_utc
 
 
 def parse_sensor_timestamp(value: object) -> datetime:

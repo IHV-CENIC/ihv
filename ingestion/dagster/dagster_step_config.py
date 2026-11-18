@@ -11,8 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass as _dataclass
 from typing import Literal
 
-from common.environment import comma_separated_env as _comma_separated_env
-from common.environment import int_env as _int_env
+from common.config.environment import comma_separated_env as _comma_separated_env
+from common.config.environment import int_env as _int_env
 
 MediaStepKind = Literal["sorted", "unsorted"]
 

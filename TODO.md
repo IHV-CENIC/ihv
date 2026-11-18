@@ -4,6 +4,27 @@
 
 ### Urgent
 
+- [x] Organize project folders and tests by purpose. Move 1,329 files into named owner folders
+      and update callers, build inputs and links. Preserve existing test definitions and data.
+      Keep the requested roots for documents and subfolders.
+
+  Both rebuilt runtimes pass their native checks, and their source references use qualified
+  images. The moved Compose file resolves to its original settings. The local Coder and MCP
+  remnants contain only metadata and caches. Both reviews pass. All 6,885 Python tests pass
+  with nine skips in the full repository gate. See the [layout](README.md#folder-organization)
+  and [verification](tmp/tasks/repository-layout-2026-11-17/verification.json).
+
+- [ ] Isolate concurrent native build-context uploads. Default Job and ConfigMap names collide
+      between builders. Use the retained attempts to add a concurrency check before changing
+      the defaults. Preserve stored versions and existing workload settings. See the
+      [build evidence](tmp/tasks/repository-layout-2026-11-17/native-images/).
+
+- [ ] Check the isolated uploader startup timeout on haosu. Its Pod stayed in
+      `ContainerCreating` through the original 300-second wait. The same archive uploads on
+      Fiona. Check the retained Pod identity and startup events before choosing a repair.
+      Preserve node exclusions and all original scientific workloads and claims. See the
+      [owned control](tmp/tasks/repository-layout-2026-11-17/owned-upload-retry-proof.json).
+
 - [x] Record safe S3 response identifiers for failed CVAT autoscaler log uploads. Add bounded
       HTTP status and request IDs without credentials, URLs or response bodies. Preserve the
       original error and upload behavior. All 56 focused tests and 6,874 Python tests pass,

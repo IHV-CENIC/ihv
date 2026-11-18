@@ -1,13 +1,13 @@
 from collections.abc import Mapping
 from typing import Any, NamedTuple
-from ingestion.metadata_report_options import MetadataReportOptions
-from ingestion.unsorted_intake_options import UnsortedIntakeOptions
-from ingestion.sorted_metadata_report_inventory import SortedMetadataReportInventoryOptions
-from ingestion.sorted_set_report_cache import SortedSetReportCache
-from ingestion.unsorted_set_report_cache import UnsortedSetReportCacheOptions
-from ingestion.media_set_record_options import MediaSetRecordOptionsConfig
-from ingestion.embedded_gps import EmbeddedGpsBatchLoader
-from ingestion.embedded_gps_s3 import load_s3_embedded_gps_metadata_batch
+from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.sorting.sorted_metadata_report_inventory import SortedMetadataReportInventoryOptions
+from ingestion.sorting.sorted_set_report_cache import SortedSetReportCache
+from ingestion.intake.unsorted_set_report_cache import UnsortedSetReportCacheOptions
+from ingestion.media.media_set_record_options import MediaSetRecordOptionsConfig
+from ingestion.media.embedded_gps import EmbeddedGpsBatchLoader
+from ingestion.media.embedded_gps_s3 import load_s3_embedded_gps_metadata_batch
 
 inventory: SortedMetadataReportInventoryOptions = MetadataReportOptions()
 sorted_cache = SortedSetReportCache(

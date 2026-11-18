@@ -30,7 +30,7 @@ from sensors.thingsboard.thingsboard_soil_block_entry_contract import (
 from sensors.thingsboard.thingsboard_soil_block_entry_discovery import (
     legend_prefix as _legend_prefix,
 )
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 
 def widget_id_for_block(block: str) -> str:

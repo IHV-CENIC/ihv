@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from yolo.cvat_shim_contracts import CvatDashboardVersionSettings, CvatShimAppSettings
-from yolo.cvat_shim_http import create_cvat_shim_app
+from yolo.cvat.cvat_shim_contracts import CvatDashboardVersionSettings, CvatShimAppSettings
+from yolo.cvat.cvat_shim_http import create_cvat_shim_app
 from yolo.yolo26_shim.backends import DetectorBackend, yolo26_backend_from_env
 from yolo.yolo26_shim.cvat import function_document, function_name
 

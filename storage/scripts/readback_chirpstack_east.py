@@ -16,8 +16,8 @@ from uuid import uuid4
 
 import yaml
 
-from k8s.cluster_node_exclusions import constrain_job_nodes
-from k8s.immutable_code_configmap import build_immutable_code_configmap
+from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
+from k8s.runtime.immutable_code_configmap import build_immutable_code_configmap
 from storage.scripts.archive_readback import plan_batches, qualify_readback
 
 _ROOT = Path(__file__).resolve().parents[2]

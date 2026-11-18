@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from common.json_helpers import required_json_container as _required_json_container
+from common.io.json_helpers import required_json_container as _required_json_container
 
 
 def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, Any]]:

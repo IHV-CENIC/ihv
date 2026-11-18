@@ -1,0 +1,33 @@
+"""Temporary S3 materialization for opt-in external metadata extraction."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import storage.s3.s3_cli as _s3_cli
+from storage.s3.s3_uri import s3_uri as _s3_uri
+
+
+def download_s3_object(
+    bucket: str,
+    key: str,
+    destination: Path,
+    endpoint_url: str | None,
+) -> None:
+    """Download one S3 object to a caller-owned temporary path.
+
+    Raises:
+        OSError: If the configured AWS CLI cannot retrieve the object.
+    """
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    command = _s3_cli.aws_cli_base(endpoint_url)
+    command.extend(["s3", "cp", _s3_uri(bucket, key), str(destination)])
+    completed = _s3_cli.run_aws_cli(command)
+    if completed.returncode == 0:
+        return
+    detail = (completed.stderr or completed.stdout or "S3 download failed").strip()
+    raise OSError(detail)
+
+
+__all__ = ["download_s3_object"]

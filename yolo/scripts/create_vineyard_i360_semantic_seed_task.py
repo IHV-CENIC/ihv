@@ -75,7 +75,7 @@ def main() -> int:
     parser.add_argument(
         "--labels-file",
         type=Path,
-        default=REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json",
+        default=REPO_ROOT / "yolo/config/vineyard-semantic.cvat-labels.json",
     )
     parser.add_argument("--dry-run", action="store_true")
     arguments = parser.parse_args()

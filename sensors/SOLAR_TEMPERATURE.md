@@ -21,11 +21,11 @@ apply an air correction to soil or contact probes. See the
 [EM500-CO2 datasheet](https://resource.milesight.com/milesight/iot/document/em500-co2-datasheet-en.pdf)
 and [EM500-SMTC installation](https://www.milesight.com/iot/product/lorawan-sensor/em500-smtc).
 
-The checked-in [device map](device_block_map.json) places ATMOS in block I. The eight EM500
-sensors belong to other vineyard blocks. These records do not supply a colocated air reference.
-Real block, slope, shade and airflow differences can follow the daily solar cycle. A fit to
-ATMOS can remove real vineyard variation along with sensor heating. This is an interpretation
-limit, not proof of the cause of each difference. NWS
+The checked-in [device map](data/device_block_map.json) places ATMOS in block I. The eight
+EM500 sensors belong to other vineyard blocks. These records do not supply a colocated air
+reference. Real block, slope, shade and airflow differences can follow the daily solar cycle. A
+fit to ATMOS can remove real vineyard variation along with sensor heating. This is an
+interpretation limit, not proof of the cause of each difference. NWS
 [siting guidance](https://www.weather.gov/abq/coop_siting) explains the importance of exposure
 and airflow for air-temperature measurements.
 

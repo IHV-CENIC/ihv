@@ -21,8 +21,8 @@ from sensors.chirpstack.profile_sync_arguments import parse_profile_sync_args
 import sensors.chirpstack.device_management as _device_management
 import sensors.chirpstack.milesight_profile_contracts as _contracts
 import sensors.chirpstack.milesight_profile_decoder as _profile_decoder
-from common.json_helpers import run_json_report_command, write_json
-from common.time_helpers import utc_now_iso
+from common.io.json_helpers import run_json_report_command, write_json
+from common.values.time_helpers import utc_now_iso
 
 
 class _ProfileManager(Protocol):

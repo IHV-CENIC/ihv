@@ -9,12 +9,12 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
-from common.file_hashes import sha256_file as _sha256_file
-from yolo.cvat_shim_support import (
+from common.io.file_hashes import sha256_file as _sha256_file
+from yolo.cvat.cvat_shim_support import (
     backend_factory_from_environment as _backend_factory_from_environment,
 )
-from yolo.cvat_shim_support import decode_cvat_image as _decode_image
-from yolo.cvat_shim_support import model_output_array as _model_output_array
+from yolo.cvat.cvat_shim_support import decode_cvat_image as _decode_image
+from yolo.cvat.cvat_shim_support import model_output_array as _model_output_array
 from yolo.yolo26_shim.cvat import annotation_from_mask, labels_for_kind, model_kind
 
 

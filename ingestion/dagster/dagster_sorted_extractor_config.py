@@ -11,8 +11,8 @@ from ingestion.dagster.dagster_sorted_media_defaults import (
 from ingestion.dagster.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile as _sorted_extractor_resource_profile,
 )
-from common.environment import bool_env as _bool_env
-from common.environment import int_env as _int_env
+from common.config.environment import bool_env as _bool_env
+from common.config.environment import int_env as _int_env
 
 SORTED_EXTRACTOR_REPORT_DIR = "/var/lib/map-ingestion/reports"
 

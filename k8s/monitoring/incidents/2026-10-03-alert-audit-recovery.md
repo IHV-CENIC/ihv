@@ -93,7 +93,7 @@ http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_del
 The schema uses the existing journaled bootstrap workflow:
 
 ```bash
-direnv exec . .venv/bin/python -m k8s.sensor_migration_deploy \
+direnv exec . .venv/bin/python -m k8s.migrations.sensor_migration_deploy \
   --manifest k8s/monitoring/alert-audit-schema.yaml \
   --journal /tmp/ihv-recovery-20261003-0701/schema-journal \
   --namespace ihv-cenic --bootstrap --api-name ihv-alert-audit

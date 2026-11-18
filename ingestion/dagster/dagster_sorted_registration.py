@@ -5,11 +5,11 @@ from __future__ import annotations
 import os
 from typing import Any, Mapping
 
-from ingestion.catalog_backends import (
+from ingestion.catalog.catalog_backends import (
     catalog_store_from_config as _catalog_store_from_config,
 )
-from ingestion.sorted_media_registration import register_sorted_media_scan
-from common.numeric_values import positive_int_or_none as _positive_int_or_none
+from ingestion.sorting.sorted_media_registration import register_sorted_media_scan
+from common.values.numeric_values import positive_int_or_none as _positive_int_or_none
 
 
 def sorted_registration_summary(

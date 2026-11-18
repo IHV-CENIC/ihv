@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     container = spec["containers"][0]
     container["image"] = "rclone/rclone:1.75.0"
     container["command"] = [
-        "/scripts/k8s/run_with_rclone_failure_logging.sh",
+        "/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh",
         "sh",
         "-c",
         'test -r /data/IHV_UPLOAD && printf "runtime-entrypoint-ok\\n"',

@@ -1,6 +1,6 @@
 /** Interpret public STAC metadata as validated raster datasets and display identities. */
 
-import boundaryAliases from "../../../ingestion/boundary_aliases.json";
+import boundaryAliases from "../../../ingestion/config/boundary_aliases.json";
 
 import type {
   DatasetKind,

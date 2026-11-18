@@ -25,7 +25,7 @@ from ingestion.dagster.dagster_run_config_helpers import (
     ops_run_config as _ops_run_config,
     review_unsorted_intake_config as _review_unsorted_intake_config,
 )
-from common.environment import bool_env as _bool_env
+from common.config.environment import bool_env as _bool_env
 
 
 def _validation_unsorted_intake_config() -> dict[str, _Any]:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from sensors.http_transport import get_json as _http_get_json
+from sensors.transport.http_transport import get_json as _http_get_json
 
 
 WEATHER_GOV_BASE_URL = "https://api.weather.gov"

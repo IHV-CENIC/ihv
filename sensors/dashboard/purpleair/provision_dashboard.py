@@ -11,7 +11,7 @@ from sensors.dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from sensors.dashboard.purpleair.dashboard_provisioning import provision_public_dashboard
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
-from common.json_helpers import emit_json_report
+from common.io.json_helpers import emit_json_report
 
 
 DEFAULT_TEMPLATE = Path("sensors/dashboard/thingsboard/weather_station.json")

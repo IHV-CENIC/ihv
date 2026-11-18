@@ -10,8 +10,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../k8s/cronjob_manual_trigger_common.sh
-source "${HERE}/../../k8s/cronjob_manual_trigger_common.sh"
+# shellcheck source=../../k8s/jobs/cronjob_manual_trigger_common.sh
+source "${HERE}/../../k8s/jobs/cronjob_manual_trigger_common.sh"
 
 CRONJOB="ihv-s3-to-cephfs-nightly"
 NAMESPACE="ihv-cenic"

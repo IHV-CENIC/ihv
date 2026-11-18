@@ -14,7 +14,7 @@ import time
 from typing import Any
 from urllib.parse import urlencode
 
-from sensors import http_transport
+from sensors.transport import http_transport
 from sensors.chirpstack.local_archive.delivery_contracts import ReplayItem
 from sensors.chirpstack.local_archive.payloads import (
     EXACT_NUMERIC_TEXT_PREFIX,

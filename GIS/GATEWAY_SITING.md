@@ -13,7 +13,7 @@ sensor names to positive weights. The tool rejects polygon holes, NoData cells, 
 outside the raster footprint.
 
 ```sh
-python GIS/gateway_siting.py \
+python GIS/planning/gateway_siting.py \
   --data-dir /path/to/terrain-data \
   --weights /path/to/sensor-weights.json \
   --output-dir tmp/gateway-screening \

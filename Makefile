@@ -11,7 +11,7 @@ PYTEST = $(PYTHON) -m pytest
 TEST_WORKERS ?= 2
 DAGSTER_PYTHON ?= ./map/.venv/bin/python
 DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
-DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)
+DAGSTER_TEST_PATHS = $(wildcard tests/ingestion/dagster/test_map_ingestion_dagster_*.py)
 MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
 PRETTIER = ./node_modules/.bin/prettier
 MARKDOWN_PATHS = '*.md' '*.md.bak'
@@ -34,9 +34,9 @@ SHELLCHECK_PATHS = '*.sh' \
 	':(exclude)metadata/iOS_v1.9.2/**' \
 	':(exclude)metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/**' \
 	':(exclude)metadata/sdk_demo_1.9.11/**'
-SHELL_TESTS = tests/test_macos_install_summary.sh \
-	tests/test_macos_s3_mount_health.sh \
-	tests/test_macos_s3_mount_recovery.sh
+SHELL_TESTS = tests/storage/macos/test_macos_install_summary.sh \
+	tests/storage/macos/test_macos_s3_mount_health.sh \
+	tests/storage/macos/test_macos_s3_mount_recovery.sh
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m k8s.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 THINGSBOARD_BACKUP_DIR ?=
@@ -104,11 +104,11 @@ format:
 		xargs -0 $(PRETTIER) --write --parser markdown
 	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
 	git ls-files -z -- $(POWERSHELL_PATHS) | \
-		xargs -0 pwsh -NoProfile -NonInteractive -File dev/check_powershell.ps1 -Write
+		xargs -0 pwsh -NoProfile -NonInteractive -File dev/checks/check_powershell.ps1 -Write
 	$(RUFF) format .
 
 lint:
-	$(PYTHON) -m k8s.cluster_node_exclusions check
+	$(PYTHON) -m k8s.nodes.cluster_node_exclusions check
 	npm run format:check
 	@set --; \
 		for workflow_file in $$(git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
@@ -127,12 +127,12 @@ lint:
 	git ls-files -z -- $(JAVASCRIPT_PATHS) | xargs -0 -n1 node --check
 	git ls-files -z -- $(DOCKERFILE_PATHS) | xargs -0 hadolint
 	git ls-files -z -- $(POWERSHELL_PATHS) | \
-		xargs -0 pwsh -NoProfile -NonInteractive -File dev/check_powershell.ps1
+		xargs -0 pwsh -NoProfile -NonInteractive -File dev/checks/check_powershell.ps1
 	git ls-files -z -- $(XML_PATHS) | xargs -0 xmllint --noout
 	git ls-files -z -- $(PLIST_TEMPLATE_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || plutil -lint "$$path" || exit; done' sh
-	$(PYTHON) -m dev.check_ini_files mypy.ini setup.cfg
-	$(PYTHON) -m dev.check_nginx_config map/frontend/nginx.conf
+	$(PYTHON) -m dev.checks.check_ini_files mypy.ini setup.cfg
+	$(PYTHON) -m dev.checks.check_nginx_config map/frontend/nginx.conf
 	git ls-files -z -- $(SHELLCHECK_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
 	git diff --check
@@ -140,7 +140,7 @@ lint:
 	$(MAKE) --no-print-directory prose
 
 mypy:
-	$(PYTHON) -m dev.check_mypy
+	$(PYTHON) -m dev.checks.check_mypy
 
 prose:
 	$(PYTHON) dev/_vendor/asd_ste100/check-prose.py \
@@ -155,7 +155,7 @@ test:
 	@for test_script in $(SHELL_TESTS); do \
 		bash "$$test_script"; \
 	done
-	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore-glob='tests/test_map_ingestion_dagster_*.py'
+	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore-glob='tests/ingestion/dagster/test_map_ingestion_dagster_*.py'
 	$(MAKE) --no-print-directory test-dagster
 
 test-dagster:
@@ -233,10 +233,10 @@ ihv-external-cluster-monitor-deploy:
 .PHONY: cluster-nodes-sync cluster-nodes-review cluster-nodes-deploy
 
 cluster-nodes-sync:
-	$(PYTHON) -m k8s.cluster_node_exclusions sync
+	$(PYTHON) -m k8s.nodes.cluster_node_exclusions sync
 
 cluster-nodes-review:
-	$(PYTHON) -m k8s.cluster_node_exclusions review
+	$(PYTHON) -m k8s.nodes.cluster_node_exclusions review
 
 cluster-nodes-deploy:
-	./k8s/deploy_cluster_node_review.sh
+	./k8s/nodes/deploy_cluster_node_review.sh

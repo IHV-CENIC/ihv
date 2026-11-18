@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from common.json_helpers import write_json
+from common.io.json_helpers import write_json
 from sensors.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )

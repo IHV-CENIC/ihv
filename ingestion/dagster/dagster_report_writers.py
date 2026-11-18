@@ -13,7 +13,7 @@ import re
 from typing import Any, Mapping
 
 import ingestion.dagster.dagster_artifact_io as _artifact_io
-from storage.s3_uri import is_s3_uri as _is_s3_uri
+from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
 
 
 def write_configured_report(

@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ingestion.direct_odm_batch_context import (
+from ingestion.odm.direct_odm_batch_context import (
     ExecutionContext,
     RegistrationContext,
     SubmissionContext,
@@ -31,7 +31,7 @@ def reject_RegistrationContext(value: RegistrationContext) -> None:
     value.titiler_url = value.titiler_url
 
 
-from ingestion.direct_odm_batch_publication import _PublicationTransition
+from ingestion.odm.direct_odm_batch_publication import _PublicationTransition
 
 
 def reject__PublicationTransition(value: _PublicationTransition) -> None:
@@ -44,7 +44,7 @@ def reject__PublicationTransition(value: _PublicationTransition) -> None:
     value.state = value.state
 
 
-from ingestion.direct_odm_batch_publication_retries import _PublicationRetryTransition
+from ingestion.odm.direct_odm_batch_publication_retries import _PublicationRetryTransition
 
 
 def reject__PublicationRetryTransition(value: _PublicationRetryTransition) -> None:
@@ -56,7 +56,7 @@ def reject__PublicationRetryTransition(value: _PublicationRetryTransition) -> No
     value.state = value.state
 
 
-from ingestion.direct_odm_batch_registration import _PublicationRegistrationTransition
+from ingestion.odm.direct_odm_batch_registration import _PublicationRegistrationTransition
 
 
 def reject__PublicationRegistrationTransition(

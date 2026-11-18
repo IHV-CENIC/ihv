@@ -13,10 +13,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     add_inventory_config_argument as _add_inventory_config_argument,
 )
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     build_variable_inventory_command as _build_variable_inventory_command,
 )
 from sensors.influxdb.influxdb_auth import (

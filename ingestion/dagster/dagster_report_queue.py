@@ -18,8 +18,8 @@ from dagster._core.run_coordinator.queued_run_coordinator import (  # type: igno
     QueuedRunCoordinator,
 )
 
-from ingestion.review_action_s3_config import review_action_s3_runtime
-from storage.s3_client import build_s3_client
+from ingestion.review.review_action_s3_config import review_action_s3_runtime
+from storage.s3.s3_client import build_s3_client
 from storage.scripts.s3_operation_lock import (
     OperationLockSettings,
     enqueue_operation_lock,
@@ -27,7 +27,7 @@ from storage.scripts.s3_operation_lock import (
     release_operation_lock,
 )
 from storage.scripts.s3_operation_lock_stores import Boto3OperationLockStore
-from common.time_helpers import parse_aware_rfc3339_utc
+from common.values.time_helpers import parse_aware_rfc3339_utc
 
 
 REPORT_JOBS = {

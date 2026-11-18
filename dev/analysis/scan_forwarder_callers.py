@@ -18,8 +18,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from dev.python_source_facts import parse_modules  # noqa: E402
-from dev.python_sources import tracked_python_paths  # noqa: E402
+from dev.tools.python_source_facts import parse_modules  # noqa: E402
+from dev.tools.python_sources import tracked_python_paths  # noqa: E402
 
 
 def main() -> None:

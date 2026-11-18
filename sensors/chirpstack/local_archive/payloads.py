@@ -11,7 +11,7 @@ from sensors.chirpstack.dragino_history_codec import (
     DRAGINO_HISTORY_PROFILES,
 )
 from sensors.influxdb.line_protocol import render_line
-from common.numeric_values import finite_number as _finite_number
+from common.values.numeric_values import finite_number as _finite_number
 
 
 EXACT_NUMERIC_TEXT_PREFIX = "ihv_archive_exact_"

@@ -45,7 +45,7 @@ __pycache__/
 .dockerignore
 !sage/ihv_chirpstack_forwarder/.dockerignore
 .envrc
-!map/.envrc
+!map/environment/.envrc
 
 # Scratch/temporary artifacts created by scripts/debugging
 .tmp/

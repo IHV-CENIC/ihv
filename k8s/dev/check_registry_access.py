@@ -15,7 +15,7 @@ import json
 import urllib.error
 import urllib.request
 
-from common.subprocess_helpers import run_text_command
+from common.io.subprocess_helpers import run_text_command
 from k8s.dev.registry_secret_helpers import (
     extract_registry_credentials,
     load_secret,

@@ -27,7 +27,7 @@ from sensors.chirpstack.milesight_reliability_policy import (
     MilesightTarget,
     milesight_feature_downlink,
 )
-from common.time_helpers import format_aware_rfc3339, utc_now_iso
+from common.values.time_helpers import format_aware_rfc3339, utc_now_iso
 
 
 @dataclass

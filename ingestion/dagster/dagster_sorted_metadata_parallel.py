@@ -6,13 +6,13 @@ metadata helpers remain private dependencies of those declarations.
 
 from __future__ import annotations
 
-from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
+from ingestion.media.capture_gallery import publish_report_gallery as _publish_report_gallery
 
 from functools import partial
 from pathlib import Path as _Path
 from typing import Any
 
-from storage.s3_uri import is_s3_uri as _is_s3_uri
+from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
 
 from dagster import (  # type: ignore[import-not-found]
     AssetMaterialization,
@@ -64,15 +64,15 @@ from ingestion.dagster.dagster_report_coordination import (
     acquire_report_operation_lock as _acquire_report_operation_lock,
     release_report_operation_lock as _release_report_operation_lock,
 )
-from ingestion.sorted_metadata_report_fanout import (
+from ingestion.sorting.sorted_metadata_report_fanout import (
     build_sorted_media_metadata_report_for_set as _build_sorted_metadata_report_for_set,
     discover_sorted_media_metadata_sets as _discover_sorted_metadata_sets,
     merge_sorted_media_metadata_reports as _merge_sorted_metadata_reports,
 )
-from ingestion.sorted_media_tag_mismatches import (
+from ingestion.sorting.sorted_media_tag_mismatches import (
     write_sorted_media_tag_mismatch_reports as _write_sorted_media_tag_mismatch_reports,
 )
-from ingestion.sorted_media_set_relations import (
+from ingestion.sorting.sorted_media_set_relations import (
     write_sorted_media_set_relation_reports as _write_sorted_media_set_relation_reports,
 )
 

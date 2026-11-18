@@ -18,8 +18,8 @@ from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
-from common.json_helpers import load_json_object
-from common.time_helpers import format_aware_rfc3339, parse_aware_rfc3339_utc
+from common.io.json_helpers import load_json_object
+from common.values.time_helpers import format_aware_rfc3339, parse_aware_rfc3339_utc
 
 
 EXTENSION_TARGET_NAMES = ("EM500-CO2-915M-6", "EM500-CO2-915M-8")

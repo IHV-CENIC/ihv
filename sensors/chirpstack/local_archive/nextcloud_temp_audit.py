@@ -10,8 +10,8 @@ import os
 from pathlib import Path
 from typing import Any, Mapping
 
-from storage.nextcloud_temp_files import nextcloud_temporary_file_parts
-from common.time_helpers import parse_aware_rfc3339_utc
+from storage.diagnostics.nextcloud_temp_files import nextcloud_temporary_file_parts
+from common.values.time_helpers import parse_aware_rfc3339_utc
 
 
 @dataclass(frozen=True)

@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError
 
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     add_inventory_config_argument as _add_inventory_config_argument,
 )
-from sensors.inventory_command import (
+from sensors.inventory.inventory_command import (
     build_summary_inventory_command as _build_summary_inventory_command,
 )
 from sensors.thingsboard.thingsboard_entities import (

@@ -13,7 +13,7 @@ import json
 import re
 from typing import Any
 
-from sensors import kubectl_transport
+from sensors.transport import kubectl_transport
 from sensors.thingsboard import kafka_topic_durability_plan as durability_plan
 from sensors.thingsboard import kafka_topic_durability_state as durability_state
 

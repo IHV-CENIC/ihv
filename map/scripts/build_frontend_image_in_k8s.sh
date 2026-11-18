@@ -33,10 +33,10 @@ root="$(cd "${here}/../.." && pwd)"
 
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
-# shellcheck source=../../k8s/k8s_runtime_images.sh
-source "${root}/k8s/k8s_runtime_images.sh"
-# shellcheck source=../../k8s/k8s_image_build_common.sh
-source "${root}/k8s/k8s_image_build_common.sh"
+# shellcheck source=../../k8s/images/k8s_runtime_images.sh
+source "${root}/k8s/images/k8s_runtime_images.sh"
+# shellcheck source=../../k8s/images/k8s_image_build_common.sh
+source "${root}/k8s/images/k8s_image_build_common.sh"
 
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
@@ -69,8 +69,8 @@ k8s_image_require_cmd tar
 	echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
 	exit 2
 }
-[[ -x "${root}/k8s/wait_job.sh" ]] || {
-	echo "Missing wait helper: ${root}/k8s/wait_job.sh" >&2
+[[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {
+	echo "Missing wait helper: ${root}/k8s/jobs/wait_job.sh" >&2
 	exit 2
 }
 
@@ -98,7 +98,7 @@ else
         --exclude='map/frontend/node_modules' \
         -czf "${archive_path}" \
         -C "${root}" \
-        map/frontend map/k8s/Dockerfile.frontend ingestion/boundary_aliases.json
+        map/frontend map/k8s/Dockerfile.frontend ingestion/config/boundary_aliases.json
 fi
 
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
@@ -122,7 +122,7 @@ k8s_image_render_archive_job \
 	"/workspace/map/k8s/Dockerfile.frontend" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-"${root}/k8s/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+"${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

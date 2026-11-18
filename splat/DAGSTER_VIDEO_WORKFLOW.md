@@ -48,10 +48,10 @@ separate. A cross-grid flight retains both grid directions, even when its record
 mutual overlap. File boundaries do not define flight variants.
 
 The default `drone_flight_registry_path` reads
-[`reviewed_splat_drone_flights.json`](../ingestion/reviewed_splat_drone_flights.json). Each
-reviewed recording binds exact RGB object keys, sizes and ETags to current source versions.
-Changed or missing recordings hold the affected flight. A `recording_continuation` group
-requires a flight identity, matching camera and optical settings, and every chronological
+[`reviewed_splat_drone_flights.json`](../ingestion/config/reviewed_splat_drone_flights.json).
+Each reviewed recording binds exact RGB object keys, sizes and ETags to current source
+versions. Changed or missing recordings hold the affected flight. A `recording_continuation`
+group requires a flight identity, matching camera and optical settings, and every chronological
 recording link. Defaults allow a gap of at most two seconds and an endpoint distance of at most
 ten meters. Direction and takeoff-relative height can change within the flight. The evidence
 retains native telemetry hashes and explicit frame selections.
@@ -285,9 +285,9 @@ Each adapter must declare its compute and storage behavior before activation:
 | Gaussian optimization and image rendering                           | Qualified GPU workers; scale within a scene only after a measured benefit   | Ready inputs, compiled extensions, bounded loading and reusable local data              |
 | PLY serialization, reports and artifact publication                 | CPU/I/O hosts, zero GPUs when the exporter permits                          | Local output first, then one verified durable publication                               |
 
-Use `k8s.cluster_node_exclusions.constrain_cpu_job_nodes` with a current node inventory for
-bulk CPU work. It retains workload health exclusions and rejects accelerator reservations. It
-excludes accelerator hosts, including hosts reporting zero usable devices. Setting a GPU
+Use `k8s.nodes.cluster_node_exclusions.constrain_cpu_job_nodes` with a current node inventory
+for bulk CPU work. It retains workload health exclusions and rejects accelerator reservations.
+It excludes accelerator hosts, including hosts reporting zero usable devices. Setting a GPU
 request to zero alone does not keep a Pod off scarce GPU hosts. Compute compatibility and
 transient health remain separate decisions; a CPU placement rule is not a global node fault.
 GPU submissions must also apply the current shared health registry and their qualified

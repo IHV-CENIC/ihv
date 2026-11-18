@@ -11,9 +11,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from sensors.http_transport import get_text as _http_get_text
+from sensors.transport.http_transport import get_text as _http_get_text
 from sensors.thingsboard import ksts_archive_normalization as _normalization
-from common.summary_values import sorted_string_counts as _sorted_string_counts
+from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 
 
 KSTS_LCD_V1_STATION_ID = "72495723213"

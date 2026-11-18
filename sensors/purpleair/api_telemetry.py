@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import Any
 
 import sensors.purpleair.telemetry_values as _telemetry_values
-from common.numeric_values import finite_number as _finite_number
-from common.text_values import nonempty_string_or_none as _nonempty_string_or_none
+from common.values.numeric_values import finite_number as _finite_number
+from common.values.text_values import nonempty_string_or_none as _nonempty_string_or_none
 
 
 _STRING_FIELDS = {

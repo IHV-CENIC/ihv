@@ -12,7 +12,7 @@ from typing import Any
 
 from sensors.chirpstack.history_recovery import format_utc_timestamp_ms
 from sensors.chirpstack.milesight_reliability_policy import MilesightTarget
-from common.time_helpers import parse_rfc3339_utc
+from common.values.time_helpers import parse_rfc3339_utc
 
 
 RF_KEYS = ("f_cnt", "dr", "rssi", "snr")

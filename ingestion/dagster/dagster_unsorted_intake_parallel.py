@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ingestion.capture_coverage_review import (
+from ingestion.media.capture_coverage_review import (
     estimate_reviewed_sets as _estimate_reviewed_sets,
 )
-from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
+from ingestion.media.capture_gallery import publish_report_gallery as _publish_report_gallery
 
 from functools import partial
 from typing import Any
@@ -68,10 +68,10 @@ from ingestion.dagster.dagster_report_coordination import (
     acquire_report_operation_lock as _acquire_report_operation_lock,
     release_report_operation_lock as _release_report_operation_lock,
 )
-from ingestion.review_table import (
+from ingestion.review.review_table import (
     write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
 )
-from ingestion.unsorted_intake import (
+from ingestion.intake.unsorted_intake import (
     build_unsorted_media_intake_report_for_set as _build_unsorted_report_for_set,
     discover_unsorted_media_intake_sets as _discover_unsorted_sets,
     merge_unsorted_media_intake_reports as _merge_unsorted_reports,

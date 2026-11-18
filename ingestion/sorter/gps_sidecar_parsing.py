@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 
 from GIS.scripts.xml_namespaces import local_name as _local_name
 from ingestion.sorter.gps_coordinates import coerce_nonzero_gps_point
-from common.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
+from common.values.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
 
 DECIMAL_PAIR_RE = re.compile(r"(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)")
 

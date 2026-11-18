@@ -2,6 +2,11 @@
 
 First-party pytest coverage for shared helpers and operational behavior.
 
+Test cases follow the production domain under named subfolders. Shared test helpers live in
+`support/`. The root keeps only this guide, package metadata and `conftest.py`. Dagster cases
+run from `ingestion/dagster/` in the separate Map dependency environment. The Makefile retains
+that split for both collection and execution.
+
 `test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
 errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
 
@@ -525,7 +530,7 @@ the connection details a test does not care about stay out of the test body whil
 request calls still compare the session by value. Pass `token=None` for a session with no
 headers, which suits a test that replaces the transport itself.
 
-The JSON helper suites separate what `common.json_helpers` does from who uses it. Decoding,
+The JSON helper suites separate what `common.io.json_helpers` does from who uses it. Decoding,
 file persistence, and report emission each have their own behavior suite.
 `test_json_helper_adoption.py` owns the manifests naming every first-party consumer of a JSON
 responsibility and reads those files through one `repository_sources()` helper, so a renamed or
@@ -752,12 +757,12 @@ behavior.
 
 The Python-native failure-log path keeps environment, credential, and object-prefix policy in
 `failure_log_upload_settings.py`. `failure_log_upload.py` owns only direct path-style SigV4
-transport. `k8s.k8s_service_account` owns the JSON/text API client reused by failure capture
-and annotation-backed alert state, `k8s_failure_bundle_artifacts.py` owns log text and per-Pod
-logs, `common.json_helpers` owns stable JSON artifacts, and `k8s_failure_capture.py` owns typed
-Job/controller selection plus one shared selected-Pod traversal. Ownership regressions preserve
-the selector-free controller boundary and verify that the generated ConfigMap stages the shared
-transport and JSON owners without the retired capture-only client.
+transport. `k8s.runtime.k8s_service_account` owns the JSON/text API client reused by failure
+capture and annotation-backed alert state, `k8s_failure_bundle_artifacts.py` owns log text and
+per-Pod logs, `common.io.json_helpers` owns stable JSON artifacts, and `k8s_failure_capture.py`
+owns typed Job/controller selection plus one shared selected-Pod traversal. Ownership
+regressions preserve the selector-free controller boundary and verify that the generated
+ConfigMap stages the shared transport and JSON owners without the retired capture-only client.
 
 ChirpStack event-driven direct-owner tests share JSON event objects, cancellable deterministic
 streams, bounded-timeout client playback, and queue counts through
@@ -875,11 +880,11 @@ The full Make targets use two pytest workers in each Python environment. Both su
 their full collection and warning failures. Each suite reports its 25 slowest cases. The
 aggregate deadline and import deadline remain unchanged.
 
-The shared `dev.pytest_timeout_policy` plugin records unhandled process and transport timeouts
-as inconclusive. It keeps the existing deadlines and lets the suite continue. Runtime timeouts
-have a separate `inconclusive` count and a `TIMEOUT` status. Collection timeouts are skipped
-and listed in the timeout summary. JUnit records these checks as skipped with `ihv_timeout`
-metadata. Report these outcomes separately from passes.
+The shared `dev.checks.pytest_timeout_policy` plugin records unhandled process and transport
+timeouts as inconclusive. It keeps the existing deadlines and lets the suite continue. Runtime
+timeouts have a separate `inconclusive` count and a `TIMEOUT` status. Collection timeouts are
+skipped and listed in the timeout summary. JUnit records these checks as skipped with
+`ihv_timeout` metadata. Report these outcomes separately from passes.
 
 Assertion failures, nonzero command results and other errors still fail. A test that expects
 and checks a timeout keeps its normal result. The plugin does not change production retries,
@@ -903,8 +908,8 @@ package owner and its relevant tests. This example measures only the S3 metadata
 
 ```bash
 ./.venv/bin/python -m pip install pytest-cov
-./.venv/bin/python -m pytest -W error tests/test_s3_object_metadata.py \
-  --cov=storage.s3_object_metadata \
+./.venv/bin/python -m pytest -W error tests/storage/test_s3_object_metadata.py \
+  --cov=storage.s3.s3_object_metadata \
   --cov-report=term-missing
 ```
 

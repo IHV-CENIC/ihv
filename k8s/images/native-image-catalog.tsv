@@ -1,0 +1,22 @@
+# family	component	dockerfile	image	export	sources	review_key
+runtime	api	map/k8s/Dockerfile.field-capture	ihv-map-field-capture	MAP_FIELD_CAPTURE_IMAGE	-	api
+runtime	stt	map/k8s/Dockerfile.field-capture-stt	ihv-map-field-capture-stt	MAP_FIELD_CAPTURE_STT_IMAGE	-	stt
+runtime	auth	map/k8s/Dockerfile.better-auth	ihv-map-better-auth	MAP_BETTER_AUTH_IMAGE	-	auth
+runtime	sensor	ingestion/sensors/k8s/Dockerfile.sensor-ingestion	ihv-map-sensor-ingestion	MAP_SENSOR_INGESTION_IMAGE	-	sensor
+runtime	sensor-notebook	notebooks/images/Dockerfile.sensor-jupyterhub	ihv-sensor-jupyterhub	SENSOR_NOTEBOOK_IMAGE	notebooks/images/sensor-image-sources.list	sensor-notebook
+runtime	collectors	sensors/k8s/Dockerfile.collectors	ihv-environmental-collectors	ENVIRONMENTAL_COLLECTORS_IMAGE	sensors/k8s/collector-sources.list	collectors
+runtime	operations	k8s/images/Dockerfile.operations	ihv-operations	IHV_OPERATIONS_IMAGE	k8s/images/operations-sources.list	operations
+runtime	alert-audit-backup	storage/recovery/Dockerfile.alert-audit-backup	ihv-alert-audit-backup	ALERT_AUDIT_BACKUP_IMAGE	storage/recovery/alert-audit-backup-sources.list	alert-audit-backup
+runtime	failure-runtime	k8s/images/Dockerfile.failure-runtime	ihv-failure-runtime	FAILURE_RUNTIME_IMAGE	-	failure-runtime
+runtime	s3-mirror	storage/k8s/Dockerfile.s3-mirror	ihv-s3-mirror	S3_MIRROR_IMAGE	storage/k8s/s3-mirror-sources.list	s3-mirror
+runtime	influx-runtime	sensors/influxdb/runtime/Dockerfile.python	ihv-influx-runtime	INFLUX_RUNTIME_IMAGE	sensors/influxdb/runtime/image-sources.list	influx-runtime
+runtime	influx-restore	sensors/influxdb/runtime/Dockerfile.restore	ihv-influx-restore	INFLUX_RESTORE_IMAGE	sensors/influxdb/runtime/image-sources.list	influx-restore
+runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_POSTGRES_TLS_IMAGE	map/k8s/postgres-tls-sources.list	postgres-tls
+runtime	cvat-postgres	yolo/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	yolo/k8s/postgres-replica-sources.list	cvat-postgres
+runtime	sensor-reconciliation	sensors/chirpstack/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	-	sensor-reconciliation
+cvat	server	yolo/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	-	cvat-server
+cvat	sam3	yolo/k8s/Dockerfile.sam3-shim	cvat-sam3-shim	CVAT_SAM3_IMAGE	-	cvat-sam3
+cvat	yolo26	yolo/k8s/Dockerfile.cvat-yolo26-shim	cvat-yolo26-shim	CVAT_YOLO26_IMAGE	-	cvat-yolo26
+cvat	gateway	yolo/k8s/Dockerfile.cvat-serverless-gateway	cvat-serverless-gateway	CVAT_GATEWAY_IMAGE	-	cvat-gateway
+cvat	semantic-frontend	yolo/k8s/Dockerfile.cvat-semantic-frontend	cvat-semantic-frontend	CVAT_SEMANTIC_FRONTEND_IMAGE	-	-
+cvat	semantic-launcher	yolo/k8s/Dockerfile.cvat-semantic-launcher	cvat-semantic-launcher	CVAT_SEMANTIC_LAUNCHER_IMAGE	-	cvat-semantic-launcher

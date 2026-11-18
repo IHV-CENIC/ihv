@@ -40,7 +40,7 @@ trap 'rm -rf "$temporary_directory"' EXIT
 
 cd "$repo_root"
 # shellcheck disable=SC1091
-source k8s/failure_logging_asset_paths.sh
+source k8s/failure_logging/failure_logging_asset_paths.sh
 
 secret_json="$temporary_directory/smtp-secret.json"
 audit_secret_json="$temporary_directory/audit-secret.json"
@@ -117,7 +117,7 @@ rsync -aR \
   --exclude __pycache__ \
   --exclude '*.pyc' \
   -e "$rsync_ssh" \
-  k8s/external_cluster_monitor.py \
+  k8s/monitoring/external_cluster_monitor.py \
   k8s/monitoring/run_external_cluster_monitor.sh \
   k8s/monitoring/com.ihv.external-cluster-monitor.plist \
   "${alert_assets[@]}" \
