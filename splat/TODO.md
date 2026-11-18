@@ -10,13 +10,14 @@
 
 ## Priority Tasks
 
-- [/] Qualify the delivered shared-pose direction diagnostics before baseline adoption. Both P
-  July 24 outputs finish training, evaluation, export and verified viewer delivery. Parallel is
-  labeled 23k after the repaired resume overrun. Perpendicular stops at the 20k target. Obtain
-  visual review and preserve the original poses, RGB files, references and independent dense
-  cohorts. An exact 20k parallel comparison and automatic ingestion execution remain open.
-  Reuse existing owners for adoption. See the
-  [delivery record](../tmp/tasks/splat/shared-pose-direction-20261118/).
+- [/] Diagnose the unchanged central blobs before baseline adoption. User review finds the same
+  artifact in both completed direction splats. They inherit the original suspect SfM geometry.
+  Finish the existing guided-matching 0.80/0.75 comparison using unchanged features, raw
+  matches, pairs and cameras. Shards 1 and 3 have complete receipts; 0 and 2 do not. Recover
+  valid partial work, then rebuild points with fixed poses and intrinsics. Check fresh
+  outliers, reference support, coverage and depth before training. Hold further equal-iteration
+  reruns of the inherited geometry. Preserve all source files and trained references. See the
+  [next-test research](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md).
 
 - [x] Repair native Gaussian checkpoint restoration without losing optimizer bindings. The
       pinned trainer replaced parameter objects after optimizer construction. Native CPU

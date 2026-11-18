@@ -336,3 +336,30 @@ and process-specific exclusions when changing nodes.
 See the [delivery and qualification record](../tmp/tasks/splat/shared-pose-direction-20261118/)
 for native results, exact hashes, manifests, failed attempts, runtime controls and viewer
 receipts. Keep visual review, equal-iteration comparison and ingestion integration open.
+
+## Central-blob review and next controlled test
+
+User review on November 18 finds similar central blobs in both completed direction splats. The
+tests inherit the suspect SfM geometry, so they do not isolate point correspondences from
+training behavior. Do not accept these outputs as a geometry repair.
+
+The CPU descriptor replay is rerun against the retained source bytes. At ratio 0.80, all eight
+traced depth-outlier links pass guided matching. At 0.75, none pass, while 164 of 185 reference
+links remain. Native matching on one completed 10,109-pair shard gives different counts: the
+fresh 0.80 control retains two traced links and 167 references; 0.75 retains none and 149. Keep
+these results distinct. Neither demonstrates a complete splat repair.
+
+A fresh read-only PVC audit finds complete matching receipts for shards 1 and 3, with
+incomplete attempts for 0 and 2. Only the original-geometry fixed-pose retriangulation is
+complete. Recover missing stages rather than repeating the completed matching or image
+preparation.
+
+The first controlled test keeps raw matches, descriptors, pairs, poses, intrinsics and training
+settings fixed. Rebuild points from each fresh guided-matching branch with native
+`point_triangulator --clear_points 1 --refine_intrinsics 0`. Audit point depths and fresh
+control examples before training. If suspect geometry persists, test measured GPS position
+priors and wider-baseline support separately. Surface-regularized training remains a later
+alternative. Keep height filtering diagnostic. The
+[primary-source research](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md)
+records supported native controls, alternative trainers and limits. No new GPU trial starts as
+part of this read-only investigation.
