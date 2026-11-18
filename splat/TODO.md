@@ -11,43 +11,45 @@
 ## Priority Tasks
 
 - [x] Accelerate exact raw feature binding through the existing ingestion owner. The maintained
-  bulk checker validates 24.85 million rows in 3.1 seconds versus 21.4 seconds for the original
-  checker on the same single-core Pod. Complete proof hashes match. Existing recovery workers
-  package the maintained helper. Preserve independent geometry and trajectory checks. See the
-  [validation benchmark](../tmp/tasks/splat/validation-performance-20261118/).
+      bulk checker validates 24.85 million rows in 3.1 seconds versus 21.4 seconds for the
+      original checker on the same single-core Pod. Complete proof hashes match. Existing
+      recovery workers package the maintained helper. Preserve independent geometry and
+      trajectory checks. See the
+      [validation benchmark](../tmp/tasks/splat/validation-performance-20261118/).
 
-- [ ] Reuse accepted input-validation receipts without repeating unchanged audits. Bind every
+- [/] Reuse accepted input-validation receipts without repeating unchanged audits. Bind every
   model file, the normalized database, validator source and acceptance policy by hash. Reject
   stale receipts and changed inputs. Always validate changed output. Qualify mutation rejection
   before skipping an input pass. Existing reconstruction owners must own this cache.
 
-- [ ] Profile and accelerate full geometry audits. Keep local scratch and preserve every track,
+- [/] Profile and accelerate full geometry audits. Keep local scratch and preserve every track,
   projection, depth check and proof hash. Compare existing native tools and compiled bulk
   operations before adding custom workers. Measure throughput and memory before assigning more
   CPU cores. Qualify parallel work against the actual container budget. The last recovery cycle
   spends 372 seconds in two geometry audits. Keep changed-output acceptance mandatory.
 
 - [x] Align GPU worker timeouts with the 300-second soft and 900-second hard idle policy.
-  Replace stale one-minute staging and idle guards. Keep one idle clock across every phase,
-  including metadata and publication. Fail closed if monitoring fails, preserve failure
-  evidence and keep resource quantities separate from native thread counts. Unit and
-  accelerated runner controls pass. Both reviews and the corrected native worker pass.
-  The native run takes 225 seconds with integer thread controls. This qualifies the worker
-  guard, not a fractional-CPU performance default. See the
-  [GPU guard repair](../tmp/tasks/splat/gpu-time-budget-20261117/).
+      Replace stale one-minute staging and idle guards. Keep one idle clock across every phase,
+      including metadata and publication. Fail closed if monitoring fails, preserve failure
+      evidence and keep resource quantities separate from native thread counts. Unit and
+      accelerated runner controls pass. Both reviews and the corrected native worker pass. The
+      native run takes 225 seconds with integer thread controls. This qualifies the worker
+      guard, not a fractional-CPU performance default. See the
+      [GPU guard repair](../tmp/tasks/splat/gpu-time-budget-20261117/).
 
 - [ ] Enforce GPU idle limits before the container starts through existing monitoring and
-  ingestion owners. The worker clock cannot observe image pulls or volume mounts before Python
-  starts. Keep the 300-second soft and 900-second hard policy across the whole GPU allocation.
-  Record the storage mount delay and preserve checkpoints when releasing stalled allocations.
+      ingestion owners. The worker clock cannot observe image pulls or volume mounts before
+      Python starts. Keep the 300-second soft and 900-second hard policy across the whole GPU
+      allocation. Record the storage mount delay and preserve checkpoints when releasing
+      stalled allocations.
 
 - [/] Recover all four comparisons independently. Both perpendicular checkpoints pass full
   geometry audits and the GPS check. The earlier 902-camera Adaptive parallel checkpoint now
-  passes both checks. Its later checkpoints fail the GPS bound. The ODM parallel retry completes
-  at 1,309 cameras and passes the GPS check. CPU preparation for its next GPU refinement is
-  submitted. Validation takes 560 of 798 seconds. Improve its speed without removing checks.
-  The earlier shared-workspace write error remains unexplained despite 3.6 TiB reported free.
-  Preserve accepted checkpoints and all source databases. See the
+  passes both checks. Its later checkpoints fail the GPS bound. The ODM parallel retry
+  completes at 1,309 cameras and passes the GPS check. CPU preparation for its next GPU
+  refinement is submitted. Validation takes 560 of 798 seconds. Improve its speed without
+  removing checks. The earlier shared-workspace write error remains unexplained despite 3.6 TiB
+  reported free. Preserve accepted checkpoints and all source databases. See the
   [recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/).
 
 - [/] Qualify faster reconstruction and realistic phase deadlines without reducing quality.

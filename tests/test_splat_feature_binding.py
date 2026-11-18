@@ -1,5 +1,6 @@
 """Keep bulk feature binding exact across native layouts and rejected corruption."""
 
+from contextlib import closing
 import hashlib
 from pathlib import Path
 import sqlite3
@@ -27,7 +28,7 @@ def fixture(root: Path, cols: int = 4, rows: int = 3) -> tuple[Path, bytes]:
         + observations
     )
     db_path = root / "input.db"
-    with sqlite3.connect(db_path) as db:
+    with closing(sqlite3.connect(db_path)) as db, db:
         db.executescript(
             "CREATE TABLE cameras(camera_id INT,model INT,width INT,height INT);"
             "CREATE TABLE images(image_id INT,name TEXT,camera_id INT);"
@@ -72,7 +73,7 @@ def test_binding_preserves_order_and_exact_proof_across_chunks(tmp_path, cols, r
 def test_binding_rejects_corrupt_handoffs(tmp_path, corruption):
     """Reject changes to source identity, layout, coordinates and binary structure."""
     database, _ = fixture(tmp_path)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         if corruption in ("reorder", "coordinate", "nan"):
             blob = db.execute("SELECT data FROM keypoints").fetchone()[0]
             if corruption == "reorder":
@@ -99,7 +100,7 @@ def test_binding_rejects_corrupt_handoffs(tmp_path, corruption):
 def test_last_row_after_chunk_boundary_is_checked(tmp_path):
     """The final chunk must reject a changed feature, even after valid earlier chunks."""
     database, _ = fixture(tmp_path, rows=65539)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         blob = db.execute("SELECT data FROM keypoints").fetchone()[0]
         db.execute("UPDATE keypoints SET data=?", (blob[:-16] + bytes(16),))
     with pytest.raises(ValueError, match="coordinates differ"):
@@ -113,7 +114,7 @@ def test_signed_zero_preserves_native_hash_bytes(tmp_path):
     raw = image.read_bytes()
     xy = struct.pack("<dd", -0.0, 0.0)
     image.write_bytes(raw[:-24] + xy + raw[-8:])
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("UPDATE keypoints SET data=?", (struct.pack("<ff", 0, 0),))
     header = struct.pack("<IIQ", 13, 7, 1) + b"capture.jpg\0"
     assert (
@@ -141,7 +142,7 @@ def test_multiple_images_preserve_file_order_and_feature_identity(tmp_path):
     second = struct.pack("<I", 5) + record[4:]
     second = second.replace(b"capture.jpg\0", b"next.jpg\0")
     image.write_bytes(struct.pack("<Q", 2) + record + second)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("INSERT INTO images VALUES(5,'next.jpg',7)")
         db.execute(
             "INSERT INTO keypoints SELECT 5,rows,cols,data FROM keypoints WHERE image_id=13"
@@ -159,6 +160,6 @@ def test_supported_camera_layouts_remain_bound(tmp_path, model, count):
     (tmp_path / "cameras.bin").write_bytes(
         struct.pack("<QiiQQ" + "d" * count, 1, 7, model, 640, 480, *([1.0] * count))
     )
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("UPDATE cameras SET model=?", (model,))
     assert verify_raw_database(tmp_path, database)["point2D_rows"] == 3

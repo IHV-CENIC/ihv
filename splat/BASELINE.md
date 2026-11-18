@@ -17,8 +17,8 @@ retry completes at 1,309 cameras with zero negative-depth observations and 1.033
 error. Its GPS check passes at 4.368 m RMS and 9.990 m p95. CPU preparation for its next GPU
 refinement is submitted. The retry takes 798 seconds, including 560 seconds for input/output
 geometry audits and database binding. The earlier shared-workspace write error remains
-unexplained. A read-only probe reports 3.6 TiB available under the 4 TiB quota. No new comparison
-splat has completed. See the
+unexplained. A read-only probe reports 3.6 TiB available under the 4 TiB quota. No new
+comparison splat has completed. See the
 [recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/).
 
 The goal is a parameterized ingestion pipeline that produces verified splats from new captures.
@@ -47,12 +47,12 @@ execution orchestration. Reuse these owners when integrating qualified experimen
 
 Experiment scripts under `tmp/` qualify behavior. They are not a second production pipeline.
 The [maintained feature checker](../ingestion/splat_feature_binding.py) owns exact raw pixel
-binding. Existing recovery workers package this helper through their current launcher.
-Dagster worker activation remains unqualified.
-Promote a proven change into its existing owner and update that owner's callers and tests. Do
-not add another scheduler, Job factory, node list or recovery controller for Splat. The
-[Dagster workflow guide](DAGSTER_VIDEO_WORKFLOW.md) describes the current planning scaffold. It
-does not yet launch qualified video workers automatically.
+binding. Existing recovery workers package this helper through their current launcher. Dagster
+worker activation remains unqualified. Promote a proven change into its existing owner and
+update that owner's callers and tests. Do not add another scheduler, Job factory, node list or
+recovery controller for Splat. The [Dagster workflow guide](DAGSTER_VIDEO_WORKFLOW.md)
+describes the current planning scaffold. It does not yet launch qualified video workers
+automatically.
 
 ## Execution qualification for every phase
 
@@ -60,16 +60,17 @@ The feature-binding speedup passes a native differential benchmark on 24,851,507
 from the 1,309-camera checkpoint. On identical scratch inputs in one single-core Pod, the
 original checker takes 21.404 seconds without profiling. The maintained bulk checker takes
 3.117 seconds at the median of two runs. This is a 6.87-fold speedup for feature binding.
-Complete result dictionaries and proof hashes match. The checker uses only the standard
-library and bounds binary processing to 65,536 rows per chunk. SQLite still returns one image's
-feature blob at a time. Peak benchmark memory is 205 MiB. Exclude the profiled first reference
-run from performance claims. All 308 Splat tests pass, including 26 feature-binding controls.
-Both reviews pass. See the [benchmark evidence](../tmp/tasks/splat/validation-performance-20261118/).
+Complete result dictionaries and proof hashes match. The checker uses only the standard library
+and bounds binary processing to 65,536 rows per chunk. SQLite still returns one image's feature
+blob at a time. Peak benchmark memory is 205 MiB. Exclude the profiled first reference run from
+performance claims. All 308 Splat tests pass, including 26 feature-binding controls. Both
+reviews pass. See the
+[benchmark evidence](../tmp/tasks/splat/validation-performance-20261118/).
 
 This benchmark does not establish a whole-cycle speedup across different hosts. Full geometry
 audits remain unchanged. Next, qualify reuse of accepted input receipts bound to exact file,
-normalized-database, validator and policy hashes. Profile geometry before selecting compiled
-or parallel execution. Keep every changed-output acceptance check.
+normalized-database, validator and policy hashes. Profile geometry before selecting compiled or
+parallel execution. Keep every changed-output acceptance check.
 
 Before worker activation, verify each actual process, including nested tools. Record the exact
 image and binary build, supported CPU/GPU backends, effective command, all thread pools and
@@ -127,11 +128,11 @@ productive solving allows 3,600 seconds. Scheduling, publication and cleanup hav
 allowances under a 135-minute outer Job cap. Monitoring faults interrupt the worker and reap
 its native child. On a guard failure, container logs retain the typed cause and recent samples
 without waiting for a failed PVC. Kubernetes CPU quantities remain separate from integer native
-thread counts. This policy does not promote a fractional-CPU performance default.
-The corrected native worker completes in 225 seconds with integer thread controls. Both
-reviews, five accelerated runner controls and the full validation gate pass. The idle clock
-starts inside the worker. Image pulls and volume mounts before container startup still need
-an allocation-level guard through existing monitoring and ingestion owners.
+thread counts. This policy does not promote a fractional-CPU performance default. The corrected
+native worker completes in 225 seconds with integer thread controls. Both reviews, five
+accelerated runner controls and the full validation gate pass. The idle clock starts inside the
+worker. Image pulls and volume mounts before container startup still need an allocation-level
+guard through existing monitoring and ingestion owners.
 
 ## Baseline candidate
 

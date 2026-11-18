@@ -3,9 +3,9 @@
 ## 2026-11-17
 
 - Accelerate exact raw feature binding through a maintained ingestion helper and existing
-  recovery packaging. The same single-core native benchmark checks 24.85 million rows in
-  3.1 seconds versus 21.4 seconds, preserving complete proofs. No runtime dependency is added.
-  Both reviews, 308 Splat tests and packaged-worker controls pass. Full geometry and trajectory
+  recovery packaging. The same single-core native benchmark checks 24.85 million rows in 3.1
+  seconds versus 21.4 seconds, preserving complete proofs. No runtime dependency is added. Both
+  reviews, 308 Splat tests and packaged-worker controls pass. Full geometry and trajectory
   gates remain required. Receipt reuse and geometry acceleration remain pending. See the
   [baseline](splat/BASELINE.md).
 
@@ -13,8 +13,8 @@
   typed failure evidence and reap native children after monitoring faults. Correct fractional
   Kubernetes CPU quantities before setting native thread counts. Both reviews, five runner
   controls, 6,692 main tests and 157 Dagster tests pass, with nine skips. The corrected native
-  worker completes in 225 seconds. Pre-start GPU allocation monitoring remains pending. See
-  the [baseline](splat/BASELINE.md).
+  worker completes in 225 seconds. Pre-start GPU allocation monitoring remains pending. See the
+  [baseline](splat/BASELINE.md).
 
 - Hold `suncave-12` for Splat GPU workers through the existing process-scoped registry. Current
   Node Problem Detector evidence reports a fatal hardware condition despite readiness. Preserve
