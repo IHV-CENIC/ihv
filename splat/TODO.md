@@ -26,6 +26,12 @@
       constraint. Both reviews and the complete local checks pass. See the
       [checkpoint evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
 
+- [x] Support named NVIDIA GPU resources in the shared Job resource owner. Keep the default
+      resource name and CPU behavior. Apply process-specific exclusions to positive NVIDIA
+      requests and limits in main and init containers. Product-resource controls, both reviews
+      and all local checks pass: 6,892 main tests and 171 Dagster tests, with nine existing
+      skips. Automatic capacity selection remains a separate qualification task.
+
 - [/] Qualify larger GPU resources through the existing placement and worker owners. Include
   NRP product resources such as `nvidia.com/rtx8000`, `nvidia.com/a100` and `nvidia.com/h100`.
   Capacity checks must include effective init-container requests. Keep process-specific fault

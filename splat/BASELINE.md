@@ -313,3 +313,10 @@ without reserving a GPU. The larger-card continuation passes 4k. Full 20k evalua
 stays open. Use the
 [delivery and qualification record](../tmp/tasks/splat/shared-pose-direction-20261118/) for
 manifests, exact digests, failure logs, native controls and viewer receipts.
+
+The shared Job resource owner now accepts a selected NVIDIA resource name. The default remains
+`nvidia.com/gpu`. The shared placement owner detects positive NVIDIA requests and limits in
+main and init containers, so product resources retain process-specific fault exclusions. Both
+review axes, 79 focused controls and all local checks pass: 6,892 main tests and 171 Dagster
+tests, with nine existing skips. The rendered native requirements match the running RTX 8000
+workers. Automatic product-resource discovery through ingestion remains a separate task.

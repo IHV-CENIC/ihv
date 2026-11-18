@@ -283,16 +283,20 @@ def test_due_process_reviews_retain_scope_and_never_release_placement(registry):
     assert "scoped.example" in json.dumps(constrained)
 
 
+@pytest.mark.parametrize(
+    "gpu_resource",
+    ["nvidia.com/gpu", "nvidia.com/h100", "nvidia.com/a100", "nvidia.com/rtx8000"],
+)
 @pytest.mark.parametrize("container_kind", ["containers", "initContainers"])
 @pytest.mark.parametrize("resource_kind", ["requests", "limits"])
 @pytest.mark.parametrize("gpus", [0, 1])
 def test_gpu_conditional_policy_uses_actual_reservations(
-    registry, container_kind, resource_kind, gpus
+    registry, container_kind, resource_kind, gpus, gpu_resource
 ):
     """Apply GPU scope to init and limit-only reservations while preserving CPU scope."""
     original = job()
     original["spec"]["template"]["spec"][container_kind] = [
-        {"resources": {resource_kind: {"nvidia.com/gpu": str(gpus)}}}
+        {"resources": {resource_kind: {gpu_resource: str(gpus)}}}
     ]
     result = constrain_job_nodes(
         original,

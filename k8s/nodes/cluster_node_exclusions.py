@@ -213,14 +213,15 @@ def _constraints(
 
 
 def _job_requests_gpu(job: dict[str, Any]) -> bool:
-    """Include init containers and limit-only GPU declarations when selecting a policy."""
+    """Include NVIDIA product names, init containers and limit-only GPU reservations."""
     if job.get("kind") != "Job":
         return False
     pod = job["spec"]["template"]["spec"]
     return any(
-        int(container.get("resources", {}).get(section, {}).get("nvidia.com/gpu", 0)) > 0
+        resource.startswith("nvidia.com/") and int(amount) > 0
         for container in [*pod.get("containers", []), *pod.get("initContainers", [])]
         for section in ("requests", "limits")
+        for resource, amount in container.get("resources", {}).get(section, {}).items()
     )
 
 

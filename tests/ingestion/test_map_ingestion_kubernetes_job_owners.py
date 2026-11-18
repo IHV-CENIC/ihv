@@ -199,3 +199,48 @@ def test_kubernetes_stage_labels_owns_optional_resource_profile() -> None:
         "ihv.cenic/stage": "media-sdk-stitch",
         "ihv.cenic/resource-profile": "media-sdk",
     }
+
+
+def test_gpu_resource_name_uses_the_requested_product_on_both_sides() -> None:
+    """A product GPU request must not silently reserve the generic GPU resource."""
+    requirements = kubernetes_job_manifest.kubernetes_job_resources(
+        cpu="4",
+        memory="16Gi",
+        ephemeral_request="6Gi",
+        ephemeral_limit="6Gi",
+        gpu="1",
+        gpu_resource="nvidia.com/rtx8000",
+    )
+    assert requirements == {
+        "requests": {
+            "cpu": "4",
+            "memory": "16Gi",
+            "ephemeral-storage": "6Gi",
+            "nvidia.com/rtx8000": "1",
+        },
+        "limits": {
+            "cpu": "4",
+            "memory": "16Gi",
+            "ephemeral-storage": "6Gi",
+            "nvidia.com/rtx8000": "1",
+        },
+    }
+
+
+def test_gpu_resource_name_preserves_the_existing_default_and_cpu_jobs() -> None:
+    """Existing callers retain their exact resource values and CPU-only behavior."""
+    values = {
+        "cpu": "1",
+        "memory": "2Gi",
+        "ephemeral_request": "1Gi",
+        "ephemeral_limit": "2Gi",
+    }
+    assert kubernetes_job_manifest.kubernetes_job_resources(**values, gpu="1") == (
+        kubernetes_job_manifest.kubernetes_job_resources(
+            **values, gpu="1", gpu_resource="nvidia.com/gpu"
+        )
+    )
+    cpu = kubernetes_job_manifest.kubernetes_job_resources(
+        **values, gpu_resource="nvidia.com/h100"
+    )
+    assert all(not any(k.startswith("nvidia.com/") for k in v) for v in cpu.values())

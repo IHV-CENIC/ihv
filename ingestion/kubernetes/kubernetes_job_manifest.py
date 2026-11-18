@@ -73,6 +73,7 @@ def kubernetes_job_resources(
     ephemeral_request: str,
     ephemeral_limit: str,
     gpu: str | None = None,
+    gpu_resource: str = "nvidia.com/gpu",
 ) -> dict[str, dict[str, str]]:
     """Return equal CPU/memory limits and requests with optional NVIDIA GPU reservation.
 
@@ -82,6 +83,7 @@ def kubernetes_job_resources(
         ephemeral_request: Requested ephemeral storage.
         ephemeral_limit: Maximum ephemeral storage.
         gpu: Optional NVIDIA GPU count used for both requests and limits.
+        gpu_resource: NVIDIA resource name, including product names such as nvidia.com/h100.
 
     Returns:
         Kubernetes resource requirements for one container.
@@ -90,8 +92,8 @@ def kubernetes_job_resources(
     requests = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_request}
     limits = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_limit}
     if gpu is not None:
-        requests["nvidia.com/gpu"] = gpu
-        limits["nvidia.com/gpu"] = gpu
+        requests[gpu_resource] = gpu
+        limits[gpu_resource] = gpu
     return {"requests": requests, "limits": limits}
 
 
