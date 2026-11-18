@@ -56,6 +56,39 @@ does not yet launch qualified video workers automatically.
 
 ## Execution qualification for every phase
 
+The [geometry audit](../ingestion/workflows/splat_geometry.py) and
+[validation receipts](../ingestion/workflows/splat_validation_cache.py) now have maintained
+ingestion owners. Existing registration and raw restoration workers package these helpers.
+Automatic Dagster worker activation remains unqualified.
+
+Validation receipts bind complete native model files, validator sources, runtime identity and
+policy. Feature receipts also bind the normalized database. Geometry never reads that database.
+A complete input-validation hit requires both receipts. File changes, policy changes, damaged
+receipts and backend changes prevent reuse. Publication uses independent temporary files and
+atomic replacement. Input or validator changes during a check prevent receipt publication. An
+optional cache-write failure retains fresh results with an explicit error record.
+
+Registration and raw restoration force fresh checks on changed output. Restoration can publish
+a geometry receipt without transferring a database it never reads. The next registration worker
+can reuse that receipt. GPS, coverage, calibration and training gates remain separate. The
+cache does not approve training. All checks still require immutable staged inputs.
+
+The real-model profile records 153.65 million calls in 117.7 seconds with profiling overhead.
+Python projection arithmetic, track processing and packing dominate. A small compiled CPU
+projection helper preserves every independent track check, hash, percentile and summation
+order. The controlled single-core trial improves a fresh audit from 66.8 to 58.2 seconds. The
+remaining Python track and sort work limits that gain. This is not a cross-host throughput
+guarantee.
+
+The final guarded native test matches every full-model metric and proof hash. Reused geometry
+takes 1.83 seconds versus 65.77 seconds for a forced fresh checked audit. Reused feature checks
+take 7.28 seconds, including full-file identity hashing. Both checks together take 9.11 seconds
+with receipts versus 76.57 seconds when forced fresh in that Pod. Keep the hashing cost
+visible. No GPU is allocated for validation. The qualified helper is 15,248 bytes and uses one
+CPU core. The existing launcher selects it by an explicit qualified binary digest. The worker
+verifies that digest and loads a private local copy. Cache-hit admission also verifies the
+binary. See the [native evidence](../tmp/tasks/splat/validation-cache-geometry-20261118/).
+
 The feature-binding speedup passes a native differential benchmark on 24,851,507 feature rows
 from the 1,309-camera checkpoint. On identical scratch inputs in one single-core Pod, the
 original checker takes 21.404 seconds without profiling. The maintained bulk checker takes
