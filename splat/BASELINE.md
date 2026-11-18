@@ -257,3 +257,59 @@ Visual quality remains an explicit acceptance decision until a measured quality 
 qualified. High camera registration alone does not prove a good splat. No complete comparison
 splat or automatic incoming-video execution is claimed by this record. Follow
 [TODO.md](TODO.md) for the active implementation task.
+
+## Shared-pose direction diagnostics, November 18
+
+Two checkpoint previews are exported and hash-verified in the existing local viewer. The
+parallel preview is step 3,000; perpendicular is step 2,000. These are incomplete diagnostic
+runs. Neither is an accepted 20k comparison. Their initial camera poses come from the original
+completed full-flight reconstruction. Native image deletion derives copies without another SfM
+solve. Exact retained poses, source-image hashes and complete native geometry checks pass. The
+parent model, RGB files, three prior PLY references and independent dense cohorts remain.
+
+| Direction     | Original selected frames | Retained solved cameras | Train | Held out | Seed points |
+| ------------- | -----------------------: | ----------------------: | ----: | -------: | ----------: |
+| Parallel      |                      345 |                     330 |   302 |       28 |     197,415 |
+| Perpendicular |                    1,013 |                   1,010 |   909 |      101 |     626,728 |
+
+All 15 missing parallel and 3 missing perpendicular parent poses stay explicit in manifests.
+Subset checks use the retained solved-camera cohort. In particular, the parallel subset has 28
+of the original 35 held-out poses. Do not confuse complete retained-cohort registration with
+full source-selection coverage. The independent dense comparisons retain their 85% source and
+split gate. The two diagnostic held-out sets differ, so their image metrics alone will not
+provide a matched-view quality ranking.
+
+Use the original 20k, opacity-0.005, SO3xR3 recipe and original image resolution. CPU workers
+verify source and model hashes before decoding, after decoding and after cache creation. The
+existing prepared-cache owner saves exact native uint8 image and camera tensors. GPU workers
+check the same manifest, source inventory, native model and serialized-cache binding. No height
+filter, point cap or lower-resolution replacement is admitted.
+
+The first direction workers exhaust 11 GiB cards during densification. Saved checkpoints remain
+valid. Existing CPU-only native export produces both previews. Local readback verifies complete
+byte counts and SHA-256 hashes before adding viewer entries. The viewer applies the known
+parser-coordinate transform and labels the intermediate checkpoints. No new browser instance
+opens.
+
+A separate native resume defect is reproduced: the pinned Splatfacto loader replaces Gaussian
+Parameter objects after optimizers are constructed. Restored optimizer groups keep the old
+references. The maintained trainer repair resizes each existing parameter's data instead.
+Native CPU controls prove momentum restoration, successful Gaussian growth and a subsequent
+optimizer step. Both image definitions apply the repair. The repaired GPU continuation passes
+the previously failing growth operation at step 3,500, then reaches the physical VRAM limit at
+about step 3,700. It does not complete 20k. The async allocator remains a diagnostic setting,
+not a qualified memory-size guarantee.
+
+Both code-review axes and all required local checks pass: 6,866 main tests, 171 Dagster tests,
+with nine existing skips. The GIS type check uses the documented installed GDAL interpreter.
+The repair is exercised through the actual controlled worker. A newly built image and a
+complete automatic incoming-video run are not claimed.
+
+GPU discovery previously queried only `nvidia.com/gpu` and regular-container requests. NRP also
+advertises product-specific resource names. Init-container maxima also affect scheduling. The
+corrected diagnostic lookup finds an untainted 48 GiB RTX 8000. CPU-only runtime and input
+warming pass there. The existing eight-worker ordered reader warms 14.35 GB in 202.6 seconds
+without reserving a GPU. The larger-card continuation passes 4k. Full 20k evaluation/export
+stays open. Use the
+[delivery and qualification record](../tmp/tasks/splat/shared-pose-direction-20261118/) for
+manifests, exact digests, failure logs, native controls and viewer receipts.

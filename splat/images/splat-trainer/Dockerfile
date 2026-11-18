@@ -106,8 +106,10 @@ RUN /usr/local/cuda/bin/nvcc --version \
 # Torch 2.1's extension loader imports the removed Setuptools pkg_resources module.
 # Backport its public packaging import without changing the qualified Torch/CUDA family.
 COPY patch_torch_cpp_extension.py /opt/splat/scripts/patch_torch_cpp_extension.py
+COPY patch_nerfstudio_checkpoint.py /opt/splat/scripts/patch_nerfstudio_checkpoint.py
 RUN python3 /opt/splat/scripts/patch_torch_cpp_extension.py \
-    && python3 -c "import torch.utils.cpp_extension"
+    && python3 -c "import torch.utils.cpp_extension" \
+    && python3 /opt/splat/scripts/patch_nerfstudio_checkpoint.py
 
 # Sanity check: ensure Nerfstudio imports and its core script modules are present.
 RUN python3 -c "import nerfstudio; print('nerfstudio import ok')" \

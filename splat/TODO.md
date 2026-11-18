@@ -10,6 +10,31 @@
 
 ## Priority Tasks
 
+- [/] Deliver shared-pose parallel and perpendicular splats from the completed P July 24
+  baseline. Reuse original registered cameras and RGB images, the verified direction boundary,
+  existing trainer and preview. Preserve parent artifacts and independent overlap experiments.
+  Verify unchanged retained poses, coverage, geometry and source identities before training.
+  Use 20,000 steps and opacity culling 0.005. Label outputs as shared-pose comparisons. See the
+  [delivery record](../tmp/tasks/splat/shared-pose-direction-20261118/).
+
+- [x] Repair native Gaussian checkpoint restoration without losing optimizer bindings. The
+      pinned trainer replaced parameter objects after optimizer construction. Native CPU
+      controls reproduce six stale groups and a growth failure. The repair keeps object
+      identity, restores momentum and passes Gaussian growth plus another optimizer step. Both
+      image owners apply the same maintained repair. The actual GPU continuation passes the
+      previously failing growth operation; its later VRAM failure remains a separate resource
+      constraint. Both reviews and the complete local checks pass. See the
+      [checkpoint evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
+
+- [/] Qualify larger GPU resources through the existing placement and worker owners. Include
+  NRP product resources such as `nvidia.com/rtx8000`, `nvidia.com/a100` and `nvidia.com/h100`.
+  Capacity checks must include effective init-container requests. Keep process-specific fault
+  exclusions and runtime compatibility checks. The 11 GiB direction trials exceed VRAM during
+  densification. Preserve their 3k and 2k checkpoints and viewable CPU exports. Runtime warming
+  passes for an untainted 48 GiB RTX 8000, and the repaired continuation passes 4k. Promote
+  qualified resource selection through existing ingestion and Splat owners. Do not add
+  reservation tolerations without authorization.
+
 - [x] Accelerate exact raw feature binding through the existing ingestion owner. The maintained
       bulk checker validates 24.85 million rows in 3.1 seconds versus 21.4 seconds for the
       original checker on the same single-core Pod. Complete proof hashes match. Existing

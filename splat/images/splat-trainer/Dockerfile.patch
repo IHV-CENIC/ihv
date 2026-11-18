@@ -6,8 +6,10 @@ FROM ${BASE_TRAIN_IMAGE}
 WORKDIR /work
 
 COPY patch_torch_cpp_extension.py /opt/splat/scripts/patch_torch_cpp_extension.py
+COPY patch_nerfstudio_checkpoint.py /opt/splat/scripts/patch_nerfstudio_checkpoint.py
 RUN python3 /opt/splat/scripts/patch_torch_cpp_extension.py \
-    && python3 -c "import torch.utils.cpp_extension"
+    && python3 -c "import torch.utils.cpp_extension" \
+    && python3 /opt/splat/scripts/patch_nerfstudio_checkpoint.py
 
 COPY pipeline_common.sh /opt/splat/bin/pipeline_common.sh
 COPY nerfstudio_command_helpers.sh /opt/splat/bin/nerfstudio_command_helpers.sh
