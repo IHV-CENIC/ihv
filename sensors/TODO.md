@@ -168,13 +168,14 @@ bench checks. Component implementation work stays in the component repository's 
       and the
       [complete operator startup control](../tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md).
 
-- [ ] Plan and qualify a bounded historical Influx-to-Timescale repair. The coverage audit
-      confirms at least 3,861 missing known field identities in two historical hours. Freeze an
-      explicit source cohort and compare complete identities and values. Preserve source data,
-      existing SQL rows, current forward checkpoints, reverse-repair guards, and unrelated
-      targets. Qualify partial failure, retry, and concurrent ingestion before application. Do
-      not reset the production watermark or infer full parity from sampled hours. See the
-      [coverage audit](../tmp/tasks/sensors/late-reading-audit-2026-10-17/README.md).
+- [x] Restore the documented historical Influx-to-Timescale gaps. Insert all 3,861 missing
+      field records across the two audited hours. Verify all 7,782 frozen identities, mapped
+      values and tags, preserving the 3,921 existing rows and unchanged Influx source. Repeated
+      application inserts zero rows. Live watermarks advance without a bridge restart or
+      configuration change. The hash-bound repair tool covers interrupted batches, retries and
+      concurrent writers. Full lint, build, 6,861 main tests and 171 Dagster tests pass, with
+      nine expected main skips. Broader historical parity remains unqualified. See the
+      [repair and native evidence](../tmp/tasks/sensors/timescale-history-repair-20261117/README.md).
 
 - [ ] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013

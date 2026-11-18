@@ -126,6 +126,13 @@
 
 ### Priority
 
+- [ ] Diagnose historical Timescale range reads that exceed the five-second SQL deadline.
+      Compare the old hourly scan with passing exact-primary-key probes before selecting a
+      query or index change. Preserve source data, active ingestion, readiness and current
+      limits. The bounded historical repair uses exact identities and does not qualify general
+      scan performance. See the
+      [retained scan failure](tmp/tasks/sensors/timescale-history-repair-20261117/README.md).
+
 - [x] Recheck the COLMAP GPU-fallback assertion from the sensor repair's full suite. All three
       unchanged rejection cases pass without altered inputs, environment policy or assertions.
       Close this occurrence as unreproduced, with cause unknown. Preserve the failed aggregate

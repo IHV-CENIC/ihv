@@ -870,3 +870,64 @@ backup or regional promotion readiness.
 See the
 [qualification record](../../../tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md)
 for identities, preservation receipts, validation, and remaining gates.
+
+## Bounded historical forward repair
+
+`historical_forward.py` fills a frozen historical cohort without moving the live watermark. It
+uses the existing `bridge_mapping.record_to_row` and additive `bridge_store.flush` owners. It
+never writes Influx, changes schema, or modifies reverse-repair state. Normal forward
+synchronization only revisits its configured overlap. It does not automatically fill older
+historical gaps.
+
+The `plan` command reads an explicit organization, bucket and interval. The interval must span
+at most one day. Source queries use five-minute windows by default. Values cross the Flux CSV
+transport as JSON, then return to their original scalar types before mapping. This preserves
+control characters in raw strings. Plans retain the existing PostgreSQL microsecond timestamp
+contract. Mapping collisions, unknown devices, nonfinite numbers and existing value or tag
+conflicts stop preparation.
+
+The private plan binds the database endpoint, database and role. It includes complete mapped
+source rows and the identities already present. Its SHA-256 covers the whole plan. Both `apply`
+and `verify` require that exact hash. Keep plans private and preserve them through verification
+and any retry.
+
+Run the standalone entry point in the existing bridge container to reuse its configured
+credentials. Streaming the qualified script through stdin leaves the running bridge program
+unchanged. Set `bridge_pod` to the verified running Pod. Set `plan_sha256` to the hash printed
+by preparation. First verify the Pod identity, image and installed mapping/store hashes. Save
+those facts with the plan. Select a private directory before preparation:
+
+```bash
+kubectl -n nrp-thingsboard exec "$bridge_pod" -- \
+  mkdir -m 700 /tmp/qualified-history-repair
+kubectl -n nrp-thingsboard exec -i "$bridge_pod" -- python -u - plan \
+  --organization 'Iron Horse Vineyards' --bucket ihv \
+  --start 2026-10-12T08:00:00Z --stop 2026-10-12T09:00:00Z \
+  --plan /tmp/qualified-history-repair/plan.json \
+  < sensors/influxdb/runtime/historical_forward.py
+```
+
+Review the source, present and missing counts. Retain the complete plan and printed hash.
+Qualify the exact script and plan before applying them:
+
+```bash
+kubectl -n nrp-thingsboard exec -i "$bridge_pod" -- python -u - apply \
+  --plan /tmp/qualified-history-repair/plan.json --sha256 "$plan_sha256" \
+  --batch-size 100 < sensors/influxdb/runtime/historical_forward.py
+kubectl -n nrp-thingsboard exec -i "$bridge_pod" -- python -u - verify \
+  --plan /tmp/qualified-history-repair/plan.json --sha256 "$plan_sha256" \
+  < sensors/influxdb/runtime/historical_forward.py
+```
+
+Apply inserts only missing identities with `ON CONFLICT DO NOTHING`. It checks every batch's
+values and tags before committing. Matching concurrent inserts are accepted. Conflicting
+concurrent inserts abort the current batch without overwriting the other writer. Previously
+committed, verified batches remain, and the same plan can retry safely. A disappeared baseline
+row stops the repair instead of silently expanding its scope. Successful final verification
+requires every frozen identity, value and tag to match.
+
+Both read and write commands retain a five-second SQL statement limit and a 100-millisecond
+lock limit. Source requests retain a thirty-second limit. Exact primary-key probes avoid the
+old full-hour scan that can exceed the SQL limit. Preserve these limits when diagnosing a
+failure. Check current ingestion, workload identities and the source cohort after application.
+A successful bounded repair does not establish parity for unrelated historical intervals.

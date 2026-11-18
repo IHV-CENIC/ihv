@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-18
+
+- Restore 3,861 historical field records to Timescale across the two audited October hours.
+  Verify all 7,782 frozen identities, mapped values and tags. Preserve the 3,921 existing rows,
+  source data and live bridge configuration. Both watermarks advance, and repeated application
+  inserts zero rows. Add a hash-bound historical repair tool with checked additive batches,
+  conflict refusal and retry controls. Full lint, build, 6,861 main tests and 171 Dagster tests
+  pass, with nine expected skips. Broader history remains outside this bounded proof. See the
+  [repair evidence](tmp/tasks/sensors/timescale-history-repair-20261117/README.md).
+
 ## 2026-11-17
 
 - Recheck the unchanged COLMAP GPU-fallback rejection cases after an unrelated sensor-repair
