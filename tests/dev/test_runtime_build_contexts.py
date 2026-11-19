@@ -109,7 +109,17 @@ def test_runtime_context_excludes_changing_finder_metadata(
         (
             "alert-audit-backup",
             "storage/recovery/Dockerfile.alert-audit-backup",
-            "storage/recovery/alert_audit_backup.py",
+            "runtime/storage/recovery/alert_audit_backup.py",
+        ),
+        (
+            "influx-public-api",
+            "sensors/influxdb/public_api/Dockerfile",
+            "sensors/data/device_block_map.json",
+        ),
+        (
+            "s3-mirror",
+            "storage/k8s/Dockerfile.s3-mirror",
+            "storage/recovery/shared_media_mirror.py",
         ),
         (
             "operations",

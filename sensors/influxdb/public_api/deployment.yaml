@@ -14,6 +14,8 @@ spec:
         app: ihv-influx-public-api
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: gitlab-registry-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -39,7 +41,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: api
-          image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-public-api@sha256:5bbe6ba7b18c3ab43469b7fc5298c1eff9d5d36a4cc71efab9286d836c212425
           command: [python, -m, sensors.influxdb.public_api.server]
           workingDir: /app
           env:
@@ -75,34 +77,6 @@ spec:
               path: /healthz
               port: http
             periodSeconds: 15
-          volumeMounts:
-            - name: source
-              mountPath: /app/sensors/influxdb/public_api
-              readOnly: true
-            - name: source
-              mountPath: /app/sensors/influxdb/sensor_notebook_sources.py
-              subPath: sensor_notebook_sources.py
-              readOnly: true
-            - name: source
-              mountPath: /app/sensors/data/device_block_map.json
-              subPath: device_block_map.json
-              readOnly: true
-            - name: source
-              mountPath: /app/sensors/influxdb/matric_response.py
-              subPath: matric_response.py
-              readOnly: true
-            - name: source
-              mountPath: /app/sensors/influxdb/public_quality.py
-              subPath: public_quality.py
-              readOnly: true
-            - name: source
-              mountPath: /app/sensors/influxdb/public_readings.py
-              subPath: public_readings.py
-              readOnly: true
-      volumes:
-        - name: source
-          configMap:
-            name: ihv-influx-public-api-source
 ---
 apiVersion: v1
 kind: Service

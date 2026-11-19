@@ -39,6 +39,7 @@
 #   JOB_NAME          Legacy override for BUILD_CONTEXT_JOB_NAME in Kubernetes mode.
 #                     Custom names are exact. Existing resources cause an error.
 #                     Default names receive a unique suffix for each invocation.
+#                     The uploader removes its default ConfigMap after a successful Job.
 #   BUILD_CONTEXT_UPLOAD_MODE
 #                     auto, local, or k8s (default: auto). The local path uses aws CLI and the
 #                     repo storage config; k8s preserves the historical upload Job path.
@@ -182,6 +183,10 @@ upload_buildctx_with_k8s_job() {
 		S3_CONTEXT_BUCKET "$s3_context_bucket" \
 		S3_CONTEXT_KEY "$s3_context_key" >/dev/null
 	kubectl -n "$namespace" wait --for=condition=complete --timeout="$BUILD_CONTEXT_UPLOAD_TIMEOUT" "job/$job_name" >/dev/null
+	if [[ "$configmap_name" == "buildctx-latest-$attempt" ]]; then
+		kubectl -n "$namespace" delete configmap "$configmap_name" --ignore-not-found --wait=false --request-timeout=10s >/dev/null ||
+			printf 'Could not remove ConfigMap %s after upload.\n' "$configmap_name" >&2
+	fi
 	kubectl -n "$namespace" logs "job/$job_name" --tail=50
 }
 

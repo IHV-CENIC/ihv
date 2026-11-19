@@ -51,9 +51,9 @@ Install the immutable worker and suspended schedules:
 bash storage/recovery/deploy_shared_media_mirror.sh
 ```
 
-The installer creates the East claim. It uses the existing Pacific claim. Each new or changed
-worker has a content-bound ConfigMap name. Both copy Pods use the pinned native mirror image
-with Python and rclone. They receive no S3 credentials or Kubernetes API token.
+The installer creates the East claim. It uses the existing Pacific claim. The pinned native
+mirror image contains the worker, Python, and rclone. The copy Pods receive no S3 credentials
+or Kubernetes API token.
 
 Verify source and destination identities before creating an initial Job. Confirm that no writer
 holds the destination lock. Create one seed from each suspended CronJob. The first
@@ -73,9 +73,10 @@ regional copy.
 ## Independent readback
 
 Use the matching [East](k8s/ihv-data-cephfs-east-readback.job.yaml) or
-[Pacific](k8s/ihv-data-cephfs-pacific-readback.job.yaml) reader template. Bind its code volume
-to the producer's exact immutable ConfigMap. Pin `--expected-receipt-sha256` to the digest
-printed by the completed producer. Give each diagnostic Job a unique name.
+[Pacific](k8s/ihv-data-cephfs-pacific-readback.job.yaml) reader template. Use the producer's
+mirror image digest. For an existing producer with a code mount, compare the worker file
+checksum with the file in the reader image. Set `--expected-receipt-sha256` to the digest from
+the completed producer. Give each diagnostic Job a unique name.
 
 The reader mounts only its destination, read-only. It has no West mount, storage credential or
 API token. It verifies the pinned receipt, every selected file's size and complete SHA-256

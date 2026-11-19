@@ -70,7 +70,7 @@ uploads command output and target metadata beneath
 `_logs/pod/ihv-cenic/<pod-name>/<UTC-timestamp>/`. It preserves the child exit code and the
 existing timeout. Successful commands do not upload failure logs.
 
-The immutable code ConfigMap includes the wrapper package. The downward API supplies the Pod
+The pinned backup image includes the wrapper package. The downward API supplies the Pod
 identity without an API request. The backup producer reports only sanitized failure details;
 the wrapper does not serialize environment credentials. Wrapper email alerts stay disabled. The
 existing Prometheus notification policy still applies.
@@ -93,10 +93,9 @@ existing Prometheus notification policy still applies.
    kubectl apply -f k8s/monitoring/ihv-cronjob-alerts.yaml
    ```
 
-The deployment helper creates an immutable ConfigMap named with the complete source SHA-256.
-Running Jobs retain their original code during later deployments. Keep old code ConfigMaps
-until no retained Job references them. The helper substitutes the code name in all three
-CronJobs. Apply through the helper instead of applying the placeholder manifest directly.
+All three CronJobs use the pinned backup image. Publish a new image after a source change and
+update the three image pins before deployment. Existing Jobs keep the image or code volume from
+their original template.
 
 Before another manual run, suspend its destination schedule and verify that no Job remains
 active. `Forbid` serializes scheduled Jobs only. Restore the saved schedule state after the

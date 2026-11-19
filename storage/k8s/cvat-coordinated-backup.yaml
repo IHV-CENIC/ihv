@@ -79,7 +79,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:f6617b899700f889a6e2fbdff6552fa1d1f798538e8b385181e342b4e9f29f73
               imagePullPolicy: IfNotPresent
               env:
                 - name: POD_NAME
@@ -160,9 +160,6 @@ spec:
                 - name: source
                   mountPath: /source
                   readOnly: true
-                - name: scripts
-                  mountPath: /workspace
-                  readOnly: true
                 - name: postgres-ca
                   mountPath: /postgres-ca
                   readOnly: true
@@ -193,94 +190,6 @@ spec:
               persistentVolumeClaim:
                 claimName: cvat-backend-data-west-v1
                 readOnly: true
-            - name: scripts
-              configMap:
-                name: cvat-coordinated-backup-code
-                items:
-                  - key: cvat_coordinated_backup.py
-                    path: storage/recovery/cvat_coordinated_backup.py
-                  - key: cvat_cloud_copy.py
-                    path: storage/recovery/cvat_cloud_copy.py
-                  - key: cvat_backend_backup.py
-                    path: storage/recovery/cvat_backend_backup.py
-                  - key: cvat_backend_publication.py
-                    path: storage/recovery/cvat_backend_publication.py
-                  - key: s3_version_copy.py
-                    path: storage/recovery/s3_version_copy.py
-                  - key: byte_samples.py
-                    path: storage/recovery/byte_samples.py
-                  - key: s3_object_metadata.py
-                    path: storage/s3/s3_object_metadata.py
-                  - key: __init__.py
-                    path: common/config/__init__.py
-                  - key: redis_protocol.py
-                    path: common/protocols/redis_protocol.py
-                  - key: json_helpers.py
-                    path: common/io/json_helpers.py
-                  - key: failure_logging_path_common.sh
-                    path: k8s/failure_logging/failure_logging_path_common.sh
-                  - key: k8s_failure_log_capture.sh
-                    path: k8s/failure_logging/k8s_failure_log_capture.sh
-                  - key: failure_log_k8s_credentials.sh
-                    path: k8s/failure_logging/failure_log_k8s_credentials.sh
-                  - key: failure_log_aws_upload.sh
-                    path: k8s/failure_logging/failure_log_aws_upload.sh
-                  - key: persist_k8s_failure_logs.sh
-                    path: k8s/failure_logging/persist_k8s_failure_logs.sh
-                  - key: failure_log_upload_settings.py
-                    path: k8s/failure_logging/failure_log_upload_settings.py
-                  - key: failure_log_upload.py
-                    path: k8s/failure_logging/failure_log_upload.py
-                  - key: failure_log_python_commands.py
-                    path: k8s/failure_logging/failure_log_python_commands.py
-                  - key: k8s_failure_bundle_artifacts.py
-                    path: k8s/failure_logging/k8s_failure_bundle_artifacts.py
-                  - key: k8s_failure_capture.py
-                    path: k8s/failure_logging/k8s_failure_capture.py
-                  - key: persist_k8s_failure_logs.py
-                    path: k8s/failure_logging/persist_k8s_failure_logs.py
-                  - key: environment.py
-                    path: common/config/environment.py
-                  - key: time_helpers.py
-                    path: common/values/time_helpers.py
-                  - key: k8s_service_account.py
-                    path: k8s/runtime/k8s_service_account.py
-                  - key: k8s_failure_alert_audit.py
-                    path: k8s/failure_logging/k8s_failure_alert_audit.py
-                  - key: k8s_failure_alert_state.py
-                    path: k8s/failure_logging/k8s_failure_alert_state.py
-                  - key: k8s_failure_alert_state_kubernetes.py
-                    path: k8s/failure_logging/k8s_failure_alert_state_kubernetes.py
-                  - key: k8s_failure_alert_state_runtime.py
-                    path: k8s/failure_logging/k8s_failure_alert_state_runtime.py
-                  - key: k8s_failure_alert_smtp.py
-                    path: k8s/failure_logging/k8s_failure_alert_smtp.py
-                  - key: k8s_failure_alert_notification.py
-                    path: k8s/failure_logging/k8s_failure_alert_notification.py
-                  - key: k8s_failure_alert_delivery.py
-                    path: k8s/failure_logging/k8s_failure_alert_delivery.py
-                  - key: k8s_failure_alert_webhook.py
-                    path: k8s/failure_logging/k8s_failure_alert_webhook.py
-                  - key: send_k8s_failure_alert.py
-                    path: k8s/failure_logging/send_k8s_failure_alert.py
-                  - key: check_delivery_validation.py
-                    path: k8s/monitoring/check_delivery_validation.py
-                  - key: prometheus_alert_contract.py
-                    path: k8s/monitoring/prometheus_alert_contract.py
-                  - key: prometheus_alert_query.py
-                    path: k8s/monitoring/prometheus_alert_query.py
-                  - key: prometheus_alert_email_bridge.py
-                    path: k8s/monitoring/prometheus_alert_email_bridge.py
-                  - key: job_failure_logging_common.sh
-                    path: k8s/failure_logging/job_failure_logging_common.sh
-                  - key: run_kubectl_with_retry.sh
-                    path: k8s/jobs/run_kubectl_with_retry.sh
-                  - key: wrap_k8s_job_with_logging.sh
-                    path: k8s/failure_logging/wrap_k8s_job_with_logging.sh
-                  - key: run_with_python_failure_logging.py
-                    path: k8s/failure_logging/run_with_python_failure_logging.py
-                  - key: run_with_rclone_failure_logging.sh
-                    path: k8s/failure_logging/run_with_rclone_failure_logging.sh
             - name: postgres-ca
               secret:
                 secretName: cvat-postgres-source-server

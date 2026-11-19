@@ -62,7 +62,8 @@ elif args[0] in ('create', 'apply'):
     filename = args[args.index('-f') + 1]
     obj = yaml.safe_load(sys.stdin.read() if filename == '-' else Path(filename).read_text())
 elif args[0] == 'delete':
-    (state / ('Job-' + args[2])).unlink(missing_ok=True)
+    assert args[1] == 'configmap'
+    (state / ('ConfigMap-' + args[2])).unlink(missing_ok=True)
     sys.exit(0)
 elif args[0] == 'wait':
     (state / ('waiting-' + os.environ['RUN'])).touch()
@@ -139,13 +140,14 @@ def test_default_uploads_keep_each_archive_during_overlap(
         job["spec"]["template"]["spec"]["volumes"][0]["configMap"]["name"] for job in jobs
     ]
     assert len(set(names)) == 4
-    for name in names:
-        cm = json.loads((state / f"ConfigMap-{name}").read_text())
-        assert cm["immutable"] is True
+    assert all(not (state / f"ConfigMap-{name}").exists() for name in names)
     for kind, name in (("Job", "upload-buildctx"), ("ConfigMap", "buildctx-latest")):
         assert (state / f"{kind}-{name}").read_bytes() == prior
     calls = [json.loads(p.read_text()) for p in state.glob("calls-*")]
-    assert not any("delete" in call or "apply" in call for call in calls)
+    assert sorted(call[4] for call in calls if call[2:4] == ["delete", "configmap"]) == sorted(
+        names
+    )
+    assert not any("apply" in call for call in calls)
 
 
 @pytest.mark.parametrize("conflict", ["ConfigMap", "Job"])

@@ -4,6 +4,16 @@
 
 ### Urgent
 
+- [x] Remove 135 stale and temporary ConfigMaps and move static runtime code into pinned
+      images. Deploy the CVAT backup, shared-media, West capacity, and public InfluxDB API
+      templates. Keep ConfigMaps that retained Jobs and rollback revisions still use. See the
+      [cluster evidence](tmp/tasks/k8s/configmap-cleanup-20261119/README.md).
+
+- [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
+      their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and
+      ReplicaSet references expire. Inventory Splat run inputs and the remaining monitoring
+      code mounts before moving more files into images.
+
 - [x] Recover the November 19 CVAT backups and reference ingestion. West, Central and East pass
       independent readbacks. Reference ingestion verifies all 777 documents. Add scoped
       placement holds. Deploy and verify the longer failure confirmation window for the

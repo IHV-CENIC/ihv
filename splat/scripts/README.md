@@ -104,7 +104,9 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 - `stage_colmap_context.sh`: own source staging for both local archives and native COLMAP
   builds. Require an empty destination and preserve unrelated staging files
 - `upload_buildctx_from_archive.sh`: upload a caller-supplied tarball with the checked-in
-  `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball
+  `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball. After a
+  successful upload Job, the script removes its temporary default ConfigMap. Custom names and
+  failed uploads retain their ConfigMaps
 
 Archive uploads and scene submission share defaults from `../configs/build_context.yaml`. Set
 `BUILD_CONTEXT_CONFIG_PATH` to a partial YAML profile with an `env` mapping. Exported values

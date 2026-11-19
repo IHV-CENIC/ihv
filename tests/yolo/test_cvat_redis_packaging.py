@@ -1,4 +1,4 @@
-"""Load the CVAT programs from their native image and ConfigMap file layouts."""
+"""Load the CVAT programs from their native image file layouts."""
 
 import os
 from pathlib import Path
@@ -10,7 +10,8 @@ import tarfile
 
 
 from dev.images.image_push_pipeline import IMAGES, prepare
-from tests.support.cvat_backup_packaging_support import project_backup_code, render_backup_code
+from tests.support.cvat_backup_packaging_support import render_backup_jobs
+from tests.support.native_image_context import unpack_native_context
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -72,20 +73,15 @@ def test_operations_context_loads_the_flat_autoscaler_entrypoint(tmp_path, monke
     assert result.returncode == 0, result.stderr
 
 
-def test_recovery_configmap_contains_its_complete_import_closure(tmp_path, monkeypatch):
-    """Render through a fake kubectl and load only files projected by the CronJob."""
-    configmap, job = render_backup_code(
+def test_recovery_image_contains_its_complete_import_closure(tmp_path, monkeypatch):
+    """Load the coordinated recovery command using the native image context."""
+    (job,) = render_backup_jobs(
         tmp_path, monkeypatch, "storage/recovery/deploy_cvat_coordinated_backup.sh"
     )
-    assert configmap["immutable"] is True
     assert job["spec"]["suspend"] is True
     pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    projection = next(
-        volume["configMap"] for volume in pod["volumes"] if volume["name"] == "scripts"
-    )
-    assert projection["name"] == configmap["metadata"]["name"]
-    mounted = tmp_path / "mounted"
-    project_backup_code(configmap, projection, mounted)
+    assert "scripts" not in {volume["name"] for volume in pod["volumes"]}
+    mounted = unpack_native_context(tmp_path, "alert-audit-backup") / "runtime"
     result = subprocess.run(
         [
             sys.executable,

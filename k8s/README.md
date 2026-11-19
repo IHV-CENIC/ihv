@@ -25,8 +25,8 @@ outside this directory.
 
 - `immutable_code_configmap.py`: reads each UTF-8 source file once and derives both the
   content-based name and ConfigMap data from those bytes. It retains caller order and basename
-  keys in the existing hash. CVAT deploy scripts use its local JSON output while retaining
-  their own apply and schedule policy. It does not lock the checkout or contact Kubernetes.
+  keys in the existing hash. Recovery commands use its local JSON output for temporary
+  diagnostic Jobs. It does not lock the checkout or contact Kubernetes.
 
 ## Failure Logging Entry Points
 

@@ -2,6 +2,12 @@
 
 ## 2026-11-19
 
+- Remove 135 obsolete and temporary Kubernetes ConfigMaps. Move CVAT backup code, shared-media
+  workers, the West capacity wrapper, and public InfluxDB API source into pinned images. Remove
+  temporary default build ConfigMaps after successful uploads. Preserve rollback references and
+  keep the regional mirror schedules suspended. See the
+  [cluster evidence](tmp/tasks/k8s/configmap-cleanup-20261119/README.md).
+
 - Archive and remove 347 obsolete Splat ConfigMaps after fresh workload-reference checks. Keep
   nine maps used by nonterminal workloads. Namespace count drops from 478 to 131. Preserve
   Jobs, logs, checkpoints and outputs. The archive passes complete S3 readback. Worker

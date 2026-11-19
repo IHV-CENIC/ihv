@@ -1,1 +1,2 @@
 storage/k8s/Dockerfile.s3-mirror
+storage/recovery/shared_media_mirror.py

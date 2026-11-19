@@ -140,12 +140,11 @@ at 260 MiB. Growth beyond any limit fails the run.
    kubectl apply -f k8s/monitoring/ihv-cronjob-alerts.yaml
    ```
 
-The code ConfigMap contains the complete deployed dependency set. Its content hash fixes every
-file. Redis command encoding and scalar reply parsing use `common/protocols/redis_protocol.py`,
-also packaged by the operations image for the import autoscaler. Each caller retains its own
-connection and queue policy. Existing Jobs retain their original code. Keep old ConfigMaps
-while retained Jobs refer to them. The shared alerts cover failures, approaching deadlines, and
-a 30-hour last-success window. A manual Job does not prove the next natural daily outcome.
+The pinned backup image includes the deployed source and its dependencies. The backup and the
+import autoscaler use `common/protocols/redis_protocol.py` in their respective images. Each
+caller retains its own connection and queue policy. Existing Jobs keep the image or code volume
+from their original template. The shared alerts cover failures, approaching deadlines, and a
+30-hour last-success window. Verify the next scheduled run separately from a manual Job.
 
 All receipt versions and their referenced objects are retained. There is no pruning or
 automatic full-resync loop. Recovery targets are the latest verified daily point and an
