@@ -9,10 +9,15 @@
       templates. Keep ConfigMaps that retained Jobs and rollback revisions still use. See the
       [cluster evidence](tmp/tasks/k8s/configmap-cleanup-20261119/README.md).
 
+- [x] Remove 138 more ConfigMaps and move the shared failure-logging code package into its
+      image. Preserve completed Splat Job manifests and their source for replay. Deploy six
+      CronJob templates and verify native package startup in both application namespaces. See
+      the [cleanup evidence](tmp/tasks/k8s/configmap-reduction-pass2-20261119/README.md).
+
 - [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
       their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and
-      ReplicaSet references expire. Inventory Splat run inputs and the remaining monitoring
-      code mounts before moving more files into images.
+      ReplicaSet references expire. Identify the source owner for the Splat files that recur
+      across many run inputs before moving those files into images.
 
 - [x] Recover the November 19 CVAT backups and reference ingestion. West, Central and East pass
       independent readbacks. Reference ingestion verifies all 777 documents. Add scoped

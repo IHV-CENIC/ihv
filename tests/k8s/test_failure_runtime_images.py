@@ -10,6 +10,10 @@ QUALIFIED_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
     "93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21"
 )
+QUALIFIED_ARCHIVE_IMAGE = (
+    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
+    "035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c"
+)
 
 
 def _pod_specs(value):
@@ -94,9 +98,9 @@ def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
         for path in (tmp_path / directory).glob("*.yaml"):
             before[path] = path.read_text()
     image = IMAGE_REPOSITORY + "@sha256:" + "a" * 64
-    assert update_image(image, root=tmp_path, check=True) == 17
+    assert update_image(image, root=tmp_path, check=True) == 21
     assert all(path.read_text() == source for path, source in before.items())
-    assert update_image(image, root=tmp_path) == 17
+    assert update_image(image, root=tmp_path) == 21
     for path, source in before.items():
         import re
 
@@ -207,7 +211,10 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
                 pod = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
                 for container in pod.get("initContainers", []) + pod["containers"]:
                     if "ihv-failure-runtime@" in container["image"]:
-                        assert container["image"] == QUALIFIED_IMAGE, path
+                        expected_image = QUALIFIED_IMAGE
+                        if name == "ihv-chirpstack-archive-backup-deadman":
+                            expected_image = QUALIFIED_ARCHIVE_IMAGE
+                        assert container["image"] == expected_image, path
                 sender = pod["containers"][0]
                 env = {entry["name"]: entry for entry in sender["env"]}
                 assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (

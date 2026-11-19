@@ -1,12 +1,14 @@
 """Exercise canonical image context staging without upload or cluster mutation."""
 
 import os
+from io import BytesIO
 import shlex
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
 import tarfile
+from zipfile import ZipFile
 
 import pytest
 
@@ -237,6 +239,14 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             assert staged_hashes.read() == Path("common/io/file_hashes.py").read_bytes()
         if component == "operations":
             assert "ingestion/dagster/dagster_application_health.py" in names
+        if component == "failure-runtime":
+            archive_member = bundle.getmember("./failure-logging.pyz")
+            assert archive_member.mode == 0o644
+            archive_file = bundle.extractfile(archive_member)
+            helper_file = bundle.extractfile("./" + required)
+            assert archive_file is not None and helper_file is not None
+            with ZipFile(BytesIO(archive_file.read())) as package:
+                assert package.read(required) == helper_file.read()
         if component == "influx-runtime":
             assert {
                 "sensors/influxdb/sensor_notebook_sources.py",

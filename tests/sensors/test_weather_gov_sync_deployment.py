@@ -56,10 +56,10 @@ def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
     assert not any("persistentVolumeClaim" in v for v in pod_spec["volumes"])
 
 
-def test_deployment_binds_shared_failure_code_before_cronjob(
+def test_deployment_binds_the_requested_namespace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep the application image and bind only the immutable shared failure harness."""
+    """Apply the Secret and image-backed workload in the selected namespace."""
     calls: list[tuple[list[str], str | None]] = []
     applied: list[str] = []
 
@@ -78,16 +78,11 @@ def test_deployment_binds_shared_failure_code_before_cronjob(
 
     assert all("configmap" not in args for args, _ in calls)
     assert applied[0] == "secret-manifest" and len(applied) == 2
-    code, cronjob = list(yaml.safe_load_all(applied[1]))
-    assert code["immutable"] is True and "binaryData" in code
-    assert (
-        code["metadata"]["namespace"] == cronjob["metadata"]["namespace"] == "test-namespace"
-    )
+    cronjob = yaml.safe_load(applied[1])
+    assert cronjob["metadata"]["namespace"] == "test-namespace"
     pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    assert (
-        next(v for v in pod["volumes"] if v["name"] == "failure-code")["configMap"]["name"]
-        == code["metadata"]["name"]
-    )
+    assert pod["initContainers"][0]["name"] == "install-failure-archive"
+    assert not any("configMap" in v for v in pod["volumes"])
 
 
 def test_pinned_collector_entrypoint_has_native_image_qualification() -> None:

@@ -130,9 +130,7 @@ else
             # shellcheck source=failure_logging_asset_paths.sh
             source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
             failure_logging_asset_paths >"${source_list}"
-            if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
-                echo "sensors/chirpstack/chirpstack_archive_deadman.py" >>"${source_list}"
-            else
+            if [[ "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
                 cat "${root}/${sources_file}" >>"${source_list}"
                 runtime_context="${runtime_context}/runtime"
             fi
@@ -142,6 +140,13 @@ else
         while IFS= read -r source_relative_path; do
             k8s_image_stage_source_file "${root}" "${runtime_context}" "${source_relative_path}"
         done <"${source_list}"
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
+            k8s_image_stage_source_file "${root}" "${runtime_context}" \
+                "sensors/chirpstack/chirpstack_archive_deadman.py"
+            python3 "${root}/k8s/failure_logging/failure_logging_runtime.py" \
+                --source-root "${runtime_context}" --asset-list "${source_list}" \
+                "${runtime_context}/failure-logging.pyz"
+        fi
     elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
         mkdir -p "${tmpdir}/context/sensors/influxdb" "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
         k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/transport/http_transport.py"

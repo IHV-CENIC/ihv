@@ -91,30 +91,9 @@ def test_deploy_stages_secret_without_rendering_it_to_logs(
 
     monkeypatch.setattr(kubectl_transport, "run", run)
 
-    runtime_name = "ihv-monitor-failure-code-" + "1" * 64
-    monkeypatch.setattr(
-        deployment._failure_logging_runtime,
-        "build_runtime_configmap",
-        lambda namespace: {
-            "apiVersion": "v1",
-            "kind": "ConfigMap",
-            "metadata": {"name": runtime_name, "namespace": namespace},
-            "immutable": True,
-            "binaryData": {"failure-logging.pyz": "fixture"},
-        },
-    )
     deployment.deploy(env_file)
 
-    assert len(calls) == 4
+    assert len(calls) == 3
     assert f"--from-env-file={env_file}" in calls[0][0]
     assert calls[1] == (["apply", "-f", "-"], "kind: Secret\n")
-    assert all(args == ["apply", "-f", "-"] for args, _ in calls[2:])
-    package = yaml.safe_load(calls[2][1])
-    bound = yaml.safe_load(calls[3][1])
-    assert package["immutable"] is True and package["metadata"]["name"] == runtime_name
-    assert (
-        bound["spec"]["jobTemplate"]["spec"]["template"]["spec"]["volumes"][0]["configMap"][
-            "name"
-        ]
-        == runtime_name
-    )
+    assert calls[2] == (["apply", "-f", "-"], deployment.CRONJOB_MANIFEST_PATH.read_text())

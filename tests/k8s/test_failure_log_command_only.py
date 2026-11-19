@@ -389,12 +389,10 @@ def test_invalid_log_limit_fails_before_running_a_child(tmp_path, limit):
 
 def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_path):
     """Archive a packaged failure while the application keeps its own common module."""
-    import base64
-    from k8s.failure_logging.failure_logging_runtime import build_runtime_configmap
+    from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
 
     archive = tmp_path / "failure-logging.pyz"
-    config = build_runtime_configmap("fixture-ns")
-    archive.write_bytes(base64.b64decode(config["binaryData"]["failure-logging.pyz"]))
+    archive.write_bytes(build_runtime_archive())
     app = tmp_path / "app"
     app.mkdir()
     (app / "common.py").write_text("VALUE='original application'\n")

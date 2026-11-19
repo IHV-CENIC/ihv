@@ -6,10 +6,7 @@ import argparse
 from pathlib import Path
 import stat
 
-import yaml
-
 from sensors.transport import kubectl_transport
-from k8s.failure_logging import failure_logging_runtime as _failure_logging_runtime
 from common.io.json_helpers import emit_json_report
 
 
@@ -84,12 +81,7 @@ def deploy(env_file: Path) -> None:
         ]
     )
     kubectl_transport.apply_rendered_manifest(secret)
-    runtime = _failure_logging_runtime.build_runtime_configmap(NAMESPACE)
-    workload = _failure_logging_runtime.render_manifest(
-        CRONJOB_MANIFEST_PATH.read_text(), runtime["metadata"]["name"], NAMESPACE
-    )
-    kubectl_transport.apply_rendered_manifest(yaml.safe_dump(runtime, sort_keys=False))
-    kubectl_transport.apply_rendered_manifest(workload)
+    kubectl_transport.apply_rendered_manifest(CRONJOB_MANIFEST_PATH.read_text())
 
 
 def main() -> int:

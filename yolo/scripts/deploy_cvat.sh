@@ -195,8 +195,8 @@ kubectl -n "${NAMESPACE}" patch deployment cvat-backend-worker-import \
 # The import worker's 4-CPU/8-GiB exception is needed only while RQ has queued
 # or active imports. The pinned operations image contains the controller.
 # Its minute CronJob owns the zero-or-one replica count.
-python3 "${YOLO_DIR}/../k8s/failure_logging/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
-  --manifest "${YOLO_DIR}/k8s/cvat-import-worker-autoscaler.yaml" | kubectl -n "${NAMESPACE}" apply -f -
+python3 "${YOLO_DIR}/../k8s/runtime/manifest_namespace.py" --namespace "${NAMESPACE}" \
+  "${YOLO_DIR}/k8s/cvat-import-worker-autoscaler.yaml" | kubectl -n "${NAMESPACE}" apply -f -
 
 kubectl apply -f "${YOLO_DIR}/k8s/cvat-ingress.yaml"
 if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
@@ -205,8 +205,8 @@ fi
 
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-postgresql --timeout=10m
 if [[ "${POSTGRES_VALUES_MODE}" == "regional" ]]; then
-  python3 "${YOLO_DIR}/../k8s/failure_logging/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
-  --manifest "${YOLO_DIR}/k8s/cvat-postgres-tls-health.yaml" | kubectl -n "${NAMESPACE}" apply -f -
+  python3 "${YOLO_DIR}/../k8s/runtime/manifest_namespace.py" --namespace "${NAMESPACE}" \
+    "${YOLO_DIR}/k8s/cvat-postgres-tls-health.yaml" | kubectl -n "${NAMESPACE}" apply -f -
 fi
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-redis-master --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-clickhouse-shard0 --timeout=10m

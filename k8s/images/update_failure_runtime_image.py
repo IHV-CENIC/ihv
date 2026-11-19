@@ -16,7 +16,11 @@ DIRECTORIES = (
     "storage/k8s",
     "ingestion/sorter",
     "ingestion/sorter/k8s",
+    "sensors/purpleair/k8s",
+    "sensors/thingsboard/k8s",
+    "yolo/k8s",
 )
+IMAGE_REFERENCE_COUNT = 25
 IMAGE_PATTERN = re.compile(
     rf"(?m)^(\s*image: ){re.escape(IMAGE_REPOSITORY)}@sha256:[0-9a-f]{{64}}(?=\s*$)"
 )
@@ -39,8 +43,11 @@ def update_image(image: str, *, root: Path = ROOT, check: bool = False) -> int:
             count += matches
             if updated != source:
                 updates.append((path, updated))
-    if count != 21:
-        raise ValueError(f"Expected 21 failure runtime image references, found {count}.")
+    if count != IMAGE_REFERENCE_COUNT:
+        raise ValueError(
+            f"Expected {IMAGE_REFERENCE_COUNT} failure runtime image references, "
+            f"found {count}."
+        )
     if not check:
         for path, updated in updates:
             path.write_text(updated)
@@ -58,7 +65,7 @@ def main() -> int:
     except ValueError as exc:
         parser.error(str(exc))
     action = "need updates" if args.check else "updated"
-    print(f"Validated 21 references; {changed} files {action}.")
+    print(f"Validated {IMAGE_REFERENCE_COUNT} references; {changed} files {action}.")
     return int(args.check and changed > 0)
 
 

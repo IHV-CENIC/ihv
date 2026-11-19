@@ -2,6 +2,11 @@
 
 ## 2026-11-19
 
+- Remove 138 ConfigMaps from retired workloads, including 87 from completed Splat Jobs. Save
+  their payloads and Job manifests for replay. Package the failure-logging Python code in the
+  shared runtime image and deploy it to six CronJobs. Failure artifacts still go to private S3.
+  See the [cleanup evidence](tmp/tasks/k8s/configmap-reduction-pass2-20261119/README.md).
+
 - Remove 135 obsolete and temporary Kubernetes ConfigMaps. Move CVAT backup code, shared-media
   workers, the West capacity wrapper, and public InfluxDB API source into pinned images. Remove
   temporary default build ConfigMaps after successful uploads. Preserve rollback references and
