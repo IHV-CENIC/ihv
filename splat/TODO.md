@@ -10,6 +10,11 @@
 
 ## Priority Tasks
 
+- [x] Preserve the reviewer camera when switching splats. Add **reset pos.** and collapse the
+      entire floater to a `>` button. Native checks in the existing tab confirm exact camera
+      preservation, reset to the selected overview and saved panel state. See the
+      [reviewer controls](review/README.md#camera-and-panel-state).
+
 - [x] Complete the first nested scope-scaling test through existing native owners. Double the
       selection area and training views while retaining the original cohort and four held-out
       views. Preserve expected training visits per image. The 4k trial completes in 339

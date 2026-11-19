@@ -2,6 +2,11 @@
 
 ## 2026-11-18
 
+- Keep the Splat reviewer camera when switching models or reloading. Add **reset pos.** and
+  collapse the entire floater to a **>** button. Save camera and panel state in the current
+  browser tab. Verify the changes in the existing tab and restore its original model and
+  camera. See the [reviewer controls](splat/review/README.md#camera-and-panel-state).
+
 - Add an experimental Splat quality profile at the accepted local extent. Complete native
   full-resolution training at 4k, then continue the same saved state to 8k total steps. Matched
   SSIM improves from 0.311 to 0.331 and LPIPS falls from 0.634 to 0.575. Preserve the control,
