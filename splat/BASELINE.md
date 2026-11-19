@@ -367,7 +367,7 @@ part of this read-only investigation.
 ## Fast patch comparisons, November 18
 
 Four smaller tests complete training, evaluation and Gaussian export through the existing
-native phase owners. The [experimental profile](configs/scenes/fast-patch-diagnostic.yaml) uses
+native phase owners. The [experimental profile](configs/training/fast-patch-diagnostic.yaml) uses
 the existing YAML environment loader. No new ingestion or Dagster orchestrator is added.
 
 The fixed cohort has 32 training views and four held-out views, split equally between verified
@@ -532,7 +532,7 @@ profile, common-pixel proof, runtime measurements, artifact hashes and viewer UR
 The user asks for better quality on the accepted twice-area patch. Keep its 64 training views,
 four held-out views, 38,465 original seed points, fixed cameras and reference frame. No area
 growth or height filtering is applied. The
-[accepted local quality profile](configs/scenes/fast-patch-quality.yaml) uses the existing YAML
+[accepted local quality profile](configs/training/fast-patch-quality.yaml) uses the existing YAML
 environment loader and native phase owners.
 
 The first quality trial changes only native input downscaling from two to one. Training images

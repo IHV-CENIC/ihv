@@ -2,6 +2,10 @@
 
 ## 2026-11-18
 
+- Move reusable Splat training profiles into `splat/configs/training/`. Keep their flags
+  unchanged and reserve `configs/scenes/` for complete production requests. The original
+  scene-image contract, full checks and both review axes pass.
+
 - Record the first SAM3/YOLO comparison failure with cause unknown and no comparison outputs.
   Verify imports in the pinned runtime on CPU, then submit a GPU retry with the existing
   redacted S3 failure-log wrapper and a bounded Pod-state observer. Preserve the frozen model
