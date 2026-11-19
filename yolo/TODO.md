@@ -8,27 +8,29 @@
 
 ## Priority Tasks
 
-- Working on: Train public-only trunk, cluster, and leaf baselines, then inspect IHV transfer.
+- Working on: Review public-only model transfer to IHV imagery.
 
 - [/] Train public-only models from the downloaded labeled datasets, then evaluate on IHV data
   before IHV fine-tuning. See
   [public transfer trials](TRIALS.md#public-only-transfer-trials-november-18-2026).
   - [x] Prepare source manifests, remove augmented copies, and group duplicates before
         splitting. Retain the frozen dataset hashes and corrected physical-leaf grouping.
-  - [/] Train separate VineSet trunk and bunch-condition cluster detectors. WAIT: compatible
-    GPU capacity for `yolo-public-trunk-20261118-v3` and `yolo-public-bunch-20261118-v3`.
-    Resume the saved epoch-20 trunk checkpoint. Retain the qualified recovery selection and
-    prior failed attempts in the trial record.
-  - [/] Train a canonical PlantVillage grape-leaf crop classifier. WAIT: compatible GPU
-    capacity for `yolo-public-leaf-20261118-v3`. Keep unknown physical-leaf groups out of
-    source evaluation and disclose unsupported source metrics. Healthy source leaves are
-    training-only. Version 3 gives all runs 2 GiB of shared memory and excludes the node that
-    rejected version 2 with a lost-GPU device-plugin error. Verify actual training before
-    closing.
+  - [x] Train separate VineSet trunk and bunch-condition cluster detectors. Both version-3 Jobs
+        completed at epoch 30. Retain selected checkpoint hashes, source tests, and the
+        qualified trunk recovery selection. Keep prior failed attempts.
+  - [x] Train a canonical PlantVillage grape-leaf crop classifier. The version-3 Job completed
+        with early stopping at epoch 15 and best epoch 5. Healthy source leaves remain
+        training-only, so their recall is unevaluated. All selected checkpoint hashes passed
+        storage verification. No model was activated in CVAT.
   - [ ] Save untouched IHV predictions and review false positives and misses. Quantitative IHV
         accuracy requires reviewed references. Keep these images out of IHV fine-tuning. The
         fixed 24-frame fisheye preview is one capture. Add suitable fruit views, reviewed leaf
-        crops, and other block/date groups before claiming broader IHV performance.
+        crops, and other block/date groups before claiming broader IHV performance. Both
+        detectors saved predictions for all 24 frames. Review is incomplete. Inspect trunk
+        misses and support-post confusion, and cluster box localization around fruit. The
+        public trunk test is much weaker than its small validation group.
+  - [ ] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before measuring
+        leaf transfer. Do not apply the crop classifier to whole vineyard scenes.
 
 - [x] Define scout-aligned CVAT/YOLO goals and trials from the vineyard report. The
       [November 18 plan](TRIALS.md#planned-scout-report-trials-november-18-2026) records

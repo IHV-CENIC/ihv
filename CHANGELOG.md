@@ -2,6 +2,14 @@
 
 ## 2026-11-18
 
+- Finish the three public-only vision baselines and verify their selected checkpoint hashes.
+  Cluster detection scores 91.98% precision and 97.46% recall on 115 public test images. Trunk
+  detection scores 42.15% precision and 35.65% recall on 110 test images, well below its small
+  validation group. Leaf classification scores 99.23% top-1 on 388 disease-class test crops,
+  with no healthy test examples. Save detector previews on 24 IHV frames and inspect initial
+  overlays. IHV accuracy and leaf transfer remain unmeasured; no CVAT model is activated. See
+  [the results](yolo/TRIALS.md#completed-public-baselines-november-18-2026).
+
 - Fix the local Splat reviewer so the camera path starts hidden and clears when selecting
   Trained splat. Maintain the existing overlay modules in `splat/review/` and verify the
   controls in the user's existing Chrome tab. Record the accepted fast-test appearance, the

@@ -141,6 +141,58 @@ Version-3 runtime inputs are also retained under the experiment's `runtime/` pre
 completion, resumed epoch count, checkpoint selection, source-test scores, and IHV prediction
 review remain pending.
 
+### Completed public baselines, November 18, 2026
+
+All three version-3 training Jobs completed successfully. The dedicated shared-memory setup and
+node exclusion supported actual training. The trunk continuation retained 30 CSV epoch records,
+and the cluster model also reached epoch 30. Leaf training stopped at epoch 15 after 10 epochs
+without improvement; its best checkpoint was from epoch 5.
+
+These are held-out **public-source test** results, not IHV accuracy:
+
+| Model           | Test images |      Precision |         Recall |          mAP50 |       mAP50-95 | Classification top-1 |
+| --------------- | ----------: | -------------: | -------------: | -------------: | -------------: | -------------------: |
+| Vine trunk      |         110 |         42.15% |         35.65% |         27.17% |          8.44% |       Not applicable |
+| Grape cluster   |         115 |         91.98% |         97.46% |         97.10% |         78.01% |       Not applicable |
+| Grape leaf crop |         388 | Not applicable | Not applicable | Not applicable | Not applicable |               99.23% |
+
+The trunk source-test result is substantially weaker than the earlier 10-image validation
+result. The held-out Figueiredo filename family is a different source group from the training
+images. Inspect that gap before claiming transfer or treating the earlier validation score as
+representative. The cluster result is promising within its public source and grouped split; it
+does not establish IHV fruit detection quality.
+
+The leaf test contains 128 Black rot, 160 Esca/Black Measles, and 100 Leaf blight images. It
+has zero healthy images. Its 99.23% top-1 result therefore covers those three represented
+source classes; healthy-leaf recall and full four-class performance remain unevaluated. It is
+not a diagnosis result on field foliage.
+
+Recovery selection compared the epoch-20 trunk checkpoint and resumed best/last weights on
+source validation only. The selected new best had validation mAP50-95 0.57528, versus 0.54487
+for the recovered epoch-20 checkpoint. Source-test scoring followed that selection. The
+selected checkpoints were read back from storage and matched these SHA256 values:
+
+- Trunk: `db6a959b7b48cbeab4a92de6b36bc9a4d80684a0a3439beb71ce3231a67f0cb2`.
+- Cluster: `f38e31a1676e71d6165e89982a3886e8a3d88b44f1846e0a33385faca0ea526d`.
+- Leaf: `df41bcfcf7248142af6f134613704dfbdd2a947cb97b27a723c9b6fd0640f54e`.
+
+Each model's `attempt-v3/result.json` retains the metrics and provenance, with `selected.pt` as
+the selected model artifact. No checkpoint was activated in CVAT.
+
+Both detectors saved overlays and predictions for all 24 IHV preview frames at confidence 0.25.
+The trunk model emitted 31 boxes across 13 frames; the cluster model emitted three boxes across
+three frames. These are raw prediction counts across repeated views, not unique vine counts or
+accuracy measurements. A viewed trunk overlay finds foreground trunks but also needs review for
+misses and possible support-post confusion. A viewed positive cluster overlay includes visible
+fruit in a box that also covers a large foliage region. Review localization against independent
+object boxes before using these predictions for measurements.
+
+IHV accuracy remains unmeasured. Review the remaining overlays against independent boxes,
+collect suitable fruit views, and prepare reviewed close-up leaf crops with healthy references.
+Keep the fixed exploratory preview separate from the final report-pilot holdout if it guides
+later training. Results, integrity checks, and sampled overlays are retained under
+`tmp/tasks/yolo/public-transfer-2026-11-18/completed-status/`.
+
 ## Planned scout-report trials, November 18, 2026
 
 This plan implements the vision goals in the
@@ -148,7 +200,7 @@ This plan implements the vision goals in the
 Every trial below is **planned**. No training, annotation approval, or model promotion is
 recorded by this plan. The November 18 check found no newer CVAT/YOLO training result in the
 trial records or retained cluster Jobs. Backup, import, and infrastructure Jobs are not
-training experiments. The September technical checkpoint remains the last documented YOLO
+training experiments. The September technical checkpoint was then the last documented YOLO
 training result.
 
 ### Goal and first milestone
