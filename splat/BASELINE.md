@@ -506,19 +506,76 @@ The common training pixels, held-out pixels and intrinsics match exactly. The na
 normalizes each selected extent separately; verified transforms restore the shared reference
 frame for review. Scope, seed support and normalization remain coupled. This is a practical
 scaling result, not proof of one isolated cause. Central image scores show no obvious collapse
-at twice the area. The added area and free-view blobs still need visual review.
+at twice the area. The user subsequently accepts this local preview; larger captures and
+remaining full-flight blobs stay outside that acceptance.
 
-Next, inspect the expanded output against Fast Fixed at the same camera views. If it remains
-clean, keep growing the work unit within quality and resource limits. Where scope degrades,
-train neighboring local patches with shared context and an explicit overlap parameter. Start
-with 50 percent overlap as a pilot, then measure seam agreement and duplicate opacity. Review
-separate aligned layers before choosing trimming, blending or joint overlap refinement.
+The user accepts the expanded preview and asks to improve quality at the same extent. Pause
+further area growth and neighboring-patch tests. Retain the overlap plan for later: use shared
+poses and explicit overlap, measure seam agreement and duplicate opacity, then review separate
+aligned layers before choosing trimming, blending or joint overlap refinement.
 
-Only after local geometry and seams pass should quality increase. Qualify tile manifests,
-per-tile checkpoints and composition through the existing ingestion and Dagster owners. Keep
-CPU preparation, local GPU inputs, failure monitoring and dynamic node exclusions. The shared
-pose solve remains its own prerequisite. Current source grouping must continue to separate
-flight variants and capture dates.
+The next experiment retains all 68 views, source geometry and the 4,000-step schedule. Change
+only native input downscaling from two to one. Prepare caches on CPU, then stage both qualified
+datasets on local scratch. Evaluate the final checkpoint at full resolution and against the
+accepted half-resolution cache. The latter preserves the old evaluation cameras and pixels for
+fair image-score comparison. Preserve all checkpoints for later training continuation.
+
+Keep CPU preparation, GPU idle guards, failure records and dynamic process exclusions. Reuse
+the existing native and ingestion owners. The shared pose solve remains its own prerequisite.
+Current source grouping must continue to separate flight variants and capture dates.
 
 See the [scaling trial](../tmp/tasks/splat/scope-scaling-20261118/) for its exact selection,
 profile, common-pixel proof, runtime measurements, artifact hashes and viewer URL.
+
+## Fixed-area quality trials, November 18
+
+The user asks for better quality on the accepted twice-area patch. Keep its 64 training views,
+four held-out views, 38,465 original seed points, fixed cameras and reference frame. No area
+growth or height filtering is applied. The
+[experimental quality profile](configs/scenes/fast-patch-quality.yaml) uses the existing YAML
+environment loader and native phase owners.
+
+The first quality trial changes only native input downscaling from two to one. Training images
+increase from 959 by 539 to 1919 by 1079 pixels after undistortion. The 4,000-step schedule,
+seed, opacity policy and refinement cutoff stay fixed. CPU preparation verifies unchanged
+source models, manifests, split order and byte-identical camera poses. Both qualified datasets
+are staged on local scratch. The final checkpoint is evaluated at full resolution and against
+the original half-resolution cache. Keep both metric sets; only the latter is directly
+comparable with the control.
+
+The 4k full-resolution trial completes native training, both evaluations, Gaussian export and
+verified delivery to the existing reviewer. It exports 282,324 Gaussians. The worker takes 568
+seconds, peaks at 1,710 MiB GPU memory and has a longest observed zero-use span of 70.1
+seconds. Its matched PSNR rises from 14.4552 to 14.6243, while SSIM falls from 0.3115 to 0.3044
+and LPIPS changes from 0.6339 to 0.6358. These scores do not establish an overall quality gain.
+Renders still show blur relative to source RGB.
+
+The second trial continues the saved 4k model and optimizer state to 8k total steps. It keeps
+area, cameras, image resolution, seed support and the means decay schedule fixed. The split
+cutoff stays at step 2,000. Native CPU qualification precedes GPU admission, and the worker
+confirms resume at step 4,000 and completion at step 7,999. The 4k checkpoint and preview
+remain available.
+
+| Input resolution | Total steps | Matched PSNR | Matched SSIM | Matched LPIPS |
+| ---------------- | ----------: | -----------: | -----------: | ------------: |
+| Half, control    |       4,000 |      14.4552 |       0.3115 |        0.6339 |
+| Full             |       4,000 |      14.6243 |       0.3044 |        0.6358 |
+| Full, continued  |       8,000 |      14.6390 |       0.3315 |        0.5752 |
+
+The 8k result improves matched SSIM and LPIPS. PSNR changes only slightly. Full-resolution
+scores show the same pattern relative to the full-resolution 4k result: PSNR 13.5517 versus
+13.5488, SSIM 0.2298 versus 0.2122 and LPIPS 0.7400 versus 0.7912. Keep the two evaluation
+resolutions separate. Four held-out images and these scores do not replace free-view review.
+The 8k continuation exports 280,013 Gaussians. Its worker takes 550 seconds, peaks at 1,490 MiB
+GPU memory and has a longest observed zero-use span of 146.4 seconds. Both outputs pass exact
+PLY hashes, binary payload checks, common reference-frame checks and existing-viewer delivery.
+The accepted control stays unchanged. No GPU remains allocated to either completed trial.
+
+The first staging attempt fails because the full-resolution image link resolves through an
+empty comparison-scene mount. The worker stops before training and releases its GPU. The
+corrected dependency order passes the exact mount test on CPU. The retry stages both scenes,
+821.4 MB total, in 58.6 seconds. Retain the failed Job and log with the successful retry.
+
+See the [fixed-area quality record](../tmp/tasks/splat/quality-fixed-area-20261118/) for exact
+profiles, source and checkpoint hashes, matched-pixel proof, renders and viewer links. No
+production Dagster adoption or new ingestion orchestrator is included.

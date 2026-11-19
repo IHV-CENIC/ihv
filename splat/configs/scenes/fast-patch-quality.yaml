@@ -1,0 +1,29 @@
+# Experimental quality profile for the accepted 64-train, four-held-out-view patch.
+# Keep scene selection fixed. Use the existing YAML environment loader and native phase owners.
+env:
+  NS_TRAIN_ARGS: >-
+    --max-num-iterations 4000
+    --vis tensorboard
+    --machine.seed 42
+    --steps-per-eval-image 1000
+    --steps-per-eval-all-images 0
+    --pipeline.datamanager.cache-images cpu
+    --pipeline.datamanager.cache-images-type uint8
+    --pipeline.model.num-downscales 0
+    --pipeline.model.warmup-length 200
+    --pipeline.model.refine-every 200
+    --pipeline.model.reset-alpha-every 5
+    --pipeline.model.stop-split-at 2000
+    --pipeline.model.stop-screen-size-at 2000
+    --pipeline.model.densify-grad-thresh 0.0016
+    --pipeline.model.sh-degree 3
+    --pipeline.model.sh-degree-interval 600
+    --pipeline.model.cull-alpha-thresh 0.005
+    --pipeline.model.camera-optimizer.mode off
+    --pipeline.model.use-scale-regularization False
+    --optimizers.means.scheduler.max-steps 60000 colmap
+    --colmap-path sfm/registered
+    --images-path input/images
+    --eval-mode filename
+    --downscale-factor 1
+  SAVE_CHECKPOINT_INTERVAL: "2000"

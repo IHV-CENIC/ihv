@@ -2,6 +2,14 @@
 
 ## 2026-11-18
 
+- Add an experimental Splat quality profile at the accepted local extent. Complete native
+  full-resolution training at 4k, then continue the same saved state to 8k total steps. Matched
+  SSIM improves from 0.311 to 0.331 and LPIPS falls from 0.634 to 0.575. Preserve the control,
+  both new exports and checkpoints. Record the staging repair, verified delivery and bounded
+  GPU idle time in
+  [the quality trials](splat/BASELINE.md#fixed-area-quality-trials-november-18). Keep area
+  growth paused and visual adoption open.
+
 - Prepare and queue a label-free YOLO/SAM3 comparison on the same 24 IHV images. Freeze two
   text prompts, source weights, image hashes, score cutoffs, and one-to-one box matching.
   Preserve masks and disagreement overlays as planned outputs. Seven matching-contract checks

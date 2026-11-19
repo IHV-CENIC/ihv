@@ -14,14 +14,25 @@
       selection area and training views while retaining the original cohort and four held-out
       views. Preserve expected training visits per image. The 4k trial completes in 339
       seconds, peaks at 1,076 MiB and keeps matched central image scores close to the accepted
-      fixed control. Export and viewer checks pass. Added-area and free-view quality remain
-      open. See the [scaling trial](../tmp/tasks/splat/scope-scaling-20261118/).
+      fixed control. Export and viewer checks pass. The user accepts this local preview.
+      Full-flight adoption remains open. See the
+      [scaling trial](../tmp/tasks/splat/scope-scaling-20261118/).
 
-- [/] Find the largest clean local training unit before adopting tiling. Review the twice-area
-  trial, then grow extent or test neighboring patches where quality degrades. Pilot explicit
-  overlap with shared poses and mixed angles where available. Validate seams as separate layers
-  before Gaussian fusion. Keep the existing ingestion, placement, checkpoint and monitoring
-  owners. Increase final quality after local geometry and overlap pass review.
+- [x] Complete two fixed-area quality trials on the accepted 68-view patch. Train native
+      full-resolution RGB for 4,000 steps, then continue the saved model and optimizer to 8,000
+      total steps. Both runs pass full and matched half-resolution evaluation, export and
+      verified delivery. The 8k result improves matched SSIM and LPIPS. Preserve both outputs
+      and checkpoints. Reuse the maintained quality profile and native phase owners. See the
+      [quality record](../tmp/tasks/splat/quality-fixed-area-20261118/).
+
+- [/] WAIT: Review the full-resolution 4k and continued 8k free views before adopting a more
+  expensive baseline. Keep the accepted half-resolution control. If texture remains too soft,
+  test denser Gaussian refinement at this fixed extent as a separate controlled change.
+
+- [/] WAIT: User asks to improve quality on the current patch before more area growth. Retain
+  the plan to find the largest clean local training unit and then test overlapping neighbors
+  where needed. Validate seams as separate layers before Gaussian fusion. Keep the existing
+  ingestion, placement, checkpoint and monitoring owners.
 
 - [x] Keep the flight-path overlay out of the default Trained splat view. Maintain the existing
       overlay modules under `splat/review/` and link them into the generated reviewer. Start
