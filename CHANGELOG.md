@@ -2,6 +2,11 @@
 
 ## 2026-11-19
 
+- Test automatic label cleanup on the 22-frame semantic pilot. Verify four oversized
+  sprinkler removals in draft class maps. Flag recurring camera-edge irrigation masks and
+  discrepancies between full image and crop shadow passes. See the
+  [cleanup audit](yolo/TRIALS.md#semantic-label-cleanup-audit-november-19-2026).
+
 - Add a semantic shadow trial for the same 22 GPS-linked vineyard images. Save one class per
   pixel and verify all 106 CVAT masks. SAM3 proposes shadows in 15 images. Visual review
   finds missed shade and inherited object errors. See the

@@ -702,6 +702,37 @@ frames. The last shard stayed in image pull. Suspend the original Job and rerun 
 on a node with the image, using a separate output prefix. Verify the model hashes across all
 five shards before merging the masks.
 
+## Semantic label cleanup audit, November 19, 2026
+
+Run a dry audit on the frozen 22-frame GPS semantic pilot. Save a proposed class map for each
+frame. Rebuild the original maps from the frozen proposals and check exact pixel equality
+before testing the rules. Keep the CVAT review tasks as they are.
+
+Reject sprinkler masks with at least 10% image area. Also reject a mask that spans at least 80%
+of each image dimension and covers at least 512 pixels in the upper 35% of the image. The rules
+remove four of 47 proposals. Visual review confirms that the four masks cover broad scene
+regions or the fisheye border. Two plausible small hardware proposals pass, but several small
+camera-handle false positives also pass. Review the retained proposals. Pixel changes in the
+proposed maps occur only inside the rejected masks.
+
+Flag 47 irrigation candidates for lower-edge contact. Of these, 27 match a similar image
+position at another time in the same video and lens. The flags include the known camera pole.
+This rule checks recurrence in the image plane. Keep irrigation candidates for review because
+real tubing can cross the lower edge.
+
+Run the same SAM3 shadow prompt on rows 722 to 1535 of each original image. Save the crop masks
+in full image coordinates. Compare the two passes within the crop and outside object masks.
+Crop-only shadow candidates appear on 18 frames. Three had no original shadow pixels. Review
+found visible shade among the new candidates on frame 19, with some thin shadows still missing.
+Record both sides of the disagreement for review. The proposed maps retain the original shadow
+proposals.
+
+The five SAM3 shards completed. Check all 22 image hashes, both shadow plans, model hashes,
+mask bounds, and coordinate alignment. Review the
+[audit and maps](../tmp/tasks/yolo/gps-label-audit-2026-11-19/) and
+[example overlays](../tmp/tasks/yolo/gps-label-audit-2026-11-19/evidence/review-examples.jpg).
+The audit does not establish sprinkler recall or label accuracy on new captures.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

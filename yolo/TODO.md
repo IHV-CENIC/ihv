@@ -51,6 +51,9 @@
   - [x] Build semantic masks on the same 22 GPS-linked frames with a shadow class. CVAT tasks
         29 to 31 contain 106 verified proposals. See the
         [semantic shadow trial](TRIALS.md#gps-semantic-shadow-trial-november-19-2026).
+  - [x] Test automatic cleanup on the 22-frame semantic pilot. Review four oversized sprinkler
+        removals, recurring camera-edge flags, and shadow crop differences. See the
+        [label cleanup audit](TRIALS.md#semantic-label-cleanup-audit-november-19-2026).
   - [ ] Correct the semantic pilot. Add missed ground shadows, trim edges, and remove large
         sprinkler false positives before using the label scheme for training.
   - [ ] Expand to a first batch of about 120 GPS-linked images after the pilot review. Use more
