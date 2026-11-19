@@ -11,6 +11,43 @@ import numpy as np
 from ingestion.workflows.splat_ply import audit_gaussian_ply
 
 
+def canonical_similarity(value) -> tuple[np.ndarray, float, float]:
+    """Normalize bounded native float32 roundoff and reject material shear or reflection."""
+    matrix = np.asarray(value, dtype="f8")
+    if (
+        matrix.shape != (4, 4)
+        or not np.isfinite(matrix).all()
+        or not np.array_equal(matrix[3], [0, 0, 0, 1])
+    ):
+        raise ValueError("Invalid similarity matrix")
+    linear = matrix[:3, :3]
+    u, singular, vt = np.linalg.svd(linear)
+    scale = (
+        float(singular[0]) * float(np.mean(singular / singular[0])) if singular[0] > 0 else 0.0
+    )
+    rotation = u @ vt
+    if scale <= 0 or not math.isfinite(scale) or np.linalg.det(rotation) < 0:
+        raise ValueError("Transform must be a positive uniform similarity")
+    correction = float(np.max(np.abs(linear / scale - rotation)))
+    if not math.isfinite(correction) or correction > 1e-6:
+        raise ValueError("Transform must be a positive uniform similarity")
+    matrix = matrix.copy()
+    matrix[:3, :3] = scale * rotation
+    return matrix, scale, correction
+
+
+def _xy_bounds(value) -> np.ndarray:
+    bounds = np.asarray(value, dtype="f8")
+    if (
+        bounds.shape != (4,)
+        or not np.isfinite(bounds).all()
+        or bounds[0] >= bounds[2]
+        or bounds[1] >= bounds[3]
+    ):
+        raise ValueError("Invalid XY ownership bounds")
+    return bounds
+
+
 def compose_gaussian_tiles(
     manifest_path: Path, output_path: Path, *, timeout: int = 1800
 ) -> dict:
@@ -24,37 +61,36 @@ def compose_gaussian_tiles(
         raise ValueError("Unique tile inputs are required")
     sources = []
     rectangles = []
+    roundoff = []
     for tile in tiles:
         source = Path(tile["ply"]).resolve()
         if source == output:
             raise ValueError("Source and output must differ")
-        matrix = np.asarray(tile["transform"], dtype="f8")
-        bounds = np.asarray(tile["bounds"], dtype="f8")
-        if (
-            matrix.shape != (4, 4)
-            or not np.isfinite(matrix).all()
-            or not np.array_equal(matrix[3], [0, 0, 0, 1])
-        ):
-            raise ValueError("Invalid similarity matrix")
-        scale = float(np.linalg.norm(matrix[:3, 0]))
-        rotation = matrix[:3, :3] / scale if scale > 0 else matrix[:3, :3]
-        if (
-            scale <= 0
-            or np.linalg.det(rotation) < 0
-            or not np.allclose(rotation.T @ rotation, np.eye(3), atol=1e-7, rtol=0)
-        ):
-            raise ValueError("Transform must be a positive uniform similarity")
-        if (
-            bounds.shape != (4,)
-            or not np.isfinite(bounds).all()
-            or bounds[0] >= bounds[2]
-            or bounds[1] >= bounds[3]
-        ):
-            raise ValueError("Invalid XY ownership bounds")
+        matrix, scale, correction = canonical_similarity(tile["transform"])
+        bounds = _xy_bounds(tile["bounds"])
+        tile["transform"] = matrix.tolist()
+        roundoff.append({"id": tile["id"], "maximum_relative_correction": correction})
         tile["ply"] = str(source)
         tile["scale"] = scale
         sources.append(audit_gaussian_ply(source))
         rectangles.append(bounds)
+    regions = manifest.get("uncovered_regions", [])
+    identities = {tile["id"] for tile in tiles}
+    for region in regions:
+        if (
+            not isinstance(region.get("id"), str)
+            or not region["id"]
+            or region["id"] in identities
+            or not isinstance(region.get("reason"), str)
+            or not region["reason"]
+        ):
+            raise ValueError("Coverage ownership holds require unique ids and reasons")
+        identities.add(region["id"])
+        rectangles.append(_xy_bounds(region["bounds"]))
+    covered_area = sum(float((b[2] - b[0]) * (b[3] - b[1])) for b in rectangles[: len(tiles)])
+    uncovered_area = sum(
+        float((b[2] - b[0]) * (b[3] - b[1])) for b in rectangles[len(tiles) :]
+    )
     domain = np.asarray(
         manifest.get(
             "bounds",
@@ -76,15 +112,18 @@ def compose_gaussian_tiles(
         raise ValueError("Invalid output ownership domain")
     active: list[np.ndarray] = []
     area = 0.0
-    for index in sorted(range(len(tiles)), key=lambda i: rectangles[i][0]):
+    for index in sorted(range(len(rectangles)), key=lambda i: rectangles[i][0]):
         b = rectangles[index]
-        tile = tiles[index]
         if b[0] < domain[0] or b[1] < domain[1] or b[2] > domain[2] or b[3] > domain[3]:
             raise ValueError("Tile ownership exceeds the output domain")
-        if tile.get("last_x") is not bool(b[2] == domain[2]) or tile.get("last_y") is not bool(
-            b[3] == domain[3]
-        ):
-            raise ValueError("Tile ownership maximum flags disagree with the output domain")
+        if index < len(tiles):
+            tile = tiles[index]
+            if tile.get("last_x") is not bool(b[2] == domain[2]) or tile.get(
+                "last_y"
+            ) is not bool(b[3] == domain[3]):
+                raise ValueError(
+                    "Tile ownership maximum flags disagree with the output domain"
+                )
         active = [a for a in active if a[2] > b[0]]
         if any(min(a[3], b[3]) > max(a[1], b[1]) for a in active):
             raise ValueError("Tile ownership rectangles overlap")
@@ -122,6 +161,14 @@ def compose_gaussian_tiles(
             "sources": sources,
             "tool": "@playcanvas/splat-transform@3.11.1",
             "ownership": "half-open XY cores; no height filter",
+            "similarity_roundoff": roundoff,
+            "coverage": {
+                "bounds": domain.tolist(),
+                "covered_xy_area": covered_area,
+                "uncovered_xy_area": uncovered_area,
+                "coordinate_units": manifest.get("coordinate_units", "unspecified"),
+                "uncovered_regions": regions,
+            },
             **result,
         }
     finally:

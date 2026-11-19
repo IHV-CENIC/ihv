@@ -11,11 +11,21 @@ and `last_y`. The transform maps raw PLY coordinates into the common output fram
 bounds use that frame. Only tiles on the outer maximum include that boundary. The tile
 rectangles must cover the output domain once, without gaps or overlaps.
 
+Irregular captures can declare `uncovered_regions`, each with a unique `id`, XY `bounds` and
+nonempty `reason`. These regions contribute no Gaussian rows. Together with trained tiles, they
+must partition the declared domain. The receipt reports covered and uncovered areas in
+`coordinate_units`, which callers can set to `metres`.
+
 The owner checks finite SH3 inputs, transforms means, orientation, log-scales and directional
 color, then publishes one new PLY. Source files stay unchanged. Each Gaussian mean has one
 owner; its tails are not clipped at the boundary. Opacity values rounded to zero or one in the
 tool's float representation receive a bounded correction before conversion back to logits. The
 receipt reports that correction and retained counts for each tile.
+
+Native float32 normalization matrices can have small rounding errors. The owner fits the
+nearest positive uniform similarity, reports its relative correction and rejects corrections
+above 1e-6. Reflections and larger distortions remain errors. Call `canonical_similarity` for
+the same metadata check before staging large files.
 
 Inputs need an established common frame. This tool does not align independent reconstructions
 or prove a clean visual seam. Use overlapping training contexts and review the result. Retain

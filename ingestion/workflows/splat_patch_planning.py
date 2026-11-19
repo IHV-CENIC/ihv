@@ -6,6 +6,76 @@ from collections.abc import Sequence
 from typing import Any
 
 
+def revise_patch_views(
+    image_names,
+    unsupported_image,
+    replacement_images,
+    *,
+    rejected_images,
+    eligible_images,
+    allow_reduction=False,
+    minimum_train_views=32,
+    minimum_eval_views=4,
+):
+    """Replace an unsupported view or remove an extra view within explicit cohort floors."""
+    from pathlib import Path
+
+    def split(name):
+        return "eval" if Path(name).name.startswith("eval_") else "train"
+
+    if any(
+        isinstance(v, bool) or not isinstance(v, int) or v < 1
+        for v in [minimum_train_views, minimum_eval_views]
+    ):
+        raise ValueError("Positive integer cohort floors are required")
+    names = set(image_names)
+    if len(names) != len(image_names) or unsupported_image not in names:
+        raise ValueError("A unique selected unsupported image is required")
+    category = split(unsupported_image)
+    groups = [key for key, values in replacement_images.items() if unsupported_image in values]
+    if len(groups) != 1 or not groups[0].endswith("_" + category):
+        raise ValueError("Unsupported image must belong to one declared split bank")
+    group = groups[0]
+    bank = [
+        *replacement_images[group],
+        *[
+            name
+            for key, values in replacement_images.items()
+            if key != group and key.endswith("_" + category)
+            for name in values
+        ],
+    ]
+    replacement = next(
+        (
+            name
+            for name in bank
+            if name not in names
+            and name not in rejected_images
+            and name in eligible_images
+            and split(name) == category
+        ),
+        None,
+    )
+    counts = {
+        value: sum(split(name) == value for name in names) for value in ["train", "eval"]
+    }
+    floor = minimum_train_views if category == "train" else minimum_eval_views
+    if replacement is None and (not allow_reduction or counts[category] <= floor):
+        raise ValueError("No supported replacement remains for " + unsupported_image)
+    names.remove(unsupported_image)
+    if replacement is not None:
+        names.add(replacement)
+    return {
+        "image_names": sorted(names),
+        "removed": unsupported_image,
+        "replacement": replacement,
+        "action": "replace" if replacement is not None else "remove_unsupported",
+        "counts": {
+            value: sum(split(name) == value for name in names) for value in ["train", "eval"]
+        },
+    }
+
+
 def build_patch_grid(
     bounds: Sequence[float], *, training_extent: Sequence[float], overlap: float = 0.5
 ) -> dict[str, Any]:

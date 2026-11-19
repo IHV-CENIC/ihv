@@ -2,6 +2,13 @@
 
 ## 2026-11-19
 
+- Complete all 100 trainable Splat patches at 4k and deliver both a contiguous 33-patch preview
+  and the full 3,067,960-Gaussian composition. Preserve explicit coverage gaps, source exports
+  and checkpoints. Recover evaluation and export after two device failures without retraining.
+  Thirty focused controls, complete Mypy and both reviews pass. Full-set visual acceptance and
+  automatic Dagster execution remain open. See
+  [the full-capture qualification](splat/BASELINE.md#complete-capture-patch-qualification-november-19).
+
 - Complete a two-frame CPU SAM3/YOLO comparison pilot and inspect an overlay. Start the full
   24-frame comparison on CPU with unchanged model inputs and matching rules, persistent logs,
   and a one-hour on-node cap. Retire the duplicate unscheduled GPU retry. The pilot reports

@@ -1,11 +1,12 @@
 # Video 3DGS baseline qualification
 
-Current local reference, November 18: the user accepts corrected ratio 0.80 at both 4k and 8k,
+Current local reference, November 19: the user accepts corrected ratio 0.80 at both 4k and 8k,
 with little visible difference. Keep 4k as the efficient default and 8k as an optional
 continuation. Use supported views, repaired geometry and native loss masks. The user also
-accepts the first stitched pair of distinct sections and requests the complete capture.
-Complete-capture and automatic Dagster execution remain unqualified. See the corrected geometry
-and adjacent-patch sections below.
+accepts the first stitched pair of distinct sections and requests the complete capture. The
+full capture now completes 100 native patches and CPU composition. Full-set visual review and
+automatic Dagster execution remain open. See the corrected geometry, adjacent-patch and
+complete-capture sections below.
 
 November 17 status: the four original comparison Jobs are absent. Historical metrics record
 deadline failures for all four Job names. Their deleted Pod logs remain unavailable, while
@@ -707,3 +708,49 @@ Independent controls check SH3 radiance, anisotropic covariance, source preserva
 and concurrent publication. Keep complete-set execution and production Dagster integration
 separate. See the [pilot evidence](../tmp/tasks/splat/stitch-pilot-20261118/) and
 [tool contract](tools/README.md).
+
+## Complete-capture patch qualification, November 19
+
+All 100 planned trainable cells complete the corrected 0.80 recipe at 4,000 steps each. The
+batch reuses the accepted pair and trains 98 new sections. It uses the reviewed continuous P
+flight from July 24, with RGB frames from recordings 0006 through 0008. Shared source poses and
+the repaired parent model stay fixed. No source videos, accepted exports or saved checkpoints
+are replaced.
+
+Training contexts remain 33.94 by 25.46 m with 50% overlap. Their disjoint output cores are
+16.97 by 12.73 m. The preferred cohort has 64 training and four held-out views. Native
+admission can replace unsupported views or remove extra views above explicit floors. The
+training floor stays at 32. Four boundary cells retain fewer supported held-out views, with a
+minimum of one. Seed support, triangulation, image support and loss-mask rules stay unchanged.
+The registration screen uses the reviewed flight identity and retains clip identity in each
+physical capture record.
+
+The spatial plan has 100 trainable cells and 150 held cells. The trainable cores contain
+682,409 of 697,639 support-qualified source points, about 97.8 percent. The output owns about
+2.16 hectares. Its bounding rectangle contains 52 explicit unsupported cells. These counts
+describe the reconstruction footprint, not verified coverage of the whole vineyard block. The
+compositor requires reasons and a complete domain partition for declared gaps. It rejects
+undeclared gaps and overlapping ownership. Gaussian tails are not clipped at core boundaries,
+and no height filter is applied.
+
+CPU preparation and caching precede GPU admission. Native workers stage their prepared inputs
+locally, use the container CPU budget and retain the pinned GPU extension check. CPU-only image
+prefetch expands the compatible pool through shared health and process rules. The batch uses
+bounded input, cache and GPU queues. Two workers finish training but lose GPU availability
+during evaluation. CPU checks verify their complete step-3999 checkpoints, and new workers
+recover evaluation and export with zero additional training iterations.
+
+The full CPU stage reads 2.86 GB of source splats and retains 3,067,960 Gaussians. It takes
+84.8 seconds through the verified workspace export, and 111.3 seconds through S3 upload and
+full-byte readback. It requests one CPU and 12 GiB of RAM; observed cgroup memory peaks near
+8.0 GB. It reserves no GPU. The final file is 760,855,674 bytes. Native float32 normalization
+rounding requires a small rigid-fit correction, bounded at 1e-6 and reported per source. The
+largest actual correction is below 4.6e-8. Reflections and material shear remain errors.
+
+Both the contiguous 33-patch preview and the full 100-patch export load in the existing browser
+tab. They have 1,373,747 and 3,067,960 Gaussians respectively. Their source files, frame
+transforms, ownership bounds, hashes and receipts remain available. Outer wisps remain visible
+and need diagnosis; full-set visual acceptance remains open. Thirty focused controls, complete
+Mypy and both final review axes pass. This does not establish automatic execution for incoming
+captures. Promote the qualified adapters into the existing ingestion and Dagster owners next.
+See the [complete run record](../tmp/tasks/splat/full-set-20261118/).

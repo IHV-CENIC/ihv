@@ -400,3 +400,118 @@ def test_empty_owned_tile_leaves_no_output_or_scratch_and_preserves_source(tmp_p
     assert "no Gaussians in its owned core" in error.value.stderr
     assert not (tmp_path / "out.ply").exists() and not list(tmp_path.glob(".splat-compose-*"))
     assert source.read_bytes() == original
+
+
+def test_native_float32_similarity_roundoff_is_bounded_and_reported(tmp_path):
+    source = tmp_path / "a.ply"
+    ply(source, [[1, 2, 3]])
+    matrix = np.eye(4)
+    matrix[0, 0] = float(np.nextafter(np.float32(1), np.float32(2)))
+    request = manifest(
+        tmp_path,
+        [
+            {
+                "id": "a",
+                "ply": str(source),
+                "transform": matrix.tolist(),
+                "bounds": [-10, -10, 10, 10],
+                "last_x": True,
+                "last_y": True,
+            }
+        ],
+    )
+    proof = compose_gaussian_tiles(request, tmp_path / "out.ply")
+    assert 0 < proof["similarity_roundoff"][0]["maximum_relative_correction"] < 1e-6
+    after = load(tmp_path / "out.ply")
+    np.testing.assert_allclose([after[k][0] for k in ["x", "y", "z"]], [1, 2, 3], atol=1e-6)
+
+
+def test_anisotropy_beyond_float32_roundoff_remains_a_hold(tmp_path):
+    source = tmp_path / "a.ply"
+    ply(source, [[1, 2, 3]])
+    matrix = np.eye(4)
+    matrix[0, 0] = 1.0001
+    request = manifest(
+        tmp_path,
+        [
+            {
+                "id": "a",
+                "ply": str(source),
+                "transform": matrix.tolist(),
+                "bounds": [-10, -10, 10, 10],
+                "last_x": True,
+                "last_y": True,
+            }
+        ],
+    )
+    with pytest.raises(ValueError, match="uniform similarity"):
+        compose_gaussian_tiles(request, tmp_path / "out.ply")
+
+
+def test_explicit_coverage_hold_allows_an_irregular_capture_without_invented_data(tmp_path):
+    source = tmp_path / "a.ply"
+    ply(source, [[-2, 0, 0], [2, 0, 0]])
+    rows = [
+        {
+            "id": "left",
+            "ply": str(source),
+            "transform": np.eye(4).tolist(),
+            "bounds": [-3, -1, -1, 1],
+            "last_x": False,
+            "last_y": True,
+        },
+        {
+            "id": "right",
+            "ply": str(source),
+            "transform": np.eye(4).tolist(),
+            "bounds": [1, -1, 3, 1],
+            "last_x": True,
+            "last_y": True,
+        },
+    ]
+    request = manifest(tmp_path, rows)
+    payload = json.loads(request.read_text())
+    payload.update(
+        bounds=[-3, -1, 3, 1],
+        coordinate_units="metres",
+        uncovered_regions=[
+            {
+                "id": "missing",
+                "bounds": [-1, -1, 1, 1],
+                "reason": "insufficient_supported_views",
+            }
+        ],
+    )
+    request.write_text(json.dumps(payload))
+    proof = compose_gaussian_tiles(request, tmp_path / "out.ply")
+    assert len(load(tmp_path / "out.ply")) == 2
+    assert proof["coverage"]["covered_xy_area"] == 8
+    assert proof["coverage"]["uncovered_xy_area"] == 4
+    assert proof["coverage"]["coordinate_units"] == "metres"
+    assert proof["coverage"]["uncovered_regions"] == payload["uncovered_regions"]
+
+
+def test_coverage_holds_cannot_overlap_a_trained_owner(tmp_path):
+    source = tmp_path / "a.ply"
+    ply(source, [[0, 0, 0]])
+    request = manifest(
+        tmp_path,
+        [
+            {
+                "id": "a",
+                "ply": str(source),
+                "transform": np.eye(4).tolist(),
+                "bounds": [-1, -1, 1, 1],
+                "last_x": True,
+                "last_y": True,
+            }
+        ],
+    )
+    payload = json.loads(request.read_text())
+    payload["uncovered_regions"] = [
+        {"id": "bad", "bounds": [-0.5, -0.5, 0.5, 0.5], "reason": "claimed_missing"}
+    ]
+    request.write_text(json.dumps(payload))
+    with pytest.raises(ValueError, match="ownership"):
+        compose_gaussian_tiles(request, tmp_path / "out.ply")
+    assert not (tmp_path / "out.ply").exists()

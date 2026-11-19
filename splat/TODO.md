@@ -1,4 +1,4 @@
-<!-- working-on: Prove adjacent overlapping patches and qualify stitched output through existing ingestion owners -->
+<!-- working-on: Integrate qualified full-capture patch execution into existing ingestion and Dagster owners -->
 
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
@@ -30,28 +30,40 @@
       allocation failure and its scoped shared-node exclusion.
 
 - [/] Integrate accepted patch training and verified stitching into the existing Dagster
-  pipeline. Two distinct adjacent patches now produce one verified stitched artifact, with 50%
-  training overlap and 75,390 retained Gaussians. The user accepts the stitched pair and asks
-  for the full set. Keep this separate from full-capture coverage. Then take the complete
-  reviewed continuous drone capture through patch planning, training, evaluation and
-  composition. Reuse shared source poses, checkpoints, local scratch, placement and failure
-  monitoring. Preserve source splats and distinguish a merged artifact from visually accepted
-  seams. Before training each subset, audit independent retained camera support and explicit
-  context bounds. The current diagnostic cohort includes distant frames and 80 seeds supported
-  by only one retained camera. Preserve the accepted references; do not carry forced diagnostic
-  cameras into every tile. Enforce the normal support threshold for training and held-out
-  views. All four forced cameras bypass it with zero ROI observations. The nominal rectangle
-  did not crop images or seeds. Incorrect deep geometry still requires a controlled repair
-  comparison. See the
-  [exact selector replay](../tmp/tasks/splat/detached-regions-20261118/subset-lineage/),
-  [detached-region diagnosis](../tmp/tasks/splat/detached-regions-20261118/) and
+  pipeline. The native full-capture qualification completes all 100 planned trainable cells.
+  Promote the qualified adapters and durable phase receipts into existing ingestion owners.
+  Record training completion before evaluation, resume only the failed phase, retry transient
+  API reads and preserve earlier attempts. Use immutable product images for production.
+  Automatic execution for incoming captures remains open. Preserve the accepted references,
+  shared poses, checkpoints, local scratch, placement, source hashes and coverage holds. See
+  the [full-set record](../tmp/tasks/splat/full-set-20261118/) and
   [integration record](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
 
-- [ ] Qualify complete-capture planner and compositor resource use before scaling the pilot.
-      Replace dense tile-by-image scoring and full-row audit allocations if measurements
-      require it. Record coverage holds and actual source footprint instead of treating a
-      camera envelope as complete block coverage. See the
+- [x] Take the complete reviewed P drone flight through native patch training and composition.
+      All 100 trainable cells complete at 4k, including the two reused references. Recover
+      evaluation and export from complete checkpoints after two device-availability failures.
+      Deliver the contiguous 33-patch preview and the full 3,067,960-Gaussian artifact in the
+      existing tab. Preserve explicit coverage holds and all original sources. Full-set visual
+      acceptance remains open. See the
+      [full-set record](../tmp/tasks/splat/full-set-20261118/).
+
+- [ ] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
+      output rows back to their source tile, checkpoint and retained seed support. Compare
+      depth, camera bearings and Gaussian scales before choosing a new constraint. Preserve the
+      current references and the no-height-filter policy.
+
+- [ ] Extend measured planner and compositor resource qualification to larger captures. The
+      100-patch composition completes with a measured memory peak near 8.0 GB. Replace dense
+      tile-by-image scoring and full-row audit allocations if larger inputs require it. Retain
+      explicit coverage holds and distinguish source footprint from whole-block coverage. See
+      the
       [pilot resource follow-up](../tmp/tasks/splat/stitch-pilot-20261118/standards-review-v2.md).
+
+- [ ] Use measured batch costs to refine resource sizing and input reuse. The full CPU
+      compositor peaks near 8.0 GB while processing 2.86 GB of source splats. Profile shared
+      per-frame RGB caches across overlapping patches and check retained core support before
+      GPU admission. Keep CPU tool parallelism, actual cgroup budgets and GPU idle spans in
+      each stage receipt.
 
 - [ ] Count distinct physical captures when applying training-seed admission to i360 cube
       faces. Several faces from one frame are not independent camera positions. Keep the
