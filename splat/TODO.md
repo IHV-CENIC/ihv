@@ -30,13 +30,14 @@
       and checkpoints. Reuse the maintained quality profile and native phase owners. See the
       [quality record](../tmp/tasks/splat/quality-fixed-area-20261118/).
 
-- [/] WAIT: Review the full-resolution 4k and continued 8k free views before adopting a more
-  expensive baseline. Keep the accepted half-resolution control. If texture remains too soft,
-  test denser Gaussian refinement at this fixed extent as a separate controlled change.
+- [x] Record the user's visual acceptance of both full-resolution quality outputs. Keep 4k as
+      the faster review output and the continued 8k model as the local quality reference.
+      Preserve the half-resolution control, both new exports and checkpoints. Acceptance covers
+      this 68-view patch. Full-flight and production adoption remain separate.
 
-- [/] WAIT: User asks to improve quality on the current patch before more area growth. Retain
-  the plan to find the largest clean local training unit and then test overlapping neighbors
-  where needed. Validate seams as separate layers before Gaussian fusion. Keep the existing
+- [/] WAIT: Area growth remains paused under the user's fixed-area quality request. Both
+  quality outputs now pass visual review. Retain the plan to test overlapping neighbors where
+  needed. Validate seams as separate layers before Gaussian fusion. Keep the existing
   ingestion, placement, checkpoint and monitoring owners.
 
 - [x] Keep the flight-path overlay out of the default Trained splat view. Maintain the existing

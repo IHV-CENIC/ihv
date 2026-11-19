@@ -532,7 +532,7 @@ profile, common-pixel proof, runtime measurements, artifact hashes and viewer UR
 The user asks for better quality on the accepted twice-area patch. Keep its 64 training views,
 four held-out views, 38,465 original seed points, fixed cameras and reference frame. No area
 growth or height filtering is applied. The
-[experimental quality profile](configs/scenes/fast-patch-quality.yaml) uses the existing YAML
+[accepted local quality profile](configs/scenes/fast-patch-quality.yaml) uses the existing YAML
 environment loader and native phase owners.
 
 The first quality trial changes only native input downscaling from two to one. Training images
@@ -579,3 +579,19 @@ corrected dependency order passes the exact mount test on CPU. The retry stages 
 See the [fixed-area quality record](../tmp/tasks/splat/quality-fixed-area-20261118/) for exact
 profiles, source and checkpoint hashes, matched-pixel proof, renders and viewer links. No
 production Dagster adoption or new ingestion orchestrator is included.
+
+## Visual acceptance of the quality trials, November 18
+
+The user reviews both full-resolution outputs and says both look great. Accept the 4k output
+for faster review and the continued 8k output as the quality reference for this local patch. No
+further density or quality sweep is required to establish this accepted reference.
+
+Keep the exact 68-view selection, original geometry, fixed cameras and full-resolution cache.
+The 8k reference continues the accepted 4k checkpoint and optimizer state. Its total worker
+time is 1,118 seconds across both stages, compared with 568 seconds for the 4k output alone.
+Preserve both outputs, both checkpoints and the half-resolution control.
+
+This acceptance covers the tested local patch. It does not qualify larger captures, other view
+selections, drone/i360 alignment, Gaussian fusion or production Dagster adoption. Area growth
+remains paused under the user's current request. Use the accepted recipe when those separate
+tasks resume, through the existing ingestion and native phase owners.

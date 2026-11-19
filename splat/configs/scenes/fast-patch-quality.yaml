@@ -1,4 +1,4 @@
-# Experimental quality profile for the accepted 64-train, four-held-out-view patch.
+# Visually accepted local quality profile for the 64-train, four-held-out-view patch.
 # Keep scene selection fixed. Use the existing YAML environment loader and native phase owners.
 env:
   NS_TRAIN_ARGS: >-

@@ -2,6 +2,11 @@
 
 ## 2026-11-18
 
+- Record visual acceptance of both full-resolution Splat quality outputs. Retain 4k for faster
+  review and the continued 8k model as the accepted local quality reference. Preserve all
+  controls, exports and checkpoints. Keep larger-capture and production adoption separate. See
+  [the acceptance scope](splat/BASELINE.md#visual-acceptance-of-the-quality-trials-november-18).
+
 - Keep the Splat reviewer camera when switching models or reloading. Add **reset pos.** and
   collapse the entire floater to a **>** button. Save camera and panel state in the current
   browser tab. Verify the changes in the existing tab and restore its original model and
