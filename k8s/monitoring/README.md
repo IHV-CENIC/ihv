@@ -117,11 +117,21 @@ direnv exec . python -m pytest -q tests/k8s/test_pod_resource_alerts.py tests/se
 ### Independent batch Jobs
 
 `batch-job-alerts.yaml` adds Splat batch failures, missing outcomes and deadline warnings to
-the existing bridge. It does not require a CronJob owner. New terminal failures remain eligible
-for 30 minutes. Previously failed Jobs do not replay as new notifications. An active Job whose
-metrics disappear has an unknown outcome. A completed or failed Job does not also trigger that
-missing-outcome alert. Complete namespace metric loss suppresses the disappearance rule rather
-than classifying every Job as missing.
+the existing bridge. It does not require a CronJob owner. Terminal failures remain visible
+while their failed metric is present in the last 30 minutes. The bridge confirms the native
+`Failed=True` condition and assigns the Kubernetes Job UID to the notification identity. It
+retains each terminal failure acknowledgment across metric gaps and process restarts. Metric
+absence does not send a recovery or rearm that UID. A replacement Job has a new UID and can
+produce its own failure notification. Native read failures preserve existing state. An active
+Job whose metrics disappear has an unknown outcome. A completed or failed Job does not also
+trigger that missing-outcome alert. Complete namespace metric loss suppresses the disappearance
+rule rather than classifying every Job as missing.
+
+Confirmed terminal failures enter a durable pending queue before delivery. SMTP rejection
+leaves the event pending across missing metrics, Job deletion and bridge restarts. An accepted
+UID acknowledgment removes its pending entry without rearming the failure. A crash after the
+accepted acknowledgment is persisted cannot resend that UID. Pending events retain the first
+confirmed failure details.
 
 With `PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES=1`, the bridge reuses the shared Kubernetes
 collector and S3 uploader. It retains the alert, Job JSON, Pod termination state, recent events
@@ -148,11 +158,26 @@ Recovery requires three missing-series polls and a successful scoped rule read. 
 pending rule blocks recovery. A failed rule read defers recovery without clearing the saved
 failure status. This prevents missing query samples from creating false recovery messages.
 
-`prometheus-email-bridge.yaml` closes that notification gap with a one-minute, 25-millicore,
-64-MiB Guaranteed-QoS CronJob on the repository-standard, digest-pinned Python 3.14 slim
-runtime. Its instant PromQL query does not download the cluster-wide active-alert feed. It
-requests only firing `IHV*` series labeled for the `nrp-thingsboard` or `ihv-cenic` namespace
-and `ihv` team.
+`prometheus-email-bridge.yaml` closes that notification gap with a one-minute, one-CPU, 64-MiB
+Guaranteed-QoS CronJob on the repository-standard, digest-pinned Python 3.14 slim runtime. Its
+instant PromQL query does not download the cluster-wide active-alert feed. It requests only
+firing `IHV*` series labeled for the `nrp-thingsboard` or `ihv-cenic` namespace and `ihv` team.
+
+The bridge queries both named Prometheus replicas through their in-cluster Services. It keeps
+an alert when either replica reports it firing. Recovery requires both scoped rule reads to
+succeed and both replicas to clear the identity. One failed replica query fails the poll.
+Public load-balancer selection cannot turn a partial view into a recovery. Query and rule URL
+lists must contain matching pairs, with at most four sources. Single-source operator overrides
+remain available when those lists are empty.
+
+Replica transport labels do not change an alert's logical identity. API warnings reject a
+partial response. Existing transition state and pending diagnostic captures remain intact. The
+external monitor retains its public endpoint and independent failure domain. Shared scrape and
+evaluator repair still belongs to the monitoring owner.
+
+The bridge keeps its 64-MiB memory allocation and original deadlines. Native collector controls
+complete in 40.9 seconds at 25 millicores and 2.8 seconds at one CPU under the same 45-second
+limit. The CPU increase gives capture and notification work room without extending that limit.
 
 The query excludes alerts labeled for `cronjob=ihv-prometheus-alert-email`. The external Mac
 Studio monitor and central Alertmanager own the bridge failure domain, because the bridge

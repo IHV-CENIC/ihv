@@ -13,9 +13,11 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import time
 from typing import Any
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 from storage.recovery import cvat_backend_backup as backend_archive
 
@@ -35,6 +37,81 @@ RETAINED_BACKUPS = 30
 ARCHIVE_NAME = re.compile(
     r"cvat-backend-\d{8}T\d{6}Z-(?:[0-9a-f]{8}|[0-9a-f]{64})\.tar\.gz\.age\Z"
 )
+
+
+class _CentralDeleteRedirect(RuntimeError):
+    """Identify an uncertain exact-version delete before SDK redirect handling."""
+
+
+def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
+    """Bound Central read retries and defer uncertain deletes to exact-version checks."""
+    if response is None or response[0].status_code != 302:
+        return None
+    url = request_dict["url"]
+    target = urlsplit(url)
+    exact_target = (
+        target.scheme == "https"
+        and target.hostname == "s3-central.nrp-nautilus.io"
+        and target.port in {None, 443}
+        and target.username is None
+        and response[0].headers.get("location") == url
+    )
+    if (
+        exact_target
+        and operation.name == "DeleteObject"
+        and request_dict["method"] == "DELETE"
+    ):
+        raise _CentralDeleteRedirect("Central exact-version delete returned a self-redirect")
+    if (
+        exact_target
+        and operation.name
+        in {"GetBucketVersioning", "HeadObject", "GetObject", "ListObjectVersions"}
+        and request_dict["method"] in {"GET", "HEAD"}
+    ):
+        request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
+            True
+        )
+        if attempts >= 3:
+            raise RuntimeError("Central read self-redirect limit exceeded")
+        return 0.25 * attempts
+    return None
+
+
+def _delete_retained_version(client: Any, version: dict[str, str]) -> None:
+    """Confirm exact-version absence before accepting or repeating a Central delete."""
+    key, identity = version.get("Key"), version.get("VersionId")
+    if (
+        set(version) != {"Key", "VersionId"}
+        or not isinstance(key, str)
+        or not key.startswith(PREFIX)
+        or not ARCHIVE_NAME.fullmatch(key.removeprefix(PREFIX).removesuffix(".receipt.json"))
+        or not isinstance(identity, str)
+        or identity in {"", "null"}
+    ):
+        raise ValueError("Invalid backend retention version")
+    for attempt in range(3):
+        redirect = None
+        try:
+            client.delete_object(Bucket=BUCKET, **version)
+        except _CentralDeleteRedirect as error:
+            redirect = error
+        try:
+            head = client.head_object(Bucket=BUCKET, **version)
+        except Exception as error:
+            response = getattr(error, "response", {})
+            if response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404 and (
+                response.get("Error", {}).get("Code")
+                in {"404", "NoSuchKey", "NoSuchVersion", "NotFound"}
+            ):
+                return
+            raise
+        if head.get("VersionId") != identity:
+            raise ValueError("Backend retention readback returned another version")
+        if redirect is None:
+            raise ValueError("Backend retention deletion left the selected version present")
+        if attempt == 2:
+            raise redirect
+        time.sleep(0.25 * (attempt + 1))
 
 
 def encrypt(archive: Path, recipient: Path, destination: Path) -> None:
@@ -169,7 +246,10 @@ def publish(
         for version in page.get("Versions", [])
     ]
     for item in retention_plan(versions, archive.name):
-        client.delete_object(Bucket=BUCKET, **item)
+        if region == "central":
+            _delete_retained_version(client, item)
+        else:
+            client.delete_object(Bucket=BUCKET, **item)
     return receipt
 
 

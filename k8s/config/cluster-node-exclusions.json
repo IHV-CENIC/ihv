@@ -90,7 +90,11 @@
       "hcc-prp-c5038.unl.edu",
       "hcc-chase-shor-c4709.unl.edu"
     ],
-    "email-bridge": ["patternlab.calit2.optiputer.net", "nrp-01.laccd.edu"],
+    "email-bridge": [
+      "patternlab.calit2.optiputer.net",
+      "nrp-01.laccd.edu",
+      "k8s-haosu-21.sdsc.optiputer.net"
+    ],
     "archive-deadman": ["patternlab.calit2.optiputer.net", "nrp-01.laccd.edu"],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
@@ -142,7 +146,11 @@
       "nrp-c11.nysernet.org",
       "gpu-17.nrp.mghpcc.org"
     ],
-    "reference-ingest": ["hcc-chase-shor-c4705.unl.edu", "patternlab.calit2.optiputer.net"],
+    "reference-ingest": [
+      "hcc-chase-shor-c4705.unl.edu",
+      "patternlab.calit2.optiputer.net",
+      "k8s-haosu-22.sdsc.optiputer.net"
+    ],
     "nerfstudio-build": [
       "k8s-chase-ci-02.calit2.optiputer.net",
       "k8s-haosu-18.sdsc.optiputer.net",
@@ -186,7 +194,10 @@
     "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
     "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
-    "dagster-artifacts-east": ["k8s-chase-ci-07.calit2.optiputer.net"],
+    "dagster-artifacts-east": [
+      "k8s-chase-ci-07.calit2.optiputer.net",
+      "nautilus-ext-gpu01.fullerton.edu"
+    ],
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
     "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"],
     "audit-backup-central": ["gp-argo.usd.edu"],
@@ -564,7 +575,7 @@
       "review_due": "2026-11-24"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. The November 18 East artifact retry also fails after this node becomes NotReady and the taint manager evicts its Pod.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
@@ -577,7 +588,9 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus-ext-gpu01.fullerton.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus-ext-gpu01.fullerton.edu.json",
+        "tmp/tasks/k8s/health-recovery-2026-11-18/dagster-east-lost-node.json",
+        "tmp/tasks/k8s/health-recovery-2026-11-18/map-dagster-artifacts-east-recover-11181817-q8cln-events.json"
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
@@ -1098,6 +1111,23 @@
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
+    },
+    "k8s-haosu-22.sdsc.optiputer.net": {
+      "reason": "The November 18 reference-ingestion Job fails both GPU admission attempts because NVLink topology inspection reports a lost GPU. Hold only reference ingestion until its native GPU allocation succeeds.",
+      "evidence": [
+        "tmp/tasks/k8s/health-recovery-2026-11-18/reference-gpu-admission-failure.json"
+      ],
+      "last_reviewed": "2026-11-18",
+      "review_due": "2026-11-25"
+    },
+    "k8s-haosu-21.sdsc.optiputer.net": {
+      "reason": "The November 18 email bridge Job reached its 360-second deadline before the runtime init container could start. Image inspection reports a refused containerd socket and image pull reports a reset connection. Hold email bridge placement until the container runtime and the original image path pass native qualification.",
+      "evidence": [
+        "tmp/tasks/k8s/health-recovery-2026-11-18/bridge-startup-deadline-pods.json",
+        "tmp/tasks/k8s/health-recovery-2026-11-18/bridge-startup-deadline-events.json"
+      ],
+      "last_reviewed": "2026-11-18",
+      "review_due": "2026-11-25"
     }
   },
   "targets": [
@@ -1147,6 +1177,8 @@
     "sensors/influxdb/runtime/influxdb-restore-drill.yaml",
     "storage/k8s/cvat-backend-backup.yaml",
     "storage/k8s/dagster-artifacts-east.yaml",
+    "storage/k8s/ihv-data-cephfs-east-mirror.yaml",
+    "storage/k8s/ihv-data-cephfs-pacific-mirror.yaml",
     "storage/k8s/cvat-coordinated-backup.yaml",
     "sensors/thingsboard/k8s/native/02-kafka.yaml",
     "map/k8s/direct-odm-big-sets-resubmitter.yaml"

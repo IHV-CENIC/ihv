@@ -4,6 +4,37 @@
 
 ### Urgent
 
+<!-- working-on: Correct terminal Job failure detection and prevent repeated notifications for the same Job UID. -->
+
+- [/] Correct terminal Job failure detection and prevent repeated notifications for the same
+  Job UID. Replay scrape gaps, preserve accepted failure acknowledgments and notify replacement
+  Jobs separately. Do not report metric absence as Job success. Preserve diagnostic capture and
+  other alert transitions. The final UID and pending-queue runtime is deployed. All source,
+  native-control and review gates pass. Gmail quota blocks positive accepted-send
+  qualification. The read-only observer retains that remaining gate. See the
+  [repair evidence](tmp/tasks/k8s/terminal-job-alert-dedup-20261118/README.md).
+
+<!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
+
+- [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
+  repeated false transitions without losing real failures or notification state. Qualify
+  consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
+  East shared-media seed. Central backups and reference ingestion now pass native verification.
+  The East copies are running. Gmail quota and shared monitoring access still block closure.
+  Preserve failed evidence, stored versions and storage holds. See the
+  [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
+
+<!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
+
+- [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
+  West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
+  replaced destination files and disable destination deletions. The original East seed failed.
+  Its guarded November 18 retry is running with the same immutable worker and deadline. Require
+  complete initial checksum receipts and independent destination-only readbacks before
+  activating either daily schedule. Pacific filesystem mounts fail before startup on three
+  nodes. Restore access before its copy can run. See the
+  [task evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/verification.json).
+
 - [x] Repair reproduced gateway MQTT session expiry and queued-uplink ordering failures. Deploy
       the qualified ChirpStack image with fixed QoS-1 subscriber identities in both enabled
       regions. Retain CRC-invalid Kona receptions through both forwarding filters and exclude
@@ -19,16 +50,12 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
-<!-- working-on: Restore failure-log uploads rejected with HTTP 507. -->
-
-- [/] Restore failure-log uploads rejected with HTTP 507. Six captured uploads failed at the
-  internal S3 gateway. Fresh West pool metrics report 99.99% usage. The 24-hour range reaches
-  100% usage and zero available bytes. Ceph administration reads are forbidden. Restore
-  capacity or qualify a private target and its readers and retention before changing routes.
-  Preserve stored objects, credentials and notification policy. See the
-  [upload evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-summary.json)
-  and
-  [capacity evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/failure-upload-capacity-20261118T0524Z/capacity-qualified.json).
+- [x] Restore failure-log uploads rejected with HTTP 507. West pool usage falls to 97.01% after
+      reaching 100%. The existing uploader passes all four artifact writes. Independent
+      exact-version reads match every checksum and deny all eight anonymous reads. Preserve the
+      six original failed-upload logs. Routes, credentials and notification policy remain
+      unchanged. The server-side cause of individual failures remains unverified. See the
+      [recovery evidence](tmp/tasks/k8s/failure-upload-resume-20261117/upload-qualified.json).
 
 <!-- working-on: Diagnose three consecutive CVAT import-worker autoscaler failures. -->
 
@@ -36,22 +63,21 @@
   Pod logs. Redis connections fail during liveness-triggered restarts. Its previous log reports
   a slow AOF fsync. Current CPU checks show no throttling.
 
-  New runs still fail between successful runs. Verify stable Redis reads and persistence before
-  choosing a repair. Preserve scaling rules, probes, resources, credentials and stored data.
-  See the
+  All 20 current reads pass over 285 seconds, but the delayed AOF fsync counter rises from four
+  to five. The restart count stays at 19, and two recent natural runs pass. Persistence
+  stability remains unqualified. Correlate the new delay with storage timing before choosing a
+  repair. Preserve scaling rules, probes, resources, credentials and stored data. See the
+  [current window](tmp/tasks/k8s/redis-resume-20261117/qualified.json) and
   [native evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/redis-events.json).
 
-<!-- working-on: Recover the failed CVAT East backend backup. -->
-
-- [/] Recover the failed CVAT East backend backup. A retry with the original template passes in
-  24 seconds under its 900-second limit. Independent exact-version reads verify the new private
-  archive and receipt. Only two policy candidates are removed, and all protected prior versions
-  remain. The run preserves the source claim and daily schedule.
-
-  A separate observer awaits the normal November 18 run at 06:27 UTC. The earlier timeout and
-  capture error remain unexplained. Keep this task open for natural completion and its
-  independent readback. See the
-  [verified copy](tmp/tasks/storage/cvat-east-backup-2026-11-17/post-readback/readback-qualified.json).
+- [x] Recover the failed CVAT East backend backup. The original-template retry passes in 24
+      seconds. The normal November 18 run at 06:27 UTC passes in 33 seconds under the original
+      900-second limit. Independent exact-version reads verify its private archive and receipt.
+      All four anonymous reads are denied. Only two policy candidates are removed, and all
+      protected prior versions remain. Preserve the source claim and daily schedule. The
+      earlier timeout and capture error remain unexplained. Application restore remains
+      unqualified. See the
+      [natural-run verification](tmp/tasks/k8s/failure-upload-resume-20261117/backup-qualified.json).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
@@ -126,12 +152,28 @@
 
 ### Priority
 
+- [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
+  controls and one Pacific control fail to mount `ihv-data-cephfs` before code starts. CSI
+  reports `DeadlineExceeded` and an existing operation. Pacific reports slow metadata I/O, slow
+  requests and unavailable placement groups. Ceph filesystem administration reads are denied.
+  Preserve the original claim identity, settings and data. Qualify its mount and in-place copy
+  before activating the prepared daily schedule. See the
+  [native evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/pacific-mount-blocker.json).
+
 - [ ] Diagnose historical Timescale range reads that exceed the five-second SQL deadline.
       Compare the old hourly scan with passing exact-primary-key probes before selecting a
       query or index change. Preserve source data, active ingestion, readiness and current
       limits. The bounded historical repair uses exact identities and does not qualify general
       scan performance. See the
       [retained scan failure](tmp/tasks/sensors/timescale-history-repair-20261117/README.md).
+
+- [x] Recover the failed CVAT Central backend backup from November 18. Bound exact
+      self-redirect reads and reconcile uncertain retention deletes against the selected object
+      version. The native producer passes. A separate reader verifies both complete versions
+      and owner-only ACLs. All four anonymous reads are denied. The daily Central producer uses
+      the reviewed immutable code. Preserve its source claim, schedule and 900-second limit.
+      Application restore remains unqualified. See the
+      [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
 
 - [x] Recheck the COLMAP GPU-fallback assertion from the sensor repair's full suite. All three
       unchanged rejection cases pass without altered inputs, environment policy or assertions.
@@ -141,12 +183,13 @@
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
-- [/] Qualify consistent alert state across both public Prometheus replicas. The latest
-  22-sample window fails sustained main-scrape and broad alert checks. A fresh paired read has
-  84 and 79 pending alerts. Both replicas report two firing CVAT East backup alerts. A separate
-  Urgent task owns that recovery. Monitoring Pod and EndpointSlice reads remain denied.
+- [/] Qualify consistent alert state across both public Prometheus replicas. The email bridge
+  now reads both named replicas and combines firing alerts by logical identity. Recovery
+  requires readable rule state from both replicas. A separate 21-sample public Thanos window
+  fails consistency qualification, so it is not selected. Shared monitoring workload reads and
+  deployment writes remain denied. Repair the shared service through its monitoring owner.
   Preserve rules, routing and notification state. See the
-  [fresh comparison](tmp/tasks/k8s/prometheus-replica-qualification-2026-11-17/fresh-2335-summary.json).
+  [current evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 

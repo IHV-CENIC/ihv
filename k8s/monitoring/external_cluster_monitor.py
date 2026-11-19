@@ -166,14 +166,17 @@ def _query_scalar(
     """
 
     separator = "&" if "?" in query_url else "?"
+    parameters = urlencode({"query": query, "partial_response": "false"})
     payload = json.loads(
         _request_text(
-            f"{query_url}{separator}{urlencode({'query': query})}",
+            f"{query_url}{separator}{parameters}",
             timeout_seconds=timeout_seconds,
         )
     )
     if not isinstance(payload, dict) or payload.get("status") != "success":
         raise ValueError("Prometheus query did not return success")
+    if payload.get("warnings"):
+        raise ValueError("Prometheus query returned a partial response")
     data = payload.get("data")
     if not isinstance(data, dict) or data.get("resultType") != "vector":
         raise ValueError("Prometheus query did not return an instant vector")

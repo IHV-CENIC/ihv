@@ -132,6 +132,30 @@
   pass, with nine expected skips. Broader history remains outside this bounded proof. See the
   [repair evidence](tmp/tasks/sensors/timescale-history-repair-20261117/README.md).
 
+- Deploy terminal Job notification identity by verified native Job UID. Replace the faulty
+  offset-based new-failure rule. Retain failure acknowledgments across metric gaps and queue
+  unaccepted events durably, including after Job deletion or replacement. Do not emit terminal
+  recovery from missing metrics. Reject mismatched diagnostic snapshots. All 6,909 main tests
+  and 171 Dagster tests pass, with nine skips. Both reviews and the 55-UID packaged control
+  pass. Gmail daily quota still blocks positive production acceptance qualification. See the
+  [repair evidence](tmp/tasks/k8s/terminal-job-alert-dedup-20261118/README.md).
+
+- Read both named Prometheus replicas in the email bridge. Combine firing alerts by logical
+  identity and require readable rule state from both replicas before recovery. Reject partial
+  query responses. Preserve notification state and fail closed when a source is unavailable.
+  Increase the capture worker CPU after native controls improve from 40.9 to 2.8 seconds. Hold
+  email bridge placement on a node with a failed container runtime. Gmail quota and shared
+  public monitoring consistency remain unresolved.
+
+- Recover Central regional artifact copying and CVAT backend publication. Verify 73,492 copied
+  objects. Bound exact Central read self-redirects and reconcile uncertain retention deletes
+  through exact-version absence checks. A native backend producer and separate destination
+  reader pass. Verify complete archive and receipt bytes, private ACLs and four anonymous
+  denials. Application restore remains unqualified. Recover reference ingestion after excluding
+  the node with GPU admission failures. Retry the East artifact copy after node eviction and
+  resume the East media seed with guarded full readbacks pending. See the
+  [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
+
 ## 2026-11-17
 
 - Recheck the unchanged COLMAP GPU-fallback rejection cases after an unrelated sensor-repair
@@ -139,6 +163,24 @@
   Preserve assertions and failed evidence. No COLMAP source or test changes. The sensor
   repair's full quality gate remains separate. See the
   [recheck](tmp/tasks/dev/colmap-fallback-check-20261117/README.md).
+
+- Close CVAT East backend backup recovery after the normal November 18 run at 06:27 UTC. The
+  unchanged producer completes in 33 seconds under its original 900-second limit. Independent
+  complete reads verify the exact archive and receipt versions. Their checksums match,
+  owner-only access holds, and all four anonymous reads are denied. Only two policy candidates
+  are removed. All protected prior versions remain. Preserve the source claim, daily schedule,
+  regional CronJobs and backup code. The earlier timeout and capture error remain unexplained.
+  Application restore remains unqualified. See the
+  [verification](tmp/tasks/k8s/failure-upload-resume-20261117/backup-qualified.json).
+
+- Verify failure-log upload recovery after West S3 pool capacity improves. Current usage is
+  97.01%, versus the earlier 100% peak. The existing packaged uploader writes all four
+  artifacts through its original internal endpoint. Independent public-endpoint reads match
+  each complete stored version and checksum. All eight anonymous reads are denied. Preserve the
+  original failure logs, routes, credentials and notification policy. No project storage change
+  explains the capacity recovery. The individual server-side cause remains unverified. Record
+  the separate Central backup publication failure for diagnosis. See the
+  [recovery evidence](tmp/tasks/k8s/failure-upload-resume-20261117/upload-qualified.json).
 
 - Reuse hash-bound native validation receipts and accelerate projection arithmetic on CPU. A
   controlled fresh audit improves from 66.8 to 58.2 seconds. Final native input checks take

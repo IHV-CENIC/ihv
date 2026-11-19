@@ -50,7 +50,16 @@ def rules():
             [("kube_job_status_active", "", "1+0x5"), ("kube_job_info", "", "1+0x5")],
             None,
         ),
-        ("historical_failure", [("kube_job_failed", 'condition="true"', "1+0x40")], None),
+        (
+            "historical_failure",
+            [("kube_job_failed", 'condition="true"', "1+0x40")],
+            "IHVBatchJobFailed",
+        ),
+        (
+            "scrape_gap",
+            [("kube_job_failed", 'condition="true"', "1+0x9 stale _x9 1+0x45")],
+            "IHVBatchJobFailed",
+        ),
         ("metrics_lost", [("kube_job_status_active", "", "1 stale _ _ _ _")], None),
         (
             "near_deadline",
@@ -91,7 +100,13 @@ def test_batch_failure_rules_with_prometheus(tmp_path, name, series, expected, j
             ]
         tests.append(
             {
-                "eval_time": "35m" if name == "historical_failure" else "5m",
+                "eval_time": (
+                    "35m"
+                    if name == "historical_failure"
+                    else "55m"
+                    if name == "scrape_gap"
+                    else "5m"
+                ),
                 "alertname": alert["alert"],
                 "exp_alerts": exp,
             }

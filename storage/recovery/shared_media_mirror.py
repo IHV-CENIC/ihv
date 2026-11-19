@@ -1,0 +1,448 @@
+"""Copy shared media into a versioned filesystem mirror and verify complete receipts."""
+
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from datetime import UTC, datetime
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+from typing import Any, Iterator, TextIO
+from uuid import uuid4
+
+
+RUN_ID = re.compile(r"\d{8}T\d{6}Z-[a-f0-9]{32}\Z")
+SHA256 = re.compile(r"[a-f0-9]{64}\Z")
+CONTROL = ".ihv-mirror"
+
+
+def safe_path(name: str) -> str:
+    """Reject paths that checksum files cannot represent without ambiguity."""
+    path = PurePosixPath(name)
+    if (
+        not name
+        or path.parts[0] == CONTROL
+        or path.is_absolute()
+        or any(p in {"", ".", ".."} for p in name.split("/"))
+        or any(c in name for c in "\n\r\\")
+        or path.as_posix() != name
+    ):
+        raise ValueError("The mirror path is unsafe or unsupported.")
+    return name
+
+
+def scan_source(
+    root: Path, *, ignore_control: bool = False
+) -> tuple[dict[str, dict[str, int]], list[str]]:
+    """Read every regular file and empty directory without following links."""
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("The source must be an existing directory.")
+    files, directories = {}, []
+
+    def fail(error: OSError) -> None:
+        raise error
+
+    for base, dirs, names in os.walk(root, followlinks=False, onerror=fail):
+        if ignore_control and Path(base) == root:
+            dirs[:] = [name for name in dirs if name != CONTROL]
+            names = [name for name in names if name != CONTROL]
+        for name in sorted(dirs + names):
+            path = Path(base) / name
+            relative = safe_path(path.relative_to(root).as_posix())
+            info = path.lstat()
+            if stat.S_ISDIR(info.st_mode):
+                directories.append(relative)
+            elif stat.S_ISREG(info.st_mode):
+                files[relative] = {
+                    "size": info.st_size,
+                    "mtime_ns": info.st_mtime_ns,
+                    "ctime_ns": info.st_ctime_ns,
+                }
+                if len(files) % 10000 == 0:
+                    print(
+                        json.dumps(
+                            {
+                                "stage": "inventory",
+                                "files": len(files),
+                                "directories": len(directories),
+                            }
+                        ),
+                        flush=True,
+                    )
+            else:
+                raise ValueError("The source contains a link or special file.")
+    return dict(sorted(files.items())), sorted(directories)
+
+
+@contextmanager
+def destination_lock(destination: Path, *, shared: bool) -> Iterator[TextIO]:
+    """Keep writer ownership across inherited native children and independent readers."""
+    if destination.is_symlink():
+        raise ValueError("The destination must not be a symbolic link.")
+    if not shared:
+        destination.mkdir(parents=True, exist_ok=True)
+    control = destination / CONTROL
+    if control.is_symlink():
+        raise ValueError("The mirror control directory must not be a symbolic link.")
+    if not shared:
+        control.mkdir(exist_ok=True)
+    path = control / ".copy.lock"
+    if path.is_symlink():
+        raise ValueError("The mirror lock must not be a symbolic link.")
+    with path.open("r" if shared else "a+") as lock:
+        fcntl.flock(lock, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
+        # Closing this descriptor preserves an inherited child's lock. Explicit unlock
+        # would release the shared open-file description while that child still writes.
+        yield lock
+
+
+def run_rclone(command: list[str], *, lock_fd: int) -> None:
+    """Run the installed transfer tool while preserving exclusive file ownership."""
+    subprocess.run(
+        [
+            "rclone",
+            *command,
+            "--config",
+            os.devnull,
+            "--stats",
+            "60s",
+            "--stats-one-line",
+            "--log-level",
+            "NOTICE",
+        ],
+        check=True,
+        pass_fds=(lock_fd,),
+    )
+
+
+def _space(destination: Path, reserve: int) -> int:
+    available = shutil.disk_usage(destination).free - reserve
+    if available <= 0:
+        raise RuntimeError("The mirror has insufficient free space.")
+    return available
+
+
+def _floor(files: dict[str, dict[str, int]], minimum_files: int, minimum_bytes: int) -> None:
+    if (
+        len(files) < max(1, minimum_files)
+        or sum(f["size"] for f in files.values()) < minimum_bytes
+    ):
+        raise ValueError("The source inventory is below its required floor.")
+
+
+def _file_list(path: Path, files: dict[str, Any]) -> None:
+    path.write_text("".join(name + "\n" for name in sorted(files)))
+
+
+def _hashes(path: Path, files: dict[str, dict[str, int]]) -> dict[str, dict[str, Any]]:
+    result = {}
+    for line in path.read_text().splitlines():
+        if len(line) < 66 or line[64:66] != "  " or not SHA256.fullmatch(line[:64]):
+            raise RuntimeError("The source checksum receipt is invalid.")
+        name = safe_path(line[66:])
+        if name not in files or name in result:
+            raise RuntimeError("The source checksum receipt has unexpected paths.")
+        result[name] = {"size": files[name]["size"], "sha256": line[:64]}
+    if set(result) != set(files):
+        raise RuntimeError("The source checksum receipt is incomplete.")
+    return dict(sorted(result.items()))
+
+
+def _compare(
+    current: Path,
+    hashes: Path,
+    files: dict[str, Any],
+    workspace: Path,
+    lock_fd: int,
+    *,
+    allow_repair: bool = False,
+) -> list[str]:
+    report = workspace / "comparison.txt"
+    command = [
+        "checksum",
+        "SHA256",
+        str(hashes),
+        str(current),
+        "--one-way",
+        "--download",
+        "--combined",
+        str(report),
+        "--checkers",
+        "8",
+    ]
+    failed = False
+    try:
+        run_rclone(command, lock_fd=lock_fd)
+    except subprocess.CalledProcessError:
+        if not allow_repair:
+            raise
+        failed = True
+    lines = report.read_text().splitlines()
+    names = [line[2:] for line in lines]
+    if (
+        len(names) != len(files)
+        or len(set(names)) != len(names)
+        or set(names) != set(files)
+        or any(line[:2] not in {"= ", "* ", "+ "} for line in lines)
+    ):
+        raise RuntimeError("The destination comparison is incomplete.")
+    repairs = [line[2:] for line in lines if not line.startswith("= ")]
+    if (failed and not repairs) or (repairs and not allow_repair):
+        raise RuntimeError("The destination comparison failed.")
+    return repairs
+
+
+def _atomic_json(path: Path, value: dict[str, Any]) -> bytes:
+    encoded = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+    temporary = path.with_name(path.name + "." + uuid4().hex + ".incoming")
+    with temporary.open("xb") as stream:
+        stream.write(encoded)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+    return encoded
+
+
+def copy_media(
+    source: Path,
+    destination: Path,
+    *,
+    minimum_files: int,
+    minimum_bytes: int,
+    reserve_bytes: int,
+    bwlimit: str,
+) -> dict[str, Any]:
+    """Publish a complete stable file cohort only after every destination hash passes."""
+    if source.is_symlink() or destination.is_symlink():
+        raise ValueError("Mirror roots must not be symbolic links.")
+    source, destination = source.resolve(strict=True), destination.resolve()
+    if source == destination or source in destination.parents or destination in source.parents:
+        raise ValueError("The source and destination must not overlap.")
+    if min(minimum_files, minimum_bytes, reserve_bytes) < 0:
+        raise ValueError("Mirror limits must not be negative.")
+    files, directories = scan_source(source)
+    if CONTROL in files or CONTROL in directories:
+        raise ValueError("The source uses the reserved mirror control path.")
+    if not {"IHV", "IHV_UPLOAD"}.issubset(directories):
+        raise ValueError("The shared-media source roots are missing.")
+    _floor(files, minimum_files, minimum_bytes)
+    run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex
+    with destination_lock(destination, shared=False) as lock:
+        for name in ("versions", "receipts"):
+            path = destination / CONTROL / name
+            if path.is_symlink():
+                raise ValueError("Mirror directories must not be symbolic links.")
+            path.mkdir(exist_ok=True)
+        current = destination
+        scan_source(current, ignore_control=True)
+        _space(destination, reserve_bytes)
+        with tempfile.TemporaryDirectory(prefix="ihv-media-mirror-") as temporary:
+            workspace = Path(temporary)
+            selection, hashes = workspace / "files.txt", workspace / "files.sha256"
+
+            def transfer(inventory: dict[str, Any], suffix: str, force: bool) -> None:
+                _file_list(selection, inventory)
+                budget = _space(destination, reserve_bytes)
+                print(
+                    json.dumps(
+                        {
+                            "stage": suffix,
+                            "files": len(inventory),
+                            "bytes": sum(f["size"] for f in inventory.values()),
+                            "run_id": run_id,
+                        }
+                    ),
+                    flush=True,
+                )
+                command = [
+                    "copy",
+                    str(source),
+                    str(current),
+                    "--files-from-raw",
+                    str(selection),
+                    "--backup-dir",
+                    str(destination / CONTROL / "versions" / (run_id + suffix)),
+                    "--transfers",
+                    "4",
+                    "--checkers",
+                    "8",
+                    "--bwlimit",
+                    bwlimit,
+                    "--max-transfer",
+                    str(budget),
+                    "--cutoff-mode",
+                    "cautious",
+                ]
+                if force:
+                    command.append("--ignore-times")
+                run_rclone(command, lock_fd=lock.fileno())
+
+            transfer(files, "initial", False)
+            # Capture the complete current cohort after the potentially long seed. New
+            # arrivals during seeding join this receipt rather than being silently omitted.
+            files, directories = scan_source(source)
+            _floor(files, minimum_files, minimum_bytes)
+            _file_list(selection, files)
+            print(json.dumps({"stage": "source-checksums", "run_id": run_id}), flush=True)
+            run_rclone(
+                [
+                    "hashsum",
+                    "SHA256",
+                    str(source),
+                    "--files-from-raw",
+                    str(selection),
+                    "--output-file",
+                    str(hashes),
+                    "--checkers",
+                    "8",
+                ],
+                lock_fd=lock.fileno(),
+            )
+            contents = _hashes(hashes, files)
+            if scan_source(source) != (files, directories):
+                raise RuntimeError("Source changed during checksum capture.")
+            for directory in directories:
+                (current / directory).mkdir(parents=True, exist_ok=True)
+            print(json.dumps({"stage": "destination-checksums", "run_id": run_id}), flush=True)
+            repairs = _compare(
+                current, hashes, contents, workspace, lock.fileno(), allow_repair=True
+            )
+            if repairs:
+                transfer({name: files[name] for name in repairs}, "reconcile", True)
+                subset = {name: contents[name] for name in repairs}
+                hashes.write_text(
+                    "".join(
+                        row["sha256"] + "  " + name + "\n"
+                        for name, row in sorted(subset.items())
+                    )
+                )
+                _compare(current, hashes, subset, workspace, lock.fileno())
+            if scan_source(source) != (files, directories):
+                raise RuntimeError("Source changed during destination verification.")
+            _space(destination, reserve_bytes)
+            receipt = {
+                "schema": 1,
+                "run_id": run_id,
+                "completed_at": datetime.now(UTC).isoformat(),
+                "files": contents,
+                "directories": directories,
+                "source_files": len(files),
+                "source_bytes": sum(f["size"] for f in files.values()),
+                "source_deletions_propagated": False,
+                "replaced_files_retained": True,
+            }
+            relative = f"{CONTROL}/receipts/{run_id}.json"
+            encoded = _atomic_json(destination / relative, receipt)
+            result = {
+                "schema": 1,
+                "run_id": run_id,
+                "receipt": relative,
+                "receipt_sha256": hashlib.sha256(encoded).hexdigest(),
+                "files": len(files),
+                "bytes": receipt["source_bytes"],
+                "completed_at": receipt["completed_at"],
+            }
+            _atomic_json(destination / CONTROL / "latest-success.json", result)
+            print(json.dumps(result, sort_keys=True), flush=True)
+            return result
+
+
+def verify_media(
+    destination: Path, *, expected_receipt_sha256: str | None = None
+) -> dict[str, Any]:
+    """Read the complete mirror through its receipt without accessing the source."""
+    with destination_lock(destination, shared=True) as lock:
+        pointer_path = destination / CONTROL / "latest-success.json"
+        if pointer_path.is_symlink():
+            raise ValueError("The success pointer must not be a symbolic link.")
+        pointer = json.loads(pointer_path.read_text())
+        run_id = pointer["run_id"]
+        if (
+            not RUN_ID.fullmatch(run_id)
+            or pointer["receipt"] != f"{CONTROL}/receipts/{run_id}.json"
+        ):
+            raise ValueError("The success pointer is invalid.")
+        path = destination / pointer["receipt"]
+        if path.is_symlink():
+            raise ValueError("The receipt must not be a symbolic link.")
+        encoded = path.read_bytes()
+        digest = hashlib.sha256(encoded).hexdigest()
+        if digest != pointer["receipt_sha256"] or (
+            expected_receipt_sha256 is not None and digest != expected_receipt_sha256
+        ):
+            raise ValueError("The receipt checksum differs.")
+        receipt = json.loads(encoded)
+        if receipt["schema"] != 1 or receipt["run_id"] != run_id or not receipt["files"]:
+            raise ValueError("The receipt is invalid.")
+        files = receipt["files"]
+        for name, row in files.items():
+            safe_path(name)
+            if not SHA256.fullmatch(row["sha256"]) or row["size"] < 0:
+                raise ValueError("The file receipt is invalid.")
+            path = destination / name
+            if path.is_symlink() or path.stat().st_size != row["size"]:
+                raise ValueError("The destination file identity differs.")
+        for directory in receipt["directories"]:
+            path = destination / safe_path(directory)
+            if path.is_symlink() or not path.is_dir():
+                raise ValueError("The destination directory differs.")
+        with tempfile.TemporaryDirectory(prefix="ihv-media-readback-") as temporary:
+            workspace = Path(temporary)
+            hashes = workspace / "files.sha256"
+            hashes.write_text(
+                "".join(
+                    row["sha256"] + "  " + name + "\n" for name, row in sorted(files.items())
+                )
+            )
+            _compare(destination, hashes, files, workspace, lock.fileno())
+        return {
+            "verified_files": len(files),
+            "verified_bytes": sum(row["size"] for row in files.values()),
+            "receipt_sha256": digest,
+            "source_access": False,
+            "writes": 0,
+        }
+
+
+def main() -> None:
+    """Run one copy or independent destination-only verification."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("copy", "verify"))
+    parser.add_argument("--destination", type=Path, default=Path("/mirror"))
+    parser.add_argument("--source", type=Path, default=Path("/source"))
+    parser.add_argument("--minimum-files", type=int, default=1)
+    parser.add_argument("--minimum-bytes", type=int, default=7 * 1024**4)
+    parser.add_argument("--reserve-bytes", type=int, default=256 * 1024**3)
+    parser.add_argument("--bwlimit", default="200M")
+    parser.add_argument("--expected-receipt-sha256")
+    args = parser.parse_args()
+    if args.action == "copy":
+        copy_media(
+            args.source,
+            args.destination,
+            minimum_files=args.minimum_files,
+            minimum_bytes=args.minimum_bytes,
+            reserve_bytes=args.reserve_bytes,
+            bwlimit=args.bwlimit,
+        )
+    else:
+        print(
+            json.dumps(
+                verify_media(
+                    args.destination, expected_receipt_sha256=args.expected_receipt_sha256
+                )
+            ),
+            flush=True,
+        )
+
+
+if __name__ == "__main__":
+    main()

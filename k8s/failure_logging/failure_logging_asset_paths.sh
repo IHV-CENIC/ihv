@@ -26,6 +26,7 @@ k8s/monitoring/prometheus_alert_contract.py
 k8s/monitoring/prometheus_alert_query.py
 k8s/monitoring/prometheus_alert_email_bridge.py
 k8s/monitoring/prometheus_failure_capture.py
+k8s/monitoring/prometheus_terminal_job_alerts.py
 EOF
 }
 

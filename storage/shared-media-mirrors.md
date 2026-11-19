@@ -1,0 +1,88 @@
+# Daily shared-media copies
+
+West remains the active shared-media filesystem. The existing S3-to-CephFS refresh runs daily
+at 02:00 UTC. The East and Pacific copy jobs run independently at 10:13 UTC after initial
+qualification. Each copy reads the entire West claim through a read-only mount. Application
+Pods continue to use West and do not mount the regional copies.
+
+| Role                | Claim                     | Storage class         |
+| ------------------- | ------------------------- | --------------------- |
+| Active source       | `ihv-data-cephfs-west-v1` | `rook-cephfs`         |
+| East destination    | `ihv-data-cephfs-east-v1` | `rook-cephfs-east`    |
+| Pacific destination | `ihv-data-cephfs`         | `rook-cephfs-pacific` |
+
+Both destinations keep the source paths at the filesystem root. Pacific updates its existing
+files in place. Source deletions do not remove destination files. A receipt identifies the
+exact selected file set for recovery. Extra retained files are outside that set.
+
+## Copy and verification
+
+The [worker](recovery/shared_media_mirror.py) rejects links, special files and paths that its
+checksum format cannot represent. It requires the `IHV` and `IHV_UPLOAD` directories. The
+production source must contain at least seven TiB of regular files. An incomplete or unreadable
+inventory fails the run before transfer.
+
+The worker first copies new or changed files. It then captures the complete current source
+inventory and calculates every SHA-256 checksum. It reads every selected destination file and
+compares the checksum. It repairs missing or different files through a separate retained
+version directory, then verifies those files again. Source changes during checksum capture or
+verification prevent publication of a success receipt.
+
+The worker stores receipts, its lock and retained versions under `.ihv-mirror/` on each
+destination. This path is reserved and must not exist on the West source. Files retain their
+paths, bytes and modification times. These copies do not reproduce filesystem ownership, ACLs
+or an atomic filesystem snapshot.
+
+An exclusive filesystem lock protects each destination. Native child processes inherit the
+lock, so a terminated controller cannot release ownership while its child still writes.
+Independent readers take a shared lock. Overlapping operations fail without starting another
+writer. `Forbid` also prevents overlapping scheduled runs to the same destination.
+
+Each claim has a ten-TiB quota. The worker reserves 256 GiB and caps transferred bytes against
+remaining space. It retains replaced versions without automatic pruning. Capacity exhaustion
+fails the copy and preserves the previous success receipt. Review retained versions and growth
+before expanding capacity or removing a verified historical copy.
+
+## Install and seed
+
+Install the immutable worker and suspended schedules:
+
+```bash
+bash storage/recovery/deploy_shared_media_mirror.sh
+```
+
+The installer creates the East claim. It uses the existing Pacific claim. Each new or changed
+worker has a content-bound ConfigMap name. Both copy Pods use the pinned native mirror image
+with Python and rclone. They receive no S3 credentials or Kubernetes API token.
+
+Verify source and destination identities before creating an initial Job. Confirm that no writer
+holds the destination lock. Create one seed from each suspended CronJob. The first
+multi-terabyte seed can need more than one day. Keep its original Job identity when observing
+it. A client timeout does not stop the Job or authorize another writer.
+
+Each daily Job has a twenty-hour limit. A separately reviewed initial seed can have a
+seventy-two-hour limit. Failed or interrupted copies retain completed files and old versions. A
+later qualified attempt can reuse those files. It must still verify every selected byte before
+publishing success.
+
+Keep each schedule suspended until its seed and independent readback pass. The generic CronJob
+reliability rules cover terminal failures, approaching deadlines and thirty hours without
+success after activation. Destination failure must not stop the West refresh or the other
+regional copy.
+
+## Independent readback
+
+Use the matching [East](k8s/ihv-data-cephfs-east-readback.job.yaml) or
+[Pacific](k8s/ihv-data-cephfs-pacific-readback.job.yaml) reader template. Bind its code volume
+to the producer's exact immutable ConfigMap. Pin `--expected-receipt-sha256` to the digest
+printed by the completed producer. Give each diagnostic Job a unique name.
+
+The reader mounts only its destination, read-only. It has no West mount, storage credential or
+API token. It verifies the pinned receipt, every selected file's size and complete SHA-256
+checksum, and the recorded directories. A successful copy command or matching file count is
+insufficient for this gate.
+
+After the independent reader passes, verify the original CronJob identity and complete
+specification. Change only its suspended state. Preserve the 10:13 UTC schedule, limits, source
+mount and destination claim. Record the qualified receipt and the next natural run. A regional
+file copy does not establish application failover or database recovery.

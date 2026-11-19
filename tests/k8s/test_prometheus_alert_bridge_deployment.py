@@ -116,12 +116,20 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
         "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
     )
     assert container["resources"]["requests"] == container["resources"]["limits"]
-    assert container["resources"]["limits"] == {"cpu": "25m", "memory": "64Mi"}
+    assert container["resources"]["limits"] == {"cpu": "1", "memory": "64Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (
         'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",'
         'alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",'
         'cronjob!="ihv-prometheus-alert-email"}'
     )
+    assert environment["PROMETHEUS_ALERT_QUERY_URLS"]["value"].split(",") == [
+        f"http://prometheus-k8s-{i}.prometheus-operated.monitoring.svc:9090/api/v1/query"
+        for i in range(2)
+    ]
+    assert environment["PROMETHEUS_ALERT_RULES_URLS"]["value"].split(",") == [
+        f"http://prometheus-k8s-{i}.prometheus-operated.monitoring.svc:9090/api/v1/rules"
+        for i in range(2)
+    ]
     assert environment["PROMETHEUS_ALERT_NAMESPACES"]["value"] == ("nrp-thingsboard,ihv-cenic")
     assert environment["PROMETHEUS_ALERT_CONSECUTIVE_FAILURES"]["value"] == "3"
     assert environment["PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS"]["value"] == "3"
