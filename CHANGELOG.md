@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-19
+
+- Complete a two-frame CPU SAM3/YOLO comparison pilot and inspect an overlay. Start the full
+  24-frame comparison on CPU with unchanged model inputs and matching rules, persistent logs,
+  and a one-hour on-node cap. Retire the duplicate unscheduled GPU retry. The pilot reports
+  disagreement rather than accuracy; full-batch results and review remain pending. Preserve the
+  442 unscheduled observations from the expired GPU attempt. See
+  [the comparison record](yolo/TRIALS.md#queue-timeout-and-separate-execution-budget-november-19-2026).
+
 ## 2026-11-18
 
 - Complete the first accepted two-section Splat composition. Train a distinct neighboring

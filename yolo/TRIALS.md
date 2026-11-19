@@ -277,6 +277,48 @@ Diagnostic inputs, CPU logs, observer history, and verification records are unde
 `pipeline-status.json` and `evidence/pod-history.jsonl` there. The retry's frozen inputs are
 retained under its S3 `inputs/` prefix.
 
+### Queue timeout and separate execution budget, November 19, 2026
+
+The version-2 comparison failed with `DeadlineExceeded` at `2026-11-19T07:29:03Z` after its
+three-hour Job deadline. The retained observer history contains 442 Pod samples: all Pending,
+with no assigned node or started container. No progress, summary, or failure bundle was saved.
+This attempt expired in the scheduling queue; it never ran comparison inference.
+
+Resubmit as `sam3-yolo-public-compare-20261119-v3`. Keep the model image, frozen inputs,
+prompts, thresholds, matching method, resource requests, and failure logging unchanged. Use a
+24-hour overall Job deadline and a separate one-hour Pod deadline after kubelet acknowledgment.
+The latter includes image pulling, initialization, and inference, while the longer overall
+window permits more time to obtain a GPU. See the
+[Pod deadline and StartTime definitions](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/).
+Neither limit guarantees scheduling or successful inference.
+
+Outputs use the isolated `sam3-comparison-v3/` prefix under the same public-transfer
+experiment. Inputs and the bounded observer are retained in
+`tmp/tasks/yolo/sam3-public-comparison-2026-11-18/retry-v3-2026-11-19/`. Resource-ratio and
+server checks pass. GPU execution and comparison results remain pending. The three trained YOLO
+checkpoints are unchanged.
+
+An additional CPU pilot, `sam3-yolo-cpu-pilot-20261119-v1`, uses fixed positions 0 and 12 from
+the same 24-frame plan. It preserves the prompts, model weights, score thresholds, and matching
+method, but runs FP32 inference on eight CPU threads. Results are a two-frame first look, not
+completion of the full GPU comparison or a cross-hardware speed benchmark. Outputs use
+`sam3-cpu-pilot-v1/`. The Job has a 30-minute overall window and a 20-minute on-node limit. Its
+wrapper retains failure logs. The pilot completed successfully, with 91.88 seconds of
+comparison processing after model loading.
+
+At the frozen primary cutoffs, the two pilot frames contained four YOLO trunk boxes and no SAM3
+trunk masks, and zero YOLO cluster boxes versus three SAM3 cluster masks. There were no matched
+pairs. At SAM3 score 0.25 there were 33 trunk candidates and one matched trunk pair. These
+differences show sensitivity to thresholds and model outputs, not which model is accurate.
+Scores are not calibrated across models. A pilot overlay was opened for inspection; it remains
+unreviewed reference data.
+
+The full CPU Job `sam3-yolo-cpu-compare-20261119-v1` is running on the original 24 images. It
+uses the same FP32 model, prompts, cutoffs, and matching rules, with eight CPU threads, a
+two-hour overall window, and a one-hour on-node cap. Outputs use `sam3-cpu-comparison-v1/`. The
+duplicate GPU retry was cancelled while still unassigned after the CPU route proved viable.
+Full comparison completion and review remain pending.
+
 ## Planned scout-report trials, November 18, 2026
 
 This plan implements the vision goals in the
