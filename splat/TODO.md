@@ -10,6 +10,19 @@
 
 ## Priority Tasks
 
+- [x] Complete the first nested scope-scaling test through existing native owners. Double the
+      selection area and training views while retaining the original cohort and four held-out
+      views. Preserve expected training visits per image. The 4k trial completes in 339
+      seconds, peaks at 1,076 MiB and keeps matched central image scores close to the accepted
+      fixed control. Export and viewer checks pass. Added-area and free-view quality remain
+      open. See the [scaling trial](../tmp/tasks/splat/scope-scaling-20261118/).
+
+- [/] Find the largest clean local training unit before adopting tiling. Review the twice-area
+  trial, then grow extent or test neighboring patches where quality degrades. Pilot explicit
+  overlap with shared poses and mixed angles where available. Validate seams as separate layers
+  before Gaussian fusion. Keep the existing ingestion, placement, checkpoint and monitoring
+  owners. Increase final quality after local geometry and overlap pass review.
+
 - [x] Keep the flight-path overlay out of the default Trained splat view. Maintain the existing
       overlay modules under `splat/review/` and link them into the generated reviewer. Start
       the path hidden and clear its checkbox when selecting Trained splat. Native checks pass
@@ -31,20 +44,20 @@
   held-out views and the 2k profile fixed. Review free-view blobs before increasing quality.
   Separate this geometry comparison from a later test of patch size and view mix.
 
-- [ ] Isolate why the fast patch looks better than the large captures. Freeze the fast training
-      schedule and vary patch extent and view mix separately. Report the supported seed points
-      and training visits per view. Keep source geometry and height-filter policy explicit. The
-      first four fast trials changed several inputs relative to the large runs, so their
-      appearance does not identify one cause.
+- [/] Isolate why the fast patch looks better than the large captures. A nested twice-area
+  trial preserves common pixels and expected training visits per view, with similar central
+  scores. Review its free view and vary view mix separately. Record seed support and parser
+  normalization as part of scope. The first four fast trials changed several inputs relative to
+  the large runs, so they do not identify one cause.
 
 - [/] Diagnose the unchanged central blobs before baseline adoption. User review finds the same
   artifact in both completed direction splats. They inherit the original suspect SfM geometry.
   Finish the existing guided-matching 0.80/0.75 comparison using unchanged features, raw
   matches, pairs and cameras. All four shards now have complete receipts and verified geometry
-  bytes. Both CPU-only point rebuilds are submitted with fixed poses and intrinsics. Check
-  fresh outliers, reference support, coverage and depth before training. Hold further
-  equal-iteration reruns of the inherited geometry. Preserve all source files and trained
-  references. See the
+  bytes. Both point rebuilds pass full native audits, retain all solved cameras and reject the
+  eight traced bad tracks. Broader stray geometry and appearance remain unaccepted. Check the
+  artifact region before adopting a repair. Hold further equal-iteration reruns of the
+  inherited geometry. Preserve all source files and trained references. See the
   [next-test research](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md).
 
 - [x] Repair native Gaussian checkpoint restoration without losing optimizer bindings. The

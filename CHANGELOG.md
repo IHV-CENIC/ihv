@@ -2,6 +2,12 @@
 
 ## 2026-11-18
 
+- Complete a nested Splat scope-scaling trial using the existing native owners. Double area and
+  training views, retain the same held-out pixels, and preserve training effort per image. The
+  verified 4k output keeps central image scores close to the accepted local control, with a
+  339-second worker and 1,076 MiB peak GPU memory. Record the conditional overlap and tiling
+  plan in [the baseline](splat/BASELINE.md#controlled-scope-scaling-november-18).
+
 - Finish the three public-only vision baselines and verify their selected checkpoint hashes.
   Cluster detection scores 91.98% precision and 97.46% recall on 115 public test images. Trunk
   detection scores 42.15% precision and 35.65% recall on 110 test images, well below its small

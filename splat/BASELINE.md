@@ -461,3 +461,64 @@ The same 36-view subsets and CPU image caches are prepared for both rebuilt mode
 existing owners. They contain 22,944 and 19,815 seed points. Source-pixel identity and camera
 normalization checks precede GPU admission. No larger quality run is submitted from this
 review. See the [review record](../tmp/tasks/splat/review-feedback-20261118/USER-REVIEW.md).
+
+## Controlled scope scaling, November 18
+
+Use the accepted local recipe to find the largest clean, affordable training unit. Grow its
+extent gradually. If larger units degrade, test overlapping neighboring units before adding a
+tiled assembler. Keep the source pose solution shared within one continuous flight. Independent
+drone and i360 captures still require verified alignment through the existing combination
+owner. No alignment or Gaussian-merging adapter is qualified yet.
+
+The first scaling trial doubles nominal selection area from 24 by 18 metres to 33.94 by 25.46
+metres. It retains all original 36 views, then adds 32 training views. The resulting cohort has
+64 training views balanced between flight axes and the same four held-out views. Source images,
+calibration and original SfM geometry stay fixed. Native subset checks preserve source poses
+and both known suspect tracks. No height filter is used.
+
+Training grows from 2,000 to 4,000 steps, keeping expected visits per training image at 62.5.
+Warmup, refinement cadence, split cutoff, SH progression, active means decay horizon and
+checkpoint cadence scale with training views. Alpha reset remains every five refinements. Fixed
+cameras, no scale regularization, half resolution and opacity culling 0.005 stay fixed. The
+native CPU CLI accepts the exact profile. The selector replays the original cohort exactly and
+preserves it as a strict subset of the expanded cohort.
+
+| Measure               | Small fixed control | Twice-area trial |
+| --------------------- | ------------------: | ---------------: |
+| Training views        |                  32 |               64 |
+| Held-out views        |                   4 |           Same 4 |
+| Supported seed points |              20,969 |           38,465 |
+| Training steps        |               2,000 |            4,000 |
+| Matched PSNR          |             14.5039 |          14.4552 |
+| Matched SSIM          |              0.3049 |           0.3115 |
+| Matched LPIPS         |              0.6522 |           0.6339 |
+| GPU worker seconds    |                 276 |              339 |
+| Peak GPU memory, MiB  |                 876 |            1,076 |
+
+The expanded worker stages 263.1 MB on local scratch in 32.4 seconds. Its native training phase
+takes 170 seconds. The longest observed zero-use span is 54.1 seconds. All required source
+checks, shared-pixel comparisons, four held-out renders, checkpoint and PLY hashes, binary
+payload checks and viewer delivery pass. The GPU releases before CPU readback. The native phase
+owners, shared placement policy and canonical environment loader are reused. No new ingestion
+orchestrator or production deployment is added.
+
+The common training pixels, held-out pixels and intrinsics match exactly. The native parser
+normalizes each selected extent separately; verified transforms restore the shared reference
+frame for review. Scope, seed support and normalization remain coupled. This is a practical
+scaling result, not proof of one isolated cause. Central image scores show no obvious collapse
+at twice the area. The added area and free-view blobs still need visual review.
+
+Next, inspect the expanded output against Fast Fixed at the same camera views. If it remains
+clean, keep growing the work unit within quality and resource limits. Where scope degrades,
+train neighboring local patches with shared context and an explicit overlap parameter. Start
+with 50 percent overlap as a pilot, then measure seam agreement and duplicate opacity. Review
+separate aligned layers before choosing trimming, blending or joint overlap refinement.
+
+Only after local geometry and seams pass should quality increase. Qualify tile manifests,
+per-tile checkpoints and composition through the existing ingestion and Dagster owners. Keep
+CPU preparation, local GPU inputs, failure monitoring and dynamic node exclusions. The shared
+pose solve remains its own prerequisite. Current source grouping must continue to separate
+flight variants and capture dates.
+
+See the [scaling trial](../tmp/tasks/splat/scope-scaling-20261118/) for its exact selection,
+profile, common-pixel proof, runtime measurements, artifact hashes and viewer URL.
