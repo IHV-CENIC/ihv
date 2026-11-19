@@ -27,13 +27,16 @@
     overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model as
     reference truth. See
     [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
-    Active CPU run: `sam3-yolo-cpu-compare-20261119-v1`. The first Job failed without retained
-    cause evidence or comparison outputs. CPU runtime/API imports passed. The retry uses the
-    shared redacted S3 failure-log wrapper and a bounded Pod-state observer. Read the Job and
-    saved failure bundles, not S3 progress alone. The observer retries API errors and captures
-    bounded redacted stderr. The version-2 retry expired while unscheduled. The two-frame CPU
-    pilot completed successfully. The full 24-frame CPU run is active; the duplicate
-    unscheduled GPU retry is retired. Review outputs before claiming quality.
+    The original CPU run stopped after 9 of 24 frames. The observer captured Pod eviction
+    through a node `NoExecute` taint. Retain those outputs and the prepared, unsubmitted
+    resume. The first GPU failure has no retained cause, and its retry expired unscheduled. The
+    two-frame CPU pilot passed. The user identified a shadow predicted as a trunk and requested
+    another video with the camera already facing across the row. The six-frame July 24 block P
+    pilot `sam3-yolo-side-on-20261119-v2` completed with both frozen YOLO models and SAM3.
+    Artifact checks and qualitative overlay review pass. YOLO misses visible trunks and
+    mistakes a person for a cluster. SAM3 still misses visible trunks. Create a small reviewed
+    reference set with trunks, posts, shadows, people, and fruit before measuring accuracy. See
+    [the side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026).
   - [ ] Save untouched IHV predictions and review false positives and misses. Quantitative IHV
         accuracy requires reviewed references. Keep these images out of IHV fine-tuning. The
         fixed 24-frame fisheye preview is one capture. Add suitable fruit views, reviewed leaf

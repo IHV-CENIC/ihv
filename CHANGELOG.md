@@ -2,6 +2,13 @@
 
 ## 2026-11-19
 
+- Complete a six-frame YOLO/SAM3 comparison using an existing side-on July 24 block P video.
+  Both frozen detectors rerun on the same new frames as SAM3. Artifact checks and qualitative
+  review pass. YOLO misses visible trunks and predicts a person as a cluster. SAM3 finds some
+  trunks but still has misses. No IHV accuracy is measured. Retain nine outputs from the
+  evicted original CPU run and hold its unsubmitted resume. See
+  [the side-on trial](yolo/TRIALS.md#side-on-video-comparison-november-19-2026).
+
 - Exclude haosu-21 from Splat GPU placement after a confirmed device failure. Node Problem
   Detector reports Xid 79 and a GPU fallen off the bus while the node remains Ready. Preserve
   separate CPU health rules and the interrupted training checkpoint. Recover the local visual

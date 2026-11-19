@@ -556,6 +556,63 @@ Use `planned`, `labeling`, `training`, `evaluated`, `reviewed`, or `rejected` ex
 Export completion alone does not mean the model met a target. Keep model activation behind the
 existing `reviewed_approved` provenance check.
 
+## Side-on video comparison, November 19, 2026
+
+The user identified a possible trunk false positive over a ground shadow in the CPU pilot. They
+requested another existing video with the camera facing across the row. Use the recorded camera
+view without a new projection or FOV change.
+
+Select block P source
+`IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv`.
+Existing prepared samples 25, 49, and 73 from both streams show the vine row from the side.
+Select these six images before viewing model predictions. Verify each saved image hash. All six
+hashes differ from the original 24-frame comparison. The first proposed cohort contained
+duplicate frames. Its Job was cancelled and replaced before accepting results. The prepared
+representation remains 1536-by-1536 raw fisheye from CRF-16 H.264 proxies.
+
+Job `sam3-yolo-side-on-20261119-v2` reruns both selected public-only YOLO checkpoints on CPU.
+It uses image size 960, confidence 0.25, and NMS IoU 0.7. An init container freezes these new
+predictions before SAM3 comparison. Independent SAM3 text prompts, confidence sensitivity, mask
+threshold, and one-to-one matching remain unchanged. No reference labels are used. Save new
+plans, masks, overlays, progress, and results under
+`_cvat/yolo/trials/public-transfer-20261118-v1/side-on-comparison-v2/`.
+
+The original full CPU run stopped at 9 of 24 frames. The observer captured
+`DisruptionTarget=True`, reason `DeletionByTaintManager`, and a `NoExecute` taint eviction.
+This establishes the eviction mechanism, not its underlying node cause. Retain the nine saved
+outputs. Keep the prepared raw-view resume unsubmitted while testing the requested video.
+
+This pilot tests transfer to another capture. It cannot isolate the effect of orientation
+because scene, light, and camera position also change. Agreement is not accuracy. Six repeated
+views do not establish independent vineyard coverage. Review actual trunks, shadows, support
+posts, and visible fruit before choosing the next data or training trial.
+
+The Job completed all six images. Storage readback passed all image hashes, JSON records, 12
+mask archives, mask bounds, and six overlays. Qualitative review covered all six overlays. No
+reviewed reference annotations were created.
+
+| Model and primary cutoff | Trunk candidates | Cluster candidates |
+| ------------------------ | ---------------: | -----------------: |
+| YOLO, confidence 0.25    |                0 |                  1 |
+| SAM3, confidence 0.50    |                4 |                 11 |
+
+The sole YOLO cluster box covers a person's head and upper body in frame 2. It is a clear false
+positive. SAM3 trunk candidates in that frame cover visible vine stems, while other frames
+still contain missed visible trunks. Its small cluster candidates need closer review before
+acceptance. Lowering SAM3 confidence to 0.25 produces 89 trunk and 48 cluster candidates. Those
+counts do not establish accuracy. No YOLO/SAM3 boxes match at IoU 0.5.
+
+Changing the source view does not resolve the public-trained YOLO transfer problem in this
+pilot. Next, review a small reference set with trunks, posts, shadows, people, and visible
+fruit. Use those references to choose training examples and measure misses and false positives.
+Keep this capture out of IHV fine-tuning while using it for evaluation.
+
+Syntax, seven matching controls, resource ratios, server admission, and both code reviews pass.
+The production code is unchanged, so no full repository suite is required for this dated
+experiment. If the runner is reused, consolidate its recorded settings before extension. Retain
+the
+[inputs, overlays, and operational evidence](../tmp/tasks/yolo/side-on-comparison-2026-11-19/).
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named
