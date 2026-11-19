@@ -8,6 +8,14 @@
       "requirements": [],
       "exclusions": [
         {
+          "hostname": "k8s-haosu-21.sdsc.optiputer.net",
+          "kind": "fault",
+          "reason": "Node Problem Detector reports GPUFailed=True with Xid 79 and a GPU fallen off the bus, plus NVRMRPCFailed=True while Ready=True. One Splat worker loses CUDA during training and two more fail device admission. Hold Splat GPU placements until device recovery is verified. CPU workloads retain their own health checks.",
+          "evidence": ["tmp/ihv-health-evidence/splat-gpu-20261119/haosu21.json"],
+          "last_reviewed": "2026-11-19",
+          "review_due": "2026-11-26"
+        },
+        {
           "hostname": "ry-gpu-08.sdsc.optiputer.net",
           "kind": "fault",
           "reason": "GPU allocation failed in the NVIDIA device plugin because NVLink topology inspection reported a lost GPU. Scope this fault to Splat GPU workers; retain CPU eligibility under its own health checks.",

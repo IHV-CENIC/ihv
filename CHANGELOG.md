@@ -2,6 +2,12 @@
 
 ## 2026-11-19
 
+- Exclude haosu-21 from Splat GPU placement after a confirmed device failure. Node Problem
+  Detector reports Xid 79 and a GPU fallen off the bus while the node remains Ready. Preserve
+  separate CPU health rules and the interrupted training checkpoint. Recover the local visual
+  repair trials through existing native owners. See the
+  [device fault evidence](tmp/ihv-health-evidence/splat-gpu-20261119/haosu21.json).
+
 - Complete all 100 trainable Splat patches at 4k and deliver both a contiguous 33-patch preview
   and the full 3,067,960-Gaussian composition. Preserve explicit coverage gaps, source exports
   and checkpoints. Recover evaluation and export after two device failures without retraining.
