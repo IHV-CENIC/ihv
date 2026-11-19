@@ -1,5 +1,6 @@
 export const directionTrials = {
   baseline: {
+    bytes: 239348873,
     label: "Drone baseline",
     steps: "20,000",
     psnr: "10.09",
@@ -13,6 +14,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   alpha005: {
+    bytes: 475402714,
     label: "Drone · lower opacity culling",
     steps: "20,000",
     psnr: "10.28",
@@ -26,6 +28,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fixedpose5k: {
+    bytes: 540519578,
     label: "Drone · fixed camera poses",
     steps: "5,001",
     psnr: "10.30",
@@ -39,6 +42,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   parallel3k: {
+    bytes: 1160978130,
     label: "Drone · parallel · checkpoint 3000",
     steps: "3000",
     psnr: null,
@@ -61,6 +65,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   perpendicular2k: {
+    bytes: 682025402,
     label: "Drone · perpendicular · checkpoint 2000",
     steps: "2000",
     psnr: null,
@@ -83,6 +88,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   parallel23k: {
+    bytes: 744230746,
     label: "Drone · parallel · 23,001 steps",
     steps: "23,001",
     psnr: "8.64",
@@ -105,6 +111,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   perpendicular20k: {
+    bytes: 516060330,
     label: "Drone · perpendicular · 20,000 steps",
     steps: "20,000",
     psnr: "9.84",
@@ -127,6 +134,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastrefine2k: {
+    bytes: 40012425,
     label: "Fast Refine · 2,000 steps",
     steps: "2,000",
     psnr: "13.83",
@@ -170,6 +178,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastfixed2k: {
+    bytes: 42829209,
     label: "Fast Fixed · 2,000 steps",
     steps: "2,000",
     psnr: "14.50",
@@ -213,6 +222,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastfixedreg2k: {
+    bytes: 42591129,
     label: "Fast Fixed Reg · 2,000 steps",
     steps: "2,000",
     psnr: "14.35",
@@ -256,6 +266,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastrefinereg2k: {
+    bytes: 39988121,
     label: "Fast Refine Reg · 2,000 steps",
     steps: "2,000",
     psnr: "13.69",
@@ -299,6 +310,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastarea2fixed4k: {
+    bytes: 70241641,
     label: "Fast Area2 Fixed · 4,000 steps",
     steps: "4,000",
     psnr: "14.46",
@@ -341,6 +353,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   qualityfull4k: {
+    bytes: 70017945,
     label: "Full resolution · same patch · 4,000 steps",
     steps: "4,000",
     psnr: "14.62",
@@ -384,6 +397,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   qualityfull8k: {
+    bytes: 69444817,
     label: "Full resolution · same patch · 8,000 steps",
     steps: "8,000",
     psnr: "14.64",
@@ -427,6 +441,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   corrected0804k: {
+    bytes: 33314441,
     label: "Corrected geometry 0.80 · full resolution · 4k",
     steps: "4,000",
     psnr: "13.57",
@@ -471,6 +486,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   corrected0808k: {
+    bytes: 33124473,
     label: "Corrected geometry 0.80 · full resolution · 8k",
     steps: "8,000",
     psnr: "13.46",
@@ -515,6 +531,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   corrected0754k: {
+    bytes: 31445513,
     label: "Corrected geometry 0.75 · full resolution · 4k",
     steps: "4,000",
     psnr: "13.64",
@@ -559,6 +576,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitcheast0804k: {
+    bytes: 27916721,
     label: "Adjacent east · 4k",
     steps: "4,000",
     psnr: "11.80",
@@ -603,6 +621,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitched0804k: {
+    bytes: 18698312,
     label: "Stitched pair · corrected 0.80 · 4k each",
     steps: "2 × 4,000",
     psnr: null,
@@ -646,6 +665,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitched33x4k: {
+    bytes: 340690850,
     label: "Stitched 33 patches · corrected 0.80 · 4k each",
     steps: "33 × 4,000",
     psnr: null,
@@ -689,6 +709,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitchedfull100x4k: {
+    bytes: 760855674,
     label: "Stitched 100 patches · corrected 0.80 · 4k each",
     steps: "100 × 4,000",
     psnr: null,
@@ -732,6 +753,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx003y016: {
+    bytes: 46257065,
     label: "x003-y016 · unchanged source · 4k",
     steps: "4,000",
     psnr: "13.79",
@@ -775,6 +797,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx003y017: {
+    bytes: 50810841,
     label: "x003-y017 · unchanged source · 4k",
     steps: "4,000",
     psnr: "12.76",
@@ -818,6 +841,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx004y016: {
+    bytes: 55250537,
     label: "x004-y016 · unchanged source · 4k",
     steps: "4,000",
     psnr: "14.01",
@@ -860,6 +884,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx004y017: {
+    bytes: 57693337,
     label: "x004-y017 · unchanged source · 4k",
     steps: "4,000",
     psnr: "13.53",
@@ -903,6 +928,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   central16slow2k: {
+    bytes: 48783689,
     label: "Central 16 · slower means · 2k preview",
     steps: "2,001",
     psnr: null,
@@ -946,6 +972,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   central16scaleprobe: {
+    bytes: 46077513,
     label: "Central 16 · size diagnostic · 0.5 m",
     steps: "Source 4,000",
     psnr: null,
@@ -989,6 +1016,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   central16slow4k: {
+    bytes: 48469969,
     label: "Central 16 · slower means · 4k",
     steps: "4,000",
     psnr: "14.00",
@@ -1032,6 +1060,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralcoverage16: {
+    bytes: 43130033,
     label: "Central 16 · restored seed coverage · 4k",
     steps: "4,000",
     psnr: "13.34",
@@ -1075,6 +1104,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitchedcoverage16full4k: {
+    bytes: 763545978,
     label: "Full set · central coverage repair 1 · 100 patches",
     steps: "100 × 4,000",
     psnr: null,
@@ -1118,6 +1148,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralcoverage17: {
+    bytes: 43050673,
     label: "Central 17 · coverage repair · 4k",
     steps: "4,000",
     psnr: "13.22",
@@ -1161,6 +1192,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitchedcoveragepairfull4k: {
+    bytes: 763468106,
     label: "Full set · central coverage repairs · 100 patches",
     steps: "100 × 4,000",
     psnr: null,

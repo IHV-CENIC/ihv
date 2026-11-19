@@ -21,6 +21,7 @@ Apply `deployment.yaml` with the image digest. The public viewer serves trained 
 The SfM and camera path overlays are available in the local reviewer.
 
 Select a column heading to sort the table. Select a model to see its notes and metrics.
+**PLY size** shows MiB and sorts by byte count. Hover over a size to see the exact count.
 Use **Show** to filter published splats or experiments. The table scrolls at a fixed height.
 Drag the lower right corner to resize the floater. The current tab retains sort and size.
 Historical splat dates use the local export file dates. Capture dates come from the source set.

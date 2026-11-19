@@ -36,12 +36,20 @@
 }
 
 .review-catalog col:first-child {
-  width: 12%;
+  width: 10%;
 }
 
 .review-catalog col:nth-child(2),
 .review-catalog col:nth-child(3) {
-  width: 23%;
+  width: 20%;
+}
+
+.review-catalog col:nth-child(4) {
+  width: 17%;
+}
+
+.review-catalog td:nth-child(4) {
+  font-variant-numeric: tabular-nums;
 }
 
 .review-catalog th {

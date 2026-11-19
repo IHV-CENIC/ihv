@@ -2,9 +2,12 @@ const columns = [
   ["block", "Block"],
   ["captureDate", "Set capture date"],
   ["splatDate", "Splat date"],
+  ["bytes", "PLY size"],
   ["parameters", "Splat parameters"],
 ];
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const bytesPerMiB = 1024 ** 2;
+const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 
 export function attachReviewCatalog(region, trials, activeKey) {
   const storageKey = "splat-review-sort:" + location.pathname;
@@ -27,10 +30,21 @@ export function attachReviewCatalog(region, trials, activeKey) {
   const header = table.createTHead().insertRow();
   const body = table.createTBody();
   const rows = Object.entries(trials).map(([key, trial]) => {
-    const values = { ...trial, parameters: trial.parameters || trial.navLabel || trial.label };
+    const bytes = trial.bytes ?? Number(trial.size) * bytesPerMiB;
+    const values = {
+      ...trial,
+      bytes: Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null,
+      parameters: trial.parameters || trial.navLabel || trial.label,
+    };
     const row = document.createElement("tr");
     for (const [field] of columns.slice(0, -1)) {
-      row.insertCell().textContent = values[field] || "—";
+      const cell = row.insertCell();
+      if (field === "bytes" && values.bytes) {
+        cell.textContent = `${sizeFormat.format(values.bytes / bytesPerMiB)} MiB`;
+        if (values.bytes === trial.bytes) cell.title = `${sizeFormat.format(bytes)} bytes`;
+      } else {
+        cell.textContent = values[field] || "—";
+      }
     }
     const link = document.createElement("a");
     link.href = "?model=" + encodeURIComponent(key);
@@ -79,6 +93,7 @@ export function attachReviewCatalog(region, trials, activeKey) {
       const left = a[sort.field];
       const right = b[sort.field];
       if (Boolean(left) !== Boolean(right)) return left ? -1 : 1;
+      if (sort.field === "bytes") return sign * ((left ?? 0) - (right ?? 0));
       return sign * collator.compare(left || "", right || "");
     });
     const visible = ordered.filter(
