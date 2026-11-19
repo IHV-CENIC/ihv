@@ -2,9 +2,10 @@
 
 Current local reference, November 18: the user accepts corrected ratio 0.80 at both 4k and 8k,
 with little visible difference. Keep 4k as the efficient default and 8k as an optional
-continuation. Use supported views, repaired geometry and native loss masks. Two distinct
-sections have not yet passed a stitched-output review. Complete-capture and automatic Dagster
-execution remain unqualified. See the corrected-geometry section below.
+continuation. Use supported views, repaired geometry and native loss masks. The user also
+accepts the first stitched pair of distinct sections and requests the complete capture.
+Complete-capture and automatic Dagster execution remain unqualified. See the corrected geometry
+and adjacent-patch sections below.
 
 November 17 status: the four original comparison Jobs are absent. Historical metrics record
 deadline failures for all four Job names. Their deleted Pod logs remain unavailable, while
@@ -676,3 +677,33 @@ zero. A device-plugin lost-GPU failure holds haosu-09 under the existing process
 registry. CPU-only prefetch prepares the pinned image on other compatible hosts before GPU
 allocation. The remaining workflow and complete-set stitching gates stay open. See the
 [corrected-patch evidence](../tmp/tasks/splat/corrected-patch-20261118/).
+
+## First adjacent-patch composition, November 18
+
+Two distinct sections now complete native training and composition. Reuse the accepted
+corrected 0.80 4k export for the first section. Move the neighboring training context east by
+16.97 m, retaining the same 33.94 by 25.46 m extent and 50% overlap. Its 64 training and four
+held-out views pass normal admission without replacements. Twenty-four selected images are
+shared with the reference cohort. Its 18,427 seeds pass the three-training-view and two-degree
+checks. Both patches inherit the exact repaired source poses.
+
+The neighboring 4k export has 112,561 Gaussians. It peaks at 1,560 MiB of GPU memory; mean
+sampled GPU use is 40.82 percent and the longest observed zero-use span is 42.058 seconds.
+CPU-only planning and native masked-cache preparation precede GPU allocation. Training stages
+the verified inputs locally through the existing native owner.
+
+The [composition owner](../ingestion/workflows/splat_composition.py) uses pinned SplatTransform
+3.11.1 on CPU. It preserves means, orientation, size and SH3 directional color under the
+shared-frame similarities. The two source files remain unchanged. Half-open XY ownership
+retains 42,848 Gaussians from the first section and 32,542 from the neighbor. The
+75,390-Gaussian output takes 9.35 seconds to compose. Frame composition agrees within 7.2e-15.
+No height filter is applied.
+
+This pilot owns a 33.94 by 12.73 m interior domain, about 432 square metres. Training context
+extends beyond that domain. It is not complete block coverage. Native viewer inspection shows
+aligned rows without an obvious break at the join in the overview. The user accepts the
+stitched pair and requests the full capture. Matched held-out seam evaluation remains open.
+Independent controls check SH3 radiance, anisotropic covariance, source preservation, ownership
+and concurrent publication. Keep complete-set execution and production Dagster integration
+separate. See the [pilot evidence](../tmp/tasks/splat/stitch-pilot-20261118/) and
+[tool contract](tools/README.md).

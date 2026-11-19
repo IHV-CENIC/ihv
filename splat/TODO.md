@@ -30,20 +30,37 @@
       allocation failure and its scoped shared-node exclusion.
 
 - [/] Integrate accepted patch training and verified stitching into the existing Dagster
-  pipeline. First prove two adjacent overlapping patches can produce one clean stitched
-  artifact. Then take the complete reviewed continuous drone capture through patch planning,
-  training, evaluation and composition. Reuse shared source poses, checkpoints, local scratch,
-  placement and failure monitoring. Preserve source splats and distinguish a merged artifact
-  from visually accepted seams. Before training each subset, audit independent retained camera
-  support and explicit context bounds. The current diagnostic cohort includes distant frames
-  and 80 seeds supported by only one retained camera. Preserve the accepted references; do not
-  carry forced diagnostic cameras into every tile. Enforce the normal support threshold for
-  training and held-out views. All four forced cameras bypass it with zero ROI observations.
-  The nominal rectangle did not crop images or seeds. Incorrect deep geometry still requires a
-  controlled repair comparison. See the
+  pipeline. Two distinct adjacent patches now produce one verified stitched artifact, with 50%
+  training overlap and 75,390 retained Gaussians. The user accepts the stitched pair and asks
+  for the full set. Keep this separate from full-capture coverage. Then take the complete
+  reviewed continuous drone capture through patch planning, training, evaluation and
+  composition. Reuse shared source poses, checkpoints, local scratch, placement and failure
+  monitoring. Preserve source splats and distinguish a merged artifact from visually accepted
+  seams. Before training each subset, audit independent retained camera support and explicit
+  context bounds. The current diagnostic cohort includes distant frames and 80 seeds supported
+  by only one retained camera. Preserve the accepted references; do not carry forced diagnostic
+  cameras into every tile. Enforce the normal support threshold for training and held-out
+  views. All four forced cameras bypass it with zero ROI observations. The nominal rectangle
+  did not crop images or seeds. Incorrect deep geometry still requires a controlled repair
+  comparison. See the
   [exact selector replay](../tmp/tasks/splat/detached-regions-20261118/subset-lineage/),
   [detached-region diagnosis](../tmp/tasks/splat/detached-regions-20261118/) and
   [integration record](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
+
+- [ ] Qualify complete-capture planner and compositor resource use before scaling the pilot.
+      Replace dense tile-by-image scoring and full-row audit allocations if measurements
+      require it. Record coverage holds and actual source footprint instead of treating a
+      camera envelope as complete block coverage. See the
+      [pilot resource follow-up](../tmp/tasks/splat/stitch-pilot-20261118/standards-review-v2.md).
+
+- [ ] Count distinct physical captures when applying training-seed admission to i360 cube
+      faces. Several faces from one frame are not independent camera positions. Keep the
+      current three-view rule qualified for the drone inputs until that i360 control passes.
+
+- [ ] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
+      `FailedCreate`, quota admission and bounded no-Pod waits, while distinguishing
+      intentional suspension. Preserve failed admission evidence with the existing archive
+      owner.
 
 - [x] Preserve the reviewer camera when switching splats. Add **reset pos.** and collapse the
       entire floater to a `>` button. Native checks in the existing tab confirm exact camera

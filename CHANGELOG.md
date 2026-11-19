@@ -2,6 +2,13 @@
 
 ## 2026-11-18
 
+- Complete the first accepted two-section Splat composition. Train a distinct neighboring
+  section with 50% overlap, then compose both corrected 4k exports in their shared frame.
+  Preserve Gaussian shape, SH3 color and both sources. The 75,390-Gaussian result loads in the
+  existing viewer and the user accepts it. Twenty focused controls, complete Mypy and both
+  reviews pass. Keep full-capture execution in progress. See
+  [the adjacent-patch result](splat/BASELINE.md#first-adjacent-patch-composition-november-18).
+
 - Add native Splat input admission with explicit XY context, independent training support,
   triangulation checks and aligned loss masks. Deliver corrected 0.80 at 4k and 8k; the user
   accepts both and keeps 4k as the efficient default. Deliver the corrected 0.75 comparison.
