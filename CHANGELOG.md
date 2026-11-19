@@ -2,6 +2,12 @@
 
 ## 2026-11-19
 
+- Prepare a 22-frame vineyard review pilot from seven GPS-verified videos. SAM3 generates 959
+  instance proposals for trunks, grape clusters, trellis posts, irrigation lines, and sprinkler
+  heads. Verify the stored masks and the three CVAT tasks. Plan a 120-image batch after pilot
+  corrections. See the
+  [GPS cohort trial](yolo/TRIALS.md#gps-linked-vineyard-review-cohort-november-19-2026).
+
 - Publish the standalone Splat reviewer at `/splats`. Add a sortable table, model notes, and a
   resizable panel. Place the accepted P July 24 splat in sorted storage and list 31 experiments
   separately. All 32 exports pass public byte-range reads. See the [viewer guide](splat/review/README.md).

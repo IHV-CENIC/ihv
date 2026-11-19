@@ -613,6 +613,62 @@ experiment. If the runner is reused, consolidate its recorded settings before ex
 the
 [inputs, overlays, and operational evidence](../tmp/tasks/yolo/side-on-comparison-2026-11-19/).
 
+## GPS-linked vineyard review cohort, November 19, 2026
+
+Select 22 frames from seven I360 videos in blocks P, F, and Cb. Use 13 training images, three
+validation images, and six test images. Keep each video and block/date group in one split. The
+test images come from two September 6 videos. Select frames before viewing their SAM3
+predictions. Include glare, overcast light, exposed trunks, shadows, people, and irrigation
+hardware. This small cohort starts label review and does not establish model accuracy.
+
+Each source video has a matching camera LRV with timestamped embedded GPS fixes. Use the
+original video's timestamp and extraction seek time to match the closest fix. The largest match
+offset is 0.047 seconds. Record the source and GPS object identities, estimated frame time,
+stream, GPS fix, split, and image hash. Coordinates locate the camera. They do not locate each
+object in the frame. Keep the raw fisheye orientation and resize to 1536 by 1536.
+
+Use separate SAM3 prompts for vine trunk, grape cluster, trellis post, irrigation line, and
+sprinkler head. Generate individual masks at confidence 0.30 with a mask cutoff of 0.50. Keep
+at most 32 proposals per class and frame and record the raw candidate count. A low or empty
+count still requires review. Shadows, people, and trellis wire are background for these five
+classes. The review guide describes object boundaries and ambiguous cases.
+
+The published 22 images and manifest passed SHA-256 readback. The source identities passed
+storage checks. The indexed CPU Job `sam3-gps-cohort-20261119-v1` writes per-frame masks,
+proposal scores, previews, and model hashes under
+`_cvat/yolo/trials/ihv-gps-cohort-20261119-v1/`. See the
+[local cohort manifest](../tmp/tasks/yolo/gps-cohort-2026-11-19/plan.json) and
+[review guide](../tmp/tasks/yolo/gps-cohort-2026-11-19/REVIEW.md).
+
+The seven SAM3 shards completed. Storage readback decoded each nonempty mask and checked its
+area and bounding box. The 22 preview files also passed readback. SAM3 saved 959 proposals. The
+counts below describe proposed masks, with no corrections or accuracy claims.
+
+| Class           | Proposals | Images with proposals |
+| --------------- | --------: | --------------------: |
+| Vine trunk      |       205 |                    20 |
+| Grape cluster   |       122 |                     9 |
+| Trellis post    |       433 |                    22 |
+| Irrigation line |       152 |                    22 |
+| Sprinkler head  |        47 |                    18 |
+
+Review previews showed irrigation masks extending into shadows and some sprinkler proposals on
+other objects. Four images exceeded the per-image trellis post proposal cap. Reviewers must add
+missed targets and remove false detections. The pilot checks annotation rules and prompt
+quality. It is too small to train or measure generalization across vineyard visits.
+
+CVAT tasks [26](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/26),
+[27](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/27), and
+[28](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/28) contain 635 training, 115 validation, and
+209 test proposals, respectively. The client recovered from a DNS lookup failure during the
+first wait, then verified all frame names, label IDs, and encoded mask pixels. All proposals
+have the CVAT `auto` source. Human corrections remain pending.
+
+After pilot correction, expand to about 120 images across more GPS-verified visits. The source
+scan found five more GPS-verified videos in Ca and Cb. Add further visits and prioritize close
+fruit and hardware views alongside representative side-on scenes. Use at least two visits in
+each evaluation split. Recheck proposal quality before expanding toward the 600-image trial.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

@@ -44,6 +44,13 @@
         detectors saved predictions for all 24 frames. Review is incomplete. Inspect trunk
         misses and support-post confusion, and cluster box localization around fruit. The
         public trunk test is much weaker than its small validation group.
+  - [x] Prepare the GPS-linked trunk and cluster review pilot. See
+        [the GPS cohort trial](TRIALS.md#gps-linked-vineyard-review-cohort-november-19-2026).
+        The 22 images from seven videos and 959 SAM3 proposals pass storage checks. Review all
+        visible instances and record recurring errors. Keep the September captures for test.
+  - [ ] Expand to a first batch of about 120 GPS-linked images after the pilot review. Use more
+        independent visits and closer fruit and irrigation views. Keep whole visits together.
+        Continue toward the 600-image trial when the labels and capture coverage support it.
   - [ ] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before measuring
         leaf transfer. SAM3 can propose leaf outlines and crops; the classifier predicts source
         disease classes. These are different roles. Do not classify whole vineyard scenes.
