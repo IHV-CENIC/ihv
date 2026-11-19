@@ -20,6 +20,16 @@
   4k source preview. Review the replacement in the full composition and repair the neighboring
   context as needed. Qualify the general coverage-aware selector separately before adoption.
 
+- [ ] Validate the same workflow end to end on a second capture after P's workflow passes.
+  Start with B North on July 13, subject to source and flight-variant preflight. Use the same
+  versioned workflow and training profile. Change capture configuration and measured resource
+  sizing, with no capture-specific code or reuse of P's poses and geometry. Run discovery,
+  extraction, reconstruction, coverage-aware patch selection, training, stitching, verified
+  publication and viewer review. Record any manual intervention as a pipeline defect. Fix it
+  in the existing owner and repeat the affected qualification. Preserve phase receipts and
+  checkpoints. A successful native repair of P alone does not satisfy this gate. See the
+  [cross-capture validation plan](../tmp/tasks/splat/cross-capture-validation-20261119/).
+
 - [x] Continue the accepted corrected-geometry 0.80 model from 4k to 8k total steps. Keep
       source geometry, images, loss masks, camera poses and schedule unchanged. CPU preflight
       verifies the saved step and optimizer state. Reuse the native continuation owner and
