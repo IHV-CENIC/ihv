@@ -48,6 +48,11 @@
         [the GPS cohort trial](TRIALS.md#gps-linked-vineyard-review-cohort-november-19-2026).
         The 22 images from seven videos and 959 SAM3 proposals pass storage checks. Review all
         visible instances and record recurring errors. Keep the September captures for test.
+  - [x] Build semantic masks on the same 22 GPS-linked frames with a shadow class. CVAT tasks
+        29 to 31 contain 106 verified proposals. See the
+        [semantic shadow trial](TRIALS.md#gps-semantic-shadow-trial-november-19-2026).
+  - [ ] Correct the semantic pilot. Add missed ground shadows, trim edges, and remove large
+        sprinkler false positives before using the label scheme for training.
   - [ ] Expand to a first batch of about 120 GPS-linked images after the pilot review. Use more
         independent visits and closer fruit and irrigation views. Keep whole visits together.
         Continue toward the 600-image trial when the labels and capture coverage support it.

@@ -669,6 +669,39 @@ scan found five more GPS-verified videos in Ca and Cb. Add further visits and pr
 fruit and hardware views alongside representative side-on scenes. Use at least two visits in
 each evaluation split. Recheck proposal quality before expanding toward the 600-image trial.
 
+## GPS semantic shadow trial, November 19, 2026
+
+Reuse the 22 image hashes, GPS records, and capture splits from the instance pilot. Reuse those
+SAM3 proposals for the five object classes. Run the same SAM3 model with the extra prompt
+`cast shadow on the ground`, confidence 0.30, and mask cutoff 0.50. This trial treats shadow as
+a visible patch of cast shade on the ground. Review dark materials and the fisheye border as
+possible false positives.
+
+Merge all masks from each class into one class region per image. The region may contain several
+separate parts. Retain the visible object class when it overlaps a ground shadow. Mark pixels
+claimed by two object classes as ignored. Unassigned pixels also use 255. The manifest records
+both types of overlap. The previews show ignored conflicts in red. Make the new CVAT tasks
+separately from the original instance tasks.
+
+Save the class maps, previews, and lineage under
+`_cvat/yolo/trials/ihv-gps-semantic-20261119-v1/`. Keep the same training, validation, and test
+roles. Human review is required before using the masks as training labels. See the
+[review guide](../tmp/tasks/yolo/gps-semantic-2026-11-19/REVIEW.md).
+
+SAM3 saved 110 shadow proposals. The final maps have shadow pixels in 15 of 22 images. Ignored
+foreground conflicts cover about 0.89% of all pixels. Visual review found ground shadows with
+good coverage in some frames and visible shade without a proposal in frame 20. The inherited
+irrigation proposal includes a camera pole in frame 0. A sprinkler proposal covers parts of the
+sky and ground in frame 15. Correct these cases before training.
+
+Storage readback verified all 22 class maps and previews. CVAT readback matched 106 class masks
+across tasks [29](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/29),
+[30](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/30), and
+[31](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/31). The first four CPU shards completed 18
+frames. The last shard stayed in image pull. Suspend the original Job and rerun its four frames
+on a node with the image, using a separate output prefix. Verify the model hashes across all
+five shards before merging the masks.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

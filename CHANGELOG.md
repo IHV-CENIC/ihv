@@ -2,6 +2,11 @@
 
 ## 2026-11-19
 
+- Add a semantic shadow trial for the same 22 GPS-linked vineyard images. Save one class per
+  pixel and verify all 106 CVAT masks. SAM3 proposes shadows in 15 images. Visual review
+  finds missed shade and inherited object errors. See the
+  [semantic shadow trial](yolo/TRIALS.md#gps-semantic-shadow-trial-november-19-2026).
+
 - Prepare a 22-frame vineyard review pilot from seven GPS-verified videos. SAM3 generates 959
   instance proposals for trunks, grape clusters, trellis posts, irrigation lines, and sprinkler
   heads. Verify the stored masks and the three CVAT tasks. Plan a 120-image batch after pilot
