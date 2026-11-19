@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Splat review</title>
+    <link rel="stylesheet" href="./review-catalog.css?v=1" />
+    <style>
+      body {
+        margin: 0;
+        background: #141a20;
+        color: #edf1f5;
+        font: 14px system-ui;
+      }
+      canvas {
+        display: block;
+      }
+      aside {
+        position: absolute;
+        left: 18px;
+        top: 18px;
+        background: #141a20e8;
+        padding: 18px;
+        border: 1px solid #ffffff30;
+        border-radius: 12px;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0 0 8px;
+      }
+      p {
+        line-height: 1.5;
+        margin: 8px 0;
+      }
+      .warning {
+        color: #ffd28b;
+      }
+      button,
+      a {
+        color: #edf1f5;
+        background: #303d4b;
+        border: 1px solid #627184;
+        border-radius: 6px;
+        padding: 7px 10px;
+        cursor: pointer;
+      }
+      nav {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin: 14px 0;
+      }
+      a {
+        display: inline-block;
+        text-decoration: none;
+        font-size: 12px;
+      }
+      #status {
+        color: #a8d4f5;
+      }
+      #error {
+        color: #ff9c9c;
+      }
+      footer {
+        position: absolute;
+        bottom: 18px;
+        left: 18px;
+        background: #141a20d9;
+        padding: 8px 12px;
+        border-radius: 6px;
+        pointer-events: none;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./node_modules/three/build/three.module.js",
+          "three/addons/": "./node_modules/three/examples/jsm/",
+          "@sparkjsdev/spark": "./node_modules/@sparkjsdev/spark/dist/spark.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <aside class="review-panel">
+      <h1>P · July 24 · Drone baseline</h1>
+      <label class="review-filter">
+        Show
+        <select id="review-publication-filter">
+          <option value="">All splats</option>
+          <option value="published">Published</option>
+          <option value="experiment">Experiments</option>
+        </select>
+      </label>
+      <div class="review-catalog" role="region" aria-label="Splat catalog" tabindex="0"></div>
+      <p id="trial-publication"></p>
+      <p class="warning">Visual quality failed: substantial blur.</p>
+      <p id="trial-description">
+        Completed diagnostic trials. All three have poor measured image quality.
+      </p>
+      <p id="trial-metrics"></p>
+      <nav>
+        <button data-view="overview">Overview</button><button data-view="0">Clip 0006</button
+        ><button data-view="1">Clip 0007</button><button data-view="2">Clip 0008</button>
+      </nav>
+      <p id="status">Loading 228 MiB splat…</p>
+      <p id="error"></p>
+      <a id="download" href="./splat.ply" download="P-20260724-drone-baseline.ply"
+        >Download PLY</a
+      >
+    </aside>
+    <footer>Drag to orbit · Right-drag to pan · Scroll to zoom</footer>
+    <script type="module">
+      import * as THREE from "three";
+      import * as catalog from "./direction-trials.js";
+      import { attachReviewCatalog } from "./review-catalog.js?v=1";
+      import { attachReviewControls } from "./review-controls.js?v=20261119-controls-v2";
+      import { attachSeedReference } from "./seed-reference-overlay.js?v=20261118-scoped-seed-v1";
+      import { attachCameraPath } from "./camera-path-overlay.js?v=20261118-path-off";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
+      const trials = catalog.directionTrials;
+      const selected = new URLSearchParams(location.search).get("model");
+      const key = Object.hasOwn(trials, selected)
+        ? selected
+        : catalog.defaultModel || "baseline";
+      const trial = trials[key];
+      const showDiagnostics = catalog.includeDiagnostics ?? true;
+      const capture = [trial.block, trial.captureDate].filter(Boolean);
+      document.querySelector("h1").textContent = [...capture, trial.label].join(" · ");
+      document.querySelector("#trial-publication").textContent =
+        trial.publication === "published" ? "Published splat" : "Experiment";
+      attachReviewCatalog(document.querySelector(".review-catalog"), trials, key);
+      document.querySelector("#trial-description").textContent =
+        trial.description ||
+        trial.steps +
+          " training steps. These diagnostic outputs have poor measured image quality.";
+      document.querySelector(".warning").textContent =
+        trial.warning || "Visual quality failed: substantial blur.";
+      document.querySelector("#trial-metrics").textContent = trial.psnr
+        ? "Held-out PSNR " + trial.psnr + " dB · SSIM " + trial.ssim
+        : "Full held-out evaluation pending";
+      const download = document.querySelector("#download");
+      download.href = "./" + trial.file;
+      download.download = [...capture, key].join("-") + ".ply";
+      const status = document.querySelector("#status");
+      status.textContent = "Loading " + trial.size + " MiB splat…";
+      try {
+        const renderer = new THREE.WebGLRenderer({ antialias: false });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+        renderer.setSize(innerWidth, innerHeight);
+        document.body.appendChild(renderer.domElement);
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color("#141a20");
+        const camera = new THREE.PerspectiveCamera(
+          40.70033,
+          innerWidth / innerHeight,
+          0.001,
+          1000,
+        );
+        camera.up.set(0, 0, 1);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.minDistance = 0.005;
+        controls.maxDistance = 100;
+        scene.add(new SparkRenderer({ renderer }));
+        if (showDiagnostics)
+          attachCameraPath(scene, {
+            label: trial.sharedPoses
+              ? "Original full-flight camera path"
+              : "Reconstruction camera path",
+          }).catch((error) => console.warn(error));
+        const views = trial.reviewViews || [
+          {
+            p: [0.9636381865, -0.0862574875, -0.2361666858],
+            f: [-0.0055346731, 0.8391091824, -0.5439348221],
+          },
+          {
+            p: [0.3768248856, -0.1625787616, -0.0385828391],
+            f: [-0.4788123965, -0.7105823755, -0.5155689716],
+          },
+          {
+            p: [-0.5783207417, -0.1478660703, 0.1071843356],
+            f: [-0.12660712, -0.7890707254, -0.601113975],
+          },
+        ];
+        function selectView(key) {
+          if (key === "overview") {
+            if (trial.overview) {
+              camera.position.fromArray(trial.overview.p);
+              controls.target.fromArray(trial.overview.target);
+            } else {
+              camera.position.set(1.5, -2.1, 1.8);
+              controls.target.set(0, 0, -0.35);
+            }
+          } else {
+            const v = views[Number(key)];
+            camera.position.fromArray(v.p);
+            controls.target
+              .copy(camera.position)
+              .addScaledVector(new THREE.Vector3(...v.f), 0.25);
+          }
+          camera.lookAt(controls.target);
+          controls.update();
+        }
+        document.querySelectorAll("button[data-view]").forEach((b) => {
+          b.onclick = () => selectView(b.dataset.view);
+          if (trial.reviewViews && b.dataset.view !== "overview")
+            b.textContent = views[Number(b.dataset.view)].label;
+        });
+        selectView("overview");
+        attachReviewControls({ camera, controls, selectView });
+        // Exports become visible only after complete byte-count and SHA verification.
+        let available = false;
+        const attempts = showDiagnostics ? 120 : 1;
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          const response = await fetch("./" + trial.file, {
+            method: "HEAD",
+            cache: "no-store",
+          });
+          if (response.ok) {
+            available = true;
+            break;
+          }
+          if (!showDiagnostics) break;
+          status.textContent =
+            "This model is still transferring. It will load automatically when verified; the other models are available above.";
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+        if (!available)
+          throw new Error(
+            showDiagnostics
+              ? "Model transfer is still pending. Select another completed model above."
+              : "This splat is unavailable. Select another model or try again later.",
+          );
+        const splat = new SplatMesh({
+          url: "./" + trial.file,
+          onProgress: (e) => {
+            if (e.total)
+              status.textContent = `Loading splat: ${Math.round((e.loaded / e.total) * 100)}%`;
+          },
+        });
+        if (trial.transform)
+          splat.applyMatrix4(new THREE.Matrix4().fromArray(trial.transform));
+        scene.add(splat);
+        renderer.setAnimationLoop(() => {
+          controls.update();
+          renderer.render(scene, camera);
+        });
+        addEventListener("resize", () => {
+          camera.aspect = innerWidth / innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(innerWidth, innerHeight);
+        });
+        await splat.initialized;
+        status.textContent = `Ready · ${splat.numSplats.toLocaleString()} Gaussians`;
+        window.splatReview = { renderer, scene, camera, controls, splat, selectView };
+        if (showDiagnostics)
+          attachSeedReference(
+            window.splatReview,
+            trial.sharedPoses
+              ? {
+                  seedFile: trial.seedFile,
+                  choices: [
+                    ["splat", "Trained splat"],
+                    ["seed", trial.seedLabel || "Original full-flight SfM reference"],
+                    [
+                      "both",
+                      trial.seedFile
+                        ? "Splat + scoped SfM points"
+                        : "Splat + full-flight reference",
+                    ],
+                  ],
+                }
+              : {},
+          ).catch((error) => console.warn(error));
+      } catch (error) {
+        document.querySelector("#error").textContent = String(error);
+        status.textContent = "Viewer failed to load";
+        console.error(error);
+      }
+    </script>
+  </body>
+</html>

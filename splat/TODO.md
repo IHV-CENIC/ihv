@@ -105,6 +105,17 @@
       intentional suspension. Preserve failed admission evidence with the existing archive
       owner.
 
+- [x] Replace the splat buttons with a sortable table and make the floater resizable. Keep
+      active model notes and publish the standalone viewer on the Map origin after its exports
+      pass anonymous read checks. The public route verifies all 32 assets. See the
+      [viewer guide](review/README.md).
+
+- [ ] Connect approved splat promotion to the existing ingestion workflow. Use the existing
+      approved splat publisher and list new splats after it verifies the public receipt. Keep experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`.
+
+- [ ] Add published splat visualization to the Map web app after the standalone viewer is
+      established. Reuse the published catalog and immutable object references.
+
 - [x] Preserve the reviewer camera when switching splats. Add **reset pos.** and collapse the
       entire floater to a `>` button. Native checks in the existing tab confirm exact camera
       preservation, reset to the selected overview and saved panel state. See the

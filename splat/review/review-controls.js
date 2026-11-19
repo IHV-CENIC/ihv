@@ -30,6 +30,12 @@ export function attachReviewControls({ camera, controls, selectView }) {
   const panel = document.querySelector("aside");
   if (panel.querySelector("#review-panel-toolbar")) return;
   const state = readState();
+  for (const dimension of ["width", "height"]) {
+    const pixels = state.dimensions?.[dimension];
+    if (typeof pixels === "string" && /^\d+(?:\.\d+)?px$/.test(pixels)) {
+      panel.style[dimension] = pixels;
+    }
+  }
   const toolbar = document.createElement("div");
   toolbar.id = "review-panel-toolbar";
   const reset = document.createElement("button");
@@ -73,6 +79,7 @@ export function attachReviewControls({ camera, controls, selectView }) {
         stateKey,
         JSON.stringify({
           view,
+          dimensions: { width: panel.style.width, height: panel.style.height },
           collapsed: panel.classList.contains("review-panel-collapsed"),
         }),
       );

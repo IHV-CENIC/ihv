@@ -1,8 +1,8 @@
-# Diagnostic reviewer controls
+# Splat reviewer
 
-These browser modules own camera, panel, camera-path and SfM reference controls for the local
-Splat reviewer. Link them into the generated viewer directory instead of making independent
-copies. Keep capture data and generated HTML under `tmp/tasks/splat/`.
+The shared viewer serves the local review and the public Map page. The local viewer links
+these files and loads the current local catalog. Keep local exports and diagnostic data under
+`tmp/tasks/splat/`.
 
 The viewer supplies the `three` and `three/addons/` import-map entries, an `aside`, an `#error`
 node, and a scene. `attachSeedReference` also receives the trained splat. Data URLs resolve
@@ -13,9 +13,27 @@ checkbox can enable the path explicitly. Reference-loading failures restore the 
 view. The versioned module import matches the current generated HTML so cached older modules do
 not retain the previous behavior.
 
-For the active viewer, the module paths in `tmp/tasks/splat/splat-review-2026-11-14/` link to
-these maintained files. This does not create another browser instance or modify any PLY. Keep
-production viewer and ingestion adoption as separate qualification tasks.
+The files in `tmp/tasks/splat/splat-review-2026-11-14/` link to this viewer. The standalone
+public viewer uses its own image, Service, and `/splats` Ingress rule. It shares the Map
+hostname. Build the image in Kubernetes with `k8s/images/build_support_image_in_k8s.sh` and a
+source archive that contains the viewer files and `splat/review/public/direction-trials.js`.
+Apply `deployment.yaml` with the image digest. The public viewer serves trained exports.
+The SfM and camera path overlays are available in the local reviewer.
+
+Select a column heading to sort the table. Select a model to see its notes and metrics.
+Use **Show** to filter published splats or experiments. The table scrolls at a fixed height.
+Drag the lower right corner to resize the floater. The current tab retains sort and size.
+Historical splat dates use the local export file dates. Capture dates come from the source set.
+
+## Publication paths
+
+Publish an approved, verified PLY in
+`IHV/SORTED/BLOCKS/<block>/<capture-date>/splat/<set>/<sha256>/splat.ply`. Use
+`ingestion.workflows.splat_publication.publish_approved_splat` to copy a verified export and
+check an unsigned range read. A sibling `publication.json` binds its capture, size, and SHA-256.
+Add the object to the public catalog after the publisher returns that receipt. Assets in
+`IHV/EXPERIMENTS/SPLATS/PUBLIC/` have the experiment label in the catalog. The current public
+catalog contains the accepted P July 24 composition and its review experiments.
 
 ## Camera and panel state
 

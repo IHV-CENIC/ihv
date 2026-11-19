@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: splat-review
+  namespace: ihv-cenic
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: splat-review
+  template:
+    metadata:
+      labels:
+        app: splat-review
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      containers:
+        - name: nginx
+          image: __SPLAT_REVIEW_IMAGE__
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 101
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: splat-review
+  namespace: ihv-cenic
+spec:
+  selector:
+    app: splat-review
+  ports:
+    - port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: splat-review
+  namespace: ihv-cenic
+spec:
+  ingressClassName: haproxy
+  rules:
+    - host: map-ihv-cenic.nrp-nautilus.io
+      http:
+        paths:
+          - path: /splats
+            pathType: Prefix
+            backend:
+              service:
+                name: splat-review
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - map-ihv-cenic.nrp-nautilus.io

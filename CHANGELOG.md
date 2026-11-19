@@ -2,6 +2,10 @@
 
 ## 2026-11-19
 
+- Publish the standalone Splat reviewer at `/splats`. Add a sortable table, model notes, and a
+  resizable panel. Place the accepted P July 24 splat in sorted storage and list 31 experiments
+  separately. All 32 exports pass public byte-range reads. See the [viewer guide](splat/review/README.md).
+
 - Archive and remove 347 obsolete Splat ConfigMaps after fresh workload-reference checks.
   Keep nine maps used by nonterminal workloads. Namespace count drops from 478 to 131.
   Preserve Jobs, logs, checkpoints and outputs. The archive passes complete S3 readback.
