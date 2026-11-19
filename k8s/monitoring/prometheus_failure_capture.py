@@ -83,6 +83,12 @@ def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
             if error.status_code != 404:
                 raise
             status = "resource_missing_outcome_unknown"
+        expected_uid = alert.get("labels", {}).get("job_uid")
+        job_file = root / "job.json"
+        if expected_uid and job_file.exists():
+            captured_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
+            if captured_uid != expected_uid:
+                raise ValueError("Captured Job UID differs from the confirmed failure")
         # Events are independent of log availability and explain scheduling and eviction.
         pods_file = root / "pods.json"
         pods = json.loads(pods_file.read_text()).get("items", []) if pods_file.exists() else []

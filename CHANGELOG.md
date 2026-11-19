@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-11-18
+
+- Deploy terminal Job notification identity by verified native Job UID. Replace the faulty
+  offset-based new-failure rule. Retain failure acknowledgments across metric gaps and queue
+  unaccepted events durably, including after Job deletion or replacement. Do not emit terminal
+  recovery from missing metrics. Reject mismatched diagnostic snapshots. All 6,909 main tests
+  and 171 Dagster tests pass, with nine skips. Both reviews and the 55-UID packaged control
+  pass. Gmail daily quota still blocks positive production acceptance qualification. See the
+  [repair evidence](tmp/tasks/k8s/terminal-job-alert-dedup-20261118/README.md).
+
+- Read both named Prometheus replicas in the email bridge. Combine firing alerts by logical
+  identity and require readable rule state from both replicas before recovery. Reject partial
+  query responses. Preserve notification state and fail closed when a source is unavailable.
+  Increase the capture worker CPU after native controls improve from 40.9 to 2.8 seconds. Hold
+  email bridge placement on a node with a failed container runtime. Gmail quota and shared
+  public monitoring consistency remain unresolved.
+
+- Recover Central regional artifact copying and CVAT backend publication. Verify 73,492 copied
+  objects. Bound exact Central read self-redirects and reconcile uncertain retention deletes
+  through exact-version absence checks. A native backend producer and separate destination
+  reader pass. Verify complete archive and receipt bytes, private ACLs and four anonymous
+  denials. Application restore remains unqualified. Recover reference ingestion after excluding
+  the node with GPU admission failures. Retry the East artifact copy after node eviction and
+  resume the East media seed with guarded full readbacks pending. See the
+  [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
+
 ## 2026-11-17
 
 - Close CVAT East backend backup recovery after the normal November 18 run at 06:27 UTC. The

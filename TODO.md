@@ -4,12 +4,33 @@
 
 ### Urgent
 
+<!-- working-on: Correct terminal Job failure detection and prevent repeated notifications for the same Job UID. -->
+
+- [/] Correct terminal Job failure detection and prevent repeated notifications for the same
+  Job UID. Replay scrape gaps, preserve accepted failure acknowledgments and notify replacement
+  Jobs separately. Do not report metric absence as Job success. Preserve diagnostic capture and
+  other alert transitions. The final UID and pending-queue runtime is deployed. All source,
+  native-control and review gates pass. Gmail quota blocks positive accepted-send
+  qualification. The read-only observer retains that remaining gate. See the
+  [repair evidence](tmp/tasks/k8s/terminal-job-alert-dedup-20261118/README.md).
+
+<!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
+
+- [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
+  repeated false transitions without losing real failures or notification state. Qualify
+  consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
+  East shared-media seed. Central backups and reference ingestion now pass native verification.
+  The East copies are running. Gmail quota and shared monitoring access still block closure.
+  Preserve failed evidence, stored versions and storage holds. See the
+  [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
+
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
-  replaced destination files and disable destination deletions. The East seed is running.
-  Require complete initial checksum receipts and independent destination-only readbacks before
+  replaced destination files and disable destination deletions. The original East seed failed.
+  Its guarded November 18 retry is running with the same immutable worker and deadline. Require
+  complete initial checksum receipts and independent destination-only readbacks before
   activating either daily schedule. Pacific filesystem mounts fail before startup on three
   nodes. Restore access before its copy can run. See the
   [task evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/verification.json).
@@ -139,24 +160,23 @@
   before activating the prepared daily schedule. See the
   [native evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/pacific-mount-blocker.json).
 
-- [ ] Diagnose the failed normal CVAT Central backend backup from November 18 at 06:17 UTC.
-      Capture and encryption complete, then publication reports `ClientError`. A native
-      read-only control reproduces HTTP 302 on `GetBucketVersioning`, the first publication
-      check. Listing and complete archive reads pass. Qualify the redirect target and bounded
-      recovery before choosing a repair. Preserve the original Job, Pod, source claim, schedule
-      and stored versions. See the
-      [operation evidence](tmp/tasks/k8s/failure-upload-resume-20261117/central-read-output.log)
-      and
-      [original log](tmp/tasks/k8s/failure-upload-resume-20261117/central-backup-output.log).
+- [x] Recover the failed CVAT Central backend backup from November 18. Bound exact
+      self-redirect reads and reconcile uncertain retention deletes against the selected object
+      version. The native producer passes. A separate reader verifies both complete versions
+      and owner-only ACLs. All four anonymous reads are denied. The daily Central producer uses
+      the reviewed immutable code. Preserve its source claim, schedule and 900-second limit.
+      Application restore remains unqualified. See the
+      [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
-- [/] Qualify consistent alert state across both public Prometheus replicas. The latest
-  22-sample window fails sustained main-scrape and broad alert checks. A fresh paired read has
-  84 and 79 pending alerts. Both replicas report two firing CVAT East backup alerts. A separate
-  Urgent task owns that recovery. Monitoring Pod and EndpointSlice reads remain denied.
+- [/] Qualify consistent alert state across both public Prometheus replicas. The email bridge
+  now reads both named replicas and combines firing alerts by logical identity. Recovery
+  requires readable rule state from both replicas. A separate 21-sample public Thanos window
+  fails consistency qualification, so it is not selected. Shared monitoring workload reads and
+  deployment writes remain denied. Repair the shared service through its monitoring owner.
   Preserve rules, routing and notification state. See the
-  [fresh comparison](tmp/tasks/k8s/prometheus-replica-qualification-2026-11-17/fresh-2335-summary.json).
+  [current evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 

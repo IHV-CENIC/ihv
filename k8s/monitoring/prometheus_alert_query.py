@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
 import json
 import os
 import re
@@ -12,7 +13,12 @@ from typing import Any, Sequence
 from urllib.parse import urlencode
 import urllib.request
 
-from common.config.environment import positive_float_env, positive_int_env, text_env
+from common.config.environment import (
+    comma_separated_env,
+    positive_float_env,
+    positive_int_env,
+    text_env,
+)
 from k8s.monitoring import prometheus_alert_contract
 
 
@@ -31,6 +37,7 @@ class PrometheusAlertQuerySettings:
     timeout_seconds: float
     attempts: int
     retry_delay_seconds: float
+    sources: tuple[tuple[str, str], ...] = ()
 
     @classmethod
     def from_environment(
@@ -74,6 +81,10 @@ class PrometheusAlertQuerySettings:
             10,
             blank_as_missing=True,
         )
+        query_urls = comma_separated_env("PROMETHEUS_ALERT_QUERY_URLS", ())
+        rules_urls = comma_separated_env("PROMETHEUS_ALERT_RULES_URLS", ())
+        if len(query_urls) != len(rules_urls) or len(query_urls) > 4:
+            raise ValueError("Supply at most four matching Prometheus query and rule URLs")
         return cls(
             query_url=text_env("PROMETHEUS_ALERT_QUERY_URL", DEFAULT_QUERY_URL),
             rules_url=text_env("PROMETHEUS_ALERT_RULES_URL", DEFAULT_RULES_URL),
@@ -89,6 +100,7 @@ class PrometheusAlertQuerySettings:
                 "PROMETHEUS_ALERT_RETRY_DELAY_SECONDS",
                 2,
             ),
+            sources=tuple(zip(query_urls, rules_urls, strict=True)),
         )
 
 
@@ -111,7 +123,7 @@ def _request_json(
 
     separator = "&" if "?" in url else "?"
     request = urllib.request.Request(
-        f"{url}{separator}{urlencode(parameters)}",
+        f"{url}{separator}{urlencode([*parameters, ('partial_response', 'false')])}",
         headers={
             "Accept": "application/json",
             "User-Agent": "ihv-prometheus-email-bridge/2",
@@ -122,6 +134,8 @@ def _request_json(
     if not isinstance(payload, dict) or payload.get("status") != "success":
         detail = payload.get("error") if isinstance(payload, dict) else "invalid payload"
         raise ValueError(f"Prometheus API did not return success: {detail}")
+    if payload.get("warnings"):
+        raise ValueError("Prometheus API returned a partial response")
     return payload
 
 
@@ -224,6 +238,16 @@ def _fetch_once(
 ) -> list[dict[str, Any]]:
     """Run one scoped alert query and enrich only its firing identities."""
 
+    if settings.sources:
+        with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
+            results = list(pool.map(_fetch_once, _source_settings(settings)))
+        return list(
+            {
+                prometheus_alert_contract.alert_series_key(alert): alert
+                for alerts in results
+                for alert in alerts
+            }.values()
+        )
     alerts = _query_firing_alerts(settings)
     if not alerts:
         return []
@@ -239,6 +263,16 @@ def _fetch_once(
     return _enrich_alerts(alerts, rule_alerts)
 
 
+def _source_settings(
+    settings: PrometheusAlertQuerySettings,
+) -> list[PrometheusAlertQuerySettings]:
+    """Bind each replica's query and rule reads without crossing their backends."""
+    return [
+        replace(settings, query_url=query_url, rules_url=rules_url, sources=())
+        for query_url, rules_url in settings.sources
+    ]
+
+
 def confirm_resolved_alerts(
     candidates: set[tuple[str, str]],
     *,
@@ -248,9 +282,15 @@ def confirm_resolved_alerts(
     """Confirm missing query identities against the independent active-rule view."""
 
     settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+    if settings.sources:
+        with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
+            observations = list(pool.map(_scoped_rule_alerts, _source_settings(settings)))
+        alerts = [alert for group in observations for alert in group]
+    else:
+        alerts = _scoped_rule_alerts(settings)
     active = {
         prometheus_alert_contract.alert_series_key(alert)
-        for alert in _scoped_rule_alerts(settings)
+        for alert in alerts
         if alert.get("state") in {"firing", "pending"}
     }
     return candidates - active

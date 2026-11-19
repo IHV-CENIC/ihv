@@ -4514,7 +4514,9 @@ data:
 
 
     ALERT_RESOURCE_TYPE = "prometheus-alert"
-    _IDENTITY_EXCLUDED_LABELS = frozenset({"alertname", "namespace", "severity", "team"})
+    _IDENTITY_EXCLUDED_LABELS = frozenset(
+        {"alertname", "namespace", "severity", "team", "prometheus", "prometheus_replica"}
+    )
 
 
     def _string_mapping(value: object) -> dict[str, str]:
@@ -4541,6 +4543,10 @@ data:
 
         labels = _string_mapping(alert.get("labels"))
         alert_name = labels.get("alertname", "unknown-alert")
+        if alert_name == "IHVBatchJobFailed" and labels.get("job_uid"):
+            return (
+                f"{alert_name}[job_name={labels.get('job_name', '')},job_uid={labels['job_uid']}]"
+            )
         series_labels = [
             f"{key}={value}"
             for key, value in sorted(labels.items())
@@ -4651,7 +4657,8 @@ data:
 
     from __future__ import annotations
 
-    from dataclasses import dataclass
+    from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import dataclass, replace
     import json
     import os
     import re
@@ -4661,7 +4668,12 @@ data:
     from urllib.parse import urlencode
     import urllib.request
 
-    from common.config.environment import positive_float_env, positive_int_env, text_env
+    from common.config.environment import (
+        comma_separated_env,
+        positive_float_env,
+        positive_int_env,
+        text_env,
+    )
     from k8s.monitoring import prometheus_alert_contract
 
 
@@ -4680,6 +4692,7 @@ data:
         timeout_seconds: float
         attempts: int
         retry_delay_seconds: float
+        sources: tuple[tuple[str, str], ...] = ()
 
         @classmethod
         def from_environment(
@@ -4723,6 +4736,10 @@ data:
                 10,
                 blank_as_missing=True,
             )
+            query_urls = comma_separated_env("PROMETHEUS_ALERT_QUERY_URLS", ())
+            rules_urls = comma_separated_env("PROMETHEUS_ALERT_RULES_URLS", ())
+            if len(query_urls) != len(rules_urls) or len(query_urls) > 4:
+                raise ValueError("Supply at most four matching Prometheus query and rule URLs")
             return cls(
                 query_url=text_env("PROMETHEUS_ALERT_QUERY_URL", DEFAULT_QUERY_URL),
                 rules_url=text_env("PROMETHEUS_ALERT_RULES_URL", DEFAULT_RULES_URL),
@@ -4738,6 +4755,7 @@ data:
                     "PROMETHEUS_ALERT_RETRY_DELAY_SECONDS",
                     2,
                 ),
+                sources=tuple(zip(query_urls, rules_urls, strict=True)),
             )
 
 
@@ -4760,7 +4778,7 @@ data:
 
         separator = "&" if "?" in url else "?"
         request = urllib.request.Request(
-            f"{url}{separator}{urlencode(parameters)}",
+            f"{url}{separator}{urlencode([*parameters, ('partial_response', 'false')])}",
             headers={
                 "Accept": "application/json",
                 "User-Agent": "ihv-prometheus-email-bridge/2",
@@ -4771,6 +4789,8 @@ data:
         if not isinstance(payload, dict) or payload.get("status") != "success":
             detail = payload.get("error") if isinstance(payload, dict) else "invalid payload"
             raise ValueError(f"Prometheus API did not return success: {detail}")
+        if payload.get("warnings"):
+            raise ValueError("Prometheus API returned a partial response")
         return payload
 
 
@@ -4873,6 +4893,16 @@ data:
     ) -> list[dict[str, Any]]:
         """Run one scoped alert query and enrich only its firing identities."""
 
+        if settings.sources:
+            with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
+                results = list(pool.map(_fetch_once, _source_settings(settings)))
+            return list(
+                {
+                    prometheus_alert_contract.alert_series_key(alert): alert
+                    for alerts in results
+                    for alert in alerts
+                }.values()
+            )
         alerts = _query_firing_alerts(settings)
         if not alerts:
             return []
@@ -4888,6 +4918,16 @@ data:
         return _enrich_alerts(alerts, rule_alerts)
 
 
+    def _source_settings(
+        settings: PrometheusAlertQuerySettings,
+    ) -> list[PrometheusAlertQuerySettings]:
+        """Bind each replica's query and rule reads without crossing their backends."""
+        return [
+            replace(settings, query_url=query_url, rules_url=rules_url, sources=())
+            for query_url, rules_url in settings.sources
+        ]
+
+
     def confirm_resolved_alerts(
         candidates: set[tuple[str, str]],
         *,
@@ -4897,9 +4937,15 @@ data:
         """Confirm missing query identities against the independent active-rule view."""
 
         settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+        if settings.sources:
+            with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
+                observations = list(pool.map(_scoped_rule_alerts, _source_settings(settings)))
+            alerts = [alert for group in observations for alert in group]
+        else:
+            alerts = _scoped_rule_alerts(settings)
         active = {
             prometheus_alert_contract.alert_series_key(alert)
-            for alert in _scoped_rule_alerts(settings)
+            for alert in alerts
             if alert.get("state") in {"firing", "pending"}
         }
         return candidates - active
@@ -4944,6 +4990,7 @@ data:
     from __future__ import annotations
 
     from collections.abc import Mapping
+    import json
     from pathlib import Path
     import sys
     import tempfile
@@ -4961,7 +5008,11 @@ data:
     from common.config.environment import comma_separated_env, positive_int_env, text_env
     from k8s.monitoring import prometheus_alert_contract
     from k8s.monitoring import prometheus_alert_query
-    from k8s.monitoring.prometheus_failure_capture import capture_job_failure_alerts
+    from k8s.monitoring import prometheus_terminal_job_alerts
+    from k8s.monitoring.prometheus_failure_capture import (
+        capture_job_failure_alerts,
+        failure_target,
+    )
     from k8s.failure_logging.send_k8s_failure_alert import (
         AlertTransition,
         delivery_validation_requested as _delivery_validation_requested,
@@ -4979,6 +5030,7 @@ data:
     BRIDGE_RESOURCE_NAME = "prometheus-api"
     _FETCH_STATE_KEY = "prometheus_alert_fetch"
     _RECOVERY_STATE_KEY = "prometheus_alert_recovery_candidates"
+    _TERMINAL_PENDING_KEY = "prometheus_terminal_job_pending"
 
 
     def _namespace() -> str:
@@ -5026,10 +5078,11 @@ data:
     def _fetch_alerts() -> list[dict[str, Any]]:
         """Fetch firing IHV alerts through the bounded scoped-query owner."""
 
-        return prometheus_alert_query.fetch_firing_alerts(
+        alerts = prometheus_alert_query.fetch_firing_alerts(
             namespaces=_namespaces(),
             team=_team(),
         )
+        return prometheus_terminal_job_alerts.confirm_failures(alerts)
 
 
     def _consecutive_failure_threshold() -> int:
@@ -5092,7 +5145,11 @@ data:
             if isinstance(raw_candidates, dict)
             else {}
         )
-        missing = previous - current
+        missing = {
+            identity
+            for identity in previous - current
+            if not prometheus_terminal_job_alerts.is_terminal_failure(identity[1])
+        }
         missing_by_key = {
             resource_key(
                 namespace, prometheus_alert_contract.ALERT_RESOURCE_TYPE, resource_name
@@ -5118,6 +5175,55 @@ data:
         else:
             state.pop(_RECOVERY_STATE_KEY, None)
         return confirmed, changed
+
+
+    def _pending_terminal_alerts(
+        current: dict[tuple[str, str], dict[str, Any]], state: dict[str, Any]
+    ) -> bool:
+        """Retain verified UID failures until accepted, even after their metric disappears."""
+        original = state.get(_TERMINAL_PENDING_KEY, {})
+        if not isinstance(original, dict):
+            raise ValueError("Terminal pending notification state is invalid")
+        pending = json.loads(json.dumps(original))
+        for identity, alert in current.items():
+            if prometheus_terminal_job_alerts.is_terminal_failure(identity[1]) and alert.get(
+                "labels", {}
+            ).get("job_uid"):
+                key = resource_key(
+                    identity[0], prometheus_alert_contract.ALERT_RESOURCE_TYPE, identity[1]
+                )
+                pending.setdefault(key, json.loads(json.dumps(alert)))
+        for key, alert in list(pending.items()):
+            if (
+                not isinstance(alert, dict)
+                or failure_target(alert) is None
+                or alert.get("labels", {}).get("alertname") != "IHVBatchJobFailed"
+                or not isinstance(alert.get("labels", {}).get("job_uid"), str)
+                or not alert["labels"]["job_uid"]
+            ):
+                raise ValueError("Terminal pending notification identity is invalid")
+            namespace, name = prometheus_alert_contract.alert_series_key(alert)
+            if key != resource_key(namespace, prometheus_alert_contract.ALERT_RESOURCE_TYPE, name):
+                raise ValueError("Terminal pending notification key differs from its UID")
+            if (
+                previous_status(
+                    state,
+                    namespace=namespace,
+                    resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                    resource_name=name,
+                )
+                == STATUS_FAILING
+            ):
+                del pending[key]
+            else:
+                current[namespace, name] = alert
+        changed = pending != original
+        if changed:
+            if pending:
+                state[_TERMINAL_PENDING_KEY] = pending
+            else:
+                state.pop(_TERMINAL_PENDING_KEY, None)
+        return changed
 
 
     def _send_transition(
@@ -5273,6 +5379,8 @@ data:
             namespaces=namespaces,
             team=_team(),
         )
+        if _pending_terminal_alerts(current, state):
+            store.write(state)
         capture_failed = False
         if text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1":
             _, capture_failed = capture_job_failure_alerts(current, state, persist=store.write)
@@ -5319,6 +5427,10 @@ data:
                 status=STATUS_OK,
                 reason="The Prometheus alert is no longer firing.",
             )
+
+        state = store.load()
+        if _pending_terminal_alerts({}, state):
+            store.write(state)
 
         print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
         return int(capture_failed)
@@ -5432,6 +5544,12 @@ data:
                 if error.status_code != 404:
                     raise
                 status = "resource_missing_outcome_unknown"
+            expected_uid = alert.get("labels", {}).get("job_uid")
+            job_file = root / "job.json"
+            if expected_uid and job_file.exists():
+                captured_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
+                if captured_uid != expected_uid:
+                    raise ValueError("Captured Job UID differs from the confirmed failure")
             # Events are independent of log availability and explain scheduling and eviction.
             pods_file = root / "pods.json"
             pods = json.loads(pods_file.read_text()).get("items", []) if pods_file.exists() else []
@@ -5566,6 +5684,67 @@ data:
 
     if __name__ == "__main__":
         raise SystemExit(main())
+
+  prometheus_terminal_job_alerts.py: |
+    """Confirm terminal Job failures and retain their durable notification identity."""
+
+    from __future__ import annotations
+
+    import re
+    from typing import Any
+
+    from k8s.monitoring.prometheus_failure_capture import failure_target
+    from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
+
+
+    def confirm_failures(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Bind terminal failures to the current native Job UID."""
+        confirmed = []
+        client = None
+        jobs: dict[tuple[str, str], dict[str, Any]] = {}
+        for alert in alerts:
+            labels = alert.get("labels", {})
+            target = failure_target(alert)
+            if labels.get("alertname") != "IHVBatchJobFailed":
+                confirmed.append(alert)
+                continue
+            if target is None:
+                continue
+            namespace, name = target
+            if target not in jobs:
+                if client is None:
+                    client = KubernetesServiceAccountClient.from_environment()
+                try:
+                    jobs[target] = client.request(
+                        f"/apis/batch/v1/namespaces/{namespace}/jobs/{name}"
+                    )
+                except KubernetesApiError as error:
+                    if error.status_code != 404:
+                        raise
+                    jobs[target] = {}
+            job = jobs[target]
+            if not job:
+                continue
+            metadata = job.get("metadata", {})
+            uid = metadata.get("uid", "")
+            if (
+                metadata.get("namespace") != namespace
+                or metadata.get("name") != name
+                or not isinstance(uid, str)
+                or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", uid)
+            ):
+                raise ValueError("Terminal Job response has an invalid identity")
+            if any(
+                condition.get("type") == "Failed" and condition.get("status") == "True"
+                for condition in job.get("status", {}).get("conditions", [])
+            ):
+                confirmed.append({**alert, "labels": {**labels, "job_uid": uid}})
+        return confirmed
+
+
+    def is_terminal_failure(resource_name: str) -> bool:
+        """Retain terminal failure acknowledgments when their metric disappears."""
+        return resource_name.startswith("IHVBatchJobFailed[")
 
   job_failure_logging_common.sh: |
     #!/usr/bin/env bash

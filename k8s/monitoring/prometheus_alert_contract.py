@@ -8,7 +8,9 @@ from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING
 
 
 ALERT_RESOURCE_TYPE = "prometheus-alert"
-_IDENTITY_EXCLUDED_LABELS = frozenset({"alertname", "namespace", "severity", "team"})
+_IDENTITY_EXCLUDED_LABELS = frozenset(
+    {"alertname", "namespace", "severity", "team", "prometheus", "prometheus_replica"}
+)
 
 
 def _string_mapping(value: object) -> dict[str, str]:
@@ -35,6 +37,10 @@ def alert_resource_name(alert: Mapping[str, Any]) -> str:
 
     labels = _string_mapping(alert.get("labels"))
     alert_name = labels.get("alertname", "unknown-alert")
+    if alert_name == "IHVBatchJobFailed" and labels.get("job_uid"):
+        return (
+            f"{alert_name}[job_name={labels.get('job_name', '')},job_uid={labels['job_uid']}]"
+        )
     series_labels = [
         f"{key}={value}"
         for key, value in sorted(labels.items())

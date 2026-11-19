@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -21,7 +22,11 @@ from k8s.failure_logging.k8s_failure_alert_state_kubernetes import (
 from common.config.environment import comma_separated_env, positive_int_env, text_env
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_query
-from k8s.monitoring.prometheus_failure_capture import capture_job_failure_alerts
+from k8s.monitoring import prometheus_terminal_job_alerts
+from k8s.monitoring.prometheus_failure_capture import (
+    capture_job_failure_alerts,
+    failure_target,
+)
 from k8s.failure_logging.send_k8s_failure_alert import (
     AlertTransition,
     delivery_validation_requested as _delivery_validation_requested,
@@ -39,6 +44,7 @@ BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
 BRIDGE_RESOURCE_NAME = "prometheus-api"
 _FETCH_STATE_KEY = "prometheus_alert_fetch"
 _RECOVERY_STATE_KEY = "prometheus_alert_recovery_candidates"
+_TERMINAL_PENDING_KEY = "prometheus_terminal_job_pending"
 
 
 def _namespace() -> str:
@@ -86,10 +92,11 @@ def _state_store() -> KubernetesAnnotationStateStore:
 def _fetch_alerts() -> list[dict[str, Any]]:
     """Fetch firing IHV alerts through the bounded scoped-query owner."""
 
-    return prometheus_alert_query.fetch_firing_alerts(
+    alerts = prometheus_alert_query.fetch_firing_alerts(
         namespaces=_namespaces(),
         team=_team(),
     )
+    return prometheus_terminal_job_alerts.confirm_failures(alerts)
 
 
 def _consecutive_failure_threshold() -> int:
@@ -152,7 +159,11 @@ def _confirmed_recoveries(
         if isinstance(raw_candidates, dict)
         else {}
     )
-    missing = previous - current
+    missing = {
+        identity
+        for identity in previous - current
+        if not prometheus_terminal_job_alerts.is_terminal_failure(identity[1])
+    }
     missing_by_key = {
         resource_key(
             namespace, prometheus_alert_contract.ALERT_RESOURCE_TYPE, resource_name
@@ -178,6 +189,55 @@ def _confirmed_recoveries(
     else:
         state.pop(_RECOVERY_STATE_KEY, None)
     return confirmed, changed
+
+
+def _pending_terminal_alerts(
+    current: dict[tuple[str, str], dict[str, Any]], state: dict[str, Any]
+) -> bool:
+    """Retain verified UID failures until accepted, even after their metric disappears."""
+    original = state.get(_TERMINAL_PENDING_KEY, {})
+    if not isinstance(original, dict):
+        raise ValueError("Terminal pending notification state is invalid")
+    pending = json.loads(json.dumps(original))
+    for identity, alert in current.items():
+        if prometheus_terminal_job_alerts.is_terminal_failure(identity[1]) and alert.get(
+            "labels", {}
+        ).get("job_uid"):
+            key = resource_key(
+                identity[0], prometheus_alert_contract.ALERT_RESOURCE_TYPE, identity[1]
+            )
+            pending.setdefault(key, json.loads(json.dumps(alert)))
+    for key, alert in list(pending.items()):
+        if (
+            not isinstance(alert, dict)
+            or failure_target(alert) is None
+            or alert.get("labels", {}).get("alertname") != "IHVBatchJobFailed"
+            or not isinstance(alert.get("labels", {}).get("job_uid"), str)
+            or not alert["labels"]["job_uid"]
+        ):
+            raise ValueError("Terminal pending notification identity is invalid")
+        namespace, name = prometheus_alert_contract.alert_series_key(alert)
+        if key != resource_key(namespace, prometheus_alert_contract.ALERT_RESOURCE_TYPE, name):
+            raise ValueError("Terminal pending notification key differs from its UID")
+        if (
+            previous_status(
+                state,
+                namespace=namespace,
+                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name=name,
+            )
+            == STATUS_FAILING
+        ):
+            del pending[key]
+        else:
+            current[namespace, name] = alert
+    changed = pending != original
+    if changed:
+        if pending:
+            state[_TERMINAL_PENDING_KEY] = pending
+        else:
+            state.pop(_TERMINAL_PENDING_KEY, None)
+    return changed
 
 
 def _send_transition(
@@ -333,6 +393,8 @@ def run_bridge() -> int:
         namespaces=namespaces,
         team=_team(),
     )
+    if _pending_terminal_alerts(current, state):
+        store.write(state)
     capture_failed = False
     if text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1":
         _, capture_failed = capture_job_failure_alerts(current, state, persist=store.write)
@@ -379,6 +441,10 @@ def run_bridge() -> int:
             status=STATUS_OK,
             reason="The Prometheus alert is no longer firing.",
         )
+
+    state = store.load()
+    if _pending_terminal_alerts({}, state):
+        store.write(state)
 
     print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
     return int(capture_failed)

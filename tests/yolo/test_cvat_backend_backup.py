@@ -10,6 +10,7 @@ import tarfile
 from typing import Any
 import urllib.error
 
+from botocore.exceptions import ClientError
 import pytest
 import yaml
 
@@ -132,6 +133,7 @@ class Client:
     def __init__(self, corrupt: str = "", versioning: str = "Enabled") -> None:
         self.objects: dict[str, bytes] = {}
         self.deleted: list[dict[str, Any]] = []
+        self.heads: list[dict[str, Any]] = []
         self.corrupt = corrupt
         self.versioning = versioning
 
@@ -168,14 +170,27 @@ class Client:
     def delete_object(self, **kwargs: Any) -> None:
         self.deleted.append(kwargs)
 
+    def head_object(self, **kwargs: Any) -> dict[str, Any]:
+        self.heads.append(kwargs)
+        if kwargs in self.deleted:
+            raise ClientError(
+                {
+                    "Error": {"Code": "NoSuchVersion"},
+                    "ResponseMetadata": {"HTTPStatusCode": 404},
+                },
+                "HeadObject",
+            )
+        return {"VersionId": "version-" + kwargs["Key"]}
+
 
 def forbid_anonymous(*args: Any, **kwargs: Any) -> None:
     raise urllib.error.HTTPError("https://example", 403, "private", {}, None)
 
 
 @pytest.mark.parametrize("corrupt", ["", ".age", ".receipt.json"])
+@pytest.mark.parametrize("region", ["west", "central", "east"])
 def test_only_verified_private_versioned_pairs_can_trigger_retention(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, corrupt: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, corrupt: str, region: str
 ) -> None:
     """Prune prior versions only after private ciphertext and receipt readbacks both pass."""
     monkeypatch.setattr(publication.urllib.request, "urlopen", forbid_anonymous)
@@ -191,15 +206,16 @@ def test_only_verified_private_versioned_pairs_can_trigger_retention(
     archive.write_bytes(b"ciphertext")
     if corrupt:
         with pytest.raises(ValueError, match="readback differs"):
-            publication.publish(client, archive, [], "east")
+            publication.publish(client, archive, [], region)
         assert client.deleted == []
         if corrupt == ".age":
             assert publication.PREFIX + archive.name + ".receipt.json" not in client.objects
     else:
-        receipt = publication.publish(client, archive, [], "east")
+        receipt = publication.publish(client, archive, [], region)
         assert receipt["sha256"] == hashlib.sha256(b"ciphertext").hexdigest()
         assert not receipt["applicationRestoreVerified"]
         assert {row["Key"] for row in client.deleted} == {old, old + ".receipt.json"}
+        assert client.heads == (client.deleted if region == "central" else [])
 
 
 def test_disabled_versioning_prevents_upload(tmp_path: Path) -> None:

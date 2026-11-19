@@ -63,8 +63,9 @@ def test_capture_retries_failed_upload_even_after_alert_notification(monkeypatch
 
 
 @pytest.mark.parametrize("missing", [False, True])
+@pytest.mark.parametrize("uid", [None, "uid-a", "uid-b"])
 def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
-    monkeypatch, missing
+    monkeypatch, missing, uid
 ):
     """Reuse native capture and S3 transport while preserving deletion uncertainty."""
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
@@ -81,12 +82,12 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
         assert kwargs["resource_name"] == "video-splat-recovery-test"
         if missing:
             raise KubernetesApiError("GET", "/job", 404, "gone")
-        (root / "job.json").write_text('{"status":{"failed":1}}')
+        (root / "job.json").write_text('{"metadata":{"uid":"uid-a"},"status":{"failed":1}}')
         (root / "pods.json").write_text('{"items":[]}')
 
     def upload_directory(self, directory, prefix):
         assert not (directory / "capture-complete.json").exists()
-        assert json.loads((directory / "alert.json").read_text()) == alert()
+        assert json.loads((directory / "alert.json").read_text()) == candidate
         calls.append("artifacts")
 
     def upload_file(self, path, key):
@@ -96,7 +97,15 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
     monkeypatch.setattr(capture, "capture_workload_bundle", native)
     monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
     monkeypatch.setattr(capture.S3Uploader, "upload_file", upload_file)
-    result = capture.archive_alert(alert())
+    candidate = alert()
+    if uid is not None:
+        candidate["labels"]["job_uid"] = uid
+    if uid == "uid-b" and not missing:
+        with pytest.raises(ValueError, match="UID"):
+            capture.archive_alert(candidate)
+        assert calls == []
+        return
+    result = capture.archive_alert(candidate)
     assert result["status"] == (
         "resource_missing_outcome_unknown" if missing else "resources_captured"
     )

@@ -272,6 +272,12 @@ def main() -> None:
             s3={"addressing_style": "path"},
         ),
     )
+    if region == "central":
+        client.meta.events.register_first(
+            "needs-retry.s3",
+            publication._central_response_retry,
+            unique_id="cvat-backend-central-read-302",
+        )
     with tempfile.TemporaryDirectory() as directory:
         archive = Path(directory) / "backend.tar.gz"
         print(json.dumps({"stage": "capture", "region": region}), flush=True)

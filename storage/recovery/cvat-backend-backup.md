@@ -44,6 +44,18 @@ periodic prefix. It preserves unknown keys, incomplete pairs, and the original O
 migration snapshot. A failed capture, encryption, readback, privacy check, or receipt check
 cannot prune prior backups.
 
+Central read requests retry an HTTP 302 only when its Location exactly equals the original
+HTTPS request URL. The supported reads are bucket versioning, object HEAD, exact-version GET
+and version listing. At most three requests occur, with delays of 0.25 and 0.5 seconds. The
+client never follows that self-redirect. Other targets and PUT requests keep their existing
+behavior. The archive, receipt, privacy and retention checks remain required.
+
+Central retention verifies removal of each selected exact version. A self-redirect stops SDK
+redirect handling. A repeated delete requires readback that confirms the same version is still
+present. An explicit not-found response confirms removal. Unknown readbacks and mismatched
+version identities stop retention. At most three versioned DELETE calls occur. Retention never
+issues an unversioned deletion.
+
 This is a stable file capture. It does not hold a coordinated PostgreSQL, Redis, or ClickHouse
 snapshot. Live application writes can prevent capture. Even a successful file capture does not
 prove a consistent application recovery point. The receipts explicitly leave application

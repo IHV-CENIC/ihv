@@ -114,6 +114,7 @@ spec:
                         values: # node-exclusions: email-bridge
                           - patternlab.calit2.optiputer.net
                           - nrp-01.laccd.edu
+                          - k8s-haosu-21.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532
@@ -171,6 +172,10 @@ spec:
                   value: https://prometheus.nrp-nautilus.io/api/v1/query
                 - name: PROMETHEUS_ALERT_RULES_URL
                   value: https://prometheus.nrp-nautilus.io/api/v1/rules
+                - name: PROMETHEUS_ALERT_QUERY_URLS
+                  value: http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090/api/v1/query,http://prometheus-k8s-1.prometheus-operated.monitoring.svc:9090/api/v1/query
+                - name: PROMETHEUS_ALERT_RULES_URLS
+                  value: http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090/api/v1/rules,http://prometheus-k8s-1.prometheus-operated.monitoring.svc:9090/api/v1/rules
                 - name: PROMETHEUS_ALERT_QUERY
                   value: ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}
                 - name: PROMETHEUS_ALERT_NAMESPACE
@@ -269,10 +274,10 @@ spec:
                     - ALL
               resources:
                 requests:
-                  cpu: 25m
+                  cpu: "1"
                   memory: 64Mi
                 limits:
-                  cpu: 25m
+                  cpu: "1"
                   memory: 64Mi
               volumeMounts:
                 - name: scripts
