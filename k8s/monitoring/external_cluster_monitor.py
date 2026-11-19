@@ -45,6 +45,7 @@ DEFAULT_EMAIL_BRIDGE_AGE_QUERY = (
 _CONFIRMATION_STATE_KEY = "external_cluster_monitor_transition_candidates"
 _ALERT_NAMESPACE = "nrp-cluster"
 _ALERT_RESOURCE_TYPE = "external-cluster-monitor"
+_DERIVED_ALERTMANAGER_FAILURE_CONFIRMATIONS = 7
 
 
 @dataclass(frozen=True)
@@ -420,6 +421,12 @@ def _confirmed_transition_checks(
             if observed_status == STATUS_OK
             else config.failure_confirmations
         )
+        if (
+            observed_status == STATUS_FAILING
+            and check.name == "alertmanager-health"
+            and config.alertmanager_health_url is None
+        ):
+            threshold = max(threshold, _DERIVED_ALERTMANAGER_FAILURE_CONFIRMATIONS)
         if count >= threshold:
             confirmed.append(check)
         else:

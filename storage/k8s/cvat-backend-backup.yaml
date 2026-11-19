@@ -66,6 +66,10 @@ spec:
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: cvat-backend-backup
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -216,6 +220,10 @@ spec:
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: cvat-backend-backup
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000

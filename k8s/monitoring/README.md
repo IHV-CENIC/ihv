@@ -436,9 +436,9 @@ unrelated HTTP 200 response does not qualify Alertmanager health.
 
 It retains direct transition-aware SMTP because Prometheus and the namespace email bridge
 cannot reliably report their own total failure. A failure requires two consecutive
-observations, and a recovery requires three. That rule stops brief threshold crossings from
-rearming repeated failure/recovery email pairs. It preserves the 420-second bridge-freshness
-threshold. Deploy it with:
+observations, and a recovery requires three. The Prometheus-derived Alertmanager check uses at
+least seven failure observations. This gives short scrape and public-query interruptions time
+to clear while the direct Prometheus and bridge checks keep their usual timing. Deploy it with:
 
 ```bash
 make ihv-external-cluster-monitor-deploy

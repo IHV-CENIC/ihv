@@ -2,10 +2,10 @@
 
 ## 2026-11-19
 
-- Archive and remove 347 obsolete Splat ConfigMaps after fresh workload-reference checks.
-  Keep nine maps used by nonterminal workloads. Namespace count drops from 478 to 131.
-  Preserve Jobs, logs, checkpoints and outputs. The archive passes complete S3 readback.
-  Worker migration into pinned images remains in progress. See the
+- Archive and remove 347 obsolete Splat ConfigMaps after fresh workload-reference checks. Keep
+  nine maps used by nonterminal workloads. Namespace count drops from 478 to 131. Preserve
+  Jobs, logs, checkpoints and outputs. The archive passes complete S3 readback. Worker
+  migration into pinned images remains in progress. See the
   [migration record](tmp/tasks/splat/worker-images-20261119/).
 
 - Trace the central Splat defect to training-view selection and missing seed support. Restore
@@ -20,6 +20,14 @@
   trunks but still has misses. No IHV accuracy is measured. Retain nine outputs from the
   evicted original CPU run and hold its unsubmitted resume. See
   [the side-on trial](yolo/TRIALS.md#side-on-video-comparison-november-19-2026).
+
+- Recover the West and Central CVAT backend backups and the East coordinated backup.
+  Independent readers verify both regional archive pairs and all 217 East cloud objects. Add
+  placement holds for the shared node in the three failed runs. Reference ingestion verifies
+  777 documents after a scoped GPU node hold. Require seven failed observations for the
+  Prometheus-derived Studio Alertmanager check so brief interruptions can clear. The full suite
+  passes 7,003 main tests and 171 Dagster tests, with nine skips. See the
+  [recovery evidence](tmp/tasks/k8s/stack-recovery-20261119/README.md).
 
 - Exclude haosu-21 from Splat GPU placement after a confirmed device failure. Node Problem
   Detector reports Xid 79 and a GPU fallen off the bus while the node remains Ready. Preserve

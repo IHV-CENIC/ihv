@@ -149,7 +149,8 @@
     "reference-ingest": [
       "hcc-chase-shor-c4705.unl.edu",
       "patternlab.calit2.optiputer.net",
-      "k8s-haosu-22.sdsc.optiputer.net"
+      "k8s-haosu-22.sdsc.optiputer.net",
+      "k8s-chase-ci-01.calit2.optiputer.net"
     ],
     "nerfstudio-build": [
       "k8s-chase-ci-02.calit2.optiputer.net",
@@ -201,7 +202,11 @@
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
     "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"],
     "audit-backup-central": ["gp-argo.usd.edu"],
-    "cvat-coordinated-backup": ["k8s-haosu-15.sdsc.optiputer.net"],
+    "cvat-backend-backup": ["nautilus-it-gpu06.fullerton.edu"],
+    "cvat-coordinated-backup": [
+      "k8s-haosu-15.sdsc.optiputer.net",
+      "nautilus-it-gpu06.fullerton.edu"
+    ],
     "direct-odm-resubmitter": ["k8s-haosu-06.sdsc.optiputer.net"]
   },
   "nodes": {
@@ -613,8 +618,9 @@
       "review_due": "2026-11-24"
     },
     "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain after November 17 review. The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 17 review. The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. Three November 19 CVAT backup failures share this placement. Hold the affected backups pending a successful workload control on this node.",
       "evidence": [
+        "tmp/tasks/k8s/stack-recovery-20261119/historical-pod-metrics.json",
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
@@ -1111,6 +1117,12 @@
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
+    },
+    "k8s-chase-ci-01.calit2.optiputer.net": {
+      "reason": "The November 19 reference ingestion Pod fails GPU admission because NVLink topology inspection reports a lost GPU. Hold reference ingestion until native GPU allocation succeeds.",
+      "evidence": ["tmp/tasks/k8s/stack-recovery-20261119/reference-gpu-rejection.json"],
+      "last_reviewed": "2026-11-19",
+      "review_due": "2026-11-26"
     },
     "k8s-haosu-22.sdsc.optiputer.net": {
       "reason": "The November 18 reference-ingestion Job fails both GPU admission attempts because NVLink topology inspection reports a lost GPU. Hold only reference ingestion until its native GPU allocation succeeds.",

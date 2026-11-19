@@ -70,6 +70,7 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: cvat-coordinated-backup
                           - k8s-haosu-15.sdsc.optiputer.net
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000

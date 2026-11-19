@@ -4,15 +4,17 @@
 
 ### Urgent
 
-<!-- working-on: Correct terminal Job failure detection and prevent repeated notifications for the same Job UID. -->
+- [x] Recover the November 19 CVAT backups and reference ingestion. West, Central and East pass
+      independent readbacks. Reference ingestion verifies all 777 documents. Add scoped
+      placement holds. Deploy and verify the longer failure confirmation window for the
+      Prometheus-derived Studio Alertmanager check. See the
+      [recovery evidence](tmp/tasks/k8s/stack-recovery-20261119/README.md).
 
-- [/] Correct terminal Job failure detection and prevent repeated notifications for the same
-  Job UID. Replay scrape gaps, preserve accepted failure acknowledgments and notify replacement
-  Jobs separately. Do not report metric absence as Job success. Preserve diagnostic capture and
-  other alert transitions. The final UID and pending-queue runtime is deployed. All source,
-  native-control and review gates pass. Gmail quota blocks positive accepted-send
-  qualification. The read-only observer retains that remaining gate. See the
-  [repair evidence](tmp/tasks/k8s/terminal-job-alert-dedup-20261118/README.md).
+- [x] Correct terminal Job failure detection and prevent repeat notifications for the same Job
+      UID. The live audit verifies 75 accepted emails for 75 failed UIDs, zero terminal
+      recovery messages, and an empty pending queue. The rollout delivered 45 older failures
+      with previously notified legacy names. See the
+      [live audit](tmp/tasks/k8s/terminal-job-alert-dedup-20261118/followup-summary-20261119.json).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
