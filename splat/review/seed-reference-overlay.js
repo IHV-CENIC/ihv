@@ -27,7 +27,7 @@ export async function attachSeedReference(review, options = {}) {
   const points = new Map();
   const loading = new Map();
   const files = {
-    seed: "seed.ply",
+    seed: options.seedFile || "seed.ply",
     filtered: "filtered-seed.ply",
     flagged: "flagged-seed.ply",
   };

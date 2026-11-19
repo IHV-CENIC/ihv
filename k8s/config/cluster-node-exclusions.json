@@ -24,6 +24,17 @@
           "evidence": ["tmp/tasks/splat/node-health-20261117/node-evidence.json"],
           "last_reviewed": "2026-11-17",
           "review_due": "2026-11-24"
+        },
+        {
+          "hostname": "k8s-haosu-09.sdsc.optiputer.net",
+          "kind": "fault",
+          "reason": "NVIDIA device plugin allocation fails while inspecting NVLink because a GPU is lost. The corrected 0.75 worker fails before container startup. Hold Splat GPU allocations while preserving CPU eligibility under its own health checks.",
+          "evidence": [
+            "tmp/tasks/splat/corrected-patch-20261118/failed-gpu-allocation-pod.json",
+            "tmp/tasks/splat/corrected-patch-20261118/failed-gpu-allocation-events.json"
+          ],
+          "last_reviewed": "2026-11-18",
+          "review_due": "2026-11-25"
         }
       ]
     }

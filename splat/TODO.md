@@ -1,4 +1,4 @@
-<!-- working-on: Run the smallest same-day video 3DGS candidate end to end, then generate all three comparison candidates -->
+<!-- working-on: Prove adjacent overlapping patches and qualify stitched output through existing ingestion owners -->
 
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
@@ -9,6 +9,41 @@
 \***\*DON'T BE LAZY!\*\***
 
 ## Priority Tasks
+
+- [x] Continue the accepted corrected-geometry 0.80 model from 4k to 8k total steps. Keep
+      source geometry, images, loss masks, camera poses and schedule unchanged. CPU preflight
+      verifies the saved step and optimizer state. Reuse the native continuation owner and
+      preserved checkpoints. Expand placement through CPU-only image prefetch and shared node
+      health rules. Deliver the verified result in the existing viewer. See the
+      [corrected-patch record](../tmp/tasks/splat/corrected-patch-20261118/). The user accepts
+      both versions and sees little difference. Keep 4k as the efficient default.
+
+- [x] Generate and deliver the corrected 0.80 full-resolution 4k candidate. The user accepts
+      its appearance. Rebuild the cohort without forced diagnostic cameras. Use repaired
+      matching geometry, scoped XY context, three independent training views per seed,
+      two-degree triangulation and native loss masks. Apply no height filter. The 134,326
+      Gaussian export and actual scoped seed reference load in the existing browser tab.
+
+- [x] Finish and deliver the corrected 0.75 4k comparison with the same supported views and
+      native recipe. The replacement GPU run succeeds and its verified export is available as
+      `corrected0754k` in the existing viewer. Visual review remains open. Preserve the earlier
+      allocation failure and its scoped shared-node exclusion.
+
+- [/] Integrate accepted patch training and verified stitching into the existing Dagster
+  pipeline. First prove two adjacent overlapping patches can produce one clean stitched
+  artifact. Then take the complete reviewed continuous drone capture through patch planning,
+  training, evaluation and composition. Reuse shared source poses, checkpoints, local scratch,
+  placement and failure monitoring. Preserve source splats and distinguish a merged artifact
+  from visually accepted seams. Before training each subset, audit independent retained camera
+  support and explicit context bounds. The current diagnostic cohort includes distant frames
+  and 80 seeds supported by only one retained camera. Preserve the accepted references; do not
+  carry forced diagnostic cameras into every tile. Enforce the normal support threshold for
+  training and held-out views. All four forced cameras bypass it with zero ROI observations.
+  The nominal rectangle did not crop images or seeds. Incorrect deep geometry still requires a
+  controlled repair comparison. See the
+  [exact selector replay](../tmp/tasks/splat/detached-regions-20261118/subset-lineage/),
+  [detached-region diagnosis](../tmp/tasks/splat/detached-regions-20261118/) and
+  [integration record](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
 
 - [x] Preserve the reviewer camera when switching splats. Add **reset pos.** and collapse the
       entire floater to a `>` button. Native checks in the existing tab confirm exact camera
@@ -35,10 +70,10 @@
       Preserve the half-resolution control, both new exports and checkpoints. Acceptance covers
       this 68-view patch. Full-flight and production adoption remain separate.
 
-- [/] WAIT: Area growth remains paused under the user's fixed-area quality request. Both
-  quality outputs now pass visual review. Retain the plan to test overlapping neighbors where
-  needed. Validate seams as separate layers before Gaussian fusion. Keep the existing
-  ingestion, placement, checkpoint and monitoring owners.
+- [/] Use the accepted small training extent while completing the stitched-capture pipeline.
+  The user now requests overlapping patches and a complete-set stitched output. Validate seams
+  as separate layers before Gaussian fusion. Keep the existing ingestion, placement, checkpoint
+  and monitoring owners.
 
 - [x] Keep the flight-path overlay out of the default Trained splat view. Maintain the existing
       overlay modules under `splat/review/` and link them into the generated reviewer. Start

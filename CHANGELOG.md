@@ -2,6 +2,14 @@
 
 ## 2026-11-18
 
+- Add native Splat input admission with explicit XY context, independent training support,
+  triangulation checks and aligned loss masks. Deliver corrected 0.80 at 4k and 8k; the user
+  accepts both and keeps 4k as the efficient default. Deliver the corrected 0.75 comparison.
+  Preserve checkpoints and source exports. Scope the lost-GPU node fault to Splat GPU work.
+  Nine input-admission controls, both reviews and the full repository gate pass. Adjacent-patch
+  stitching and complete-capture Dagster execution remain in progress. See
+  [the corrected baseline](splat/BASELINE.md#corrected-local-geometry-november-18).
+
 - Move reusable Splat training profiles into `splat/configs/training/`. Keep their flags
   unchanged and reserve `configs/scenes/` for complete production requests. The original
   scene-image contract, full checks and both review axes pass.

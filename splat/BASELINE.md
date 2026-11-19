@@ -1,5 +1,11 @@
 # Video 3DGS baseline qualification
 
+Current local reference, November 18: the user accepts corrected ratio 0.80 at both 4k and 8k,
+with little visible difference. Keep 4k as the efficient default and 8k as an optional
+continuation. Use supported views, repaired geometry and native loss masks. Two distinct
+sections have not yet passed a stitched-output review. Complete-capture and automatic Dagster
+execution remain unqualified. See the corrected-geometry section below.
+
 November 17 status: the four original comparison Jobs are absent. Historical metrics record
 deadline failures for all four Job names. Their deleted Pod logs remain unavailable, while
 saved model checkpoints and matched databases remain available. Recovery resumes the earlier
@@ -367,8 +373,8 @@ part of this read-only investigation.
 ## Fast patch comparisons, November 18
 
 Four smaller tests complete training, evaluation and Gaussian export through the existing
-native phase owners. The [experimental profile](configs/training/fast-patch-diagnostic.yaml) uses
-the existing YAML environment loader. No new ingestion or Dagster orchestrator is added.
+native phase owners. The [experimental profile](configs/training/fast-patch-diagnostic.yaml)
+uses the existing YAML environment loader. No new ingestion or Dagster orchestrator is added.
 
 The fixed cohort has 32 training views and four held-out views, split equally between verified
 flight directions. Selection uses point co-visibility in a 24 by 18 metre horizontal patch and
@@ -532,8 +538,8 @@ profile, common-pixel proof, runtime measurements, artifact hashes and viewer UR
 The user asks for better quality on the accepted twice-area patch. Keep its 64 training views,
 four held-out views, 38,465 original seed points, fixed cameras and reference frame. No area
 growth or height filtering is applied. The
-[accepted local quality profile](configs/training/fast-patch-quality.yaml) uses the existing YAML
-environment loader and native phase owners.
+[accepted local quality profile](configs/training/fast-patch-quality.yaml) uses the existing
+YAML environment loader and native phase owners.
 
 The first quality trial changes only native input downscaling from two to one. Training images
 increase from 959 by 539 to 1919 by 1079 pixels after undistortion. The 4,000-step schedule,
@@ -592,6 +598,81 @@ time is 1,118 seconds across both stages, compared with 568 seconds for the 4k o
 Preserve both outputs, both checkpoints and the half-resolution control.
 
 This acceptance covers the tested local patch. It does not qualify larger captures, other view
-selections, drone/i360 alignment, Gaussian fusion or production Dagster adoption. Area growth
-remains paused under the user's current request. Use the accepted recipe when those separate
-tasks resume, through the existing ingestion and native phase owners.
+selections, drone/i360 alignment, Gaussian fusion or production Dagster adoption. The user now
+requests complete captures through overlapping patches and stitched outputs. Keep the accepted
+training extent and recipe while qualifying those separate gates through the existing ingestion
+and native phase owners.
+
+The later detached-region audit finds that this diagnostic cohort includes whole distant
+frames. Six source camera GPS positions lie more than 20 m outside the nominal rectangle; two
+diagnostic cameras lie about 43 m outside it. These frames belong to the same continuous
+flight. Camera distance alone does not establish whether an oblique frame observes the patch.
+The source subset also retains 80 seeds with only one independent camera despite two or more
+observation entries. Small pixel residuals and valid track references do not establish reliable
+depth for these points. The small remote fragment contains very deep trained geometry, with
+similarly deep nearby source seeds. Its exact Gaussian ancestry remains unproved.
+
+Keep the accepted outputs unchanged as references. Each future tile needs explicit context
+bounds and an independent-view support audit after subsetting. The repeated-feature explanation
+for deep points needs a controlled repair comparison; output cropping alone does not prove a
+repair. See the [diagnosis](../tmp/tasks/splat/detached-regions-20261118/).
+
+The exact selector replay reproduces both saved cohorts. It confirms that the four diagnostic
+cameras each have zero modeled point observations inside the selection rectangle. They bypass
+the normal support threshold. The two required bad points are 113.44 m apart, and neither is
+inside either rectangle. Native image deletion retains 13,686 of the expanded cloud's 38,465
+seeds outside the nominal rectangle. That rectangle guides camera selection; it does not crop
+images or the seed cloud. Quality runs preserve these inputs. One of four held-out views also
+has zero ROI support, so the aggregate matched image scores include distant context. Keep this
+limit explicit when comparing the central patch. See the
+[selection lineage and replay](../tmp/tasks/splat/detached-regions-20261118/subset-lineage/).
+
+## Corrected local geometry, November 18
+
+The user accepts the corrected ratio 0.80 full-resolution 4k and continued 8k outputs, with
+little visible difference. Keep 4k as the efficient default. The corrected cohort removes
+forced diagnostic cameras. Both repaired point models preserve the source poses and reject the
+eight traced bad feature tracks. Normal co-visibility support selects 64 training and four
+held-out views. Native admission replaces two weak fringe views, retaining 30 parallel and 34
+perpendicular training views. Held-out views comprise one parallel and three perpendicular
+views.
+
+The [training-subset owner](../ingestion/workflows/splat_training_subset.py) prepares a native
+derivative within explicit XY context. Each seed needs three independent retained training
+cameras and a two-degree triangulation angle. Duplicate-image tracks are rejected. Each image
+needs at least 50 retained points. Native loss masks restrict training to the convex pixel
+support of retained context points, with an eight-pixel margin. There is no height cut. The
+usual source-pose, native import, full reprojection and source-byte checks remain separate.
+
+The 0.80 input has 15,245 points; the 0.75 input has 13,439. Their fitted local heights span
+about 4 to 10 m below the flight plane. These are local SfM values, not surveyed AGL. Original
+seeds inside the same XY rectangle extend 43.4 m below that plane. Corrected source support,
+view selection and masks change together, so this does not isolate one repair's effect.
+
+Reuse the [accepted quality profile](configs/training/fast-patch-quality.yaml), appending the
+native parser argument `--masks-path input/masks`. Keep fixed cameras and the 4k refinement
+schedule. An 8k continuation changes the total target and restores the saved checkpoint and
+optimizer. It does not repeat input preparation or add 8,000 more iterations.
+
+The delivered 0.80 4k result has 134,326 Gaussians and peaks at 1,592 MiB of GPU memory. Its
+mean sampled GPU use is 23.52 percent, with a longest observed zero-use span of 54.111 seconds.
+The native Gaussian file remains unchanged. Its raw quaternion parameters need not have unit
+length; valid finite nonzero orientations must not fail an export audit for that reason.
+Original accepted exports have the same convention.
+
+The 8k continuation exports 133,560 Gaussians. On the same four held-out masks, mean PSNR
+changes from 15.376 to 15.444 dB, a gain of 0.068 dB. This small measured change agrees with
+the user's visual assessment. Preserve both checkpoints. The native worker peaks near 4 GiB of
+host memory with zero OOM events; the smaller cache estimate alone is not its RAM budget. The
+corrected 0.75 4k export also completes and is available for review as `corrected0754k`.
+
+The viewer can use each trial's actual scoped seed file through `seedFile`. Other models keep
+their existing point reference. The full-frame held-out scores include context excluded from
+training and must not rank the corrected patch against old mixed-context outputs. Use the same
+supported pixel domain for a quality comparison.
+
+GPU placement also checks advertised resource names and namespace quota. The H100 quota is
+zero. A device-plugin lost-GPU failure holds haosu-09 under the existing process-specific fault
+registry. CPU-only prefetch prepares the pinned image on other compatible hosts before GPU
+allocation. The remaining workflow and complete-set stitching gates stay open. See the
+[corrected-patch evidence](../tmp/tasks/splat/corrected-patch-20261118/).
