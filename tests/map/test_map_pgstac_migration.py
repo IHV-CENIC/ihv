@@ -94,18 +94,28 @@ def test_migration_rejects_unreviewed_package_version(monkeypatch: pytest.Monkey
 
 
 def test_native_and_compose_migrations_share_the_maintained_source() -> None:
-    """Require exact mounted source and bounded migration execution in both recipes."""
+    """Require image-owned source in Kubernetes and bounded execution in both recipes."""
     objects = list(yaml.safe_load_all((ROOT / "map/k8s/postgis-pgstac.yaml").read_text()))
-    configmap = next(item for item in objects if item and item["kind"] == "ConfigMap")
-    assert (
-        configmap["data"]["migrate.py"] == (ROOT / "map/scripts/pgstac_migrate.py").read_text()
+    assert not any(
+        item["kind"] == "ConfigMap" and item["metadata"]["name"] == "map-pgstac-migration"
+        for item in objects
+        if item
     )
     job = next(item for item in objects if item and item["kind"] == "Job")
     assert job["spec"]["backoffLimit"] == 0
     assert job["spec"]["activeDeadlineSeconds"] == 600
     pod = job["spec"]["template"]["spec"]
     assert pod["restartPolicy"] == "Never"
-    assert pod["volumes"][0]["configMap"]["name"] == configmap["metadata"]["name"]
+    volumes = {volume["name"]: volume for volume in pod["volumes"]}
+    assert "emptyDir" in volumes["migration"]
+    assert volumes["db-ca"]["secret"]["secretName"] == "map-postgis-native-ca"
+    (installer,) = pod["initContainers"]
+    assert "ihv-operations@sha256:" in installer["image"]
+    assert installer["command"] == [
+        "cp",
+        "/opt/ihv/pgstac/pgstac_migrate.py",
+        "/migration/migrate.py",
+    ]
     assert "timeout 300 python /migration/migrate.py" in pod["containers"][0]["command"][-1]
     compose = yaml.safe_load((ROOT / "map/deployment/docker-compose.yml").read_text())
     migration = compose["services"]["pgstac-migrate"]

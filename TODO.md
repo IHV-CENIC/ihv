@@ -18,9 +18,13 @@
       operations image. Preserve their active runtime settings and database permissions. See
       the [release evidence](tmp/tasks/map/image-owned-runtime-20261119/README.md).
 
-- [ ] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed
-      database startup scripts and the direct ODM controller helpers. Recheck old code mounts
-      after retired Job and rollback references expire.
+- [x] Remove legacy ThingsBoard settings and retired CVAT and semantic trial ConfigMaps.
+      Package the PgSTAC migration script in the operations image. See the
+      [cleanup evidence](tmp/tasks/k8s/configmap-reduction-pass3-20261119/README.md).
+
+- [ ] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed node
+      review, database startup scripts, and direct ODM controller helpers. Recheck old code
+      mounts after retired Job and rollback references expire.
 
 - [x] Remove 138 more ConfigMaps and move the shared failure-logging code package into its
       image. Preserve completed Splat Job manifests and their source for replay. Deploy six

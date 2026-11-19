@@ -2,6 +2,10 @@
 
 ## 2026-11-19
 
+- Remove legacy ThingsBoard settings and retired CVAT and semantic trial ConfigMaps. Package
+  the PgSTAC migration script in the operations image. See the
+  [cleanup evidence](tmp/tasks/k8s/configmap-reduction-pass3-20261119/README.md).
+
 - Deploy the TiTiler reader and the Dagster queue-count module from a pinned operations image.
   Move the operator-only database bootstrap code into the same image. See the
   [release evidence](tmp/tasks/map/image-owned-runtime-20261119/README.md).

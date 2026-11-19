@@ -8,5 +8,6 @@ common/config/__init__.py
 common/protocols/redis_protocol.py
 map/tiler/ihv_titiler.py
 map/tiler/public_sources.py
+map/scripts/pgstac_migrate.py
 ingestion/dagster/dagster_upload_watcher_scaling.py
 ingestion/dagster/runtime_database_role.py

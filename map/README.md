@@ -2483,11 +2483,11 @@ runs:
 
 Both recipes use [the shared migration script](scripts/pgstac_migrate.py). It drains queued
 maintenance through a fresh administrative connection after the schema transaction commits. A
-final version and empty-queue check makes incomplete maintenance fail. Kubernetes mounts an
-exact copy through `map-pgstac-migration`. Keep that ConfigMap source equal to the script. The
-migration Job has a ten-minute deadline and cannot restart or retry. Its connection uses
-verified TLS and the existing namespace owner credential. Retain a verified recovery copy
-before each production migration.
+final version and empty-queue check makes incomplete maintenance fail. An init container copies
+the script from the pinned `ihv-operations` image. Build the `operations` component and update
+the migration Job's image digest when the script changes. The migration Job has a ten-minute
+deadline and cannot restart or retry. Its connection uses verified TLS and the existing
+namespace owner credential. Retain a verified recovery copy before each production migration.
 
 The Compose ports are explicitly bound to `127.0.0.1`. This manual scaffold is intended for
 local development and does not publish PostGIS or STAC on non-local host interfaces.

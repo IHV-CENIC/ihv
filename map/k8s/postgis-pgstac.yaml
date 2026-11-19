@@ -241,57 +241,6 @@ spec:
     - name: postgres
       port: 5432
       targetPort: 5432
-# Generated migration source. Keep this copy equal to map/scripts/pgstac_migrate.py.
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: map-pgstac-migration
-  namespace: ihv-cenic
-data:
-  migrate.py: |
-    """Migrate PgSTAC and drain maintenance through a fresh administrative connection."""
-
-    from __future__ import annotations
-
-    from importlib.metadata import version
-    import json
-
-
-    TARGET_VERSION = "0.10.0"
-
-
-    def main() -> None:
-        """Apply the pinned migration and reject incomplete post-commit maintenance."""
-        from pypgstac.db import PgstacDB
-        from pypgstac.migrate import Migrate
-
-        if version("pypgstac") != TARGET_VERSION:
-            raise RuntimeError("The installed pypgstac package does not match the target")
-
-        class FreshMaintenanceDB(PgstacDB):
-            """Keep queued procedures outside the migration connection's changed role."""
-
-            def run_queued(self) -> str:
-                with PgstacDB(dsn=self.dsn) as maintenance:
-                    return maintenance.run_queued()
-
-        with FreshMaintenanceDB() as database:
-            installed = Migrate(database).run_migration(TARGET_VERSION)
-            if installed != TARGET_VERSION:
-                raise RuntimeError("PgSTAC did not reach the target version")
-
-        # Migrate logs RuntimeError from maintenance after committing the schema.
-        # A fresh final check turns that incomplete state into a failing command.
-        with PgstacDB() as maintenance:
-            maintenance.run_queued()
-            if maintenance.version != TARGET_VERSION or maintenance.queue_length() != 0:
-                raise RuntimeError("PgSTAC post-commit maintenance is incomplete")
-        print(json.dumps({"pgstac": TARGET_VERSION, "queueLength": 0}))
-
-
-    if __name__ == "__main__":
-        main()
 ---
 apiVersion: batch/v1
 kind: Job
@@ -310,10 +259,33 @@ spec:
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      initContainers:
+        - name: install-migration
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:cfaa73eb81c1b2f03600b00b6092240897d6bf4b254df07d56b06e064dce4ddc
+          imagePullPolicy: IfNotPresent
+          command: [cp, /opt/ihv/pgstac/pgstac_migrate.py, /migration/migrate.py]
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "50m", memory: "64Mi" }
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: migration
+              mountPath: /migration
       volumes:
         - name: migration
-          configMap:
-            name: map-pgstac-migration
+          emptyDir:
+            sizeLimit: 1Mi
         - name: db-ca
           secret:
             secretName: map-postgis-native-ca
