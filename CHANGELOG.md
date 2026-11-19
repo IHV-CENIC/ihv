@@ -2,6 +2,14 @@
 
 ## 2026-11-18
 
+- Prepare and queue a label-free YOLO/SAM3 comparison on the same 24 IHV images. Freeze two
+  text prompts, source weights, image hashes, score cutoffs, and one-to-one box matching.
+  Preserve masks and disagreement overlays as planned outputs. Seven matching-contract checks
+  and both review axes pass. Treat agreement as comparison evidence, not accuracy or reference
+  truth. Keep leaf outlines separate from disease-crop classification. GPU execution remains
+  queued. See
+  [the protocol](yolo/TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
+
 - Complete a nested Splat scope-scaling trial using the existing native owners. Double area and
   training views, retain the same held-out pixels, and preserve training effort per image. The
   verified 4k output keeps central image scores close to the accepted local control, with a

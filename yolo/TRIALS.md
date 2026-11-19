@@ -193,6 +193,51 @@ Keep the fixed exploratory preview separate from the final report-pilot holdout 
 later training. Results, integrity checks, and sampled overlays are retained under
 `tmp/tasks/yolo/public-transfer-2026-11-18/completed-status/`.
 
+### SAM3 comparison on unlabeled IHV frames, November 18, 2026
+
+Compare the frozen public-only YOLO models with independent SAM3 text-prompt predictions on the
+same 24 IHV preview images. This first comparison does not require a large labeled IHV dataset.
+Its outputs are model agreement, differences, and examples for human inspection. Neither model
+is reference truth, so agreement cannot establish accuracy or a model winner.
+
+Freeze `grapevine trunk` and `grape cluster` as the SAM3 prompts before inference. Use each
+full source image without YOLO boxes or human clicks as SAM3 input. Keep the previously saved
+YOLO boxes at confidence 0.25. SAM3 uses its mirrored Hugging Face weights and the pinned SAM3
+notebook runtime. Preserve model-file versions, hashes, runtime versions, image hashes, and
+prompt/threshold settings with the result.
+
+The comparison uses these fixed rules:
+
+- Primary SAM3 score cutoff 0.50 and binary-mask cutoff 0.50. Retain candidates from score 0.05
+  and report sensitivity at 0.25, 0.50, and 0.75. YOLO and SAM3 confidence scores are not
+  calibrated to each other, so equal numeric cutoffs would not establish equal operating
+  points.
+- Derive a tight box from each nonempty SAM3 instance mask. Compare those boxes with YOLO boxes
+  in the original image coordinates. YOLO supplies no masks in these trials, so this is
+  object-finding and box agreement, not a segmentation-IoU comparison.
+- Use deterministic maximum-cardinality one-to-one matching at box IoU at least 0.50. Report
+  matched pairs, model-only boxes, pair IoUs, and raw counts per frame and class. Do not rename
+  model-only predictions as false positives or false negatives without reviewed references.
+- Symmetric object agreement is twice the matched count divided by both models' total box
+  count. If both return nothing, object agreement is undefined rather than perfect. Inspect
+  matches, jointly empty frames, and disagreements because both models can miss the same
+  objects.
+- Keep repeated views within their original capture group. These are 24 views of one capture,
+  not 24 independent vines or evidence of generalization across vineyard blocks.
+
+Leaf classification needs a different test. SAM3 proposes leaf outlines; the public leaf model
+classifies leaf crops. SAM3 disease-like text masks are not diagnoses or reference disease
+labels. Use SAM3 for crop extraction where image detail permits, then inspect classifier
+outputs separately. Small reviewed samples can establish a later accuracy check; the larger
+report-pilot cohort remains a separate milestone.
+
+The isolated GPU Job is `sam3-yolo-public-compare-20261118-v1`. Dated inputs, the frozen
+24-frame plan, and seven passing matching-contract checks are under
+`tmp/tasks/yolo/sam3-public-comparison-2026-11-18/`. Outputs use
+`s3://ihv-cenic/_cvat/yolo/trials/public-transfer-20261118-v1/sam3-comparison-v1/`. No CVAT
+annotations, service scaling, or trained YOLO weights are changed. The Job is queued with a
+retained `FailedScheduling` condition. GPU completion and comparison review remain pending.
+
 ## Planned scout-report trials, November 18, 2026
 
 This plan implements the vision goals in the

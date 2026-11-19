@@ -8,7 +8,7 @@
 
 ## Priority Tasks
 
-- Working on: Review public-only model transfer to IHV imagery.
+- Working on: Compare public-only YOLO and SAM3 predictions on unlabeled IHV images.
 
 - [/] Train public-only models from the downloaded labeled datasets, then evaluate on IHV data
   before IHV fine-tuning. See
@@ -22,6 +22,14 @@
         with early stopping at epoch 15 and best epoch 5. Healthy source leaves remain
         training-only, so their recall is unevaluated. All selected checkpoint hashes passed
         storage verification. No model was activated in CVAT.
+  - [/] Compare frozen YOLO trunk/cluster detections with independent SAM3 text prompts on the
+    same 24 IHV frames. Labels are not a prerequisite for this comparison. Save masks,
+    overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model as
+    reference truth. See
+    [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
+    WAIT: GPU scheduling for `sam3-yolo-public-compare-20261118-v1`. Check the Job and retained
+    events before making a capacity claim. A future worker revision should publish an S3
+    failure marker; current failure status comes from Kubernetes and logs.
   - [ ] Save untouched IHV predictions and review false positives and misses. Quantitative IHV
         accuracy requires reviewed references. Keep these images out of IHV fine-tuning. The
         fixed 24-frame fisheye preview is one capture. Add suitable fruit views, reviewed leaf
@@ -30,7 +38,8 @@
         misses and support-post confusion, and cluster box localization around fruit. The
         public trunk test is much weaker than its small validation group.
   - [ ] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before measuring
-        leaf transfer. Do not apply the crop classifier to whole vineyard scenes.
+        leaf transfer. SAM3 can propose leaf outlines and crops; the classifier predicts source
+        disease classes. These are different roles. Do not classify whole vineyard scenes.
 
 - [x] Define scout-aligned CVAT/YOLO goals and trials from the vineyard report. The
       [November 18 plan](TRIALS.md#planned-scout-report-trials-november-18-2026) records
