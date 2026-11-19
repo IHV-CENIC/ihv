@@ -105,9 +105,9 @@ by filename without `PYTHONPATH`.
 
 ## Review image pipeline
 
-The root `.gitlab-ci.yml` publishes review images after pushes to the default branch. It runs
-the existing Kubernetes builders and saves registry digests as job artifacts. It does not
-update service manifests or deploy images.
+Publish images in the catalog through GitLab CI. A push to the default branch starts the
+pipeline in `.gitlab-ci.yml`. The Kubernetes runner prepares and uploads the build context. The
+native build Job publishes the image. CI saves the registry digest as a job artifact.
 
 `image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
 Builders own context selection, native build Jobs, publication, and runtime checks. The catalog
@@ -119,8 +119,7 @@ contracts.
 Preparation exports one archive and binds it to the image and input hash. Publication passes
 that archive through `BUILD_CONTEXT_INPUT`; native builders upload it without staging the
 sources again. The caller keeps the archive unchanged until publication returns. Builders
-remove their own scratch directories and leave the supplied archive in place. A direct operator
-build still prepares its context when `BUILD_CONTEXT_INPUT` is absent.
+remove their own scratch directories and leave the supplied archive in place.
 
 Tags use `inputs-<sha256>`. The hash includes context paths, bytes, modes, links, builder
 recipes, native Job templates, runtime image defaults, and supported builder overrides. Archive
@@ -161,16 +160,17 @@ The runner must reach the Kubernetes API, registry, and public S3 endpoint. The 
 image supplies Python, Bash, Git, kubectl, tar, and the AWS CLI. The registration accepts this
 project's tagged jobs on protected refs only.
 
-Prepare one context without publication:
+Prepare one context for local inspection:
 
 ```sh
 python3 -m dev.images.image_push_pipeline \
   --image operations --report tmp/image-review/operations.json
 ```
 
-Add `--publish` to run the native publication path with the current tenant kubeconfig. Review
-the receipt's `immutable_image` before a separate deployment. See the
-[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for the
+For a release, open the successful default-branch CI job for the image. Download
+`image-review/<image>.json` from its artifacts. Verify the receipt's `commit` and pin its
+`immutable_image` in the workload manifest. Apply that manifest as a separate deployment. See
+the [qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for the
 original validation. The
 [completion record](../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md) tracks
 default-branch activation and live interruption checks.

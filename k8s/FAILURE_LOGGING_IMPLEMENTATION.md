@@ -177,11 +177,9 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 
 ## Deployment Steps
 
-1. Build the shared image in the cluster:
-
-   ```bash
-   FIELD_CAPTURE_COMPONENT=failure-runtime TAG=<release-tag> bash k8s/images/build_runtime_image_in_k8s.sh
-   ```
+1. Get the `failure-runtime` image receipt from
+   [GitLab CI](../dev/README.md#review-image-pipeline). Set `FAILURE_RUNTIME_IMAGE` to the
+   receipt's `immutable_image`.
 
 2. Update all 21 shared runtime image references with the published image reference:
 
@@ -191,7 +189,6 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 
    Add `--check` to verify a release without writing files. The command preserves volume names,
    init order, comments, and formatting. It rejects invalid digests and incomplete inventories.
-   The builder prints the `FAILURE_RUNTIME_IMAGE` export after publishing the image.
 
    Apply the affected workload manifests. This init container copies the package to an
    `emptyDir` volume before other init containers and application containers start. Application
@@ -203,8 +200,7 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    stopped using them. Keep a workload and ConfigMap export for rollback.
 
 The image contains the files from `failure_logging_asset_paths` and the archive deadman. Image
-builds compile the Python files and check their imports. The ConfigMap generator remains
-available for development and tests; production deployment does not require it.
+builds compile the Python files and check their imports.
 
 ## Monitoring
 
