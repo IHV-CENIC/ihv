@@ -679,10 +679,9 @@ browser-persistence contract.
 
 ### Deploy the serving stack
 
-The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.2.1`. Deploy TiTiler with
-`map/scripts/deploy_titiler.sh`. The full stack deploy script calls this helper. It creates a
-source-hashed ConfigMap for `map/tiler/ihv_titiler.py`, applies the deployment, and waits for
-its rollout. Do not apply the TiTiler manifest with its unresolved ConfigMap placeholder.
+Deploy TiTiler with `map/scripts/deploy_titiler.sh`. The full stack deploy script calls this
+helper and waits for rollout. A pinned operations image provides the reader and source guard.
+The TiTiler container reads the files from its read-only code mount.
 
 The COG reader handles float rasters whose alpha band stores byte values from 0 through 255. It
 corrects their mask before statistics, expressions, or image scaling. Standard byte alpha,

@@ -318,12 +318,6 @@ resource path characters with `-`, and use `unknown` for empty segments.
 Production workloads use the pinned failure runtime image. See the
 [image deployment steps](../../k8s/FAILURE_LOGGING_IMPLEMENTATION.md#deployment-steps).
 
-## Applying the development ConfigMap
-
-```bash
-kubectl -n <dev-namespace> apply -f notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
-```
-
 ## Restart-Family Rollout Helper
 
 Apply the pinned upstream runtime and run the controlled failure validation:

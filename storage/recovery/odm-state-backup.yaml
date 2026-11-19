@@ -47,10 +47,14 @@ spec:
                           - us-west
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:68d03987497b7d85d9d58886abf2dd017c254cd236668ac6baeb45c306ab2dc2
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
               command:
-                - python
-                - /scripts/odm_state_backup.py
+                - python3
+                - -m
+                - storage.recovery.odm_state_backup
                 - backup
                 - /source
                 - s3://ihv-cenic/IHV/BACKUPS/direct-odm-state/v1
@@ -88,17 +92,11 @@ spec:
                   mountPath: /source
                   subPath: map-ingestion-west/reports
                   readOnly: true
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
           volumes:
             - name: source
               persistentVolumeClaim:
                 claimName: map-dagster-data-west-v1
                 readOnly: true
-            - name: scripts
-              configMap:
-                name: direct-odm-state-backup
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -136,10 +134,14 @@ spec:
                           - pacific
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:68d03987497b7d85d9d58886abf2dd017c254cd236668ac6baeb45c306ab2dc2
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
               command:
-                - python
-                - /scripts/odm_state_backup.py
+                - python3
+                - -m
+                - storage.recovery.odm_state_backup
                 - backup
                 - /source
                 - /backup/snapshots
@@ -162,9 +164,6 @@ spec:
                   mountPath: /source
                   subPath: map-ingestion-west/reports
                   readOnly: true
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
                 - name: destination
                   mountPath: /backup
           volumes:
@@ -172,9 +171,6 @@ spec:
               persistentVolumeClaim:
                 claimName: map-dagster-data-west-v1
                 readOnly: true
-            - name: scripts
-              configMap:
-                name: direct-odm-state-backup
             - name: destination
               persistentVolumeClaim:
                 claimName: direct-odm-backup-pacific-v1
@@ -228,10 +224,14 @@ spec:
                           - us-east
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:68d03987497b7d85d9d58886abf2dd017c254cd236668ac6baeb45c306ab2dc2
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
               command:
-                - python
-                - /scripts/odm_state_backup.py
+                - python3
+                - -m
+                - storage.recovery.odm_state_backup
                 - backup
                 - /source
                 - /backup/snapshots
@@ -254,9 +254,6 @@ spec:
                   mountPath: /source
                   subPath: map-ingestion-west/reports
                   readOnly: true
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
                 - name: destination
                   mountPath: /backup
           volumes:
@@ -264,9 +261,6 @@ spec:
               persistentVolumeClaim:
                 claimName: map-dagster-data-west-v1
                 readOnly: true
-            - name: scripts
-              configMap:
-                name: direct-odm-state-backup
             - name: destination
               persistentVolumeClaim:
                 claimName: direct-odm-backup-east-v1

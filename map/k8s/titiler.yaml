@@ -23,6 +23,32 @@ spec:
         app: map-titiler
     spec:
       automountServiceAccountToken: false
+      initContainers:
+        - name: install-reader
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
+          imagePullPolicy: IfNotPresent
+          command:
+            [
+              "/bin/sh",
+              "-ec",
+              "mkdir -p /reader/map/tiler; cp /opt/ihv/tiler/map/tiler/*.py /reader/map/tiler/",
+            ]
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "50m", memory: "64Mi" }
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: reader
+              mountPath: /reader
       containers:
         - name: titiler
           image: ghcr.io/developmentseed/titiler:2.2.1
@@ -92,13 +118,8 @@ spec:
               mountPath: /tmp
       volumes:
         - name: reader
-          configMap:
-            name: __TITILER_READER_CONFIG__
-            items:
-              - key: ihv_titiler.py
-                path: map/tiler/ihv_titiler.py
-              - key: public_sources.py
-                path: map/tiler/public_sources.py
+          emptyDir:
+            sizeLimit: 1Mi
         - name: tmp
           emptyDir: {}
 ---

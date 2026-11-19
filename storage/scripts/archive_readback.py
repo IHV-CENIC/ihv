@@ -272,6 +272,7 @@ def qualify_readback(
 def main(argv: list[str] | None = None) -> int:
     """Print inventory, plan, batch receipt or full qualification as JSON."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expected-code-sha256")
     commands = parser.add_subparsers(dest="command", required=True)
     inventory = commands.add_parser("inventory")
     inventory.add_argument("--root", type=Path, required=True)
@@ -288,6 +289,10 @@ def main(argv: list[str] | None = None) -> int:
     qualify.add_argument("--receipts", type=Path, nargs="+", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.expected_code_sha256:
+            digest = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+            if digest != args.expected_code_sha256:
+                raise ValueError("Readback image code differs from the reviewed source")
         if args.command == "inventory":
             result = capture_inventory(args.root)
         elif args.command == "plan":

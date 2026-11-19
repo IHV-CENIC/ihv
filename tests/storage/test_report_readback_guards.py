@@ -153,30 +153,25 @@ def test_real_sdk_west_negative_control_never_reaches_send(monkeypatch):
     client.close()
 
 
-def test_mounted_payload_bundle_needs_no_repository_files(tmp_path):
+def test_image_payload_needs_no_repository_files(tmp_path):
     """Run the exact Job module from its staged sources and reject bad mode first."""
     import os
     import subprocess
     import sys
     from pathlib import Path
     import yaml
-    from storage.recovery.report_readback_bundle import build_readback_configmap
+    from tests.support.native_image_context import unpack_native_context
 
     root = Path(__file__).resolve().parents[2]
     job = yaml.safe_load(
         (root / "storage/k8s/regional-s3-report-readback.job.yaml").read_text()
     )
     pod = job["spec"]["template"]["spec"]
-    mount = next(v["configMap"] for v in pod["volumes"] if v["name"] == "readback")
-    payload = build_readback_configmap()
-    for item in mount["items"]:
-        target = tmp_path / item["path"]
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(payload["data"][item["key"]])
+    context = unpack_native_context(tmp_path, "alert-audit-backup") / "runtime"
     command = pod["containers"][0]["command"]
     result = subprocess.run(
         [sys.executable, *command[1:]],
-        cwd=tmp_path,
+        cwd=context,
         env={**os.environ, "READBACK_MODE": "unknown"},
         capture_output=True,
         text=True,
@@ -211,10 +206,9 @@ def test_readback_job_preserves_credential_references_and_streaming_resource_bou
         "-m",
         "storage.recovery.report_readback",
     ]
-    assert worker["workingDir"] == "/readback"
-    assert worker["image"].endswith(
-        "@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e"
-    )
+    assert worker["workingDir"] == "/workspace"
+    assert "/ihv-alert-audit-backup@sha256:" in worker["image"]
+    assert {volume["name"] for volume in spec["volumes"]} == {"scratch"}
     env = {item["name"]: item for item in worker["env"]}
     assert env["READBACK_MODE"]["value"] == "resumable"
     for key in ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"]:

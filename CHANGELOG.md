@@ -2,6 +2,15 @@
 
 ## 2026-11-19
 
+- Deploy the TiTiler reader and the Dagster queue-count module from a pinned operations image.
+  Move the operator-only database bootstrap code into the same image. See the
+  [release evidence](tmp/tasks/map/image-owned-runtime-20261119/README.md).
+
+- Move direct ODM backups, regional S3 artifact copy and readback, and the report reader into
+  pinned images. The ChirpStack reader projects its JSON plan and checks the reader checksum.
+  Remove the unused development failure-logging ConfigMap generator and manifest. See the
+  [release evidence](tmp/tasks/storage/image-owned-recovery-20261119/README.md).
+
 - Remove 138 ConfigMaps from retired workloads, including 87 from completed Splat Jobs. Save
   their payloads and Job manifests for replay. Package the failure-logging Python code in the
   shared runtime image and deploy it to six CronJobs. Failure artifacts still go to private S3.

@@ -31,14 +31,14 @@ spec:
           type: RuntimeDefault
       containers:
         - name: readback
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:68d03987497b7d85d9d58886abf2dd017c254cd236668ac6baeb45c306ab2dc2
           command:
             - python3
             - -E
             - -s
             - -m
             - storage.recovery.report_readback
-          workingDir: /readback
+          workingDir: /workspace
           env:
             - name: READBACK_MODE
               value: resumable
@@ -76,25 +76,7 @@ spec:
           volumeMounts:
             - name: scratch
               mountPath: /scratch
-            - name: readback
-              mountPath: /readback
-              readOnly: true
       volumes:
         - name: scratch
           emptyDir:
             sizeLimit: 512Mi
-        - name: readback
-          configMap:
-            name: regional-s3-report-readback-bundle-v1
-            defaultMode: 292
-            items:
-              - key: storage-init.py
-                path: storage/s3/__init__.py
-              - key: report_readback.py
-                path: storage/recovery/report_readback.py
-              - key: report_readback_budget.py
-                path: storage/recovery/report_readback_budget.py
-              - key: report_readback_core.py
-                path: storage/recovery/report_readback_core.py
-              - key: report_readback_checkpoint.py
-                path: storage/recovery/report_readback_checkpoint.py

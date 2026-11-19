@@ -38,9 +38,9 @@ Deploy the maintained script and manifests:
 ./storage/recovery/deploy_odm_state_backup.sh
 ```
 
-The ConfigMap contains the reviewed script. The pinned Dagster image supplies its existing
-Python dependencies and shared hash helper. Each job requests and limits one CPU and 2 GiB RAM.
-S3 credentials come from the existing namespace Secret. Pacific needs no S3 credentials.
+The pinned recovery image includes the worker, Python dependencies, and shared hash helper.
+Each job requests and limits one CPU and 2 GiB RAM. S3 credentials come from the existing
+namespace Secret. Pacific needs no S3 credentials.
 
 The script hashes each source file before capture and checks the entire source inventory again
 afterward. It rejects changed sources, missing roots, links, and nonregular files. It validates

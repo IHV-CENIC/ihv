@@ -3,6 +3,7 @@ RUN apk add --no-cache age=1.3.2-r1 libexpat=2.10.0-r0 python3=3.14.10-r1 py3-bo
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PGCONNECT_TIMEOUT=5 PGOPTIONS="-c statement_timeout=120000 -c lock_timeout=5000"
 COPY runtime/ /workspace/
 RUN PYTHONPATH=/workspace python3 -m storage.recovery.cvat_backend_backup --help >/dev/null \
-    && PYTHONPATH=/workspace python3 -c "from storage.recovery import cvat_coordinated_backup; from k8s.failure_logging import run_with_python_failure_logging"
+    && PYTHONPATH=/workspace python3 -c "from storage.recovery import cvat_coordinated_backup, odm_state_backup, report_readback; from k8s.failure_logging import run_with_python_failure_logging" \
+    && python3 /workspace/storage/scripts/archive_readback.py --help >/dev/null
 USER 70:70
 ENTRYPOINT ["python3", "/workspace/storage/recovery/alert_audit_backup.py"]

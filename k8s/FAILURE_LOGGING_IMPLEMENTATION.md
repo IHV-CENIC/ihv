@@ -57,64 +57,13 @@ failure reason, object-prefix slug rules, and optional SMTP alert helper. In a w
 resolve the target namespace from the Downward-API `POD_NAMESPACE`; manual operator runs may
 set `K8S_NAMESPACE` instead. The former generic `NAMESPACE` alias is not supported.
 
-### 2. Development ConfigMap Generator: `k8s/failure_logging/generate_failure_logging_configmap.sh`
+### 2. Runtime image
 
-For development and tests, generates the `k8s-failure-logging-scripts` ConfigMap containing:
+The native builder stages the files from `k8s/failure_logging/failure_logging_asset_paths.sh`.
+Build the `failure-runtime` component after changing a file on that list. Pin the published
+digest in the workload. The image provides the same package to development and production.
 
-- `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command
-  check
-- `k8s_failure_log_capture.sh` - Bash kubectl artifact capture for supported resource types
-- `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret S3 credential lookup
-- `failure_log_aws_upload.sh` - AWS CLI S3 bundle upload with path-style endpoint settings
-- `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
-- `k8s.failure_logging.failure_log_upload_settings` - Python-native S3 environment, credential,
-  and canonical object-prefix policy
-- `k8s.failure_logging.failure_log_upload` - Python-native direct path-style SigV4 upload
-  transport
-- `k8s.runtime.k8s_service_account` - Shared in-cluster authentication, TLS, and JSON/text
-  Kubernetes API transport for failure capture and annotation-backed alert state
-- `k8s.failure_logging.k8s_failure_bundle_artifacts` - Stable JSON/text and per-Pod log bundle
-  artifacts
-- `k8s.failure_logging.k8s_failure_capture` - typed Python Job/controller selection,
-  dependent-resource capture, and shared selected-Pod traversal
-- `k8s.failure_logging.persist_k8s_failure_logs` - Python-native capture CLI and S3 upload
-  coordinator
-- `k8s.failure_logging.k8s_failure_alert_state` - JSON state persistence and workload
-  transition identity
-- `k8s.failure_logging.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation
-  state backend
-- `k8s.failure_logging.k8s_failure_alert_state_runtime` - Explicit local-versus-Kubernetes
-  backend selection and persistence dispatch
-- `k8s.failure_logging.k8s_failure_alert_notification` - Explicit transition selection, reason
-  policy, captured-stderr rendering, and email composition
-- `k8s.failure_logging.k8s_failure_alert_smtp` - SMTP configuration, security, authentication,
-  and delivery
-- `k8s.failure_logging.k8s_failure_alert_delivery` - audited send ordering: prepared record,
-  SMTP acceptance, persisted transition status, and acknowledgement
-- `k8s.failure_logging.send_k8s_failure_alert` - typed Python transition requests, the stable
-  shell CLI, environment admission, state-backend routing, transition policy, and terminal
-  diagnostics
-- `job_failure_logging_common.sh` - Shared helper functions
-- `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs
-- `run_with_python_failure_logging.py` - Wrapper entrypoint for Python-only jobs
-- `run_with_rclone_failure_logging.sh` - Wrapper entrypoint for rclone/sync jobs
-
-**Usage:**
-
-```bash
-# Generate only
-bash k8s/failure_logging/generate_failure_logging_configmap.sh
-
-# Apply to a development namespace
-bash k8s/failure_logging/generate_failure_logging_configmap.sh --apply --namespace <dev-namespace>
-```
-
-### 3. ConfigMap Manifest: `notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml`
-
-Development-only manifest. Production workloads get these files from the pinned failure runtime
-image through an init container and an `emptyDir` volume.
-
-### 4. Documentation: `notebooks/k8s/README.failure-logging.md`
+### 3. Documentation
 
 The operator guide for this infrastructure. It covers the components, usage examples, the
 environment variable reference, the required Secrets, and troubleshooting.

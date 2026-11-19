@@ -238,10 +238,11 @@ missing pairs and symbolic links stop qualification. A fresh final inventory mus
 starting inventory. Missing, duplicate or mixed batch receipts cannot qualify full readback.
 
 The runner creates at most two batch Jobs at once. Each Job retains the original 900-second
-deadline. The Jobs mount only the East claim and immutable readback inputs, both read-only.
-They have no West credentials, recovery key, notification credentials or Kubernetes API token.
-The runner checks native success, image digests, commands and mount isolation before accepting
-a receipt. It also checks that the claim UID and specification stay unchanged.
+deadline. The Jobs mount the East claim read-only. Batch Jobs also mount the immutable plan.
+The pinned image includes the reader. Each Job checks its reader checksum before it reads the
+claim. They have no West credentials, recovery key, notification credentials or Kubernetes API
+token. The runner checks native success, image digests, commands and mount isolation before
+accepting a receipt. It also checks that the claim UID and specification stay unchanged.
 
 Full qualification proves ciphertext consistency with the frozen East sidecars. It does not
 prove decryption, database restore, application recovery or a West outage. Total run time grows

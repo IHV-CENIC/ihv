@@ -23,21 +23,16 @@ outside this directory.
   The image pipeline hashes this file and consumed overrides for those templates. See the
   [profile settings](../splat/scripts/README.md#configs).
 
-- `immutable_code_configmap.py`: reads each UTF-8 source file once and derives both the
-  content-based name and ConfigMap data from those bytes. It retains caller order and basename
-  keys in the existing hash. Recovery commands use its local JSON output for temporary
-  diagnostic Jobs. It does not lock the checkout or contact Kubernetes.
-
 ## Failure Logging Entry Points
 
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and
   uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`. Its
   Bash implementation delegates Kubernetes capture, optional Secret credential lookup, and AWS
-  CLI upload to helper files included with the mounted ConfigMap. Its Python helpers run as
-  `k8s.*` modules from that mounted package.
+  CLI upload to helper files included in the failure runtime image. Its Python helpers run as
+  `k8s.*` modules from that package.
 
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
-  used by ConfigMap generation and by service-image build contexts that execute those Python
+  used by the failure runtime and other service-image build contexts that execute those Python
   modules.
 
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
@@ -121,7 +116,7 @@ log materialization, and workload traversal respectively. Failure capture and an
 alert state reuse the service-account client for JSON/text GET and merge-PATCH requests. Each
 one retains its own endpoint discovery and error policy. Job, Deployment, and StatefulSet
 capture select one typed workload policy and share the same selected-Pod traversal. Direct Pod
-capture retains its narrower path. Their generated ConfigMap also stages
+capture retains its narrower path. The failure runtime image also stages
 `common.io.json_helpers`, which owns stable JSON artifacts and decoded-value validation.
 
 The service-account owner also builds the shared Python 3.13+ TLS context for the cluster

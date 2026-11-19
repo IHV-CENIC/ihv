@@ -195,6 +195,9 @@ internal composition belongs in the [Map architecture](map/ARCHITECTURE.md).
 
 ### Validation and image delivery
 
+Package Kubernetes workload code in pinned container images. Use ConfigMaps for runtime
+settings or per-run inputs. Store generated logs and backup files on runtime storage.
+
 The [Makefile](Makefile) coordinates formatting, linting, types, frontend builds, and tests.
 `make all` runs format, lint, build, and test in order, including the isolated Dagster suite.
 Python checks use Ruff, Mypy, and pytest. Shell, container, PowerShell, XML, and workflow files

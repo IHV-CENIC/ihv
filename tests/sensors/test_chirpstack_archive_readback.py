@@ -218,6 +218,15 @@ def test_runner_preserves_an_existing_evidence_directory(tmp_path: Path) -> None
     assert sentinel.read_text() == "keep"
 
 
+def test_reader_checks_packaged_source_before_accessing_archive(tmp_path, capsys) -> None:
+    """Reject an unexpected code checksum before reading the archive directory."""
+    from storage.scripts.archive_readback import main
+
+    with pytest.raises(SystemExit, match="2"):
+        main(["--expected-code-sha256", "0" * 64, "inventory", "--root", str(tmp_path)])
+    assert "Readback image code differs from the reviewed source" in capsys.readouterr().err
+
+
 def test_runner_rejects_unbounded_parallelism_before_cluster_access(tmp_path: Path) -> None:
     from storage.scripts.readback_chirpstack_east import run_readback
 
@@ -254,7 +263,8 @@ def test_runner_stops_submitting_jobs_when_a_native_job_fails(
         def api(self, args):
             return {"metadata": {"uid": "original"}, "spec": {}}
 
-        def configmap(self, paths):
+        def configmap(self, plan_path):
+            assert plan_path.name == "plan.json"
             return "fixed-input"
 
         def job(self, template, name, configmap, *, index=0, inventory=False):

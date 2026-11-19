@@ -9,6 +9,19 @@
       templates. Keep ConfigMaps that retained Jobs and rollback revisions still use. See the
       [cluster evidence](tmp/tasks/k8s/configmap-cleanup-20261119/README.md).
 
+- [x] Retire code ConfigMaps for the direct ODM backups, regional S3 artifact copy and
+      readback, full report readback and the ChirpStack reader. Remove the development
+      failure-logging ConfigMap generator. See the
+      [release evidence](tmp/tasks/storage/image-owned-recovery-20261119/README.md).
+
+- [x] Move the TiTiler reader, Dagster queue-count module, and database bootstrap into a pinned
+      operations image. Preserve their active runtime settings and database permissions. See
+      the [release evidence](tmp/tasks/map/image-owned-runtime-20261119/README.md).
+
+- [ ] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed
+      database startup scripts and the direct ODM controller helpers. Recheck old code mounts
+      after retired Job and rollback references expire.
+
 - [x] Remove 138 more ConfigMaps and move the shared failure-logging code package into its
       image. Preserve completed Splat Job manifests and their source for replay. Deploy six
       CronJob templates and verify native package startup in both application namespaces. See

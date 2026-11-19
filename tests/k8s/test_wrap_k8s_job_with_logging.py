@@ -39,8 +39,8 @@ def _assert_unique_cleaned_stderr_path(alert_call: str) -> None:
     assert not details_path.exists()
 
 
-def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
-    """Keep wrappers and their generated ConfigMap on direct helper boundaries."""
+def test_wrap_k8s_job_uses_the_job_resolution_helper() -> None:
+    """Keep wrappers on direct helper boundaries."""
 
     wrapper_source = (
         REPO_ROOT / "k8s/failure_logging/wrap_k8s_job_with_logging.sh"
@@ -51,10 +51,6 @@ def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
     job_common_source = (
         REPO_ROOT / "k8s/failure_logging/job_failure_logging_common.sh"
     ).read_text(encoding="utf-8")
-    configmap_manifest = (
-        REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"
-    ).read_text(encoding="utf-8")
-
     source_command = 'source "${HERE}/job_failure_logging_common.sh"'
     colocated_owner = (
         'failure_log_persist_helper="${job_failure_logging_dir}/persist_k8s_failure_logs.sh"'
@@ -64,26 +60,13 @@ def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
     assert source_command in wrapper_source
     assert 'if [[ -f "${HERE}/job_failure_logging_common.sh" ]]' not in wrapper_source
     assert colocated_owner in job_common_source
-    for source in (wrapper_source, job_common_source, configmap_manifest):
-        assert "PERSIST_K8S_LOGS_HELPER" not in source
-    assert "  job_failure_logging_common.sh: |" in configmap_manifest
-    assert f"    {colocated_owner}" in configmap_manifest
-    assert f"    {source_command}" in configmap_manifest
-    for source in (job_common_source, configmap_manifest):
-        assert bounded_lookup in source
-    for source in (wrapper_source, configmap_manifest):
-        assert unique_stderr_template in source
-        assert "ihv-wrapped-command.XXXXXX.stderr" not in source
-    assert '    if [[ -f "${HERE}/job_failure_logging_common.sh" ]]' not in configmap_manifest
-    assert "FAILURE_ALERT_HELPER" not in wrapper_source
-    assert "FAILURE_ALERT_HELPER" not in alert_common_source
-    assert "FAILURE_ALERT_HELPER" not in configmap_manifest
+    assert "PERSIST_K8S_LOGS_HELPER" not in wrapper_source + job_common_source
+    assert bounded_lookup in job_common_source
+    assert unique_stderr_template in wrapper_source
+    assert "ihv-wrapped-command.XXXXXX.stderr" not in wrapper_source
+    assert "FAILURE_ALERT_HELPER" not in wrapper_source + alert_common_source
     assert "failure_log_run_alert_target" not in alert_common_source
     assert "-m k8s.failure_logging.send_k8s_failure_alert" in alert_common_source
-    assert (
-        '"${failure_log_alert_python_bin}" -m k8s.failure_logging.send_k8s_failure_alert'
-        in (configmap_manifest)
-    )
 
 
 def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> None:
