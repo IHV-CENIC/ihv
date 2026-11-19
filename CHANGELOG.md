@@ -2,6 +2,13 @@
 
 ## 2026-11-18
 
+- Record the first SAM3/YOLO comparison failure with cause unknown and no comparison outputs.
+  Verify imports in the pinned runtime on CPU, then submit a GPU retry with the existing
+  redacted S3 failure-log wrapper and a bounded Pod-state observer. Preserve the frozen model
+  inputs and prior attempt. Ten focused wrapper tests and configuration checks pass. GPU
+  inference and comparison review remain pending. See
+  [the diagnostic retry](yolo/TRIALS.md#failed-comparison-attempt-and-logged-retry-november-18-2026).
+
 - Record visual acceptance of both full-resolution Splat quality outputs. Retain 4k for faster
   review and the continued 8k model as the accepted local quality reference. Preserve all
   controls, exports and checkpoints. Keep larger-capture and production adoption separate. See

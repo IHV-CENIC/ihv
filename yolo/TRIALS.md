@@ -236,7 +236,46 @@ The isolated GPU Job is `sam3-yolo-public-compare-20261118-v1`. Dated inputs, th
 `tmp/tasks/yolo/sam3-public-comparison-2026-11-18/`. Outputs use
 `s3://ihv-cenic/_cvat/yolo/trials/public-transfer-20261118-v1/sam3-comparison-v1/`. No CVAT
 annotations, service scaling, or trained YOLO weights are changed. The Job is queued with a
-retained `FailedScheduling` condition. GPU completion and comparison review remain pending.
+retained `FailedScheduling` condition at submission. GPU completion and comparison review
+remain pending.
+
+### Failed comparison attempt and logged retry, November 18, 2026
+
+The first comparison Job later failed with `BackoffLimitExceeded`. Its Pod and events had
+already been removed at inspection. No summary or progress object existed under its comparison
+prefix, and the expected Job/Pod failure-log prefixes contained no bundles. The retained Job
+does not identify a cause. Do not attribute this failure to GPU capacity, model code, or
+dependencies without further evidence. No comparison result was produced.
+
+The exact pinned SAM3 notebook image passed a CPU preflight as
+`sam3-yolo-preflight-20261118-v3`. Imports of boto3, NumPy, Pillow, Torch, Transformers,
+`Sam3Model`, and `Sam3Processor` succeeded. The runtime reports Torch `2.11.0+cu128` and
+Transformers `5.15.0`. This qualifies imports only, not CUDA inference or model initialization.
+It does not establish the historical failure's cause.
+
+The new GPU Job is `sam3-yolo-public-compare-20261118-v2`. Its worker, model image, model
+inventory, image plan, prompts, cutoffs, and matching method are unchanged except for an
+isolated `sam3-comparison-v2/` output prefix. The retry mounts the pinned shared failure
+runtime and runs through its Python logging wrapper. Command logs are redacted and persisted to
+`_logs/job/ihv-cenic/sam3-yolo-public-compare-20261118-v2/` on failure. Alerts are disabled.
+Command-only capture needs no Kubernetes service-account token.
+
+A bounded local observer waits for CPU success before submitting that GPU Job. It retains
+allowlisted Pod conditions, placement, and container termination details every 15 seconds.
+Observation ends on completion, failure, or its timeout. A transient API failure can still stop
+this observer; future revisions should retry within the deadline and retain bounded stderr. The
+GPU Job itself continues independently after submission.
+
+The CPU preflight passed, and the observer submitted the GPU retry. At the latest check it was
+Pending with a retained `FailedScheduling` condition. The three completed YOLO models are
+unchanged. Ten existing failure-wrapper tests, Python syntax, resource-ratio checks, server dry
+runs, and both review axes pass. Actual GPU inference, comparison artifacts, and review remain
+pending.
+
+Diagnostic inputs, CPU logs, observer history, and verification records are under
+`tmp/tasks/yolo/sam3-public-comparison-2026-11-18/retry-v2/`. The active observer writes
+`pipeline-status.json` and `evidence/pod-history.jsonl` there. The retry's frozen inputs are
+retained under its S3 `inputs/` prefix.
 
 ## Planned scout-report trials, November 18, 2026
 

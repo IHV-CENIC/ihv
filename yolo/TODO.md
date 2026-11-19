@@ -27,9 +27,11 @@
     overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model as
     reference truth. See
     [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
-    WAIT: GPU scheduling for `sam3-yolo-public-compare-20261118-v1`. Check the Job and retained
-    events before making a capacity claim. A future worker revision should publish an S3
-    failure marker; current failure status comes from Kubernetes and logs.
+    WAIT: GPU scheduling for `sam3-yolo-public-compare-20261118-v2`. The first Job failed
+    without retained cause evidence or comparison outputs. CPU runtime/API imports passed. The
+    retry uses the shared redacted S3 failure-log wrapper and a bounded Pod-state observer.
+    Read the Job and saved failure bundles, not S3 progress alone. Improve observer retries and
+    bounded stderr capture in a later revision if API observation becomes unreliable.
   - [ ] Save untouched IHV predictions and review false positives and misses. Quantitative IHV
         accuracy requires reviewed references. Keep these images out of IHV fine-tuning. The
         fixed 24-frame fisheye preview is one capture. Add suitable fruit views, reviewed leaf
