@@ -2,6 +2,12 @@
 
 ## 2026-11-19
 
+- Archive and remove 347 obsolete Splat ConfigMaps after fresh workload-reference checks.
+  Keep nine maps used by nonterminal workloads. Namespace count drops from 478 to 131.
+  Preserve Jobs, logs, checkpoints and outputs. The archive passes complete S3 readback.
+  Worker migration into pinned images remains in progress. See the
+  [migration record](tmp/tasks/splat/worker-images-20261119/).
+
 - Trace the central Splat defect to training-view selection and missing seed support. Restore
   existing same-flight views and complete a local 4k repair with unchanged geometry gates.
   Update the existing planner to preserve spatial three-view support. Keep native admission

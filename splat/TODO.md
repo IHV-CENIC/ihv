@@ -10,6 +10,17 @@
 
 ## Priority Tasks
 
+- [/] Move Splat worker code from ConfigMaps into versioned, digest-pinned images. Stop
+  creating code-bearing ConfigMaps for new runs. Reuse the existing cluster image builders
+  and ingestion owners. Keep run settings small and separate from code. Audit namespace
+  references, preserve recovery evidence and remove obsolete Splat ConfigMaps. Qualify each
+  affected worker from its exact image before continuing the repeatable capture workflow.
+  See the [worker-image migration](../tmp/tasks/splat/worker-images-20261119/).
+  The verified archive preserves 347 obsolete ConfigMaps. Fresh reference checks permit their
+  removal, with no live conflicts. Splat retains nine ConfigMaps for nonterminal workloads.
+  The first trainer runtime image is building. CPU workers and native image qualification
+  remain open. Do not submit another code-bearing ConfigMap while completing these phases.
+
 - [/] Diagnose and repair the central distorted rows in the accepted full stitched capture.
   Trace the screenshot to source patches and compare source frames, retained seeds, training
   and composition. Preserve the accepted full artifact. Test a local repair through existing
