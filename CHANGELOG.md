@@ -2,6 +2,12 @@
 
 ## 2026-11-19
 
+- Trace the central Splat defect to training-view selection and missing seed support. Restore
+  existing same-flight views and complete a local 4k repair with unchanged geometry gates.
+  Update the existing planner to preserve spatial three-view support. Keep native admission
+  mandatory and preserve the original full artifact. See the
+  [qualification record](splat/BASELINE.md).
+
 - Complete a six-frame YOLO/SAM3 comparison using an existing side-on July 24 block P video.
   Both frozen detectors rerun on the same new frames as SAM3. Artifact checks and qualitative
   review pass. YOLO misses visible trunks and predicts a person as a cluster. SAM3 finds some

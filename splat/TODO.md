@@ -1,4 +1,4 @@
-<!-- working-on: Integrate qualified full-capture patch execution into existing ingestion and Dagster owners -->
+<!-- working-on: Diagnose and repair the central distorted rows in the accepted full stitched capture -->
 
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
@@ -9,6 +9,16 @@
 \***\*DON'T BE LAZY!\*\***
 
 ## Priority Tasks
+
+- [/] Diagnose and repair the central distorted rows in the accepted full stitched capture.
+  Trace the screenshot to source patches and compare source frames, retained seeds, training
+  and composition. Preserve the accepted full artifact. Test a local repair through existing
+  native owners and review the same camera before replacing any source. See the
+  [central artifact diagnosis](../tmp/tasks/splat/central-artifact-20261119/).
+  View selection removes valid seed support despite continuous footage. The targeted 71-view
+  repair restores 1,395 diagnostic seeds from 243 and clears the central tangle in its native
+  4k source preview. Review the replacement in the full composition and repair the neighboring
+  context as needed. Qualify the general coverage-aware selector separately before adoption.
 
 - [x] Continue the accepted corrected-geometry 0.80 model from 4k to 8k total steps. Keep
       source geometry, images, loss masks, camera poses and schedule unchanged. CPU preflight

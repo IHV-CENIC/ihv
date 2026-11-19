@@ -8,6 +8,23 @@ full capture now completes 100 native patches and CPU composition. Full-set visu
 automatic Dagster execution remain open. See the corrected geometry, adjacent-patch and
 complete-capture sections below.
 
+The central defect in the full composition traces to patch view selection. Continuous source
+imagery and valid parent geometry exist there. Feature-count thresholds and camera spacing
+leave the strip without enough selected training observations. The native three-view gate
+then removes valid seeds. Adding 24 existing views to `x003-y016` restores 1,395 of 1,717
+diagnostic target points, compared with 243 in its original input. The unchanged 4k recipe
+produces visibly continuous central rows at the same camera. Slower Gaussian movement and
+an oversized-Gaussian display probe do not remove the original defect. Preserve those
+negative controls and the accepted full artifact.
+
+The existing patch planner now selects training views by spatially balanced three-view track
+support. Evaluation selection stays separate. Coverage estimates do not replace native
+feature-binding, triangulation-angle, image-support or mask checks. A CPU qualification on the
+two affected contexts takes 42.23 seconds. The targeted 71-view repair and the general 64-view
+selector are distinct experiments; the latter has not yet been trained. Full-composition
+review and repair of the neighboring context remain open. See the
+[central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/).
+
 November 17 status: the four original comparison Jobs are absent. Historical metrics record
 deadline failures for all four Job names. Their deleted Pod logs remain unavailable, while
 saved model checkpoints and matched databases remain available. Recovery resumes the earlier

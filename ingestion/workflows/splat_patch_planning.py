@@ -143,12 +143,30 @@ def select_patch_views(
     train_views=64,
     eval_views=4,
     minimum_train_views=32,
+    minimum_point_training_views=3,
+    coverage_cells_per_core=8,
 ):
-    """Select co-visible, spatially diverse source views and retain explicit coverage holds."""
+    """Preserve spatial training-track support before selecting held-out evaluation views.
+
+    Coverage estimates count distinct training observations, not native admission's
+    ray-angle or feature-binding checks. Native input admission remains required.
+    """
     import numpy as np
+    from collections import Counter
     from pathlib import Path
     from ingestion.workflows.splat_colmap_inputs import image_poses, point_tracks
 
+    if any(
+        isinstance(value, bool) or not isinstance(value, int) or value < 1
+        for value in [
+            train_views,
+            eval_views,
+            minimum_train_views,
+            minimum_point_training_views,
+            coverage_cells_per_core,
+        ]
+    ):
+        raise ValueError("Positive integer view budgets and coverage settings are required")
     poses = image_poses(Path(model))
     ids = sorted(poses)
     indices = {ident: i for i, ident in enumerate(ids)}
@@ -157,6 +175,18 @@ def select_patch_views(
     boxes = np.asarray([t["context_bounds"] for t in grid["tiles"]])
     scores = np.zeros((len(boxes), len(ids)), dtype=np.int32)
     support = np.zeros(len(boxes), dtype=np.int64)
+
+    def view_split(index):
+        name = poses[ids[index]]["image"]
+        return inventory[name].get(
+            "split", "eval" if Path(name).name.startswith("eval_") else "train"
+        )
+
+    training = {i for i in range(len(ids)) if view_split(i) == "train"}
+    cell_extent = (
+        np.asarray(grid["training_extent"]) * (1 - grid["overlap"]) / coverage_cells_per_core
+    )
+    reference_tracks = [[] for _ in boxes]
     for xyz, tracks in point_tracks(Path(model)):
         x, y, _ = matrix[:3, :3] @ xyz + matrix[:3, 3]
         hits = np.flatnonzero(
@@ -168,8 +198,62 @@ def select_patch_views(
                 continue
             support[hits] += 1
             scores[np.ix_(hits, obs)] += 1
+            # A repeated image observation is not a distinct triangulation view.
+            training_obs = tuple(i for i in obs if i in training)
+            if len(obs) == len(tracks) and len(training_obs) >= minimum_point_training_views:
+                cell = (math.floor(x / cell_extent[0]), math.floor(y / cell_extent[1]))
+                row = (cell, training_obs)
+                for hit in hits:
+                    reference_tracks[hit].append(row)
     positions = np.asarray([poses[i]["center"] for i in ids])
     positions = positions @ matrix[:3, :3].T + matrix[:3, 3]
+
+    def training_coverage(pool, budget, rows):
+        pool_set = set(pool)
+        rows = [(cell, tuple(i for i in obs if i in pool_set)) for cell, obs in rows]
+        rows = [(cell, obs) for cell, obs in rows if len(obs) >= minimum_point_training_views]
+        populations = Counter(cell for cell, _ in rows)
+        weights = np.asarray([1 / populations[cell] for cell, _ in rows])
+        point_indices = np.asarray(
+            [point for point, (_, obs) in enumerate(rows) for _ in obs], dtype=np.int64
+        )
+        view_indices = np.asarray([i for _, obs in rows for i in obs], dtype=np.int64)
+        observed = np.zeros(len(rows), dtype=np.int32)
+        chosen = []
+        remaining = list(pool)
+        while remaining and len(chosen) < budget:
+            missing = np.maximum(1, minimum_point_training_views - observed)
+            gains = np.bincount(
+                view_indices,
+                weights=(weights * (observed < minimum_point_training_views) / missing)[
+                    point_indices
+                ],
+                minlength=len(ids),
+            )
+            best = max(remaining, key=lambda i: (gains[i], scores[tile_index, i], -i))
+            if gains[best] <= 0:
+                chosen.extend(i for i in diverse(pool, budget) if i not in chosen)
+                chosen = chosen[:budget]
+                break
+            chosen.append(best)
+            remaining.remove(best)
+            observed[point_indices[view_indices == best]] += 1
+        # Include any spatial-diversity fill in the reported support estimate.
+        observed = np.bincount(
+            point_indices[np.isin(view_indices, chosen)], minlength=len(rows)
+        )
+        supported = observed >= minimum_point_training_views
+        return chosen, {
+            "reference_points": len(rows),
+            "supported_points": int(supported.sum()),
+            "supported_fraction": float(supported.mean()) if len(rows) else 0.0,
+            "spatially_balanced_fraction": (
+                float(weights[supported].sum() / weights.sum()) if len(rows) else 0.0
+            ),
+            "spatial_cells": len(populations),
+            "minimum_training_observations": minimum_point_training_views,
+            "native_admission_required": True,
+        }
 
     def diverse(pool, budget):
         if not pool:
@@ -199,20 +283,16 @@ def select_patch_views(
         counts = {}
         holds = []
         replacement_images = {}
+        coverage = {}
         for split, budget in [("train", train_views), ("eval", eval_views)]:
-            candidates = [
-                i
-                for i, ident in enumerate(ids)
-                if inventory[poses[ident]["image"]].get(
-                    "split",
-                    "eval"
-                    if Path(poses[ident]["image"]).name.startswith("eval_")
-                    else "train",
+            candidates = [i for i in range(len(ids)) if view_split(i) == split]
+            threshold = (
+                50
+                if split == "train"
+                else max(
+                    50,
+                    max((int(scores[tile_index, i]) for i in candidates), default=0) * 0.12,
                 )
-                == split
-            ]
-            threshold = max(
-                50, max((int(scores[tile_index, i]) for i in candidates), default=0) * 0.12
             )
             pool = [i for i in candidates if scores[tile_index, i] >= threshold]
             thresholds[split] = threshold
@@ -230,8 +310,15 @@ def select_patch_views(
                     poses[ids[i]]["image"]
                     for i in sorted(members, key=lambda i: -scores[tile_index, i])
                 ]
-                chosen.extend(diverse(members, budget // max(1, len(groups))))
-            if len(chosen) < min(budget, len(pool)):
+                if split == "eval":
+                    chosen.extend(diverse(members, budget // max(1, len(groups))))
+            if split == "train":
+                chosen, coverage = training_coverage(
+                    pool, budget, reference_tracks[tile_index]
+                )
+                if coverage["supported_points"] < 100:
+                    holds.append("insufficient_training_seed_support")
+            elif len(chosen) < min(budget, len(pool)):
                 chosen.extend(i for i in diverse(pool, budget) if i not in chosen)
             chosen = chosen[:budget]
             selected.extend(chosen)
@@ -246,6 +333,7 @@ def select_patch_views(
                 "image_names": sorted(poses[ids[i]]["image"] for i in selected),
                 "counts": counts,
                 "support_points": int(support[tile_index]),
+                "estimated_training_coverage": coverage,
                 "minimum_observations": thresholds,
                 "holds": holds,
                 "replacement_images": replacement_images,
