@@ -760,6 +760,33 @@ storage readback. Verify 109 class masks in CVAT tasks
 [review guide](../tmp/tasks/yolo/gps-camera-rig-2026-11-19/REVIEW.md) to finish the labels.
 Measure false positives on other GPS-linked captures after review.
 
+## GPS hardware and shadow review, November 19, 2026
+
+Correct the same 22 GPS-linked frames. Label visible camera rig parts in every frame. Use
+visually selected SAM3 masks and hand-traced regions where the proposals miss the rig. Trim
+uncertain parts near the fisheye rim. Treat ambiguous edges as pending review.
+
+Inspect all 47 sprinkler proposals. Retain and trim one clear nozzle in frame 15. Remove the
+other proposals from the sprinkler class, including four large scene masks. Several small
+proposals cover camera controls, sensor enclosures, or irrigation fittings. Trace visible PVC
+pipe in frames 18 and 19. Remove a tubing proposal that follows the camera edge in frame 18.
+Add large visible ground shadows from the crop pass in frames 19 and 20.
+
+The rig relabels 292,841 pixels that previously had tubing or sprinkler labels. Check two
+existing tubing regions, one sprinkler nozzle, and both PVC regions. The tubing checks retain
+those labels, and the nozzle and PVC checks pass. These are annotation checks. Training and
+measuring hardware errors on additional captures remain future work. The other semantic classes
+still require reference review.
+
+Keep each capture in its original split. Publish the corrected maps and exact source records to
+`_cvat/yolo/trials/ihv-gps-rig-review-20261119-v1/`. Verify the 22 maps and three CVAT tasks.
+See the
+[before and after overlays](../tmp/tasks/yolo/gps-rig-review-2026-11-19/evidence/review-preview.jpg).
+Five unused Ca and Cb videos pass the embedded GPS check. Use the
+[expansion source list](../tmp/tasks/yolo/gps-rig-review-2026-11-19/expansion-sources.json) to
+start the 120-image pool. Select more independent visits and verify closer hardware views
+before allocating the full batch.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

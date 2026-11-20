@@ -2,6 +2,11 @@
 
 ## 2026-11-19
 
+- Review rig and hardware labels on all 22 GPS pilot frames. Add visible rig masks, correct
+  sprinkler and PVC labels, and add large shadows in two frames. Verify the corrected maps
+  and CVAT copies. Record five GPS-backed expansion sources. See the
+  [reviewed hardware pilot](yolo/TRIALS.md#gps-hardware-and-shadow-review-november-19-2026).
+
 - Remove the default Splat frame cap and keep the two fps target. Retain an explicit cap for
   comparisons and include it in the request identity. The P end-to-end rerun remains in progress.
 

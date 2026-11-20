@@ -57,13 +57,14 @@
   - [x] Add `camera_rig` to the GPS semantic pilot. Seed seven frames and verify CVAT tasks 32
         to 34. See the
         [camera rig trial](TRIALS.md#semantic-camera-rig-trial-november-19-2026).
-  - [ ] Review the remaining camera rig frames and correct the starter masks. Compare rig,
-        trunk, and irrigation errors on other GPS-linked videos after label review.
-  - [ ] Correct the semantic pilot. Add missed ground shadows, trim edges, and remove large
-        sprinkler false positives before using the label scheme for training.
-  - [ ] Expand to a first batch of about 120 GPS-linked images after the pilot review. Use more
-        independent visits and closer fruit and irrigation views. Keep whole visits together.
-        Continue toward the 600-image trial when the labels and capture coverage support it.
+  - [x] Complete the targeted rig and hardware review on 22 frames. Correct the selected
+        sprinkler, pipe, and large shadow masks. See the
+        [reviewed hardware pilot](TRIALS.md#gps-hardware-and-shadow-review-november-19-2026).
+  - [ ] Finish the reference review for the remaining semantic classes and uncertain rig
+        boundaries. Compare hardware and trunk errors on other GPS-linked videos.
+  - [ ] Expand to about 120 GPS-linked images. Five additional clips pass the GPS check. Verify
+        more visits for close fruit and irrigation views. Keep whole visits together in each
+        split. Continue toward the 600-image trial when label coverage supports it.
   - [ ] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before measuring
         leaf transfer. SAM3 can propose leaf outlines and crops; the classifier predicts source
         disease classes. These are different roles. Do not classify whole vineyard scenes.
