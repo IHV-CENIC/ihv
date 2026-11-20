@@ -72,6 +72,9 @@
   - [x] Finish the 20 test references and score the frozen SAM3 masks. Separate the 14 new
         source-only frames from the six carried frames. See the
         [test accuracy trial](TRIALS.md#gps-semantic-test-accuracy-november-19-2026).
+  - [x] Score the public YOLO detectors and SAM3 instance boxes on the 14 GPS test frames with
+        source-only labels. See the
+        [box scorecard trial](TRIALS.md#gps-yolo-and-sam3-box-scorecard-november-19-2026).
   - [ ] Review training and validation proposals for trunks, fruit, posts, and irrigation
         hardware. Check the large canopy-as-fruit proposals, missed trunks, rim detections, and
         rig confusion. Add verified sprinkler positives before measuring sprinkler recall.

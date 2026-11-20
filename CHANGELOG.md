@@ -9,6 +9,10 @@
   Publish it for matching after SQLite integrity and feature records pass. Reject incomplete
   settings before extraction and keep failed checkpoints and their reported paths for recovery.
 
+- Compare frozen YOLO and SAM3 boxes on 14 GPS test images with source-only labels. Record
+  trunk and cluster precision, recall, and overlap sensitivity. See the
+  [GPS box scorecard](yolo/TRIALS.md#gps-yolo-and-sam3-box-scorecard-november-19-2026).
+
 - Finish 20 GPS test references and verify 106 masks in CVAT task 40. Score frozen SAM3
   trunk, cluster, and hardware masks separately for the new and carried test frames. See the
   [test accuracy trial](yolo/TRIALS.md#gps-semantic-test-accuracy-november-19-2026).

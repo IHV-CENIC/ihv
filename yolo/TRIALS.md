@@ -870,6 +870,38 @@ Store the reference and scoring bundles under
 [accuracy report](../tmp/tasks/yolo/gps-test-reference-2026-11-19/REPORT.md) includes the full
 metrics for both groups, per-frame counts, and example overlays.
 
+## GPS YOLO and SAM3 box scorecard, November 19, 2026
+
+Compare the frozen public YOLO trunk and cluster checkpoints with SAM3 on the 14 test frames
+with source-only labels. Keep 65 trunk and 32 cluster reference boxes from five visits. Draw a
+tight box around each earlier source trace in the original 1536-pixel image. Review the boxes
+before opening new predictions. The trunk trace boundaries are approximate.
+
+Use YOLO score 0.25 and SAM3 score 0.30. Use the two frozen text prompts and take a box around
+each separate SAM3 mask. Match one-to-one by class and frame at box IoU of at least 0.50.
+Exclude unmatched predictions when more than half of a box falls in a previously marked
+uncertain region.
+
+| Model and class | Matched | Extra | Missed | Ignored | Precision | Recall |
+| --------------- | ------: | ----: | -----: | ------: | --------: | -----: |
+| YOLO trunk      |       0 |     1 |     65 |       0 |      0.0% |   0.0% |
+| SAM3 trunk      |      29 |   102 |     36 |      25 |     22.1% |  44.6% |
+| YOLO cluster    |       0 |     4 |     32 |       0 |      0.0% |   0.0% |
+| SAM3 cluster    |      15 |   108 |     17 |       6 |     12.2% |  46.9% |
+
+At box IoU 0.25, SAM3 matches 38 trunks and 23 clusters. YOLO matches one trunk and zero
+clusters. A canopy-wide YOLO box and a hat mistaken for fruit illustrate the cluster errors.
+SAM3 matches several trunks and bunches but returns many extra boxes. At SAM3 score 0.50 and
+box IoU 0.50, the match counts drop to eight trunks and six clusters.
+
+Only one reference cluster is outside the August 4 block P visit. The operator holds that
+cluster. SAM3 matches 14 of the 31 in-row clusters at IoU 0.50. Photos can include repeat views
+of the same vine and fruit. Use fresh visits to judge transfer after model changes.
+
+The [scorecard](../tmp/tasks/yolo/gps-box-scorecard-2026-11-19/SCORECARD.md) includes counts,
+threshold checks, and reviewed examples. Store the frozen plan, predictions, and report under
+`_cvat/yolo/trials/ihv-gps-box-scorecard-20261119-v1/`.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named
