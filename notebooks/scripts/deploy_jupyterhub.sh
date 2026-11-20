@@ -7,6 +7,7 @@ VALUES="${SCRIPT_DIR}/../k8s/config.yaml"
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 CHART="jupyterhub/jupyterhub"
 CHART_VERSION="4.4.1"
+JUPYTERHUB_SCRIPTS_IMAGE="${JUPYTERHUB_SCRIPTS_IMAGE-gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4b4f458f4e3519746b2c7703150e28e491202a3d58012876819f4cc03dcb9ce5}"
 
 if [[ -n "${JUPYTERHUB_SCRIPTS_IMAGE:-}" ]]; then
   CHART_WORKDIR="$(mktemp -d)"

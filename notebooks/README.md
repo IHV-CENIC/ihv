@@ -301,9 +301,9 @@ root, apply changes with:
 notebooks/scripts/deploy_jupyterhub.sh
 ```
 
-Set `JUPYTERHUB_SCRIPTS_IMAGE` to a published operations image digest to load the chart's two
-Python files from that image. The deploy script checks the files against the pinned chart
-before the upgrade. The chart retains the source ConfigMap for rollback.
+The deploy loads the chart's two Python files from the pinned operations image. It checks the
+files against the pinned chart before the upgrade. Set `JUPYTERHUB_SCRIPTS_IMAGE` to an empty
+value to use the retained source ConfigMap during rollback.
 
 After an upgrade, confirm the hub rollout with:
 

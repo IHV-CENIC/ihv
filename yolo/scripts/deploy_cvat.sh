@@ -8,6 +8,7 @@ RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.73.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
 CVAT_PUBLIC_HOST="${CVAT_PUBLIC_HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
+CVAT_DATABASE_SCRIPTS_IMAGE="${CVAT_DATABASE_SCRIPTS_IMAGE-gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4b4f458f4e3519746b2c7703150e28e491202a3d58012876819f4cc03dcb9ce5}"
 # The direct gateway combines SAM3 interactive annotation with parked YOLO26
 # detector services. Native function building is intentionally unsupported;
 # repository-owned images use the shared in-cluster archive publisher.
@@ -78,7 +79,6 @@ fi
 # The import-worker liveness window is deliberately re-applied after Helm below. Resolve the
 # one field's managed-owner conflict first, then restore the guarded value in this same run.
 helm_args=(upgrade --install "${RELEASE}" "${CHART_WORKDIR}/cvat" --namespace "${NAMESPACE}" --server-side=true --force-conflicts)
-set_args=()
 
 helm pull "${CHART_REF}" \
   --version "${CHART_VERSION}" \
@@ -184,7 +184,7 @@ if not inserted:
 path.write_text("".join(patched))
 PY
 
-helm "${helm_args[@]}" "${values_args[@]}" "${set_args[@]}"
+helm "${helm_args[@]}" "${values_args[@]}"
 
 # The chart shares a short worker liveness probe across all queue types. A
 # high-resolution I360 import can consume its full CPU allocation while still

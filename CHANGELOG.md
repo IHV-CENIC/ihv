@@ -2,6 +2,10 @@
 
 ## 2026-11-20
 
+- Deploy the pinned operations image for the CVAT Redis, ClickHouse, and JupyterHub chart
+  scripts. Verify the new Pods and their existing storage. Keep the old ConfigMaps for
+  rollback.
+
 - Package CVAT Redis, ClickHouse, and JupyterHub chart scripts in the operations image. Add
   deploy options that check the pinned chart scripts and load them from that image.
 
