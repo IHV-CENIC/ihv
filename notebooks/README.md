@@ -298,11 +298,12 @@ The shared hub keeps its Helm values in [config.yaml](k8s/config.yaml). From the
 root, apply changes with:
 
 ```bash
-helm upgrade --cleanup-on-fail --install jhub jupyterhub/jupyterhub \
-  --namespace ihv-cenic \
-  --version=4.4.1 \
-  --values notebooks/k8s/config.yaml
+notebooks/scripts/deploy_jupyterhub.sh
 ```
+
+Set `JUPYTERHUB_SCRIPTS_IMAGE` to a published operations image digest to load the chart's two
+Python files from that image. The deploy script checks the files against the pinned chart
+before the upgrade. The chart retains the source ConfigMap for rollback.
 
 After an upgrade, confirm the hub rollout with:
 

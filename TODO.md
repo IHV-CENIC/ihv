@@ -10,9 +10,13 @@
   review, database startup scripts, and direct ODM controller helpers. Recheck old code mounts
   after retired Job and rollback references expire. Node review, the PostGIS writer guard, the
   direct ODM controller, and ZooKeeper now use the published operations image. Finish GitLab
-  publication and live qualification for the semantic launcher. CVAT Redis, ClickHouse, and
-  JupyterHub still need Helm changes. See the
-  [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md).
+  publication and live qualification for the semantic launcher. Publish the operations image
+  with the CVAT Redis, ClickHouse, and JupyterHub scripts. Apply and check their script mounts
+  without rolling unrelated CVAT workloads. Keep source ConfigMaps available for rollback. See
+  the
+  [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md)
+  and the
+  [chart migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/jupyterhub-chart/README.md).
 
 - [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
       their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and

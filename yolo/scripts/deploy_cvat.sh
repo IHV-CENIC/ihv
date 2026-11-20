@@ -85,7 +85,13 @@ helm pull "${CHART_REF}" \
   --untar \
   --untardir "${CHART_WORKDIR}"
 
-python3 "${YOLO_DIR}/cvat_backend_storage.py" "${CHART_WORKDIR}/cvat"
+python3 "${YOLO_DIR}/cvat/cvat_backend_storage.py" "${CHART_WORKDIR}/cvat"
+if [[ -n "${CVAT_DATABASE_SCRIPTS_IMAGE:-}" ]]; then
+  script_values="${CHART_WORKDIR}/database-scripts.json"
+  python3 "${YOLO_DIR}/cvat/cvat_database_scripts.py" "${CHART_WORKDIR}/cvat" \
+    "${CVAT_DATABASE_SCRIPTS_IMAGE}" > "${script_values}"
+  values_args+=(-f "${script_values}")
+fi
 
 # The upstream chart always joins the backend image and tag with a colon. This deployment pins
 # the complete custom backend reference by digest, so remove that join from every backend

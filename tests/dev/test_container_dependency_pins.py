@@ -73,7 +73,10 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
         ),
         ("k8s/images/push_image_from_pod.sh", ("alpine/k8s:1.34.9",)),
         ("splat/scripts/submit_scene_rendering.sh", ("alpine/k8s:1.34.9",)),
-        ("notebooks/README.md", ("--version=4.4.1",)),
+        (
+            "notebooks/scripts/deploy_jupyterhub.sh",
+            ('CHART_VERSION="4.4.1"', '--version "${CHART_VERSION}"'),
+        ),
         (
             "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
             (

@@ -1,0 +1,9 @@
+This package contains scripts rendered from the CVAT 2.73.0 Helm chart.
+
+Redis chart 19.6.4
+Copyright Broadcom, Inc. All Rights Reserved.
+
+ClickHouse chart 4.1.16
+Copyright VMware, Inc.
+
+The scripts use the Apache License, Version 2.0. See LICENSE.

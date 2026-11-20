@@ -12,6 +12,8 @@ COPY k8s/nodes/cluster_node_exclusions.py /opt/ihv/node-review/cluster_node_excl
 COPY map/postgres/writer_guard/ /opt/ihv/postgis-writer-guard/
 COPY ingestion/odm/direct_odm_big_sets_tick.py /opt/ihv/direct-odm/tick.py
 COPY sensors/thingsboard/k8s/native/zookeeper/start-node.sh /opt/ihv/zookeeper/start-node.sh
+COPY yolo/cvat/database_scripts/ /opt/ihv/cvat-database/
+COPY notebooks/hub_chart_scripts/ /opt/ihv/jupyterhub/
 RUN chmod 755 /map-health/check_dagster_run_pods.sh \
     && python3 -c "import runpy; runpy.run_path('/opt/ihv/autoscaler.py', run_name='image_check')" \
     && python3 /map-health/dagster_run_pod_health_cli.py --help >/dev/null \

@@ -551,6 +551,11 @@ saved profiles. Keep those profiles and the legacy launcher profile for retries 
 After new runs use the image, roll back to a launcher version that supports both worker
 sources.
 
+Set `CVAT_DATABASE_SCRIPTS_IMAGE` to a published operations image digest to install the Redis
+startup and health scripts and the ClickHouse setup script from the image. The deploy checks
+the rendered chart scripts against the package. The init containers verify the files before
+they copy them. The existing script ConfigMaps remain in the release for rollback.
+
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1
 CPU and 2 GiB. The server backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself
 to 1.2 CPU/2.4 GiB. The sidecar holds only the namespace-minimum 1m CPU/5 MiB request. The

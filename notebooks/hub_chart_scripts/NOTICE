@@ -1,0 +1,6 @@
+The files jupyterhub_config and z2jh are unchanged from the official JupyterHub
+Helm chart 4.4.1, jupyterhub/files/hub/jupyterhub_config.py and
+jupyterhub/files/hub/z2jh.py. See LICENSE for the Project Jupyter Contributors'
+copyright and license terms.
+
+https://github.com/jupyterhub/zero-to-jupyterhub-k8s/tree/4.4.1/jupyterhub/files/hub

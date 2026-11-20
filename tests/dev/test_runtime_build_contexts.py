@@ -247,6 +247,15 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "map/postgres/writer_guard/start.sh",
                 "ingestion/odm/direct_odm_big_sets_tick.py",
                 "sensors/thingsboard/k8s/native/zookeeper/start-node.sh",
+                "yolo/cvat/database_scripts/clickhouse/setup",
+                "yolo/cvat/database_scripts/redis-start/start-master",
+                "yolo/cvat/database_scripts/redis-health/ping_readiness_local",
+                "yolo/cvat/database_scripts/LICENSE",
+                "yolo/cvat/database_scripts/NOTICE",
+                "notebooks/hub_chart_scripts/jupyterhub_config",
+                "notebooks/hub_chart_scripts/z2jh",
+                "notebooks/hub_chart_scripts/LICENSE",
+                "notebooks/hub_chart_scripts/NOTICE",
             ):
                 packaged = bundle.extractfile("./" + path)
                 assert packaged is not None

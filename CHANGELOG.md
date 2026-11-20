@@ -2,6 +2,9 @@
 
 ## 2026-11-20
 
+- Package CVAT Redis, ClickHouse, and JupyterHub chart scripts in the operations image. Add
+  deploy options that check the pinned chart scripts and load them from that image.
+
 - Close the COLMAP checkpoint test's SQLite connections after each read. The test suite treats
   warnings about unclosed connections as errors.
 
