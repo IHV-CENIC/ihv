@@ -787,6 +787,54 @@ Five unused Ca and Cb videos pass the embedded GPS check. Use the
 start the 120-image pool. Select more independent visits and verify closer hardware views
 before allocating the full batch.
 
+## Expanded GPS semantic cohort, November 19, 2026
+
+Select 98 new row views from 252 candidate stills and carry over the 22-frame hardware pilot.
+Cover five blocks and 22 block/date visits. Favor side-on views, different light and canopy
+conditions, visible fruit zones, and irrigation hardware. Include row-end views with people and
+vehicles. Keep the single-lens fisheye orientation and resize to 1536 by 1536 pixels.
+
+Match each new decoded time to an embedded GPS fix. The largest recorded difference is 33 ms.
+The fix locates the camera. Keep each recording, visit, and capture date in one split. Blocks
+can recur on different dates. Save hashes and source records under
+`_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/`. Check all 120 stored image hashes, then
+verify the CVAT frame order and the exact readback of the 113 carried masks.
+
+| Split      | Images | Visits | Carried images |                                             CVAT task |
+| ---------- | -----: | -----: | -------------: | ----------------------------------------------------: |
+| Training   |     80 |     10 |             13 | [38](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/38) |
+| Validation |     20 |      6 |              3 | [39](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/39) |
+| Test       |     20 |      6 |              6 | [40](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/40) |
+
+Generate draft semantic masks with the pinned SAM3 model and seven text prompts. Use a proposal
+score of 0.30 and a mask cutoff of 0.50. Reuse the image encoding across prompts. Check cached
+and direct trunk inference on one training image. All 19 masks match. In a separate check on
+that image, the `selfie stick` prompt reaches 0.75 mask IoU against the corrected rig region.
+This is a prompt check on one training example.
+
+Merge proposals within each class. Keep overlaps between foreground classes ignored and assign
+shadows to the remaining pixels. Reject sprinkler proposals with oversized scene geometry. The
+draft previews still show tubing labels on the fisheye rim, missed rig parts, and some fruit
+masks over foliage. Flag hardware near the rim for review. A flagged mask can also contain real
+hardware.
+
+The job produced maps for all 98 new images and rejected 10 oversized sprinkler proposals.
+Check the map hashes and per-class pixel counts on readback. Import 347 draft masks on the 67
+new training images and 91 on the 17 new validation images. Verify the exact CVAT mask
+readback, all 113 carried masks, and original image bytes on one new frame per split. Store the
+14 new test proposals under `sam3-seed-v1/` without loading them into CVAT. Start review with
+the
+[hardware queue](../tmp/tasks/yolo/gps-expansion-2026-11-19/evidence/hardware-review-priority.csv),
+which flags 71 of the 84 new training and validation frames.
+
+The test dates are August 4 and September 6. Label the 14 new test images independently before
+opening their stored SAM3 proposals. Finish the six test images carried from the pilot and
+report the two groups separately. Review large shadows and check whether the model confuses
+them or the camera rig with trunks and irrigation hardware. Keep obscure regions and uncertain
+boundaries ignored. Use mask overlap and class confusion for semantic labels. Use independently
+reviewed instances for detector precision and recall. This cohort supports a pilot comparison.
+The report trial still calls for 600 reviewed rectilinear images.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

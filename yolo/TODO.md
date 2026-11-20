@@ -62,9 +62,17 @@
         [reviewed hardware pilot](TRIALS.md#gps-hardware-and-shadow-review-november-19-2026).
   - [ ] Finish the reference review for the remaining semantic classes and uncertain rig
         boundaries. Compare hardware and trunk errors on other GPS-linked videos.
-  - [ ] Expand to about 120 GPS-linked images. Five additional clips pass the GPS check. Verify
-        more visits for close fruit and irrigation views. Keep whole visits together in each
-        split. Continue toward the 600-image trial when label coverage supports it.
+  - [x] Assemble 120 GPS-linked images across 22 visits. Verify the 80 training, 20 validation,
+        and 20 test images in CVAT tasks 38 to 40. Keep visits and capture dates within their
+        splits. See the
+        [expanded cohort](TRIALS.md#expanded-gps-semantic-cohort-november-19-2026).
+  - [x] Generate SAM3 drafts on all 98 new images. Verify 438 imported masks on the 84 new
+        training and validation images. Keep the 14 new test images clear for independent
+        labeling and store their proposals with the frozen run.
+  - [ ] Review expansion proposals for trunks, fruit, trellis posts, irrigation hardware, large
+        shadows, and camera rig. Label the 14 new test images independently and finish the six
+        carried test frames. Measure false hardware and trunk labels, mask overlap, and visible
+        cluster recall before expanding to the 600-image trial.
   - [ ] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before measuring
         leaf transfer. SAM3 can propose leaf outlines and crops; the classifier predicts source
         disease classes. These are different roles. Do not classify whole vineyard scenes.

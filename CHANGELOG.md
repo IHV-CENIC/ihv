@@ -9,6 +9,11 @@
   Publish it for matching after SQLite integrity and feature records pass. Reject incomplete
   settings before extraction and keep failed checkpoints and their reported paths for recovery.
 
+- Assemble 120 GPS-linked fisheye frames from 22 field visits. Verify 438 SAM3 draft masks
+  in the training and validation tasks and 113 carried masks across all splits. Reserve 14 new
+  test images for independent labeling. See the
+  [expanded GPS cohort](yolo/TRIALS.md#expanded-gps-semantic-cohort-november-19-2026).
+
 - Review rig and hardware labels on all 22 GPS pilot frames. Add visible rig masks, correct
   sprinkler and PVC labels, and add large shadows in two frames. Verify the corrected maps
   and CVAT copies. Record five GPS-backed expansion sources. See the
