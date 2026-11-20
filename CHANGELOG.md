@@ -2,6 +2,10 @@
 
 ## 2026-11-20
 
+- Verify the scheduled CVAT backend backups in West, Central, and East. Separate readers
+  checked the exact receipts, ciphertext hashes, and private access in all three regions. See
+  the [scheduled backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/README.md).
+
 - Archive and retire 20 Hub and launcher ReplicaSets, seven StatefulSet revisions, and the last
   failed ODM Job that used a script ConfigMap. Restore the StatefulSet history limits and
   verify the same Ready Pods. See the

@@ -21,10 +21,12 @@
   and
   [retirement record](tmp/tasks/k8s/image-owned-remaining-20261119/replace-retained-verified-20261120/README.md).
 
-- [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
-      their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and
-      ReplicaSet references expire. Identify the source owner for the Splat files that recur
-      across many run inputs before moving those files into images.
+- [/] Verify the first scheduled CVAT backups on the image that includes the source. West,
+  Central, and East backend backups passed exact receipt and ciphertext readback. The East
+  coordinated schedule failed. Verify the bounded retry and the next scheduled run. Review
+  obsolete ConfigMaps as references expire. The Splat scan matched three repeated file versions
+  to maintained source. Trace the remaining versions before packaging them. See the
+  [scheduled backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/README.md).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
@@ -41,11 +43,11 @@
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
-  replaced destination files and disable destination deletions. The original East seed failed.
-  Its guarded November 18 retry is running with the same immutable worker and deadline. Require
-  complete initial checksum receipts and independent destination-only readbacks before
-  activating either daily schedule. Pacific filesystem mounts fail before startup on three
-  nodes. Restore access before its copy can run. See the
+  replaced destination files and disable destination deletions. The original East seed and its
+  guarded retry failed. A read-only East mount found no complete success pointer. Require a
+  complete initial checksum receipt and independent destination-only readback before activating
+  either daily schedule. Pacific filesystem mounts fail before startup on three nodes. Restore
+  access before its copy can run. See the
   [task evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/verification.json).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
