@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-20
+
+- Deploy the pinned operations image for node review, the PostGIS writer guard, the direct ODM
+  controller, and ZooKeeper. Keep the registry and ZooKeeper settings in data-only ConfigMaps.
+  Verify PostGIS on disposable storage, the next scheduled ODM Job, and ZooKeeper quorum after
+  each replacement. See the
+  [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md).
+
 ## 2026-11-19
 
 - Remove legacy ThingsBoard settings and retired CVAT and semantic trial ConfigMaps. Package

@@ -53,25 +53,36 @@ def test_images_are_pinned_and_nested_docker_is_gone():
                 assert "dind" not in container.get("name", "").lower()
 
 
-def test_zookeeper_packaged_startup_matches_configmap_fallback():
-    """Keep the image and existing deployment on the same startup code until rollout."""
+def test_zookeeper_uses_image_startup_and_data_only_configmap():
+    """Mount only the ZooKeeper configuration from the ConfigMap."""
 
     config = next(
         document
         for _, document in _documents()
         if document["kind"] == "ConfigMap"
+        and document["metadata"]["name"] == "thingsboard-native-zookeeper-config"
+    )
+    assert set(config["data"]) == {"zoo.cfg"}
+    statefulset = next(
+        document
+        for _, document in _documents()
+        if document["kind"] == "StatefulSet"
         and document["metadata"]["name"] == "thingsboard-native-zookeeper"
     )
-    packaged = MANIFEST_DIR / "zookeeper/start-node.sh"
-    packaged_commands = [
-        line for line in packaged.read_text().splitlines() if not line.startswith("#")
+    pod = statefulset["spec"]["template"]["spec"]
+    (installer,) = pod["initContainers"]
+    assert "ihv-operations@sha256:" in installer["image"]
+    assert installer["command"] == [
+        "cp",
+        "/opt/ihv/zookeeper/start-node.sh",
+        "/ihv-startup/start-node.sh",
     ]
-    fallback_commands = [
-        line
-        for line in config["data"]["start-node.sh"].splitlines()
-        if not line.startswith("#")
-    ]
-    assert packaged_commands == fallback_commands
+    (server,) = pod["containers"]
+    assert server["command"] == ["sh", "/ihv-startup/start-node.sh"]
+    assert any(
+        v.get("configMap", {}).get("name") == config["metadata"]["name"]
+        for v in pod["volumes"]
+    )
 
 
 def test_critical_pods_have_bounded_resources():

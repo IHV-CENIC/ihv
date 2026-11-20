@@ -445,11 +445,12 @@ recorded below.
 
 ## Persistent native writer guard
 
-The deployed [writer guard](../map/k8s/postgis-writer-guard.yaml) wraps the existing PostgreSQL
-image entrypoint. The fence path is `/var/lib/postgresql/.ihv-writer-fenced`, on the data claim
-but outside `PGDATA`. This keeps the marker with the former writer without copying it through
-physical database replication. Any marker object blocks startup, including a dangling symlink.
-A held process stays held if the marker disappears. A deliberate restart is required to resume.
+The deployed [writer guard](../map/postgres/writer_guard/start.sh) wraps the existing
+PostgreSQL image entrypoint. The StatefulSet copies the guard from the pinned operations image.
+The fence path is `/var/lib/postgresql/.ihv-writer-fenced`, on the data claim but outside
+`PGDATA`. This keeps the marker with the former writer without copying it through physical
+database replication. Any marker object blocks startup, including a dangling symlink. A held
+process stays held if the marker disappears. A deliberate restart is required to resume.
 Readiness stays false while fenced. Liveness stays healthy to avoid restart loops.
 
 The guard has no remote dependency. It does not stop a running database and does not prove that

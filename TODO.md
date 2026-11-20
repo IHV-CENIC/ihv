@@ -8,11 +8,11 @@
 
 - [/] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed node
   review, database startup scripts, and direct ODM controller helpers. Recheck old code mounts
-  after retired Job and rollback references expire. The operations image passes local checks
-  for node review, the PostGIS writer guard, the active ODM helper, and ZooKeeper. The semantic
-  launcher supports image-owned workers for new runs and preserves saved profiles. Publish the
-  images through GitLab CI, then qualify the live templates. See the
-  [migration evidence](tmp/tasks/k8s/image-owned-remaining-20261119/README.md).
+  after retired Job and rollback references expire. Node review, the PostGIS writer guard, the
+  direct ODM controller, and ZooKeeper now use the published operations image. Finish GitLab
+  publication and live qualification for the semantic launcher. CVAT Redis, ClickHouse, and
+  JupyterHub still need Helm changes. See the
+  [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md).
 
 - [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
       their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and

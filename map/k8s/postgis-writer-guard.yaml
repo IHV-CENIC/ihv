@@ -1,5 +1,4 @@
-# Persistent startup fence for the native Map writer.
-# Create this ConfigMap before updating the StatefulSet command and probes.
+# Retained startup fence ConfigMap for older native Map writer revisions.
 apiVersion: v1
 kind: ConfigMap
 metadata:

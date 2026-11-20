@@ -23,12 +23,32 @@ spec:
         spec:
           volumes:
             - name: task
-              configMap:
-                name: odm-big-sets-tick-444bd25d770b
-                defaultMode: 420
+              emptyDir:
+                sizeLimit: 1Mi
             - name: dagster-data
               persistentVolumeClaim:
                 claimName: map-dagster-data-west-v1
+          initContainers:
+            - name: install-odm-tick
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:05fc05821dcd1afd8a5eaddaf81bbcf8227478d2addd6b05c4d81dcd81f8335d
+              imagePullPolicy: IfNotPresent
+              command: [cp, /opt/ihv/direct-odm/tick.py, /task/]
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { cpu: 50m, memory: 64Mi }
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 65532
+                runAsGroup: 65532
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                seccompProfile:
+                  type: RuntimeDefault
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: task
+                  mountPath: /task
           containers:
             - name: tick
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64

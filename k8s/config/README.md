@@ -29,8 +29,9 @@ operator inputs and do not change the persistent registry.
 ## Weekly review
 
 `ihv-cluster-node-review` runs each Monday at 16:00 UTC in `nrp-thingsboard`. Deploy it with
-`make cluster-nodes-deploy`. It reads a ConfigMap containing the registry and the
-standard-library review script. It needs no Kubernetes API token or cluster permissions.
+`make cluster-nodes-deploy`. It reads the registry from a data ConfigMap and runs the review
+script from the pinned operations image. It needs no Kubernetes API token or cluster
+permissions.
 
 The job writes a JSON report to its pod log. It fails when a record is due or overdue. It does
 not remove nodes or extend deadlines. Failed runs remain visible through Kubernetes Job status
@@ -53,9 +54,9 @@ merely because the weekly job failed.
 
 ## Review input and placement
 
-The review ConfigMap contains the registry and script. Updating that input does not deploy
-workload placement. Each affected workload still needs its documented deployment and
-qualification. Preserve the maintained exclusions and review dates during synchronization.
+The review ConfigMap contains the registry. Updating that input does not deploy workload
+placement. Each affected workload still needs its documented deployment and qualification.
+Preserve the maintained exclusions and review dates during synchronization.
 
 The earlier October 10 input update copied all 52 maintained node records and five missing
 profiles. Mounted-file hashes and the exact deadline report passed. Its report found three

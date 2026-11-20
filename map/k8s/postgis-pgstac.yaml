@@ -92,6 +92,32 @@ spec:
       securityContext:
         fsGroup: 70
         fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        - name: install-writer-guard
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:05fc05821dcd1afd8a5eaddaf81bbcf8227478d2addd6b05c4d81dcd81f8335d
+          imagePullPolicy: IfNotPresent
+          command:
+            - cp
+            - /opt/ihv/postgis-writer-guard/common.sh
+            - /opt/ihv/postgis-writer-guard/probe.sh
+            - /opt/ihv/postgis-writer-guard/start.sh
+            - /writer-guard/
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 50m, memory: 64Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: writer-guard
+              mountPath: /writer-guard
       containers:
         - name: postgis
           image: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
@@ -222,8 +248,8 @@ spec:
           configMap:
             name: map-postgis-regional-auth
         - name: writer-guard
-          configMap:
-            name: map-postgis-writer-guard
+          emptyDir:
+            sizeLimit: 1Mi
 ---
 apiVersion: v1
 kind: Service

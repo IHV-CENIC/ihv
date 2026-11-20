@@ -1,17 +1,11 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: thingsboard-native-zookeeper
+  name: thingsboard-native-zookeeper-config
   namespace: nrp-thingsboard
   labels:
     app.kubernetes.io/part-of: thingsboard-native
 data:
-  start-node.sh: |
-    #!/bin/sh
-    set -eu
-    ordinal="${HOSTNAME##*-}"
-    printf '%s\n' "$((ordinal + 1))" > /data/myid
-    exec zkServer.sh start-foreground /conf/zoo.cfg
   zoo.cfg: |
     dataDir=/data
     dataLogDir=/datalog
@@ -101,11 +95,32 @@ spec:
                 matchLabels:
                   app: thingsboard-native-zookeeper
               topologyKey: kubernetes.io/hostname
+      initContainers:
+        - name: install-zookeeper-startup
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:05fc05821dcd1afd8a5eaddaf81bbcf8227478d2addd6b05c4d81dcd81f8335d
+          imagePullPolicy: IfNotPresent
+          command: [cp, /opt/ihv/zookeeper/start-node.sh, /ihv-startup/start-node.sh]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: ihv-startup
+              mountPath: /ihv-startup
       containers:
         - name: zookeeper
           image: zookeeper:3.9.4@sha256:dfa9ba46d14bd52bcb3c1dac3ba91f179cf4cebf7ee576e1c2df09c68fc1d30d
           imagePullPolicy: IfNotPresent
-          command: [/conf/start-node.sh]
+          command: [sh, /ihv-startup/start-node.sh]
           env:
             - name: JVMFLAGS
               value: -Xms256m -Xmx256m -XX:+ExitOnOutOfMemoryError
@@ -148,11 +163,17 @@ spec:
               mountPath: /data
             - name: datalog
               mountPath: /datalog
+            - name: ihv-startup
+              mountPath: /ihv-startup
+              readOnly: true
       volumes:
         - name: config
           configMap:
-            name: thingsboard-native-zookeeper
+            name: thingsboard-native-zookeeper-config
             defaultMode: 0755
+        - name: ihv-startup
+          emptyDir:
+            sizeLimit: 1Mi
   volumeClaimTemplates:
     - metadata:
         name: data

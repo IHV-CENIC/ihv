@@ -149,9 +149,16 @@ def test_guard_is_mounted_on_the_native_writer_with_a_persistent_fence():
     assert fence.parent == Path(env["PGDATA"]).parent
     assert not fence.is_relative_to(env["PGDATA"])
     volume = next(v for v in pod["volumes"] if v["name"] == "writer-guard")
-    assert (
-        volume["configMap"]["name"] == yaml.safe_load(MANIFEST.read_text())["metadata"]["name"]
-    )
+    assert volume["emptyDir"]["sizeLimit"] == "1Mi"
+    installer = next(c for c in pod["initContainers"] if c["name"] == "install-writer-guard")
+    assert "ihv-operations@sha256:" in installer["image"]
+    assert installer["command"] == [
+        "cp",
+        "/opt/ihv/postgis-writer-guard/common.sh",
+        "/opt/ihv/postgis-writer-guard/probe.sh",
+        "/opt/ihv/postgis-writer-guard/start.sh",
+        "/writer-guard/",
+    ]
     for mode in ["readiness", "liveness"]:
         assert writer[mode + "Probe"]["exec"]["command"] == [
             "sh",
