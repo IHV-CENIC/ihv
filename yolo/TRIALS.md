@@ -835,6 +835,41 @@ boundaries ignored. Use mask overlap and class confusion for semantic labels. Us
 reviewed instances for detector precision and recall. This cohort supports a pilot comparison.
 The report trial still calls for 600 reviewed rectilinear images.
 
+## GPS semantic test accuracy, November 19, 2026
+
+Finish the 20 test references in CVAT task 40. Verify 106 masks by exact readback. Trace the 14
+new images from the source before opening their saved SAM3 predictions. Finish the other six
+images with their prior rig, PVC, and selected shadow corrections. Record these two groups
+separately. A single assistant review traced the visible regions and checked the overlays. Keep
+ambiguous areas ignored. The hand-traced outlines give approximate mask boundaries.
+
+Score the frozen SAM3 proposals with the same weights and prompts on both groups. Pool the
+labeled pixel counts for each class. Score 98.3% of pixels in the new group and 98.7% in the
+carried group. Use the new group as the main pilot result.
+
+| Class           | New precision | New recall | New IoU | Carried IoU |
+| --------------- | ------------: | ---------: | ------: | ----------: |
+| Vine trunk      |         35.1% |       6.1% |    5.5% |       10.3% |
+| Grape cluster   |          6.6% |      47.9% |    6.2% |        0.0% |
+| Trellis post    |         25.2% |      18.9% |   12.1% |       11.9% |
+| Irrigation line |         14.0% |      40.3% |   11.6% |        7.4% |
+| Sprinkler head  |          0.0% |        n/a |    0.0% |        0.0% |
+
+Cluster masks overlap visible fruit on all five positive frames in the new group. One of the
+five shows a bunch held by the operator. A canopy-wide mask on frame 3 accounts for 72% of
+cluster false-positive pixels. Trunk recall reaches 12.7% with a 6-pixel allowance for boundary
+differences. Traced shadows account for 22% of trunk false-positive pixels.
+
+The outer fisheye ring accounts for 30% of the irrigation-line false-positive pixels in the new
+group. The model also labels camera hardware as tubing and sprinkler heads. It returns
+sprinkler masks on 10 new frames and all six carried frames. The test has no confirmed
+sprinkler positive, so sprinkler recall is undefined.
+
+Store the reference and scoring bundles under
+`_cvat/yolo/trials/ihv-gps-test-reference-20261119-v1/`. The
+[accuracy report](../tmp/tasks/yolo/gps-test-reference-2026-11-19/REPORT.md) includes the full
+metrics for both groups, per-frame counts, and example overlays.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

@@ -69,10 +69,12 @@
   - [x] Generate SAM3 drafts on all 98 new images. Verify 438 imported masks on the 84 new
         training and validation images. Keep the 14 new test images clear for independent
         labeling and store their proposals with the frozen run.
-  - [ ] Review expansion proposals for trunks, fruit, trellis posts, irrigation hardware, large
-        shadows, and camera rig. Label the 14 new test images independently and finish the six
-        carried test frames. Measure false hardware and trunk labels, mask overlap, and visible
-        cluster recall before expanding to the 600-image trial.
+  - [x] Finish the 20 test references and score the frozen SAM3 masks. Separate the 14 new
+        source-only frames from the six carried frames. See the
+        [test accuracy trial](TRIALS.md#gps-semantic-test-accuracy-november-19-2026).
+  - [ ] Review training and validation proposals for trunks, fruit, posts, and irrigation
+        hardware. Check the large canopy-as-fruit proposals, missed trunks, rim detections, and
+        rig confusion. Add verified sprinkler positives before measuring sprinkler recall.
   - [ ] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before measuring
         leaf transfer. SAM3 can propose leaf outlines and crops; the classifier predicts source
         disease classes. These are different roles. Do not classify whole vineyard scenes.

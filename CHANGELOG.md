@@ -9,6 +9,10 @@
   Publish it for matching after SQLite integrity and feature records pass. Reject incomplete
   settings before extraction and keep failed checkpoints and their reported paths for recovery.
 
+- Finish 20 GPS test references and verify 106 masks in CVAT task 40. Score frozen SAM3
+  trunk, cluster, and hardware masks separately for the new and carried test frames. See the
+  [test accuracy trial](yolo/TRIALS.md#gps-semantic-test-accuracy-november-19-2026).
+
 - Assemble 120 GPS-linked fisheye frames from 22 field visits. Verify 438 SAM3 draft masks
   in the training and validation tasks and 113 carried masks across all splits. Reserve 14 new
   test images for independent labeling. See the
