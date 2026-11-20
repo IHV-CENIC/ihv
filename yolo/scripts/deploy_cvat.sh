@@ -129,12 +129,7 @@ if [[ "${CVAT_ENABLE_YOLO26_SHIMS}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-yolo26-shims.yaml"
 fi
 if [[ "${CVAT_ENABLE_SEMANTIC_LAUNCHER}" == "1" ]]; then
-  kubectl -n "${NAMESPACE}" create configmap semantic-launcher-profile \
-    --from-file="worker.py=${YOLO_DIR}/scripts/sam3_dense_semantic_i360_p.py" \
-    --from-file="prompts.json=${YOLO_DIR}/vineyard-semantic-launcher.prompts.json" \
-    --from-file="labels.json=${YOLO_DIR}/vineyard-semantic-v2.cvat-labels.json" \
-    --dry-run=client -o yaml | kubectl -n "${NAMESPACE}" apply -f -
-  kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-semantic-launcher.yaml"
+  NAMESPACE="${NAMESPACE}" bash "${SCRIPT_DIR}/deploy_cvat_semantic_launcher.sh"
 fi
 
 python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml" <<'PY'
@@ -195,8 +190,8 @@ kubectl -n "${NAMESPACE}" patch deployment cvat-backend-worker-import \
 # The import worker's 4-CPU/8-GiB exception is needed only while RQ has queued
 # or active imports. The pinned operations image contains the controller.
 # Its minute CronJob owns the zero-or-one replica count.
-python3 "${YOLO_DIR}/../k8s/failure_logging/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
-  --manifest "${YOLO_DIR}/k8s/cvat-import-worker-autoscaler.yaml" | kubectl -n "${NAMESPACE}" apply -f -
+python3 "${YOLO_DIR}/../k8s/runtime/manifest_namespace.py" --namespace "${NAMESPACE}" \
+  "${YOLO_DIR}/k8s/cvat-import-worker-autoscaler.yaml" | kubectl -n "${NAMESPACE}" apply -f -
 
 kubectl apply -f "${YOLO_DIR}/k8s/cvat-ingress.yaml"
 if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
@@ -205,8 +200,8 @@ fi
 
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-postgresql --timeout=10m
 if [[ "${POSTGRES_VALUES_MODE}" == "regional" ]]; then
-  python3 "${YOLO_DIR}/../k8s/failure_logging/failure_logging_runtime.py" --namespace "${NAMESPACE}" \
-  --manifest "${YOLO_DIR}/k8s/cvat-postgres-tls-health.yaml" | kubectl -n "${NAMESPACE}" apply -f -
+  python3 "${YOLO_DIR}/../k8s/runtime/manifest_namespace.py" --namespace "${NAMESPACE}" \
+    "${YOLO_DIR}/k8s/cvat-postgres-tls-health.yaml" | kubectl -n "${NAMESPACE}" apply -f -
 fi
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-redis-master --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-clickhouse-shard0 --timeout=10m

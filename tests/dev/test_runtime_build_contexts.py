@@ -1,12 +1,14 @@
 """Exercise canonical image context staging without upload or cluster mutation."""
 
 import os
+from io import BytesIO
 import shlex
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
 import tarfile
+from zipfile import ZipFile
 
 import pytest
 
@@ -109,7 +111,17 @@ def test_runtime_context_excludes_changing_finder_metadata(
         (
             "alert-audit-backup",
             "storage/recovery/Dockerfile.alert-audit-backup",
-            "storage/recovery/alert_audit_backup.py",
+            "runtime/storage/recovery/alert_audit_backup.py",
+        ),
+        (
+            "influx-public-api",
+            "sensors/influxdb/public_api/Dockerfile",
+            "sensors/data/device_block_map.json",
+        ),
+        (
+            "s3-mirror",
+            "storage/k8s/Dockerfile.s3-mirror",
+            "storage/recovery/shared_media_mirror.py",
         ),
         (
             "operations",
@@ -227,6 +239,26 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             assert staged_hashes.read() == Path("common/io/file_hashes.py").read_bytes()
         if component == "operations":
             assert "ingestion/dagster/dagster_application_health.py" in names
+            for path in (
+                "map/scripts/pgstac_migrate.py",
+                "k8s/nodes/cluster_node_exclusions.py",
+                "map/postgres/writer_guard/common.sh",
+                "map/postgres/writer_guard/probe.sh",
+                "map/postgres/writer_guard/start.sh",
+                "ingestion/odm/direct_odm_big_sets_tick.py",
+                "sensors/thingsboard/k8s/native/zookeeper/start-node.sh",
+            ):
+                packaged = bundle.extractfile("./" + path)
+                assert packaged is not None
+                assert packaged.read() == Path(path).read_bytes()
+        if component == "failure-runtime":
+            archive_member = bundle.getmember("./failure-logging.pyz")
+            assert archive_member.mode == 0o644
+            archive_file = bundle.extractfile(archive_member)
+            helper_file = bundle.extractfile("./" + required)
+            assert archive_file is not None and helper_file is not None
+            with ZipFile(BytesIO(archive_file.read())) as package:
+                assert package.read(required) == helper_file.read()
         if component == "influx-runtime":
             assert {
                 "sensors/influxdb/sensor_notebook_sources.py",

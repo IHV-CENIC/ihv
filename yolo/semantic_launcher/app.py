@@ -32,6 +32,20 @@ from yolo.semantic_launcher.contracts import (
 
 FRONTEND = Path(__file__).with_name("index.html")
 YOLO_FRONTEND = Path(__file__).with_name("yolo.html")
+PROFILE_DIR = Path("/profile")
+
+
+def _profile_files() -> tuple[dict[str, Path], dict[str, str]]:
+    """Resolve profile inputs and record the image worker source when enabled."""
+    source = os.environ.get("SEMANTIC_WORKER_SOURCE", "configmap")
+    if source not in ("configmap", jobs.IMAGE_WORKER_SOURCE):
+        raise ValueError("Unknown semantic worker source")
+    paths = {name: PROFILE_DIR / name for name in ("prompts.json", "labels.json", "worker.py")}
+    if source == jobs.IMAGE_WORKER_SOURCE:
+        jobs.require_pinned_launcher(jobs.IMAGE)
+        paths["worker.py"] = Path(jobs.IMAGE_WORKER_PATH)
+        return paths, {"worker_source": source}
+    return paths, {}
 
 
 @asynccontextmanager
@@ -45,10 +59,11 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
 
 @app.get("/healthz")
 def healthz():
-    if not all(
-        Path("/profile", name).is_file()
-        for name in ("worker.py", "prompts.json", "labels.json")
-    ):
+    try:
+        paths, _ = _profile_files()
+    except ValueError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    if not all(path.is_file() for path in paths.values()):
         raise HTTPException(503, "semantic profile is not mounted")
     return {"status": "ok"}
 
@@ -245,11 +260,11 @@ def launch(request: Request, body: LaunchRequest):
         )
         if existing := controller.active_run_for(body.inspection_id, streams, body.profile):
             return existing
-        files = {
-            name: Path("/profile", name).read_bytes()
-            for name in ("worker.py", "prompts.json", "labels.json")
-        }
+        paths, worker_source = _profile_files()
+        files = {name: path.read_bytes() for name, path in paths.items()}
         hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+        if worker_source:
+            del files["worker.py"]
         s3 = s3_client()
         model_etag = s3.head_object(Bucket=BUCKET, Key=jobs.MODEL_KEY)["ETag"]
         runtime_etag = s3.head_object(Bucket=BUCKET, Key=jobs.RUNTIME_KEY)["ETag"]
@@ -259,6 +274,7 @@ def launch(request: Request, body: LaunchRequest):
             "gpu_image": jobs.GPU_IMAGE,
             "model_etag": model_etag,
             "runtime_etag": runtime_etag,
+            **worker_source,
         }
         revision = hashlib.sha256(
             json.dumps(revision_source, sort_keys=True).encode()
@@ -276,6 +292,7 @@ def launch(request: Request, body: LaunchRequest):
             "gpu_image": jobs.GPU_IMAGE,
             "model_etag": model_etag,
             "runtime_etag": runtime_etag,
+            **worker_source,
         }
         controller.create_run(spec, files)
         controller.reconcile(identifier)

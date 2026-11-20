@@ -20,17 +20,12 @@ def test_persist_entrypoint_uses_direct_capture_credential_and_upload_owners() -
 
     persist_logs = REPO_ROOT / "k8s/failure_logging/persist_k8s_failure_logs.sh"
     source = persist_logs.read_text(encoding="utf-8")
-    configmap_manifest = (
-        REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"
-    ).read_text(encoding="utf-8")
-
     for helper_name in (
         "k8s_failure_log_capture.sh",
         "failure_log_k8s_credentials.sh",
         "failure_log_aws_upload.sh",
     ):
         assert helper_name in source
-        assert f"  {helper_name}: |" in configmap_manifest
     for function_name in (
         "failure_log_capture_resource_bundle",
         "failure_log_load_k8s_s3_credentials",

@@ -10,14 +10,20 @@ import pytest
 import yaml
 
 MANIFEST = Path(__file__).resolve().parents[2] / "map/k8s/postgis-writer-guard.yaml"
+PACKAGED_GUARD = MANIFEST.parents[1] / "postgres/writer_guard"
 
 
 @pytest.fixture
 def guard(tmp_path):
-    """Extract the actual ConfigMap scripts and substitute only external processes."""
+    """Stage the image-owned scripts and substitute only external processes."""
     document = yaml.safe_load(MANIFEST.read_text())
     for name, text in document["data"].items():
-        (tmp_path / name).write_text(text)
+        packaged = (PACKAGED_GUARD / name).read_bytes()
+        fallback_bytes = (
+            packaged.removeprefix(b"#!/bin/sh\n") if name == "common.sh" else packaged
+        )
+        assert fallback_bytes == text.encode()
+        (tmp_path / name).write_bytes(packaged)
     entrypoint = tmp_path / "docker-entrypoint.sh"
     entrypoint.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$ENTRYPOINT_RECORD"\nexit 17\n')
     entrypoint.chmod(0o700)

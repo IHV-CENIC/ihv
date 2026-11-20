@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from k8s.failure_logging.k8s_failure_alert_state import (
@@ -12,7 +13,6 @@ from k8s.failure_logging.k8s_failure_alert_state import (
     write_state,
 )
 from k8s.monitoring import external_cluster_monitor as monitor
-
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -72,6 +72,23 @@ def test_email_bridge_freshness_tolerates_short_metric_scrape_gaps() -> None:
         "time() - max(max_over_time(kube_cronjob_status_last_successful_time"
         '{namespace="nrp-thingsboard",cronjob="ihv-prometheus-alert-email"}[5m]))'
     )
+
+
+def test_derived_alertmanager_check_waits_for_sustained_failure(tmp_path: Path) -> None:
+    """A brief derived readiness outage stays quiet while independent checks still alert."""
+    config = replace(_config(tmp_path), alertmanager_health_url=None)
+    failed = monitor.CheckResult("alertmanager-health", False, "unready", {})
+    healthy = monitor.CheckResult("alertmanager-health", True, "ready", {})
+    prometheus = monitor.CheckResult("prometheus-health", False, "down", {})
+
+    assert monitor._confirmed_transition_checks(config, [failed, prometheus]) == []
+    assert monitor._confirmed_transition_checks(config, [failed, prometheus]) == [prometheus]
+    for _ in range(4):
+        assert monitor._confirmed_transition_checks(config, [failed]) == []
+    assert monitor._confirmed_transition_checks(config, [healthy]) == [healthy]
+    for _ in range(6):
+        assert monitor._confirmed_transition_checks(config, [failed]) == []
+    assert monitor._confirmed_transition_checks(config, [failed]) == [failed]
 
 
 def test_collect_checks_fails_closed_per_independent_observation(

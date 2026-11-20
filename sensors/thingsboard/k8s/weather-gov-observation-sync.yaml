@@ -48,6 +48,30 @@ spec:
             runAsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: install-failure-archive
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c
+              imagePullPolicy: IfNotPresent
+              command:
+                [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: failure-code
+                  mountPath: /failure-code
           containers:
             - name: sync
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d
@@ -137,9 +161,8 @@ spec:
                   mountPath: /tmp
           volumes:
             - name: failure-code
-              configMap:
-                name: ihv-direct-monitoring-failure-code
-                defaultMode: 292
+              emptyDir:
+                sizeLimit: 2Mi
             - name: failure-temporary
               emptyDir:
                 sizeLimit: 8Mi

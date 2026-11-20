@@ -35,10 +35,10 @@ It lives in a schema that the runtime cannot change. Public execution is denied.
 field-capture table access remains denied. The function uses a fixed search path and qualified
 table names.
 
-The initializer also creates `map-dagster-queue-count-code` from the maintained scaling module.
-The webserver and daemon mount that one file. Their pinned images and other definitions remain
-unchanged. After a count-module change, run the initializer and restart both Deployments to
-refresh the file mounts. The normal bootstrap must run before a fresh service deployment.
+The pinned operations image provides the database bootstrap and queue-count code. The webserver
+and daemon copy the queue-count module at startup. Publish a new operations image and update
+the manifest pins after a source change. Run the normal database bootstrap before a fresh
+service deployment.
 
 - [Service manifest](k8s/dagster.yaml) defines the webserver, daemon, instance configuration,
   and run launcher.

@@ -679,10 +679,9 @@ browser-persistence contract.
 
 ### Deploy the serving stack
 
-The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.2.1`. Deploy TiTiler with
-`map/scripts/deploy_titiler.sh`. The full stack deploy script calls this helper. It creates a
-source-hashed ConfigMap for `map/tiler/ihv_titiler.py`, applies the deployment, and waits for
-its rollout. Do not apply the TiTiler manifest with its unresolved ConfigMap placeholder.
+Deploy TiTiler with `map/scripts/deploy_titiler.sh`. The full stack deploy script calls this
+helper and waits for rollout. A pinned operations image provides the reader and source guard.
+The TiTiler container reads the files from its read-only code mount.
 
 The COG reader handles float rasters whose alpha band stores byte values from 0 through 255. It
 corrects their mask before statistics, expressions, or image scaling. Standard byte alpha,
@@ -2289,10 +2288,9 @@ kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 ```
 
-When health scripts change, build the operations image with
-`FIELD_CAPTURE_COMPONENT=operations bash k8s/images/build_runtime_image_in_k8s.sh`. Set the
-emitted `IHV_OPERATIONS_IMAGE` digest in the health manifest, review its diff, and apply only
-`ingestion/dagster/k8s/dagster-run-pod-health.yaml`.
+When health scripts change, use the `operations` image receipt from
+[GitLab CI](../dev/README.md#review-image-pipeline). Pin its `immutable_image` in
+`ingestion/dagster/k8s/dagster-run-pod-health.yaml`. Review the diff and apply that manifest.
 
 The daemon evaluates the schedules defined in `ingestion.dagster.dagster_defs`: the full sorted
 metadata report refreshes nightly at `03:00 UTC`, and the full unsorted intake report refreshes
@@ -2484,11 +2482,13 @@ runs:
 
 Both recipes use [the shared migration script](scripts/pgstac_migrate.py). It drains queued
 maintenance through a fresh administrative connection after the schema transaction commits. A
-final version and empty-queue check makes incomplete maintenance fail. Kubernetes mounts an
-exact copy through `map-pgstac-migration`. Keep that ConfigMap source equal to the script. The
-migration Job has a ten-minute deadline and cannot restart or retry. Its connection uses
-verified TLS and the existing namespace owner credential. Retain a verified recovery copy
-before each production migration.
+final version and empty-queue check makes incomplete maintenance fail. An init container copies
+the script from the pinned `ihv-operations` image. When the script changes, pin the
+`immutable_image` from the `operations`
+[GitLab CI receipt](../dev/README.md#review-image-pipeline) in the migration Job. The migration
+Job has a ten-minute deadline and cannot restart or retry. Its connection uses verified TLS and
+the existing namespace owner credential. Retain a verified recovery copy before each production
+migration.
 
 The Compose ports are explicitly bound to `127.0.0.1`. This manual scaffold is intended for
 local development and does not publish PostGIS or STAC on non-local host interfaces.

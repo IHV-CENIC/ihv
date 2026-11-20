@@ -109,8 +109,8 @@ sync_log_secret() {
 }
 
 apply_logged_monitor() {
-    python3 "${SCRIPT_DIR}/../failure_logging_runtime.py" --namespace "${NAMESPACE}" \
-        --manifest "$1" | kubectl -n "${NAMESPACE}" apply -f -
+    python3 "${SCRIPT_DIR}/../runtime/manifest_namespace.py" --namespace "${NAMESPACE}" "$1" |
+        kubectl -n "${NAMESPACE}" apply -f -
 }
 
 kubectl apply --dry-run=server -f "${RESOURCE_MANIFEST}" >/dev/null

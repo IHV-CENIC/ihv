@@ -200,9 +200,6 @@ def test_persistence_coordinator_builds_sigv4_transport_from_settings() -> None:
     asset_owner = Path("k8s/failure_logging/failure_logging_asset_paths.sh").read_text(
         encoding="utf-8"
     )
-    generated_config = Path(
-        "notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml"
-    ).read_text(encoding="utf-8")
     transport_source = Path("k8s/failure_logging/failure_log_upload.py").read_text(
         encoding="utf-8"
     )
@@ -217,7 +214,6 @@ def test_persistence_coordinator_builds_sigv4_transport_from_settings() -> None:
     assert "endpoint_url=upload_settings.endpoint_url" in persistence_source
     assert "from common.values.time_helpers import utc_now_compact" in persistence_source
     assert "common/values/time_helpers.py" in asset_owner
-    assert "time_helpers.py: |" in generated_config
 
 
 def test_python_failure_log_consumers_import_direct_owners() -> None:

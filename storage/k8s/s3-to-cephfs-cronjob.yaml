@@ -561,36 +561,9 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: internet2-hartford
                           - pas.hart2.net.internet2.edu
-          initContainers:
-            - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
-              imagePullPolicy: IfNotPresent
-              command:
-                - /bin/sh
-                - -ec
-              args:
-                - cp -R /opt/ihv-runtime/. /runtime/
-              securityContext:
-                runAsUser: 0
-                runAsGroup: 0
-                runAsNonRoot: false
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 64Mi
-                limits:
-                  cpu: 50m
-                  memory: 64Mi
-              volumeMounts:
-                - name: scripts-volume
-                  mountPath: /runtime
           containers:
             - name: free-space-health
-              image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
               imagePullPolicy: IfNotPresent
               command:
                 [
@@ -640,17 +613,6 @@ spec:
                 - name: data
                   mountPath: /data
                   readOnly: true
-                - name: scripts-volume
-                  mountPath: /scripts
-                  readOnly: true
-                - name: command-log-code
-                  mountPath: /scripts/k8s/failure_logging/failure_log_python_commands.py
-                  subPath: failure_log_python_commands.py
-                  readOnly: true
-                - name: command-log-code
-                  mountPath: /scripts/k8s/failure_logging/persist_k8s_failure_logs.py
-                  subPath: persist_k8s_failure_logs.py
-                  readOnly: true
               env:
                 - name: FAILURE_ALERT_AUDIT_URL
                   value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
@@ -659,8 +621,6 @@ spec:
                     secretKeyRef:
                       name: map-sensor-ingestion-runtime
                       key: SENSOR_INGESTION_TOKEN
-                - name: PYTHONPATH
-                  value: "/scripts"
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
                 - name: PERSIST_COMMAND_LOGS_ONLY
@@ -710,8 +670,3 @@ spec:
             - name: data
               persistentVolumeClaim:
                 claimName: ihv-data-cephfs-west-v1
-            - name: scripts-volume
-              emptyDir: {}
-            - name: command-log-code
-              configMap:
-                name: ihv-cephfs-free-space-failure-code-e7603c16b9c0d504c0e75026949f2d6bc6544c371f90a23b4f153acda18e59f8

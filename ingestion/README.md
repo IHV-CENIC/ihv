@@ -446,11 +446,11 @@ five Dagster previews, sensor-event projection, reviewed split planning, capture
 local-archive Compose state. Those callers retain their report text, event identity,
 split-policy, and service-health decisions. Review-action report and split-set mutation also
 reuse the owner's JSON-round-trip object clone rather than retaining map-only cloning or
-mapping surfaces. The Dagster and sensor images plus the generated failure-logging ConfigMap
-and local-archive bundle stage this direct dependency. Repository-wide `storage.s3.s3_cli` owns
-AWS executable/endpoint selection, captured text and byte execution, object-shaped JSON
-validation, and paginated raw-object listing shared by map, GIS, sorter, and storage workflows.
-Sorted sidecar loading retains maximum-size and decode policy while reusing that byte runner.
+mapping surfaces. The Dagster and sensor images plus the failure runtime image and
+local-archive bundle stage this direct dependency. Repository-wide `storage.s3.s3_cli` owns AWS
+executable/endpoint selection, captured text and byte execution, object-shaped JSON validation,
+and paginated raw-object listing shared by map, GIS, sorter, and storage workflows. Sorted
+sidecar loading retains maximum-size and decode policy while reusing that byte runner.
 Sorted-mismatch corrections pass their bounded CLI timeout options through the listing owner
 while retaining local mutation and verification policy. Map scanner and intake owners retain
 source-specific placeholder filtering, while `s3_media_objects.py` owns the normalized object

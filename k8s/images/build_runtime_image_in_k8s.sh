@@ -29,6 +29,7 @@ set -euo pipefail
 #   alert-audit-backup storage/recovery/Dockerfile.alert-audit-backup.
 #   failure-runtime k8s/images/Dockerfile.failure-runtime.
 #   influx-runtime sensors/influxdb/runtime/Dockerfile.python.
+#   influx-public-api sensors/influxdb/public_api/Dockerfile.
 #   influx-restore sensors/influxdb/runtime/Dockerfile.restore.
 #   postgres-tls   map/k8s/Dockerfile.postgres-tls.
 #   cvat-postgres  yolo/k8s/Dockerfile.postgres-replica.
@@ -78,7 +79,7 @@ k8s_image_require_cmd python3
 k8s_image_require_cmd tar
 
 component_spec="$(k8s_image_component_spec "${root}/k8s/images/native-image-catalog.tsv" runtime "${FIELD_CAPTURE_COMPONENT}")" || {
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, s3-mirror, influx-runtime, influx-restore, postgres-tls, cvat-postgres, alert-audit-backup, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be a runtime component in native-image-catalog.tsv, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
 }
 IFS=$'\t' read -r dockerfile_relative_path image_name export_name component_sources_file <<<"${component_spec}"
@@ -124,17 +125,28 @@ else
         rm -rf "${tmpdir}/context/map/better_auth/node_modules"
     elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || -n "${sources_file:-}" ]]; then
         source_list="${tmpdir}/sources.txt"
-        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
+        runtime_context="${tmpdir}/context"
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
             # shellcheck source=failure_logging_asset_paths.sh
             source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
             failure_logging_asset_paths >"${source_list}"
-            echo "sensors/chirpstack/chirpstack_archive_deadman.py" >>"${source_list}"
+            if [[ "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
+                cat "${root}/${sources_file}" >>"${source_list}"
+                runtime_context="${runtime_context}/runtime"
+            fi
         else
             cp "${root}/${sources_file}" "${source_list}"
         fi
         while IFS= read -r source_relative_path; do
-            k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
+            k8s_image_stage_source_file "${root}" "${runtime_context}" "${source_relative_path}"
         done <"${source_list}"
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
+            k8s_image_stage_source_file "${root}" "${runtime_context}" \
+                "sensors/chirpstack/chirpstack_archive_deadman.py"
+            python3 "${root}/k8s/failure_logging/failure_logging_runtime.py" \
+                --source-root "${runtime_context}" --asset-list "${source_list}" \
+                "${runtime_context}/failure-logging.pyz"
+        fi
     elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
         mkdir -p "${tmpdir}/context/sensors/influxdb" "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
         k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/transport/http_transport.py"

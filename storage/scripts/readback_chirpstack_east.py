@@ -17,7 +17,6 @@ from uuid import uuid4
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
-from k8s.runtime.immutable_code_configmap import build_immutable_code_configmap
 from storage.scripts.archive_readback import plan_batches, qualify_readback
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -39,8 +38,12 @@ def _isolation(pod: dict[str, Any]) -> None:
     if container.get("envFrom") or any("valueFrom" in e for e in container.get("env", [])):
         raise ValueError("Readback must not load credentials")
     volumes = {v["name"]: v for v in pod["volumes"]}
-    if set(volumes) != {"archive", "readback-input"}:
+    if set(volumes) not in ({"archive"}, {"archive", "readback-input"}):
         raise ValueError("Readback volumes are invalid")
+    if "readback-input" in volumes and volumes["readback-input"]["configMap"]["items"] != [
+        {"key": "plan.json", "path": "plan.json"}
+    ]:
+        raise ValueError("Readback input must contain only the plan")
     if volumes["archive"]["persistentVolumeClaim"] != {"claimName": _CLAIM, "readOnly": True}:
         raise ValueError("Readback must mount only the East claim read-only")
     if any(m.get("readOnly") is not True for m in container["volumeMounts"]):
@@ -58,7 +61,12 @@ def _isolation(pod: dict[str, Any]) -> None:
 
 class _Cluster:
     def __init__(
-        self, context: str, output: Path, eligible_nodes: list[str] | None = None
+        self,
+        context: str,
+        output: Path,
+        eligible_nodes: list[str] | None = None,
+        *,
+        code_sha256: str,
     ) -> None:
         self.base = [
             "kubectl",
@@ -70,6 +78,7 @@ class _Cluster:
         ]
         self.output = output
         self.eligible_nodes = eligible_nodes
+        self.code_sha256 = code_sha256
 
     def raw(self, args: list[str], data: dict[str, Any] | None = None) -> str:
         result = subprocess.run(
@@ -89,9 +98,16 @@ class _Cluster:
     def api(self, args: list[str], data: dict[str, Any] | None = None) -> dict[str, Any]:
         return json.loads(self.raw(args + ["-o", "json"], data))
 
-    def configmap(self, paths: list[Path]) -> str:
-        desired = build_immutable_code_configmap("ihv-cenic", "ihv-archive-readback", paths)
-        name = desired["metadata"]["name"]
+    def configmap(self, plan_path: Path) -> str:
+        payload = plan_path.read_bytes()
+        name = "ihv-archive-readback-plan-" + hashlib.sha256(payload).hexdigest()
+        desired = {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "metadata": {"name": name, "namespace": "ihv-cenic"},
+            "immutable": True,
+            "data": {"plan.json": payload.decode("utf-8")},
+        }
         _save(self.output / (name + "-desired.json"), desired)
         current = self.api(["apply", "-f", "-"], desired)
         if current.get("immutable") is not True or current["data"] != desired["data"]:
@@ -103,7 +119,7 @@ class _Cluster:
         self,
         template: dict[str, Any],
         name: str,
-        configmap: str,
+        configmap: str | None,
         *,
         index: int = 0,
         inventory: bool = False,
@@ -111,20 +127,25 @@ class _Cluster:
         desired = deepcopy(template)
         desired["metadata"]["name"] = name
         pod = desired["spec"]["template"]["spec"]
-        for volume in pod["volumes"]:
-            if volume["name"] == "readback-input":
-                volume["configMap"]["name"] = configmap
         container = pod["containers"][0]
         container["env"] = [{"name": "READBACK_BATCH_INDEX", "value": str(index)}]
         if inventory:
+            pod["volumes"] = [v for v in pod["volumes"] if v["name"] != "readback-input"]
+            container["volumeMounts"] = [
+                m for m in container["volumeMounts"] if m["name"] != "readback-input"
+            ]
             container["command"] = [
-                "python3",
-                "-B",
-                "/readback/archive_readback.py",
+                *container["command"][:3],
                 "inventory",
                 "--root",
                 "/archive",
             ]
+        else:
+            if configmap is None:
+                raise ValueError("Readback batch requires an immutable plan")
+            plan_volume = next(v for v in pod["volumes"] if v["name"] == "readback-input")
+            plan_volume["configMap"]["name"] = configmap
+        container["command"][3:3] = ["--expected-code-sha256", self.code_sha256]
         _isolation(pod)
         if desired["spec"]["activeDeadlineSeconds"] != 900:
             raise ValueError("Readback must keep its 900-second deadline")
@@ -180,7 +201,8 @@ class _Cluster:
         ) != container.get("args"):
             raise ValueError("Native readback command differs from the frozen command")
         native_volumes = {v["name"]: v for v in native_pod["spec"]["volumes"]}
-        if native_volumes["readback-input"]["configMap"]["name"] != configmap:
+        native_plan = native_volumes.get("readback-input", {}).get("configMap", {}).get("name")
+        if native_plan != configmap:
             raise ValueError("Native readback input differs from the frozen ConfigMap")
         status = native_pod["status"]["containerStatuses"][0]
         digest = container["image"].split("@")[-1]
@@ -228,23 +250,23 @@ def run_readback(
     if parallelism not in (1, 2):
         raise ValueError("Readback parallelism must be one or two")
     output.mkdir(parents=True, mode=0o700, exist_ok=False)
-    cluster = _Cluster(context, output, eligible_nodes)
     paths = [_TEMPLATE, _CODE, Path(__file__)]
-    source = {
-        str(p.relative_to(_ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths
-    }
+    inputs = {str(p.relative_to(_ROOT)): p.read_bytes() for p in paths}
+    source = {name: hashlib.sha256(payload).hexdigest() for name, payload in inputs.items()}
+    cluster = _Cluster(
+        context, output, eligible_nodes, code_sha256=source[str(_CODE.relative_to(_ROOT))]
+    )
     _save(output / "source-hashes.json", source)
-    template = yaml.safe_load(_TEMPLATE.read_text())
+    template = yaml.safe_load(inputs[str(_TEMPLATE.relative_to(_ROOT))])
     _isolation(template["spec"]["template"]["spec"])
     claim = cluster.api(["get", "pvc", _CLAIM])
     _save(output / "claim-before.json", claim)
-    code_configmap = cluster.configmap([_CODE])
     prefix = "cs-east-rb-" + datetime.now(UTC).strftime("%y%m%d%H%M%S") + "-" + uuid4().hex[:4]
-    inventory = cluster.job(template, prefix + "-inventory", code_configmap, inventory=True)
+    inventory = cluster.job(template, prefix + "-inventory", None, inventory=True)
     _save(output / "inventory.json", inventory)
     plan = plan_batches(inventory, max_bytes=max_bytes)
     _save(output / "plan.json", plan)
-    configmap = cluster.configmap([_CODE, output / "plan.json"])
+    configmap = cluster.configmap(output / "plan.json")
     receipts = []
     with ThreadPoolExecutor(max_workers=parallelism) as pool:
         batches = iter(plan["batches"])
@@ -274,7 +296,7 @@ def run_readback(
             for future in pending:
                 future.cancel()
             raise
-    final_inventory = cluster.job(template, prefix + "-final", code_configmap, inventory=True)
+    final_inventory = cluster.job(template, prefix + "-final", None, inventory=True)
     _save(output / "final-inventory.json", final_inventory)
     result = qualify_readback(plan, receipts, final_inventory)
     after = cluster.api(["get", "pvc", _CLAIM])

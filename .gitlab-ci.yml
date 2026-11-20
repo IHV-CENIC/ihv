@@ -38,6 +38,7 @@ publish-review-image:
           - failure-runtime
           - s3-mirror
           - influx-runtime
+          - influx-public-api
           - influx-restore
           - postgres-tls
           - cvat-postgres

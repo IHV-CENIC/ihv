@@ -10,6 +10,7 @@ runtime	alert-audit-backup	storage/recovery/Dockerfile.alert-audit-backup	ihv-al
 runtime	failure-runtime	k8s/images/Dockerfile.failure-runtime	ihv-failure-runtime	FAILURE_RUNTIME_IMAGE	-	failure-runtime
 runtime	s3-mirror	storage/k8s/Dockerfile.s3-mirror	ihv-s3-mirror	S3_MIRROR_IMAGE	storage/k8s/s3-mirror-sources.list	s3-mirror
 runtime	influx-runtime	sensors/influxdb/runtime/Dockerfile.python	ihv-influx-runtime	INFLUX_RUNTIME_IMAGE	sensors/influxdb/runtime/image-sources.list	influx-runtime
+runtime	influx-public-api	sensors/influxdb/public_api/Dockerfile	ihv-influx-public-api	INFLUX_PUBLIC_API_IMAGE	sensors/influxdb/public_api/image-sources.list	influx-public-api
 runtime	influx-restore	sensors/influxdb/runtime/Dockerfile.restore	ihv-influx-restore	INFLUX_RESTORE_IMAGE	sensors/influxdb/runtime/image-sources.list	influx-restore
 runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_POSTGRES_TLS_IMAGE	map/k8s/postgres-tls-sources.list	postgres-tls
 runtime	cvat-postgres	yolo/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	yolo/k8s/postgres-replica-sources.list	cvat-postgres

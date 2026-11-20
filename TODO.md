@@ -4,24 +4,30 @@
 
 ### Urgent
 
-<!-- working-on: Correct terminal Job failure detection and prevent repeated notifications for the same Job UID. -->
+<!-- working-on: Move the remaining non-Splat executable code out of ConfigMaps. -->
 
-- [/] Correct terminal Job failure detection and prevent repeated notifications for the same
-  Job UID. Replay scrape gaps, preserve accepted failure acknowledgments and notify replacement
-  Jobs separately. Do not report metric absence as Job success. Preserve diagnostic capture and
-  other alert transitions. The final UID and pending-queue runtime is deployed. All source,
-  native-control and review gates pass. Gmail quota blocks positive accepted-send
-  qualification. The read-only observer retains that remaining gate. See the
-  [repair evidence](tmp/tasks/k8s/terminal-job-alert-dedup-20261118/README.md).
+- [/] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed node
+  review, database startup scripts, and direct ODM controller helpers. Recheck old code mounts
+  after retired Job and rollback references expire. The operations image passes local checks
+  for node review, the PostGIS writer guard, the active ODM helper, and ZooKeeper. The semantic
+  launcher supports image-owned workers for new runs and preserves saved profiles. Publish the
+  images through GitLab CI, then qualify the live templates. See the
+  [migration evidence](tmp/tasks/k8s/image-owned-remaining-20261119/README.md).
+
+- [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
+      their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and
+      ReplicaSet references expire. Identify the source owner for the Splat files that recur
+      across many run inputs before moving those files into images.
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
 - [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
   repeated false transitions without losing real failures or notification state. Qualify
   consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
-  East shared-media seed. Central backups and reference ingestion now pass native verification.
-  The East copies are running. Gmail quota and shared monitoring access still block closure.
-  Preserve failed evidence, stored versions and storage holds. See the
+  East shared-media seed. Central backups, the East artifact copy and reference ingestion pass
+  native verification. The East shared-media seed still needs its full receipt and independent
+  readback. Gmail delivery and consistent shared Prometheus reads remain open. Preserve failed
+  evidence, stored versions and storage holds. See the
   [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
@@ -35,13 +41,6 @@
   nodes. Restore access before its copy can run. See the
   [task evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/verification.json).
 
-- [x] Repair reproduced gateway MQTT session expiry and queued-uplink ordering failures. Deploy
-      the qualified ChirpStack image with fixed QoS-1 subscriber identities in both enabled
-      regions. Retain CRC-invalid Kona receptions through both forwarding filters and exclude
-      them from application processing. Verify native backlog, duplicate, broker-restart and
-      CRC controls, saved settings and live traffic. Preserve measurements and unrelated
-      services. See the [repair evidence](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
-
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
   spacing, with 696 positions before October 22 and ten afterward. New CRC-invalid capture
@@ -49,13 +48,6 @@
   transmission and gateway forwarding causes separate. The seven authenticated historical
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
-
-- [x] Restore failure-log uploads rejected with HTTP 507. West pool usage falls to 97.01% after
-      reaching 100%. The existing uploader passes all four artifact writes. Independent
-      exact-version reads match every checksum and deny all eight anonymous reads. Preserve the
-      six original failed-upload logs. Routes, credentials and notification policy remain
-      unchanged. The server-side cause of individual failures remains unverified. See the
-      [recovery evidence](tmp/tasks/k8s/failure-upload-resume-20261117/upload-qualified.json).
 
 <!-- working-on: Diagnose three consecutive CVAT import-worker autoscaler failures. -->
 
@@ -69,15 +61,6 @@
   repair. Preserve scaling rules, probes, resources, credentials and stored data. See the
   [current window](tmp/tasks/k8s/redis-resume-20261117/qualified.json) and
   [native evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/redis-events.json).
-
-- [x] Recover the failed CVAT East backend backup. The original-template retry passes in 24
-      seconds. The normal November 18 run at 06:27 UTC passes in 33 seconds under the original
-      900-second limit. Independent exact-version reads verify its private archive and receipt.
-      All four anonymous reads are denied. Only two policy candidates are removed, and all
-      protected prior versions remain. Preserve the source claim and daily schedule. The
-      earlier timeout and capture error remain unexplained. Application restore remains
-      unqualified. See the
-      [natural-run verification](tmp/tasks/k8s/failure-upload-resume-20261117/backup-qualified.json).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
@@ -166,20 +149,6 @@
       limits. The bounded historical repair uses exact identities and does not qualify general
       scan performance. See the
       [retained scan failure](tmp/tasks/sensors/timescale-history-repair-20261117/README.md).
-
-- [x] Recover the failed CVAT Central backend backup from November 18. Bound exact
-      self-redirect reads and reconcile uncertain retention deletes against the selected object
-      version. The native producer passes. A separate reader verifies both complete versions
-      and owner-only ACLs. All four anonymous reads are denied. The daily Central producer uses
-      the reviewed immutable code. Preserve its source claim, schedule and 900-second limit.
-      Application restore remains unqualified. See the
-      [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
-
-- [x] Recheck the COLMAP GPU-fallback assertion from the sensor repair's full suite. All three
-      unchanged rejection cases pass without altered inputs, environment policy or assertions.
-      Close this occurrence as unreproduced, with cause unknown. Preserve the failed aggregate
-      receipt and require the sensor repair's complete gate to pass separately. See the
-      [bounded recheck](tmp/tasks/dev/colmap-fallback-check-20261117/README.md).
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 

@@ -48,9 +48,9 @@ spec:
               type: RuntimeDefault
           containers:
             - name: mirror
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:105b7333ef3e878b1f39ccdc35eb7f05bd1f1e48e895d16ee8adbbb5686ff7fb
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:16658f87375d76aff2320748407cccb243c1f8a564e2f37dee97ffe07f206091
               imagePullPolicy: IfNotPresent
-              command: [python3, -B, /code/shared_media_mirror.py, copy]
+              command: [python3, -B, /opt/ihv/shared_media_mirror.py, copy]
               env:
                 - name: TMPDIR
                   value: /tmp
@@ -76,9 +76,6 @@ spec:
                   readOnly: true
                 - name: mirror
                   mountPath: /mirror
-                - name: code
-                  mountPath: /code
-                  readOnly: true
                 - name: temporary
                   mountPath: /tmp
           volumes:
@@ -89,10 +86,6 @@ spec:
             - name: mirror
               persistentVolumeClaim:
                 claimName: ihv-data-cephfs
-            - name: code
-              configMap:
-                name: ihv-data-mirror-code
-                defaultMode: 292
             - name: temporary
               emptyDir:
                 sizeLimit: 1Gi

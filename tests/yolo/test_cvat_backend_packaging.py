@@ -1,4 +1,4 @@
-"""Exercise existing local and projected regional backup entrypoints without services."""
+"""Exercise local and image-owned regional backup entrypoints without services."""
 
 import json
 import os
@@ -10,20 +10,21 @@ import pytest
 
 from storage.recovery import cvat_backend_backup as backup
 from tests.support.cvat_backup_packaging_support import (
-    project_backup_code,
-    render_backup_code,
+    render_backup_jobs,
     source_tree,
 )
+
+from tests.support.native_image_context import unpack_native_context
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_regional_commands_restore_from_their_projected_code(tmp_path, monkeypatch):
-    """Restore an archive through each regional program using only its projected files."""
-    configmap, *jobs = render_backup_code(
+def test_all_regional_commands_restore_from_the_image_context(tmp_path, monkeypatch):
+    """Restore an archive through each regional program using only the image context."""
+    jobs = render_backup_jobs(
         tmp_path, monkeypatch, "storage/recovery/deploy_cvat_backend_backup.sh", "--suspended"
     )
-    assert configmap["immutable"] is True
+    context = unpack_native_context(tmp_path, "alert-audit-backup") / "runtime"
     assert {job["metadata"]["name"] for job in jobs} == {
         "cvat-backend-backup-west",
         "cvat-backend-backup-central",
@@ -37,25 +38,16 @@ def test_all_regional_commands_restore_from_their_projected_code(tmp_path, monke
         assert job["spec"]["suspend"] is True
         pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         container = pod["containers"][0]
-        projection = next(v["configMap"] for v in pod["volumes"] if v["name"] == "scripts")
-        assert projection["name"] == configmap["metadata"]["name"]
-        mounted = tmp_path / job["metadata"]["name"]
-        project_backup_code(configmap, projection, mounted)
+        assert "scripts" not in {v["name"] for v in pod["volumes"]}
         command = [sys.executable, *container["command"][1:-1]]
-        command = [
-            str(mounted / arg.removeprefix("/scripts/"))
-            if arg.startswith("/scripts/")
-            else arg
-            for arg in command
-        ]
         restored = tmp_path / (job["metadata"]["name"] + "-restored")
         command += ["restore", str(archive), str(restored)]
         environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
         environment.pop("PYTHONPATH", None)
         for item in container["env"]:
             if item["name"] == "PYTHONPATH":
-                assert item["value"] == "/scripts"
-                environment["PYTHONPATH"] = str(mounted)
+                assert item["value"] == "/workspace"
+                environment["PYTHONPATH"] = str(context)
         result = subprocess.run(
             command, cwd=outside, env=environment, capture_output=True, text=True, timeout=20
         )

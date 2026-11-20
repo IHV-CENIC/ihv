@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -15,6 +14,8 @@ import pytest
 import yaml
 
 from k8s.failure_logging import persist_k8s_failure_logs as persistence
+from tests.support.cvat_backup_packaging_support import render_backup_jobs
+from tests.support.native_image_context import unpack_native_context
 
 
 @contextmanager
@@ -176,48 +177,14 @@ def test_default_capture_still_reads_kubernetes_resources(tmp_path, monkeypatch)
     ]
 
 
-def test_cvat_deployer_packages_the_command_only_runtime(tmp_path):
-    """Run the deployed wrapper from its actual ConfigMap projection outside the repo."""
-    root = Path(__file__).resolve().parents[2]
-    fake_bin = tmp_path / "bin"
-    requests = tmp_path / "requests"
-    fake_bin.mkdir()
-    requests.mkdir()
-    kubectl = fake_bin / "kubectl"
-    kubectl.write_text(
-        f"#!{sys.executable}\n"
-        "import os,pathlib,sys\n"
-        "root=pathlib.Path(os.environ['CVAT_RENDER_DIR'])\n"
-        "index=len(list(root.glob('request-*')))\n"
-        "(root/f'request-{index}').write_text(sys.stdin.read())\n"
-        "print('captured')\n"
+def test_cvat_image_packages_the_command_only_runtime(tmp_path, monkeypatch):
+    """Run the backup wrapper with the production image sources outside the repo."""
+    (cronjob,) = render_backup_jobs(
+        tmp_path, monkeypatch, "storage/recovery/deploy_cvat_coordinated_backup.sh", "--enable"
     )
-    kubectl.chmod(0o755)
-    environment = {
-        **os.environ,
-        "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
-        "CVAT_RENDER_DIR": str(requests),
-    }
-    result = subprocess.run(
-        ["bash", str(root / "storage/recovery/deploy_cvat_coordinated_backup.sh"), "--enable"],
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=15,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    config = json.loads((requests / "request-0").read_text())
-    cronjob = yaml.safe_load((requests / "request-1").read_text())
+    assert cronjob["spec"]["suspend"] is False
     pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    projection = next(v for v in pod["volumes"] if v["name"] == "scripts")["configMap"]
-    assert projection["name"] == config["metadata"]["name"]
-    assert config["immutable"] is True and cronjob["spec"]["suspend"] is False
-    payload = tmp_path / "payload"
-    for item in projection["items"]:
-        path = payload / item["path"]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(config["data"][item["key"]])
+    payload = unpack_native_context(tmp_path, "alert-audit-backup") / "runtime"
     command = pod["containers"][0]["command"]
     assert command[:5] == [
         "python3",
@@ -230,7 +197,7 @@ def test_cvat_deployer_packages_the_command_only_runtime(tmp_path):
         result = subprocess.run(
             [sys.executable, *command[1:5], sys.executable, "-c", "raise SystemExit(7)"],
             env={
-                **environment,
+                **os.environ,
                 "PYTHONPATH": str(payload),
                 "PERSIST_COMMAND_LOGS_ONLY": "1",
                 "SEND_FAILURE_ALERTS": "0",
@@ -316,20 +283,9 @@ def test_free_space_manifest_archives_command_failure_without_api(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-def test_free_space_command_capture_mounts_current_immutable_helpers():
-    """The two helper overlays must bind current bytes without changing alert helpers."""
-    from k8s.runtime.immutable_code_configmap import build_immutable_code_configmap
-
+def test_free_space_command_capture_uses_the_pinned_runtime_image():
+    """Use the command-only wrapper and data claim directly from the pinned image."""
     root = Path(__file__).resolve().parents[2]
-    names = ["failure_log_python_commands.py", "persist_k8s_failure_logs.py"]
-    payload = json.loads(
-        (root / "storage/k8s/cephfs-free-space-failure-code.configmap.json").read_text()
-    )
-    assert payload == build_immutable_code_configmap(
-        "ihv-cenic",
-        "ihv-cephfs-free-space-failure-code",
-        [root / "k8s/failure_logging" / name for name in names],
-    )
     job = next(
         item
         for item in yaml.safe_load_all(
@@ -339,22 +295,16 @@ def test_free_space_command_capture_mounts_current_immutable_helpers():
         and item["metadata"]["name"] == "ihv-cephfs-free-space-health"
     )
     pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    assert next(v for v in pod["volumes"] if v["name"] == "command-log-code") == {
-        "name": "command-log-code",
-        "configMap": {"name": payload["metadata"]["name"]},
-    }
-    mounts = pod["containers"][0]["volumeMounts"]
-    assert [v for v in mounts if v["name"] == "command-log-code"] == [
-        {
-            "name": "command-log-code",
-            "mountPath": "/scripts/k8s/failure_logging/" + name,
-            "subPath": name,
-            "readOnly": True,
-        }
-        for name in names
-    ]
-    assert next(v for v in mounts if v["name"] == "data")["readOnly"] is True
+    assert "initContainers" not in pod
+    assert {v["name"] for v in pod["volumes"]} == {"data"}
     assert pod["serviceAccountName"] == "ihv-s3-to-cephfs-sync"
+    (container,) = pod["containers"]
+    assert container["volumeMounts"] == [
+        {"name": "data", "mountPath": "/data", "readOnly": True}
+    ]
+    assert "/ihv-failure-runtime@sha256:" in container["image"]
+    assert container["command"][2] == "k8s.failure_logging.run_with_python_failure_logging"
+    assert {"name": "PERSIST_COMMAND_LOGS_ONLY", "value": "1"} in container["env"]
 
 
 def test_bounded_logs_keep_tail_and_redact_secrets_without_changing_live_output(tmp_path):
@@ -439,12 +389,10 @@ def test_invalid_log_limit_fails_before_running_a_child(tmp_path, limit):
 
 def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_path):
     """Archive a packaged failure while the application keeps its own common module."""
-    import base64
-    from k8s.failure_logging.failure_logging_runtime import build_runtime_configmap
+    from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
 
     archive = tmp_path / "failure-logging.pyz"
-    config = build_runtime_configmap("fixture-ns")
-    archive.write_bytes(base64.b64decode(config["binaryData"]["failure-logging.pyz"]))
+    archive.write_bytes(build_runtime_archive())
     app = tmp_path / "app"
     app.mkdir()
     (app / "common.py").write_text("VALUE='original application'\n")

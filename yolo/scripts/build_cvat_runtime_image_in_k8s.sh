@@ -98,6 +98,7 @@ else
         mkdir -p "${tmpdir}/context/storage"
         k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/__init__.py"
         k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"
+        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/scripts/sam3_dense_semantic_i360_p.py"
         cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
         ;;
     esac

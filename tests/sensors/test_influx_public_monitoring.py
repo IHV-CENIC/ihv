@@ -9,22 +9,21 @@ import sys
 import pytest
 import yaml
 
-from sensors.influxdb.public_api.deploy import deployment_objects
+from tests.support.native_image_context import unpack_native_context
+from sensors.influxdb.public_api import deploy
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_deployed_source_and_network_boundary() -> None:
     """Deploy precisely the tested source and permit no database except the standby."""
-    objects = deployment_objects()
-    config, deployment = objects[:2]
-    assert config["immutable"] is True
-    assert (
-        config["data"]["server.py"]
-        == (ROOT / "sensors/influxdb/public_api/server.py").read_text()
+    objects = list(
+        yaml.safe_load_all((ROOT / "sensors/influxdb/public_api/deployment.yaml").read_text())
     )
-    spec = deployment["spec"]["template"]["spec"]
-    assert spec["volumes"][0]["configMap"]["name"] == config["metadata"]["name"]
+    spec = objects[0]["spec"]["template"]["spec"]
+    (container,) = spec["containers"]
+    assert "volumes" not in spec and "volumeMounts" not in container
+    assert "/ihv-influx-public-api@sha256:" in container["image"]
     assert spec["automountServiceAccountToken"] is False
     assert spec["containers"][0]["envFrom"] == [
         {"secretRef": {"name": "ihv-influx-public-read"}}
@@ -35,6 +34,27 @@ def test_deployed_source_and_network_boundary() -> None:
     ]
     ingress = next(obj for obj in objects if obj["kind"] == "Ingress")
     assert ingress["spec"]["rules"][0]["http"]["paths"][0]["path"] == "/anonymous/"
+
+
+def test_deploy_applies_the_bytes_validated_by_the_api(tmp_path, monkeypatch) -> None:
+    """Keep an intervening checkout edit outside the validated apply."""
+    manifest = tmp_path / "deployment.yaml"
+    original = b"image: fixture@sha256:original\n"
+    manifest.write_bytes(original)
+    monkeypatch.setattr(deploy, "MANIFEST", manifest)
+    calls = []
+
+    def run(command, *, input, check):
+        assert check
+        calls.append((command, input))
+        manifest.write_bytes(b"image: fixture@sha256:edited\n")
+
+    monkeypatch.setattr(deploy.subprocess, "run", run)
+    deploy.main()
+    assert calls == [
+        (["kubectl", "apply", "--dry-run=server", "-f", "-"], original),
+        (["kubectl", "apply", "-f", "-"], original),
+    ]
 
 
 def test_sustained_throttling_and_recovery(tmp_path: Path) -> None:
@@ -84,47 +104,16 @@ def test_sustained_throttling_and_recovery(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_deployment_includes_the_matching_sensor_inventory() -> None:
-    """The runnable source revision must carry its own canonical metadata snapshot."""
-    config, deployment = deployment_objects()[:2]
-    inventory = json.loads(config["data"]["device_block_map.json"])
-    assert inventory == json.loads((ROOT / "sensors/data/device_block_map.json").read_text())
-    mounts = deployment["spec"]["template"]["spec"]["containers"][0]["volumeMounts"]
-    assert {
-        "name": "source",
-        "mountPath": "/app/sensors/data/device_block_map.json",
-        "subPath": "device_block_map.json",
-        "readOnly": True,
-    } in mounts
-
-
-def test_inventory_lookup_survives_kubernetes_source_symlinks(tmp_path: Path) -> None:
-    """Import the deployed files through the atomic-writer layout used by ConfigMaps."""
-    config = deployment_objects()[0]
-    package = tmp_path / "sensors/influxdb/public_api"
-    revision = package / "..revision"
-    revision.mkdir(parents=True)
-    for name, content in config["data"].items():
-        (revision / name).write_text(content)
-        (package / name).symlink_to(Path("..revision") / name)
-    (tmp_path / "sensors/data").mkdir()
-    (tmp_path / "sensors/data/device_block_map.json").write_text(
-        config["data"]["device_block_map.json"]
-    )
-    for name in (
-        "sensor_notebook_sources.py",
-        "matric_response.py",
-        "public_quality.py",
-        "public_readings.py",
-    ):
-        (tmp_path / "sensors/influxdb" / name).write_text(config["data"][name])
+def test_image_context_includes_the_matching_sensor_inventory(tmp_path: Path) -> None:
+    """Import the exact inventory from the native API image context."""
+    context = unpack_native_context(tmp_path, "influx-public-api")
     program = (
         "import sys,json; sys.path.insert(0,sys.argv[1]); "
         "from sensors.influxdb.public_api.query import device_metadata; "
         "print(json.dumps(device_metadata('24e124126f015410')))"
     )
     result = subprocess.run(
-        [sys.executable, "-I", "-c", program, str(tmp_path)],
+        [sys.executable, "-I", "-c", program, str(context)],
         capture_output=True,
         text=True,
         timeout=15,

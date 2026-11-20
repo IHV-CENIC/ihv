@@ -14,7 +14,6 @@ from sensors.influxdb.public_api.decoded_measurements import (
     source_devices,
 )
 from sensors.influxdb.public_api.query import Selection, public_rows
-from sensors.influxdb.public_api.deploy import deployment_objects
 from sensors.influxdb.sensor_notebook_sources import decode_atmos41_response
 
 ATMOS = "0+286.6+0.000+0+0+2.53+152.5+3.08+20.2+1.48+101.10+0.63+22.8-0.1-1.5+0-2.25+1."
@@ -185,11 +184,3 @@ def test_atmos_output_contains_only_one_selected_scalar() -> None:
     assert row["value"] == 286.6
     assert set(row) == {"time", "sensor", "measurement", "value"}
     assert ATMOS not in json.dumps(result)
-
-
-def test_deployment_includes_shared_atmos_decoder() -> None:
-    """Bind the common decoder source to the same immutable revision as the API."""
-    config, deployment, *_ = deployment_objects()
-    assert "def decode_atmos41_response(" in config["data"]["sensor_notebook_sources.py"]
-    mounts = deployment["spec"]["template"]["spec"]["containers"][0]["volumeMounts"]
-    assert any(mount.get("subPath") == "sensor_notebook_sources.py" for mount in mounts)

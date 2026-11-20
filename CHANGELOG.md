@@ -2,6 +2,30 @@
 
 ## 2026-11-19
 
+- Remove legacy ThingsBoard settings and retired CVAT and semantic trial ConfigMaps. Package
+  the PgSTAC migration script in the operations image. See the
+  [cleanup evidence](tmp/tasks/k8s/configmap-reduction-pass3-20261119/README.md).
+
+- Deploy the TiTiler reader and the Dagster queue-count module from a pinned operations image.
+  Move the operator-only database bootstrap code into the same image. See the
+  [release evidence](tmp/tasks/map/image-owned-runtime-20261119/README.md).
+
+- Move direct ODM backups, regional S3 artifact copy and readback, and the report reader into
+  pinned images. The ChirpStack reader projects its JSON plan and checks the reader checksum.
+  Remove the unused development failure-logging ConfigMap generator and manifest. See the
+  [release evidence](tmp/tasks/storage/image-owned-recovery-20261119/README.md).
+
+- Remove 138 ConfigMaps from retired workloads, including 87 from completed Splat Jobs. Save
+  their payloads and Job manifests for replay. Package the failure-logging Python code in the
+  shared runtime image and deploy it to six CronJobs. Failure artifacts still go to private S3.
+  See the [cleanup evidence](tmp/tasks/k8s/configmap-reduction-pass2-20261119/README.md).
+
+- Remove 135 obsolete and temporary Kubernetes ConfigMaps. Move CVAT backup code, shared-media
+  workers, the West capacity wrapper, and public InfluxDB API source into pinned images. Remove
+  temporary default build ConfigMaps after successful uploads. Preserve rollback references and
+  keep the regional mirror schedules suspended. See the
+  [cluster evidence](tmp/tasks/k8s/configmap-cleanup-20261119/README.md).
+
 - Add an opt-in Dagster COLMAP run for prepared Splat captures. Keep failed phase receipts and
   durable checkpoints. Retry recognized worker interruptions without repeating accepted phases.
 
@@ -13,35 +37,36 @@
   trunk and cluster precision, recall, and overlap sensitivity. See the
   [GPS box scorecard](yolo/TRIALS.md#gps-yolo-and-sam3-box-scorecard-november-19-2026).
 
-- Finish 20 GPS test references and verify 106 masks in CVAT task 40. Score frozen SAM3
-  trunk, cluster, and hardware masks separately for the new and carried test frames. See the
+- Finish 20 GPS test references and verify 106 masks in CVAT task 40. Score frozen SAM3 trunk,
+  cluster, and hardware masks separately for the new and carried test frames. See the
   [test accuracy trial](yolo/TRIALS.md#gps-semantic-test-accuracy-november-19-2026).
 
-- Assemble 120 GPS-linked fisheye frames from 22 field visits. Verify 438 SAM3 draft masks
-  in the training and validation tasks and 113 carried masks across all splits. Reserve 14 new
+- Assemble 120 GPS-linked fisheye frames from 22 field visits. Verify 438 SAM3 draft masks in
+  the training and validation tasks and 113 carried masks across all splits. Reserve 14 new
   test images for independent labeling. See the
   [expanded GPS cohort](yolo/TRIALS.md#expanded-gps-semantic-cohort-november-19-2026).
 
 - Review rig and hardware labels on all 22 GPS pilot frames. Add visible rig masks, correct
-  sprinkler and PVC labels, and add large shadows in two frames. Verify the corrected maps
-  and CVAT copies. Record five GPS-backed expansion sources. See the
+  sprinkler and PVC labels, and add large shadows in two frames. Verify the corrected maps and
+  CVAT copies. Record five GPS-backed expansion sources. See the
   [reviewed hardware pilot](yolo/TRIALS.md#gps-hardware-and-shadow-review-november-19-2026).
 
 - Remove the default Splat frame cap and keep the two fps target. Retain an explicit cap for
-  comparisons and include it in the request identity. The P end-to-end rerun remains in progress.
+  comparisons and include it in the request identity. The P end-to-end rerun remains in
+  progress.
 
-- Add `camera_rig` masks to seven GPS semantic pilot frames. Verify 22 class maps and three
-  new CVAT tasks. The other 15 frames need rig review. See the
+- Add `camera_rig` masks to seven GPS semantic pilot frames. Verify 22 class maps and three new
+  CVAT tasks. The other 15 frames need rig review. See the
   [camera rig trial](yolo/TRIALS.md#semantic-camera-rig-trial-november-19-2026).
 
-- Test automatic label cleanup on the 22-frame semantic pilot. Verify four oversized
-  sprinkler removals in draft class maps. Flag recurring camera-edge irrigation masks and
-  discrepancies between full image and crop shadow passes. See the
+- Test automatic label cleanup on the 22-frame semantic pilot. Verify four oversized sprinkler
+  removals in draft class maps. Flag recurring camera-edge irrigation masks and discrepancies
+  between full image and crop shadow passes. See the
   [cleanup audit](yolo/TRIALS.md#semantic-label-cleanup-audit-november-19-2026).
 
 - Add a semantic shadow trial for the same 22 GPS-linked vineyard images. Save one class per
-  pixel and verify all 106 CVAT masks. SAM3 proposes shadows in 15 images. Visual review
-  finds missed shade and inherited object errors. See the
+  pixel and verify all 106 CVAT masks. SAM3 proposes shadows in 15 images. Visual review finds
+  missed shade and inherited object errors. See the
   [semantic shadow trial](yolo/TRIALS.md#gps-semantic-shadow-trial-november-19-2026).
 
 - Prepare a 22-frame vineyard review pilot from seven GPS-verified videos. SAM3 generates 959
@@ -52,12 +77,13 @@
 
 - Publish the standalone Splat reviewer at `/splats`. Add a sortable table, model notes, and a
   resizable panel. Place the accepted P July 24 splat in sorted storage and list 31 experiments
-  separately. All 32 exports pass public byte-range reads. See the [viewer guide](splat/review/README.md).
+  separately. All 32 exports pass public byte-range reads. See the
+  [viewer guide](splat/review/README.md).
 
-- Archive and remove 347 obsolete Splat ConfigMaps after fresh workload-reference checks.
-  Keep nine maps used by nonterminal workloads. Namespace count drops from 478 to 131.
-  Preserve Jobs, logs, checkpoints and outputs. The archive passes complete S3 readback.
-  Worker migration into pinned images remains in progress. See the
+- Archive and remove 347 obsolete Splat ConfigMaps after fresh workload-reference checks. Keep
+  nine maps used by nonterminal workloads. Namespace count drops from 478 to 131. Preserve
+  Jobs, logs, checkpoints and outputs. The archive passes complete S3 readback. Worker
+  migration into pinned images remains in progress. See the
   [migration record](tmp/tasks/splat/worker-images-20261119/).
 
 - Trace the central Splat defect to training-view selection and missing seed support. Restore
@@ -72,6 +98,14 @@
   trunks but still has misses. No IHV accuracy is measured. Retain nine outputs from the
   evicted original CPU run and hold its unsubmitted resume. See
   [the side-on trial](yolo/TRIALS.md#side-on-video-comparison-november-19-2026).
+
+- Recover the West and Central CVAT backend backups and the East coordinated backup.
+  Independent readers verify both regional archive pairs and all 217 East cloud objects. Add
+  placement holds for the shared node in the three failed runs. Reference ingestion verifies
+  777 documents after a scoped GPU node hold. Require seven failed observations for the
+  Prometheus-derived Studio Alertmanager check so brief interruptions can clear. The full suite
+  passes 7,003 main tests and 171 Dagster tests, with nine skips. See the
+  [recovery evidence](tmp/tasks/k8s/stack-recovery-20261119/README.md).
 
 - Exclude haosu-21 from Splat GPU placement after a confirmed device failure. Node Problem
   Detector reports Xid 79 and a GPU fallen off the bus while the node remains Ready. Preserve

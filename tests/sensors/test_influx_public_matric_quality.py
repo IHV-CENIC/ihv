@@ -11,7 +11,7 @@ import sys
 import pytest
 
 from sensors.influxdb.public_api.decoded_measurements import decode_value
-from sensors.influxdb.public_api.deploy import deployment_objects
+from tests.support.native_image_context import unpack_native_context
 from sensors.influxdb.public_api.query import Selection, public_rows
 
 NOW = datetime(2026, 9, 18, tzinfo=timezone.utc)
@@ -159,20 +159,8 @@ def test_direct_measurements_have_no_invented_packet_provenance():
 
 
 def test_actual_deployment_payload_imports_without_repository_or_site_packages(tmp_path):
-    """All mounted runtime sources work in an isolated standard-library process."""
-    config, deployment, *_ = deployment_objects()
-    app = tmp_path / "app"
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
-    for mount in container["volumeMounts"]:
-        assert mount["mountPath"].startswith("/app/")
-        dest = app / mount["mountPath"].removeprefix("/app/")
-        if "subPath" in mount:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(config["data"][mount["subPath"]])
-        else:
-            dest.mkdir(parents=True, exist_ok=True)
-            for name, data in config["data"].items():
-                (dest / name).write_text(data)
+    """Import the native image sources without the repo or site packages."""
+    app = unpack_native_context(tmp_path, "influx-public-api")
     program = """import sys
 from pathlib import Path
 sys.path.insert(0,sys.argv[1])

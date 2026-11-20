@@ -330,6 +330,32 @@ spec:
                     values: # node-exclusions: dagster-services
                       - ren-gp-argo-01.madren.org
                       - ry-gpu-15.sdsc.optiputer.net
+      initContainers:
+        - name: install-queue-reader
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
+          imagePullPolicy: IfNotPresent
+          command:
+            [
+              cp,
+              /opt/ihv/dagster/dagster_upload_watcher_scaling.py,
+              /queue-code/dagster_upload_watcher_scaling.py,
+            ]
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "50m", memory: "64Mi" }
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: queue-count-code
+              mountPath: /queue-code
       containers:
         - name: webserver
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ccdac2f5acb791b7d7df5dc2f4bda855cfd601254d1a585e0b9fabfbbd2e8efe
@@ -482,8 +508,8 @@ spec:
               readOnly: true
       volumes:
         - name: queue-count-code
-          configMap:
-            name: map-dagster-queue-count-code
+          emptyDir:
+            sizeLimit: 1Mi
         - name: dagster-home
           emptyDir: {}
         - name: dagster-instance
@@ -529,6 +555,32 @@ spec:
                     values: # node-exclusions: dagster-services
                       - ren-gp-argo-01.madren.org
                       - ry-gpu-15.sdsc.optiputer.net
+      initContainers:
+        - name: install-queue-reader
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
+          imagePullPolicy: IfNotPresent
+          command:
+            [
+              cp,
+              /opt/ihv/dagster/dagster_upload_watcher_scaling.py,
+              /queue-code/dagster_upload_watcher_scaling.py,
+            ]
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "50m", memory: "64Mi" }
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: queue-count-code
+              mountPath: /queue-code
       containers:
         - name: daemon
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ccdac2f5acb791b7d7df5dc2f4bda855cfd601254d1a585e0b9fabfbbd2e8efe
@@ -680,8 +732,8 @@ spec:
               readOnly: true
       volumes:
         - name: queue-count-code
-          configMap:
-            name: map-dagster-queue-count-code
+          emptyDir:
+            sizeLimit: 1Mi
         - name: dagster-home
           emptyDir: {}
         - name: dagster-instance

@@ -67,8 +67,7 @@ MEASUREMENTS.update({name: "purpleair" for name in PURPLEAIR_FIELDS})
 
 MEASUREMENTS.update({name: RAW_MEASUREMENT for name in DECODED_FIELDS})
 
-# Deployment binds this inventory and the Python source to one immutable revision.
-# Keep the mount path; resolving ConfigMap symlinks adds a revision directory.
+# The native image packages the inventory with the API source.
 _DEVICE_METADATA = json.loads(
     (Path(__file__).absolute().parents[2] / "data/device_block_map.json").read_text()
 )["by_dev_eui"]

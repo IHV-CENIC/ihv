@@ -261,10 +261,8 @@ prove that a longer bulk workload is repaired.
 
 The dedicated Secret contains one standby bucket-read token and one private alias key. The API
 has no operator credential, service-account token, or database write permission. Its
-NetworkPolicy permits only standby port 8086 and DNS egress. The container uses a pinned Python
-image and an immutable ConfigMap containing the source and inventory snapshot. The ConfigMap
-also binds the canonical matric parser and shared public quality contract. Both helpers have
-explicit read-only mounts beside the existing shared ATMOS decoder.
+NetworkPolicy permits only standby port 8086 and DNS egress. The pinned API image includes the
+source, inventory snapshot, matric parser, public quality contract, and shared ATMOS decoder.
 
 Forward the standby Service in a separate terminal:
 
@@ -283,9 +281,9 @@ kubectl -n nrp-thingsboard rollout status deployment/ihv-influx-public-api
 
 The provisioner obtains the operator token from Kubernetes without printing it. It verifies
 exactly one bucket-read permission and preserves the existing alias key on reruns. Keep that
-key stable to preserve aliases. A key rotation changes every public sensor alias. Use the
-deploy module to bind source content to its immutable ConfigMap name. The deployment YAML alone
-does not create that ConfigMap.
+key stable to preserve aliases. A key rotation changes every public sensor alias. Build the
+`influx-public-api` image after a source or inventory change. Update the digest in
+`deployment.yaml` before you run the deploy module.
 
 The shared monitoring reconcile script also applies these alert rules. Run focused validation
 with:

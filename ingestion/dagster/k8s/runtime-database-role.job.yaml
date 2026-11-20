@@ -59,6 +59,32 @@ spec:
               - matchExpressions:
                   - key: nvidia.com/gpu.present
                     operator: DoesNotExist
+      initContainers:
+        - name: install-bootstrap
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
+          imagePullPolicy: IfNotPresent
+          command:
+            [
+              cp,
+              /opt/ihv/dagster/runtime_database_role.py,
+              /bootstrap/runtime_database_role.py,
+            ]
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "50m", memory: "64Mi" }
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: code
+              mountPath: /bootstrap
       containers:
         - name: initialize
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:310486e3fedc244bb1d26cfe47c43504b9d581cfe486d86f07f80b4fe325fc6f
@@ -96,7 +122,7 @@ spec:
               mountPath: /tmp
       volumes:
         - name: code
-          configMap:
-            name: __RUNTIME_ROLE_CONFIG__
+          emptyDir:
+            sizeLimit: 1Mi
         - name: tmp
           emptyDir: {}

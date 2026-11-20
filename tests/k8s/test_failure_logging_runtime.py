@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import io
 import os
 from pathlib import Path
@@ -10,16 +9,15 @@ import subprocess
 import sys
 import zipfile
 
-from k8s.failure_logging.failure_logging_runtime import build_runtime_configmap
+from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
 
 
-def test_runtime_is_immutable_and_runs_without_shadowing_application_imports(tmp_path):
+def test_runtime_archive_is_reproducible_and_keeps_the_application_path(tmp_path):
     """The ZIP supplies helpers while the original child keeps its own Python path."""
-    config = build_runtime_configmap("fixture-ns")
-    assert config == build_runtime_configmap("fixture-ns")
-    assert config["immutable"] is True
-    payload = base64.b64decode(config["binaryData"]["failure-logging.pyz"])
+    payload = build_runtime_archive()
+    assert payload == build_runtime_archive()
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        assert all(name.endswith(".py") for name in archive.namelist())
         assert "k8s/failure_logging/persist_k8s_failure_logs.py" in archive.namelist()
         assert "common/values/time_helpers.py" in archive.namelist()
     path = tmp_path / "runtime.pyz"
@@ -49,11 +47,16 @@ def test_runtime_is_immutable_and_runs_without_shadowing_application_imports(tmp
 
 
 def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
-    """Five owners keep their original children and avoid a second notification owner."""
+    """Keep application commands, helper limits, and notification ownership."""
     import yaml
 
     root = Path(__file__).resolve().parents[2]
     targets = {
+        "sensors/purpleair/k8s/purpleair-sync.yaml": [
+            "python",
+            "-m",
+            "sensors.purpleair.sync",
+        ],
         "yolo/k8s/cvat-import-worker-autoscaler.yaml": ["python3", "/opt/ihv/autoscaler.py"],
         "yolo/k8s/cvat-postgres-tls-health.yaml": [
             "python",
@@ -84,7 +87,8 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
         )
         pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         child = pod["containers"][0]
-        assert child["command"][:3] == [command[0], "/failure-code/failure-logging.pyz", "--"]
+        archive_path = child["command"][1]
+        assert child["command"][:3] == [command[0], archive_path, "--"]
         assert child["command"][3 : 3 + len(command)] == command
         env = {e["name"]: e for e in child["env"]}
         assert env["PERSIST_COMMAND_LOGS_ONLY"]["value"] == "1"
@@ -92,9 +96,26 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
         assert env["PERSIST_LOG_MAX_BYTES"]["value"] == "1048576"
         assert env["PERSIST_HELPER_TIMEOUT_SECONDS"]["value"] == "30"
         assert "AWS_SECRET_ACCESS_KEY" in env["PERSIST_LOG_REDACT_ENV"]["value"].split(",")
-        assert not any("persistentVolumeClaim" in v for v in pod["volumes"])
-        code = next(v for v in pod["volumes"] if v["name"] == "failure-code")
-        assert code["configMap"]["name"] == "ihv-direct-monitoring-failure-code"
-        assert any(
-            m.get("readOnly") for m in child["volumeMounts"] if m["name"] == "failure-code"
+        assert not any(
+            "persistentVolumeClaim" in v or "configMap" in v for v in pod["volumes"]
         )
+        if name.endswith("chirpstack-archive-backup-deadman.yaml"):
+            assert archive_path == "/opt/ihv-runtime/failure-logging.pyz"
+            assert "/ihv-failure-runtime@sha256:" in child["image"]
+        elif name.endswith("prometheus-email-bridge.yaml"):
+            assert archive_path == "/app/scripts/failure-logging.pyz"
+            assert env["PYTHONPATH"]["value"] == f"{archive_path}:/app/scripts"
+            assert pod["initContainers"][0]["args"] == ["cp -R /opt/ihv-runtime/. /runtime/"]
+        else:
+            assert archive_path == "/failure-code/failure-logging.pyz"
+            installer = pod["initContainers"][0]
+            assert "/ihv-failure-runtime@sha256:" in installer["image"]
+            assert installer["securityContext"]["runAsNonRoot"] is True
+            assert installer["command"] == [
+                "cp",
+                "/opt/ihv-runtime/failure-logging.pyz",
+                archive_path,
+            ]
+            assert any(
+                m.get("readOnly") for m in child["volumeMounts"] if m["name"] == "failure-code"
+            )

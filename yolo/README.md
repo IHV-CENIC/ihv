@@ -536,10 +536,20 @@ of using the repository Kaniko-to-archive-to-Skopeo contract. Build the maintain
 SAM3, YOLO26, gateway, semantic frontend, and semantic launcher images with
 `scripts/build_cvat_runtime_image_in_k8s.sh`. Pin the emitted semantic frontend digest in
 `k8s/cvat-values.yaml` and the launcher digest in both image fields of
-`k8s/cvat-semantic-launcher.yaml`, then run `scripts/deploy_cvat.sh`. The deploy stages the
-worker, prompt, and label files. It also adds the CVAT menu entry. Each run keeps copies of
-those files and both image references. A deployment update leaves active runs on their pinned
-versions. The direct gateway serves the Nuclio-compatible API that CVAT uses.
+`k8s/cvat-semantic-launcher.yaml`, then run `scripts/deploy_cvat.sh`. The deploy also adds the
+CVAT menu entry. The direct gateway serves the Nuclio-compatible API that CVAT uses.
+
+The launcher supports both worker sources during migration. Deploy the published launcher
+digest with `CVAT_SEMANTIC_LAUNCHER_IMAGE` and leave `CVAT_SEMANTIC_WORKER_SOURCE` unset first.
+Verify readiness before enabling `launcher-image`. Both settings work with
+`scripts/deploy_cvat_semantic_launcher.sh` or the full CVAT deploy.
+
+With `CVAT_SEMANTIC_WORKER_SOURCE=launcher-image`, the launcher uses a profile that contains
+only prompts and labels. New runs record the worker checksum and the launcher image digest.
+Each GPU Job checks the worker checksum before loading the model. Older runs still use their
+saved profiles. Keep those profiles and the legacy launcher profile for retries and rollback.
+After new runs use the image, roll back to a launcher version that supports both worker
+sources.
 
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1
 CPU and 2 GiB. The server backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself
@@ -682,12 +692,7 @@ stage ownership, and durable-state contracts. Runtime and administration command
 The import-worker autoscaler runs from the pinned `ihv-operations` image. Its source is
 `/opt/ihv/autoscaler.py`. The CronJob does not mount a source ConfigMap.
 
-Build the image after changing the autoscaler:
-
-```bash
-FIELD_CAPTURE_COMPONENT=operations bash k8s/images/build_runtime_image_in_k8s.sh
-```
-
-Set `k8s/cvat-import-worker-autoscaler.yaml` to the emitted `IHV_OPERATIONS_IMAGE` digest
-before deployment. Keep the previous source ConfigMap until all Jobs that reference it have
-finished.
+After changing the autoscaler, use the `operations` image receipt from
+[GitLab CI](../dev/README.md#review-image-pipeline). Pin its `immutable_image` in
+`k8s/cvat-import-worker-autoscaler.yaml` before deployment. Keep the previous source ConfigMap
+until all Jobs that reference it have finished.

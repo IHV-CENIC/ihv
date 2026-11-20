@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 from yolo.semantic_launcher.contracts import output_prefix, shards
 
 NAMESPACE = os.environ.get("POD_NAMESPACE", "ihv-cenic")
 IMAGE = os.environ["SEMANTIC_LAUNCHER_IMAGE"]
+IMAGE_WORKER_SOURCE = "launcher-image"
+IMAGE_WORKER_PATH = "/app/semantic-worker/worker.py"
 GPU_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub"
     "@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7"
@@ -38,6 +41,45 @@ def _resources(cpu: str, memory: str, ephemeral: str, *, gpu: bool = False):
     if gpu:
         values["nvidia.com/gpu"] = "1"
     return {"requests": values, "limits": values}
+
+
+def require_pinned_launcher(image: str) -> None:
+    """Require the same immutable launcher image for every retry of its worker."""
+    if not re.fullmatch(r"[^@\s]+@sha256:[0-9a-f]{64}", image):
+        raise ValueError("Image-owned workers require a digest-pinned launcher image")
+
+
+def _worker_installer(spec: dict) -> dict:
+    """Check and copy the run's worker before any GPU code runs."""
+    image = spec["launcher_image"]
+    require_pinned_launcher(image)
+    digest = spec.get("profile_hashes", {}).get("worker.py", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Image-owned workers require a valid worker checksum")
+    return {
+        "name": "install-image-worker",
+        "image": image,
+        "imagePullPolicy": "IfNotPresent",
+        "command": ["sh", "-ec"],
+        "args": [
+            'printf "%s  %s\\n" "$WORKER_SHA256" "$1" | sha256sum -c -\n'
+            'cp "$1" /image-worker/worker.py',
+            "install-image-worker",
+            IMAGE_WORKER_PATH,
+        ],
+        "env": [_env("WORKER_SHA256", digest)],
+        "resources": _resources("50m", "64Mi", "16Mi"),
+        "securityContext": {
+            "runAsNonRoot": True,
+            "runAsUser": 65532,
+            "runAsGroup": 65532,
+            "allowPrivilegeEscalation": False,
+            "readOnlyRootFilesystem": True,
+            "capabilities": {"drop": ["ALL"]},
+            "seccompProfile": {"type": "RuntimeDefault"},
+        },
+        "volumeMounts": [{"name": "image-worker", "mountPath": "/image-worker"}],
+    }
 
 
 def _plain_job(
@@ -152,7 +194,13 @@ def gpu_job(name: str, spec: dict, parallelism: int) -> dict:
     """
     segment_shards = shards(spec["segment_counts"])
     prefix = output_prefix(spec["id"])
-    script = """set -euo pipefail
+    source = spec.get("worker_source", "configmap")
+    if source not in ("configmap", IMAGE_WORKER_SOURCE):
+        raise ValueError("Unknown semantic worker source")
+    image_worker = source == IMAGE_WORKER_SOURCE
+    worker = "/image-worker/worker.py" if image_worker else "/scripts/worker.py"
+    script = (
+        """set -euo pipefail
 mkdir -p /work/runtime
 tar -xzf /work/sam3-runtime.tar.gz -C /work/runtime
 python -m pip install --no-cache-dir --no-deps /work/runtime
@@ -166,13 +214,22 @@ x=json.loads(os.environ["SHARDS_JSON"])[int(os.environ["JOB_COMPLETION_INDEX"])]
 print(x["stream"],x["start"],x["end"],x["count"])'
 )
 export STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS
-python /scripts/worker.py
 """
+        + f"python {worker}\n"
+    )
     # Shard selection uses fixed code. JSON values contain integers only.
     shard_values = [
         {**item, "count": spec["segment_counts"][item["stream"]]} for item in segment_shards
     ]
-    pod = {
+    worker_mounts = [
+        {"name": "work", "mountPath": "/work"},
+        {"name": "script", "mountPath": "/scripts", "readOnly": True},
+    ]
+    volumes = [
+        {"name": "work", "emptyDir": {"sizeLimit": "20Gi"}},
+        {"name": "script", "configMap": {"name": f"semantic-profile-{spec['id']}"}},
+    ]
+    pod: dict = {
         "restartPolicy": "Never",
         "imagePullSecrets": [{"name": "gitlab-registry-push"}],
         "affinity": {
@@ -256,17 +313,17 @@ test -s /work/sam3-runtime.tar.gz && test -s /work/sam3.pt"""
                 ],
                 "envFrom": _secret_env(),
                 "resources": _resources("4", "32Gi", "16Gi", gpu=True),
-                "volumeMounts": [
-                    {"name": "work", "mountPath": "/work"},
-                    {"name": "script", "mountPath": "/scripts", "readOnly": True},
-                ],
+                "volumeMounts": worker_mounts,
             }
         ],
-        "volumes": [
-            {"name": "work", "emptyDir": {"sizeLimit": "20Gi"}},
-            {"name": "script", "configMap": {"name": f"semantic-profile-{spec['id']}"}},
-        ],
+        "volumes": volumes,
     }
+    if image_worker:
+        pod["initContainers"].insert(0, _worker_installer(spec))
+        volumes.append({"name": "image-worker", "emptyDir": {"sizeLimit": "1Mi"}})
+        worker_mounts.append(
+            {"name": "image-worker", "mountPath": "/image-worker", "readOnly": True}
+        )
     return {
         "apiVersion": "batch/v1",
         "kind": "Job",

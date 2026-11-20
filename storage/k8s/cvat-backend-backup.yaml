@@ -66,6 +66,10 @@ spec:
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: cvat-backend-backup
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -74,7 +78,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:f6617b899700f889a6e2fbdff6552fa1d1f798538e8b385181e342b4e9f29f73
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -84,7 +88,7 @@ spec:
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: PYTHONPATH
-                  value: /scripts
+                  value: /workspace
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
@@ -119,9 +123,6 @@ spec:
                 - name: source
                   mountPath: /source
                   readOnly: true
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
               command:
                 - python3
                 - -u
@@ -139,14 +140,6 @@ spec:
               persistentVolumeClaim:
                 claimName: cvat-backend-data-west-v1
                 readOnly: true
-            - name: scripts
-              configMap:
-                name: cvat-backend-backup-code
-                items:
-                  - key: cvat_backend_backup.py
-                    path: storage/recovery/cvat_backend_backup.py
-                  - key: cvat_backend_publication.py
-                    path: storage/recovery/cvat_backend_publication.py
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -216,6 +209,10 @@ spec:
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: cvat-backend-backup
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -224,7 +221,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:f6617b899700f889a6e2fbdff6552fa1d1f798538e8b385181e342b4e9f29f73
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -234,7 +231,7 @@ spec:
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: PYTHONPATH
-                  value: /scripts
+                  value: /workspace
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
@@ -269,9 +266,6 @@ spec:
                 - name: source
                   mountPath: /source
                   readOnly: true
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
               command:
                 - python3
                 - -u
@@ -289,14 +283,6 @@ spec:
               persistentVolumeClaim:
                 claimName: cvat-backend-data-west-v1
                 readOnly: true
-            - name: scripts
-              configMap:
-                name: cvat-backend-backup-code
-                items:
-                  - key: cvat_backend_backup.py
-                    path: storage/recovery/cvat_backend_backup.py
-                  - key: cvat_backend_publication.py
-                    path: storage/recovery/cvat_backend_publication.py
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -374,7 +360,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:365bd42df3993370411aa8dc6cc5266f13274da9403a598f9f0e333a161a445e
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:f6617b899700f889a6e2fbdff6552fa1d1f798538e8b385181e342b4e9f29f73
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -384,7 +370,7 @@ spec:
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: PYTHONPATH
-                  value: /scripts
+                  value: /workspace
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
@@ -419,9 +405,6 @@ spec:
                 - name: source
                   mountPath: /source
                   readOnly: true
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
               command:
                 - python3
                 - -u
@@ -439,11 +422,3 @@ spec:
               persistentVolumeClaim:
                 claimName: cvat-backend-data-west-v1
                 readOnly: true
-            - name: scripts
-              configMap:
-                name: cvat-backend-backup-code
-                items:
-                  - key: cvat_backend_backup.py
-                    path: storage/recovery/cvat_backend_backup.py
-                  - key: cvat_backend_publication.py
-                    path: storage/recovery/cvat_backend_publication.py

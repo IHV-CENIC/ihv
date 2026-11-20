@@ -99,11 +99,10 @@ partitions, metadata retries and direct-ODM selections. It preserves standard AS
 and numeric formatting. Hashes and domain object shapes stay with each caller. Permissive JSON
 and human-readable artifact formatting keep their separate contracts.
 
-The development/test failure-logging ConfigMap embeds this module. After you change it,
-regenerate the local manifest and verify the declared assets:
+The failure runtime image includes this module. Verify the packaged files after a source
+change:
 
 ```bash
-bash k8s/failure_logging/generate_failure_logging_configmap.sh
 .venv/bin/python -m pytest -W error tests/k8s/test_send_k8s_failure_alert_packaging.py
 ```
 

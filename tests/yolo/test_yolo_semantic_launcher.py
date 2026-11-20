@@ -1,6 +1,7 @@
 """Protect semantic run selection, durable controls and launcher access."""
 
 from io import BytesIO
+import hashlib
 import json
 from types import SimpleNamespace
 
@@ -153,6 +154,61 @@ def test_simultaneous_launch_uses_matching_config_maps(monkeypatch, launcher):
     spec = {"id": "aaaaaaaaaaaaaaaaaaaa", "inspection_id": "inspection"}
     controls = controller.create_run(spec, {"worker.py": b"pinned"})
     assert controls["attempts"] == {"prepare": 1, "gpu": 1, "dirt": 1, "import": 1}
+
+
+@pytest.mark.parametrize("source", ["configmap", "launcher-image"])
+def test_launch_pins_worker_without_storing_image_code(
+    monkeypatch, launcher, tmp_path, source
+):
+    """Keep legacy run profiles and store data only when the worker is image-owned."""
+    from yolo.semantic_launcher import app as launcher_app, jobs
+
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    worker = tmp_path / "packaged.py"
+    worker.write_bytes(b"image code")
+    legacy = profile / "worker.py"
+    if source == "configmap":
+        legacy.write_bytes(b"legacy code")
+    for name in ("prompts.json", "labels.json"):
+        (profile / name).write_bytes(b"{}")
+    monkeypatch.setattr(launcher_app, "PROFILE_DIR", profile, raising=False)
+    monkeypatch.setattr(jobs, "IMAGE_WORKER_PATH", str(worker), raising=False)
+    monkeypatch.setattr(jobs, "IMAGE", "registry.example/launcher@sha256:" + "a" * 64)
+    monkeypatch.setenv("SEMANTIC_WORKER_SOURCE", source)
+    monkeypatch.setattr(launcher_app, "mutation_user", lambda _: None)
+    monkeypatch.setattr(
+        launcher,
+        "inspection_manifest",
+        lambda _: {"source": {"key": "example"}, "streams": [{"ordinal": 0}]},
+    )
+    monkeypatch.setattr(launcher, "active_run_for", lambda *_: None)
+    monkeypatch.setattr(launcher, "reconcile", lambda _: None)
+    monkeypatch.setattr(launcher, "status", lambda identifier: {"id": identifier})
+    monkeypatch.setattr(
+        launcher_app,
+        "s3_client",
+        lambda: SimpleNamespace(head_object=lambda **_: {"ETag": "fixture"}),
+    )
+    launches = []
+    monkeypatch.setattr(
+        launcher, "create_run", lambda spec, files: launches.append((spec, files))
+    )
+
+    assert launcher_app.healthz() == {"status": "ok"}
+    launcher_app.launch(None, launcher_app.LaunchRequest(inspection_id="a" * 20, streams=[0]))
+    spec, files = launches[0]
+    worker_bytes = (worker if source == "launcher-image" else legacy).read_bytes()
+    assert spec["profile_hashes"]["worker.py"] == hashlib.sha256(worker_bytes).hexdigest()
+    assert set(files) == (
+        {"prompts.json", "labels.json"}
+        if source == "launcher-image"
+        else {"prompts.json", "labels.json", "worker.py"}
+    )
+    if source == "launcher-image":
+        assert spec["worker_source"] == "launcher-image"
+    else:
+        assert "worker_source" not in spec
 
 
 def test_completed_stage_survives_expired_job(monkeypatch, launcher):
