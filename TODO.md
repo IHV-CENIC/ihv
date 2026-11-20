@@ -11,11 +11,15 @@
   after retired Job and rollback references expire. Node review, the PostGIS writer guard, the
   direct ODM controller, and ZooKeeper now use the published operations image. CVAT Redis,
   ClickHouse, and JupyterHub use the pinned operations image for their chart scripts. The
-  semantic launcher passed the A10 worker check and uses the data-only profile. Keep the source
-  ConfigMaps while retired Jobs and rollback revisions still need them. See the
+  semantic launcher passed the A10 worker check and uses the data-only profile. The approved
+  ReplicaSets, seven StatefulSet revisions, and the last legacy failed ODM Job have retired.
+  One inactive PostGIS revision still needs its old guard ConfigMap. The cluster denies direct
+  deletion. Keep the suspended ODM activation and the saved rollback material. See the
   [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md)
   and the
-  [chart rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/chart-rollout-20261120/README.md).
+  [chart rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/chart-rollout-20261120/README.md)
+  and
+  [retirement record](tmp/tasks/k8s/image-owned-remaining-20261119/replace-retained-verified-20261120/README.md).
 
 - [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
       their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and

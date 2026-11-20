@@ -2,6 +2,11 @@
 
 ## 2026-11-20
 
+- Archive and retire 20 Hub and launcher ReplicaSets, seven StatefulSet revisions, and the last
+  failed ODM Job that used a script ConfigMap. Restore the StatefulSet history limits and
+  verify the same Ready Pods. See the
+  [retirement record](tmp/tasks/k8s/image-owned-remaining-20261119/replace-retained-verified-20261120/README.md).
+
 - Pin the semantic launcher after its readiness and A10 worker checks. New runs use the
   image-owned worker. Keep the legacy profile for retries and rollback.
 
