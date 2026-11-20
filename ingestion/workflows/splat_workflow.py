@@ -60,6 +60,7 @@ def build_splat_reconstruction_requests(
     plan: Mapping[str, Any],
     *,
     backend: str = "splatfacto",
+    max_frames_per_video: int | None = None,
     drone_groupings: Sequence[Mapping[str, Any]] = (),
     drone_grouping_policy: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -70,6 +71,15 @@ def build_splat_reconstruction_requests(
     """
     if backend not in BACKENDS:
         raise ValueError("Unknown splat backend: " + backend)
+    if max_frames_per_video is not None and (
+        type(max_frames_per_video) is not int or max_frames_per_video <= 0
+    ):
+        raise ValueError("max_frames_per_video must be a positive integer or None")
+    frame_policy = {
+        "sample_fps": 2,
+        "max_frames_per_video": max_frames_per_video,
+        "evaluation_split": "physical_capture_position_before_reprojection",
+    }
     paired = {v for c in plan["candidates"] for v in c["source_versions"]}
     sources = {s["source_version"]: s for s in plan["sources"]}
     review_holds: dict[str, set[str]] = {}
@@ -162,7 +172,17 @@ def build_splat_reconstruction_requests(
         request_id = (
             "splat-"
             + content_id(
-                [3, backend, mode, candidate_id, versions, grouping_evidence, policy, holds]
+                [
+                    4,
+                    backend,
+                    mode,
+                    candidate_id,
+                    versions,
+                    grouping_evidence,
+                    policy,
+                    holds,
+                    frame_policy,
+                ]
             )[:24]
         )
         if any(s["kind"] == "drone" and len(s["objects"]) > 1 for s in members):
@@ -207,11 +227,7 @@ def build_splat_reconstruction_requests(
                     "infer_gaussians" if backend == "infinisplat_v3" else "train_gaussians",
                     "export_and_verify_artifacts",
                 ],
-                "frame_policy": {
-                    "sample_fps": 2,
-                    "max_frames_per_video": 500,
-                    "evaluation_split": "physical_capture_position_before_reprojection",
-                },
+                "frame_policy": dict(frame_policy),
                 "camera_policy": "distinct_intrinsics_per_physical_camera_and_projection",
                 "expected_artifacts": [
                     "gaussians.ply",

@@ -2,6 +2,9 @@
 
 ## 2026-11-19
 
+- Remove the default Splat frame cap and keep the two fps target. Retain an explicit cap for
+  comparisons and include it in the request identity. The P end-to-end rerun remains in progress.
+
 - Add `camera_rig` masks to seven GPS semantic pilot frames. Verify 22 class maps and three
   new CVAT tasks. The other 15 frames need rig review. See the
   [camera rig trial](yolo/TRIALS.md#semantic-camera-rig-trial-november-19-2026).

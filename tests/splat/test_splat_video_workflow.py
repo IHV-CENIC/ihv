@@ -155,6 +155,16 @@ def test_worker_requests_keep_baselines_joint_trial_and_merge_gates(backend):
     assert len(combined["requests"][0]["baseline_request_ids"]) == 2
 
 
+def test_frame_cap_override_keeps_the_two_fps_target_and_changes_request_identity():
+    plan = build_splat_capture_plan([report(video_set())])
+    uncapped = build_splat_reconstruction_requests(plan)["requests"][0]
+    capped = build_splat_reconstruction_requests(plan, max_frames_per_video=500)["requests"][0]
+    assert uncapped["frame_policy"]["max_frames_per_video"] is None
+    assert capped["frame_policy"]["max_frames_per_video"] == 500
+    assert uncapped["frame_policy"]["sample_fps"] == capped["frame_policy"]["sample_fps"] == 2
+    assert uncapped["output_relative_prefix"] != capped["output_relative_prefix"]
+
+
 def test_backend_and_stale_plan_cannot_pass_combination():
     plan = build_splat_capture_plan([report(video_set())])
     with pytest.raises(ValueError, match="Unknown"):

@@ -13,6 +13,19 @@ def test_sampling_budget_covers_both_ends_and_preserves_source_indices():
     assert max(b - a for a, b in zip(indices, indices[1:])) <= 61
 
 
+@pytest.mark.parametrize(
+    "frames,end,count", [(9759, None, 652), (9763, None, 652), (6414, 183, 366)]
+)
+def test_uncapped_two_fps_sampling_preserves_the_reviewed_p_intervals(frames, end, count):
+    indices = sample_frame_indices(
+        frame_count=frames, fps=30000 / 1001, sample_fps=2, end_seconds=end
+    )
+    assert len(indices) == count
+    assert indices[0] == 0
+    assert indices[-1] == (frames - 1 if end is None else 5484)
+    assert max(b - a for a, b in zip(indices, indices[1:])) <= 16
+
+
 def test_sampling_can_isolate_a_variant_and_omit_return_footage():
     indices = sample_frame_indices(
         frame_count=6414,

@@ -99,10 +99,10 @@ same-day trials have positive results.
 
 ## Native preparation under qualification
 
-Frame sampling distributes a configurable budget across the complete selected interval. The
-initial settings use at most two samples per second and 500 samples per recording. Sampling
-preserves original frame indices and omits reviewed return footage. It does not take only the
-first 500 frames.
+Frame sampling targets two samples per second across the complete selected interval. The
+per-video cap is unset by default. Set `max_frames_per_video` on `map_splat_02_reconstruction`
+for a capped comparison. This setting changes the request identity. The sampler keeps
+original frame indices and honors reviewed trims.
 
 The existing frame extractor handles drone RGB. The MediaSDK adapter exports stabilized
 Insta360 panorama samples with optical-flow stitching. It validates native output even when the

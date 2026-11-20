@@ -11,6 +11,7 @@ from dagster import (  # type: ignore[import-not-found]
     AssetKey,
     Field,
     MetadataValue,
+    Noneable,
     Output,
     asset,
 )
@@ -91,6 +92,7 @@ def map_splat_01_discovery(context) -> Any:
     group_name="splat_workflow",
     config_schema={
         "backend": Field(str, default_value="splatfacto"),
+        "max_frames_per_video": Field(Noneable(int), default_value=None),
         "drone_grouping_report_path": Field(str, default_value=""),
         "drone_flight_registry_path": Field(
             str,
@@ -115,6 +117,7 @@ def map_splat_02_reconstruction(context, map_splat_01_discovery: dict[str, Any])
     report = build_splat_reconstruction_requests(
         plan,
         backend=config["backend"],
+        max_frames_per_video=config["max_frames_per_video"],
         drone_groupings=[*reviewed["groups"], *grouping.get("groups", [])],
         drone_grouping_policy=grouping.get("policy"),
     )

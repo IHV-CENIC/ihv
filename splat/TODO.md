@@ -1,4 +1,4 @@
-<!-- working-on: Diagnose and repair the central distorted rows in the accepted full stitched capture -->
+<!-- working-on: Rerun P July 24 end to end at two frames per second without a clip cap -->
 
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
@@ -9,6 +9,11 @@
 \***\*DON'T BE LAZY!\*\***
 
 ## Priority Tasks
+
+- [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve reviewed
+  source intervals and the published 1,366-frame reference. Extract 1,670 frames from the
+  source videos. Compare fresh reconstruction support, coverage, matched renders and seams.
+  See the [uncapped comparison](../tmp/tasks/splat/p-uncapped-2fps-20261119/).
 
 - [/] Move Splat worker code from ConfigMaps into versioned, digest-pinned images. Stop
   creating code-bearing ConfigMaps for new runs. Reuse the existing cluster image builders

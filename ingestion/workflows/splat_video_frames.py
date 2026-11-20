@@ -20,7 +20,7 @@ def sample_frame_indices(
     frame_count: int,
     fps: float,
     sample_fps: float,
-    max_frames: int,
+    max_frames: int | None = None,
     start_seconds: float = 0,
     end_seconds: float | None = None,
 ) -> list[int]:
@@ -28,8 +28,7 @@ def sample_frame_indices(
     if (
         isinstance(frame_count, bool)
         or frame_count <= 0
-        or isinstance(max_frames, bool)
-        or max_frames <= 0
+        or (max_frames is not None and (type(max_frames) is not int or max_frames <= 0))
         or not math.isfinite(fps)
         or fps <= 0
         or not math.isfinite(sample_fps)
@@ -44,9 +43,9 @@ def sample_frame_indices(
         raise ValueError("sampling interval must be within the source recording")
     first = min(frame_count - 1, math.ceil(start_seconds * fps))
     last = min(frame_count - 1, math.ceil(end * fps) - 1)
-    count = min(
-        max_frames, last - first + 1, max(1, math.ceil((end - start_seconds) * sample_fps))
-    )
+    count = min(last - first + 1, max(1, math.ceil((end - start_seconds) * sample_fps)))
+    if max_frames is not None:
+        count = min(count, max_frames)
     if count == 1:
         return [first]
     return [round(first + index * (last - first) / (count - 1)) for index in range(count)]
@@ -57,7 +56,7 @@ def prepare_i360_source(
     output: Path,
     *,
     sample_fps: float = 2,
-    max_frames: int = 500,
+    max_frames: int | None = None,
     start_seconds: float = 0,
     end_seconds: float | None = None,
     panorama_size: str = "4096x2048",
@@ -229,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", action="append", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--sample-fps", type=float, default=2)
-    parser.add_argument("--max-frames", type=int, default=500)
+    parser.add_argument("--max-frames", type=int, help="Optional cap for a comparison run")
     parser.add_argument("--start-seconds", type=float, default=0)
     parser.add_argument("--end-seconds", type=float)
     parser.add_argument("--panorama-size", default="4096x2048")
