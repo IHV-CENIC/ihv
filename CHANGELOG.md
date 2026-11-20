@@ -2,6 +2,9 @@
 
 ## 2026-11-20
 
+- Close the COLMAP checkpoint test's SQLite connections after each read. The test suite treats
+  warnings about unclosed connections as errors.
+
 - Deploy the pinned operations image for node review, the PostGIS writer guard, the direct ODM
   controller, and ZooKeeper. Keep the registry and ZooKeeper settings in data-only ConfigMaps.
   Verify PostGIS on disposable storage, the next scheduled ODM Job, and ZooKeeper quorum after

@@ -148,13 +148,13 @@ def test_feature_stage_preserves_database_before_validation(
         assert proc.returncode == 0, proc.stderr
         assert checkpoint.exists()
         assert not pending.exists()
-        with sqlite3.connect(checkpoint) as database:
+        with closing(sqlite3.connect(checkpoint)) as database:
             assert database.execute("SELECT image_id FROM descriptors").fetchall() == [(1,)]
     else:
         assert proc.returncode != 0
         assert "Feature rows are incomplete" in proc.stderr
         assert not checkpoint.exists()
-        with sqlite3.connect(f"{pending.as_uri()}?mode=ro", uri=True) as database:
+        with closing(sqlite3.connect(f"{pending.as_uri()}?mode=ro", uri=True)) as database:
             assert database.execute("SELECT image_id FROM descriptors").fetchall() == [(2,)]
 
 
