@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Use the current manifest by default. A published image can first run with the
-# legacy profile before switching the launcher to its data-only profile.
+# Use the pinned image and data-only profile from the manifest by default.
 namespace="${NAMESPACE:-ihv-cenic}"
-source_mode="${CVAT_SEMANTIC_WORKER_SOURCE:-configmap}"
+source_mode="${CVAT_SEMANTIC_WORKER_SOURCE:-launcher-image}"
 launcher_image="${CVAT_SEMANTIC_LAUNCHER_IMAGE:-}"
 yolo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 manifest="${yolo_dir}/k8s/cvat-semantic-launcher.yaml"
@@ -20,10 +19,6 @@ case "${source_mode}" in
     ;;
   launcher-image)
     profile_name=semantic-launcher-data
-    if [[ -z "${launcher_image}" ]]; then
-      echo 'Set CVAT_SEMANTIC_LAUNCHER_IMAGE before using the image-owned worker.' >&2
-      exit 2
-    fi
     ;;
   *)
     echo 'Set CVAT_SEMANTIC_WORKER_SOURCE to configmap or launcher-image.' >&2
@@ -35,12 +30,21 @@ if [[ -n "${launcher_image}" && ! "${launcher_image}" =~ ^[a-zA-Z0-9._:/-]+@sha2
   echo 'Use a digest-pinned image for CVAT_SEMANTIC_LAUNCHER_IMAGE.' >&2
   exit 2
 fi
-if [[ -z "${launcher_image}" ]]; then
+if [[ "${source_mode}" == launcher-image && -z "${launcher_image}" ]]; then
   rendered_manifest="${manifest}"
 else
   render_dir="$(mktemp -d)"
   trap 'rm -rf "${render_dir}"' EXIT
   cp "${manifest}" "${render_dir}/launcher.yaml"
+  image_override=
+  if [[ -n "${launcher_image}" ]]; then
+    image_override="$(cat <<EOF
+                  - name: SEMANTIC_LAUNCHER_IMAGE
+                    value: ${launcher_image}
+                image: ${launcher_image}
+EOF
+)"
+  fi
   cat >"${render_dir}/kustomization.yaml" <<EOF
 resources:
   - launcher.yaml
@@ -58,12 +62,10 @@ patches:
           spec:
             containers:
               - name: web
-                image: ${launcher_image}
                 env:
-                  - name: SEMANTIC_LAUNCHER_IMAGE
-                    value: ${launcher_image}
                   - name: SEMANTIC_WORKER_SOURCE
                     value: ${source_mode}
+${image_override}
             volumes:
               - name: profile
                 configMap:

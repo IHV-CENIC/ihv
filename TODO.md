@@ -9,10 +9,10 @@
 - [/] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed node
   review, database startup scripts, and direct ODM controller helpers. Recheck old code mounts
   after retired Job and rollback references expire. Node review, the PostGIS writer guard, the
-  direct ODM controller, and ZooKeeper now use the published operations image. Finish GitLab
-  publication and live qualification for the semantic launcher. CVAT Redis, ClickHouse, and
-  JupyterHub now use the pinned operations image for their chart scripts. Keep the source
-  ConfigMaps available for rollback. See the
+  direct ODM controller, and ZooKeeper now use the published operations image. CVAT Redis,
+  ClickHouse, and JupyterHub use the pinned operations image for their chart scripts. The
+  semantic launcher passed the A10 worker check and uses the data-only profile. Keep the source
+  ConfigMaps while retired Jobs and rollback revisions still need them. See the
   [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md)
   and the
   [chart rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/chart-rollout-20261120/README.md).

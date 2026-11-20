@@ -2,6 +2,9 @@
 
 ## 2026-11-20
 
+- Pin the semantic launcher after its readiness and A10 worker checks. New runs use the
+  image-owned worker. Keep the legacy profile for retries and rollback.
+
 - Deploy the pinned operations image for the CVAT Redis, ClickHouse, and JupyterHub chart
   scripts. Verify the new Pods and their existing storage. Keep the old ConfigMaps for
   rollback.
