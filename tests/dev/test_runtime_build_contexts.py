@@ -88,6 +88,11 @@ def test_runtime_context_excludes_changing_finder_metadata(
             "map/postgres/postgres_tls_service.py",
         ),
         (
+            "timescaledb-spilo",
+            "sensors/influxdb/runtime/Dockerfile.timescaledb-spilo",
+            "sensors/influxdb/runtime/timescaledb-patroni-run.sh",
+        ),
+        (
             "sensor",
             "ingestion/sensors/k8s/Dockerfile.sensor-ingestion",
             "k8s/runtime/incluster_runtime.py",

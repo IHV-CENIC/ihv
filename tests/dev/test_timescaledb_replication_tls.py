@@ -10,18 +10,14 @@ import subprocess
 import yaml
 
 
-ROOT = Path(__file__).resolve().parents[2]
+RUNTIME = Path(__file__).resolve().parents[2] / "sensors/influxdb/runtime"
+STARTUP = RUNTIME / "timescaledb-patroni-run.sh"
 
 
 def _run_startup(
     tmp_path: Path, *, fail_enumeration: bool = False
 ) -> subprocess.CompletedProcess[str]:
     """Run the actual filter with harmless process controls and a recording Patroni stub."""
-    manifest = yaml.safe_load(
-        (ROOT / "sensors/influxdb/runtime/timescaledb-patroni-tls-startup.yaml").read_text()
-    )
-    script = tmp_path / "run"
-    script.write_text(manifest["data"]["run"])
     for name in ("chrt", "chpst"):
         tool = tmp_path / name
         tool.write_text("#!/bin/sh\nexit 1\n")
@@ -45,7 +41,7 @@ def _run_startup(
     )
     patroni.chmod(0o755)
     return subprocess.run(
-        ["/bin/sh", "-e", str(script)],
+        ["/bin/sh", "-e", str(STARTUP)],
         env={
             "PATH": str(tmp_path) + os.pathsep + os.defpath,
             "PATRONI_REPLICATION_SSLMODE": "verify-full",
@@ -58,6 +54,12 @@ def _run_startup(
         text=True,
         timeout=10,
     )
+
+
+def test_image_startup_matches_retained_configmap() -> None:
+    """The image migration must preserve the startup script of the existing replicas."""
+    manifest = yaml.safe_load((RUNTIME / "timescaledb-patroni-tls-startup.yaml").read_text())
+    assert STARTUP.read_bytes() == manifest["data"]["run"].encode()
 
 
 def test_startup_preserves_tls_policy_and_discards_secret_environment(tmp_path: Path) -> None:

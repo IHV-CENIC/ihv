@@ -40,6 +40,7 @@ publish-review-image:
           - influx-runtime
           - influx-public-api
           - influx-restore
+          - timescaledb-spilo
           - postgres-tls
           - cvat-postgres
           - sensor-reconciliation
