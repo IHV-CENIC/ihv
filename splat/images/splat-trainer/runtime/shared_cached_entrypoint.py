@@ -1,0 +1,31 @@
+"""Reuse the exact native CPU cache, camera tensors and hashes for unchanged trainer CLI."""
+
+import os
+import sys
+import json
+import hashlib
+from pathlib import Path
+from prepared_cache import install_native_cache_loader, sha
+import torch._inductor.config as compiler  # type: ignore[import-not-found]
+
+scene = Path(os.environ["SCENE_DIR"])
+model = scene / os.environ["TRAIN_MODEL_RELATIVE"]
+manifest = json.loads((scene / "manifest.json").read_text())
+source_inventory = [{"image": f["image"], "sha256": f["sha256"]} for f in manifest["frames"]]
+inventory_sha = hashlib.sha256(
+    json.dumps(source_inventory, sort_keys=True, separators=(",", ":")).encode()
+).hexdigest()
+cache = json.loads((model.parent / "full-cache-ready.json").read_text())
+assert cache["verified_source_inventory_sha256"] == inventory_sha
+binding = {
+    "verified_source_inventory_sha256": inventory_sha,
+    "manifest_sha256": sha(scene / "manifest.json"),
+    "evaluation_sha256": sha(scene / "expected-images.json"),
+    "model": {p.name: sha(p) for p in sorted(model.glob("*.bin"))},
+}
+install_native_cache_loader(scene / cache["training_cache_directory"], binding)
+
+compiler.compile_threads = max(1, int(os.environ.get("OMP_NUM_THREADS", "1")))
+print("Native compiler thread limit:", compiler.compile_threads, flush=True)
+module = sys.argv.pop(1)
+__import__("importlib").import_module(module).entrypoint()

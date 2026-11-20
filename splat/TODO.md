@@ -36,15 +36,18 @@
   4k source preview. Review the replacement in the full composition and repair the neighboring
   context as needed. Qualify the general coverage-aware selector separately before adoption.
 
-- [ ] Validate the same workflow end to end on a second capture after P's workflow passes.
-  Start with B North on July 13, subject to source and flight-variant preflight. Use the same
-  versioned workflow and training profile. Change capture configuration and measured resource
-  sizing, with no capture-specific code or reuse of P's poses and geometry. Run discovery,
+- [/] Validate the same workflow end to end on a second capture. Run B North July 13 alongside
+  P. The first B North CPU job extracts 527 expected frames at the uncapped 2 fps setting.
+  Use the same versioned workflow and training profile. Change capture settings and measured
+  resources. Build B North poses and geometry from its own frames. Run discovery,
   extraction, reconstruction, coverage-aware patch selection, training, stitching, verified
   publication and viewer review. Record any manual intervention as a pipeline defect. Fix it
   in the existing owner and repeat the affected qualification. Preserve phase receipts and
   checkpoints. A successful native repair of P alone does not satisfy this gate. See the
   [cross-capture validation plan](../tmp/tasks/splat/cross-capture-validation-20261119/).
+  The first mapping retains 325 of 527 frames in its largest component. Its GPS check passes
+  for those frames. Retain the full-capture hold while testing new links on the same inputs.
+  See the [registration recovery](../tmp/tasks/splat/cross-capture-validation-20261119/recovery-20261119/).
 
 - [x] Continue the accepted corrected-geometry 0.80 model from 4k to 8k total steps. Keep
       source geometry, images, loss masks, camera poses and schedule unchanged. CPU preflight
