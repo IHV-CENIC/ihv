@@ -22,6 +22,7 @@ for relative in \
     images/colmap-runner/colmap_output_helpers.sh \
     images/colmap-runner/colmap_reconstruction_helpers.sh \
     images/colmap-runner/run_colmap.sh \
+    images/colmap-runner/run_colmap_phase.sh \
     images/splat-trainer/pipeline_common.sh \
     scripts/extract_video_frames.py \
     scripts/colmap_feature_checkpoint.py \
@@ -32,4 +33,6 @@ done
 mkdir -p "$destination/python/common/config" "$destination/python/common/io"
 cp "$source_root/common/config/__init__.py" "$destination/python/common/config/__init__.py"
 cp "$source_root/common/io/subprocess_helpers.py" "$destination/python/common/io/subprocess_helpers.py"
+mkdir -p "$destination/python/ingestion/workflows"
+cp "$source_root/ingestion/workflows/splat_camera_registration.py" "$destination/python/ingestion/workflows/"
 cp "$destination/images/colmap-runner/Dockerfile" "$destination/Dockerfile"

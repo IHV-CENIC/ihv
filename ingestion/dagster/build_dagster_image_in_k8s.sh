@@ -184,6 +184,8 @@ else
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_aws_cli.sh"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_exiftool.sh"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/json_helpers.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/nodes/cluster_node_exclusions.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/config/cluster-node-exclusions.json"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/k8s_service_account.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/incluster_runtime.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_batch_api.py"

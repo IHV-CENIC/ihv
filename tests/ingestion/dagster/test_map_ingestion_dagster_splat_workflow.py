@@ -130,3 +130,62 @@ def test_dagster_drone_variants_stay_separate_unless_grouping_evidence_passes(tm
         output = result.output_for_node("map_splat_03_combination")
         payload = json.loads(Path(output["output_path"]).read_text())
         assert payload["summary"]["combination_count"] == (1 if grouped else 2)
+
+
+def test_dagster_colmap_failure_leaves_phase_receipts(tmp_path, monkeypatch):
+    """A native Job failure appears in Dagster and keeps prior attempt evidence."""
+    from ingestion.dagster import dagster_splat_assets
+    from ingestion.workflows.splat_capture_planning import build_splat_capture_plan
+    from ingestion.workflows.splat_workflow import build_splat_reconstruction_requests
+
+    inventory = report(video_set())
+    input_path = tmp_path / "input.json"
+    input_path.write_text(json.dumps(inventory))
+    requests = build_splat_reconstruction_requests(build_splat_capture_plan([inventory]))
+    request_id = requests["requests"][0]["request_id"]
+    execution = tmp_path / "execution.json"
+    execution.write_text(json.dumps({"request_id": request_id}))
+    monkeypatch.setattr(
+        dagster_splat_assets.KubernetesServiceAccountClient, "from_environment", object
+    )
+
+    def fail(prepared, client, record):
+        assert prepared["request_id"] == request_id
+        record({"stage": "features", "attempt": 1, "status": "complete"})
+        record({"stage": "matches", "attempt": 1, "status": "failed", "reason": "Evicted"})
+        record({"stage": "matches", "attempt": 1, "status": "observing"})
+        record(
+            {
+                "stage": "matches",
+                "attempt": 1,
+                "status": "observation_failed",
+                "reason": "API unavailable",
+            }
+        )
+        raise RuntimeError("matching worker lost")
+
+    monkeypatch.setattr(dagster_splat_assets, "run_colmap_phases", fail)
+    job = load_definitions().resolve_job_def("map_splat_workflow_job")
+    result = job.execute_in_process(
+        run_config={
+            "ops": {
+                "map_splat_01_discovery": {"config": {"report_paths": [str(input_path)]}},
+                "map_splat_02_reconstruction": {
+                    "config": {
+                        "drone_flight_registry_path": "",
+                        "prepared_colmap_plan_path": str(execution),
+                    }
+                },
+            }
+        },
+        tags={"splat/output-root": str(tmp_path / "out")},
+        raise_on_error=False,
+    )
+    assert not result.success
+    event = next(event for event in result.get_step_failure_events())
+    assert "matching worker lost" in event.event_specific_data.error.message
+    receipts = tmp_path / "out" / result.run_id / "colmap"
+    assert json.loads((receipts / "features-1.json").read_text())["status"] == "complete"
+    assert json.loads((receipts / "matches-1.json").read_text())["reason"] == "Evicted"
+    observation = json.loads((receipts / "matches-1.observation_failed.json").read_text())
+    assert observation["reason"] == "API unavailable"

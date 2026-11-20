@@ -10,6 +10,7 @@ from typing import Any
 from dagster import (  # type: ignore[import-not-found]
     AssetKey,
     Field,
+    Failure,
     MetadataValue,
     Noneable,
     Output,
@@ -24,6 +25,8 @@ from ingestion.dagster.dagster_artifact_io import (
     write_json_report,
 )
 from ingestion.workflows.splat_capture_planning import build_splat_capture_plan
+from ingestion.workflows.splat_colmap_recovery import run_colmap_phases
+from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
 from ingestion.workflows.splat_drone_grouping import resolve_reviewed_drone_groupings
 from ingestion.workflows.splat_workflow import (
     build_splat_combination_requests,
@@ -64,7 +67,7 @@ def _output(context, name, report) -> Output:
         metadata={
             "output_path": MetadataValue.path(str(path)),
             "summary": MetadataValue.json(report["summary"]),
-            "execution_status": "scaffold_only",
+            "execution_status": report.get("execution_status", "scaffold_only"),
         },
     )
 
@@ -94,6 +97,7 @@ def map_splat_01_discovery(context) -> Any:
         "backend": Field(str, default_value="splatfacto"),
         "max_frames_per_video": Field(Noneable(int), default_value=None),
         "drone_grouping_report_path": Field(str, default_value=""),
+        "prepared_colmap_plan_path": Field(str, default_value=""),
         "drone_flight_registry_path": Field(
             str,
             default_value=str(
@@ -105,7 +109,7 @@ def map_splat_01_discovery(context) -> Any:
     description="Plan source baselines and shared-frame reconstructions with explicit holds.",
 )
 def map_splat_02_reconstruction(context, map_splat_01_discovery: dict[str, Any]) -> Any:
-    """Write requests for qualified workers without submitting compute jobs."""
+    """Plan the reconstruction requests and optionally execute one prepared plan."""
     plan = read_json_report(map_splat_01_discovery["output_path"])
     config = context.op_execution_context.op_config
     grouping_path = config["drone_grouping_report_path"]
@@ -125,6 +129,53 @@ def map_splat_02_reconstruction(context, map_splat_01_discovery: dict[str, Any])
     report["drone_flight_registry_path"] = registry_path
     report["reviewed_flight_findings"] = reviewed["findings"]
     report["discovery_path"] = map_splat_01_discovery["output_path"]
+    if prepared_path := config["prepared_colmap_plan_path"]:
+        prepared = read_json_report(prepared_path)
+        eligible = next(
+            (
+                request
+                for request in report["requests"]
+                if request["request_id"] == prepared.get("request_id")
+                and request["status"] == "awaiting_worker_qualification"
+                and request["backend"] == "splatfacto"
+            ),
+            None,
+        )
+        if eligible is None:
+            raise Failure("The prepared COLMAP plan must name an eligible Splatfacto request")
+        root = context.run.tags.get("splat/output-root") or dagster_artifact_root_default(
+            "splat"
+        )
+        receipt_root = join_artifact_uri(root, context.run.run_id, "colmap")
+
+        def record(receipt):
+            suffix = (
+                "" if receipt["status"] in {"complete", "failed"} else f".{receipt['status']}"
+            )
+            path = join_artifact_uri(
+                receipt_root, f"{receipt['stage']}-{receipt['attempt']}{suffix}.json"
+            )
+            write_json_report(path, receipt)
+            context.log.info(
+                f"COLMAP {receipt['stage']} attempt {receipt['attempt']}: "
+                f"{receipt['status']} ({receipt.get('reason')}). Receipt at {path}"
+            )
+
+        try:
+            result = run_colmap_phases(
+                prepared, KubernetesServiceAccountClient.from_environment(), record
+            )
+        except (RuntimeError, OSError, ValueError) as error:
+            raise Failure(
+                f"COLMAP reconstruction failed for {eligible['request_id']}: {error}",
+                metadata={"phase_receipts": MetadataValue.path(str(receipt_root))},
+            ) from error
+        eligible["colmap"] = {
+            **result,
+            "workspace_claim": prepared["workspace_claim"],
+            "phase_receipts": str(receipt_root),
+        }
+        report["execution_status"] = "colmap_registration_screened"
     yield _output(context, "reconstruction", report)
 
 

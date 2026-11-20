@@ -492,6 +492,27 @@ The worker saves the database to durable storage and verifies SQLite integrity, 
 and the feature records before publishing it. Matching reads the published path. If validation
 fails, the worker reports the path of the saved `.pending` database for diagnosis.
 
+### Run a prepared COLMAP capture with Dagster
+
+Set `prepared_colmap_plan_path` in the `map_splat_02_reconstruction` configuration.
+The JSON plan names one eligible Splatfacto `request_id`, the `workspace_claim`, the workspace-relative
+`input_path`, the `prepared_id`, and the number of `expected_images`. Supply the COLMAP worker
+`image` by digest, a `preset` that enables GPU matching, and `gpu_nodes` where that digest has
+been prewarmed. Optional settings include `camera_params`, `min_verified_pairs`, `cpu_nodes`,
+and per-phase `resources` for CPU, memory, scratch size, and deadline.
+
+Prepare `images/`, `frames.sha256`, `expected-images.json`, and `request-id.txt` under
+`input_path`. The frame ledger lists all paths relative to `images/` in GNU SHA-256 format.
+The request file contains the Dagster request ID. Include the three control files and optional
+`pairs.txt` in `prepared.sha256`. Use the SHA-256 digest of `prepared.sha256` as `prepared_id`.
+
+Dagster records each Job attempt and its terminal result. It adopts existing Jobs and retries one
+recognized worker interruption per phase. The worker reuses accepted features, accepted matches,
+and saved raw models under the capture identity. Validation failures leave their input
+checkpoints and diagnostics on the workspace claim. Mapping runs the camera registration screen
+before it exposes an accepted model. GPS and geometry qualification still precede training.
+Incoming capture sensors continue to produce plans until prepared inputs are wired in.
+
 Override COLMAP preset config without rebuilding the image
 
 If we want to tune `splat/configs/colmap.yaml` (e.g., thread counts) without rebuilding

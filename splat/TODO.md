@@ -70,8 +70,10 @@
   Promote the qualified adapters and durable phase receipts into existing ingestion owners.
   Record training completion before evaluation, resume only the failed phase, retry transient
   API reads and preserve earlier attempts. Use immutable product images for production.
-  Wire the maintained feature checkpoint into the Dagster phase handoff. Apply the same
-  save-before-validation sequence and monitored retry to matching and mapping.
+  The opt-in Dagster handoff for prepared captures now preserves feature, match, and raw model
+  checkpoints and records stage attempts. Qualify GPU matching and adoption with the deployed
+  Dagster image. Connect incoming frame preparation and the remaining geometry and training
+  gates before enabling automatic execution.
   Automatic execution for incoming captures remains open. Preserve the accepted references,
   shared poses, checkpoints, local scratch, placement, source hashes and coverage holds. See
   the [full-set record](../tmp/tasks/splat/full-set-20261118/) and

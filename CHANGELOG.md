@@ -2,6 +2,9 @@
 
 ## 2026-11-19
 
+- Add an opt-in Dagster COLMAP run for prepared Splat captures. Keep failed phase receipts and
+  durable checkpoints. Retry recognized worker interruptions without repeating accepted phases.
+
 - Preserve each configured COLMAP feature database on durable storage before validation.
   Publish it for matching after SQLite integrity and feature records pass. Reject incomplete
   settings before extraction and keep failed checkpoints and their reported paths for recovery.

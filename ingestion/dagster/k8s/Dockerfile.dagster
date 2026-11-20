@@ -92,6 +92,8 @@ COPY common/io/subprocess_helpers.py /workspace/common/io/subprocess_helpers.py
 COPY common/values/summary_values.py /workspace/common/values/summary_values.py
 COPY common/values/text_values.py /workspace/common/values/text_values.py
 COPY common/values/time_helpers.py /workspace/common/values/time_helpers.py
+COPY k8s/nodes/cluster_node_exclusions.py /workspace/k8s/nodes/cluster_node_exclusions.py
+COPY k8s/config/cluster-node-exclusions.json /workspace/k8s/config/cluster-node-exclusions.json
 COPY k8s/runtime/k8s_service_account.py /workspace/k8s/runtime/k8s_service_account.py
 COPY k8s/runtime/incluster_runtime.py /workspace/k8s/runtime/incluster_runtime.py
 COPY k8s/jobs/kubectl_batch_api.py /workspace/k8s/jobs/kubectl_batch_api.py

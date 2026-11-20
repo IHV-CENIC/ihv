@@ -219,12 +219,20 @@ run_colmap_reconstruction() {
 	mkdir -p "$colmap_root"
 
 	run_colmap_feature_extraction "$db" "$images_dir"
+	run_colmap_matching "$db"
+	run_colmap_mapping "$db" "$images_dir" "$colmap_root"
+}
+
+# Run matching and optional pair import after preset resolution.
+run_colmap_matching() {
+	local db="$1"
+	mkdir -p "${WORK_DIR:-/work}/logs"
 	local t0
 	if [[ -n "${COLMAP_RIG_CONFIG:-}" ]]; then
 		[[ "$COLMAP_RECONSTRUCTION_SFM_MODE" == "incremental" ]] || die "Calibrated panorama rigs require incremental mapping"
 		[[ -s "$COLMAP_RIG_CONFIG" ]] || die "COLMAP rig configuration missing: $COLMAP_RIG_CONFIG"
 		colmap rig_configurator --database_path "$db" --rig_config_path "$COLMAP_RIG_CONFIG" \
-			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_rig_configurator.log"
+			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_rig_configurator.log" || return
 	fi
 	case "$COLMAP_RECONSTRUCTION_MATCHING" in
 	sequential)
@@ -237,7 +245,7 @@ run_colmap_reconstruction() {
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.num_threads" "$COLMAP_RECONSTRUCTION_MATCH_NUM_THREADS" \
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.max_num_matches" "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.guided_matching" "$COLMAP_RECONSTRUCTION_GUIDED_MATCHING" \
-			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_sequential_matcher.log"
+			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_sequential_matcher.log" || return
 		_check_colmap_matching_log "${WORK_DIR:-/work}/logs/colmap_sequential_matcher.log"
 		timing_log "colmap_sequential_matcher" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_sequential_matcher"
@@ -251,7 +259,7 @@ run_colmap_reconstruction() {
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.num_threads" "$COLMAP_RECONSTRUCTION_MATCH_NUM_THREADS" \
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.max_num_matches" "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
 			"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.guided_matching" "$COLMAP_RECONSTRUCTION_GUIDED_MATCHING" \
-			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_exhaustive_matcher.log"
+			2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_exhaustive_matcher.log" || return
 		_check_colmap_matching_log "${WORK_DIR:-/work}/logs/colmap_exhaustive_matcher.log"
 		timing_log "colmap_exhaustive_matcher" "$((SECONDS - t0))"
 		maybe_checkpoint_after_phase "colmap_exhaustive_matcher"
@@ -261,7 +269,6 @@ run_colmap_reconstruction() {
 		_run_colmap_pair_matching "$db" "$COLMAP_EXTRA_PAIRS"
 	fi
 
-	run_colmap_mapping "$db" "$images_dir" "$colmap_root"
 }
 
 # run_colmap_pair_matching adds supplied links using existing cached features.
@@ -273,6 +280,10 @@ run_colmap_pair_matching() {
 
 # Native matching can report initialization failure while returning a zero exit status.
 _check_colmap_matching_log() {
+	# Split workers check the preserved database and these logs together.
+	if [[ "${COLMAP_DEFER_MATCH_VALIDATION:-0}" == "1" ]]; then
+		return 0
+	fi
 	if grep -Eq 'Failed to create feature matcher|Not enough GPU memory to match' "$1"; then
 		die "COLMAP feature matcher failed; retain cached features and adjust matching limits"
 	fi
@@ -291,7 +302,7 @@ _run_colmap_pair_matching() {
 		"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.num_threads" "$COLMAP_RECONSTRUCTION_MATCH_NUM_THREADS" \
 		"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.max_num_matches" "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_MATCHES" \
 		"--${COLMAP_RECONSTRUCTION_MATCHING_PREFIX}.guided_matching" "$COLMAP_RECONSTRUCTION_GUIDED_MATCHING" \
-		2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_extra_pairs.log"
+		2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_extra_pairs.log" || return
 	_check_colmap_matching_log "${WORK_DIR:-/work}/logs/colmap_extra_pairs.log"
 	timing_log "colmap_extra_pairs" "$((SECONDS - t0))"
 	maybe_checkpoint_after_phase "colmap_extra_pairs"
