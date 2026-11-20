@@ -36,8 +36,9 @@
   consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
   East shared-media seed. Central backups, the East artifact copy and reference ingestion pass
   native verification. The East shared-media seed still needs its full receipt and independent
-  readback. Gmail delivery and consistent shared Prometheus reads remain open. Preserve failed
-  evidence, stored versions and storage holds. See the
+  readback. The alert bridge now uses 256 MiB after three recent OOM kills. The next three
+  scheduled Jobs passed. Gmail delivery and consistent shared Prometheus reads remain open.
+  Preserve failed evidence, stored versions and storage holds. See the
   [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
@@ -45,11 +46,11 @@
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
   replaced destination files and disable destination deletions. The original East seed and its
-  guarded retry failed. A read-only East mount found no complete success pointer. Require a
-  complete initial checksum receipt and independent destination-only readback before activating
-  either daily schedule. Pacific filesystem mounts fail before startup on three nodes. Restore
-  access before its copy can run. See the
-  [task evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/verification.json).
+  guarded retry failed. The East inventory now checks how much of the partial copy can be
+  reused. Start the seed only if the remaining transfer fits the claim and reserve. Require a
+  complete checksum receipt and independent readback before activating its schedule. Pacific
+  attached the claim but again timed out at mount. See the
+  [resume checks](tmp/tasks/storage/ihv-data-mirror-resume-20261120/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute

@@ -2,6 +2,10 @@
 
 ## 2026-11-20
 
+- Raise the Prometheus email bridge memory to 256 MiB after Kubernetes killed three Pods. The
+  next three scheduled Jobs passed. See the
+  [runtime checks](tmp/tasks/storage/ihv-data-mirror-resume-20261120/README.md).
+
 - Recover the East coordinated CVAT backup within its original deadline. Verify the exact
   recovery bundle and all 337 private destination object versions through a separate reader.
 
