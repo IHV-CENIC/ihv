@@ -2,6 +2,10 @@
 
 ## 2026-11-19
 
+- Preserve each configured COLMAP feature database on durable storage before validation.
+  Publish it for matching after SQLite integrity and feature records pass. Reject incomplete
+  settings before extraction and keep failed checkpoints and their reported paths for recovery.
+
 - Review rig and hardware labels on all 22 GPS pilot frames. Add visible rig masks, correct
   sprinkler and PVC labels, and add large shadows in two frames. Verify the corrected maps
   and CVAT copies. Record five GPS-backed expansion sources. See the

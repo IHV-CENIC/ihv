@@ -485,6 +485,13 @@ trainer Dockerfiles, `run_train.sh`, `pipeline_common.sh`, `nerfstudio_command_h
 `nerfstudio_dataset_helpers.sh`, `nerfstudio_training_helpers.sh`,
 `nerfstudio_export_helpers.sh`, and `nerfstudio_output_helpers.sh`.
 
+For split feature extraction and matching jobs, set `COLMAP_FEATURE_CHECKPOINT_PATH` to
+a per-capture, per-attempt path on durable storage. Set `COLMAP_EXPECTED_IMAGE_COUNT` to the
+number of prepared images in the capture manifest. COLMAP extracts features on local scratch.
+The worker saves the database to durable storage and verifies SQLite integrity, the image count,
+and the feature records before publishing it. Matching reads the published path. If validation
+fails, the worker reports the path of the saved `.pending` database for diagnosis.
+
 Override COLMAP preset config without rebuilding the image
 
 If we want to tune `splat/configs/colmap.yaml` (e.g., thread counts) without rebuilding

@@ -7,6 +7,7 @@
 #   and RUN_UNDISTORT select preset, runtime strategy, provenance, and optional dense output.
 #   COLMAP_MAPPER_FIX_INTRINSICS defaults to 1 for calibrated rigs and 0 otherwise.
 #   An explicit 0 retains native camera-refinement defaults.
+#   COLMAP_FEATURE_CHECKPOINT_PATH and COLMAP_EXPECTED_IMAGE_COUNT enable the durable feature handoff.
 # Inputs/outputs: Reads one YAML preset, image tree, and database path; writes sparse and optional
 #   dense COLMAP artifacts plus phase logs under /work/logs.
 # Side effects: Detects the allocated NVIDIA device, invokes COLMAP reconstruction commands,
@@ -21,6 +22,11 @@
 #   COLMAP_RECONSTRUCTION_*: validated camera, SIFT, GPU, and thread settings for execution.
 configure_colmap_reconstruction() {
 	require COLMAP_PRESET
+	if [[ -n "${COLMAP_FEATURE_CHECKPOINT_PATH:-}" || -n "${COLMAP_EXPECTED_IMAGE_COUNT:-}" ]]; then
+		require COLMAP_FEATURE_CHECKPOINT_PATH
+		[[ "${COLMAP_EXPECTED_IMAGE_COUNT:-}" =~ ^[1-9][0-9]*$ ]] ||
+			die "COLMAP_EXPECTED_IMAGE_COUNT must be a positive integer"
+	fi
 	case "${COLMAP_MAPPER_FIX_INTRINSICS:-}" in
 	"" | 0 | 1) ;;
 	*) die "COLMAP_MAPPER_FIX_INTRINSICS must be 0 or 1" ;;
@@ -158,6 +164,14 @@ PY
 run_colmap_feature_extraction() {
 	local db="$1"
 	local images_dir="$2"
+	local checkpoint="${COLMAP_FEATURE_CHECKPOINT_PATH:-}"
+	if [[ -n "$checkpoint" ]]; then
+		local candidate
+		for candidate in "$checkpoint" "$checkpoint.pending"; do
+			[[ ! -e "$candidate" && ! -L "$candidate" ]] ||
+				die "Feature checkpoint already exists: $candidate"
+		done
+	fi
 	mkdir -p "$(dirname "$db")" "${WORK_DIR:-/work}/logs"
 	log "Running COLMAP feature extraction"
 	local t0=$SECONDS
@@ -182,8 +196,12 @@ run_colmap_feature_extraction() {
 		--SiftExtraction.max_num_features "$COLMAP_RECONSTRUCTION_SIFT_MAX_NUM_FEATURES" \
 		2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_feature_extractor.log"
 	timing_log "colmap_feature_extractor" "$((SECONDS - t0))"
+	if [[ -n "$checkpoint" ]]; then
+		python3 -m splat.scripts.colmap_feature_checkpoint \
+			"$db" "$checkpoint" "$COLMAP_EXPECTED_IMAGE_COUNT" ||
+			die "Cannot publish feature checkpoint: $checkpoint"
+	fi
 	maybe_checkpoint_after_phase "colmap_feature_extractor"
-
 }
 
 # run_colmap_reconstruction executes feature extraction, matching, mapping, and optional

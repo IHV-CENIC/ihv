@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import subprocess
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -18,6 +20,8 @@ OUTPUT_HELPERS = RUNNER_ROOT / "colmap_output_helpers.sh"
 RECONSTRUCTION_HELPERS = RUNNER_ROOT / "colmap_reconstruction_helpers.sh"
 COLMAP_ENV_NAMES = (
     "COLMAP_CONFIG_PATH",
+    "COLMAP_FEATURE_CHECKPOINT_PATH",
+    "COLMAP_EXPECTED_IMAGE_COUNT",
     "COLMAP_IMAGE",
     "COLMAP_MATCHING",
     "COLMAP_PRESET",
@@ -93,6 +97,81 @@ def run_reconstruction_shell(
         text=True,
         env=runtime_env,
     )
+
+
+@pytest.mark.parametrize("descriptor_image_id, existing", [(1, False), (2, False), (1, True)])
+def test_feature_stage_preserves_database_before_validation(
+    tmp_path: Path, descriptor_image_id: int, existing: bool
+) -> None:
+    """Expose the handoff only if the feature rows belong to the staged images."""
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    fixture = tmp_path / "feature-fixture.db"
+    with closing(sqlite3.connect(fixture)) as database, database:
+        database.executescript(
+            """
+            CREATE TABLE images (image_id INTEGER PRIMARY KEY);
+            CREATE TABLE keypoints (image_id INTEGER PRIMARY KEY, rows INTEGER);
+            CREATE TABLE descriptors (image_id INTEGER PRIMARY KEY, rows INTEGER);
+            INSERT INTO images VALUES (1);
+            INSERT INTO keypoints VALUES (1, 4);
+            """
+        )
+        database.execute("INSERT INTO descriptors VALUES (?, 4)", (descriptor_image_id,))
+
+    checkpoint = tmp_path / "durable" / "features.db"
+    proc = run_reconstruction_shell(
+        "configure_colmap_reconstruction\n"
+        "colmap() {\n"
+        '  cp "$FIXTURE" "$3"\n'
+        '  if [[ "$EXISTING" == 1 ]]; then\n'
+        '    mkdir -p "$(dirname "$COLMAP_FEATURE_CHECKPOINT_PATH")"\n'
+        '    printf existing > "$COLMAP_FEATURE_CHECKPOINT_PATH"\n'
+        "  fi\n"
+        "}\n"
+        'run_colmap_feature_extraction "$WORK_DIR/scratch/features.db" "$WORK_DIR/images"\n',
+        env={
+            "COLMAP_CONFIG_PATH": str(config),
+            "COLMAP_PRESET": "test",
+            "COLMAP_FEATURE_CHECKPOINT_PATH": str(checkpoint),
+            "COLMAP_EXPECTED_IMAGE_COUNT": "1",
+            "FIXTURE": str(fixture),
+            "EXISTING": str(int(existing)),
+        },
+    )
+    pending = checkpoint.with_suffix(".db.pending")
+    if existing:
+        assert proc.returncode != 0
+        assert checkpoint.read_text() == "existing"
+        assert not pending.exists()
+    elif descriptor_image_id == 1:
+        assert proc.returncode == 0, proc.stderr
+        assert checkpoint.exists()
+        assert not pending.exists()
+        with sqlite3.connect(checkpoint) as database:
+            assert database.execute("SELECT image_id FROM descriptors").fetchall() == [(1,)]
+    else:
+        assert proc.returncode != 0
+        assert "Feature rows are incomplete" in proc.stderr
+        assert not checkpoint.exists()
+        with sqlite3.connect(f"{pending.as_uri()}?mode=ro", uri=True) as database:
+            assert database.execute("SELECT image_id FROM descriptors").fetchall() == [(2,)]
+
+
+def test_feature_stage_rejects_partial_checkpoint_configuration(tmp_path: Path) -> None:
+    """Invalid checkpoint settings fail during preset configuration."""
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    proc = run_reconstruction_shell(
+        "configure_colmap_reconstruction",
+        env={
+            "COLMAP_CONFIG_PATH": str(config),
+            "COLMAP_PRESET": "test",
+            "COLMAP_FEATURE_CHECKPOINT_PATH": str(tmp_path / "features.db"),
+        },
+    )
+    assert proc.returncode != 0
+    assert "COLMAP_EXPECTED_IMAGE_COUNT" in proc.stderr
 
 
 def test_configure_colmap_reconstruction_decodes_all_settings_once(tmp_path: Path) -> None:
