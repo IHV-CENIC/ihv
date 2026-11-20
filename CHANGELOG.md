@@ -2,6 +2,9 @@
 
 ## 2026-11-20
 
+- Recover the East coordinated CVAT backup within its original deadline. Verify the exact
+  recovery bundle and all 337 private destination object versions through a separate reader.
+
 - Verify the scheduled CVAT backend backups in West, Central, and East. Separate readers
   checked the exact receipts, ciphertext hashes, and private access in all three regions. See
   the [scheduled backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/README.md).

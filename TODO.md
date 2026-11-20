@@ -23,9 +23,10 @@
 
 - [/] Verify the first scheduled CVAT backups on the image that includes the source. West,
   Central, and East backend backups passed exact receipt and ciphertext readback. The East
-  coordinated schedule failed. Verify the bounded retry and the next scheduled run. Review
-  obsolete ConfigMaps as references expire. The Splat scan matched three repeated file versions
-  to maintained source. Trace the remaining versions before packaging them. See the
+  coordinated schedule failed. Its bounded retry and independent readback passed. Verify the
+  next scheduled run. Review obsolete ConfigMaps as references expire. The Splat scan matched
+  four repeated file versions to current or historical source. Trace the remaining versions
+  before packaging them. See the
   [scheduled backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/README.md).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
