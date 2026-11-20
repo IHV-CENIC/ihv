@@ -733,6 +733,33 @@ mask bounds, and coordinate alignment. Review the
 [example overlays](../tmp/tasks/yolo/gps-label-audit-2026-11-19/evidence/review-examples.jpg).
 The audit does not establish sprinkler recall or label accuracy on new captures.
 
+## Semantic camera rig trial, November 19, 2026
+
+Add `camera_rig` to the 22-frame semantic cohort. Mark visible boom, handle, clamp, and
+attached cable. Exclude the operator, the rig's shadow, the fisheye border, and separate
+vineyard hardware. Prioritize large shadows that cause trunk or hardware false positives. Fine
+shadow boundaries have lower priority.
+
+Visually select and merge the existing SAM3 masks that cover the rig. Trim uncertain endings
+near the lens border in two frames. Seed seven images across both lenses, with four in
+training, one in validation, and two in test. The other 15 images still need rig review. The
+starter masks can omit uncertain parts. Treat them as proposals until review is complete.
+
+The new class maps preserve all pixels outside the selected rig masks. Inside them, replace
+121,147 irrigation line pixels, 4,860 sprinkler head pixels, and 5,605 ignored pixels. Check
+real tubing in frame 0 and vineyard irrigation hardware in frame 19. Both comparison regions
+retain their original labels. Retain the seven source selections and image hashes in the
+[semantic manifest](../tmp/tasks/yolo/gps-camera-rig-2026-11-19/semantic-manifest.json).
+
+Keep the original splits and store this version under
+`_cvat/yolo/trials/ihv-gps-camera-rig-20261119-v1/`. All 22 class maps and previews passed
+storage readback. Verify 109 class masks in CVAT tasks
+[32](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/32),
+[33](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/33), and
+[34](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/34). Use the
+[review guide](../tmp/tasks/yolo/gps-camera-rig-2026-11-19/REVIEW.md) to finish the labels.
+Measure false positives on other GPS-linked captures after review.
+
 ## M3M semantic seeds and source reorganization
 
 The historical seed was CVAT task `6`, named

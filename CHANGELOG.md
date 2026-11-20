@@ -2,6 +2,10 @@
 
 ## 2026-11-19
 
+- Add `camera_rig` masks to seven GPS semantic pilot frames. Verify 22 class maps and three
+  new CVAT tasks. The other 15 frames need rig review. See the
+  [camera rig trial](yolo/TRIALS.md#semantic-camera-rig-trial-november-19-2026).
+
 - Test automatic label cleanup on the 22-frame semantic pilot. Verify four oversized
   sprinkler removals in draft class maps. Flag recurring camera-edge irrigation masks and
   discrepancies between full image and crop shadow passes. See the

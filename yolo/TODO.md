@@ -54,6 +54,11 @@
   - [x] Test automatic cleanup on the 22-frame semantic pilot. Review four oversized sprinkler
         removals, recurring camera-edge flags, and shadow crop differences. See the
         [label cleanup audit](TRIALS.md#semantic-label-cleanup-audit-november-19-2026).
+  - [x] Add `camera_rig` to the GPS semantic pilot. Seed seven frames and verify CVAT tasks 32
+        to 34. See the
+        [camera rig trial](TRIALS.md#semantic-camera-rig-trial-november-19-2026).
+  - [ ] Review the remaining camera rig frames and correct the starter masks. Compare rig,
+        trunk, and irrigation errors on other GPS-linked videos after label review.
   - [ ] Correct the semantic pilot. Add missed ground shadows, trim edges, and remove large
         sprinkler false positives before using the label scheme for training.
   - [ ] Expand to a first batch of about 120 GPS-linked images after the pilot review. Use more
