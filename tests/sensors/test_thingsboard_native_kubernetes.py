@@ -53,6 +53,27 @@ def test_images_are_pinned_and_nested_docker_is_gone():
                 assert "dind" not in container.get("name", "").lower()
 
 
+def test_zookeeper_packaged_startup_matches_configmap_fallback():
+    """Keep the image and existing deployment on the same startup code until rollout."""
+
+    config = next(
+        document
+        for _, document in _documents()
+        if document["kind"] == "ConfigMap"
+        and document["metadata"]["name"] == "thingsboard-native-zookeeper"
+    )
+    packaged = MANIFEST_DIR / "zookeeper/start-node.sh"
+    packaged_commands = [
+        line for line in packaged.read_text().splitlines() if not line.startswith("#")
+    ]
+    fallback_commands = [
+        line
+        for line in config["data"]["start-node.sh"].splitlines()
+        if not line.startswith("#")
+    ]
+    assert packaged_commands == fallback_commands
+
+
 def test_critical_pods_have_bounded_resources():
     """Bound every container's CPU, memory, and storage, and match requests to limits."""
 

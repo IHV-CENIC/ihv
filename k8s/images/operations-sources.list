@@ -11,3 +11,9 @@ map/tiler/public_sources.py
 map/scripts/pgstac_migrate.py
 ingestion/dagster/dagster_upload_watcher_scaling.py
 ingestion/dagster/runtime_database_role.py
+k8s/nodes/cluster_node_exclusions.py
+map/postgres/writer_guard/common.sh
+map/postgres/writer_guard/probe.sh
+map/postgres/writer_guard/start.sh
+ingestion/odm/direct_odm_big_sets_tick.py
+sensors/thingsboard/k8s/native/zookeeper/start-node.sh

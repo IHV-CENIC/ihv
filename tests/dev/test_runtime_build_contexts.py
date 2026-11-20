@@ -239,9 +239,18 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             assert staged_hashes.read() == Path("common/io/file_hashes.py").read_bytes()
         if component == "operations":
             assert "ingestion/dagster/dagster_application_health.py" in names
-            migration = bundle.extractfile("./map/scripts/pgstac_migrate.py")
-            assert migration is not None
-            assert migration.read() == Path("map/scripts/pgstac_migrate.py").read_bytes()
+            for path in (
+                "map/scripts/pgstac_migrate.py",
+                "k8s/nodes/cluster_node_exclusions.py",
+                "map/postgres/writer_guard/common.sh",
+                "map/postgres/writer_guard/probe.sh",
+                "map/postgres/writer_guard/start.sh",
+                "ingestion/odm/direct_odm_big_sets_tick.py",
+                "sensors/thingsboard/k8s/native/zookeeper/start-node.sh",
+            ):
+                packaged = bundle.extractfile("./" + path)
+                assert packaged is not None
+                assert packaged.read() == Path(path).read_bytes()
         if component == "failure-runtime":
             archive_member = bundle.getmember("./failure-logging.pyz")
             assert archive_member.mode == 0o644

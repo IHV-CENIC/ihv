@@ -129,12 +129,7 @@ if [[ "${CVAT_ENABLE_YOLO26_SHIMS}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-yolo26-shims.yaml"
 fi
 if [[ "${CVAT_ENABLE_SEMANTIC_LAUNCHER}" == "1" ]]; then
-  kubectl -n "${NAMESPACE}" create configmap semantic-launcher-profile \
-    --from-file="worker.py=${YOLO_DIR}/scripts/sam3_dense_semantic_i360_p.py" \
-    --from-file="prompts.json=${YOLO_DIR}/vineyard-semantic-launcher.prompts.json" \
-    --from-file="labels.json=${YOLO_DIR}/vineyard-semantic-v2.cvat-labels.json" \
-    --dry-run=client -o yaml | kubectl -n "${NAMESPACE}" apply -f -
-  kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-semantic-launcher.yaml"
+  NAMESPACE="${NAMESPACE}" bash "${SCRIPT_DIR}/deploy_cvat_semantic_launcher.sh"
 fi
 
 python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml" <<'PY'

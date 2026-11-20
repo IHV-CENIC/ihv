@@ -86,6 +86,9 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
         "COPY common/io/file_hashes.py /app/common/io/file_hashes.py" in dockerfile.read_text()
     )
     if component == "semantic-launcher":
+        worker = Path("yolo/scripts/sam3_dense_semantic_i360_p.py")
+        assert (payload / worker).read_bytes() == worker.read_bytes()
+        assert f"COPY {worker} /app/semantic-worker/worker.py" in dockerfile.read_text()
         imported = subprocess.run(
             [
                 sys.executable,
