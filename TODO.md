@@ -10,13 +10,15 @@
       mounts in readable workloads. See the
       [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
 
-- [/] Verify the first scheduled CVAT backups on the image that includes the source. West,
-  Central, and East backend backups passed exact receipt and ciphertext readback. The East
-  coordinated schedule failed. Its bounded retry and independent readback passed. Verify the
-  next scheduled run. Review obsolete ConfigMaps as references expire. The Splat scan matched
-  four repeated file versions to current or historical source. Trace the remaining versions
-  before packaging them. See the
-  [scheduled backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/README.md).
+<!-- working-on: Verify the first scheduled CVAT backups on the image that includes the source. -->
+
+- [/] Verify the first scheduled CVAT backups on the image that includes the source. The
+  scheduled West and East backend checks passed. The Central scheduled Job failed without a
+  receipt. Its manual retry passed. The East coordinated schedule reached its copy deadline. A
+  live test of the DNS retry passed independent readback. Publish the worker image through
+  GitLab CI and deploy its digest. Verify the next natural runs and their exact receipts. Trace
+  the 35 Splat versions without known Git source before packaging them. See the
+  [November 21 checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/resume-20261121-uDp5du/README.md).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 

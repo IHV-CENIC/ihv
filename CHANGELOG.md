@@ -2,6 +2,11 @@
 
 ## 2026-11-21
 
+- Retry temporary DNS failures during CVAT cloud backup privacy checks. Require HTTP 403 for
+  both object URLs. A live test recovered from both injected failures. A separate reader
+  verified the recovery bundle and all 337 exact object versions. See the
+  [backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/resume-20261121-uDp5du/README.md).
+
 - Match the failure logging test to the deployed CVAT TLS probe command. Keep the checks for
   log limits and notification ownership. The full quality gate passed.
 
