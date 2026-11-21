@@ -2,6 +2,11 @@
 
 ## 2026-11-20
 
+- Deploy the GitLab runner with its chart scripts in the pinned image. Verify the live script
+  hashes and the settings-only mounts. The new manager passed the filtered CI job. Keep the old
+  ConfigMap for rollback. See the
+  [runner rollout checks](tmp/tasks/git/runner-sync-VyW9N9/live-rollout/README.md).
+
 - Deploy the GitLab-published TimescaleDB Spilo image to East and Pacific. Verify TLS peer
   identity, WAL replay, and a matching telemetry sample on each standby. Keep the startup
   ConfigMap for the held clusters and rollback revisions. See the

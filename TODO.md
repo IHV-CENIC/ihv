@@ -17,13 +17,10 @@
   deletion. Keep the suspended ODM activation and the saved rollback material. TimescaleDB East
   and Pacific use the GitLab-published Spilo image. Both passed the live checks for TLS, WAL
   replay, and sample parity. Keep the startup ConfigMap for three held handoff resources and
-  retained rollback revisions. The GitLab runner image passed a local drill for registration,
-  polling, health, and manager removal. Publish and qualify the image before changing the live
-  release. See the
-  [runner drill](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/task-resume-20261120-2201/README.md),
-  the
-  [runner preparation](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/runner-preparation.md)
-  and the
+  retained rollback revisions. GitLab runner revision 4 uses the published image and mounts two
+  TOML files. The new manager passed filtered CI. Keep its old ConfigMap for three inactive
+  ReplicaSets and Helm rollback. See the
+  [runner rollout checks](tmp/tasks/git/runner-sync-VyW9N9/live-rollout/README.md) and the
   [TimescaleDB rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/rollout.md).
   Earlier checks are in the
   [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md)

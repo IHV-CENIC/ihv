@@ -82,11 +82,12 @@ post-renderer checks the chart scripts against the image sources. It gives the n
 read-only TOML mounts. The chart checksum triggers a new Pod when the TOML changes. Keep the
 old ConfigMap until the original Pod and retained rollback revisions release it.
 
-Use the following options with the Helm upgrade after GitLab CI publishes the image. Set
-`RUNNER_IMAGE` to the verified `immutable_image` from the `gitlab-runner` receipt. Run this
-command from the repository root. Use the repository Python environment with PyYAML.
+Use the current image pin in the command below. For a new image, set `RUNNER_IMAGE` to the
+verified `immutable_image` from its GitLab CI receipt. Run the command from the repository root
+with the repository Python environment.
 
 ```sh
+RUNNER_IMAGE='gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner@sha256:99f86e8b536f42e1cae4917087b73eedd2aa6d1bfc3fa98aca0576b0e3ae9741'
 PATH="$PWD/.venv/bin:$PATH" HELM_PLUGINS="$PWD/k8s/ci" \
   helm upgrade ihv-image-runner gitlab-runner \
   --repo https://charts.gitlab.io --version 0.90.2 \
