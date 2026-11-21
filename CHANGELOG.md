@@ -2,6 +2,11 @@
 
 ## 2026-11-21
 
+- Verify the active ConfigMap migration and the approved archive retirements. The audit found
+  zero active script mounts in readable workloads. Keep the retained rollback and handoff
+  references. See the
+  [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
+
 - Align the CVAT source chart and TLS health schedule with their live image pins and commands.
   Verify both full specs with server dry runs. See the
   [source pin checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/source-pin-iAydlr/README.md).

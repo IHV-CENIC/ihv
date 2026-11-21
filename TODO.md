@@ -4,38 +4,11 @@
 
 ### Urgent
 
-<!-- working-on: Move the remaining non-Splat executable code out of ConfigMaps. -->
-
-- [/] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed node
-  review, database startup scripts, and direct ODM controller helpers. Recheck old code mounts
-  after retired Job and rollback references expire. Node review, the PostGIS writer guard, the
-  direct ODM controller, and ZooKeeper now use the published operations image. CVAT Redis,
-  ClickHouse, and JupyterHub use the pinned operations image for their chart scripts. The
-  semantic launcher passed the A10 worker check and uses the data-only profile. The approved
-  ReplicaSets, seven StatefulSet revisions, and the last legacy failed ODM Job have retired.
-  One inactive PostGIS revision still needs its old guard ConfigMap. The cluster denies direct
-  deletion. Keep the suspended ODM activation and the saved rollback material. TimescaleDB East
-  and Pacific use the GitLab-published Spilo image. Both passed the live checks for TLS, WAL
-  replay, and sample parity. Keep the startup ConfigMap for three held handoff resources and
-  retained rollback revisions. GitLab runner revision 4 uses the published image and mounts two
-  TOML files. The new manager passed filtered CI. Keep its old ConfigMap for three inactive
-  ReplicaSets and Helm rollback. CVAT revision 39 and JupyterHub revision 48 now record the
-  live image-backed templates. Both upgrades kept the checked Pods and storage claims. Keep the
-  old ConfigMaps while rollback and handoff references remain. The normal CVAT deploy renders
-  the live PostgreSQL and TLS health specs. See the
-  [CVAT source pin checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/source-pin-iAydlr/README.md),
-  the
-  [Helm reconciliation](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/README.md),
-  the
-  [retained reference audit](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/README.md),
-  [runner rollout checks](tmp/tasks/git/runner-sync-VyW9N9/live-rollout/README.md) and the
-  [TimescaleDB rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/rollout.md).
-  Earlier checks are in the
-  [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md)
-  and the
-  [chart rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/chart-rollout-20261120/README.md)
-  and
-  [retirement record](tmp/tasks/k8s/image-owned-remaining-20261119/replace-retained-verified-20261120/README.md).
+- [x] Move the remaining non-Splat executable code out of active ConfigMap mounts. Qualify node
+      review, database startup scripts, and direct ODM controller helpers. Verify the approved
+      archive retirements and the live workloads. The final scan found zero active script
+      mounts in readable workloads. See the
+      [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
 
 - [/] Verify the first scheduled CVAT backups on the image that includes the source. West,
   Central, and East backend backups passed exact receipt and ciphertext readback. The East
@@ -243,6 +216,12 @@
 ### Maintenance
 
 ## Deferred
+
+- [ ] Recheck the retained script ConfigMaps after rollback revisions and held workloads
+      retire. Keep the CVAT and runner rollback sources, TimescaleDB handoffs, and suspended
+      ODM activation. Nautilus denies direct deletion of the inactive PostGIS revision and nine
+      resource lists remain unreadable. See the
+      [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
 
 - [/] SKIP: A selected recovery journal and native activation proof remain unqualified. Qualify
   direct-ODM recovery after historical catalog reconciliation. No matching Job or scratch
