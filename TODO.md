@@ -19,7 +19,11 @@
   replay, and sample parity. Keep the startup ConfigMap for three held handoff resources and
   retained rollback revisions. GitLab runner revision 4 uses the published image and mounts two
   TOML files. The new manager passed filtered CI. Keep its old ConfigMap for three inactive
-  ReplicaSets and Helm rollback. See the
+  ReplicaSets and Helm rollback. The stored CVAT and JupyterHub releases still have old Pod
+  templates. Their repository deploy paths use the pinned image. Server dry runs show changes
+  to CVAT PostgreSQL, Hub, and proxy. Confirm the rollout before reconciling those releases.
+  See the
+  [retained reference audit](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/README.md),
   [runner rollout checks](tmp/tasks/git/runner-sync-VyW9N9/live-rollout/README.md) and the
   [TimescaleDB rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/rollout.md).
   Earlier checks are in the

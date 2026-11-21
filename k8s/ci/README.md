@@ -56,17 +56,14 @@ The prepared files do not install these resources automatically.
    with an authorized project-maintainer credential.
 3. Store the returned authentication token in the `ihv-image-runner-auth` Secret.
 4. Apply `runner-rbac.yaml` in `ihv-cenic`.
-5. Install chart 0.90.2 with `runner-values.yaml`.
+5. Install chart 0.90.2 with the [image-backed Helm command](#image-backed-runner-startup).
 
 The Secret must contain `runner-token` and an empty `runner-registration-token` entry. Keep the
 token out of Git, CI variables, terminal output, and task evidence. Use stdin or a private
 token file when creating the Secret.
 
 ```sh
-kubectl -n ihv-cenic apply -f k8s/ci/runner-rbac.yaml
-helm upgrade --install ihv-image-runner gitlab-runner \
-  --repo https://charts.gitlab.io --version 0.90.2 \
-  --namespace ihv-cenic --values k8s/ci/runner-values.yaml
+kubectl --context nautilus -n ihv-cenic apply -f k8s/ci/runner-rbac.yaml
 ```
 
 Verify the runner's project ID, tag, protected access, lock, and online state before enabling
@@ -89,7 +86,7 @@ with the repository Python environment.
 ```sh
 RUNNER_IMAGE='gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner@sha256:99f86e8b536f42e1cae4917087b73eedd2aa6d1bfc3fa98aca0576b0e3ae9741'
 PATH="$PWD/.venv/bin:$PATH" HELM_PLUGINS="$PWD/k8s/ci" \
-  helm upgrade ihv-image-runner gitlab-runner \
+  helm upgrade --install ihv-image-runner gitlab-runner \
   --repo https://charts.gitlab.io --version 0.90.2 \
   --kube-context nautilus \
   --namespace ihv-cenic --values k8s/ci/runner-values.yaml \
@@ -97,9 +94,10 @@ PATH="$PWD/.venv/bin:$PATH" HELM_PLUGINS="$PWD/k8s/ci" \
   --dry-run=server --hide-secret
 ```
 
-Pause the runner and wait for active CI and native build Jobs to stop before applying the
-upgrade. Qualify the new manager and a controlled CI build before retiring the old ConfigMap.
-Use the post-renderer for each later upgrade that uses the image-backed scripts.
+Review the dry-run output. Omit `--dry-run=server` and `--hide-secret` to apply the release.
+Before an upgrade, pause the runner and wait for active CI and native build Jobs to stop.
+Qualify the new manager and a controlled CI build before retiring the old ConfigMap. Use the
+post-renderer for each install and upgrade.
 
 ### Build pipeline
 
