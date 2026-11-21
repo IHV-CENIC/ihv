@@ -1,0 +1,98 @@
+"""Check the Helm migration of the GitLab runner's executable assets."""
+
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+
+from k8s.ci.runner_postrenderer import render
+
+
+RUNNER = "ihv-image-runner-gitlab-runner"
+IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner@sha256:" + "a" * 64
+SCRIPTS = Path(__file__).resolve().parents[2] / "k8s/ci/runner_postrenderer/scripts"
+
+
+@pytest.fixture
+def runner_resources() -> list[dict]:
+    """Supply the Helm resources that the renderer needs to change."""
+    metadata = {
+        "name": RUNNER,
+        "namespace": "ihv-cenic",
+        "labels": {"chart": "gitlab-runner-0.90.2"},
+    }
+    config = {path.name: path.read_text() for path in SCRIPTS.iterdir()}
+    config.update({"config.toml": "concurrent = 2\n", "config.template.toml": "[[runners]]\n"})
+    deployment = {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "metadata": deepcopy(metadata),
+        "spec": {
+            "template": {
+                "metadata": {"annotations": {"checksum/configmap": "fixture"}},
+                "spec": {
+                    "containers": [
+                        {
+                            "name": RUNNER,
+                            "image": render.UPSTREAM_IMAGE,
+                            "command": [
+                                "/usr/bin/dumb-init",
+                                "--",
+                                "/bin/bash",
+                                "/configmaps/entrypoint",
+                            ],
+                            "volumeMounts": [
+                                {"name": "configmaps", "mountPath": "/configmaps"}
+                            ],
+                        },
+                    ],
+                    "volumes": [{"name": "configmaps", "configMap": {"name": RUNNER}}],
+                },
+            },
+        },
+    }
+    return [
+        deployment,
+        {"apiVersion": "v1", "kind": "ConfigMap", "metadata": metadata, "data": config},
+    ]
+
+
+def test_renderer_keeps_the_legacy_map_and_mounts_only_settings(runner_resources) -> None:
+    """The new manager gets read-only TOML mounts while rollback keeps the old map."""
+    original = deepcopy(runner_resources)
+    deployment, legacy, settings = render.render(runner_resources, IMAGE)
+    assert runner_resources == original
+    assert legacy == original[1]
+    assert settings["metadata"]["name"] == RUNNER + "-settings"
+    assert settings["data"] == {
+        "config.toml": "concurrent = 2\n",
+        "config.template.toml": "[[runners]]\n",
+    }
+    expected = original[0]
+    pod = expected["spec"]["template"]["spec"]
+    pod["volumes"][0]["configMap"]["name"] = RUNNER + "-settings"
+    manager = pod["containers"][0]
+    manager["image"] = IMAGE
+    manager["volumeMounts"] = [
+        {
+            "name": "configmaps",
+            "mountPath": f"/configmaps/{key}",
+            "subPath": key,
+            "readOnly": True,
+        }
+        for key in ("config.toml", "config.template.toml")
+    ]
+    assert deployment == expected
+
+
+def test_renderer_requires_matching_chart_scripts(runner_resources) -> None:
+    """A chart or values change must not replace a live startup hook with stale code."""
+    runner_resources[1]["data"]["pre-entrypoint-script"] = "echo setup\n"
+    with pytest.raises(ValueError, match="pre-entrypoint-script"):
+        render.render(runner_resources, IMAGE)
+
+
+def test_renderer_rejects_a_mutable_image(runner_resources) -> None:
+    """The runner must use a receipt digest from its CI registry repository."""
+    with pytest.raises(ValueError, match="digest"):
+        render.render(runner_resources, IMAGE.split("@", 1)[0] + ":latest")

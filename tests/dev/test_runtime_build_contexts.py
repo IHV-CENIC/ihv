@@ -93,6 +93,11 @@ def test_runtime_context_excludes_changing_finder_metadata(
             "sensors/influxdb/runtime/timescaledb-patroni-run.sh",
         ),
         (
+            "gitlab-runner",
+            "k8s/ci/Dockerfile.gitlab-runner",
+            "k8s/ci/runner_postrenderer/scripts/entrypoint",
+        ),
+        (
             "sensor",
             "ingestion/sensors/k8s/Dockerfile.sensor-ingestion",
             "k8s/runtime/incluster_runtime.py",

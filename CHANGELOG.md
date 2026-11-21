@@ -2,6 +2,11 @@
 
 ## 2026-11-20
 
+- Deploy the GitLab-published TimescaleDB Spilo image to East and Pacific. Verify TLS peer
+  identity, WAL replay, and a matching telemetry sample on each standby. Keep the startup
+  ConfigMap for the held clusters and rollback revisions. See the
+  [live checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/rollout.md).
+
 - Raise the Prometheus email bridge memory to 256 MiB after Kubernetes killed three Pods. The
   next three scheduled Jobs passed. See the
   [runtime checks](tmp/tasks/storage/ihv-data-mirror-resume-20261120/README.md).

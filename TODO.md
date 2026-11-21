@@ -14,7 +14,18 @@
   semantic launcher passed the A10 worker check and uses the data-only profile. The approved
   ReplicaSets, seven StatefulSet revisions, and the last legacy failed ODM Job have retired.
   One inactive PostGIS revision still needs its old guard ConfigMap. The cluster denies direct
-  deletion. Keep the suspended ODM activation and the saved rollback material. See the
+  deletion. Keep the suspended ODM activation and the saved rollback material. TimescaleDB East
+  and Pacific use the GitLab-published Spilo image. Both passed the live checks for TLS, WAL
+  replay, and sample parity. Keep the startup ConfigMap for three held handoff resources and
+  retained rollback revisions. The GitLab runner image passed a local drill for registration,
+  polling, health, and manager removal. Publish and qualify the image before changing the live
+  release. See the
+  [runner drill](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/task-resume-20261120-2201/README.md),
+  the
+  [runner preparation](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/runner-preparation.md)
+  and the
+  [TimescaleDB rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/rollout.md).
+  Earlier checks are in the
   [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md)
   and the
   [chart rollout checks](tmp/tasks/k8s/image-owned-remaining-20261119/chart-rollout-20261120/README.md)

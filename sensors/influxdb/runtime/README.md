@@ -636,15 +636,18 @@ The first East base backup completed and the replica entered recovery mode. The 
 used `sslmode=prefer`, although its Pod environment requested `verify-full`. Spilo 4.0-p2
 removes Patroni environment variables before launching Patroni. The configuration parser
 accepts those TLS variables when they reach the process. The source reports encrypted
-streaming. The startup correction below now enforces peer identity verification.
+streaming. The replica startup script retains the peer verification settings.
 
-`timescaledb-patroni-tls-startup.yaml` supplies a replica-only startup script through a
-ConfigMap. It preserves `PATRONI_REPLICATION_SSLMODE` and `PATRONI_REPLICATION_SSLROOTCERT`
-alongside the upstream allowlist. It continues to remove unrelated secrets. It enumerates
-environment names without reading their values into the filter. If enumeration fails, the
-script exits before Patroni starts. The East manifest mounts this script at the resolved runit
-path. Apply the ConfigMap before the replica resource change. The existing volume and database
-remain in place. The corrected rollout is pending.
+East and Pacific use the `timescaledb-spilo` image. It provides `timescaledb-patroni-run.sh` at
+the Spilo runit path. The script preserves `PATRONI_REPLICATION_SSLMODE` and
+`PATRONI_REPLICATION_SSLROOTCERT` alongside the upstream allowlist. It removes unrelated
+secrets. The filter reads environment names only. If enumeration fails, the script exits before
+Patroni starts.
+
+Use the `immutable_image` from the GitLab CI receipt for each replica's `spec.dockerImage`.
+Replace the image and remove the startup mount in the same resource update. Finish the East
+checks before updating Pacific. Retain `timescaledb-patroni-tls-startup.yaml` while the held
+handoff clusters or rollback revisions reference the ConfigMap.
 
 The focused shell tests check retained TLS settings, removed secrets, and failed enumeration.
 Both cases also pass inside the replica image. After rollout, inspect the parsed WAL receiver

@@ -35,7 +35,7 @@ metadata:
 spec:
   teamId: thingsboard
   numberOfInstances: 1
-  dockerImage: ghcr.io/zalando/spilo-17:4.0-p2@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7
+  dockerImage: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:24357db5c7dc897112174f9d5c8bac4db14c4d16dba9db73ecb33e6d5dbd8648
   postgresql:
     version: "16"
     parameters:
@@ -74,12 +74,3 @@ spec:
       value: verify-full
     - name: PATRONI_REPLICATION_SSLROOTCERT
       value: /tls/ca.crt
-  additionalVolumes:
-    - name: timescaledb-patroni-tls-startup
-      mountPath: /etc/runit/runsvdir/default/patroni/run
-      subPath: run
-      targetContainers: [postgres]
-      volumeSource:
-        configMap:
-          name: timescaledb-patroni-tls-startup
-          defaultMode: 493

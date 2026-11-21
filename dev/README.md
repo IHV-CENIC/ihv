@@ -147,7 +147,7 @@ before submitting another build. An unfinished build blocks publication. Registr
 not submit another build.
 
 Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to select one catalog image. Omit the
-filter for the full 26-image catalog. Content tags still determine which images need a build.
+filter for the full catalog. Content tags still determine which images need a build.
 
 The pipeline selects the project-owned `ihv-review-images` runner. See
 [the runner configuration](../k8s/ci/README.md) for its two namespace identities and

@@ -75,6 +75,33 @@ runners.
 
 ## Qualify and maintain
 
+### Image-backed runner startup
+
+The `gitlab-runner` catalog image packages the scripts from chart 0.90.2. The Helm 4
+post-renderer checks the chart scripts against the image sources. It gives the new Pod two
+read-only TOML mounts. The chart checksum triggers a new Pod when the TOML changes. Keep the
+old ConfigMap until the original Pod and retained rollback revisions release it.
+
+Use the following options with the Helm upgrade after GitLab CI publishes the image. Set
+`RUNNER_IMAGE` to the verified `immutable_image` from the `gitlab-runner` receipt. Run this
+command from the repository root. Use the repository Python environment with PyYAML.
+
+```sh
+PATH="$PWD/.venv/bin:$PATH" HELM_PLUGINS="$PWD/k8s/ci" \
+  helm upgrade ihv-image-runner gitlab-runner \
+  --repo https://charts.gitlab.io --version 0.90.2 \
+  --kube-context nautilus \
+  --namespace ihv-cenic --values k8s/ci/runner-values.yaml \
+  --post-renderer ihv-gitlab-runner --post-renderer-args "$RUNNER_IMAGE" \
+  --dry-run=server --hide-secret
+```
+
+Pause the runner and wait for active CI and native build Jobs to stop before applying the
+upgrade. Qualify the new manager and a controlled CI build before retiring the old ConfigMap.
+Use the post-renderer for each later upgrade that uses the image-backed scripts.
+
+### Build pipeline
+
 Qualify a controlled default-branch push before closing the pipeline task. Verify the job
 service account, native Job success, registry digest, and review artifact. Repeat with
 unchanged inputs and require tag reuse. Check cancellation and timeout behavior against the

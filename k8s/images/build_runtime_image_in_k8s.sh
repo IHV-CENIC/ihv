@@ -32,6 +32,7 @@ set -euo pipefail
 #   influx-public-api sensors/influxdb/public_api/Dockerfile.
 #   influx-restore sensors/influxdb/runtime/Dockerfile.restore.
 #   timescaledb-spilo sensors/influxdb/runtime/Dockerfile.timescaledb-spilo.
+#   gitlab-runner k8s/ci/Dockerfile.gitlab-runner.
 #   postgres-tls   map/k8s/Dockerfile.postgres-tls.
 #   cvat-postgres  yolo/k8s/Dockerfile.postgres-replica.
 #   sensor-reconciliation

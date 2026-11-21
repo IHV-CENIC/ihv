@@ -1,0 +1,8 @@
+apiVersion: v1
+type: postrenderer/v1
+name: ihv-gitlab-runner
+version: 1.0.0
+runtime: subprocess
+runtimeConfig:
+  platformCommand:
+    - command: ${HELM_PLUGIN_DIR}/render.py
