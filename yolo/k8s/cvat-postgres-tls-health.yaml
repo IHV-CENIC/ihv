@@ -80,14 +80,14 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: tls-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b5181980a7c8662c6228afa0108bbd3b42593fb746f519ddeecf54b89d4adc10
               command:
                 - python
                 - /failure-code/failure-logging.pyz
                 - --
                 - python
                 - -m
-                - map.postgres.postgres_tls_probe
+                - map.postgres_tls_probe
                 - --host
                 - cvat-postgresql.ihv-cenic.svc
                 - --ca-file

@@ -21,8 +21,10 @@
   TOML files. The new manager passed filtered CI. Keep its old ConfigMap for three inactive
   ReplicaSets and Helm rollback. CVAT revision 39 and JupyterHub revision 48 now record the
   live image-backed templates. Both upgrades kept the checked Pods and storage claims. Keep the
-  old ConfigMaps while rollback and handoff references remain. Before the next normal CVAT
-  upgrade, align the regional values with the live PostgreSQL TLS reloader. See the
+  old ConfigMaps while rollback and handoff references remain. The normal CVAT deploy renders
+  the live PostgreSQL and TLS health specs. See the
+  [CVAT source pin checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/source-pin-iAydlr/README.md),
+  the
   [Helm reconciliation](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/README.md),
   the
   [retained reference audit](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/README.md),

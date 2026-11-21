@@ -2,6 +2,10 @@
 
 ## 2026-11-21
 
+- Align the CVAT source chart and TLS health schedule with their live image pins and commands.
+  Verify both full specs with server dry runs. See the
+  [source pin checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/source-pin-iAydlr/README.md).
+
 - Reconcile the CVAT and JupyterHub Helm releases with their live image-backed workloads.
   Verify the same five Pods, four storage claims, and both HTTP endpoints after the upgrades.
   See the
