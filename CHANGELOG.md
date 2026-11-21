@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-21
+
+- Reconcile the CVAT and JupyterHub Helm releases with their live image-backed workloads.
+  Verify the same five Pods, four storage claims, and both HTTP endpoints after the upgrades.
+  See the
+  [reconciliation checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/README.md).
+
 ## 2026-11-20
 
 - Deploy the GitLab runner with its chart scripts in the pinned image. Verify the live script
