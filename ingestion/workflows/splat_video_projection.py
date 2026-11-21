@@ -9,6 +9,8 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
+DEFAULT_PANORAMA_YAWS = (0, 90, 180, -90)
+
 
 def colmap_panorama_rig(
     cameras: Sequence[dict[str, Any]], *, image_prefix: str = ""
@@ -53,7 +55,7 @@ def prepare_equirectangular_views(
     image_size: int = 1280,
     fov_degrees: float = 110,
     pitch_degrees: float = -20,
-    yaws: Sequence[float] = (0, 90, 180, -90),
+    yaws: Sequence[float] = DEFAULT_PANORAMA_YAWS,
     ffmpeg_binary: str = "ffmpeg",
 ) -> dict[str, Any]:
     """Export one camera folder per view and retain physical-frame membership.
@@ -154,4 +156,4 @@ def prepare_equirectangular_views(
     return result
 
 
-__all__ = ["prepare_equirectangular_views", "colmap_panorama_rig"]
+__all__ = ["DEFAULT_PANORAMA_YAWS", "prepare_equirectangular_views", "colmap_panorama_rig"]

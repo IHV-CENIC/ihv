@@ -56,8 +56,9 @@ def test_invalid_sampling_fails_without_starting_media_processes(override):
         )
 
 
+@pytest.mark.parametrize("yaws", [None, (-45, 45)])
 def test_cached_panorama_finalization_records_terminal_omission_without_restitching(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, yaws
 ):
     import json
     import shutil
@@ -95,12 +96,18 @@ def test_cached_panorama_finalization_records_terminal_omission_without_restitch
         "run_adapter",
         lambda *args: pytest.fail("Cached frames must not be stitched again"),
     )
+    projection = {} if yaws is None else {"yaws": yaws, "fov_degrees": 140}
     result = frames.finalize_i360_source(
-        root, perspective_size=64, source_identity={**identity, "source_version": "current"}
+        root,
+        perspective_size=64,
+        source_identity={**identity, "source_version": "current"},
+        **projection,
     )
     assert result["requested_frame_indices"] == [0, 30, 60]
     assert result["frame_indices"] == [0, 30]
     assert result["omitted_terminal_frame_indices"] == [60]
-    assert len(result["frames"]) == 8
+    expected_yaws = (0, 90, -180, -90) if yaws is None else yaws
+    assert tuple(camera["yaw_degrees"] for camera in result["cameras"]) == expected_yaws
+    assert len(result["frames"]) == 2 * len(expected_yaws)
     assert result["source_identity"]["source_version"] == "current"
     assert result["original_source_identity"]["source_version"] == "original"

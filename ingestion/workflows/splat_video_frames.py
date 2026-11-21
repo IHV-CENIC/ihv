@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from fractions import Fraction
 import json
 import math
@@ -12,7 +13,10 @@ from typing import Any
 
 from common.io.file_hashes import sha256_file
 from ingestion.media.i360_media_sdk_adapter import run_adapter, validate_mediasdk_frame_export
-from ingestion.workflows.splat_video_projection import prepare_equirectangular_views
+from ingestion.workflows.splat_video_projection import (
+    DEFAULT_PANORAMA_YAWS,
+    prepare_equirectangular_views,
+)
 
 
 def sample_frame_indices(
@@ -171,6 +175,7 @@ def finalize_i360_source(
     perspective_size: int = 1280,
     fov_degrees: float = 110,
     pitch_degrees: float = -20,
+    yaws: Sequence[float] = DEFAULT_PANORAMA_YAWS,
     source_identity: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate cached native samples and finish projections without stitching them again."""
@@ -204,6 +209,7 @@ def finalize_i360_source(
         image_size=perspective_size,
         fov_degrees=fov_degrees,
         pitch_degrees=pitch_degrees,
+        yaws=yaws,
     )
     for frame in projection["frames"]:
         frame["image_path"] = "perspective/" + frame["image_path"]
