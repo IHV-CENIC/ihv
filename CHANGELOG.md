@@ -2,6 +2,10 @@
 
 ## 2026-11-21
 
+- Deploy the GitLab image digest for the East coordinated CVAT backup. Verify the live command,
+  schedule, deadlines, and patched module hash. See the
+  [rollout checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/rollout-20261121-OIohwS/README.md).
+
 - Retry temporary DNS failures during CVAT cloud backup privacy checks. Require HTTP 403 for
   both object URLs. A live test recovered from both injected failures. A separate reader
   verified the recovery bundle and all 337 exact object versions. See the

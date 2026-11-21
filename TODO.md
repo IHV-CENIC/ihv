@@ -15,10 +15,12 @@
 - [/] Verify the first scheduled CVAT backups on the image that includes the source. The
   scheduled West and East backend checks passed. The Central scheduled Job failed without a
   receipt. Its manual retry passed. The East coordinated schedule reached its copy deadline. A
-  live test of the DNS retry passed independent readback. Publish the worker image through
-  GitLab CI and deploy its digest. Verify the next natural runs and their exact receipts. Trace
-  the 35 Splat versions without known Git source before packaging them. See the
-  [November 21 checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/resume-20261121-uDp5du/README.md).
+  live test of the DNS retry passed independent readback. The East coordinated schedule uses
+  the new GitLab image digest. Verify the next Central and East runs and their exact receipts.
+  Trace the 35 Splat versions without known Git source before packaging them. See the
+  [backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/resume-20261121-uDp5du/README.md)
+  and
+  [East rollout](tmp/tasks/k8s/cvat-scheduled-backups-20261120/rollout-20261121-OIohwS/README.md).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
