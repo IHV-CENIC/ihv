@@ -2,6 +2,9 @@
 
 ## 2026-11-21
 
+- Match the failure logging test to the deployed CVAT TLS probe command. Keep the checks for
+  log limits and notification ownership. The full quality gate passed.
+
 - Verify the active ConfigMap migration and the approved archive retirements. The audit found
   zero active script mounts in readable workloads. Keep the retained rollback and handoff
   references. See the
