@@ -10,17 +10,11 @@
       mounts in readable workloads. See the
       [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
 
-<!-- working-on: Verify the first scheduled CVAT backups on the image that includes the source. -->
-
-- [/] Verify the first scheduled CVAT backups on the image that includes the source. The
-  scheduled West and East backend checks passed. The Central scheduled Job failed without a
-  receipt. Its manual retry passed. The East coordinated schedule reached its copy deadline. A
-  live test of the DNS retry passed independent readback. The East coordinated schedule uses
-  the new GitLab image digest. Verify the next Central and East runs and their exact receipts.
-  Trace the 35 Splat versions without known Git source before packaging them. See the
-  [backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/resume-20261121-uDp5du/README.md)
-  and
-  [East rollout](tmp/tasks/k8s/cvat-scheduled-backups-20261120/rollout-20261121-OIohwS/README.md).
+- [x] Verify the first scheduled CVAT backups on the image that includes the source. Scheduled
+      West, Central, and East backend backups passed exact-version readback. The first
+      scheduled East coordinated backup on the new image passed independent readback of its
+      bundle and 337 object versions. See the
+      [scheduled backup receipts](tmp/tasks/k8s/cvat-scheduled-backups-20261120/scheduled-closeout-20261122-X3qhpj/README.md).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
@@ -44,6 +38,12 @@
   complete checksum receipt and independent readback before activating its schedule. Pacific
   attached the claim but again timed out at mount. See the
   [resume checks](tmp/tasks/storage/ihv-data-mirror-resume-20261120/README.md).
+
+- [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
+  archived `prepared_cache.py` behavior. The maintained feature checker matched a
+  `raw_database_binding.py` version on nine fixtures. Trace the 34 remaining source versions
+  and preserve the archived payloads. See the
+  [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute

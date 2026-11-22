@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-22
+
+- Verify the scheduled Central CVAT backend backup and the first scheduled East coordinated
+  backup on the new GitLab image. Separate readers checked the exact receipts, archives, and
+  all 337 East cloud object versions. See the
+  [scheduled receipts](tmp/tasks/k8s/cvat-scheduled-backups-20261120/scheduled-closeout-20261122-X3qhpj/README.md).
+
 ## 2026-11-21
 
 - Deploy the GitLab image digest for the East coordinated CVAT backup. Verify the live command,
