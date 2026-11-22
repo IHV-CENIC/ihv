@@ -2,6 +2,11 @@
 
 ## 2026-11-22
 
+- Group timeouts from the three shared Prometheus queries into one Studio alert. Keep usable
+  unhealthy readings as separate alerts. Verify the new module in a Studio test and the next
+  scheduled poll. See the
+  [timeout repair](tmp/tasks/k8s/health-recovery-2026-11-18/resume-20261122-JpxQDw/README.md).
+
 - Verify the scheduled Central CVAT backend backup and the first scheduled East coordinated
   backup on the new GitLab image. Separate readers checked the exact receipts, archives, and
   all 337 East cloud object versions. See the

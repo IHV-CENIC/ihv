@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import replace
 from pathlib import Path
+from urllib.error import URLError
 
 from k8s.failure_logging.k8s_failure_alert_state import (
     STATUS_FAILING,
@@ -165,6 +167,93 @@ def _seed_status(config: monitor.ClusterMonitorConfig, name: str, status: str) -
         reason="seed",
     )
     write_state(config.state_file, state)
+
+
+def test_main_groups_query_timeouts_and_keeps_independent_failure(tmp_path, monkeypatch):
+    """Report one transport failure and the unhealthy value from a readable query."""
+    config = _config(tmp_path)
+    monkeypatch.setattr(monitor.ClusterMonitorConfig, "from_environment", lambda: config)
+    monkeypatch.setattr(monitor, "_request_text", lambda *_args, **_kwargs: "OK")
+
+    def scalar(_url, query, **_kwargs):
+        if query == monitor.DEFAULT_RULE_EVALUATION_QUERY:
+            raise TimeoutError("timed out")
+        if query == monitor.DEFAULT_EMAIL_BRIDGE_AGE_QUERY:
+            raise URLError(TimeoutError("timed out"))
+        assert query == monitor.DEFAULT_RULE_FAILURE_QUERY
+        return 2
+
+    failures = []
+    monkeypatch.setattr(monitor, "_query_scalar", scalar)
+
+    def send(_config, check):
+        if not check.ok:
+            failures.append(check)
+        return 0
+
+    monkeypatch.setattr(monitor, "_send_check", send)
+    assert monitor.main([]) == 1
+    assert failures == []
+    assert monitor.main([]) == 1
+    assert {item.name for item in failures} == {
+        "prometheus-query-timeout",
+        "ihv-rule-evaluation-failures",
+    }
+    shared = next(item for item in failures if item.name == "prometheus-query-timeout")
+    assert shared.details["timed_out_checks"] == [
+        "ihv-rule-evaluation-freshness",
+        "prometheus-email-bridge-freshness",
+    ]
+
+
+def test_query_recovery_requires_usable_results_and_preserves_metric_state(
+    tmp_path, monkeypatch
+):
+    """A query outage cannot clear a metric failure or confirm query recovery."""
+    config = _config(tmp_path)
+    _seed_status(config, "prometheus-query-timeout", STATUS_FAILING)
+    state = monitor.load_state(config.state_file)
+    metric = "prometheus-email-bridge-freshness"
+    record_status(
+        state,
+        namespace="nrp-cluster",
+        resource_type="external-cluster-monitor",
+        resource_name=metric,
+        status=STATUS_FAILING,
+        exit_code="1",
+        reason="stale",
+    )
+    write_state(config.state_file, state)
+    monkeypatch.setattr(monitor.ClusterMonitorConfig, "from_environment", lambda: config)
+    monkeypatch.setattr(monitor, "_request_text", lambda *_args, **_kwargs: "OK")
+    observed = deque([TimeoutError("timed out"), ValueError("missing sample")])
+
+    def scalar(_url, query, **_kwargs):
+        if query == monitor.DEFAULT_EMAIL_BRIDGE_AGE_QUERY and observed:
+            raise observed.popleft()
+        return 0
+
+    delivered = []
+
+    def send(_config, check):
+        delivered.append((check.name, check.ok))
+        return 0
+
+    monkeypatch.setattr(monitor, "_query_scalar", scalar)
+    monkeypatch.setattr(monitor, "_send_check", send)
+    assert monitor.main([]) == 1
+    assert (metric, False) not in delivered
+    assert monitor.main([]) == 1
+    assert (metric, False) in delivered
+    assert ("prometheus-query-timeout", True) not in delivered
+    assert (metric, True) not in delivered
+    assert monitor.main([]) == 0
+    assert monitor.main([]) == 0
+    assert (metric, True) not in delivered
+    assert ("prometheus-query-timeout", True) not in delivered
+    assert monitor.main([]) == 0
+    assert (metric, True) in delivered
+    assert ("prometheus-query-timeout", True) in delivered
 
 
 def test_transition_confirmation_debounces_failure_and_recovery(tmp_path: Path) -> None:
