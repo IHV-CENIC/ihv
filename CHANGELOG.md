@@ -2,6 +2,10 @@
 
 ## 2026-11-23
 
+- Verify the Central artifact recovery with a Central-only reader. It read 79,597 compute logs
+  and checked the hashes of eight approval archives. See the
+  [Central readback](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+
 - Restore the missing Central artifact with a conditional S3 PUT. Verify its private version
   and compare all 165 affected objects with West. The independent comparison passed. See the
   [Central recovery check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/central-cases-1ijMoK/README.md).
