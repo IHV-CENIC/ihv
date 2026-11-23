@@ -8,6 +8,7 @@ import json
 import math
 import os
 from pathlib import Path
+import socket
 from typing import Callable, Sequence
 import urllib.error
 from urllib.parse import urlencode
@@ -279,9 +280,8 @@ def _observation(
         ok, summary, details = operation()
         return CheckResult(name, ok, summary, details)
     except Exception as exc:
-        timed_out = isinstance(exc, TimeoutError) or (
-            isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, TimeoutError)
-        )
+        transport_error = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+        timed_out = isinstance(transport_error, (TimeoutError, socket.timeout))
         return CheckResult(
             name,
             False,

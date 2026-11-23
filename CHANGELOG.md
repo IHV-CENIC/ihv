@@ -2,6 +2,10 @@
 
 ## 2026-11-22
 
+- Include Studio's Python 3.9 socket timeout in the shared Prometheus alert. Verify direct and
+  wrapped timeouts on Studio and keep unhealthy readings independent. See the
+  [runtime check](tmp/tasks/k8s/health-recovery-2026-11-18/post-studio-20261122-jSJcyp/README.md).
+
 - Group timeouts from the three shared Prometheus queries into one Studio alert. Keep usable
   unhealthy readings as separate alerts. Verify the new module in a Studio test and the next
   scheduled poll. See the
