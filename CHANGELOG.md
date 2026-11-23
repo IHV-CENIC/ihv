@@ -2,6 +2,11 @@
 
 ## 2026-11-23
 
+- Verify the East coordinated CVAT backup retry. An independent reader checked the receipt,
+  encrypted bundle and all 337 private object versions. The retry passed under the original
+  deadline. See the
+  [backup timing and readback](tmp/tasks/k8s/cvat-scheduled-backups-20261120/phase-result-20261123-62pWWn/README.md).
+
 - Audit 24 hours of alert delivery. SMTP accepted 78 messages. Each of the two terminal Job
   identities received one message. Both Prometheus replicas show a newer successful InfluxDB
   watchdog run before each of its five recovery emails. See the
