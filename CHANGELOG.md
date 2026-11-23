@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-23
+
+- Verify the Studio timeout repair through live SMTP acceptance. Studio sent six failures and
+  six recoveries under one timeout identity. Its separate bridge freshness alerts also passed.
+  See the
+  [delivery check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-20261123-AvX7wB/README.md).
+
 ## 2026-11-22
 
 - Include Studio's Python 3.9 socket timeout in the shared Prometheus alert. Verify direct and
