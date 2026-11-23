@@ -2,6 +2,10 @@
 
 ## 2026-11-23
 
+- Restore the missing Central artifact with a conditional S3 PUT. Verify its private version
+  and compare all 165 affected objects with West. The independent comparison passed. See the
+  [Central recovery check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/central-cases-1ijMoK/README.md).
+
 - Verify the East coordinated CVAT backup retry. An independent reader checked the receipt,
   encrypted bundle and all 337 private object versions. The retry passed under the original
   deadline. See the
