@@ -2,6 +2,11 @@
 
 ## 2026-11-23
 
+- Audit 24 hours of alert delivery. SMTP accepted 78 messages. Each of the two terminal Job
+  identities received one message. Both Prometheus replicas show a newer successful InfluxDB
+  watchdog run before each of its five recovery emails. See the
+  [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+
 - Verify the Studio timeout repair through live SMTP acceptance. Studio sent six failures and
   six recoveries under one timeout identity. Its separate bridge freshness alerts also passed.
   See the
