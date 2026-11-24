@@ -30,8 +30,18 @@
   The x004-y018 patch passes CPU preparation with 64 training views, four exact shared
   evaluation views and 77,305 points. All four evaluation images match the published
   reference bytes. The pinned trainer stages the packet on local scratch in 39 seconds
-  during CPU preflight. The 4,000-step comparison is queued for GPU placement. See the
-  [checkpoint and patch receipts](../tmp/tasks/splat/p-uncapped-2fps-20261119/cuda3-outlier-audit/).
+  during CPU preflight. The first GPU run reaches the trainer, then fails before
+  step one because the native cache records the CPU preparation path. The exact
+  trainer loads both cache splits at its scratch path during CPU preflight.
+  The GPU retry completes all 4,000 steps and exports a 37.26 MB splat.
+  The two shared held-out renders show more edge smearing in the uncapped patch
+  and no clear overall improvement. Their native ground-truth pixel grids differ.
+  The [patch experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k)
+  is live in the standalone viewer. The same-frame camera analysis still shows
+  4–5 m held-out residuals on clips 0006 and 0007 when fitted separately.
+  Qualify those trajectories before extending the uncapped comparison.
+  See the [render comparison](../tmp/tasks/splat/ground-matching-20261120/p-uncapped-match4k/heldout-comparison.png)
+  and [checkpoint receipts](../tmp/tasks/splat/p-uncapped-2fps-20261119/cuda3-outlier-audit/).
 
 - [/] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
   and same-day track overlap. Retain both B North clips and their 115.5-second recording break.
@@ -106,10 +116,15 @@
   the original 120 positions and their evaluation split. CPU preparation
   admits 444 projected views and masks. The CUDA feature job exceeded its placement
   deadline. The six-thread CPU retry extracts all 444 views in 5.7 minutes and
-  publishes the feature checkpoint. GPU matching is queued from that checkpoint.
-  Solve overlapping
-  windows from the combined match checkpoint and qualify the full trajectory
-  and the original-walk seam before publishing a 2k coverage preview.
+  publishes the feature checkpoint. GPU matching completes and publishes the
+  combined database. Eight of nine reconstruction windows pass their trajectory checks.
+  One window registers all 36 captures but fails its GPS, displacement and speed checks.
+  A 48-capture replacement passes both overlaps. The native merge still fails
+  the whole-walk GPS check at 13.10 m RMS. Holding the accepted first 120 poses
+  fixed brings the pose diagnostic to 2.37 m RMS and the peak speed to 1.87 m/s.
+  Rebuild the sparse points at those poses from the saved matches. Require native
+  trajectory, seam and seed checks before the 2k coverage preview. See the
+  [anchored pose diagnostic](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-pose-audit/result.json).
   The [wider 8k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide8k)
   continues the accepted 4k checkpoint with the same
   296 training views, 27 evaluation views and 2,800-step growth cutoff.
