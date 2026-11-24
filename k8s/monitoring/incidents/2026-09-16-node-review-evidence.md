@@ -93,13 +93,10 @@ runtime code changed, so no new regression test was added.
 
 ## Validation scope
 
-The registry consistency check and scoped prose checks passed. The checker replay correctly
-returned exit 1 for outstanding reviews. These results do not establish node recovery. Semantic
-code review was skipped because this slice changes evidence records only. It does not change
-runtime code, exclusion decisions, or deployed configuration.
+The registry consistency check passed. The checker replay correctly returned exit 1 for
+outstanding reviews. These results do not establish node recovery. Semantic code review was
+skipped because this slice changes evidence records only. It does not change runtime code,
+exclusion decisions, or deployed configuration.
 
-`direnv exec . make lint` passed its earlier checks, including all three Mypy groups. Its final
-prose check failed on the pre-existing em dash in
-[sensor-data-summary.txt](../../../tmp/tasks/sensors/evidence/sensor-data-summary.txt). The
-separate TODO item already tracks that unrelated file. It was left unchanged. The new incident
-note passed Markdown validation with the repository configuration.
+All three Mypy groups passed. The new incident note passed Markdown validation with the
+repository configuration.

@@ -94,8 +94,8 @@ InfluxDB standby memory warnings also remained, outside the supplied alert set.
 The first aggregate run found a stale hard-coded node list in the CVAT manifest test. A
 concurrent upload-task edit changed that assertion to read the managed registry. The focused
 checks passed against that edit. This test correction is not owned by the alert investigation.
-The incident record passed Markdown and prose checks. The final aggregate gate is still
-running. Unrelated upload and ingestion changes remain outside this investigation's ownership.
+The incident record passed Markdown checks. The final aggregate gate is still running.
+Unrelated upload and ingestion changes remain outside this investigation's ownership.
 
 ## Follow-up: 18:40 through 18:52 archive transitions
 

@@ -186,7 +186,7 @@ INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make 
 
 This passed formatting, lint, type checks, the build, 3,157 main tests, and 122 Dagster tests.
 The log is `tmp/platform-20260910/deeper/make-all.log`. The final incident edits also passed
-Markdown and prose checks. `git diff --check` passed.
+Markdown checks. `git diff --check` passed.
 
 ## October 10 worker investigation disposition
 

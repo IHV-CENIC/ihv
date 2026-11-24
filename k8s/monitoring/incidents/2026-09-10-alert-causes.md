@@ -145,4 +145,4 @@ The final `direnv exec . make all` passed with
 `INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin`. It passed 3,155 main Python
 tests and 122 Dagster tests, plus formatting, lint, type, build, shell, JavaScript, and
 manifest checks. The separate PostgreSQL runtime suite passed all 20 tests. The new incident
-record also passed Markdown and prose checks. `git diff --check` passed.
+record also passed Markdown checks. `git diff --check` passed.

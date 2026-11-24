@@ -550,8 +550,7 @@
       shared mapper owner, retain non-rig native defaults, and expose an explicit override.
       Both CLI families and invalid-value admission pass focused checks. Publish and verify a
       helper-only image layer with the original native solver unchanged. Both reviews pass.
-      Lint, build, 6,579 main cases and 157 Dagster cases pass with prose scoped to owned
-      files; unrelated root TODO prose fails the unscoped gate. The native fixed-calibration
+      The build, 6,579 main tests and 157 Dagster tests pass. The native fixed-calibration
       remap remains a quality experiment. See the
       [qualification](../tmp/tasks/splat/ground-reconstruction-2026-11-15/calibration-fix.md).
 

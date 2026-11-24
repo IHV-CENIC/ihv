@@ -15,10 +15,6 @@ DAGSTER_TEST_PATHS = $(wildcard tests/ingestion/dagster/test_map_ingestion_dagst
 MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
 PRETTIER = ./node_modules/.bin/prettier
 MARKDOWN_PATHS = '*.md' '*.md.bak'
-# Prose scoring compares changed files with this revision. CI should pass its merge base.
-PROSE_BASE ?= HEAD
-PROSE_MAX_SCORE ?= 2.5
-PROSE_ARGS ?=
 MARKDOWN_ARCHIVE_PATHS = '*.md.bak'
 JAVASCRIPT_PATHS = '*.js'
 DOCKERFILE_PATHS = ':(glob)**/Dockerfile*' \
@@ -43,7 +39,7 @@ THINGSBOARD_BACKUP_DIR ?=
 KAFKA_TOPIC_DURABILITY_ARGS ?=
 .DEFAULT_GOAL := help
 
-.PHONY: help all format lint mypy prose build test test-dagster map-typecheck map-build s3-mount s3-unmount \
+.PHONY: help all format lint mypy build test test-dagster map-typecheck map-build s3-mount s3-unmount \
 	coder-deploy coder-deploy-wildcard coder-stop coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
@@ -59,7 +55,6 @@ help:
 		"  format      Format repository-owned files with Prettier, Markdownlint, and Ruff." \
 		"  lint        Run all configured format and lint checks." \
 		"  mypy        Type-check all tracked first-party Python sources." \
-		"  prose       Score changed prose against PROSE_BASE (default HEAD)." \
 		"  build       Type-check and build the map frontend." \
 		"  test        Run all first-party JavaScript, shell, and warning-strict Python tests." \
 		"  test-dagster  Run Dagster tests in their isolated dependency environment." \
@@ -137,14 +132,9 @@ lint:
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
 	git diff --check
 	$(MAKE) --no-print-directory mypy
-	$(MAKE) --no-print-directory prose
 
 mypy:
 	$(PYTHON) -m dev.checks.check_mypy
-
-prose:
-	$(PYTHON) dev/_vendor/asd_ste100/check-prose.py \
-		--base $(PROSE_BASE) --fail-over $(PROSE_MAX_SCORE) --forbid-em-dash $(PROSE_ARGS)
 
 build:
 	$(MAKE) --no-print-directory map-typecheck

@@ -172,9 +172,9 @@ recovery. The completed probe and Pod were removed with an identity guard after 
 state and logs. The original weekly failure remains for diagnosis.
 
 Only evidence and task records changed in the repository. Live readbacks establish the cleanup
-and probe results. Markdown and prose checks passed. The broader `make lint` run passed
-formatting, lint, and shell checks, then spent over 20 minutes in Mypy without a result. That
-owned run was stopped. The full lint gate remains incomplete. No runtime source changed.
+and probe results. Markdown checks passed. The broader `make lint` run passed formatting, lint,
+and shell checks, then spent over 20 minutes in Mypy without a result. That owned run was
+stopped. The full lint gate remains incomplete. No runtime source changed.
 
 ## Requested Dagster step cleanup
 

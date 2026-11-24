@@ -199,11 +199,11 @@ definitions.
 The node registry and server dry-run passed for the maintained restore manifest. Targeted
 runtime checks passed with 23 tests and 17 platform skips. The repository lint, type, build,
 and test gates passed: 4,502 tests with 38 skips, plus 148 isolated Dagster tests. The current
-Markdown and prose checks passed. Runtime checks include both full backup restores, scoped
-repair rehearsals, production queries, TSM hashes, historical and recent valid-data parity, and
-the post-repair watchdog. Final checks confirm all 59 original namespace PVC identities,
-unchanged database controller specifications, two Ready database Pods with zero restarts, and
-all five original schedules active. The post-backfill watchdog also passed eight checks with
-zero problems, both replication streams caught up, and ingestion current. Available logs and
+Markdown checks passed. Runtime checks include both full backup restores, scoped repair
+rehearsals, production queries, TSM hashes, historical and recent valid-data parity, and the
+post-repair watchdog. Final checks confirm all 59 original namespace PVC identities, unchanged
+database controller specifications, two Ready database Pods with zero restarts, and all five
+original schedules active. The post-backfill watchdog also passed eight checks with zero
+problems, both replication streams caught up, and ingestion current. Available logs and
 definitions were saved before temporary recovery Jobs and Pods were removed normally after
 completion. The Pacific file pause remains in place.

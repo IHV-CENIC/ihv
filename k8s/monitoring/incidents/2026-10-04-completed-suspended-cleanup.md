@@ -71,5 +71,5 @@ state, including the six paused schedules. The final snapshot contained four new
 scheduled Pods and the already terminating completed CVAT worker. Scheduled runs continue to
 create completed Pods after cleanup. The CVAT worker stays under termination review.
 
-No runtime source changed. Markdown and prose checks cover only the report, changelog entry,
-and H4 task update. The earlier staged task records remain separate.
+No runtime source changed. Markdown checks cover only the report, changelog entry, and H4 task
+update. The earlier staged task records remain separate.

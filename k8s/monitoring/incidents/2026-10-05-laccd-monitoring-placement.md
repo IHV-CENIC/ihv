@@ -51,7 +51,7 @@ Final inventories preserve all 106 PVC names and UIDs. Only the three intended C
 specifications changed. Every other Deployment, StatefulSet, and CronJob specification matches
 the baseline. `direnv exec . make lint build test` passed. The Python suites passed 4,536 main
 tests and 148 Dagster tests, with eight skips. The final record changes also pass formatting,
-Markdown, and prose checks. No runtime source changed, so no separate coverage run was needed.
+and Markdown checks. No runtime source changed, so no separate coverage run was needed.
 
 Private definitions, patch candidates, readbacks, and run logs are stored persistently at
 `/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-05-laccd-avoid-20261005T171750Z/`.

@@ -111,8 +111,8 @@ occurred.
 
 All 35 focused registry, ingestion-manifest, and scheduled-monitoring tests passed.
 `direnv exec . make lint build test` passed with 4,502 main tests, 148 Dagster tests, and 38
-skips. This runs the aggregate checks without the mutating format step. Markdown and baseline
-prose checks also passed. No runtime source changed, so separate coverage was not required.
+skips. This runs the aggregate checks without the mutating format step. Markdown checks also
+passed. No runtime source changed, so separate coverage was not required.
 
 The frozen slice passed both review axes. Standards found no violation or actionable smell.
 Intent found no implementation blocker. Its remaining acceptance steps were the scoped

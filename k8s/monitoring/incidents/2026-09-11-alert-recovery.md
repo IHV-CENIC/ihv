@@ -149,5 +149,5 @@ INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make 
 It passed formatting, lint, type checks, builds, 3,277 main tests, and 125 Dagster tests. The
 log is `tmp/alerts-20260911/make-all-authoritative.log`. A concurrent shared-helper change
 required one final generated-ConfigMap refresh before that pass. Unrelated workspace edits were
-preserved. The incident record also passed Markdown and prose checks. `git diff --check`
-passed. Changes remain uncommitted.
+preserved. The incident record also passed Markdown checks. `git diff --check` passed. Changes
+remain uncommitted.

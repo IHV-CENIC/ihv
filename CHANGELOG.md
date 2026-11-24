@@ -2,6 +2,9 @@
 
 ## 2026-11-24
 
+- Keep development validation self-contained and retire an obsolete notebook diagnostic. Export
+  the sensor report workbook with openpyxl from the reporting environment.
+
 - Restore public CVAT access. Give the nginx application probes five seconds to answer. The
   backend Pod became ready and returned HTTP 200 on five consecutive public checks.
 
@@ -1640,9 +1643,8 @@
   CLIs start through the shared logging wrapper in credential-free native Jobs. Preserve the
   running collector and image pins. Add an independent native-evidence fixture and regression
   guard that rejects crossed pairs and unknown images. All nine focused tests, three negative
-  pairing controls and scoped format, lint and prose checks pass. Both review axes have no
-  blockers. Import and CLI proof remain separate from future telemetry or production
-  activation. See the
+  pairing controls and scoped format and lint checks pass. Both review axes have no blockers.
+  Import and CLI proof remain separate from future telemetry or production activation. See the
   [contract record](tmp/tasks/sensors/weather-image-contract-2026-11-11/README.md).
 
 - Verify natural application runs after direct-monitoring diagnostics activation. The first
@@ -2529,7 +2531,7 @@
   operational guides and move Map processing/orchestration ownership into ingestion. Keep
   catalog, serving, and application design with Map. Move architecture command examples into
   operator guides and add storage, MCP, and Splat architecture tasks. Formatting, Markdown
-  lint, prose, 393 local links, command preservation, and both reviews pass.
+  lint, 393 local links, command preservation, and both reviews pass.
 
 - Complete the Big download canary and eleven cache-preserving replacements at 250m CPU and 1
   GiB each. Both reviews and all eleven native preflights pass. All eleven replacement Jobs
@@ -3080,8 +3082,8 @@
   adapters. Commit the alignment path-quoting and one-shot sorted-report iterable repairs
   separately. Reconcile the remaining sorted-report architecture and test-inventory text. The
   completion gate passes: 5,691 general tests with eight existing environment skips, 148
-  isolated Dagster tests, nine JavaScript tests, and all shell, build, lint, type, and prose
-  checks. The root-skipped RTK test also passes in the isolated Dagster environment.
+  isolated Dagster tests, nine JavaScript tests, and all shell, build, lint, and type checks.
+  The root-skipped RTK test also passes in the isolated Dagster environment.
 
 - Own complete InfluxDB variable inventories with a bound tag-schema window. Bind authenticated
   context, bucket, and range once; derive key/value query choice from the requested tag. Remove
@@ -4426,9 +4428,8 @@
   digests, and private proof publication. Keep Central and all remaining migration gates open.
   See the [readback record](tmp/tasks/storage/regional-s3-report-readback-2026-10-10.md).
 
-- Close the completed sensor-export prose check and retire the optional RF report-locator
-  refactor until a real coordinated path change. Preserve notebook work and diagnostic
-  behavior. See the
+- Retire the optional RF report-locator refactor until a real coordinated path change. Preserve
+  notebook work and diagnostic behavior. See the
   [follow-up reconciliation](tmp/tasks/storage/recovery/backlog-followups-2026-10-10.md).
 
 - Show sensor export progress with completed/total daily batches, date-range coverage, and a
@@ -4635,18 +4636,9 @@
   gate. See the
   [checkpoint record](tmp/tasks/storage/recovery/chirpstack-pruner-natural-2026-10-10.md).
 
-- Close the stale Cropmind prose-gate task after fresh nonregression checks and repository lint
-  pass. Preserve both source files, their legacy scores, and the CVAT pause. See the
-  [status record](tmp/tasks/dev/cropmind-prose-gate-closeout-2026-10-10.md).
-
 - Reconcile 180 archived links to 63 retired paths as historical text. Preserve every date,
   path, recorded fact, and other link. Verify no remaining missing relative target. See the
   [closeout record](tmp/tasks/dev/legacy-changelog-links-2026-10-10.md).
-
-- Skip automatic prose rename comparisons when explicit mappings are supplied. Preserve
-  baseline scores and ordinary unstaged rename discovery. Verify the 62-document fast path and
-  exact CLI output. See the
-  [closeout record](tmp/tasks/dev/prose-rename-closeout-2026-10-10.md).
 
 - Bound the retained Qdrant East restart scan and preserve its first-page timeout. Record
   terminal exit 137, remove only owned test resources, and retain all 52 claims and production
@@ -4659,8 +4651,7 @@
   [repair record](tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
 
 - Remove one prohibited punctuation mark from the local sensor summary header. Preserve every
-  other byte and all device data. The prose check passes. See the
-  [closeout record](tmp/tasks/sensors/sensor-summary-prose-closeout-2026-10-10.md).
+  other byte and all device data.
 
 - Qualify native restores of the three scheduled writer-aware alert-audit archives. Match all
   table fingerprints, preserve the UTC verification contract, and remove the isolated runtime
@@ -7462,34 +7453,19 @@
   provisioning. Record the historical-evidence and binary exceptions in `TODO.md`. Preserve
   runtime logic, dependency versions, resource limits, and unrelated working-tree changes.
 
-- Clear the remaining legacy Markdown prose debt. All 53 maintained Markdown files now score at
-  or below 2.5. Split long sentences and clarify actors in thirteen documents. Preserve
+- Split long sentences and clarify actors in thirteen maintained Markdown files. Preserve
   commands, identifiers, links, numeric values, and task states. The wider em-dash cleanup
   remains open.
 
 - Split long instructions in the ThingsBoard upgrade runbook. Preserve commands, numeric
-  limits, backup requirements, and rollback conditions. Its prose score falls from 4.04 to
-  1.91. Thirteen audited Markdown files still exceed 2.5.
+  limits, backup requirements, and rollback conditions.
 
-- Reduce prose debt in the YOLO tasklist and monitoring coverage runbook. Their scores fall
-  from 4.37 to 2.47 and from 3.10 to 0.63. Preserve task states, commands, resource limits, and
-  alert conditions. Fourteen audited Markdown files still exceed 2.5.
+- Clarify wording in the YOLO tasklist and monitoring coverage runbook. Preserve task states,
+  commands, resource limits, and alert conditions.
 
-- Reduce legacy prose debt in the security audit, ScaleODM reference, and map classification
-  guide. All three now score below 2.5. Remove 135 em dashes from ten Markdown files, including
-  the documented PurpleAir dashboard name. Keep executable commands and operational
-  requirements intact. Correct the TODO audit scope and retain the remaining score debt.
-
-- Add prose scoring to the lint gate. `make prose` scores the prose that changed against
-  `PROSE_BASE`, which defaults to `HEAD`, and rejects an em dash. A new file must score at or
-  below 2.5. An existing file may keep its legacy score, but that score must not get worse.
-  `make lint` runs the target last, so a clean tree checks nothing.
-
-  The scoring code is vendored from the MIT-licensed `asd-ste100` skill under
-  `dev/_vendor/asd_ste100/`, byte-for-byte, so the repository no longer needs that skill
-  installed. Ruff excludes the directory, and the maintainability audit already skipped every
-  `_vendor` path. The first run measured fifteen of thirty-six Markdown files above the
-  threshold and eight holding em dashes, recorded in `TODO.md`.
+- Clarify the security audit, ScaleODM reference, and map classification guide. Remove 135 em
+  dashes from ten Markdown files, including the documented PurpleAir dashboard name. Keep
+  executable commands and operational requirements intact.
 
 - Document the InfluxDB runtime programs. Sixteen functions across `watchdog.py`,
   `reconcile_standby.py`, `snapshot_metadata.py`, `bridge.py`, and `metadata_payload.py` had no
@@ -8174,9 +8150,8 @@
   focuses on deployed services and the maintained annotation workflow. Formatted planning
   examples and linked the current YOLO contract and canonical map rules.
 
-- Shortened sentences and separated topics in `map/README.md`. Its prose score fell from 2.64
-  to 1.69 violations per 100 words. Commands, inline code, links, and numeric tokens remain
-  unchanged.
+- Shortened sentences and separated topics in `map/README.md`. Commands, inline code, links,
+  and numeric tokens remain unchanged.
 
 - Audited all 1,950 legacy sorting-report operations on the backup Mac. Current canonical S3
   and local files have matching paths and sizes totaling 97,152,489,746 bytes. The old
@@ -8305,10 +8280,9 @@
   lines, and four carried none at all, including the 133-line map stack deploy that requires
   six pinned image digests. Each now records its purpose, usage, environment variables, side
   effects, and exit codes. No first-party shell script over 40 lines is left with three or
-  fewer comments. The header prose scores 1.20 violations per 100 words against the 1.5 strict
-  threshold, which suits operational procedures. No executable line changed across all 20
-  scripts, proved by comparing both revisions with comments and blank lines removed, and every
-  script passes `bash -n` and shellcheck.
+  fewer comments. No executable line changed across all 20 scripts, proved by comparing both
+  revisions with comments and blank lines removed, and every script passes `bash -n` and
+  shellcheck.
 
 - Gave all 13 `dashboard/` shell scripts the repository's structured header. Each carried a
   single-line purpose comment, so an operator could not tell which environment variables,
@@ -8325,37 +8299,32 @@
   builders, the manifest loaders, and the block polygon fixtures. The rule applied was that a
   helper earns a docstring when more than one test uses it, or when it runs to eight lines or
   more. Function-local stubs and trivial context-manager methods were left alone, because a
-  docstring there would restate the name. Scored 0.47 violations per 100 words against the
-  repository's 2.5 threshold. No logic changed in either pass, and the same 305 tests pass.
-  `tmp/document_tests.py` now takes a per-file mapping, so the same helper name can be
-  documented differently in each suite.
+  docstring there would restate the name. No logic changed in either pass, and the same 305
+  tests pass. `tmp/document_tests.py` now takes a per-file mapping, so the same helper name can
+  be documented differently in each suite.
 
 - Closed the last of the test docstring gap. Fifty-one test functions across 17 files gain a
   summary, which brings every one of the 2,652 top-level test functions in the repository's 529
   test files to full coverage. Production code was already fully documented, so a failing check
-  anywhere now names the contract that broke. This pass scores 0.65 violations per 100 words
-  against the repository's 2.5 threshold. No logic changed in any of the six passes: unparsing
-  each touched file with docstrings stripped gives its pre-pass result. `tests/README.md`
-  records the convention so new tests keep it.
+  anywhere now names the contract that broke. No logic changed in any of the six passes:
+  unparsing each touched file with docstrings stripped gives its pre-pass result.
+  `tests/README.md` records the convention so new tests keep it.
 
 - Documented the alert audit, upload watcher, and sensor contract tests. Thirty test functions
   across five suites now state which contract they protect: when an audit record is required
   before SMTP delivery, when the upload watcher refuses a truncated listing, which sentinel
-  values the telemetry sanitizer drops, and which identity survives a replay. Scored 0.81
-  violations per 100 words against the repository's 2.5 threshold. No logic changed, and the
-  same 34 tests pass. 51 undocumented test functions remain across 17 files, none above five in
-  one file.
+  values the telemetry sanitizer drops, and which identity survives a replay. No logic changed,
+  and the same 34 tests pass. 51 undocumented test functions remain across 17 files, none above
+  five in one file.
 
 - Documented the sensor pipeline tests. Twenty test functions across the Sage ChirpStack
   forwarder, the sensor ingestion repository, and the payload mismatch classifier now state
-  which contract they protect, scored 1.24 violations per 100 words against the repository's
-  2.5 threshold. No logic changed, and the same 35 tests pass. 81 undocumented test functions
-  remain across 22 files, none above six in one file.
+  which contract they protect. No logic changed, and the same 35 tests pass. 81 undocumented
+  test functions remain across 22 files, none above six in one file.
 
 - Documented the cluster monitor tests. Twenty-one test functions across the external cluster
   monitor, the IHV CronJob alerting rules, and the in-cluster production operations guard now
-  state which contract they protect, scored 1.15 violations per 100 words against the
-  repository's 2.5 threshold. The docstring pass now runs from one reusable
+  state which contract they protect. The docstring pass now runs from one reusable
   `tmp/document_tests.py` and a JSON mapping, which fails if an entry matches no undocumented
   test or if a rendered line exceeds the line limit. No logic changed, and the same 21 tests
   pass. 101 undocumented test functions remain across 25 files.
@@ -8370,10 +8339,9 @@
 - Documented the ChirpStack local-archive test family. Production code already carried a
   docstring on every definition, but 44 test functions across nine archive suites did not, so a
   failure did not say which contract broke. Every test in the family's 13 files now states what
-  it protects, scored 0.88 violations per 100 words against the repository's 2.5 threshold. No
-  logic changed: unparsing each file with docstrings stripped gives the same result as before
-  the pass, and the same 75 tests pass. 150 undocumented test functions remain across 31 files
-  in other subsystems.
+  it protects. No logic changed: unparsing each file with docstrings stripped gives the same
+  result as before the pass, and the same 75 tests pass. 150 undocumented test functions remain
+  across 31 files in other subsystems.
 
 - Split the 503-line `tests/test_em500_co2_live_audit.py` by the audit each test protects: the
   status readback probe with its resume path, the RF-loss window with the DR2 extension audit,

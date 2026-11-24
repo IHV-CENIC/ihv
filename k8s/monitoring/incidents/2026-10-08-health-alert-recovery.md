@@ -172,10 +172,10 @@ validator also passed after its managed update.
 
 The final `make all` command passed with
 `INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all`.
-Formatting, lint, type checks, prose checks, frontend builds, JavaScript tests, and shell
-checks passed. The warning-strict general Python suite passed 4,678 tests with eight skips. The
-isolated Dagster suite passed all 148 tests. Earlier failed gates are retained in private
-evidence. Final report updates received separate formatting, Markdown, and prose checks.
+Formatting, lint, type checks, frontend builds, JavaScript tests, and shell checks passed. The
+warning-strict general Python suite passed 4,678 tests with eight skips. The isolated Dagster
+suite passed all 148 tests. Earlier failed gates are retained in private evidence. Final report
+updates received separate formatting and Markdown checks.
 
 Fresh Prometheus rule evaluations report healthy, inactive memory warning and critical rules,
 all five audit rules, and both Influx compaction queue rules. The independent full reference

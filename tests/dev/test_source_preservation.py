@@ -30,7 +30,7 @@ def test_fact_check_preserves_command_order_and_identifier_counts():
 
 
 def test_prose_facts_keep_fence_language_autolinks_and_numeric_units() -> None:
-    """Preserve fact shapes that historical prose checks explicitly covered."""
+    """Detect changes to fences, autolinks, and numeric units."""
     before = "```sh\necho 1\n```\n<https://example.com/a> 12:30 20% 1.2.3\n"
     for old, new, group in [
         ("```sh", "```python", "commands"),

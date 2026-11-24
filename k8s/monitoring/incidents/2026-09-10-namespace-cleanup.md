@@ -80,4 +80,4 @@ identity that can read those bindings.
 Validation passed:
 `INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all`, with
 3,157 main tests and 122 Dagster tests. The two new viewer lifecycle cases also passed in the
-focused 17-test run. The new audit record passed Markdown and prose checks.
+focused 17-test run. The new audit record passed Markdown checks.

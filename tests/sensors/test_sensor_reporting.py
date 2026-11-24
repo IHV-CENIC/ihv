@@ -2,6 +2,10 @@
 
 import pandas as pd
 import pytest
+from openpyxl import load_workbook
+from pathlib import Path
+import subprocess
+import sys
 
 from sensors.reporting.data import (
     analyze_snapshot,
@@ -226,6 +230,42 @@ def test_fallback_day_keeps_25_hours_and_missing_rain_is_not_zero(tmp_path):
     assert len(workbook["sheets"]["Hourly_source"]["values"]) == 50
     assert "C2:C26" in workbook["sheets"]["Daily"]["formulas"]["B2"]
     assert "C27:C50" in workbook["sheets"]["Daily"]["formulas"]["B3"]
+    hourly_spec = workbook["sheets"]["Hourly_source"]
+    hourly_spec["headerRow"] = None
+    hourly_spec["numberFormats"]["D2"] = "0.000"
+    (output / "workbook-input.json").write_text(json.dumps(workbook))
+    xlsx = tmp_path / "report" / "sensors.xlsx"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "sensors.reporting.workbook",
+            "--analysis",
+            str(output),
+            "--output",
+            str(xlsx),
+        ],
+        cwd=Path(__file__).resolve().parents[2],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    saved = load_workbook(xlsx)
+    try:
+        assert saved.sheetnames == workbook["sheetOrder"]
+        hourly = saved["Hourly_source"]
+        assert hourly.freeze_panes == "C1"
+        assert hourly["D1"].value == "a::precipitation_mm"
+        assert hourly["D2"].value == 0
+        assert hourly["D2"].number_format == "0.000"
+        assert hourly["D27"].value is None
+        assert hourly["B2"].number_format == "mmm d, yyyy"
+        assert saved["Daily"]["C2"].value == (
+            "=IF(COUNT('Hourly_source'!D2:D26)>=1,SUM('Hourly_source'!D2:D26),\"\")"
+        )
+        assert saved["Overview"]["A6"].font.bold
+    finally:
+        saved.close()
     tables = build_tables(output, "2026-11-01", "2026-11-02")
     assert tables["soil_single"]["rows"][1] == ["F upslope\na", "13.00", "n.a.", "n.a."]
     with (source / "soil_water.csv.gz").open("ab") as stream:

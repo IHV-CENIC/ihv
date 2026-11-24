@@ -59,8 +59,8 @@ intact. The final writer endpoint still points only to primary `-1`.
 ## Validation and evidence
 
 The native manifest passed a server dry run. Repository lint passed after the fence edit. Final
-formatting, Markdown lint, prose, and whitespace checks passed. The TODO and administrator
-report now record this recovery as complete.
+formatting, Markdown lint, and whitespace checks passed. The TODO and administrator report now
+record this recovery as complete.
 
 Private API objects, logs, SQL, guarded patches, and results are here:
 

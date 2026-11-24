@@ -133,7 +133,7 @@ each healthy sink and 1,533 Map deliveries still pending.
 The corrected focused gate passed 26 tests. The corrected `direnv exec . make all` passed 4,426
 general tests and 148 Dagster tests, plus lint, type, frontend, JavaScript, and shell checks.
 The 38 skips retain their documented exemptions. Final record changes passed focused Markdown
-and prose checks and the repository lint gate.
+checks and the repository lint gate.
 
 The canonical Map database endpoint remains unready. Both Humboldt nodes still have an unknown
 Ready condition and their 17:47 and 17:48 UTC heartbeats. Tenant RBAC permits the node list but

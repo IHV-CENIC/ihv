@@ -56,7 +56,7 @@ s = s.replace(
         "is `SDI-12-LS-US915-6`.\nEM300-DI has authentication proof only. It has no recent"
         " sample and remains outside the\nproject's reconciliation and recovery scope. No "
         "new EM300-DI telemetry was written for this\ncheck. The 14 focused transport and "
-        "replay tests passed. Repository lint, Mypy and prose checks\nalso passed."
+        "replay tests passed. Repository lint and Mypy\nalso passed."
     ),
 )
 p.write_text(s)

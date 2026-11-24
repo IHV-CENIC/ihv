@@ -40,7 +40,6 @@ exclude = [
   "output",
   ".playwright-cli",
   "splat/_vendor",
-  "dev/_vendor",
   "metadata/iOS_v1.9.2",
   "metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1",
   "metadata/sdk_demo_1.9.11",

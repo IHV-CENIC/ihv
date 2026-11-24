@@ -106,8 +106,8 @@ absent from the last-success freshness rule. Verify the scheduled run before upd
 contract.
 
 Only records changed in this audit. Runtime tests and semantic code review are not needed for
-these evidence-only edits. Markdown and prose checks passed. `direnv exec . make lint` passed
-the repository documentation gate. The operational probes supply the service evidence.
+these evidence-only edits. Markdown checks passed. `direnv exec . make lint` passed the
+repository documentation gate. The operational probes supply the service evidence.
 
 Evidence: `/tmp/ihv-health-audit-20261002/` holds private raw inventories, API responses, alert
 classifications, logs, SQL results, and endpoint probes. The existing

@@ -55,9 +55,9 @@ changes, submitted Jobs, Pod states, events, and logs. The record preserves fail
 ## Validation
 
 The registry consistency check and `direnv exec . make lint` passed. The new note passed scoped
-Markdown and prose checks. No runtime source or exclusion policy changed, so semantic code
-review and runtime regression tests were not required. Existing local TODO and changelog edits
-were preserved.
+Markdown checks. No runtime source or exclusion policy changed, so semantic code review and
+runtime regression tests were not required. Existing local TODO and changelog edits were
+preserved.
 
 ## Cleanup
 

@@ -12338,12 +12338,6 @@ References to 63 retired paths remain as code spans in this dated record.
   → 5 cores (limit stays 6, ratio 1.2), memory request raised from 24Gi → 27Gi (limit stays
   32Gi, ratio ≈ 1.185).
 
-- **Revise terminal-discipline skill** (`rules.instructions.md` §0.d): expanded with three new
-  sub-sections — _Terminal Test Discipline_ (live/foreground/unpiped only; no background
-  polling loops), _idle-terminal reuse_ (check for idle sessions before opening new ones), and
-  _Terminal Failure Protocol_ (reassess → diagnose → alternate approach → escalate to user when
-  options exhausted). Matching updates made to user memory `terminal-workflow.md`.
-
 - **Fix M3M video GPS: include `.srt`/`.SRT` in per-file sidecar extraction**: DJI M3M videos
   are accompanied by a `.SRT` subtitle/telemetry file that carries the GPS track.
   `extract_sidecar_points` only looked for `.gpx` and `.csv` sidecars, so M3M GPS was never

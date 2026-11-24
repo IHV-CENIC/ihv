@@ -293,7 +293,7 @@ Seventeen focused configuration and API tests passed. Both independent review ax
 corrected manifest. The final `direnv exec . make all` passed formatting, lint, types, the
 production frontend build, 4,430 main tests, and 148 Dagster tests. The main suite retained 38
 documented skips. These results apply to the frozen corrected source. The incident record also
-passed explicit Markdown and prose checks because it is not yet tracked.
+passed explicit Markdown checks because it is not yet tracked.
 
 Evidence: `/tmp/ihv-map-writer-recovery-20261002/` contains exact Job events, CSI startup
 events, SQL and TLS readbacks, public API checks, the failed Ingress trial and guarded

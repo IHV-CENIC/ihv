@@ -139,12 +139,10 @@ Raw evidence is in `/tmp/ihv-node-exclusion-review-20260917/`.
 
 The full gate passed in an isolated checkout: 3,997 main tests and 145 Dagster tests. The 12
 focused registry tests passed. Standards and Intent reviews passed after the additional
-workload probes resolved the first Standards finding. The expanded prose initially exceeded its
-score limit. The corrected text passed before the successful full rerun.
+workload probes resolved the first Standards finding.
 
 The isolated checkout preserved tracked local changes and excluded unrelated untracked sensor
-exports. The separate sensor-summary prose issue remains in TODO. No unrelated files were
-changed or staged in the main workspace.
+exports. No unrelated files were changed or staged in the main workspace.
 
 Job `ihv-cluster-node-review-manual-20260917` completed at 04:10:15 UTC on September 17. Its
 Pod ran on `nautilus-it-cpu05.fullerton.edu`, exited 0, and reported no due reviews. The

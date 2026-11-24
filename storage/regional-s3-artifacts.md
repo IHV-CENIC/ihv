@@ -151,8 +151,8 @@ Evidence is retained in
 `/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-07-natural-artifact-inspection/`.
 The source remains unchanged. The completed aggregate passes 4,639 main tests, eight existing
 skips, and 148 Dagster tests. That source gate is reused because only records change here.
-Separate formatting, Markdownlint, and prose checks pass. Both independent review axes report
-no current-slice blocker. The temporary readers are removed.
+Separate formatting and Markdownlint checks pass. Both independent review axes report no
+current-slice blocker. The temporary readers are removed.
 
 ## October 9 West-unavailable client test
 

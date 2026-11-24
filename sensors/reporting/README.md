@@ -17,9 +17,7 @@ tmp/sensor-report-venv/bin/python -m pip install -r sensors/reporting/requiremen
 The recorded versions were tested with Python 3.14.10. The workflow uses Pandas, NumPy, Polars,
 and Matplotlib. The public export needs no account or API token.
 
-The workbook builder also needs Node.js and `@oai/artifact-tool`. In Codex, use the bundled
-runtime returned by `load_workspace_dependencies`. Link its packages into a writable runtime
-directory. Do not modify the bundled package directory.
+The workbook builder uses openpyxl from the reporting requirements.
 
 Native Google outputs need a connected Google Drive account with permission to create files.
 This workflow creates private files. It does not grant sharing access.
@@ -127,16 +125,14 @@ MPLCONFIGDIR=tmp/sensor-report/mpl .venv/bin/python -m sensors.reporting.prepare
   --analysis tmp/sensor-report/analysis \
   --pre-date 2026-11-02 --post-date 2026-11-10
 
-node sensors/reporting/workbook.mjs \
+.venv/bin/python -m sensors.reporting.workbook \
   --analysis tmp/sensor-report/analysis \
-  --output tmp/sensor-report/output/sensor-analysis.xlsx \
-  --runtime-dir tmp/sensor-report/runtime
+  --output tmp/sensor-report/output/sensor-analysis.xlsx
 ```
 
-The runtime directory needs a `node_modules` link to the bundled packages. The workbook
-contains accepted hourly summaries, not every raw packet. Raw exported rows remain in the
-hashed snapshot. Daily formulas calculate directly from the imported hourly cells. UTC hour
-keys preserve both instances of the repeated local hour at daylight-saving fallback.
+The workbook contains accepted hourly summaries. Raw exported rows remain in the hashed
+snapshot. Excel or Google Sheets calculates the daily formulas from the imported hourly cells.
+UTC hour keys preserve both instances of the repeated local hour at daylight-saving fallback.
 
 Import the workbook with the Google Drive connector using `native_google_sheets`. Read back its
 metadata and save the spreadsheet resource as JSON. Then bind chart requests to the observed
