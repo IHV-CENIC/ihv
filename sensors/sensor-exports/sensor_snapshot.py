@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from api_capture import CONTRACT
+from device_inventory import INVENTORY_URL, PROBE_LOCATION_COLUMNS
 from sensors.influxdb.public_readings import METADATA_COLUMNS
 
 
@@ -28,6 +29,7 @@ SNAPSHOT_COLUMNS = (
     *LEGACY_COLUMNS,
     *(key for key in CONTRACT.columns if key != "time" and key not in LEGACY_COLUMNS),
     "probe_channel",
+    *PROBE_LOCATION_COLUMNS,
 )
 
 
@@ -43,6 +45,7 @@ def sensor_type(reading: dict[str, Any]) -> str | None:
 def build_device_map(
     identities: dict[str, dict[str, Any]],
     measurements: dict[str, set[str]],
+    probes: dict[tuple[str, int], dict[str, Any]],
     sources: dict[str, Any],
     count: int,
 ) -> dict[str, Any]:
@@ -73,7 +76,7 @@ def build_device_map(
         by_block.setdefault(device["block"] or "UNASSIGNED", []).append(device)
 
     return {
-        "sources": sources,
+        "sources": {**sources, **({"probe_inventory": INVENTORY_URL} if probes else {})},
         "summary": {
             "reading_count": count,
             "observed_sensor_count": len(by_sensor),
@@ -82,6 +85,7 @@ def build_device_map(
             "block_count": sum(block != "UNASSIGNED" for block in by_block),
         },
         "by_sensor": by_sensor,
+        "probe_locations": [probes[key] for key in sorted(probes)],
         "by_device_name": by_name,
         "by_dev_eui": by_eui,
         "by_block": by_block,
@@ -99,6 +103,7 @@ def write_snapshot(
     output.parent.mkdir(parents=True, exist_ok=True)
     identities: dict[str, dict[str, Any]] = {}
     measurements: dict[str, set[str]] = {}
+    probes: dict[tuple[str, int], dict[str, Any]] = {}
     count = 0
     with TemporaryDirectory(prefix=".sensor-snapshot-", dir=output.parent) as temp_dir:
         stage = Path(temp_dir) / "snapshot"
@@ -114,9 +119,20 @@ def write_snapshot(
                 if identities.setdefault(alias, metadata) != metadata:
                     raise ValueError(f"Public inventory metadata changed for {alias}.")
                 measurements.setdefault(alias, set()).add(reading["measurement"])
+                if reading["probe_latitude"] is not None:
+                    channel = reading["probe_channel"]
+                    probes.setdefault(
+                        (alias, channel),
+                        {
+                            "sensor": alias,
+                            "dev_eui": reading["dev_eui"],
+                            "probe_channel": channel,
+                            **{column: reading[column] for column in PROBE_LOCATION_COLUMNS},
+                        },
+                    )
                 values = {**reading, "timestamp": reading["time"], "sensor_type": kind}
                 writer.writerow({key: values[key] for key in SNAPSHOT_COLUMNS})
-        mapping = build_device_map(identities, measurements, sources, count)
+        mapping = build_device_map(identities, measurements, probes, sources, count)
         with (stage / "device_block_map.json").open("w", encoding="utf-8") as handle:
             json.dump(mapping, handle, indent=2, ensure_ascii=False)
             handle.write("\n")

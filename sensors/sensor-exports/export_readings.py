@@ -20,7 +20,11 @@ import device_inventory  # noqa: E402
 from common.io.json_helpers import write_json_object_atomically  # noqa: E402
 from sensor_snapshot import write_snapshot  # noqa: E402
 
-COLUMNS = (*api_capture.CONTRACT.columns, "probe_channel")
+COLUMNS = (
+    *api_capture.CONTRACT.columns,
+    "probe_channel",
+    *device_inventory.PROBE_LOCATION_COLUMNS,
+)
 TYPE_PREFIXES = {
     "soil": ("soil_", "matric_"),
     "soil-moisture": ("soil_water",),
@@ -30,6 +34,7 @@ TYPE_PREFIXES = {
     "purpleair": ("purpleair_",),
 }
 SOIL_CHANNEL = re.compile(r"soil_(?:water|temperature|conductivity)_([1-4])")
+EMPTY_PROBE_LOCATION = dict.fromkeys(device_inventory.PROBE_LOCATION_COLUMNS)
 
 
 def utc_timestamp(value: str) -> datetime:
@@ -70,20 +75,23 @@ def select_measurements(catalog: list[str], sensor_types: list[str]) -> list[str
 def export_rows(
     readings: Iterable[dict[str, Any]], blocks: set[str]
 ) -> Iterable[dict[str, Any]]:
-    """Filter by deployed block and label numbered soil probe channels."""
+    """Filter by deployed block and join numbered soil probes to their surveyed positions."""
+    locations = None
     for reading in readings:
         if blocks and (reading["block"] or "").casefold() not in blocks:
             continue
-        channel = SOIL_CHANNEL.fullmatch(reading["measurement"])
-        yield {**reading, "probe_channel": int(channel[1]) if channel else None}
+        suffix = SOIL_CHANNEL.fullmatch(reading["measurement"])
+        channel = int(suffix[1]) if suffix else None
+        eui = reading["dev_eui"]
+        location = None
+        if channel is not None and eui:
+            if locations is None:
+                locations = device_inventory.load_probe_locations()
+            location = locations.get((eui.casefold(), channel))
+        yield {**reading, "probe_channel": channel, **(location or EMPTY_PROBE_LOCATION)}
 
 
-def write_export(
-    output: Path,
-    format_name: str,
-    rows: Iterable[dict[str, Any]],
-    columns: tuple[str, ...] = COLUMNS,
-) -> int:
+def write_export(output: Path, format_name: str, rows: Iterable[dict[str, Any]]) -> int:
     """Publish a complete export and keep the prior file if any page fails."""
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = NamedTemporaryFile(
@@ -100,13 +108,13 @@ def write_export(
     try:
         with temporary:
             if format_name == "csv":
-                writer = csv.DictWriter(temporary, fieldnames=columns)
+                writer = csv.DictWriter(temporary, fieldnames=COLUMNS)
                 writer.writeheader()
                 for count, row in enumerate(rows, start=1):
                     writer.writerow(row)
             else:
                 for count, row in enumerate(rows, start=1):
-                    temporary.write(json.dumps({key: row[key] for key in columns}) + "\n")
+                    temporary.write(json.dumps({key: row[key] for key in COLUMNS}) + "\n")
         path.replace(output)
     finally:
         path.unlink(missing_ok=True)
@@ -145,8 +153,6 @@ def main(argv: list[str] | None = None) -> int:
     snapshot.add_argument("--output-dir", required=True, type=Path, help="New directory.")
     device_map = commands.add_parser("device-map", help="Download the published device map.")
     device_map.add_argument("--output", required=True, type=Path)
-    probes = commands.add_parser("probe-locations", help="Export surveyed quad probes to CSV.")
-    probes.add_argument("--output", required=True, type=Path)
     export = commands.add_parser("export", help="Download readings to a file.")
     add_selection_arguments(export, dates_required=True)
     export.add_argument("--format", choices=("jsonl", "csv"), default="jsonl")
@@ -164,15 +170,6 @@ def main(argv: list[str] | None = None) -> int:
             mapping = device_inventory.load_device_map()
             write_json_object_atomically(args.output, mapping)
             print(f"Wrote the device map to {args.output}", file=sys.stderr)
-        elif args.command == "probe-locations":
-            mapping = device_inventory.load_device_map()
-            count = write_export(
-                args.output,
-                "csv",
-                device_inventory.probe_locations(mapping),
-                device_inventory.PROBE_COLUMNS,
-            )
-            print(f"Wrote {count} surveyed probe locations to {args.output}", file=sys.stderr)
         else:
             stop = args.stop or datetime.now(timezone.utc)
             start = args.start or stop - timedelta(days=1)

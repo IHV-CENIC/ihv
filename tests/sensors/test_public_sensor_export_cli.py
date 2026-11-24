@@ -11,7 +11,14 @@ import pytest
 from sensors.influxdb.public_readings import PublicReadingsContract
 
 SCRIPT_DIR = Path(__file__).resolve().parents[2] / "sensors/sensor-exports"
-COLUMNS = (*PublicReadingsContract(True, True).columns, "probe_channel")
+API_COLUMNS = PublicReadingsContract(True, True).columns
+COLUMNS = (
+    *API_COLUMNS,
+    "probe_channel",
+    "probe_latitude",
+    "probe_longitude",
+    "probe_altitude_asl_m",
+)
 MEASUREMENTS = ["soil_water_2", "matric_potential_kpa", "temperature"]
 
 
@@ -50,7 +57,7 @@ def readings_api(monkeypatch, exporter):
         assert params["include_metadata"] == params["include_quality"] == "true"
         measurement = params["measurement"]
         limit, offset = int(params["limit"]), int(params["offset"])
-        row = dict.fromkeys(COLUMNS[:-1])
+        row = dict.fromkeys(API_COLUMNS)
         row.update(
             time=params["start"].replace("+00:00", ".123456789Z"),
             sensor="sensor-" + "a" * 24,
@@ -263,7 +270,7 @@ def test_snapshot_writes_map_and_legacy_shaped_csv(exporter, readings_api, tmp_p
 def test_snapshot_indexes_named_and_anonymous_sensors(exporter, monkeypatch, tmp_path):
     """Deduplicate sensors, keep deployment fields, and join the CSV by public alias."""
     output = tmp_path / "snapshot"
-    soil = dict.fromkeys(COLUMNS[:-1])
+    soil = dict.fromkeys(API_COLUMNS)
     soil.update(
         time="2026-08-05T01:02:03.123456789Z",
         sensor="sensor-" + "b" * 24,
@@ -277,7 +284,7 @@ def test_snapshot_indexes_named_and_anonymous_sensors(exporter, monkeypatch, tmp
         longitude=-122.2,
     )
     temperature = {**soil, "measurement": "soil_temperature", "value": 16.0}
-    purpleair = dict.fromkeys(COLUMNS[:-1])
+    purpleair = dict.fromkeys(API_COLUMNS)
     purpleair.update(
         time="2026-08-05T01:02:03Z",
         sensor="sensor-" + "c" * 24,
@@ -362,10 +369,10 @@ def test_snapshot_failure_does_not_publish_partial_pair(exporter, monkeypatch, t
     assert list(tmp_path.iterdir()) == [sibling]
 
 
-def test_device_map_and_probe_locations_come_from_public_inventory(
+def test_device_map_preserves_probe_rows_from_public_inventory(
     exporter, monkeypatch, tmp_path
 ):
-    """Export the scoped public map and one surveyed location per quad probe channel."""
+    """The scoped field map preserves the original coordinates for each probe."""
     quad = {
         "device_name": "SE0X-LS-1",
         "dev_eui": "1234567890abcdef",
@@ -417,10 +424,8 @@ def test_device_map_and_probe_locations_come_from_public_inventory(
 
     monkeypatch.setattr(exporter.api_capture, "urlopen", read_inventory)
     device_map = tmp_path / "device_block_map.json"
-    probe_csv = tmp_path / "quad-probe-locations.csv"
     assert exporter.main(["device-map", "--output", str(device_map)]) == 0
-    assert exporter.main(["probe-locations", "--output", str(probe_csv)]) == 0
-    assert len(requests) == 2
+    assert len(requests) == 1
     assert all(
         request.hostname == "gitlab.nrp-nautilus.io"
         and request.path.endswith("/sensors%2Fdata%2Fdevice_block_map.json/raw")
@@ -443,24 +448,6 @@ def test_device_map_and_probe_locations_come_from_public_inventory(
     assert mapping["by_dev_eui"] == {quad["dev_eui"]: quad}
     assert mapping["by_block"] == {"P": included}
 
-    with probe_csv.open(newline="") as handle:
-        probes = list(csv.DictReader(handle))
-    assert len(probes) == 4
-    assert {(row["device_name"], row["probe_channel"]) for row in probes} == {
-        ("SE0X-LS-1", str(channel)) for channel in range(1, 5)
-    }
-    first = next(
-        row
-        for row in probes
-        if row["device_name"] == "SE0X-LS-1" and row["probe_channel"] == "1"
-    )
-    assert (first["latitude"], first["longitude"], first["altitude_asl_m"]) == (
-        "38.462125325",
-        "-122.898494148",
-        "37.656",
-    )
-    assert "eui_hint" not in first
-
 
 @pytest.mark.parametrize("bad_field,bad_value", [("dev_eui", None), ("latitude", "unknown")])
 def test_probe_export_rejects_unusable_locations(
@@ -479,10 +466,124 @@ def test_probe_export_rejects_unusable_locations(
     monkeypatch.setattr(
         exporter.device_inventory, "load_device_map", lambda: {"devices": [probe]}
     )
-    output = tmp_path / "probe-coordinates.csv"
+    reading = dict.fromkeys(API_COLUMNS)
+    reading.update(
+        time="2026-08-25T00:00:00Z",
+        sensor="sensor-" + "c" * 24,
+        dev_eui="1234567890abcdef",
+        measurement="soil_water_1",
+        value=10.2,
+    )
+    monkeypatch.setattr(exporter.api_capture, "list_measurements", lambda: ["soil_water_1"])
+    monkeypatch.setattr(
+        exporter.api_capture, "capture_readings", lambda *args: iter([reading])
+    )
+    output = tmp_path / "readings.csv"
     output.write_text("previous export\n")
 
-    assert exporter.main(["probe-locations", "--output", str(output)]) == 1
+    assert (
+        exporter.main(
+            [
+                "export",
+                "--start",
+                "2026-08-25",
+                "--stop",
+                "2026-08-26",
+                "--format",
+                "csv",
+                "--output",
+                str(output),
+            ]
+        )
+        == 1
+    )
     assert bad_field in capsys.readouterr().err
     assert output.read_text() == "previous export\n"
     assert list(tmp_path.iterdir()) == [output]
+
+
+def test_reading_exports_include_surveyed_quad_probe_locations(
+    exporter, monkeypatch, tmp_path
+):
+    """Join positions by DevEUI and channel in CSV, JSON Lines, and the sample map."""
+    reading = dict.fromkeys(PublicReadingsContract(True, True).columns)
+    reading.update(
+        time="2026-08-25T00:00:00.123456789Z",
+        sensor="sensor-" + "a" * 24,
+        measurement="soil_water_1",
+        value=10.2,
+        device_name="SE0X-LS-1",
+        dev_eui="1234567890abcdef",
+        application_name="SE0X-LS",
+        block="P",
+        latitude=38.46,
+        longitude=-122.89,
+        altitude_asl_m=39.0,
+    )
+    channel_2 = {**reading, "measurement": "soil_temperature_2", "value": 18.1}
+    unmatched = {**reading, "measurement": "soil_water_3"}
+    rows = (reading, channel_2, unmatched)
+    inventory_rows = [
+        {
+            "device_name": "SE0X-LS-1",
+            "dev_eui": "1234567890ABCDEF",
+            "application_name": "SE0X-LS",
+            "label": f"Soil Sensor (Quad) - P Sensor {channel}",
+            "latitude": lat,
+            "longitude": longitude,
+            "altitude_asl_m": altitude,
+        }
+        for channel, lat, longitude, altitude in (
+            (1, 38.461, -122.891, 37.1),
+            (2, 38.462, -122.892, 37.2),
+        )
+    ]
+    inventory_calls = []
+
+    def inventory():
+        inventory_calls.append("lookup")
+        return {"devices": inventory_rows}
+
+    monkeypatch.setattr(exporter.device_inventory, "load_device_map", inventory)
+    monkeypatch.setattr(
+        exporter.api_capture,
+        "list_measurements",
+        lambda: sorted({row["measurement"] for row in rows}),
+    )
+    monkeypatch.setattr(exporter.api_capture, "capture_readings", lambda *args: iter(rows))
+    dates = ["--start", "2026-08-25", "--stop", "2026-08-26"]
+    csv_path = tmp_path / "readings.csv"
+    jsonl_path = tmp_path / "readings.jsonl"
+    snapshot = tmp_path / "snapshot"
+
+    for extension, output in (("csv", csv_path), ("jsonl", jsonl_path)):
+        assert (
+            exporter.main(["export", *dates, "--format", extension, "--output", str(output)])
+            == 0
+        )
+    assert exporter.main(["snapshot", *dates, "--output-dir", str(snapshot)]) == 0
+    assert inventory_calls == ["lookup"] * 3
+    placement = ("probe_latitude", "probe_longitude", "probe_altitude_asl_m")
+    expected = [(38.461, -122.891, 37.1), (38.462, -122.892, 37.2), (None, None, None)]
+    for path in (csv_path, snapshot / "sensor-data.csv"):
+        with path.open(newline="") as handle:
+            values = list(csv.DictReader(handle))
+        assert [
+            tuple(float(row[key]) if row[key] else None for key in placement) for row in values
+        ] == expected
+        assert {row["latitude"] for row in values} == {"38.46"}
+
+    json_rows = [json.loads(line) for line in jsonl_path.read_text().splitlines()]
+    assert [tuple(row[key] for key in placement) for row in json_rows] == expected
+    assert [row["probe_channel"] for row in json_rows] == [1, 2, 3]
+    assert {row["latitude"] for row in json_rows} == {38.46}
+    json_map = json.loads((snapshot / "device_block_map.json").read_text())
+    assert [
+        tuple(probe[key] for key in placement) for probe in json_map["probe_locations"]
+    ] == expected[:2]
+    assert [
+        (probe["sensor"], probe["probe_channel"]) for probe in json_map["probe_locations"]
+    ] == [
+        (reading["sensor"], 1),
+        (reading["sensor"], 2),
+    ]

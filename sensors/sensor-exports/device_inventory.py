@@ -1,6 +1,6 @@
 """Read the published field inventory and export surveyed SE0X probe locations."""
 
-from collections.abc import Iterator
+import math
 import re
 from typing import Any
 
@@ -15,18 +15,8 @@ EXCLUDED_NAMES = {"em300-di", "rak12027 earthquake sensor"}
 EXCLUDED_DEV_EUIS = {"24e124136f206762", "ac1f09fffe187239"}
 PROBE_CHANNEL = re.compile(r" Sensor ([1-4])$")
 DEVICE_EUI = re.compile(r"[0-9a-fA-F]{16}")
-PROBE_COLUMNS = (
-    "device_name",
-    "dev_eui",
-    "probe_channel",
-    "block",
-    "label",
-    "slope",
-    "fix",
-    "latitude",
-    "longitude",
-    "altitude_asl_m",
-)
+PROBE_COORDINATES = ("latitude", "longitude", "altitude_asl_m")
+PROBE_LOCATION_COLUMNS = tuple(f"probe_{field}" for field in PROBE_COORDINATES)
 
 
 def in_scope(row: dict[str, Any], *, name: str = "", dev_eui: str = "") -> bool:
@@ -90,10 +80,10 @@ def load_device_map() -> dict[str, Any]:
     }
 
 
-def probe_locations(mapping: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """Yield one surveyed row for each SE0X device and numbered probe channel."""
-    seen = set()
-    for device in mapping["devices"]:
+def load_probe_locations() -> dict[tuple[str, int], dict[str, float | None]]:
+    """Index the published survey coordinates by DevEUI and numbered channel."""
+    locations: dict[tuple[str, int], dict[str, float | None]] = {}
+    for device in load_device_map()["devices"]:
         if device.get("application_name") != "SE0X-LS":
             continue
         label = device.get("label")
@@ -111,10 +101,13 @@ def probe_locations(mapping: dict[str, Any]) -> Iterator[dict[str, Any]]:
             coordinate = device.get(field)
             if type(coordinate) not in (int, float) or not -maximum <= coordinate <= maximum:
                 raise ValueError(f"Missing or invalid {field} for {name}, channel {channel}.")
+        elevation = device.get("altitude_asl_m")
+        if elevation is not None and (
+            type(elevation) not in (int, float) or not math.isfinite(elevation)
+        ):
+            raise ValueError(f"Invalid altitude_asl_m for {name}, channel {channel}.")
         key = (eui.casefold(), channel)
-        if key in seen:
+        if key in locations:
             raise ValueError(f"Duplicate quad probe channel {channel} on {name}.")
-        seen.add(key)
-        row = {column: device.get(column) for column in PROBE_COLUMNS}
-        row["probe_channel"] = channel
-        yield row
+        locations[key] = {f"probe_{field}": device.get(field) for field in PROBE_COORDINATES}
+    return locations

@@ -8,19 +8,20 @@ or third-party packages. Readings come from the
 
 ```sh
 python3 sensors/sensor-exports/export_readings.py device-map --output tmp/device_block_map.json
-python3 sensors/sensor-exports/export_readings.py probe-locations --output tmp/quad-probe-locations.csv
 ```
 
-Both commands read the published field inventory through the
+`device-map` reads the published field inventory through the
 [public GitLab repository files API](https://gitlab.nrp-nautilus.io/api/v4/projects/ihv-cenic1%2Fihv/repository/files/sensors%2Fdata%2Fdevice_block_map.json/raw?ref=main).
-The JSON keeps the checked-in map's structure and field data. The export removes the EM300-DI
-pulse counter and RAK12027 seismic sensor, then updates the counts.
+The JSON keeps the checked-in map's structure and the surveyed fields for each numbered SE0X
+probe. The export removes the EM300-DI pulse counter and RAK12027 seismic sensor, then updates
+the counts.
 
-The CSV has one row per numbered SE0X probe. It includes the device DevEUI, probe channel,
-block, label, latitude, longitude, and elevation. Join soil readings by `dev_eui` and
-`probe_channel`. The numbered rows provide each probe's surveyed position. The readings API
-provides the transmitter's position. Elevation uses meters above sea level. Installation depth
-comes from a separate field record.
+Readings exports join this inventory on `dev_eui` and `probe_channel`. The CSV and JSON Lines
+include `probe_latitude`, `probe_longitude`, and `probe_altitude_asl_m` on matched quad-probe
+readings. The original location columns describe the transmitter. Probe coordinates describe
+the published survey, which can differ from the location at the time of an older reading. Probe
+fields are blank in CSV and null in JSON Lines when there is no match. Elevation uses meters
+above sea level.
 
 `eui_hint` is the full DevEUI or a shortened suffix from the GIS sheet. The
 [map generator](../../GIS/scripts/generate_device_block_map.py) uses it as a fallback when the
@@ -38,10 +39,11 @@ to a new directory. Choose a different path for each run.
 - `device_block_map.json` lists observed sensors and their measurement keys. Look up a sensor
   by its public alias in `by_sensor`. The map also indexes named devices by name, DevEUI, and
   block when the API supplies their identity. Records with no name or DevEUI go in
-  `unresolved`. The `sources` section records the query dates and filters.
+  `unresolved`. The `probe_locations` list gives one entry per matched probe in the CSV. Find
+  it by `sensor` and `probe_channel`. The `sources` section records the dates and filters.
 - `sensor-data.csv` contains one row per public reading from the same query. It starts with the
   checked-in CSV's columns, including `timestamp` and `sensor_type`. Extra columns include the
-  public alias, DevEUI, quality flags, and probe channel. Join to the map on `sensor`.
+  public alias, DevEUI, quality flags, probe channel, and surveyed probe coordinates.
   `measurement` uses public API keys. Blank cells indicate missing metadata. `sensor_type` uses
   the public application name when available. SE01-LS and PurpleAir readings use their family
   names.
@@ -56,7 +58,8 @@ python3 sensors/sensor-exports/export_readings.py snapshot \
 ```
 
 If you omit `--stop`, the command uses the current time. If you omit `--start`, it starts 24
-hours before the stop. Both files use the metadata from the API deployment.
+hours before the stop. Both files use the readings API metadata and the published probe
+coordinates when available.
 
 The checked-in [device map](../dashboard/README.md#device-block-mapping) comes from the field
 inventory and authenticated sources. The public map covers sensors that returned readings in

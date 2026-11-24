@@ -2,6 +2,10 @@
 
 ## 2026-11-24
 
+- Include surveyed quad-probe coordinates in CSV and JSON Lines readings exports and in the
+  snapshot map. See the
+  [probe location guide](sensors/sensor-exports/README.md#export-the-device-map-and-quad-probe-locations).
+
 - Export the scoped field device map and surveyed quad-probe coordinates from the public GitLab
   API. See the
   [probe location commands](sensors/sensor-exports/README.md#export-the-device-map-and-quad-probe-locations).
