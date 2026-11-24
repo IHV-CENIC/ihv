@@ -1,8 +1,8 @@
 const stateKey = "splat-review-controls-v1:" + location.pathname;
 
-function readState() {
+function readState(key = stateKey) {
   try {
-    return JSON.parse(sessionStorage.getItem(stateKey)) || {};
+    return JSON.parse(sessionStorage.getItem(key)) || {};
   } catch {
     return {};
   }
@@ -26,10 +26,12 @@ function validView(view) {
 }
 
 // Camera coordinates are shared by the aligned models in one reviewer document.
-export function attachReviewControls({ camera, controls, selectView }) {
+export function attachReviewControls({ camera, controls, selectView, cameraFrame }) {
   const panel = document.querySelector("aside");
   if (panel.querySelector("#review-panel-toolbar")) return;
   const state = readState();
+  const viewKey = cameraFrame ? stateKey + ":" + cameraFrame : stateKey;
+  const savedView = cameraFrame ? readState(viewKey).view : state.view;
   for (const dimension of ["width", "height"]) {
     const pixels = state.dimensions?.[dimension];
     if (typeof pixels === "string" && /^\d+(?:\.\d+)?px$/.test(pixels)) {
@@ -78,22 +80,23 @@ export function attachReviewControls({ camera, controls, selectView }) {
       sessionStorage.setItem(
         stateKey,
         JSON.stringify({
-          view,
+          view: cameraFrame ? readState().view : view,
           dimensions: { width: panel.style.width, height: panel.style.height },
           collapsed: panel.classList.contains("review-panel-collapsed"),
         }),
       );
+      if (cameraFrame) sessionStorage.setItem(viewKey, JSON.stringify({ view }));
     } catch {
       // Navigation and panel controls still work when browser storage is unavailable.
     }
   }
 
-  if (validView(state.view)) {
-    camera.position.fromArray(state.view.position);
-    camera.up.fromArray(state.view.up);
-    controls.target.fromArray(state.view.target);
-    camera.zoom = state.view.zoom;
-    camera.fov = state.view.fov;
+  if (validView(savedView)) {
+    camera.position.fromArray(savedView.position);
+    camera.up.fromArray(savedView.up);
+    controls.target.fromArray(savedView.target);
+    camera.zoom = savedView.zoom;
+    camera.fov = savedView.fov;
     camera.updateProjectionMatrix();
     controls.update();
   }

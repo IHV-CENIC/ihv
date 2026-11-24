@@ -9,10 +9,13 @@ from PIL import Image
 import pytest
 
 from ingestion.workflows.splat_geometry import audit
-from ingestion.workflows.splat_training_subset import prepare_training_subset
+from ingestion.workflows.splat_training_subset import (
+    InsufficientImageSupport,
+    prepare_training_subset,
+)
 
 
-def make_model(root):
+def make_model(root, *, repeated_capture=False):
     root.mkdir()
     names = {i: f"drone/{'eval' if i == 4 else 'train'}_{i}.jpg" for i in range(1, 5)}
     centers = {1: 0, 2: 2, 3: 4, 4: 1}
@@ -27,6 +30,11 @@ def make_model(root):
         7: ((1, -1, 10), [1, 2, 3, 4]),
         8: ((0, 1, 10), [1, 2, 3, 4]),
     }
+    if repeated_capture:
+        names[5] = "side/train_1.jpg"
+        centers[5] = centers[1]
+        for ident in (1, 5, 6, 7, 8):
+            points[ident][1].append(5)
     obs = {i: [] for i in names}
     records = []
     for ident, (xyz, views) in points.items():
@@ -107,7 +115,7 @@ def test_no_partial_publication_when_a_view_has_no_usable_support(tmp_path):
     source = tmp_path / "source"
     splits = make_model(source)
     target = tmp_path / "qualified"
-    with pytest.raises(ValueError, match="image support"):
+    with pytest.raises(InsufficientImageSupport, match="image support") as exc:
         prepare_training_subset(
             source,
             target,
@@ -118,7 +126,36 @@ def test_no_partial_publication_when_a_view_has_no_usable_support(tmp_path):
             minimum_triangulation_degrees=2,
             minimum_image_points=10,
         )
+    assert exc.value.insufficient_views == dict.fromkeys(splits, 4)
     assert not target.exists()
+
+
+def test_native_subset_requires_three_physical_training_captures(tmp_path):
+    source = tmp_path / "source"
+    splits = make_model(source, repeated_capture=True)
+    captures = {name: Path(name).stem.rsplit("_", 1)[1] for name in splits}
+    args = dict(
+        image_splits=splits,
+        source_to_world=np.eye(4).tolist(),
+        context_bounds=[-2, -2, 2, 2],
+        minimum_image_points=3,
+    )
+    views_only = prepare_training_subset(source, tmp_path / "views-only", **args)
+    assert views_only["retained_points"] == 5
+
+    grouped = prepare_training_subset(
+        source, tmp_path / "grouped", image_capture_ids=captures, **args
+    )
+    assert grouped["retained_points"] == 4
+    assert grouped["minimum_retained_training_captures"] == 3
+    assert grouped["rejected_points"]["insufficient_training_captures"] == 1
+
+    captures["drone/eval_4.jpg"] = captures["side/train_1.jpg"]
+    with pytest.raises(ValueError, match="split"):
+        prepare_training_subset(
+            source, tmp_path / "leaked", image_capture_ids=captures, **args
+        )
+    assert not (tmp_path / "leaked").exists()
 
 
 @pytest.mark.parametrize(

@@ -11,7 +11,8 @@ RUN npm ci --ignore-scripts \
     && cp node_modules/@sparkjsdev/spark/LICENSE /viewer/node_modules/@sparkjsdev/spark/
 COPY splat/review/index.html splat/review/review-catalog.css splat/review/review-catalog.js \
      splat/review/review-controls.js splat/review/camera-path-overlay.js \
-     splat/review/seed-reference-overlay.js splat/review/public/direction-trials.js /viewer/
+     splat/review/seed-reference-overlay.js splat/review/public/direction-trials.js \
+     splat/review/public/bnorth-0713-sky-v1.jpg /viewer/
 
 FROM nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49
 

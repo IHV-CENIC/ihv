@@ -30,6 +30,7 @@ s3-mount/
 input/
 input/images/
 *.jpg
+!review/public/bnorth-0713-sky-v1.jpg
 *.jpeg
 *.png
 *.tif

@@ -24,7 +24,10 @@ Select a column heading to sort the table. Select a model to see its notes and m
 **PLY size** shows MiB and sorts by byte count. Hover over a size to see the exact count.
 Use **Show** to filter published splats or experiments. The table scrolls at a fixed height.
 Drag the lower right corner to resize the floater. The current tab retains sort and size.
-Historical splat dates use the local export file dates. Capture dates come from the source set.
+Capture dates come from the source set. Date sorting uses the splat export time to order
+rows that share a date. Set capture date sorts same-day captures by splat date and time.
+Store `splatCreatedAt` as an ISO 8601 timestamp with a time zone. Historical timestamps
+use the original local export times.
 
 ## Publication paths
 
@@ -38,9 +41,16 @@ catalog contains the accepted P July 24 composition and its review experiments.
 
 ## Camera and panel state
 
+The two B North 4k i360 coverage experiments include **Walking height**, **Above vines**, and
+**Drone pullback** views. **Sky backdrop** is an optional, direction-aligned
+texture from the same capture. It loads on demand. The neutral backdrop remains
+available so that the reviewer can inspect coverage gaps.
+
+
 `review-controls.js` keeps camera position, orbit target, up direction, zoom and field of view
-when following model links or reloading. State stays in this browser tab's session storage,
-scoped to the viewer document path. The models must use the same display coordinate frame.
+when following model links or reloading. The viewer shares camera positions among models in
+the same coordinate frame. An independent experiment can declare a camera frame in the
+catalog and retain its own position. Panel size and collapse remain shared in the browser tab.
 Invalid saved views are ignored. Controls remain usable when browser storage is unavailable.
 
 The floater includes **reset pos.**, which returns to the selected model's overview. Its

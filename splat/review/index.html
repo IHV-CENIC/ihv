@@ -103,6 +103,9 @@
         <button data-view="overview">Overview</button><button data-view="0">Clip 0006</button
         ><button data-view="1">Clip 0007</button><button data-view="2">Clip 0008</button>
       </nav>
+      <label id="review-sky" hidden>
+        <input type="checkbox" /> Sky backdrop
+      </label>
       <p id="status">Loading 228 MiB splat…</p>
       <p id="error"></p>
       <a id="download" href="./splat.ply" download="P-20260724-drone-baseline.ply"
@@ -113,8 +116,8 @@
     <script type="module">
       import * as THREE from "three";
       import * as catalog from "./direction-trials.js";
-      import { attachReviewCatalog } from "./review-catalog.js?v=2";
-      import { attachReviewControls } from "./review-controls.js?v=20261119-controls-v2";
+      import { attachReviewCatalog } from "./review-catalog.js?v=3";
+      import { attachReviewControls } from "./review-controls.js?v=20261120-controls-v3";
       import { attachSeedReference } from "./seed-reference-overlay.js?v=20261118-scoped-seed-v1";
       import { attachCameraPath } from "./camera-path-overlay.js?v=20261118-path-off";
       import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -151,14 +154,46 @@
         renderer.setSize(innerWidth, innerHeight);
         document.body.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color("#141a20");
+        const neutralBackground = new THREE.Color("#141a20");
+        scene.background = neutralBackground;
+        if (trial.skyBackdrop) {
+          const skyLabel = document.querySelector("#review-sky");
+          const skyToggle = skyLabel.querySelector("input");
+          let skyTexture;
+          skyLabel.hidden = false;
+          skyToggle.addEventListener("change", async () => {
+            if (!skyToggle.checked) {
+              scene.background = neutralBackground;
+              return;
+            }
+            skyToggle.disabled = true;
+            try {
+              if (!skyTexture) {
+                skyTexture = await new THREE.TextureLoader().loadAsync(trial.skyBackdrop);
+                skyTexture.mapping = THREE.EquirectangularReflectionMapping;
+                skyTexture.colorSpace = THREE.SRGBColorSpace;
+              }
+              scene.backgroundRotation.set(
+                ...(trial.skyBackdropRotation || [Math.PI / 2, 0, 0])
+              );
+              scene.background = skyTexture;
+            } catch (error) {
+              skyToggle.checked = false;
+              skyLabel.title = "Sky backdrop could not be loaded";
+              console.warn(error);
+            } finally {
+              skyToggle.disabled = false;
+            }
+          });
+        }
         const camera = new THREE.PerspectiveCamera(
           40.70033,
           innerWidth / innerHeight,
           0.001,
           1000,
         );
-        camera.up.set(0, 0, 1);
+        const reviewUp = trial.reviewUp || [0, 0, 1];
+        camera.up.fromArray(reviewUp);
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.minDistance = 0.005;
@@ -185,6 +220,7 @@
           },
         ];
         function selectView(key) {
+          camera.up.fromArray(reviewUp);
           if (key === "overview") {
             if (trial.overview) {
               camera.position.fromArray(trial.overview.p);
@@ -209,7 +245,7 @@
             b.textContent = views[Number(b.dataset.view)].label;
         });
         selectView("overview");
-        attachReviewControls({ camera, controls, selectView });
+        attachReviewControls({ camera, controls, selectView, cameraFrame: trial.cameraFrame });
         // Exports become visible only after complete byte-count and SHA verification.
         let available = false;
         const attempts = showDiagnostics ? 120 : 1;

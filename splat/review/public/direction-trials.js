@@ -1,4 +1,298 @@
 export const directionTrials = {
+  bnorthi360wide8k: {
+    "bytes": 32545641,
+    "label": "i360 · wider left-side · 8k",
+    "steps": "8,000",
+    "psnr": "17.86",
+    "ssim": "0.420",
+    "size": "31.0",
+    "block": "B North",
+    "captureDate": "2026-07-13",
+    "splatDate": "2026-11-24",
+    "splatCreatedAt": "2026-11-24T17:00:04Z",
+    "file": "data/experiments/bnorthi360wide8k-865cdbfad553740c986f787fb54537f2bd922b052db83d12070385281fbdf0ef.ply",
+    "parameters": "i360 · 120 captures · +80 left views · 8k",
+    "publication": "experiment",
+    "description": "Continues the wider 4k checkpoint with the same camera views and growth cutoff. Contains 131,226 Gaussians.",
+    "warning": "Clip 001 · matched 4k and 8k training comparison",
+    "cameraFrame": "bnorthi360wide4k",
+    "overview": {
+      "p": [
+        -0.8602492029379518,
+        0.4094524710630507,
+        0.6426666682572136
+      ],
+      "target": [
+        -0.677712630378637,
+        0.31383860931520935,
+        0.5011096547554698
+      ]
+    },
+    "reviewViews": [
+      {
+        "label": "Walking height",
+        "p": [
+          -0.22142844816480875,
+          -0.1259125263003872,
+          0.022809107096834424
+        ],
+        "f": [
+          0.8461647161070447,
+          0.4622764295791745,
+          -0.2651523274565267
+        ]
+      },
+      {
+        "label": "Above vines",
+        "p": [
+          -0.3207028624088077,
+          0.06731661246977798,
+          0.14681181310107586
+        ],
+        "f": [
+          0.857756468690047,
+          -0.2728760421793007,
+          -0.4356517857159784
+        ]
+      },
+      {
+        "label": "Drone pullback",
+        "p": [
+          -0.8602492029379518,
+          0.4094524710630507,
+          0.6426666682572136
+        ],
+        "f": [
+          0.730146290237259,
+          -0.38245544699136536,
+          -0.5662280540069756
+        ]
+      }
+    ],
+    "reviewUp": [
+      0.11090996636867345,
+      -0.016267210556678957,
+      0.9936973163543313
+    ],
+    "skyBackdrop": "./bnorth-0713-sky-v1.jpg",
+    "skyBackdropRotation": [
+      1.5866031037194965,
+      0.11121963708371359,
+      -0.004156076729090466
+    ]
+  },
+  bnorthi360wide4k: {
+    "bytes": 33410417,
+    "label": "i360 · wider left-side coverage",
+    "steps": "4,000",
+    "psnr": "17.13",
+    "ssim": "0.410",
+    "size": "31.9",
+    "block": "B North",
+    "captureDate": "2026-07-13",
+    "splatDate": "2026-11-23",
+    "splatCreatedAt": "2026-11-24T03:07:47Z",
+    "file": "data/experiments/bnorthi360wide4k-d835c778d58af6568dba706fe0bc7b0218f1513de9102d8c7b87d0aa915c6078.ply",
+    "parameters": "i360 · 120 captures · +80 left views · 4k",
+    "publication": "experiment",
+    "description": "The fixed-pose extension adds the independently supported left-facing views to the original 120-capture walk. Contains 134,713 Gaussians.",
+    "warning": "Clip 001 · matched viewpoints for the coverage comparison",
+    "cameraFrame": "bnorthi360wide4k",
+    "overview": {
+      "p": [
+        -0.8602492029379518,
+        0.4094524710630507,
+        0.6426666682572136
+      ],
+      "target": [
+        -0.677712630378637,
+        0.31383860931520935,
+        0.5011096547554698
+      ]
+    },
+    "reviewViews": [
+      {
+        "label": "Walking height",
+        "p": [
+          -0.22142844816480875,
+          -0.1259125263003872,
+          0.022809107096834424
+        ],
+        "f": [
+          0.8461647161070447,
+          0.4622764295791745,
+          -0.2651523274565267
+        ]
+      },
+      {
+        "label": "Above vines",
+        "p": [
+          -0.3207028624088077,
+          0.06731661246977798,
+          0.14681181310107586
+        ],
+        "f": [
+          0.857756468690047,
+          -0.2728760421793007,
+          -0.4356517857159784
+        ]
+      },
+      {
+        "label": "Drone pullback",
+        "p": [
+          -0.8602492029379518,
+          0.4094524710630507,
+          0.6426666682572136
+        ],
+        "f": [
+          0.730146290237259,
+          -0.38245544699136536,
+          -0.5662280540069756
+        ]
+      }
+    ],
+    "skyBackdrop": "./bnorth-0713-sky-v1.jpg",
+    "skyBackdropRotation": [
+      1.5866031037194965,
+      0.11121963708371359,
+      -0.004156076729090466
+    ],
+    "reviewUp": [
+      0.11090996636867345,
+      -0.016267210556678957,
+      0.9936973163543313
+    ]
+  },
+  bnorthi360dense4k: {
+    "skyBackdrop": "./bnorth-0713-sky-v1.jpg",
+    "reviewViews": [{"label":"Walking height","p":[-0.20399296663956037,-0.11760992088272788,0.011470675194500892],"f":[0.8684494201917078,0.46304688721186565,-0.17715299831526513]},{"label":"Above vines","p":[-0.32536686437758844,0.0909626452459151,0.1283913684333055],"f":[0.9019297353583696,-0.27461180121267564,-0.3333333333333332]},{"label":"Drone pullback","p":[-0.960697340029997,0.46261394773082654,0.5864835950763535],"f":[0.7900544216052955,-0.38698107999079073,-0.4754573110501963]}],
+    "bytes": 33019569,
+    "label": "i360 · denser 120 captures",
+    "steps": "4,000",
+    "psnr": "17.51",
+    "ssim": "0.431",
+    "size": "31.5",
+    "block": "B North",
+    "captureDate": "2026-07-13",
+    "splatDate": "2026-11-23",
+    "splatCreatedAt": "2026-11-23T23:59:37Z",
+    "file": "data/experiments/bnorthi360dense4k-facbf3f31c454206e9c3b39abe446cf256f589923a0e7f84a9f6dbbcd0b53181.ply",
+    "parameters": "i360 · 120 captures · extended densification · 4k",
+    "publication": "experiment",
+    "description": "The 120-capture checkpoint continued through four more densification passes. Contains 133,137 Gaussians.",
+    "warning": "Clip 001 · 4,000-step texture preview",
+    "cameraFrame": "bnorthi360full2k",
+    "overview": {
+      "p": [
+        1.409032252430916,
+        -1.7256755616515873,
+        1.2598068896960468
+      ],
+      "target": [
+        -0.07016162574291229,
+        0.030867168679833412,
+        0.0024920932482928038
+      ]
+    }
+  },
+  bnorthi360refine2k: {
+    "bytes": 24896329,
+    "label": "i360 · matched densification cadence",
+    "steps": "2,000",
+    "psnr": "11.70",
+    "ssim": "0.347",
+    "size": "23.7",
+    "block": "B North",
+    "captureDate": "2026-07-13",
+    "splatDate": "2026-11-23",
+    "splatCreatedAt": "2026-11-23T23:29:10Z",
+    "file": "data/experiments/bnorthi360refine2k-1d396a0c43135828d6e06b93e7e96129d9622fb30b920e01b535ea14c4e7ce3b.ply",
+    "parameters": "i360 · 120 captures · matched densification · 2k",
+    "publication": "experiment",
+    "description": "The full 120-capture solve uses the same densification windows as the 99-capture preview. Contains 100,382 Gaussians.",
+    "warning": "Clip 001 · 2,000-step texture preview",
+    "cameraFrame": "bnorthi360full2k",
+    "overview": {
+      "p": [
+        1.6625555455684662,
+        -1.548607513308525,
+        1.2985642090439797
+      ],
+      "target": [
+        0.21209344267845154,
+        0.1738162338733673,
+        0.0656714215874672
+      ]
+    }
+  },
+  bnorthi360full2k: {
+    bytes: 7298992,
+    label: "i360 · stitched 120 captures",
+    steps: "2,000",
+    psnr: "10.97",
+    ssim: "0.342",
+    size: "7.0",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-23",
+    splatCreatedAt: "2026-11-23T21:00:41Z",
+    file: "data/experiments/bnorthi360full2k-5221cfde94b6834ad4d77eb944ef227c9c0db4f346b13d8ae9a294a7d69ec98a.ply",
+    parameters: "i360 · 120 captures · two views · 2k",
+    publication: "experiment",
+    description: "Full walk with the longer opening COLMAP solve. The preview contains 29,425 Gaussians.",
+    warning: "Clip 001 · 2,000-step texture preview",
+    cameraFrame: "bnorthi360full2k",
+    overview: {
+      p: [1.4357517637312414, -1.707244949787855, 1.3109138840436936],
+      target: [-0.050567444413900375, 0.057759109884500504, 0.04754255712032318],
+    },
+  },
+  bnorthi360stitched2k: {
+    bytes: 22283400,
+    label: "i360 · stitched 99 captures",
+    steps: "2,000",
+    psnr: "11.66",
+    ssim: "0.354",
+    size: "21.3",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-23",
+    splatCreatedAt: "2026-11-23T17:59:53Z",
+    file: "data/experiments/bnorthi360stitched2k-7ce35b67fc38ada17aae65d41361747c1fe3cb58d746993df14d2b223e07d599.ply",
+    parameters: "i360 · 99 captures · two views · 2k",
+    publication: "experiment",
+    description: "Four overlapping COLMAP sections stitched before training. The preview contains 89,846 Gaussians.",
+    warning: "Clip 001 · 2,000-step texture preview",
+    cameraFrame: "bnorthi360stitched2k",
+    overview: {
+      p: [1.807922524213791, -1.5400465011596678, 1.3288269785046578],
+      target: [0.32614585757255554, 0.219563290476799, 0.0693168118596077],
+    },
+  },
+  bnorthi3602k: {
+    bytes: 15234744,
+    label: "i360 · clip 001 preview",
+    steps: "2,000",
+    psnr: "15.73",
+    ssim: "0.336",
+    size: "14.5",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-21",
+    splatCreatedAt: "2026-11-21T15:48:15Z",
+    file: "data/experiments/bnorthi3602k-b2d5b313d26d36279695a2e4a2d7055d16aaacabab38cae13bf34115bea1b789.ply",
+    parameters: "i360 · 30-second pilot · 2k",
+    publication: "experiment",
+    description: "Standalone ground-camera pilot with 318 training views, 25 evaluation views, and 61,424 Gaussians. The held-out renders show soft detail.",
+    warning: "Clip 001 · preliminary geometry and texture",
+    cameraFrame: "bnorth-jul13-i360-001",
+    overview: { p: [0.85, -1.15, 0.7], target: [-0.046, 0.008, -0.07] },
+    reviewViews: [
+      { label: "Along row", p: [0.15, -0.55, 0.13], f: [-0.784, 2.232, -0.8] },
+      { label: "Opposite end", p: [-0.22, 0.61, 0.15], f: [0.696, -2.408, -0.88] },
+      { label: "From above", p: [0.08, 0.24, 0.95], f: [-0.504, -0.928, -4.08] },
+    ],
+  },
   baseline: {
     bytes: 239348873,
     label: "Drone baseline",
@@ -9,6 +303,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-14",
+    splatCreatedAt: "2026-11-14T20:37:06Z",
     file: "data/experiments/baseline-3f5d569b7a91c154a3abcb96ecd117d93c95bc61d863e4802a87a052e2a03306.ply",
     parameters: "Drone baseline · 20k",
     publication: "experiment",
@@ -23,6 +318,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-15",
+    splatCreatedAt: "2026-11-15T17:29:55Z",
     file: "data/experiments/alpha005-8ce918e0d84023b4ffb357ee7e5ff8f6cade52f6ad9c0f0b909d28c1f1fa2c05.ply",
     parameters: "Opacity culling 0.005 · 20k",
     publication: "experiment",
@@ -37,6 +333,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-15",
+    splatCreatedAt: "2026-11-15T17:27:23Z",
     file: "data/experiments/fixedpose5k-0b3c0b1de975e6f911c9093fb9a17516003ca01f37999afdae16e461ba227b57.ply",
     parameters: "Fixed camera poses · 5k",
     publication: "experiment",
@@ -60,6 +357,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T08:41:00Z",
     file: "data/experiments/parallel3k-605471426fa292d9c1830c0d3d157b9ce37928c7221caa20781d3dab17304a5d.ply",
     parameters: "Parallel · 3k preview",
     publication: "experiment",
@@ -83,6 +381,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T08:53:57Z",
     file: "data/experiments/perpendicular2k-70c5e6b133ff5104b1461829d352e1ff77689beb6a41baf52c4d03aa8bee3397.ply",
     parameters: "Perpendicular · 2k preview",
     publication: "experiment",
@@ -106,6 +405,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T10:40:53Z",
     file: "data/experiments/parallel23k-7c12886b1b0b1db9f6c6f43debbfe8451400a8b1d9e11384d115de7ded6c0dd5.ply",
     parameters: "Parallel · 23k trained",
     publication: "experiment",
@@ -129,6 +429,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T11:15:51Z",
     file: "data/experiments/perpendicular20k-ca746dd710b056faeae51d188c26598cc2f5986295417a59262653ce11b72d4c.ply",
     parameters: "Perpendicular · 20k trained",
     publication: "experiment",
@@ -156,6 +457,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T19:16:21Z",
     file: "data/experiments/fastrefine2k-e46d664d10347be47021f4409a82101128ef121f0bcc57139011dad0aa34f3fa.ply",
     parameters: "Refine · fast 2k",
     reviewViews: [
@@ -200,6 +502,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T19:21:18Z",
     file: "data/experiments/fastfixed2k-0fd4c27974b7b3f7b27f1fd1ece78497e7a85e52e8217210d48ac6965c03c256.ply",
     parameters: "Fixed · fast 2k",
     reviewViews: [
@@ -244,6 +547,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T19:26:05Z",
     file: "data/experiments/fastfixedreg2k-63f5b6200398295cb36aa27ba9f61db2030ec2194c09bf4c9a7ad62d7212be4b.ply",
     parameters: "Fixed Reg · fast 2k",
     reviewViews: [
@@ -288,6 +592,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-18T19:31:07Z",
     file: "data/experiments/fastrefinereg2k-fcfc8c3e3e5df864753adb5dad4532de9791496d87bbeed248612b905dbd47ca.ply",
     parameters: "Refine Reg · fast 2k",
     reviewViews: [
@@ -331,6 +636,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T00:45:12Z",
     file: "data/experiments/fastarea2fixed4k-338f0f7d2e6b7176d4aefab247847fd89669582a3c076e16d52954aff8d42491.ply",
     parameters: "Area2 Fixed · fast 4k",
     reviewViews: [
@@ -375,6 +681,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T01:44:21Z",
     file: "data/experiments/qualityfull4k-7cef50d91332ae22420dfa4af30b848786adf9ec103f1ecce90d6d15871d13a4.ply",
     parameters: "Full resolution · 4k",
     reviewViews: [
@@ -419,6 +726,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T01:54:30Z",
     file: "data/experiments/qualityfull8k-f5c8898cb07206756a85ae31c08b1d5f2da0d6db38560457eeb99e8c5c0a7251.ply",
     parameters: "Full resolution · 8k",
     reviewViews: [
@@ -464,6 +772,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T05:25:25Z",
     file: "data/experiments/corrected0804k-d76acbbfef82990f035d55b1a1a0aee178b251c2b6a980f44e3de0eaf9c27fdd.ply",
     parameters: "Corrected 0.80 · 4k",
     reviewViews: [
@@ -509,6 +818,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T06:08:29Z",
     file: "data/experiments/corrected0808k-82b355962d7a39d7ca890fca1fd32bcc143edf78ec92337a02449d2ea1fcb512.ply",
     parameters: "Corrected 0.80 · 8k",
     reviewViews: [
@@ -554,6 +864,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T06:22:27Z",
     file: "data/experiments/corrected0754k-dd76a686fd4a9c23fed63e4a85b4c37bd3a7a7002bdb5168d3b04b5adb031d1a.ply",
     parameters: "Corrected 0.75 · 4k",
     reviewViews: [
@@ -599,6 +910,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T06:45:26Z",
     file: "data/experiments/stitcheast0804k-0d238d77dcbd14815acc9538ed543ce82056af073db00e377409d67d1773fe68.ply",
     parameters: "Adjacent east · 4k",
     reviewViews: [
@@ -643,6 +955,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-18",
+    splatCreatedAt: "2026-11-19T06:46:14Z",
     file: "data/experiments/stitched0804k-63a1bdd7d572667b9422c535054bb9a48559d0777f6919a2e4953eb37000917c.ply",
     parameters: "Stitched pair · 4k each",
     reviewViews: [
@@ -687,6 +1000,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T08:32:35Z",
     file: "data/experiments/stitched33x4k-532767ed5e8e5f1b507d01bd3237131133d8d84e411c3e0fc2f4a932032bab7c.ply",
     parameters: "Stitched 33 · 4k each",
     reviewViews: [
@@ -731,6 +1045,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T09:02:47Z",
     file: "data/experiments/stitchedfull100x4k-21c3144f3507be47da070bc55af70dfe3865f6f47a7ce942d80651ff2188ac56.ply",
     parameters: "Full set · 100 patches",
     reviewViews: [
@@ -775,6 +1090,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T15:26:24Z",
     file: "data/experiments/centralx003y016-3712b8734899d35cb55b49bb530b200518035842cf94a2ef73db52a6764b8920.ply",
     parameters: "x003-y016 · source 4k",
     reviewViews: [
@@ -819,6 +1135,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T15:26:30Z",
     file: "data/experiments/centralx003y017-6074a1c47ef00ab655427263895638d12a992e2d444783e99db44821af04c95f.ply",
     parameters: "x003-y017 · source 4k",
     reviewViews: [
@@ -862,6 +1179,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T15:44:02Z",
     file: "data/experiments/centralx004y016-08b1c8dd53c8662abc389f1c99bf564fe960ce8b147d03c51a16c50d5257c686.ply",
     parameters: "x004-y016 · source 4k",
     reviewViews: [
@@ -906,6 +1224,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T15:44:07Z",
     file: "data/experiments/centralx004y017-a99d34fcbd238a7efd9145a2537f9f337c76d21ac0b5525a250154b24c5382a6.ply",
     parameters: "x004-y017 · source 4k",
     reviewViews: [
@@ -950,6 +1269,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T16:07:38Z",
     file: "data/experiments/central16slow2k-fff0f7ef285d3a834d37c94493fc2a749a9185643ffda62bfa2f1d8f881e0258.ply",
     parameters: "Central 16 · slower means · 2k preview",
     reviewViews: [
@@ -994,6 +1314,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T16:18:23Z",
     file: "data/experiments/central16scaleprobe-18148b238b1f40f7d2e43add81d7dbc8065cd84957d88d1090b5c14e8fa727e6.ply",
     parameters: "Size diagnostic · 0.5 m",
     reviewViews: [
@@ -1038,6 +1359,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T16:13:40Z",
     file: "data/experiments/central16slow4k-47b5ccb6ba506583eec3afd75f9404868c8a93507a9de6c98fd57e89e1c26310.ply",
     parameters: "Central 16 · slower means · 4k",
     reviewViews: [
@@ -1082,6 +1404,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T18:13:20Z",
     file: "data/experiments/centralcoverage16-6d995ba7fc46f0ec13af398a031cedf6232ab1b93963622806a765591dabeaf5.ply",
     parameters: "Central 16 · coverage repair · 4k",
     reviewViews: [
@@ -1126,6 +1449,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T18:20:20Z",
     file: "data/experiments/stitchedcoverage16full4k-caed96e117c52d8e3d31443d40867086e7cd5e9d75d11998d2cecaea3a6e6845.ply",
     parameters: "Full set · central repair 1",
     reviewViews: [
@@ -1170,6 +1494,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T18:49:33Z",
     file: "data/experiments/centralcoverage17-ea2e7fc1f0af566d6e26e6cc84df6b429ff99b741904c0f65e83287caa5cea48.ply",
     parameters: "Central 17 · coverage repair · 4k",
     reviewViews: [
@@ -1214,6 +1539,7 @@ export const directionTrials = {
     block: "P",
     captureDate: "2026-07-24",
     splatDate: "2026-11-19",
+    splatCreatedAt: "2026-11-19T19:07:41Z",
     file: "data/published/P/2026-07-24/drone-crossgrid/bd81b1333c16f3dac8856ad58cafe397046cec1ffd4fcb1a65f24d560c0a13be/splat.ply",
     parameters: "Full set · central repair pair",
     reviewViews: [
@@ -1234,6 +1560,77 @@ export const directionTrials = {
       },
     ],
     publication: "published",
+  },
+  bnorthfixed4k: {
+    "bytes": 82182841,
+    "label": "Drone · fixed-calibration patch",
+    "steps": "4,000",
+    "psnr": "14.19",
+    "ssim": "0.146",
+    "size": "78.4",
+    "block": "B North",
+    "captureDate": "2026-07-13",
+    "splatDate": "2026-11-20",
+    "splatCreatedAt": "2026-11-20T16:53:02Z",
+    "file": "data/experiments/bnorthfixed4k-9e6a0b04216490fa286167bb3f0c9fa7ee70c68dcfc88a3072d98bbfad517873.ply",
+    "parameters": "Drone · fixed calibration · 4k",
+    "publication": "experiment",
+    "description": "Local patch trained with fixed camera poses, 39 training images and four held-out images. The export contains 331,376 Gaussians.",
+    "warning": "Local patch · visual review pending",
+    "cameraFrame": "bnorth-jul13-fixed-patch",
+    "overview": {
+      "p": [
+        1.5,
+        -1.8,
+        1.45
+      ],
+      "target": [
+        0.0408,
+        0.0702,
+        -0.2787
+      ]
+    },
+    "reviewViews": [
+      {
+        "p": [
+          0.1,
+          -0.5,
+          2.9
+        ],
+        "f": [
+          -0.2368,
+          2.2808,
+          -12.7148
+        ],
+        "label": "High angle"
+      },
+      {
+        "p": [
+          -1.5,
+          -1.75,
+          0.85
+        ],
+        "f": [
+          6.1632,
+          7.2808,
+          -4.5148
+        ],
+        "label": "Side angle"
+      },
+      {
+        "p": [
+          -1.4,
+          1.75,
+          1.1
+        ],
+        "f": [
+          5.7632,
+          -6.7192,
+          -5.5148
+        ],
+        "label": "Opposite angle"
+      }
+    ]
   },
 };
 export const defaultModel = "stitchedcoveragepairfull4k";

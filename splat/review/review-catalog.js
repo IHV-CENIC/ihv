@@ -34,6 +34,7 @@ export function attachReviewCatalog(region, trials, activeKey) {
     const values = {
       ...trial,
       bytes: Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null,
+      splatTime: Date.parse(trial.splatCreatedAt),
       parameters: trial.parameters || trial.navLabel || trial.label,
     };
     const row = document.createElement("tr");
@@ -87,14 +88,26 @@ export function attachReviewCatalog(region, trials, activeKey) {
       else cell.removeAttribute("aria-sort");
       arrow.textContent = current ? (sort.direction === "ascending" ? " ▲" : " ▼") : "";
     }
-    const ordered = sort.direction === "descending" ? [...rows].reverse() : [...rows];
+    const dateColumn = sort.field === "splatDate" || sort.field === "captureDate";
+    const ordered = [...rows];
+    if (!dateColumn && sort.direction === "descending") ordered.reverse();
     const sign = sort.direction === "descending" ? -1 : 1;
     ordered.sort(({ values: a }, { values: b }) => {
       const left = a[sort.field];
       const right = b[sort.field];
       if (Boolean(left) !== Boolean(right)) return left ? -1 : 1;
       if (sort.field === "bytes") return sign * ((left ?? 0) - (right ?? 0));
-      return sign * collator.compare(left || "", right || "");
+      const primary = collator.compare(left || "", right || "");
+      if (primary || !dateColumn) return sign * primary;
+      if (sort.field === "captureDate") {
+        if (Boolean(a.splatDate) !== Boolean(b.splatDate)) return a.splatDate ? -1 : 1;
+        const day = collator.compare(a.splatDate || "", b.splatDate || "");
+        if (day) return sign * day;
+      }
+      const aHasTime = Number.isFinite(a.splatTime);
+      const bHasTime = Number.isFinite(b.splatTime);
+      if (aHasTime !== bHasTime) return aHasTime ? -1 : 1;
+      return aHasTime ? sign * (a.splatTime - b.splatTime) : 0;
     });
     const visible = ordered.filter(
       ({ values }) => !filter?.value || (values.publication || "experiment") === filter.value,

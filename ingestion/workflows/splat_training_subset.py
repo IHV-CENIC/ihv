@@ -22,11 +22,16 @@ else:
 
 
 class InsufficientImageSupport(ValueError):
-    """Identify a view that must be replaced before training admission."""
+    """Identify views that must be replaced before training admission."""
 
-    def __init__(self, image_name: str, points: int):
+    def __init__(
+        self, image_name: str, points: int, *, insufficient_views: dict[str, int] | None = None
+    ):
         self.image_name = image_name
         self.points = points
+        self.insufficient_views = (
+            {image_name: points} if insufficient_views is None else insufficient_views
+        )
         super().__init__(f"Insufficient image support for {image_name}: {points}")
 
 
@@ -86,16 +91,20 @@ def _mask(points, width, height, margin):
     return data, covered
 
 
-def _angle(point, centers):
+def _angle(point, observations):
     rays = []
-    for center in centers:
+    for center, capture_id in observations:
         ray = [p - c for p, c in zip(point, center)]
         norm = math.sqrt(sum(v * v for v in ray))
         if norm == 0:
             return 0
-        rays.append([v / norm for v in ray])
+        rays.append(([v / norm for v in ray], capture_id))
     minimum_cosine = min(
-        (sum(a * b for a, b in zip(u, v)) for u, v in itertools.combinations(rays, 2)),
+        (
+            sum(a * b for a, b in zip(u, v))
+            for (u, first), (v, second) in itertools.combinations(rays, 2)
+            if first != second
+        ),
         default=1,
     )
     return math.degrees(math.acos(max(-1, min(1, minimum_cosine))))
@@ -108,6 +117,7 @@ def prepare_training_subset(
     image_splits: dict[str, str],
     source_to_world: list[list[float]],
     context_bounds: list[float],
+    image_capture_ids: dict[str, str] | None = None,
     minimum_training_views: int = 3,
     minimum_triangulation_degrees: float = 2,
     minimum_image_points: int = 50,
@@ -118,6 +128,8 @@ def prepare_training_subset(
     Source images must already be selected through native image deletion. Geometry
     remains in the original coordinate frame. There is no height or terrain cut.
     Masks bound photometric loss to the convex support of retained context points.
+    When capture IDs are supplied, apply the support minimum to distinct physical
+    captures and measure triangulation only between those captures.
     """
     source, destination = Path(source), Path(destination)
     if destination.exists() or source.resolve() == destination.resolve():
@@ -140,6 +152,18 @@ def prepare_training_subset(
         or any(v not in {"train", "eval"} for v in image_splits.values())
     ):
         raise ValueError("Invalid training geometry policy")
+    if image_capture_ids is not None:
+        if set(image_capture_ids) != set(image_splits) or any(
+            not isinstance(value, str) or not value for value in image_capture_ids.values()
+        ):
+            raise ValueError("Capture IDs must identify every selected image")
+        split_by_capture: dict[str, str] = {}
+        for name, capture_id in image_capture_ids.items():
+            split = image_splits[name]
+            if split_by_capture.setdefault(capture_id, split) != split:
+                raise ValueError(
+                    "A physical capture cannot span training and evaluation splits"
+                )
     columns = [[matrix[i][j] for i in range(3)] for j in range(3)]
     scale2 = sum(v * v for v in columns[0])
     det = (
@@ -164,19 +188,25 @@ def prepare_training_subset(
         raise ValueError("Context frame must be a positive uniform similarity")
     calib = geometry.cameras(source)
     images = {}
+    training_captures = {}
     with (source / "images.bin").open("rb") as stream:
         for _ in range(geometry.read(stream, "Q")[0]):
             row = geometry.read(stream, "IdddddddI")
             name = geometry.name_bytes(stream)
             count = geometry.read(stream, "Q")[0]
             raw = stream.read(count * 24)
-            if len(raw) != count * 24 or name.decode() not in image_splits:
+            decoded_name = name.decode()
+            if len(raw) != count * 24 or decoded_name not in image_splits:
                 raise ValueError("Truncated or unexpected native image")
             r, t = geometry.rotation(row[1:5]), row[5:8]
             center = [-sum(r[j * 3 + i] * t[j] for j in range(3)) for i in range(3)]
             if row[0] in images:
                 raise ValueError("Duplicate native image")
             images[row[0]] = {"header": row, "name": name, "raw": raw, "center": center}
+            if image_splits[decoded_name] == "train":
+                training_captures[row[0]] = (
+                    row[0] if image_capture_ids is None else image_capture_ids[decoded_name]
+                )
         if stream.read(1) or {v["name"].decode() for v in images.values()} != set(
             image_splits
         ):
@@ -185,6 +215,8 @@ def prepare_training_subset(
     rejected: Counter[str] = Counter()
     angles = []
     supports = []
+    capture_supports = []
+    image_support: Counter[int] = Counter()
     count = 0
     with (source / "points3D.bin").open("rb") as stream:
         for _ in range(geometry.read(stream, "Q")[0]):
@@ -201,7 +233,8 @@ def prepare_training_subset(
             ids = [v[0] for v in track]
             if any(i not in images for i in ids):
                 raise ValueError("Point refers to an unselected image")
-            training = {i for i in ids if image_splits[images[i]["name"].decode()] == "train"}
+            training = [i for i in ids if i in training_captures]
+            capture_count = len({training_captures[i] for i in training})
             reason = None
             if (
                 not context_bounds[0] <= xy[0] <= context_bounds[2]
@@ -210,10 +243,17 @@ def prepare_training_subset(
                 reason = "outside_context"
             elif len(set(ids)) != len(ids):
                 reason = "duplicate_image_observations"
-            elif len(training) < minimum_training_views:
-                reason = "insufficient_training_views"
+            elif capture_count < minimum_training_views:
+                reason = (
+                    "insufficient_training_views"
+                    if image_capture_ids is None
+                    else "insufficient_training_captures"
+                )
             else:
-                angle = _angle(point, [images[i]["center"] for i in sorted(training)])
+                angle = _angle(
+                    point,
+                    [(images[i]["center"], training_captures[i]) for i in sorted(training)],
+                )
                 if angle < minimum_triangulation_degrees:
                     reason = "insufficient_triangulation_angle"
             if reason:
@@ -222,10 +262,22 @@ def prepare_training_subset(
                 if row[0] in retained:
                     raise ValueError("Duplicate native point ID")
                 retained[row[0]] = struct.pack("<QdddBBBdQ", *row) + raw
+                image_support.update(ids)
                 supports.append(len(training))
+                capture_supports.append(capture_count)
                 angles.append(angle)
         if stream.read(1) or not retained:
             raise ValueError("Invalid or empty scoped point model")
+    insufficient = {
+        image["name"].decode(): image_support[image_id]
+        for image_id, image in images.items()
+        if image_support[image_id] < minimum_image_points
+    }
+    if insufficient:
+        first = next(iter(insufficient))
+        raise InsufficientImageSupport(
+            first, insufficient[first], insufficient_views=insufficient
+        )
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
         prefix=".splat-subset-", dir=destination.parent
@@ -292,6 +344,8 @@ def prepare_training_subset(
             "mask_margin": mask_margin,
             "masks": masks,
         }
+        if image_capture_ids is not None:
+            report["minimum_retained_training_captures"] = min(capture_supports)
         (target / "training-geometry.json").write_text(json.dumps(report, indent=2) + "\n")
         os.replace(target, destination)
     return report
