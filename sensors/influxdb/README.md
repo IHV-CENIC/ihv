@@ -13,6 +13,7 @@ inventory values, unmatched devices and PurpleAir metadata remain null. See the 
 the field list and request limits.
 
 - [Anonymous readings API](public_api/README.md)
+- [Command-line CSV and JSON Lines exports](../sensor-exports/README.md)
 - [Runtime images and deployment](runtime/README.md)
 - [InfluxDB OSS v2 API reference](influxdb-oss-v2-api.yml)
 - [Sensor-store reconciliation](../dashboard/README.md#in-cluster-sensor-store-reconciliation)

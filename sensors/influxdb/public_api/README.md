@@ -179,6 +179,9 @@ observation is already present in the canonical measurement series.
 
 ## Query and paginate
 
+Use the [command-line exporter](../../sensor-exports/README.md) to list keys and columns or
+save readings by date, block, and type. The exporter handles pagination.
+
 ```bash
 curl --fail --get \
   https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings \

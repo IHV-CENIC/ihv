@@ -126,6 +126,9 @@ measurement definitions.
 
 ## Anonymous sensor readings API
 
+Use the [command-line sensor exporter](sensors/sensor-exports/README.md) to list measurements
+and columns, select dates, blocks, and sensor types, and save CSV or JSON Lines.
+
 The InfluxDB standby serves allowlisted sensor readings without an account or access key. List
 the supported measurements:
 

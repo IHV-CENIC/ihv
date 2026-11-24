@@ -5,6 +5,9 @@
 - Restore public CVAT access. Give the nginx application probes five seconds to answer. The
   backend Pod became ready and returned HTTP 200 on five consecutive public checks.
 
+- Add the [public sensor exporter](sensors/sensor-exports/README.md). List measurements and
+  columns, select a date range, block, or sensor type, and write CSV or JSON Lines.
+
 ## 2026-11-23
 
 - Verify the Central artifact recovery with a Central-only reader. It read 79,597 compute logs

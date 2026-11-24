@@ -113,6 +113,9 @@ exports in all profiles. Existing home volumes retain their capacity until expan
 September 16 rollout also requested 20 GiB for all three existing JupyterHub home volumes.
 Stopped servers complete filesystem expansion when they next start.
 
+The [command-line sensor exporter](../sensors/sensor-exports/README.md) lists measurements and
+columns and exports readings by date, block, and sensor type.
+
 The default export uses the sanitized anonymous API. Each row contains time, a stable sensor
 alias, an approved measurement name, and a numeric value. Add `include_metadata=True` to the
 export cell's `load_public_readings` call for eleven approved device identity, description and
