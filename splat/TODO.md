@@ -87,11 +87,15 @@
   cross-row test evaluates 560 image pairs and verifies zero of 57 independent
   landmarks. The standalone 2k preview admits 496 training and 52 evaluation
   views. Its CPU cache is ready. GPU placement waits for a host with the exact
-  trainer image and sufficient headroom. Prepare a 640 px comparison from the
-  same geometry to lower the training memory requirement.
-  Extend the original walk with the same clip at 344.0–381.75 seconds. The plan
-  shares 46 exact native frames with the reference and appends 102 unique
-  positions. Keep the originals and their evaluation split. Solve overlapping
+  trainer image and sufficient headroom. The 640 px cache passes with a
+  3.38 GB training budget and the same footprint. Use a 5 GiB host request
+  for this preview.
+  Extend the original walk with the same clip at 344.0–381.75 seconds.
+  The 151-panorama extraction completes. The combined input verifies
+  46 exact shared frames and appends 102 unique positions while keeping
+  the original 120 positions and their evaluation split. CPU preparation
+  admits 444 projected views and masks. The CUDA feature job awaits placement.
+  Solve overlapping
   windows from the combined match checkpoint and qualify the full trajectory
   and the original-walk seam before publishing a 2k coverage preview.
   The [wider 8k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide8k)
@@ -111,6 +115,28 @@
   checks before joint training. Extend accepted
   settings to whole recordings and evaluate drone-ground overlap before joint publication. See the
   [ground pilot](../tmp/tasks/splat/ground-matching-20261120/).
+  Run a matched sky-loss experiment from the wider 4k input and Splatfacto
+  settings. Apply the sky exclusion to training loss after loading the verified
+  native cache. Keep the same poses, seeds, capture split and viewer presets.
+  CPU preparation and a native shard check pass. Sky masking removes 12.7
+  percent of previously valid training pixels across 293 of 296 views.
+  The 4k variant is queued on three exact-image warm hosts. The scheduler
+  reports CPU or GPU capacity holds. Compare the same 27 held-out foreground
+  views before publishing.
+  The July 13 orthomosaic improves vegetation contrast in both held-out
+  sections of each B North walk. The sections prefer different horizontal
+  offsets or yaw. Reserve distinctive landmarks to resolve which rows
+  correspond before applying an alignment. The 1 m USGS ground surface
+  agrees with held-out soil-like cells to 0.05–0.13 m median absolute
+  residual across the four fits, compared with 0.24–0.43 m for a flat
+  surface. The GPS-only horizontal placement gives similar terrain
+  residuals. The current drone patch is about 77 m north of the nearer
+  i360 camera path. See the
+  [orthomosaic and terrain comparison](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md).
+  At P, the July 24 orthomosaic warps the rows at the two repaired
+  cores. The July 27 ortho and published drone splat both show continuous
+  rows there. Use the July 27 reference for that detail. Verify independent
+  landmarks before transferring any fitted transform to a published model.
 
 - [/] Move Splat worker code from ConfigMaps into versioned, digest-pinned images. Stop
   creating code-bearing ConfigMaps for new runs. Reuse the existing cluster image builders

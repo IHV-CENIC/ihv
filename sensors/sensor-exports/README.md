@@ -47,8 +47,7 @@ python3 sensors/sensor-exports/export_readings.py list-columns
 [live catalog](https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/measurements). It
 lists the keys the API supports. A key can have no readings in the selected period.
 `list-columns` works offline. See the
-[public field definitions](../influxdb/public_api/README.md#public-data-contract) and
-[quality values](../influxdb/public_api/README.md#matric-quality-provenance).
+[public field definitions](../influxdb/public_api/README.md#public-data-contract).
 
 ## Public sensor types and selectors
 
