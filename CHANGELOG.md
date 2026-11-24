@@ -2,6 +2,11 @@
 
 ## 2026-11-24
 
+- Parallelize East CVAT source version checks within the existing transfer budget. A profiled
+  backup finished in 560 seconds under the original deadline. An independent reader verified
+  its bundle and all 337 object versions. See the
+  [backup evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
+
 - Restore the Dagster direct ODM survey journal and six source reports. Verify all 55 product
   admissions and 210 source states. The first scheduled run passed at 11:03 Pacific. See the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#dagster-direct-odm).

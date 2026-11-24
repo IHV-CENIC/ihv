@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from datetime import datetime
 import json
+from threading import Barrier
 
 import pytest
 import yaml
@@ -104,6 +105,37 @@ class Source:
 def test_pin_versions_rejects_wrong_or_incomplete_bodies(fault):
     with pytest.raises(ValueError):
         backup.pin_versions(Source(fault), ["_cvat/frame.png"])
+
+
+def test_pin_versions_checks_total_size_before_reading_bodies(monkeypatch):
+    """A capture over the transfer budget must stop before any download."""
+    monkeypatch.setattr(backup.cloud, "MAX_TOTAL_BYTES", 5)
+
+    class OversizeSource(Source):
+        def get_object(self, **request):
+            pytest.fail("Oversize inventory began downloading bodies")
+
+    with pytest.raises(ValueError, match="dependencies exceed their byte limit"):
+        backup.pin_versions(OversizeSource(), ["_cvat/a.png", "_cvat/b.png"])
+
+
+def test_pin_versions_hashes_four_bodies_in_parallel_and_keeps_inventory_order():
+    """Parallel reads must return ordered entries for the exact pinned versions."""
+    body_readers = Barrier(4)
+    keys = [f"_cvat/{idx}.png" for idx in range(4)]
+
+    class ParallelSource(Source):
+        def get_object(self, **request):
+            assert request["VersionId"] == "v1"
+            body_readers.wait(timeout=3)
+            return super().get_object(**request)
+
+    rows = backup.pin_versions(ParallelSource(), keys)
+    assert [row["key"] for row in rows] == keys
+    assert {row["versionId"] for row in rows} == {"v1"}
+    assert {row["sha256"] for row in rows} == {
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
 
 
 def test_capture_detects_backend_write_and_revert(tmp_path):

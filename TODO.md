@@ -53,8 +53,10 @@
   reached its command deadline during the cloud copy. The timed rerun spent 976 of 1,100
   seconds on capture. A full retry on a different node passed in 490 seconds. An independent
   reader verified the receipt, bundle and 337 private object versions. The next natural run and
-  first catch-up reached their deadlines. A timed retry on the node that passed is active.
-  Verify its receipt and the next natural run. See the
+  both serial catch-ups reached their deadlines. Four parallel readers reduced version pinning
+  from 975 to 97 seconds on the same node. The backup finished in 560 seconds. A separate
+  reader verified all 337 object versions. Deploy the immutable CI image and verify the next
+  natural run. See the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->

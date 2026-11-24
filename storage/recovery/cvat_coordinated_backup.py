@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import UTC, datetime
 import hashlib
@@ -223,15 +224,19 @@ def cloud_keys(cursor: Any) -> list[str]:
 
 
 def pin_versions(client: Any, keys: list[str]) -> list[dict[str, Any]]:
-    """Pin current versions and hash complete bodies within the existing copy limits."""
-    rows = []
-    for key in keys:
+    """Check the total transfer budget, then hash exact versions with four readers."""
+
+    def pin(key: str) -> tuple[str, str, int]:
         head = client.head_object(Bucket=cloud.BUCKET, Key=key)
         version, size = head.get("VersionId"), head["ContentLength"]
         if not isinstance(version, str) or version in {"", "null"}:
             raise ValueError("CVAT source object is unversioned")
         if not 0 < size <= cloud.MAX_OBJECT_BYTES:
             raise ValueError("CVAT source object exceeds its byte limit")
+        return key, version, size
+
+    def read(pinned: tuple[str, str, int]) -> dict[str, Any]:
+        key, version, size = pinned
         response = client.get_object(Bucket=cloud.BUCKET, Key=key, VersionId=version)
         checksum, count = hashlib.sha256(), 0
         with closing(response["Body"]) as body:
@@ -244,11 +249,18 @@ def pin_versions(client: Any, keys: list[str]) -> list[dict[str, Any]]:
                 checksum.update(chunk)
         if count != size:
             raise ValueError("CVAT source read is incomplete")
-        rows.append(
-            {"key": key, "versionId": version, "bytes": size, "sha256": checksum.hexdigest()}
-        )
-        if sum(row["bytes"] for row in rows) > cloud.MAX_TOTAL_BYTES:
+        return {
+            "key": key,
+            "versionId": version,
+            "bytes": size,
+            "sha256": checksum.hexdigest(),
+        }
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        pinned = list(pool.map(pin, keys))
+        if sum(size for _, _, size in pinned) > cloud.MAX_TOTAL_BYTES:
             raise ValueError("CVAT cloud dependencies exceed their byte limit")
+        rows = list(pool.map(read, pinned))
     cloud.validate_inventory(rows)
     return rows
 
