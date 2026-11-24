@@ -1,8 +1,30 @@
 # Export public sensor readings
 
-Use these scripts from an IHV checkout with Python 3.11 or later. They use the
-[anonymous InfluxDB API](../influxdb/public_api/README.md) and need no account, token, or
-third-party packages.
+Use these scripts from an IHV checkout with Python 3.11 or later. They need no account, token,
+or third-party packages. Readings come from the
+[anonymous InfluxDB API](../influxdb/public_api/README.md).
+
+## Export the device map and quad-probe locations
+
+```sh
+python3 sensors/sensor-exports/export_readings.py device-map --output tmp/device_block_map.json
+python3 sensors/sensor-exports/export_readings.py probe-locations --output tmp/quad-probe-locations.csv
+```
+
+Both commands read the published field inventory through the
+[public GitLab repository files API](https://gitlab.nrp-nautilus.io/api/v4/projects/ihv-cenic1%2Fihv/repository/files/sensors%2Fdata%2Fdevice_block_map.json/raw?ref=main).
+The JSON keeps the checked-in map's structure and field data. The export removes the EM300-DI
+pulse counter and RAK12027 seismic sensor, then updates the counts.
+
+The CSV has one row per numbered SE0X probe. It includes the device DevEUI, probe channel,
+block, label, latitude, longitude, and elevation. Join soil readings by `dev_eui` and
+`probe_channel`. The numbered rows provide each probe's surveyed position. The readings API
+provides the transmitter's position. Elevation uses meters above sea level. Installation depth
+comes from a separate field record.
+
+`eui_hint` is the full DevEUI or a shortened suffix from the GIS sheet. The
+[map generator](../../GIS/scripts/generate_device_block_map.py) uses it as a fallback when the
+exact device name cannot be matched. For export joins, use the resolved `dev_eui`.
 
 ## Build the JSON map and readings CSV
 

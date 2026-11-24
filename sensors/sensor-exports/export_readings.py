@@ -16,6 +16,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import api_capture  # noqa: E402
+import device_inventory  # noqa: E402
+from common.io.json_helpers import write_json_object_atomically  # noqa: E402
 from sensor_snapshot import write_snapshot  # noqa: E402
 
 COLUMNS = (*api_capture.CONTRACT.columns, "probe_channel")
@@ -76,7 +78,12 @@ def export_rows(
         yield {**reading, "probe_channel": int(channel[1]) if channel else None}
 
 
-def write_export(output: Path, format_name: str, rows: Iterable[dict[str, Any]]) -> int:
+def write_export(
+    output: Path,
+    format_name: str,
+    rows: Iterable[dict[str, Any]],
+    columns: tuple[str, ...] = COLUMNS,
+) -> int:
     """Publish a complete export and keep the prior file if any page fails."""
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = NamedTemporaryFile(
@@ -93,13 +100,13 @@ def write_export(output: Path, format_name: str, rows: Iterable[dict[str, Any]])
     try:
         with temporary:
             if format_name == "csv":
-                writer = csv.DictWriter(temporary, fieldnames=COLUMNS)
+                writer = csv.DictWriter(temporary, fieldnames=columns)
                 writer.writeheader()
                 for count, row in enumerate(rows, start=1):
                     writer.writerow(row)
             else:
                 for count, row in enumerate(rows, start=1):
-                    temporary.write(json.dumps({key: row[key] for key in COLUMNS}) + "\n")
+                    temporary.write(json.dumps({key: row[key] for key in columns}) + "\n")
         path.replace(output)
     finally:
         path.unlink(missing_ok=True)
@@ -136,6 +143,10 @@ def main(argv: list[str] | None = None) -> int:
     add_selection_arguments(snapshot, dates_required=False)
     snapshot.description = "Save both files. By default, read the last 24 hours."
     snapshot.add_argument("--output-dir", required=True, type=Path, help="New directory.")
+    device_map = commands.add_parser("device-map", help="Download the published device map.")
+    device_map.add_argument("--output", required=True, type=Path)
+    probes = commands.add_parser("probe-locations", help="Export surveyed quad probes to CSV.")
+    probes.add_argument("--output", required=True, type=Path)
     export = commands.add_parser("export", help="Download readings to a file.")
     add_selection_arguments(export, dates_required=True)
     export.add_argument("--format", choices=("jsonl", "csv"), default="jsonl")
@@ -149,6 +160,19 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(COLUMNS))
         elif args.command == "list-measurements":
             print("\n".join(api_capture.list_measurements()))
+        elif args.command == "device-map":
+            mapping = device_inventory.load_device_map()
+            write_json_object_atomically(args.output, mapping)
+            print(f"Wrote the device map to {args.output}", file=sys.stderr)
+        elif args.command == "probe-locations":
+            mapping = device_inventory.load_device_map()
+            count = write_export(
+                args.output,
+                "csv",
+                device_inventory.probe_locations(mapping),
+                device_inventory.PROBE_COLUMNS,
+            )
+            print(f"Wrote {count} surveyed probe locations to {args.output}", file=sys.stderr)
         else:
             stop = args.stop or datetime.now(timezone.utc)
             start = args.start or stop - timedelta(days=1)

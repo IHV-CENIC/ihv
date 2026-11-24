@@ -21,10 +21,15 @@ WINDOW = timedelta(days=7)
 
 
 def request_page(path: str, params: dict[str, str | int] | None = None) -> dict[str, Any]:
-    """Read bounded JSON without credentials and retry transient failures."""
+    """Read a bounded catalog or readings response from the sensor API."""
     url = f"{API}/{path}"
     if params is not None:
         url += "?" + urlencode(params)
+    return request_json(url)
+
+
+def request_json(url: str) -> dict[str, Any]:
+    """Read bounded public JSON without credentials and retry transient failures."""
     request = Request(url, headers={"Accept": "application/json"})
     for attempt in range(1, 5):
         delay = 5 * attempt

@@ -360,3 +360,129 @@ def test_snapshot_failure_does_not_publish_partial_pair(exporter, monkeypatch, t
     assert exporter.main(["snapshot", "--output-dir", str(sibling)]) == 1
     assert (sibling / "device_block_map.json").read_text() == "previous map"
     assert list(tmp_path.iterdir()) == [sibling]
+
+
+def test_device_map_and_probe_locations_come_from_public_inventory(
+    exporter, monkeypatch, tmp_path
+):
+    """Export the scoped public map and one surveyed location per quad probe channel."""
+    quad = {
+        "device_name": "SE0X-LS-1",
+        "dev_eui": "1234567890abcdef",
+        "application_name": "SE0X-LS",
+        "block": "P",
+        "label": "Soil Sensor (Quad) - P",
+        "longitude": -122.898494148,
+        "altitude_asl_m": 37.656,
+        "eui_hint": "90abcdef",
+    }
+    pulse = {"device_name": "Renamed pulse counter", "dev_eui": "24e124136f206762"}
+    probes_in_map = [
+        {**quad, "label": f"{quad['label']} Sensor {channel}", "latitude": lat}
+        for channel, lat in enumerate(
+            (38.462125325, 38.462136219, 38.462157919, 38.462168288), 1
+        )
+    ]
+    included = [quad, *probes_in_map]
+    original = {
+        "sources": {"gis_csv": "GIS/data/IHV Sensors.csv"},
+        "summary": {
+            "live_device_count": 2,
+            "resolved_count": 6,
+            "unresolved_count": 1,
+            "block_count": 2,
+        },
+        "by_device_name": {quad["device_name"]: quad, pulse["device_name"]: pulse},
+        "by_dev_eui": {quad["dev_eui"]: quad, pulse["dev_eui"]: pulse},
+        "by_block": {"P": included, "UNASSIGNED": [pulse]},
+        "devices": [pulse, *included],
+        "unresolved": [{"device_name": "RAK12027 Earthquake Sensor"}],
+    }
+    requests = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return None
+
+        def read(self, size):
+            return json.dumps(original).encode()
+
+    def read_inventory(request, timeout):
+        assert not request.has_header("Authorization")
+        requests.append(urlsplit(request.full_url))
+        return Response()
+
+    monkeypatch.setattr(exporter.api_capture, "urlopen", read_inventory)
+    device_map = tmp_path / "device_block_map.json"
+    probe_csv = tmp_path / "quad-probe-locations.csv"
+    assert exporter.main(["device-map", "--output", str(device_map)]) == 0
+    assert exporter.main(["probe-locations", "--output", str(probe_csv)]) == 0
+    assert len(requests) == 2
+    assert all(
+        request.hostname == "gitlab.nrp-nautilus.io"
+        and request.path.endswith("/sensors%2Fdata%2Fdevice_block_map.json/raw")
+        and parse_qs(request.query) == {"ref": ["main"]}
+        for request in requests
+    )
+
+    mapping = json.loads(device_map.read_text())
+    assert mapping.keys() == original.keys()
+    assert mapping["sources"] == original["sources"]
+    assert mapping["summary"] == {
+        "live_device_count": 1,
+        "resolved_count": 5,
+        "unresolved_count": 0,
+        "block_count": 1,
+    }
+    assert mapping["devices"] == included
+    assert mapping["unresolved"] == []
+    assert mapping["by_device_name"] == {quad["device_name"]: quad}
+    assert mapping["by_dev_eui"] == {quad["dev_eui"]: quad}
+    assert mapping["by_block"] == {"P": included}
+
+    with probe_csv.open(newline="") as handle:
+        probes = list(csv.DictReader(handle))
+    assert len(probes) == 4
+    assert {(row["device_name"], row["probe_channel"]) for row in probes} == {
+        ("SE0X-LS-1", str(channel)) for channel in range(1, 5)
+    }
+    first = next(
+        row
+        for row in probes
+        if row["device_name"] == "SE0X-LS-1" and row["probe_channel"] == "1"
+    )
+    assert (first["latitude"], first["longitude"], first["altitude_asl_m"]) == (
+        "38.462125325",
+        "-122.898494148",
+        "37.656",
+    )
+    assert "eui_hint" not in first
+
+
+@pytest.mark.parametrize("bad_field,bad_value", [("dev_eui", None), ("latitude", "unknown")])
+def test_probe_export_rejects_unusable_locations(
+    exporter, monkeypatch, tmp_path, capsys, bad_field, bad_value
+):
+    """Keep the prior CSV if a numbered probe lacks a join key or surveyed position."""
+    probe = {
+        "device_name": "SE0X-LS-1",
+        "dev_eui": "1234567890abcdef",
+        "application_name": "SE0X-LS",
+        "label": "Soil Sensor (Quad) - P Sensor 1",
+        "latitude": 38.4,
+        "longitude": -122.8,
+    }
+    probe[bad_field] = bad_value
+    monkeypatch.setattr(
+        exporter.device_inventory, "load_device_map", lambda: {"devices": [probe]}
+    )
+    output = tmp_path / "probe-coordinates.csv"
+    output.write_text("previous export\n")
+
+    assert exporter.main(["probe-locations", "--output", str(output)]) == 1
+    assert bad_field in capsys.readouterr().err
+    assert output.read_text() == "previous export\n"
+    assert list(tmp_path.iterdir()) == [output]
