@@ -2,6 +2,9 @@
 
 ## 2026-11-24
 
+- Remove private GIS matching hints from the published device map and its exports. Use the
+  resolved DevEUI for device joins.
+
 - Include surveyed quad-probe coordinates in CSV and JSON Lines readings exports and in the
   snapshot map. See the
   [probe location guide](sensors/sensor-exports/README.md#export-the-device-map-and-quad-probe-locations).

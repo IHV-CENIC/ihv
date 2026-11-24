@@ -372,7 +372,7 @@ def test_snapshot_failure_does_not_publish_partial_pair(exporter, monkeypatch, t
 def test_device_map_preserves_probe_rows_from_public_inventory(
     exporter, monkeypatch, tmp_path
 ):
-    """The scoped field map preserves the original coordinates for each probe."""
+    """The scoped field map retains probe coordinates and drops old private EUI hints."""
     quad = {
         "device_name": "SE0X-LS-1",
         "dev_eui": "1234567890abcdef",
@@ -403,7 +403,10 @@ def test_device_map_preserves_probe_rows_from_public_inventory(
         "by_dev_eui": {quad["dev_eui"]: quad, pulse["dev_eui"]: pulse},
         "by_block": {"P": included, "UNASSIGNED": [pulse]},
         "devices": [pulse, *included],
-        "unresolved": [{"device_name": "RAK12027 Earthquake Sensor"}],
+        "unresolved": [
+            {"device_name": "RAK12027 Earthquake Sensor"},
+            {"device_name": "Inventory placeholder", "eui_hint": "24e124136f206762"},
+        ],
     }
     requests = []
 
@@ -433,20 +436,25 @@ def test_device_map_preserves_probe_rows_from_public_inventory(
         for request in requests
     )
 
-    mapping = json.loads(device_map.read_text())
+    payload = device_map.read_text()
+    assert '"eui_hint"' not in payload
+    mapping = json.loads(payload)
     assert mapping.keys() == original.keys()
     assert mapping["sources"] == original["sources"]
     assert mapping["summary"] == {
         "live_device_count": 1,
         "resolved_count": 5,
-        "unresolved_count": 0,
+        "unresolved_count": 1,
         "block_count": 1,
     }
-    assert mapping["devices"] == included
-    assert mapping["unresolved"] == []
-    assert mapping["by_device_name"] == {quad["device_name"]: quad}
-    assert mapping["by_dev_eui"] == {quad["dev_eui"]: quad}
-    assert mapping["by_block"] == {"P": included}
+    public_devices = [
+        {key: value for key, value in row.items() if key != "eui_hint"} for row in included
+    ]
+    assert mapping["devices"] == public_devices
+    assert mapping["unresolved"] == [{"device_name": "Inventory placeholder"}]
+    assert mapping["by_device_name"] == {quad["device_name"]: public_devices[0]}
+    assert mapping["by_dev_eui"] == {quad["dev_eui"]: public_devices[0]}
+    assert mapping["by_block"] == {"P": public_devices}
 
 
 @pytest.mark.parametrize("bad_field,bad_value", [("dev_eui", None), ("latitude", "unknown")])

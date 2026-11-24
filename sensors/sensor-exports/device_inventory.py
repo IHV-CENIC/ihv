@@ -24,13 +24,22 @@ def in_scope(row: dict[str, Any], *, name: str = "", dev_eui: str = "") -> bool:
     if not isinstance(row, dict):
         raise ValueError("The published device map contains an invalid record.")
     name = str(row.get("device_name") or name).strip().casefold()
-    eui = str(row.get("dev_eui") or dev_eui or row.get("eui_hint") or "").casefold()
+    eui = str(row.get("dev_eui") or dev_eui or "").casefold()
     return name not in EXCLUDED_NAMES and eui not in EXCLUDED_DEV_EUIS
+
+
+def omit_eui_hints(value: Any) -> Any:
+    """Drop the private matching field from older published inventory responses."""
+    if isinstance(value, dict):
+        return {key: omit_eui_hints(item) for key, item in value.items() if key != "eui_hint"}
+    if isinstance(value, list):
+        return [omit_eui_hints(item) for item in value]
+    return value
 
 
 def load_device_map() -> dict[str, Any]:
     """Fetch the public release and keep its JSON schema and in-scope field records."""
-    mapping = request_json(INVENTORY_URL)
+    mapping = omit_eui_hints(request_json(INVENTORY_URL))
     for section, expected in (
         ("sources", dict),
         ("summary", dict),

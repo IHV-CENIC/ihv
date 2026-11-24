@@ -23,9 +23,7 @@ the published survey, which can differ from the location at the time of an older
 fields are blank in CSV and null in JSON Lines when there is no match. Elevation uses meters
 above sea level.
 
-`eui_hint` is the full DevEUI or a shortened suffix from the GIS sheet. The
-[map generator](../../GIS/scripts/generate_device_block_map.py) uses it as a fallback when the
-exact device name cannot be matched. For export joins, use the resolved `dev_eui`.
+Use the resolved `dev_eui` for device joins and `probe_channel` for individual probes.
 
 ## Build the JSON map and readings CSV
 

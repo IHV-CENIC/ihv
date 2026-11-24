@@ -137,7 +137,7 @@ def test_resolve_entry_reports_unresolved_placeholder() -> None:
     assert unresolved["block"] is None
     assert unresolved["label"] is None
     assert unresolved["slope"] is None
-    assert unresolved["eui_hint"] is None
+    assert "eui_hint" not in unresolved
 
 
 def test_resolve_entry_omits_other_location_devices() -> None:
