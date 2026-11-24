@@ -35,6 +35,13 @@ def _cvat_values() -> dict[str, Any]:
     return yaml.safe_load(values.read_text())
 
 
+def test_server_probes_allow_a_healthy_backend_to_answer() -> None:
+    """Allow the measured healthy response time within the existing probe cadence."""
+    server = _cvat_values()["cvat"]["backend"]["server"]
+    assert server["readinessProbe"]["timeoutSeconds"] == 5
+    assert server["livenessProbe"]["timeoutSeconds"] == 5
+
+
 def _cvat_sitecustomize() -> str:
     """Load the image-owned startup extension for I360 MP4 containers."""
     source = REPO_ROOT / "yolo" / "cvat_server" / "sitecustomize.py"

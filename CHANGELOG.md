@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-24
+
+- Restore public CVAT access. Give the nginx application probes five seconds to answer. The
+  backend Pod became ready and returned HTTP 200 on five consecutive public checks.
+
 ## 2026-11-23
 
 - Verify the Central artifact recovery with a Central-only reader. It read 79,597 compute logs
