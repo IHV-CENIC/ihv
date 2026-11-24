@@ -4,7 +4,7 @@
 import argparse
 from collections.abc import Iterable
 import csv
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -16,6 +16,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import api_capture  # noqa: E402
+from sensor_snapshot import write_snapshot  # noqa: E402
 
 COLUMNS = (*api_capture.CONTRACT.columns, "probe_channel")
 TYPE_PREFIXES = {
@@ -105,27 +106,38 @@ def write_export(output: Path, format_name: str, rows: Iterable[dict[str, Any]])
     return count
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Run schema discovery or a filtered public data export."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    export = commands.add_parser("export", help="Download readings to a file.")
-    export.add_argument(
-        "--start", required=True, type=utc_timestamp, help="Inclusive UTC bound."
+def add_selection_arguments(parser: argparse.ArgumentParser, *, dates_required: bool) -> None:
+    """Add the common date, block, and measurement selection flags."""
+    parser.add_argument(
+        "--start", required=dates_required, type=utc_timestamp, help="Inclusive UTC bound."
     )
-    export.add_argument(
-        "--stop", required=True, type=utc_timestamp, help="Exclusive UTC bound."
+    parser.add_argument(
+        "--stop", required=dates_required, type=utc_timestamp, help="Exclusive UTC bound."
     )
-    export.add_argument(
+    parser.add_argument(
         "--block", action="append", default=[], help="Block label. Repeat to add."
     )
-    export.add_argument(
+    parser.add_argument(
         "--sensor-type",
         action="append",
         default=[],
         metavar="FAMILY_OR_MEASUREMENT",
         help="Repeat to add a family or measurement. Families: " + ", ".join(TYPE_PREFIXES),
     )
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run schema discovery or a filtered public data export."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    snapshot = commands.add_parser(
+        "snapshot", help="Write sensor-data.csv and device_block_map.json."
+    )
+    add_selection_arguments(snapshot, dates_required=False)
+    snapshot.description = "Save both files. By default, read the last 24 hours."
+    snapshot.add_argument("--output-dir", required=True, type=Path, help="New directory.")
+    export = commands.add_parser("export", help="Download readings to a file.")
+    add_selection_arguments(export, dates_required=True)
     export.add_argument("--format", choices=("jsonl", "csv"), default="jsonl")
     export.add_argument("--output", required=True, type=Path)
     commands.add_parser("list-measurements", help="List measurement keys from the live API.")
@@ -138,7 +150,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "list-measurements":
             print("\n".join(api_capture.list_measurements()))
         else:
-            if args.start >= args.stop:
+            stop = args.stop or datetime.now(timezone.utc)
+            start = args.start or stop - timedelta(days=1)
+            if start >= stop:
                 raise ValueError("--stop must follow --start.")
             blocks = {block.strip().casefold() for block in args.block}
             if "" in blocks:
@@ -146,9 +160,29 @@ def main(argv: list[str] | None = None) -> int:
             measurements = select_measurements(
                 api_capture.list_measurements(), args.sensor_type
             )
-            readings = api_capture.capture_readings(measurements, args.start, args.stop)
-            count = write_export(args.output, args.format, export_rows(readings, blocks))
-            print(f"Wrote {count:,} readings to {args.output}", file=sys.stderr)
+            readings = api_capture.capture_readings(measurements, start, stop)
+            rows = export_rows(readings, blocks)
+            if args.command == "snapshot":
+                summary = write_snapshot(
+                    args.output_dir,
+                    rows,
+                    {
+                        "public_api": api_capture.API,
+                        "start": start.isoformat(),
+                        "stop": stop.isoformat(),
+                        "measurements": measurements,
+                        "blocks": args.block,
+                    },
+                )
+                print(
+                    f"Wrote {summary['reading_count']:,} readings and "
+                    f"{summary['observed_sensor_count']:,} sensor entries "
+                    f"to {args.output_dir}",
+                    file=sys.stderr,
+                )
+            else:
+                count = write_export(args.output, args.format, rows)
+                print(f"Wrote {count:,} readings to {args.output}", file=sys.stderr)
     except (ValueError, OSError) as error:
         print(f"{parser.prog}: {error}", file=sys.stderr)
         return 1

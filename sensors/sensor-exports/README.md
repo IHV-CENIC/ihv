@@ -4,6 +4,43 @@ Use these scripts from an IHV checkout with Python 3.11 or later. They use the
 [anonymous InfluxDB API](../influxdb/public_api/README.md) and need no account, token, or
 third-party packages.
 
+## Build the JSON map and readings CSV
+
+```sh
+python3 sensors/sensor-exports/export_readings.py snapshot --output-dir tmp/sensor-snapshot
+```
+
+This command reads the last 24 hours across all public measurement keys. It writes both files
+to a new directory. Choose a different path for each run.
+
+- `device_block_map.json` lists observed sensors and their measurement keys. Look up a sensor
+  by its public alias in `by_sensor`. The map also indexes named devices by name, DevEUI, and
+  block when the API supplies their identity. Records with no name or DevEUI go in
+  `unresolved`. The `sources` section records the query dates and filters.
+- `sensor-data.csv` contains one row per public reading from the same query. It starts with the
+  checked-in CSV's columns, including `timestamp` and `sensor_type`. Extra columns include the
+  public alias, DevEUI, quality flags, and probe channel. Join to the map on `sensor`.
+  `measurement` uses public API keys. Blank cells indicate missing metadata. `sensor_type` uses
+  the public application name when available. SE01-LS and PurpleAir readings use their family
+  names.
+
+Pass a fixed window and add the same filters as for the readings export:
+
+```sh
+python3 sensors/sensor-exports/export_readings.py snapshot \
+  --start 2026-08-25T00:00:00-07:00 --stop 2026-08-26T00:00:00-07:00 \
+  --block 'B North' --sensor-type soil \
+  --output-dir tmp/soil-snapshot
+```
+
+If you omit `--stop`, the command uses the current time. If you omit `--start`, it starts 24
+hours before the stop. Both files use the metadata from the API deployment.
+
+The checked-in [device map](../dashboard/README.md#device-block-mapping) comes from the field
+inventory and authenticated sources. The public map covers sensors that returned readings in
+your selection. The API also limits which measurements appear in the CSV. See the
+[public API coverage limits](../influxdb/public_api/README.md#coverage-limits).
+
 ## List measurements and columns
 
 ```sh

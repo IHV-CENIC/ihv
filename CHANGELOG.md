@@ -2,6 +2,9 @@
 
 ## 2026-11-24
 
+- Generate a readings CSV and device map from the same public API query. See the
+  [sensor snapshot command](sensors/sensor-exports/README.md#build-the-json-map-and-readings-csv).
+
 - Keep development validation self-contained and retire an obsolete notebook diagnostic. Export
   the sensor report workbook with openpyxl from the reporting environment.
 

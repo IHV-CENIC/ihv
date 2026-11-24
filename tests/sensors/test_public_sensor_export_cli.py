@@ -203,3 +203,160 @@ def test_failed_export_keeps_existing_file(exporter, readings_api, monkeypatch, 
     )
     assert output.read_text() == "previous export\n"
     assert list(tmp_path.iterdir()) == [output]
+
+
+def test_snapshot_writes_map_and_legacy_shaped_csv(exporter, readings_api, tmp_path):
+    """Build both public files from one filtered API read and index unnamed sensors."""
+    output = tmp_path / "snapshot"
+    assert (
+        exporter.main(
+            [
+                "snapshot",
+                "--start",
+                "2026-08-01",
+                "--stop",
+                "2026-08-02",
+                "--sensor-type",
+                "soil-moisture",
+                "--block",
+                "B North",
+                "--output-dir",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    mapping = json.loads((output / "device_block_map.json").read_text())
+    alias = "sensor-" + "a" * 24
+    assert mapping["sources"]["start"] == "2026-08-01T00:00:00+00:00"
+    assert mapping["sources"]["measurements"] == ["soil_water_2"]
+    assert mapping["summary"]["reading_count"] == 1
+    assert mapping["by_sensor"][alias]["measurements"] == ["soil_water_2"]
+    assert mapping["by_sensor"][alias]["block"] == "B North"
+    assert mapping["unresolved"] == [mapping["by_sensor"][alias]]
+    assert mapping["by_dev_eui"] == {}
+
+    with (output / "sensor-data.csv").open(newline="") as handle:
+        reader = csv.DictReader(handle)
+        assert reader.fieldnames[:11] == [
+            "timestamp",
+            "device_name",
+            "sensor_type",
+            "block",
+            "measurement",
+            "value",
+            "slope",
+            "latitude",
+            "longitude",
+            "label",
+            "altitude_asl_m",
+        ]
+        (row,) = reader
+    assert row["timestamp"] == "2026-08-01T00:00:00.123456789Z"
+    assert row["sensor"] == alias
+    assert row["probe_channel"] == "2"
+    assert row["device_name"] == ""
+    assert len(readings_api) == 2
+
+
+def test_snapshot_indexes_named_and_anonymous_sensors(exporter, monkeypatch, tmp_path):
+    """Deduplicate sensors, keep deployment fields, and join the CSV by public alias."""
+    output = tmp_path / "snapshot"
+    soil = dict.fromkeys(COLUMNS[:-1])
+    soil.update(
+        time="2026-08-05T01:02:03.123456789Z",
+        sensor="sensor-" + "b" * 24,
+        measurement="soil_water",
+        value=9.1,
+        device_name="SE01-LS-3",
+        dev_eui="ab12345678123456",
+        block="B North",
+        application_name="SE01-LS-3",
+        latitude=38.1,
+        longitude=-122.2,
+    )
+    temperature = {**soil, "measurement": "soil_temperature", "value": 16.0}
+    purpleair = dict.fromkeys(COLUMNS[:-1])
+    purpleair.update(
+        time="2026-08-05T01:02:03Z",
+        sensor="sensor-" + "c" * 24,
+        measurement="purpleair_temperature_f",
+        value=62.0,
+    )
+    rows = (soil, temperature, purpleair, soil)
+    monkeypatch.setattr(
+        exporter.api_capture,
+        "list_measurements",
+        lambda: sorted({row["measurement"] for row in rows}),
+    )
+    monkeypatch.setattr(exporter.api_capture, "capture_readings", lambda *args: iter(rows))
+
+    assert (
+        exporter.main(
+            [
+                "snapshot",
+                "--start",
+                "2026-08-05",
+                "--stop",
+                "2026-08-06",
+                "--output-dir",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    mapping = json.loads((output / "device_block_map.json").read_text())
+    assert mapping["summary"]["reading_count"] == 4
+    assert mapping["summary"]["observed_sensor_count"] == 2
+    by_name = mapping["by_device_name"]["SE01-LS-3"]
+    assert by_name["dev_eui"] == soil["dev_eui"]
+    assert by_name["sensor_type"] == "SE01-LS"
+    assert by_name["latitude"] == 38.1
+    assert by_name["application_name"] == "SE01-LS-3"
+    assert by_name["measurements"] == ["soil_temperature", "soil_water"]
+    assert mapping["by_dev_eui"][soil["dev_eui"]]["device_name"] == soil["device_name"]
+    assert [entry["device_name"] for entry in mapping["by_block"]["B North"]] == [
+        soil["device_name"]
+    ]
+    assert mapping["unresolved"][0]["sensor"] == purpleair["sensor"]
+    assert mapping["unresolved"][0]["sensor_type"] == "PurpleAir"
+    with (output / "sensor-data.csv").open(newline="") as handle:
+        csv_rows = list(csv.DictReader(handle))
+    assert [(row["sensor"], row["sensor_type"]) for row in csv_rows] == [
+        (soil["sensor"], "SE01-LS"),
+        (soil["sensor"], "SE01-LS"),
+        (purpleair["sensor"], "PurpleAir"),
+        (soil["sensor"], "SE01-LS"),
+    ]
+    assert all(
+        row["measurement"] in mapping["by_sensor"][row["sensor"]]["measurements"]
+        for row in csv_rows
+    )
+
+
+def test_snapshot_failure_does_not_publish_partial_pair(exporter, monkeypatch, tmp_path):
+    """A later read failure discards a staged CSV and leaves prior exports alone."""
+    output = tmp_path / "snapshot"
+    sibling = tmp_path / "existing"
+    sibling.mkdir()
+    (sibling / "device_block_map.json").write_text("previous map")
+    reading = dict.fromkeys(COLUMNS)
+    reading.update(
+        time="2026-08-01T00:00:00Z",
+        sensor="sensor-" + "e" * 24,
+        measurement="temperature",
+        value=15.0,
+    )
+
+    def broken_capture(*args):
+        yield reading
+        raise ValueError("bad second page")
+
+    monkeypatch.setattr(exporter.api_capture, "list_measurements", lambda: ["temperature"])
+    monkeypatch.setattr(exporter.api_capture, "capture_readings", broken_capture)
+    assert exporter.main(["snapshot", "--output-dir", str(output)]) == 1
+    assert not output.exists()
+    assert exporter.main(["snapshot", "--output-dir", str(sibling)]) == 1
+    assert (sibling / "device_block_map.json").read_text() == "previous map"
+    assert list(tmp_path.iterdir()) == [sibling]
