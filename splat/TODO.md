@@ -22,6 +22,16 @@
   for measured GPU global adjustment. The CUDA job acquires a 24 GiB device after the
   worker image is prewarmed on a host with CPU, memory and GPU headroom. See the recovery
   record in the uncapped comparison directory.
+  The first restored model failed geometry validation on one two-view track behind
+  a camera. Remove that track in a separate revision. The repaired model retains
+  all 1,625 poses, passes the GPS diagnostic at 4.17 m RMS and lowers reprojection
+  RMS from 3.32 to 1.38 px. Clip 0008 agrees with the published reference to
+  0.52–0.68 m RMS on spatial holdouts. Start the matched patch comparison there.
+  The x004-y018 patch passes CPU preparation with 64 training views, four exact shared
+  evaluation views and 77,305 points. All four evaluation images match the published
+  reference bytes. The pinned trainer stages the packet on local scratch in 39 seconds
+  during CPU preflight. The 4,000-step comparison is queued for GPU placement. See the
+  [checkpoint and patch receipts](../tmp/tasks/splat/p-uncapped-2fps-20261119/cuda3-outlier-audit/).
 
 - [/] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
   and same-day track overlap. Retain both B North clips and their 115.5-second recording break.
@@ -94,7 +104,9 @@
   The 151-panorama extraction completes. The combined input verifies
   46 exact shared frames and appends 102 unique positions while keeping
   the original 120 positions and their evaluation split. CPU preparation
-  admits 444 projected views and masks. The CUDA feature job awaits placement.
+  admits 444 projected views and masks. The CUDA feature job exceeded its placement
+  deadline. The six-thread CPU retry extracts all 444 views in 5.7 minutes and
+  publishes the feature checkpoint. GPU matching is queued from that checkpoint.
   Solve overlapping
   windows from the combined match checkpoint and qualify the full trajectory
   and the original-walk seam before publishing a 2k coverage preview.
@@ -120,8 +132,9 @@
   native cache. Keep the same poses, seeds, capture split and viewer presets.
   CPU preparation and a native shard check pass. Sky masking removes 12.7
   percent of previously valid training pixels across 293 of 296 views.
-  The 4k variant is queued on three exact-image warm hosts. The scheduler
-  reports CPU or GPU capacity holds. Compare the same 27 held-out foreground
+  The first 4k scheduler attempt expires after 95 minutes without placement.
+  Retain the mask and cache receipts for a retry when an exact-image host has
+  compatible CPU and GPU capacity. Compare the same 27 held-out foreground
   views before publishing.
   The July 13 orthomosaic improves vegetation contrast in both held-out
   sections of each B North walk. The sections prefer different horizontal
