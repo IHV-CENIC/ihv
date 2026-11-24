@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 import hashlib
 import json
@@ -33,7 +33,7 @@ class _CentralSelfRedirect(ClientError):
 
 
 def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
-    """Bound exact Central read retries and expose uncertain deletes to retention."""
+    """Bound Central read and conditional PUT retries to the original request target."""
     if response is None or response[0].status_code != 302:
         return None
     url = request_dict["url"]
@@ -45,8 +45,9 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
         and target.username is None
     ):
         return None
-    same_target = response[0].headers.get("location") == url
-    if (
+    location = response[0].headers.get("location")
+    same_target = location == url
+    retry_read = (
         same_target
         and operation.name
         in {
@@ -57,7 +58,14 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
             "ListObjectVersions",
         }
         and request_dict["method"] in {"GET", "HEAD"}
-    ):
+    )
+    retry_create = (
+        (same_target or not location)
+        and operation.name == "PutObject"
+        and request_dict["method"] == "PUT"
+        and request_dict["headers"].get("If-None-Match") == "*"
+    )
+    if retry_read or retry_create:
         request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
             True
         )
@@ -156,7 +164,9 @@ def encrypt_dump(snapshot: str, recipient: Path, destination: Path) -> None:
             process.wait()
 
 
-def verify_object(client: Any, key: str, expected: bytes | Path) -> None:
+def verify_object(
+    client: Any, key: str, expected: bytes | Path, *, version: str | None = None
+) -> None:
     """Compare a complete remote readback with the intended bytes or encrypted file."""
     digest = hashlib.sha256()
     if isinstance(expected, Path):
@@ -165,14 +175,53 @@ def verify_object(client: Any, key: str, expected: bytes | Path) -> None:
         expected_size = expected.stat().st_size
     else:
         expected_sha, expected_size = hashlib.sha256(expected).hexdigest(), len(expected)
-    response = client.get_object(Bucket=BUCKET, Key=key)
+    arguments = {"Bucket": BUCKET, "Key": key}
+    if version is not None:
+        arguments["VersionId"] = version
+    response = client.get_object(**arguments)
     actual_size = 0
     with closing(response["Body"]) as body:
+        if version is not None and response.get("VersionId") != version:
+            raise ValueError("Audit readback returned another object version")
         for chunk in iter(lambda: body.read(1024 * 1024), b""):
             actual_size += len(chunk)
             digest.update(chunk)
     if actual_size != expected_size or digest.hexdigest() != expected_sha:
         raise ValueError("Regional backup readback differs from the encrypted source")
+
+
+def _put_verified_central_object(client: Any, key: str, expected: bytes | Path) -> None:
+    """Create a fresh key and verify the exact version after a conditional repeat."""
+    with ExitStack() as resources:
+        body = (
+            resources.enter_context(expected.open("rb"))
+            if isinstance(expected, Path)
+            else expected
+        )
+        try:
+            result = client.put_object(
+                Bucket=BUCKET, Key=key, Body=body, IfNoneMatch="*", ACL="private"
+            )
+        except ClientError as error:
+            if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 412:
+                raise
+            result = client.head_object(Bucket=BUCKET, Key=key)
+    version = result.get("VersionId")
+    if not isinstance(version, str) or version in {"", "null"}:
+        raise ValueError("Missing Central audit object version")
+    verify_object(client, key, expected, version=version)
+    acl = client.get_object_acl(Bucket=BUCKET, Key=key, VersionId=version)
+    owner, grants = acl.get("Owner", {}).get("ID"), acl.get("Grants", [])
+    if (
+        not owner
+        or not grants
+        or any(
+            grant["Grantee"].get("Type") != "CanonicalUser"
+            or grant["Grantee"].get("ID") != owner
+            for grant in grants
+        )
+    ):
+        raise ValueError("Central audit object ACL is not private")
 
 
 def retention_plan(
@@ -245,8 +294,11 @@ def publish(
     if not ARCHIVE_NAME.fullmatch(name):
         raise ValueError("Invalid audit archive name")
     key = PREFIX + name
-    client.upload_file(str(archive), BUCKET, key, ExtraArgs={"ACL": "private"})
-    verify_object(client, key, archive)
+    if region == "central":
+        _put_verified_central_object(client, key, archive)
+    else:
+        client.upload_file(str(archive), BUCKET, key, ExtraArgs={"ACL": "private"})
+        verify_object(client, key, archive)
     # Publication requires a private prefix, a private ACL, and anonymous rejection.
     import urllib.error
     import urllib.request
@@ -267,8 +319,12 @@ def publish(
             error.close()
     result = {**receipt, "region": region, "key": key, "remoteVerified": True, "private": True}
     encoded = (json.dumps(result, sort_keys=True) + "\n").encode()
-    client.put_object(Bucket=BUCKET, Key=key + ".receipt.json", Body=encoded, ACL="private")
-    verify_object(client, key + ".receipt.json", encoded)
+    receipt_key = key + ".receipt.json"
+    if region == "central":
+        _put_verified_central_object(client, receipt_key, encoded)
+    else:
+        client.put_object(Bucket=BUCKET, Key=receipt_key, Body=encoded, ACL="private")
+        verify_object(client, receipt_key, encoded)
     versions = [
         v
         for page in client.get_paginator("list_object_versions").paginate(

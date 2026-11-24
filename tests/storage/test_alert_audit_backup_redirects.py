@@ -124,16 +124,22 @@ def test_central_publish_reconciles_committed_delete_redirects(monkeypatch, tmp_
 
         meta = transport.meta
 
-        def upload_file(self, file, bucket, key, **kwargs):
-            assert bucket == backup.BUCKET and kwargs["ExtraArgs"] == {"ACL": "private"}
-            stored[key] = archive.read_bytes()
-
         def get_object(self, **kwargs):
-            return {"Body": BytesIO(stored[kwargs["Key"]])}
+            assert kwargs["VersionId"] == "created-v1"
+            return {"Body": BytesIO(stored[kwargs["Key"]]), "VersionId": "created-v1"}
+
+        def get_object_acl(self, **kwargs):
+            assert kwargs["VersionId"] == "created-v1"
+            return {
+                "Owner": {"ID": "owner"},
+                "Grants": [{"Grantee": {"Type": "CanonicalUser", "ID": "owner"}}],
+            }
 
         def put_object(self, **kwargs):
-            assert kwargs["ACL"] == "private"
-            stored[kwargs["Key"]] = kwargs["Body"]
+            assert kwargs["ACL"] == "private" and kwargs["IfNoneMatch"] == "*"
+            body = kwargs["Body"]
+            stored[kwargs["Key"]] = body if isinstance(body, bytes) else body.read()
+            return {"VersionId": "created-v1"}
 
         def get_paginator(self, name):
             assert name == "list_object_versions"
@@ -211,6 +217,82 @@ def test_central_put_redirect_never_causes_an_implicit_repeat(monkeypatch):
         assert delays == [] and replies == []
     finally:
         client.close()
+
+
+@pytest.mark.parametrize("location", [{}, {"location": ""}])
+def test_central_conditional_put_retries_the_same_target(monkeypatch, location):
+    """Repeat a create-only PUT without routing it to another target."""
+    replies = [(302, location, b""), (200, {"x-amz-version-id": "created-v1"}, b"")]
+    client, requests, delays = sdk_client(monkeypatch, replies)
+    try:
+        result = client.put_object(
+            Bucket=backup.BUCKET, Key="archive", Body=b"ciphertext", IfNoneMatch="*"
+        )
+        assert result["VersionId"] == "created-v1"
+        assert len(requests) == 2 and requests[0] == requests[1]
+        assert delays == [0.25] and replies == []
+    finally:
+        client.close()
+
+
+@pytest.mark.parametrize(
+    "location",
+    ["https://other.invalid/archive", "https://s3-central.nrp-nautilus.io/elsewhere"],
+)
+def test_central_conditional_put_rejects_a_different_target(monkeypatch, location):
+    """A create-only request must stay on its original host and object key."""
+    client, requests, delays = sdk_client(monkeypatch, [(302, {"location": location}, b"")])
+    try:
+        with pytest.raises(ClientError, match="302"):
+            client.put_object(
+                Bucket=backup.BUCKET, Key="archive", Body=b"age", IfNoneMatch="*"
+            )
+        assert len(requests) == 1 and delays == []
+    finally:
+        client.close()
+
+
+@pytest.mark.parametrize("public", [False, True])
+def test_central_publish_confirms_exact_version_after_committed_put(
+    monkeypatch, tmp_path, public
+):
+    """Reconcile a conditional conflict by reading the exact private stored version."""
+    archive = tmp_path / "candidate"
+    archive.write_bytes(b"ciphertext")
+    version_headers = {"x-amz-version-id": "created-v1"}
+    grant = (
+        '<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Group">'
+        "<URI>http://acs.amazonaws.com/groups/global/AllUsers</URI></Grantee>"
+        if public
+        else '<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+        'xsi:type="CanonicalUser"><ID>owner</ID></Grantee>'
+    )
+    acl = (
+        "<AccessControlPolicy><Owner><ID>owner</ID></Owner><AccessControlList>"
+        f"<Grant>{grant}<Permission>FULL_CONTROL</Permission></Grant>"
+        "</AccessControlList></AccessControlPolicy>"
+    ).encode()
+    replies = [
+        (302, {}, b""),
+        (412, {}, b""),
+        (200, version_headers, b""),
+        (200, version_headers, b"ciphertext"),
+        (200, version_headers, acl),
+    ]
+    transport, requests, delays = sdk_client(monkeypatch, replies)
+    try:
+        if public:
+            with pytest.raises(ValueError, match="ACL is not private"):
+                backup._put_verified_central_object(transport, "archive", archive)
+        else:
+            backup._put_verified_central_object(transport, "archive", archive)
+        assert [method for method, _ in requests] == ["PUT", "PUT", "HEAD", "GET", "GET"]
+        assert requests[0] == requests[1]
+        assert requests[-2][1].endswith("/archive?versionId=created-v1")
+        assert "versionId=created-v1" in requests[-1][1] and "?acl" in requests[-1][1]
+        assert delays == [0.25] and replies == []
+    finally:
+        transport.close()
 
 
 def test_delete_permission_failure_is_not_reconciled_or_repeated(monkeypatch):
