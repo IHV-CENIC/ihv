@@ -83,10 +83,15 @@ def test_source_and_physical_replicas_use_the_same_qualified_major():
     """Require fresh PG18 storage and the same qualified source/physical-replica image."""
     source = documents("cvat-postgres-regional-source-values.yaml")[0]["postgresql"]
     image = source["image"]
-    reference = f"{image['registry']}/{image['repository']}:{image['tag']}@{image['digest']}"
-    assert image["tag"] == "18.6-ihv.1"
+    reference = f"{image['registry']}/{image['repository']}:{image['tag']}"
+    assert image["digest"] == ""
+    assert image["tag"].startswith("18.6-ihv.1@sha256:")
     assert source["postgresqlDataDir"] == "/bitnami/postgresql/data18"
     assert source["primary"]["podSecurityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
+    assert source["primary"]["updateStrategy"] == {
+        "type": "RollingUpdate",
+        "rollingUpdate": {"partition": 0},
+    }
     for cluster in documents("cvat-postgres-regional-replicas.yaml"):
         assert cluster["spec"]["imageName"] == reference
         assert (

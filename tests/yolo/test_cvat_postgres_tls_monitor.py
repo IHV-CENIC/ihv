@@ -22,6 +22,7 @@ def test_cvat_monitor_checks_certificate_without_database_private_credentials():
         == "s3-credentials"
     )
     command = container["command"]
+    assert command[3:6] == ["python", "-m", "map.postgres_tls_probe"]
     assert command[command.index("--host") + 1] == "cvat-postgresql.ihv-cenic.svc"
     assert command[command.index("--reload-health-port") + 1] == "8081"
     assert command[command.index("--minimum-validity-days") + 1] == "21"
@@ -37,6 +38,7 @@ def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     reloader = source["sidecars"][0]
     assert not {"readinessProbe", "livenessProbe", "startupProbe"} & reloader.keys()
     assert reloader["image"] == container["image"]
+    assert reloader["args"][:3] == ["python", "-m", "map.postgres_tls_service"]
 
 
 def test_cvat_source_defaults_to_nautilus_west():

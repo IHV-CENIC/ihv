@@ -8,7 +8,9 @@ import json
 import math
 import os
 from pathlib import Path
+import socket
 from typing import Callable, Sequence
+import urllib.error
 from urllib.parse import urlencode
 import urllib.request
 
@@ -46,6 +48,12 @@ _CONFIRMATION_STATE_KEY = "external_cluster_monitor_transition_candidates"
 _ALERT_NAMESPACE = "nrp-cluster"
 _ALERT_RESOURCE_TYPE = "external-cluster-monitor"
 _DERIVED_ALERTMANAGER_FAILURE_CONFIRMATIONS = 7
+_QUERY_TIMEOUT_ALERT = "prometheus-query-timeout"
+_SHARED_PROMETHEUS_CHECKS = {
+    "ihv-rule-evaluation-freshness",
+    "ihv-rule-evaluation-failures",
+    "prometheus-email-bridge-freshness",
+}
 
 
 @dataclass(frozen=True)
@@ -272,11 +280,13 @@ def _observation(
         ok, summary, details = operation()
         return CheckResult(name, ok, summary, details)
     except Exception as exc:
+        transport_error = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+        timed_out = isinstance(transport_error, (TimeoutError, socket.timeout))
         return CheckResult(
             name,
             False,
             f"external check failed: {type(exc).__name__}: {exc}",
-            {"error_type": type(exc).__name__, "error": str(exc)},
+            {"error_type": type(exc).__name__, "error": str(exc), "timed_out": timed_out},
         )
 
 
@@ -356,11 +366,35 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
     ]
 
 
+def _notification_checks(checks: Sequence[CheckResult]) -> list[CheckResult]:
+    """Report timeouts once while leaving unreadable metric states unobserved."""
+    query_checks = [check for check in checks if check.name in _SHARED_PROMETHEUS_CHECKS]
+    timed_out = [
+        check.name for check in query_checks if check.details.get("timed_out") is True
+    ]
+    if timed_out:
+        timeout = CheckResult(
+            _QUERY_TIMEOUT_ALERT,
+            False,
+            "Prometheus queries timed out for " + ", ".join(timed_out),
+            {"timed_out_checks": timed_out},
+        )
+        return [check for check in checks if check.name not in timed_out] + [timeout]
+
+    if {check.name for check in query_checks} == _SHARED_PROMETHEUS_CHECKS and all(
+        "error_type" not in check.details for check in query_checks
+    ):
+        return [
+            *checks,
+            CheckResult(_QUERY_TIMEOUT_ALERT, True, "Prometheus queries answered", {}),
+        ]
+    return list(checks)
+
+
 def _send_check(config: ClusterMonitorConfig, check: CheckResult) -> int:
     """Report one check outcome through the shared alert transition boundary.
 
-    Each check is its own alert resource, so one failing check does not suppress the
-    transitions of the others.
+    Report each alert resource through the same durable transition state.
     """
 
     config.state_file.parent.mkdir(parents=True, exist_ok=True)
@@ -481,7 +515,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if validate_alert_delivery:
         return _validate_delivery()
     checks = collect_checks(config)
-    confirmed_checks = _confirmed_transition_checks(config, checks)
+    confirmed_checks = _confirmed_transition_checks(config, _notification_checks(checks))
     sender_exit_code = max(
         (_send_check(config, check) for check in confirmed_checks),
         default=0,

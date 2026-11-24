@@ -438,7 +438,14 @@ It retains direct transition-aware SMTP because Prometheus and the namespace ema
 cannot reliably report their own total failure. A failure requires two consecutive
 observations, and a recovery requires three. The Prometheus-derived Alertmanager check uses at
 least seven failure observations. This gives short scrape and public-query interruptions time
-to clear while the direct Prometheus and bridge checks keep their usual timing. Deploy it with:
+to clear while the direct Prometheus and bridge checks keep their usual timing.
+
+Rule freshness, rule failures, and bridge freshness share one notification for query timeouts.
+An affected check keeps its prior alert state until it has a new observation. Readable
+unhealthy values still raise separate alerts. The shared alert can recover after all three
+queries return usable values.
+
+Deploy the monitor with the repository target.
 
 ```bash
 make ihv-external-cluster-monitor-deploy

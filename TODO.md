@@ -4,46 +4,55 @@
 
 ### Urgent
 
-<!-- working-on: Move the remaining non-Splat executable code out of ConfigMaps. -->
-
-- [/] Move the remaining non-Splat executable code out of ConfigMaps. Qualify image-backed node
-  review, database startup scripts, and direct ODM controller helpers. Recheck old code mounts
-  after retired Job and rollback references expire. Node review, the PostGIS writer guard, the
-  direct ODM controller, and ZooKeeper now use the published operations image. Finish GitLab
-  publication and live qualification for the semantic launcher. Publish the operations image
-  with the CVAT Redis, ClickHouse, and JupyterHub scripts. Apply and check their script mounts
-  without rolling unrelated CVAT workloads. Keep source ConfigMaps available for rollback. See
-  the
-  [rollout evidence](tmp/tasks/k8s/image-owned-remaining-20261119/rollout-20261120/README.md)
-  and the
-  [chart migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/jupyterhub-chart/README.md).
-
-- [ ] Verify the first scheduled CVAT backups on the image that includes the source. Read back
-      their exact receipts and ciphertext. Review obsolete ConfigMaps as retained Job and
-      ReplicaSet references expire. Identify the source owner for the Splat files that recur
-      across many run inputs before moving those files into images.
-
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
 - [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
   repeated false transitions without losing real failures or notification state. Qualify
   consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
   East shared-media seed. Central backups, the East artifact copy and reference ingestion pass
-  native verification. The East shared-media seed still needs its full receipt and independent
-  readback. Gmail delivery and consistent shared Prometheus reads remain open. Preserve failed
-  evidence, stored versions and storage holds. See the
-  [recovery evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
+  native verification for the original failures. A new Central artifact copy failure is open
+  below. The East shared-media seed still needs its full receipt and independent readback. The
+  alert bridge now uses 256 MiB after three recent OOM kills. The next three scheduled Jobs
+  passed. The latest 24-hour audit found 78 SMTP acceptances across both monitors. Two terminal
+  Job identities received one alert each. Both replicas show newer successful runs before all
+  five InfluxDB watchdog recovery messages. The latest replica check passed 16 of 21 samples.
+  Shared Prometheus repair and the East seed remain open. Preserve failed evidence, stored
+  versions and storage holds. See the
+  [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
-  replaced destination files and disable destination deletions. The original East seed failed.
-  Its guarded November 18 retry is running with the same immutable worker and deadline. Require
-  complete initial checksum receipts and independent destination-only readbacks before
-  activating either daily schedule. Pacific filesystem mounts fail before startup on three
-  nodes. Restore access before its copy can run. See the
-  [task evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/verification.json).
+  replaced destination files and disable destination deletions. The complete East inventory
+  checked 993,680 paths and passed the 256 GiB reserve check. The East seed is running. Require
+  a checksum receipt and independent full readback before activation. Pacific still needs a
+  working mount. See the
+  [East seed](tmp/tasks/storage/ihv-data-mirror-resume-20261120/seed-20261123-WrCzyH/README.md).
+
+<!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
+
+- [/] Diagnose recurring East coordinated CVAT backup deadline failures. The November 23 Job
+  reached its command deadline during the cloud copy. The timed rerun spent 976 of 1,100
+  seconds on capture. A full retry on a different node passed in 490 seconds. An independent
+  reader verified the receipt, bundle and 337 private object versions. Check the next scheduled
+  run for a successful receipt. Investigate new timings if the deadline recurs. See the
+  [backup diagnosis](tmp/tasks/k8s/cvat-scheduled-backups-20261120/phase-result-20261123-62pWWn/README.md).
+
+<!-- working-on: Recover the November 23 Central regional artifact copy. -->
+
+- [/] Recover the November 23 Central regional artifact copy. The scheduled Job received
+  `SignatureDoesNotMatch` from Central S3. The replacement encountered the same error on
+  different objects. A conditional S3 PUT restored the missing zero-byte object. All 165
+  affected objects now match West. The Central-only reader read 79,597 compute logs and checked
+  eight approval archive hashes. Verify the next scheduled copy. See the
+  [Central readback](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+
+- [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
+  archived `prepared_cache.py` behavior. The maintained feature checker matched a
+  `raw_database_binding.py` version on nine fixtures. Trace the 34 remaining source versions
+  and preserve the archived payloads. See the
+  [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
@@ -59,12 +68,13 @@
   Pod logs. Redis connections fail during liveness-triggered restarts. Its previous log reports
   a slow AOF fsync. Current CPU checks show no throttling.
 
-  All 20 current reads pass over 285 seconds, but the delayed AOF fsync counter rises from four
-  to five. The restart count stays at 19, and two recent natural runs pass. Persistence
-  stability remains unqualified. Correlate the new delay with storage timing before choosing a
-  repair. Preserve scaling rules, probes, resources, credentials and stored data. See the
-  [current window](tmp/tasks/k8s/redis-resume-20261117/qualified.json) and
-  [native evidence](tmp/tasks/k8s/cvat-autoscaler-failures-2026-11-17/redis-events.json).
+  The same Redis Pod has zero restarts. The November 23 spot check passes, and the autoscaler
+  runs successfully. The delayed AOF fsync counter rose from 341 to 391 since November 22. All
+  20 follow-up reads pass. One new delayed fsync coincides with the slowest mean disk write
+  time in the sample. Repeat this comparison on recurrence to identify the cause before
+  selecting a repair. Preserve scaling rules, probes, resources, credentials and stored data.
+  See the
+  [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
@@ -139,20 +149,30 @@
 
 ### Priority
 
-- [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
-  controls and one Pacific control fail to mount `ihv-data-cephfs` before code starts. CSI
-  reports `DeadlineExceeded` and an existing operation. Pacific reports slow metadata I/O, slow
-  requests and unavailable placement groups. Ceph filesystem administration reads are denied.
-  Preserve the original claim identity, settings and data. Qualify its mount and in-place copy
-  before activating the prepared daily schedule. See the
-  [native evidence](tmp/tasks/storage/ihv-data-east-mirror-20261117/pacific-mount-blocker.json).
+<!-- working-on: Diagnose the InfluxDB replication writes that fail during the watchdog window. -->
 
-- [ ] Diagnose historical Timescale range reads that exceed the five-second SQL deadline.
-      Compare the old hourly scan with passing exact-primary-key probes before selecting a
-      query or index change. Preserve source data, active ingestion, readiness and current
-      limits. The bounded historical repair uses exact identities and does not qualify general
-      scan performance. See the
-      [retained scan failure](tmp/tasks/sensors/timescale-history-repair-20261117/README.md).
+- [/] Diagnose the InfluxDB replication writes that fail during the watchdog window. Three
+  retained watchdog failures report HTTP 500 write timeouts. The primary logs 279 timeouts. In
+  the worst overlapping minute, the standby data disk averaged 36.5 seconds per completed
+  write. The live stream returns HTTP 204. Identify the storage fault before changing the
+  standby or replication settings. See the
+  [replication and disk comparison](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+
+- [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
+  controls and two Pacific controls fail to mount `ihv-data-cephfs` before code starts. CSI
+  reports `DeadlineExceeded` and an existing operation after successful attach. The November 23
+  probe confirms the original claim UID and spec. Ceph filesystem administration reads are
+  denied. Preserve the original claim identity, settings and data. Qualify its mount and
+  in-place copy before activating the prepared daily schedule. See the
+  [native evidence](tmp/tasks/storage/ihv-data-mirror-resume-20261120/pacific-recheck-20261123-GP96wY/README.md).
+
+<!-- working-on: Diagnose historical Timescale range reads that exceed the five-second SQL deadline. -->
+
+- [/] Diagnose historical Timescale range reads that exceed the five-second SQL deadline. The
+  October 12 range check read 3,837 rows in 7.6 milliseconds. All 12 exact-key checks passed.
+  The old failing SQL is unavailable here. Capture it on recurrence before selecting a query or
+  index change. Preserve live ingestion, readiness and query limits. See the
+  [read comparison](tmp/tasks/sensors/timescale-history-repair-20261117/query-recheck-20261122-Ad5Isu/README.md).
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
@@ -160,32 +180,32 @@
   now reads both named replicas and combines firing alerts by logical identity. Recovery
   requires readable rule state from both replicas. A separate 21-sample public Thanos window
   fails consistency qualification, so it is not selected. Shared monitoring workload reads and
-  deployment writes remain denied. Repair the shared service through its monitoring owner.
-  Preserve rules, routing and notification state. See the
-  [current evidence](tmp/tasks/k8s/health-recovery-2026-11-18/README.md).
+  deployment writes remain denied. The November 22 named-replica check found four
+  `KubeJobFailed` identities seen on only one replica. Repair the shared service through its
+  monitoring owner. The latest fixed-time check matched 109 identities across both replicas and
+  the public endpoint. A separate 21-sample check passed 16 times. Five sample sets had a
+  timeout. Preserve rules, routing and notification state. See the
+  [latest replica check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
-- [/] Qualify retained Job logs and unpublished checkpoints before further cleanup. Preserve 31
-  encrypted Pod archives and 23 available current streams. Ten current execution streams remain
-  missing. All 33 absent previous streams have zero recorded restarts. Four other Pods were
-  absent before export. Publish all nine selected checkpoint candidates with private
-  exact-version readbacks. Preserve 120 persisted log files in a verified private archive.
-  Their paths do not yet prove execution identity. The one default S3 log bundle contains
-  unavailable-log errors. Keep the original Jobs, Pods, claims and data. See the
-  [gap classification](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/log-gap-classification.json),
-  [path map](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/persisted-log-job-path-map.json)
-  and
-  [publication](tmp/tasks/k8s/checkpoint-publication-manifest-2026-11-17/publication-qualified.json).
+- [/] Qualify retained Job logs and unpublished checkpoints before further cleanup. All 31
+  encrypted Pod archives match their recorded hashes. Nine checkpoints have verified private
+  exact versions. The private archive preserves 120 persisted logs. All 14 Pods tied to missing
+  execution streams are absent. Qualify their exact UIDs through an alternate archive. Keep the
+  original records, claims and data. See the
+  [log retention check](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/recheck-20261122-fMUHFG/README.md).
 
 <!-- working-on: Review the next node exclusion deadlines before November 18 and November 22 UTC. -->
 
 - [/] Review the next node exclusion deadlines before November 18 and November 22 UTC. Keep the
   Central hold on `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`.
-  Current reads find no Pods on either node in the two project namespaces. Direct node reads
-  are denied. Neither original workload has a verified successful control. Preserve both
-  exclusions and review dates. Node administration remains outside tenant scope. See the
-  [current check](tmp/tasks/k8s/node-deadline-review-2026-11-17/decision-pending.json).
+  The Central CronJob still excludes its node. The retained ThingsBoard backup on the Splat
+  node used no GPU. The node became NotReady on November 23 and lost two backup Pods. The
+  pinned review Job reports one due node and one due process rule. Direct node reads are
+  denied. Preserve both exclusions and review dates until the original workloads pass native
+  checks. See the
+  [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The
@@ -220,6 +240,12 @@
 ### Maintenance
 
 ## Deferred
+
+- [ ] Recheck the retained script ConfigMaps after rollback revisions and held workloads
+      retire. Keep the CVAT and runner rollback sources, TimescaleDB handoffs, and suspended
+      ODM activation. Nautilus denies direct deletion of the inactive PostGIS revision and nine
+      resource lists remain unreadable. See the
+      [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
 
 - [/] SKIP: A selected recovery journal and native activation proof remain unqualified. Qualify
   direct-ODM recovery after historical catalog reconciliation. No matching Job or scratch

@@ -116,7 +116,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
         "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
     )
     assert container["resources"]["requests"] == container["resources"]["limits"]
-    assert container["resources"]["limits"] == {"cpu": "1", "memory": "64Mi"}
+    assert container["resources"]["limits"] == {"cpu": "1", "memory": "256Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (
         'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",'
         'alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",'

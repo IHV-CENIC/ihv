@@ -132,6 +132,11 @@ cvat:
         limits:
           cpu: "1"
           memory: 2Gi
+      # The nginx probes call the application, which can take over one second to answer.
+      readinessProbe:
+        timeoutSeconds: 5
+      livenessProbe:
+        timeoutSeconds: 5
     worker:
       # Exporting high-resolution image masks can saturate a one-CPU worker.
       # Give workerprobe time to answer so an active CVAT export is not killed.

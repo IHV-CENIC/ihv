@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import tempfile
 import time
 from typing import Any
@@ -114,10 +115,15 @@ def private_version(client: Any, key: str, version: str) -> None:
         raise ValueError("Cloud recovery version is not private")
     url = client.meta.endpoint_url.rstrip("/") + "/" + BUCKET + "/" + quote(key, safe="/")
     for target in (url, url + "?" + urlencode({"versionId": version})):
+        _require_anonymous_denial(target)
+
+
+def _require_anonymous_denial(target: str) -> None:
+    """Require HTTP 403 after at most two retries for temporary DNS errors."""
+    request = urllib.request.Request(target, method="HEAD")
+    for attempt in range(3):
         try:
-            with urllib.request.urlopen(
-                urllib.request.Request(target, method="HEAD"), timeout=10
-            ):
+            with urllib.request.urlopen(request, timeout=10):
                 raise ValueError("Cloud recovery object permits anonymous access")
         except urllib.error.HTTPError as error:
             try:
@@ -127,6 +133,16 @@ def private_version(client: Any, key: str, version: str) -> None:
                     ) from error
             finally:
                 error.close()
+            return
+        except urllib.error.URLError as error:
+            reason = error.reason
+            if (
+                attempt == 2
+                or not isinstance(reason, socket.gaierror)
+                or reason.errno != socket.EAI_AGAIN
+            ):
+                raise
+            time.sleep(0.25 * (attempt + 1))
 
 
 def _publish_private(client: Any, key: str, body: Any, size: int, checksum: str) -> str:

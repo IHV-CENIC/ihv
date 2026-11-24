@@ -3,6 +3,7 @@
 import hashlib
 from io import BytesIO
 import json
+import socket
 from types import SimpleNamespace
 import urllib.error
 
@@ -49,6 +50,52 @@ def test_private_version_cannot_hide_a_public_live_key(monkeypatch):
     with pytest.raises(ValueError, match="anonymous"):
         cloud.copy_inventory(source, destination, [ROW], "east")
     assert not any("/receipts/" in p["Key"] for p in destination.puts)
+
+
+@pytest.mark.parametrize("exact_version", [False, True])
+def test_temporary_dns_error_retries_the_same_privacy_check(monkeypatch, exact_version):
+    """Require anonymous denial after a temporary failure for either object URL."""
+    source, destination = stores()
+    object_urls = []
+
+    def answer(request, timeout):
+        """Fail once for the chosen object URL, then deny anonymous use."""
+        url = request.full_url
+        if "/objects/" in url:
+            first_request = url not in object_urls
+            object_urls.append(url)
+            if first_request and ("versionId=" in url) == exact_version:
+                raise urllib.error.URLError(socket.gaierror(socket.EAI_AGAIN, "Try again"))
+        raise urllib.error.HTTPError(url, 403, "denied", {}, BytesIO())
+
+    monkeypatch.setattr(cloud.urllib.request, "urlopen", answer)
+    monkeypatch.setattr(cloud.time, "sleep", lambda seconds: None)
+    receipt = cloud.copy_inventory(source, destination, [ROW], "east")
+    assert "/receipts/" in receipt["receiptKey"]
+    assert len(object_urls) == 3
+    retry = 1 if exact_version else 0
+    assert object_urls[retry] == object_urls[retry + 1]
+
+
+@pytest.mark.parametrize(("code", "requests"), [(socket.EAI_AGAIN, 3), (socket.EAI_NONAME, 1)])
+def test_dns_failure_without_anonymous_denial_blocks_receipt(monkeypatch, code, requests):
+    """Bound temporary retries and fail immediately for a permanent DNS error."""
+    source, destination = stores()
+    tested_urls = []
+
+    def answer(request, timeout):
+        """Fail every anonymous request before a response is available."""
+        tested_urls.append(request.full_url)
+        raise urllib.error.URLError(socket.gaierror(code, "DNS failure"))
+
+    monkeypatch.setattr(cloud.urllib.request, "urlopen", answer)
+    monkeypatch.setattr(cloud.time, "sleep", lambda seconds: None)
+    with pytest.raises(urllib.error.URLError) as failure:
+        cloud.copy_inventory(source, destination, [ROW], "east")
+    assert failure.value.reason.errno == code
+    assert len(tested_urls) == requests
+    assert len(set(tested_urls)) == 1
+    assert not any("/receipts/" in put["Key"] for put in destination.puts)
 
 
 def bundle_inputs(tmp_path, region="east"):

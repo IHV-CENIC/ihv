@@ -1,0 +1,4 @@
+FROM ghcr.io/zalando/spilo-17:4.0-p2@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7
+
+COPY --chown=0:0 --chmod=0755 sensors/influxdb/runtime/timescaledb-patroni-run.sh /etc/runit/runsvdir/default/patroni/run
+COPY --chown=0:0 --chmod=0644 sensors/influxdb/runtime/licenses/spilo/LICENSE /usr/share/doc/ihv-timescaledb-spilo/LICENSE

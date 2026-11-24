@@ -1,0 +1,5 @@
+FROM registry.gitlab.com/gitlab-org/gitlab-runner:alpine-v19.1.2@sha256:cb6c0cca6ee4b1b63c9b241060a7272afd1d7f59d68befc551049fe13bc7cac7
+
+COPY --chown=0:0 --chmod=0555 k8s/ci/runner_postrenderer/scripts/ /configmaps/
+COPY --chown=0:0 --chmod=0644 k8s/ci/runner_postrenderer/LICENSE k8s/ci/runner_postrenderer/NOTICE /usr/share/doc/ihv-gitlab-runner/
+RUN chmod 0755 /usr/share/doc /usr/share/doc/ihv-gitlab-runner

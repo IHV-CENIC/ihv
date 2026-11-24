@@ -539,22 +539,18 @@ SAM3, YOLO26, gateway, semantic frontend, and semantic launcher images with
 `k8s/cvat-semantic-launcher.yaml`, then run `scripts/deploy_cvat.sh`. The deploy also adds the
 CVAT menu entry. The direct gateway serves the Nuclio-compatible API that CVAT uses.
 
-The launcher supports both worker sources during migration. Deploy the published launcher
-digest with `CVAT_SEMANTIC_LAUNCHER_IMAGE` and leave `CVAT_SEMANTIC_WORKER_SOURCE` unset first.
-Verify readiness before enabling `launcher-image`. Both settings work with
-`scripts/deploy_cvat_semantic_launcher.sh` or the full CVAT deploy.
+The deploy uses the pinned launcher image with a profile that contains prompts and labels. New
+runs record the worker checksum and the launcher image digest. Each GPU Job checks the worker
+checksum before it loads the model. Older runs use their saved profiles.
 
-With `CVAT_SEMANTIC_WORKER_SOURCE=launcher-image`, the launcher uses a profile that contains
-only prompts and labels. New runs record the worker checksum and the launcher image digest.
-Each GPU Job checks the worker checksum before loading the model. Older runs still use their
-saved profiles. Keep those profiles and the legacy launcher profile for retries and rollback.
-After new runs use the image, roll back to a launcher version that supports both worker
-sources.
+Set `CVAT_SEMANTIC_WORKER_SOURCE=configmap` to use the retained worker file during rollback.
+Keep a launcher image that supports both sources so saved runs can still retry.
+`CVAT_SEMANTIC_LAUNCHER_IMAGE` can select a different published digest.
 
-Set `CVAT_DATABASE_SCRIPTS_IMAGE` to a published operations image digest to install the Redis
-startup and health scripts and the ClickHouse setup script from the image. The deploy checks
-the rendered chart scripts against the package. The init containers verify the files before
-they copy them. The existing script ConfigMaps remain in the release for rollback.
+The CVAT deploy uses the pinned operations image for Redis startup and health scripts and
+ClickHouse setup. The deploy checks the rendered chart scripts against the package. The init
+containers verify the files before they copy them. Set `CVAT_DATABASE_SCRIPTS_IMAGE` to an
+empty value to use the retained script ConfigMaps during rollback.
 
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1
 CPU and 2 GiB. The server backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself

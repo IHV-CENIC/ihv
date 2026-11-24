@@ -1,6 +1,113 @@
 # Changelog
 
+## 2026-11-24
+
+- Restore public CVAT access. Give the nginx application probes five seconds to answer. The
+  backend Pod became ready and returned HTTP 200 on five consecutive public checks.
+
+## 2026-11-23
+
+- Verify the Central artifact recovery with a Central-only reader. It read 79,597 compute logs
+  and checked the hashes of eight approval archives. See the
+  [Central readback](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+
+- Restore the missing Central artifact with a conditional S3 PUT. Verify its private version
+  and compare all 165 affected objects with West. The independent comparison passed. See the
+  [Central recovery check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/central-cases-1ijMoK/README.md).
+
+- Verify the East coordinated CVAT backup retry. An independent reader checked the receipt,
+  encrypted bundle and all 337 private object versions. The retry passed under the original
+  deadline. See the
+  [backup timing and readback](tmp/tasks/k8s/cvat-scheduled-backups-20261120/phase-result-20261123-62pWWn/README.md).
+
+- Audit 24 hours of alert delivery. SMTP accepted 78 messages. Each of the two terminal Job
+  identities received one message. Both Prometheus replicas show a newer successful InfluxDB
+  watchdog run before each of its five recovery emails. See the
+  [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+
+- Verify the Studio timeout repair through live SMTP acceptance. Studio sent six failures and
+  six recoveries under one timeout identity. Its separate bridge freshness alerts also passed.
+  See the
+  [delivery check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-20261123-AvX7wB/README.md).
+
+## 2026-11-22
+
+- Include Studio's Python 3.9 socket timeout in the shared Prometheus alert. Verify direct and
+  wrapped timeouts on Studio and keep unhealthy readings independent. See the
+  [runtime check](tmp/tasks/k8s/health-recovery-2026-11-18/post-studio-20261122-jSJcyp/README.md).
+
+- Group timeouts from the three shared Prometheus queries into one Studio alert. Keep usable
+  unhealthy readings as separate alerts. Verify the new module in a Studio test and the next
+  scheduled poll. See the
+  [timeout repair](tmp/tasks/k8s/health-recovery-2026-11-18/resume-20261122-JpxQDw/README.md).
+
+- Verify the scheduled Central CVAT backend backup and the first scheduled East coordinated
+  backup on the new GitLab image. Separate readers checked the exact receipts, archives, and
+  all 337 East cloud object versions. See the
+  [scheduled receipts](tmp/tasks/k8s/cvat-scheduled-backups-20261120/scheduled-closeout-20261122-X3qhpj/README.md).
+
+## 2026-11-21
+
+- Deploy the GitLab image digest for the East coordinated CVAT backup. Verify the live command,
+  schedule, deadlines, and patched module hash. See the
+  [rollout checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/rollout-20261121-OIohwS/README.md).
+
+- Retry temporary DNS failures during CVAT cloud backup privacy checks. Require HTTP 403 for
+  both object URLs. A live test recovered from both injected failures. A separate reader
+  verified the recovery bundle and all 337 exact object versions. See the
+  [backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/resume-20261121-uDp5du/README.md).
+
+- Match the failure logging test to the deployed CVAT TLS probe command. Keep the checks for
+  log limits and notification ownership. The full quality gate passed.
+
+- Verify the active ConfigMap migration and the approved archive retirements. The audit found
+  zero active script mounts in readable workloads. Keep the retained rollback and handoff
+  references. See the
+  [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
+
+- Align the CVAT source chart and TLS health schedule with their live image pins and commands.
+  Verify both full specs with server dry runs. See the
+  [source pin checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/source-pin-iAydlr/README.md).
+
+- Reconcile the CVAT and JupyterHub Helm releases with their live image-backed workloads.
+  Verify the same five Pods, four storage claims, and both HTTP endpoints after the upgrades.
+  See the
+  [reconciliation checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/retained-check-I2bBbU/helm-reconcile-EZt7KG/README.md).
+
 ## 2026-11-20
+
+- Deploy the GitLab runner with its chart scripts in the pinned image. Verify the live script
+  hashes and the settings-only mounts. The new manager passed the filtered CI job. Keep the old
+  ConfigMap for rollback. See the
+  [runner rollout checks](tmp/tasks/git/runner-sync-VyW9N9/live-rollout/README.md).
+
+- Deploy the GitLab-published TimescaleDB Spilo image to East and Pacific. Verify TLS peer
+  identity, WAL replay, and a matching telemetry sample on each standby. Keep the startup
+  ConfigMap for the held clusters and rollback revisions. See the
+  [live checks](tmp/tasks/k8s/image-owned-remaining-20261119/resume-20261120-1744/rollout.md).
+
+- Raise the Prometheus email bridge memory to 256 MiB after Kubernetes killed three Pods. The
+  next three scheduled Jobs passed. See the
+  [runtime checks](tmp/tasks/storage/ihv-data-mirror-resume-20261120/README.md).
+
+- Recover the East coordinated CVAT backup within its original deadline. Verify the exact
+  recovery bundle and all 337 private destination object versions through a separate reader.
+
+- Verify the scheduled CVAT backend backups in West, Central, and East. Separate readers
+  checked the exact receipts, ciphertext hashes, and private access in all three regions. See
+  the [scheduled backup checks](tmp/tasks/k8s/cvat-scheduled-backups-20261120/README.md).
+
+- Archive and retire 20 Hub and launcher ReplicaSets, seven StatefulSet revisions, and the last
+  failed ODM Job that used a script ConfigMap. Restore the StatefulSet history limits and
+  verify the same Ready Pods. See the
+  [retirement record](tmp/tasks/k8s/image-owned-remaining-20261119/replace-retained-verified-20261120/README.md).
+
+- Pin the semantic launcher after its readiness and A10 worker checks. New runs use the
+  image-owned worker. Keep the legacy profile for retries and rollback.
+
+- Deploy the pinned operations image for the CVAT Redis, ClickHouse, and JupyterHub chart
+  scripts. Verify the new Pods and their existing storage. Keep the old ConfigMaps for
+  rollback.
 
 - Package CVAT Redis, ClickHouse, and JupyterHub chart scripts in the operations image. Add
   deploy options that check the pinned chart scripts and load them from that image.

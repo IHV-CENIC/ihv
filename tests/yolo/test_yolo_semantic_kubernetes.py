@@ -155,7 +155,8 @@ def test_image_worker_rejects_an_unpinned_run(launcher, field, value, message):
         ("configmap", "", "semantic-launcher-profile"),
         ("configmap", "pinned", "semantic-launcher-profile"),
         ("launcher-image", "pinned", "semantic-launcher-data"),
-        ("launcher-image", "", None),
+        ("launcher-image", "", "semantic-launcher-data"),
+        (None, "", "semantic-launcher-data"),
         ("launcher-image", "mutable", None),
     ],
 )
@@ -195,14 +196,17 @@ def test_launcher_deploy_pairs_profile_and_worker_source(
         "mutable": "registry.example/launcher:latest",
         "pinned": "registry.example/launcher@sha256:" + "a" * 64,
     }[override]
+    deploy_env = {
+        **os.environ,
+        "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
+        "CVAT_SEMANTIC_LAUNCHER_IMAGE": image,
+    }
+    deploy_env.pop("CVAT_SEMANTIC_WORKER_SOURCE", None)
+    if source is not None:
+        deploy_env["CVAT_SEMANTIC_WORKER_SOURCE"] = source
     result = subprocess.run(
         ["bash", str(root / "yolo/scripts/deploy_cvat_semantic_launcher.sh")],
-        env={
-            **os.environ,
-            "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
-            "CVAT_SEMANTIC_WORKER_SOURCE": source,
-            "CVAT_SEMANTIC_LAUNCHER_IMAGE": image,
-        },
+        env=deploy_env,
         capture_output=True,
         text=True,
         timeout=15,
@@ -215,8 +219,9 @@ def test_launcher_deploy_pairs_profile_and_worker_source(
     assert result.returncode == 0, result.stderr
     created = json.loads(profile.read_text())
     assert created["name"] == expected_profile
+    expected_source = source or "launcher-image"
     assert created["files"] == ["labels.json", "prompts.json"] + (
-        [] if source == "launcher-image" else ["worker.py"]
+        ["worker.py"] if expected_source == "configmap" else []
     )
     deployment = next(
         x for x in yaml.safe_load_all(manifest.read_text()) if x["kind"] == "Deployment"
@@ -226,9 +231,13 @@ def test_launcher_deploy_pairs_profile_and_worker_source(
     (web,) = pod["containers"]
     env = {setting["name"]: setting.get("value") for setting in web["env"]}
     assert web["image"] == env["SEMANTIC_LAUNCHER_IMAGE"]
+    assert env["SEMANTIC_WORKER_SOURCE"] == expected_source
     if image:
         assert web["image"] == image
-        assert env["SEMANTIC_WORKER_SOURCE"] == source
+    else:
+        assert web["image"].startswith(
+            "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:"
+        )
 
 
 def test_job_without_status_stays_running(monkeypatch, launcher):
