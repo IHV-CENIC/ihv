@@ -4,6 +4,22 @@
 
 ### Urgent
 
+- [x] Restore the Dagster survey journal and verify the next scheduled run. The repaired file
+      matches the last good report for all 55 products and 210 sources. All 54 published
+      products pass public map readback. The live repair preserves the seven corrupt originals.
+      The first scheduled run finished at 11:03 Pacific. Its report matches the recovered
+      product and source counts. See the
+      [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#dagster-direct-odm).
+
+<!-- working-on: Restore scheduled Central alert-audit publication. -->
+
+- [/] Restore scheduled Central alert-audit publication. A one-time backup passed exact archive
+  and receipt readback. The reviewed worker retries conditional PUTs and checks both
+  exact-version ACLs. The first image build lost its pinned Alpine Python package. The new pin
+  passed native package resolution. Verify the GitLab receipt, deploy its immutable image, and
+  verify a natural scheduled backup. See the
+  [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
+
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
 - [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
@@ -25,19 +41,23 @@
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
   replaced destination files and disable destination deletions. The complete East inventory
-  checked 993,680 paths and passed the 256 GiB reserve check. The East seed is running. Require
-  a checksum receipt and independent full readback before activation. Pacific still needs a
-  working mount. See the
-  [East seed](tmp/tasks/storage/ihv-data-mirror-resume-20261120/seed-20261123-WrCzyH/README.md).
+  checked 993,680 paths and passed the 256 GiB reserve check. The first seed failed. The
+  November 24 retry has an 8 GiB memory limit and passed both inventories. Require a checksum
+  receipt and independent full readback before activation. Pacific still needs a working mount.
+  See the
+  [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 
 - [/] Diagnose recurring East coordinated CVAT backup deadline failures. The November 23 Job
   reached its command deadline during the cloud copy. The timed rerun spent 976 of 1,100
   seconds on capture. A full retry on a different node passed in 490 seconds. An independent
-  reader verified the receipt, bundle and 337 private object versions. Check the next scheduled
-  run for a successful receipt. Investigate new timings if the deadline recurs. See the
-  [backup diagnosis](tmp/tasks/k8s/cvat-scheduled-backups-20261120/phase-result-20261123-62pWWn/README.md).
+  reader verified the receipt, bundle and 337 private object versions. The next natural run and
+  both serial catch-ups reached their deadlines. Four parallel readers reduced version pinning
+  from 975 to 97 seconds on the same node. The backup finished in 560 seconds. A separate
+  reader verified all 337 object versions. Deploy the immutable CI image and verify the next
+  natural run. See the
+  [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
 
@@ -45,8 +65,11 @@
   `SignatureDoesNotMatch` from Central S3. The replacement encountered the same error on
   different objects. A conditional S3 PUT restored the missing zero-byte object. All 165
   affected objects now match West. The Central-only reader read 79,597 compute logs and checked
-  eight approval archive hashes. Verify the next scheduled copy. See the
-  [Central readback](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+  eight approval archive hashes. The November 24 copy failed again. Conditional PUTs restored
+  four more missing objects. All 144 items in that failure log now match West. The next full
+  catch-up reports new signature errors. Diagnose the recurring PUT failures and verify a
+  successful scheduled copy. See the
+  [copy reconciliation](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
@@ -161,10 +184,11 @@
 - [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
   controls and two Pacific controls fail to mount `ihv-data-cephfs` before code starts. CSI
   reports `DeadlineExceeded` and an existing operation after successful attach. The November 23
-  probe confirms the original claim UID and spec. Ceph filesystem administration reads are
-  denied. Preserve the original claim identity, settings and data. Qualify its mount and
-  in-place copy before activating the prepared daily schedule. See the
-  [native evidence](tmp/tasks/storage/ihv-data-mirror-resume-20261120/pacific-recheck-20261123-GP96wY/README.md).
+  probe confirms the original claim UID and spec. A November 24 read-only probe on the node
+  named in the attachment alert reproduced the existing-operation error. Ceph filesystem
+  administration reads are denied. Preserve the original claim and qualify its mount and
+  in-place copy before activation. See the
+  [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 <!-- working-on: Diagnose historical Timescale range reads that exceed the five-second SQL deadline. -->
 
