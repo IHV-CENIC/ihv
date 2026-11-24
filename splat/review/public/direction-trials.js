@@ -1,4 +1,51 @@
 export const directionTrials = {
+  puncappedmatch4k: {
+  "bytes": 37259129,
+  "label": "Drone · uncapped 2 fps · matched patch",
+  "parameters": "2 fps uncapped · x004-y018 · 4k",
+  "description": "First 4,000-step patch from the uncapped 2 fps reconstruction. This is core x004-y018 with its training context. Four held-out frames match the published flight's source JPEGs. Clip 0008 places the patch in the published P viewer frame.",
+  "steps": "4,000",
+  "size": "35.5",
+  "psnr": "14.29",
+  "ssim": "0.264",
+  "warning": "One comparison patch · candidate alignment from clip 0008",
+  "block": "P",
+  "captureDate": "2026-07-24",
+  "splatDate": "2026-11-24",
+  "splatCreatedAt": "2026-11-24T23:19:38Z",
+  "file": "data/experiments/puncappedmatch4k-99ba79c1fe9b3150294cac0a09238357b68e902fadd24424c7a1401df07e36ed.ply",
+  "publication": "experiment",
+  "transform": [
+    0.014437151809746312,
+    0.2062364764590754,
+    -0.05880757091183665,
+    0.0,
+    -0.2142858665247737,
+    0.0115182732583133,
+    -0.012212533981611165,
+    0.0,
+    -0.008566517408810273,
+    0.059448222286331724,
+    0.20638016223009414,
+    0.0,
+    -0.4718674135305463,
+    0.1313380460729106,
+    0.11136670638740592,
+    1.0
+  ],
+  "overview": {
+    "target": [
+      -0.538978412992123,
+      0.1937047844890875,
+      0.051466607508529105
+    ],
+    "p": [
+      -0.31618118581046584,
+      -0.07860293762182685,
+      0.3113967058871292
+    ]
+  }
+},
   bnorthi360wide8k: {
     "bytes": 32545641,
     "label": "i360 · wider left-side · 8k",
