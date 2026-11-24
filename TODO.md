@@ -265,6 +265,16 @@
 
 ## Deferred
 
+- [ ] Add soil probe depth history to the
+      [PostGIS sensor catalog](map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
+      channel, with a stable key for single probes. Add an assigned depth of 18 in (45.72 cm)
+      to each probe's historical deployment. At deployment or redeployment, record the new
+      depth and the actual UTC timestamp. Use the prior depth before that timestamp and the new
+      depth from that timestamp onward. Prevent overlapping depth periods. Expose `depth_cm`
+      through the public API and [export scripts](sensors/sensor-exports/README.md). Join each
+      reading by its observation time. Test both sides of a redeployment and the exact
+      transition time.
+
 - [ ] Recheck the retained script ConfigMaps after rollback revisions and held workloads
       retire. Keep the CVAT and runner rollback sources, TimescaleDB handoffs, and suspended
       ODM activation. Nautilus denies direct deletion of the inactive PostGIS revision and nine
