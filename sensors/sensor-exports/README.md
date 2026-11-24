@@ -40,20 +40,41 @@ python3 sensors/sensor-exports/export_readings.py export \
 - Use `--format csv` for CSV. The default is JSON Lines (`jsonl`). Each line is a JSON object.
   The script writes a row per reading and replaces the output file on success.
 
-| Sensor type        | Measurements                                                          |
-| ------------------ | --------------------------------------------------------------------- |
-| `soil-moisture`    | `soil_water` and its numbered channels                                |
-| `soil-temperature` | `soil_temperature`, its numbered channels, and `matric_temperature_c` |
-| `soil`             | Soil moisture, temperature, conductivity, and matric measurements     |
-| `matric`           | `matric_potential_kpa` and `matric_temperature_c`                     |
-| `weather`          | Observed `atmos_*` measurements from the field weather station        |
-| `purpleair`        | `purpleair_*` measurements                                            |
+Rows follow window, measurement, and API page order. An export with no matches has a CSV header
+or an empty JSON Lines file. For a date range with many records, use a shorter range if the API
+reaches its offset limit. The API can add late readings while an export runs. Use completed
+historical periods when comparing exports.
 
-For a single stream, use an exact key such as `--sensor-type soil_water_2`. Rows follow window,
-measurement, and API page order. An export with no matches has a CSV header or an empty JSON
-Lines file. For a date range with many records, use a shorter range if the API reaches its
-offset limit. The API can add late readings while an export runs. Use completed historical
-periods when comparing exports.
+## Public sensor types and selectors
+
+Pass an exact key from `list-measurements` or one of the shortcuts below to `--sensor-type`. A
+pattern such as `atmos_*` describes a set of public keys. Use an exact key or the shortcut when
+entering the command.
+
+| Sensor or stream                                    | Public measurement keys                                                                | Shortcut                                                |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Dragino SE01-LS and SE0X-LS soil moisture           | `soil_water` and `soil_water_1` through `soil_water_4`                                 | `soil-moisture`                                         |
+| Dragino SE01-LS and SE0X-LS soil temperature        | `soil_temperature` and `soil_temperature_1` through `soil_temperature_4`               | `soil-temperature` also includes `matric_temperature_c` |
+| Dragino SE01-LS and SE0X-LS soil conductivity       | `soil_conductivity` and `soil_conductivity_1` through `soil_conductivity_4`            | `soil` includes all `soil_*` and `matric_*` keys        |
+| METER TEROS 22 soil water potential and temperature | `matric_potential_kpa`, `matric_temperature_c`                                         | `matric`                                                |
+| METER ATMOS 41 weather station                      | [`atmos_*` keys](../influxdb/public_api/README.md#atmos-fields)                        | `weather`                                               |
+| Milesight EM500-CO2                                 | `co2`, `humidity`, `temperature`, `pressure`                                           |                                                         |
+| Milesight EM500-PP pipe pressure                    | `pressure`                                                                             |                                                         |
+| SenseCAP S2103 CO₂, humidity, and temperature       | `sensecap_co2`, `sensecap_humidity`, `sensecap_temperature`                            |                                                         |
+| DS18B20 temperature probe                           | `probe_temperature`                                                                    |                                                         |
+| Apogee SU-221 UV-A irradiance                       | `uv_a_irradiance_w_m2`                                                                 |                                                         |
+| PurpleAir particulate matter and weather            | [`purpleair_*` keys](../influxdb/public_api/README.md#uv-a-and-purpleair-measurements) | `purpleair`                                             |
+
+For example, use `--sensor-type sensecap_co2` for SenseCAP CO₂ or `--sensor-type pressure` for
+the shared pressure key. Use `device_name` in the export to distinguish Milesight CO₂ units
+from the pipe-pressure sensor. The public API supplies no block for PurpleAir readings. Omit
+`--block` to include those readings.
+
+The [field inventory](../../GIS/data/IHV%20Sensors.csv) also lists devices outside the public
+catalog, such as the Milesight EM300-DI pulse counter and RAK12027 seismic sensor. See the
+[API coverage limits](../influxdb/public_api/README.md#coverage-limits) and
+[authenticated export guidance](../influxdb/public_api/README.md#public-credential-boundary)
+for data outside the public catalog.
 
 ## Read the soil columns
 

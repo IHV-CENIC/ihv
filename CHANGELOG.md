@@ -8,6 +8,10 @@
 - Add the [public sensor exporter](sensors/sensor-exports/README.md). List measurements and
   columns, select a date range, block, or sensor type, and write CSV or JSON Lines.
 
+- Document the public export keys by sensor and show which field devices fall outside the
+  public catalog. See the
+  [sensor selector table](sensors/sensor-exports/README.md#public-sensor-types-and-selectors).
+
 ## 2026-11-23
 
 - Verify the Central artifact recovery with a Central-only reader. It read 79,597 compute logs
