@@ -1,68 +1,40 @@
-# Export public sensor readings
+# Export public IHV sensor data
 
-Use these scripts from an IHV checkout with Python 3.11 or later. They need no account, token,
-or third-party packages. Readings come from the
-[anonymous InfluxDB API](../influxdb/public_api/README.md).
+Export readings from any measurement in the IHV public catalog. Use these scripts from the root
+of an IHV checkout with Python 3.11 or later. They need no account, token, or third-party
+packages. See the
+[anonymous InfluxDB API coverage](../influxdb/public_api/README.md#coverage-limits).
 
-## Export the device map and quad-probe locations
-
-```sh
-python3 sensors/sensor-exports/export_readings.py device-map --output tmp/device_block_map.json
-```
-
-`device-map` reads the published field inventory through the
-[public GitLab repository files API](https://gitlab.nrp-nautilus.io/api/v4/projects/ihv-cenic1%2Fihv/repository/files/sensors%2Fdata%2Fdevice_block_map.json/raw?ref=main).
-The JSON keeps the checked-in map's structure and the surveyed fields for each numbered SE0X
-probe. The export removes the EM300-DI pulse counter and RAK12027 seismic sensor, then updates
-the counts.
-
-Readings exports join this inventory on `dev_eui` and `probe_channel`. The CSV and JSON Lines
-include `probe_latitude`, `probe_longitude`, and `probe_altitude_asl_m` on matched quad-probe
-readings. The original location columns describe the transmitter. Probe coordinates describe
-the published survey, which can differ from the location at the time of an older reading. Probe
-fields are blank in CSV and null in JSON Lines when there is no match. Elevation uses meters
-above sea level.
-
-Use the resolved `dev_eui` for device joins and `probe_channel` for individual probes.
-
-## Build the JSON map and readings CSV
+## Export readings
 
 ```sh
-python3 sensors/sensor-exports/export_readings.py snapshot --output-dir tmp/sensor-snapshot
+python3 sensors/sensor-exports/export_readings.py export \
+  --start 2026-08-25 --stop 2026-08-26 \
+  --format csv --output tmp/sensor-data.csv
 ```
 
-This command reads the last 24 hours across all public measurement keys. It writes both files
-to a new directory. Choose a different path for each run.
+This example includes all public measurements and blocks for one UTC day. Use the filters below
+to narrow the export.
 
-- `device_block_map.json` lists observed sensors and their measurement keys. Look up a sensor
-  by its public alias in `by_sensor`. The map also indexes named devices by name, DevEUI, and
-  block when the API supplies their identity. Records with no name or DevEUI go in
-  `unresolved`. The `probe_locations` list gives one entry per matched probe in the CSV. Find
-  it by `sensor` and `probe_channel`. The `sources` section records the dates and filters.
-- `sensor-data.csv` contains one row per public reading from the same query. It starts with the
-  checked-in CSV's columns, including `timestamp` and `sensor_type`. Extra columns include the
-  public alias, DevEUI, quality flags, probe channel, and surveyed probe coordinates.
-  `measurement` uses public API keys. Blank cells indicate missing metadata. `sensor_type` uses
-  the public application name when available. SE01-LS and PurpleAir readings use their family
-  names.
+- Supply UTC dates (`YYYY-MM-DD`) or timestamps with a UTC offset. Query timestamps allow up to
+  six fractional digits. Start is inclusive. Stop is exclusive. The script divides long ranges
+  into seven-day UTC windows.
+- Repeat `--block` to select more than one block. Use labels from the
+  [device block map](../data/device_block_map.json), such as `B North`, `Ca`, `Cc`, `F` or `P`.
+  Matching ignores letter case. Omit the flag to include all blocks and readings with no block
+  in the public inventory.
+- Repeat `--sensor-type` to select more than one family or exact measurement key. Omit the flag
+  to export every key in the live catalog.
+- Use `--format csv` for CSV. The default is JSON Lines (`jsonl`). Each line is a JSON object.
+  The script writes a row per reading and replaces the output file on success.
 
-Pass a fixed window and add the same filters as for the readings export:
+For example, add `--sensor-type weather --sensor-type sensecap_co2` to export data from the
+field weather station and the SenseCAP CO₂ units.
 
-```sh
-python3 sensors/sensor-exports/export_readings.py snapshot \
-  --start 2026-08-25T00:00:00-07:00 --stop 2026-08-26T00:00:00-07:00 \
-  --block 'B North' --sensor-type soil \
-  --output-dir tmp/soil-snapshot
-```
-
-If you omit `--stop`, the command uses the current time. If you omit `--start`, it starts 24
-hours before the stop. Both files use the readings API metadata and the published probe
-coordinates when available.
-
-The checked-in [device map](../dashboard/README.md#device-block-mapping) comes from the field
-inventory and authenticated sources. The public map covers sensors that returned readings in
-your selection. The API also limits which measurements appear in the CSV. See the
-[public API coverage limits](../influxdb/public_api/README.md#coverage-limits).
+Rows follow window, measurement, and API page order. An export with no matches has a CSV header
+or an empty JSON Lines file. For a date range with many records, use a shorter range if the API
+reaches its offset limit. The API can add late readings while an export runs. Use completed
+historical periods when comparing exports.
 
 ## List measurements and columns
 
@@ -77,33 +49,6 @@ lists the keys the API supports. A key can have no readings in the selected peri
 `list-columns` works offline. See the
 [public field definitions](../influxdb/public_api/README.md#public-data-contract) and
 [quality values](../influxdb/public_api/README.md#matric-quality-provenance).
-
-## Export soil moisture and temperature
-
-```sh
-python3 sensors/sensor-exports/export_readings.py export \
-  --start 2026-08-25T00:00:00-07:00 --stop 2026-09-01T00:00:00-07:00 \
-  --block 'B North' --block P \
-  --sensor-type soil-moisture --sensor-type soil-temperature \
-  --format csv --output tmp/vineyard-soil.csv
-```
-
-- Supply UTC dates (`YYYY-MM-DD`) or timestamps with a UTC offset. Query timestamps allow up to
-  six fractional digits. Start is inclusive. Stop is exclusive. The script divides long ranges
-  into seven-day UTC windows.
-- Repeat `--block` to select more than one block. Use labels from the
-  [device block map](../data/device_block_map.json), such as `B North`, `Ca`, `Cc`, `F` or `P`.
-  Matching ignores letter case. Omit the flag to include all blocks and readings with no block
-  in the public inventory.
-- Repeat `--sensor-type` to select more than one family or exact measurement key. Omit the flag
-  to export every key in the live catalog.
-- Use `--format csv` for CSV. The default is JSON Lines (`jsonl`). Each line is a JSON object.
-  The script writes a row per reading and replaces the output file on success.
-
-Rows follow window, measurement, and API page order. An export with no matches has a CSV header
-or an empty JSON Lines file. For a date range with many records, use a shorter range if the API
-reaches its offset limit. The API can add late readings while an export runs. Use completed
-historical periods when comparing exports.
 
 ## Public sensor types and selectors
 
@@ -136,16 +81,76 @@ catalog, such as the Milesight EM300-DI pulse counter and RAK12027 seismic senso
 [authenticated export guidance](../influxdb/public_api/README.md#public-credential-boundary)
 for data outside the public catalog.
 
-## Read the soil columns
+## Build the JSON map and readings CSV
 
-| Column                                     | Meaning                                                                                                                                                                 |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `time`                                     | Observation time with its source precision.                                                                                                                             |
-| `sensor`                                   | Stable public sensor alias. Use it with `probe_channel` to identify a probe stream.                                                                                     |
-| `device_name`, `block`, `slope`            | Location from the deployed inventory. Historical device moves can affect this mapping.                                                                                  |
-| `measurement`, `value`                     | Public measurement key and its numeric value. Soil water content uses volumetric percent. Soil temperature uses °C. Matric potential uses kPa when its units are known. |
-| `probe_channel`                            | Channel 1–4 for numbered Dragino soil fields. Blank in CSV and null in JSON Lines for other fields.                                                                     |
-| `potential_quality`, `temperature_quality` | Source quality flags for matric readings. Filter for known units or complete temperature fields before analysis.                                                        |
+```sh
+python3 sensors/sensor-exports/export_readings.py snapshot --output-dir tmp/sensor-snapshot
+```
+
+This command reads the last 24 hours across all public measurement keys. It writes both files
+to a new directory. Choose a different path for each run.
+
+- `device_block_map.json` lists observed sensors and their measurement keys. Look up a sensor
+  by its public alias in `by_sensor`. The map also indexes named devices by name, DevEUI, and
+  block when the API supplies their identity. Records with no name or DevEUI go in
+  `unresolved`. The `probe_locations` list gives one entry per matched probe in the CSV. Find
+  it by `sensor` and `probe_channel`. The `sources` section records the dates and filters.
+- `sensor-data.csv` contains one row per public reading from the same query. It starts with the
+  checked-in CSV's columns, including `timestamp` and `sensor_type`. Extra columns include the
+  public alias, DevEUI, quality flags, probe channel, and surveyed probe coordinates.
+  `measurement` uses public API keys. Blank cells indicate missing metadata. `sensor_type` uses
+  the public application name when available. SE01-LS and PurpleAir readings use their family
+  names.
+
+Use the same date and selection filters as for the readings export. If you omit `--stop`, the
+command uses the current time. If you omit `--start`, it starts 24 hours before the stop. Both
+files use the readings API metadata and the published probe coordinates when available.
+
+The checked-in [device map](../dashboard/README.md#device-block-mapping) comes from the field
+inventory and authenticated sources. The public map covers sensors that returned readings in
+your selection. The API also limits which measurements appear in the CSV. See the
+[public API coverage limits](../influxdb/public_api/README.md#coverage-limits).
+
+## Export the device map and quad-probe locations
+
+```sh
+python3 sensors/sensor-exports/export_readings.py device-map --output tmp/device_block_map.json
+```
+
+`device-map` reads the published field inventory through the
+[public GitLab repository files API](https://gitlab.nrp-nautilus.io/api/v4/projects/ihv-cenic1%2Fihv/repository/files/sensors%2Fdata%2Fdevice_block_map.json/raw?ref=main).
+The JSON keeps the checked-in map's structure and the surveyed fields for each numbered SE0X
+probe. The export removes the EM300-DI pulse counter and RAK12027 seismic sensor, then updates
+the counts.
+
+Readings exports join this inventory on `dev_eui` and `probe_channel`. The CSV and JSON Lines
+include `probe_latitude`, `probe_longitude`, and `probe_altitude_asl_m` on matched quad-probe
+readings. The original location columns describe the transmitter. Probe coordinates describe
+the published survey, which can differ from the location at the time of an older reading. Probe
+fields are blank in CSV and null in JSON Lines when there is no match. Elevation uses meters
+above sea level.
+
+Use the resolved `dev_eui` for device joins and `probe_channel` for individual probes.
+
+## Read the export columns
+
+| Column                                     | Meaning                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `time` or `timestamp`                      | Observation time with the precision supplied by the reading.                                                       |
+| `sensor` and `dev_eui`                     | Stable public sensor alias and the LoRaWAN device ID when available.                                               |
+| `device_name`, `block`, `slope`            | Identity and location from the deployed inventory. Historical device moves can affect this mapping.                |
+| `measurement` and `value`                  | Public measurement key and numeric reading. Units depend on the key.                                               |
+| `probe_channel`                            | Channel 1–4 for numbered Dragino soil fields. Blank in CSV and null in JSON Lines for other fields.                |
+| `potential_quality`, `temperature_quality` | Source flags for matric readings. Filter for known potential units or complete temperature fields before analysis. |
+
+See the [API field definitions](../influxdb/public_api/README.md#public-data-contract) for
+metadata and quality flags.
+
+### Soil readings
+
+Add `--sensor-type soil-moisture --sensor-type soil-temperature` to export these streams. Soil
+water content uses volumetric percent. Soil temperature uses °C. Matric potential uses kPa when
+the source identifies its units.
 
 The vineyard inventory identifies Dragino SE01-LS single-probe and SE0X-LS four-probe nodes.
 See the
@@ -156,9 +161,7 @@ The matric sensors are [METER TEROS 22](https://metergroup.com/products/teros-22
 Dragino SDI-12 nodes.
 
 The public schema has no physical installation depth. A channel number identifies a port. Use a
-field record that maps each device and channel to its depth before plotting by depth. The
-export keeps the source values and quality flags. It leaves irrigation thresholds for the
-grower to set.
+field record that maps each device and channel to its depth before plotting by depth.
 
 ## Source and related tools
 

@@ -2,6 +2,9 @@
 
 ## 2026-11-24
 
+- Start the [public sensor export guide](sensors/sensor-exports/README.md) with an all-sensor
+  CSV example. Document date, block, and measurement filters for the full public catalog.
+
 - Remove private GIS matching hints from the published device map and its exports. Use the
   resolved DevEUI for device joins.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export public readings using the ECE 514 API capture approach."""
+"""Export public IHV sensor readings and inventory files."""
 
 import argparse
 from collections.abc import Iterable
@@ -137,7 +137,10 @@ def add_selection_arguments(parser: argparse.ArgumentParser, *, dates_required: 
         action="append",
         default=[],
         metavar="FAMILY_OR_MEASUREMENT",
-        help="Repeat to add a family or measurement. Families: " + ", ".join(TYPE_PREFIXES),
+        help=(
+            "Omit for all public measurements. Repeat to add more. "
+            "Families: " + ", ".join(TYPE_PREFIXES)
+        ),
     )
 
 
@@ -155,7 +158,9 @@ def main(argv: list[str] | None = None) -> int:
     device_map.add_argument("--output", required=True, type=Path)
     export = commands.add_parser("export", help="Download readings to a file.")
     add_selection_arguments(export, dates_required=True)
-    export.add_argument("--format", choices=("jsonl", "csv"), default="jsonl")
+    export.add_argument(
+        "--format", choices=("jsonl", "csv"), default="jsonl", help="Default: JSON Lines."
+    )
     export.add_argument("--output", required=True, type=Path)
     commands.add_parser("list-measurements", help="List measurement keys from the live API.")
     commands.add_parser("list-columns", help="List export columns without querying the API.")
