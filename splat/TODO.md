@@ -122,9 +122,12 @@
   A 48-capture replacement passes both overlaps. The native merge still fails
   the whole-walk GPS check at 13.10 m RMS. Holding the accepted first 120 poses
   fixed brings the pose diagnostic to 2.37 m RMS and the peak speed to 1.87 m/s.
-  Rebuild the sparse points at those poses from the saved matches. Require native
-  trajectory, seam and seed checks before the 2k coverage preview. See the
-  [anchored pose diagnostic](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-pose-audit/result.json).
+  Fixed-pose triangulation retains all 222 captures and reproduces the approved
+  poses. Native trajectory and seam checks pass. The scoped model retains 22,965
+  seeds, 398 training views and 45 evaluation views across all physical captures.
+  CPU cache qualification passes with a measured 7.44 GiB host-memory budget.
+  The 2,000-step preview waits for a compatible GPU. See the
+  [native trajectory receipt](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-stitch-v1/trajectory-result.json).
   The [wider 8k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide8k)
   continues the accepted 4k checkpoint with the same
   296 training views, 27 evaluation views and 2,800-step growth cutoff.
