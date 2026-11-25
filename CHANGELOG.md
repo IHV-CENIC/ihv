@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Trace a Splat alert difference to the end of the Prometheus failure window. Record three more
+  CVAT autoscaler timeouts and start a watcher for Pod events and logs. See the
+  [timing evidence](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#prometheus-replicas).
+
 - Verify the East CVAT catch-up after the scheduled startup timeout. A separate reader verified
   the receipt, encrypted bundle and all 337 private object versions. The next scheduled backup
   remains due. See the

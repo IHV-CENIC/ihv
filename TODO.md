@@ -133,10 +133,13 @@
   time in the sample. Three November 24 Jobs reached their deadlines. Two Pods spent most of
   the deadline in `PodInitializing` on different nodes. The third started earlier and still
   timed out. Later scheduled Jobs passed. The failed Pods and their current logs are absent.
-  Capture startup timing and container logs on recurrence. Preserve scaling rules, probes,
-  resources, credentials and stored data. See the
-  [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and the
-  [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
+  Three more Jobs on November 24 reached the same deadline. Two used the node from the failed
+  East CVAT backup. The third stayed in `PodInitializing` through the deadline. A local watcher
+  captures startup events and logs for delayed Pods. Preserve scaling rules, probes, resources,
+  credentials and stored data. See the
+  [repeat failures](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#cvat-autoscaler),
+  the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
+  the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
@@ -250,8 +253,12 @@
   `KubeJobFailed` identities seen on only one replica. Repair the shared service through its
   monitoring owner. The November 24 fixed-time check matched 133 identities across both
   replicas and the public endpoint. The November 23 check passed 16 of 21 samples. Five sample
-  sets had a timeout. Preserve rules, routing and notification state. See the
-  [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and the
+  sets had a timeout. On November 25 both named replicas answered but disagreed on one Splat
+  failure alert in two samples. Their last failure samples were 34 seconds apart. Preserve
+  rules, routing and notification state. See the
+  [replica timing](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#prometheus-replicas),
+  the [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and
+  the
   [21-sample check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
