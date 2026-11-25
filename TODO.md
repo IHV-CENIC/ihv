@@ -179,6 +179,14 @@
       restarts. Retain the exclusion and its December 2 review date. See the
       [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
 
+- [/] Trace the November 25 13:28 Pacific CVAT autoscaler image pull delay on Haosu-07. The
+  300-second Job deadline left the autoscaler 12 seconds after startup. The image pull took 256
+  seconds including waiting. The same node recorded 44 image removals for space after the image
+  was last seen cached. A PurpleAir pull also waited more than two minutes. Two later scheduled
+  CVAT Jobs passed on another node. Collect the kubelet pull queue and image removal records.
+  Capture future delayed Pods before deletion. See the
+  [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md).
+
 - [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
   Redis fsync cause. Preserve the captured logs and events. Reopen runtime diagnosis if
   failures recur. See the

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Trace the 13:28 Pacific CVAT autoscaler deadline to a delayed image pull on Haosu-07. The
+  container started 12 seconds before the deadline. Kubelet recorded 44 image removals for
+  space earlier on that node. Two later scheduled Jobs passed on another node. See the
+  [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md).
+
 - Match ten InfluxDB primary replication errors to standby write HTTP 500 responses. The
   responses averaged about 10 seconds in the first group and 20 in the second. The cause of the
   storage wait remains open. See the
