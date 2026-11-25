@@ -2,6 +2,12 @@
 
 ## 2026-11-25
 
+- Review the West object versions for the 14 missing Pod streams. The ten matching log versions
+  contain two runtime diagnostics. Recheck the live exclusion registry and record 56 due node
+  reviews and three due process reviews. See the
+  [log version check](tmp/tasks/dev/retained-log-version-audit-20261125-tiD8cZ/README.md) and
+  the [node review](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md).
+
 - Verify the 13:21 Pacific Central alert-audit backup after the previous upload failure. The
   Job completed in 20 seconds on the same node. A separate reader verified both private
   versions. See the

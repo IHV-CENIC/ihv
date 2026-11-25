@@ -263,6 +263,13 @@
 
 ### Priority
 
+- [/] Review overdue node exclusions against their original workloads. The live registry
+  matches Git. On November 25 the reviewer found 56 due node entries and three due process
+  entries. Current metrics show 37 Ready hosts without a reported blocking condition, taint or
+  scheduling flag. Sixteen other Ready hosts have a blocker. Six hosts lack Ready confirmation.
+  Check workload eligibility before changing placements. See the
+  [live review and node comparison](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md).
+
 <!-- working-on: Diagnose the InfluxDB replication writes that fail during the watchdog window. -->
 
 - [/] Diagnose the InfluxDB replication writes that fail during the watchdog window. Three
@@ -337,9 +344,11 @@
 - [/] Qualify retained Job logs and unpublished checkpoints before further cleanup. All 31
   encrypted Pod archives match their recorded hashes. Nine checkpoints have verified private
   exact versions. The private archive preserves 120 persisted logs. All 14 Pods tied to missing
-  execution streams are absent. West S3 has five Pod records with one matching UID. The
-  candidate log records a container log retrieval error. Find an archive with the original
-  execution streams. Keep the original records, claims and data. See the
+  execution streams are absent. West S3 has five Pod records with one matching UID. The West
+  version scan checked all 14 Pod names and 414 metadata versions. The ten candidate log
+  versions contain two distinct runtime diagnostics. Continue from an archive with the original
+  Pod UIDs and execution streams. Keep the original records, claims and data. See the
+  [retained version check](tmp/tasks/dev/retained-log-version-audit-20261125-tiD8cZ/README.md),
   [exact-version search](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#retained-execution-logs)
   and the
   [log retention check](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/recheck-20261122-fMUHFG/README.md).
