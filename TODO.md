@@ -376,11 +376,15 @@
   The November 25 history shows 470 attachment samples, all attached. Both alerts fired in the
   14:23 Pacific check. The data pool still has five incomplete placement groups and slow
   metadata warnings. All six project claims remain Bound and have no Pod consumer. A six-hour
-  query found no Pacific mount control. Have the storage owner inspect the exact CSI operation
-  and Pacific pool. Direct attachment and Ceph filesystem reads are denied. Preserve the
-  original claim and qualify its mount and in-place copy before activation. See the
-  [mount control check](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md), the
-  [attachment and pool comparison](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md), the
+  query found no Pacific mount control. The two attachment nodes and their CephFS CSI Pods
+  report Ready. Both attachments still report attached. Have the storage owner inspect the
+  captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs and direct
+  attachment and Ceph filesystem reads require platform access. Preserve the original claim and
+  qualify its mount and in-place copy before activation. See the
+  [CSI node and attachment check](tmp/tasks/dev/pacific-csi-node-health-20261125-ZEA4ud/README.md),
+  the [mount control check](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md),
+  the [attachment and pool comparison](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md),
+  the
   [latest raw read](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#waits-and-holds),
   the
   [attachment evidence](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#pacific-attachment)

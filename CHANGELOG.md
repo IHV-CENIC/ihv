@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Identify the two CephFS CSI Pods on the nodes with retained Pacific attachments. Both Pods
+  report Ready and the data pool still has five incomplete placement groups. See the
+  [CSI and mount evidence](tmp/tasks/dev/pacific-csi-node-health-20261125-ZEA4ud/README.md).
+
 - Trace the Splat bundle adjustment checkpoint files to four suspended Jobs. Check exact model
   restore, corruption rejection, and committed SQLite snapshots. See the
   [checkpoint format evidence](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md#bundle-adjustment-checkpoint-handoff).
