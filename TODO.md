@@ -283,9 +283,14 @@
   retained watchdog failures report HTTP 500 write timeouts. The primary logs 279 timeouts. In
   the worst overlapping minute, the standby data disk averaged 36.5 seconds per completed
   write. On November 25 the primary logged ten more timeouts. Four fell in a minute with
-  4.45-second mean writes. Longer disk delays also occurred without logged timeouts. The live
-  stream returned HTTP 204. Identify the cause before changing standby or replication settings.
-  See the
+  4.45-second mean writes. Longer disk delays also occurred without logged timeouts. Standby
+  HTTP 500 counters match all ten primary timeout logs in six scrape intervals. The first six
+  responses averaged 10.175 seconds. The later four averaged 20.002 seconds. The live stream
+  returned HTTP 204 twice after 21:11 UTC with 7.3 MB queued. The 19:45 to 21:11 UTC Pod logs
+  show no new replication timeouts. Identify the cause before changing standby or replication
+  settings. See the
+  [standby response comparison](tmp/tasks/dev/influx-replication-target-metrics-20261125-lZvMJ9/README.md),
+  [live replication check](tmp/tasks/dev/influx-replication-live-20261125-hYEt4K/README.md),
   [November 25 comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing)
   and the
   [earlier comparison](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).

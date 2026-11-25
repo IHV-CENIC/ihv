@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Match ten InfluxDB primary replication errors to standby write HTTP 500 responses. The
+  responses averaged about 10 seconds in the first group and 20 in the second. The cause of the
+  storage wait remains open. See the
+  [standby response comparison](tmp/tasks/dev/influx-replication-target-metrics-20261125-lZvMJ9/README.md).
+
 - Verify the pinned Dagster health workload on Cisco1 while a direct ODM launcher is active.
   Confirm that the launcher succeeds. Recheck the owner and live template for all three planned
   backup observers. See the
