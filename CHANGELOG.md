@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Preserve each Pod attempt log for the next scheduled Central artifact copy. A replay matched
+  all 152 keys from the last failed Job. See the
+  [watcher verification](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts).
+
 - Recover transient API reads in the East mirror handoff. Check for the named reader before
   retrying an uncertain create. Verify the destination-only Job in a server dry run. See the
   [handoff check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#east-media).
