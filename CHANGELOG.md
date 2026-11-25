@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Publish a multi-view sky filter comparison for the B North compact i360 patch. Remove
+  1,826 Gaussians with sky support from at least eight camera positions and no foreground
+  mask conflict.
+
 - Publish the B North compact sky-mask comparison. Verify the same camera transform and 19
   held-out views against the compact baseline.
 

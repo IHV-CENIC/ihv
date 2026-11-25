@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactskycull2k: {
+  "bytes": 55595505,
+  "label": "i360 · compact patch · sky geometry cull",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "53.0",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-25T22:47:11Z",
+  "file": "data/experiments/bnorthi360compactskycull2k-ec5a6199c5db04af7f6d36129b6e556d9a3ad43b046f3f96cee7ad419e3061ae.ply",
+  "parameters": "i360 · compact 2k · sky mask + geometry cull",
+  "publication": "experiment",
+  "description": "Removes 1,826 Gaussians supported by sky rays from at least eight camera positions and clear of the foreground masks. Uses the same camera frame as the compact both-sides preview.",
+  "warning": "Multi-view sky filter",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactsky2k: {
   "bytes": 56048353,
   "label": "i360 · compact patch · sky mask · 2k",

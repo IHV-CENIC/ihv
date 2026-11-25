@@ -102,6 +102,11 @@
   is live in the same camera frame. On 19 held-out views, foreground PSNR shifts from 18.74 to
   18.83 dB. Foreground near the skyline drops from 15.53 to 15.01 dB. See the
   [foreground comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactsky2k/foreground-comparison.json).
+  Visible sky remains in the sky-mask preview. Check Gaussian centers against the source
+  sky masks from at least eight camera positions. The
+  [sky geometry cull](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycull2k)
+  removes 1,826 Gaussians and keeps 9,183 with both sky and foreground support. See the
+  [multi-view sky audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-geometry-proof.json).
   The
   [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
   finishes 2,000 steps and is live in the viewer. Compare the previews before extending
