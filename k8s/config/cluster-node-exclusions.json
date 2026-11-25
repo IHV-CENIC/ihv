@@ -178,7 +178,8 @@
       "hcc-prp-c5038.unl.edu",
       "hcc-chase-shor-c4709.unl.edu",
       "k8s-haosu-15.sdsc.optiputer.net",
-      "k8s-haosu-18.sdsc.optiputer.net"
+      "k8s-haosu-18.sdsc.optiputer.net",
+      "oru.gp-argo.greatplains.net"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
@@ -704,6 +705,12 @@
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
+    },
+    "oru.gp-argo.greatplains.net": {
+      "reason": "Three CVAT import autoscaler Jobs reached their deadlines on this node on November 25. Two image pulls for one Pod took 310 seconds including wait time. The node also went NotReady. Hold this placement until the original workload passes a native check on the node.",
+      "evidence": ["tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler"],
+      "last_reviewed": "2026-11-25",
+      "review_due": "2026-12-02"
     },
     "pas.hart2.net.internet2.edu": {
       "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",

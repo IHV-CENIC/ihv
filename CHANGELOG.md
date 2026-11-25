@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Exclude `oru.gp-argo.greatplains.net` from CVAT import autoscaler placement after three
+  deadline failures. Three scheduled Jobs passed on other nodes under the same deadline. See
+  the
+  [placement check](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler).
+
 - Trace a Splat alert difference to the end of the Prometheus failure window. Record three more
   CVAT autoscaler timeouts and start a watcher for Pod events and logs. See the
   [timing evidence](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#prometheus-replicas).

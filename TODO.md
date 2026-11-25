@@ -135,8 +135,13 @@
   timed out. Later scheduled Jobs passed. The failed Pods and their current logs are absent.
   Three more Jobs on November 24 reached the same deadline. Two used the node from the failed
   East CVAT backup. The third stayed in `PodInitializing` through the deadline. A local watcher
-  captures startup events and logs for delayed Pods. Preserve scaling rules, probes, resources,
-  credentials and stored data. See the
+  captures startup events and logs for delayed Pods. Three November 25 failures used
+  `oru.gp-argo.greatplains.net`. One lost 310 seconds to two image pulls including wait time.
+  The node also went NotReady. The autoscaler now excludes that node. Three scheduled Jobs
+  passed on other nodes under the same deadline. Review the exclusion December 2. Preserve
+  scaling rules, probes, resources, credentials and stored data. See the
+  [placement check](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler),
+  the
   [repeat failures](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#cvat-autoscaler),
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
   the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
