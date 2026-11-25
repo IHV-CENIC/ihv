@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Match the archived Splat geometry audit to its maintained worker. Confirm the scalar metrics,
+  CLI output, and input rejection on 13 controls. Preserve the retained ConfigMaps for their
+  suspended Jobs. See the
+  [geometry comparison](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md).
+
 - Verify the 14:21 Pacific Central alert-audit backup on Sphinx. The writer completed after a
   115-second image pull. The independent reader verified the private archive and receipt by
   exact version. See the

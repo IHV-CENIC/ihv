@@ -174,8 +174,14 @@
   runner digests contain the known exact `pipeline_common.sh` match. A check of 39 layers that
   copy Splat source and ten local candidate files found no additional matches. Nine retained
   ConfigMaps contain 11 exact archived versions. Eight of the 11 need a tracked source match.
-  Preserve those maps for the 23 suspended Jobs that reference them. Continue the source trace
-  before packaging the remaining workers. See the
+  All 36 live entries still match their archived bytes. Exact blob checks across the three
+  local Git repositories found the same three matches. The maintained geometry worker matches
+  the archived scalar geometry and CLI outputs on 13 controls. Six versions still need a
+  maintained counterpart. Preserve the nine maps for the 23 suspended Jobs that reference them.
+  See the
+  [geometry comparison](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md),
+  the
+  [Git object check](tmp/tasks/dev/splat-git-object-audit-20261125-dSf8fY/git-object-audit.json),
   [live provenance check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance),
   [targeted layer check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#archived-splat-workers),
   [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers),
