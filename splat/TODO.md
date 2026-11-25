@@ -197,8 +197,13 @@
   from its exact image before continuing the repeatable capture workflow. The verified archive
   preserves 347 obsolete ConfigMaps. Keep nine live ConfigMaps for 23 suspended Jobs. The
   trainer runtime image is published. Its added layer matches nine Git source files, and a
-  CPU-only Job verified the package. Qualify the trainer with inputs and GPU execution. CPU
-  worker migration remains open. Keep per-run settings separate from worker code. See the
+  CPU-only Job verified the package. A retained Job used that exact image with one V100 and
+  completed 4,000 steps on 81 training views. A separate read-only Job verified the checkpoint,
+  four evaluation renders and exported PLY hash. The native run used a retained precompiled
+  gsplat extension. CPU worker migration and Dagster execution remain open. Keep per-run
+  settings separate from worker code. See the
+  [native training readback](../tmp/tasks/dev/splat-image-native-20261125-HxbTvd/README.md) and
+  the
   [worker provenance check](../tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance).
 
 - [/] Diagnose and repair the central distorted rows in the accepted full stitched capture.

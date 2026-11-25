@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the exact Splat trainer image against its retained 4,000-step GPU run. The read-only
+  check verifies the checkpoint, four evaluation renders and exported PLY hash. See the
+  [native training readback](tmp/tasks/dev/splat-image-native-20261125-HxbTvd/README.md).
+
 - Verify the July 3 B North source for both the published multispectral ortho and the held RGB
   trial. All 354 still exposures have nadir RGB and spectral headers. Terrain-based clearance
   estimates exceed 15 m. See the
