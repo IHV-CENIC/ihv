@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify all 20 sampled direct ODM Dagster runs succeeded. Read the separate September 25
+  combined-mission approval in its terminal failed state. All four published area rasters
+  return valid range responses and trace to the same five captures. See the
+  [approval and catalog check](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/direct-odm-review.md).
+
 - Pass the Dagster import check on Sphinx with the exact digest from GitLab job 199093. Its
   image pull waited 143 seconds and started as the CVAT image pull ended. The original CI
   receipt remains pending. See the

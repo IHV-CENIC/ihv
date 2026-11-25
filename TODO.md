@@ -52,6 +52,14 @@
   receipt for the exact image. See the
   [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
 
+- [/] Reconcile the September 25 combined-mission launcher with the four published Big
+  orthomosaics. Dagster's latest 20 direct ODM runs succeeded. The two latest scoped launcher
+  Jobs read a terminal failed approval and submitted no run. Kubernetes no longer has the
+  original processor or its metadata Job. The four separate public rasters use all five source
+  captures. Determine whether the combined raster is still required before retrying this
+  approval. See the
+  [live approval and catalog check](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/direct-odm-review.md).
+
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
