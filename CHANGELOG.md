@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the published Splat trainer runtime and trace 11 archived script versions to nine live
+  ConfigMaps. Keep the maps for the 23 suspended Jobs. See the
+  [worker provenance check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance).
+
 - Qualify the first scheduled Central alert-audit backup after its node exclusion. It completed
   in 28 seconds. A separate reader verified the private archive and receipt by exact version.
   See the

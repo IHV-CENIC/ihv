@@ -129,8 +129,11 @@
   `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
   reachable from local Git refs found no further exact matches. Verified layers from two COLMAP
   runner digests contain the known exact `pipeline_common.sh` match. A check of 39 layers that
-  copy Splat source and ten local candidate files found no additional matches. Continue the
-  trace for the remaining versions. Preserve the archived payloads. See the
+  copy Splat source and ten local candidate files found no additional matches. Nine retained
+  ConfigMaps contain 11 exact archived versions. Eight of the 11 need a tracked source match.
+  Preserve those maps for the 23 suspended Jobs that reference them. Continue the source trace
+  before packaging the remaining workers. See the
+  [live provenance check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance),
   [targeted layer check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#archived-splat-workers),
   [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers),
   [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the

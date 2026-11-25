@@ -194,12 +194,12 @@
   creating code-bearing ConfigMaps for new runs. Reuse the existing cluster image builders and
   ingestion owners. Keep run settings small and separate from code. Audit namespace references,
   preserve recovery evidence and remove obsolete Splat ConfigMaps. Qualify each affected worker
-  from its exact image before continuing the repeatable capture workflow. See the
-  [worker-image migration](../tmp/tasks/splat/worker-images-20261119/). The verified archive
-  preserves 347 obsolete ConfigMaps. Fresh reference checks permit their removal, with no live
-  conflicts. Splat retains nine ConfigMaps for nonterminal workloads. The first trainer runtime
-  image is building. CPU workers and native image qualification remain open. Do not submit
-  another code-bearing ConfigMap while completing these phases.
+  from its exact image before continuing the repeatable capture workflow. The verified archive
+  preserves 347 obsolete ConfigMaps. Keep nine live ConfigMaps for 23 suspended Jobs. The
+  trainer runtime image is published. Its added layer matches nine Git source files, and a
+  CPU-only Job verified the package. Qualify the trainer with inputs and GPU execution. CPU
+  worker migration remains open. Keep per-run settings separate from worker code. See the
+  [worker provenance check](../tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance).
 
 - [/] Diagnose and repair the central distorted rows in the accepted full stitched capture.
   Trace the screenshot to source patches and compare source frames, retained seeds, training
