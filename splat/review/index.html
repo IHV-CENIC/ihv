@@ -186,17 +186,19 @@
             }
           });
         }
+        const closeInspection = trial.closeInspection === true;
         const camera = new THREE.PerspectiveCamera(
           40.70033,
           innerWidth / innerHeight,
-          0.001,
+          closeInspection ? 0.0001 : 0.001,
           1000,
         );
         const reviewUp = trial.reviewUp || [0, 0, 1];
         camera.up.fromArray(reviewUp);
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
-        controls.minDistance = 0.005;
+        controls.minDistance = closeInspection ? 0.0005 : 0.005;
+        controls.zoomToCursor = closeInspection;
         controls.maxDistance = 100;
         scene.add(new SparkRenderer({ renderer }));
         if (showDiagnostics)

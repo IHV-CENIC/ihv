@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360rowunion2k: {
+  "bytes": 8637944,
+  "label": "i360 · extended row · 2k",
+  "steps": "2,000",
+  "psnr": "14.07",
+  "ssim": "0.391",
+  "size": "8.2",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-24",
+  "splatCreatedAt": "2026-11-25T01:18:48Z",
+  "file": "data/experiments/bnorthi360rowunion2k-c0ef3c2e134cfe9d4703c71abbd627f6914d04debba1b439f747e763c11c6d73.ply",
+  "parameters": "i360 · 222 captures · same-row extension · 2k",
+  "publication": "experiment",
+  "description": "The original row and its continuous extension cover 61.5 m. Contains 34,824 Gaussians.",
+  "warning": "Visual review failed · sparse row and blurred floaters",
+  "cameraFrame": "bnorthi360rowunion2k",
+  "overview": {
+    "p": [
+      3.8298723042011265,
+      -4.248434311151504,
+      3.088126909020357
+    ],
+    "target": [
+      0.19530823826789856,
+      0.06761051714420319,
+      -0.0012525470228865743
+    ]
+  }
+},
   puncappedmatch4k: {
   "bytes": 37259129,
   "label": "Drone · uncapped 2 fps · matched patch",
@@ -44,7 +74,8 @@ export const directionTrials = {
       -0.07860293762182685,
       0.3113967058871292
     ]
-  }
+  },
+  "closeInspection": true
 },
   bnorthi360wide8k: {
     "bytes": 32545641,

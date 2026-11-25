@@ -126,8 +126,15 @@
   poses. Native trajectory and seam checks pass. The scoped model retains 22,965
   seeds, 398 training views and 45 evaluation views across all physical captures.
   CPU cache qualification passes with a measured 7.44 GiB host-memory budget.
-  The 2,000-step preview waits for a compatible GPU. See the
-  [native trajectory receipt](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-stitch-v1/trajectory-result.json).
+  The [2,000-step preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowunion2k)
+  fails visual review with a sparse row and blurred floaters. In the same 35 m corridor,
+  it retains 9,974 visible Gaussian centers compared with 76,674 in the wider 8k model.
+  Step 1,600 prunes 111,031 of 139,245 Gaussians. A queued 2,000-step experiment
+  uses the same data and reduces the densification holdoff from 598 to 379 steps.
+  Compare the same held-out views and the shared corridor. Keep the promising wider 8k
+  preview for visual comparison. See the
+  [support audit](../tmp/tasks/splat/ground-matching-20261120/close-inspection-20261124/common-row-support.json)
+  and the [native trajectory receipt](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-stitch-v1/trajectory-result.json).
   The [wider 8k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide8k)
   continues the accepted 4k checkpoint with the same
   296 training views, 27 evaluation views and 2,800-step growth cutoff.
