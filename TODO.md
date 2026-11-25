@@ -146,11 +146,14 @@
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
-  failure-phase and runtime diagnostics are now active. On November 24 both API Pods were ready
-  with zero restarts, and a public read returned data from the standby. Preserve previous logs
-  and correlate them with failed probes, query activity and exact container identities. Keep
-  probes, limits, source downloads and scientific results unchanged without repair evidence.
-  See the [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
+  failure-phase and runtime diagnostics are now active. On November 25 six direct health
+  requests passed within five seconds. Both Prometheus replicas showed no failed liveness
+  samples in four hours. A public read returned data from the standby. The original download
+  workload and stall cause still need evidence. Preserve previous logs, query activity and
+  exact container identities on recurrence. Preserve probes, limits, source downloads and
+  scientific results. See the
+  [probe check](tmp/tasks/dev/urgent-standby-20261125-dQuCZQ/README.md#standby-health) and the
+  [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
 
 - [x] Compare soil-sensor responses across rainfall events after October 31 and during the
       previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with

@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the InfluxDB standby health probe, a public read and the latest replication status.
+  Keep the original download stall open for recurrence evidence. See the
+  [standby check](tmp/tasks/dev/urgent-standby-20261125-dQuCZQ/README.md#standby-health).
+
 - Preserve each Pod attempt log for the next scheduled Central artifact copy. A replay matched
   all 152 keys from the last failed Job. See the
   [watcher verification](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts).
