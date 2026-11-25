@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactsky2k: {
+  "bytes": 56048353,
+  "label": "i360 · compact patch · sky mask · 2k",
+  "steps": "2,000",
+  "psnr": "13.22",
+  "ssim": "0.274",
+  "size": "53.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-25T16:13:28Z",
+  "file": "data/experiments/bnorthi360compactsky2k-d3dce38173de59238ec41a513c43409c80adaf142a9c3d6b275b16407f82c1b7.ply",
+  "parameters": "i360 · 63 captures · 17.6 m · 640 px · sky mask · 2k",
+  "publication": "experiment",
+  "description": "Excludes sky from the training loss on the compact both-sides patch. Contains 225,995 Gaussians.",
+  "warning": "Clip 001 · matched compact camera frame",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactgroundlift2k: {
     bytes: 57358537,
     label: "i360 · compact patch · ground lift",

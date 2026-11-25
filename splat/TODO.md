@@ -97,9 +97,11 @@
   below-ground Gaussians remain visible. The terrain check finds one supported seed and 917
   visible Gaussian centers more than 0.5 m below both height fits. The matched 640 px sky cache
   qualifies with the same poses, seeds, and evaluation masks. The sky masks remove 13 percent
-  of valid training pixels at source resolution. The 2,000-step sky-mask comparison starts on a
-  prewarmed GPU host. See the
-  [sky cache receipt](../tmp/tasks/splat/ground-matching-20261120/compact-quality/sky-cache-proof.json).
+  of valid training pixels at source resolution. The
+  [2,000-step sky-mask run](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactsky2k)
+  is live in the same camera frame. On 19 held-out views, foreground PSNR shifts from 18.74 to
+  18.83 dB. Foreground near the skyline drops from 15.53 to 15.01 dB. See the
+  [foreground comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactsky2k/foreground-comparison.json).
   The
   [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
   finishes 2,000 steps and is live in the viewer. Compare the previews before extending
@@ -110,8 +112,8 @@
   each Gaussian's vertical extent. The cull exposes more holes during visual review. The
   [ground-lift comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactgroundlift2k)
   moves those same 696 centers to the fitted terrain at their original horizontal positions.
-  The median lift is 0.64 m. Check ground coverage at walking height before changing the
-  training loss. See the
+  The median lift is 0.64 m. Visual feedback on the ground lift is positive. The user identifies tall
+  hemlock in the source frames as a possible source of some above-ground clusters. See the
   [lift verification](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
   See the
   [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json)
