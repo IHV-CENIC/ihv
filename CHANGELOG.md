@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Stage the maintained Splat geometry checker in the COLMAP image build context. Verify the CLI
+  from the isolated archive. See the
+  [packaging check](tmp/tasks/dev/splat-colmap-geometry-package-20261125-0LStB5/README.md).
+
 - Verify that the public Prometheus endpoint returns samples from either named replica across
   requests. Match both runtime fingerprints and the Central backup's raw sample timestamps. See
   the [routing evidence](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).

@@ -181,10 +181,15 @@
   ConfigMaps contain 11 exact archived versions. Eight of the 11 need a tracked source match.
   All 36 live entries still match their archived bytes. Exact blob checks across the three
   local Git repositories found the same three matches. The maintained geometry worker matches
-  the archived scalar geometry and CLI outputs on 13 controls. Four suspended bundle adjustment
-  Jobs mount the checkpoint files. Fixture controls verify the archived SQLite snapshot, input
-  staging, and byte-exact model restore. Preserve these handoffs when packaging the six
-  remaining versions. Keep the nine maps for the 23 suspended Jobs that reference them. See the
+  the archived scalar geometry and CLI outputs on 13 controls. The COLMAP build context now
+  stages that checker and runs its CLI during the image build. The archive test runs without
+  the checkout. Build and qualify the exact image before replacing any runtime reference. Four
+  suspended bundle adjustment Jobs mount the checkpoint files. Fixture controls verify the
+  archived SQLite snapshot, input staging, and byte-exact model restore. Preserve these
+  handoffs when packaging the six remaining versions. Keep the nine maps for the 23 suspended
+  Jobs that reference them. See the
+  [geometry image context](tmp/tasks/dev/splat-colmap-geometry-package-20261125-0LStB5/README.md),
+  the
   [geometry and checkpoint checks](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md),
   the
   [Git object check](tmp/tasks/dev/splat-git-object-audit-20261125-dSf8fY/git-object-audit.json),
