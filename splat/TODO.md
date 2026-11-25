@@ -107,6 +107,12 @@
   [sky geometry cull](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycull2k)
   removes 1,826 Gaussians and keeps 9,183 with both sky and foreground support. See the
   [multi-view sky audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-geometry-proof.json).
+  Visual review finds less blue and substantial residual sky. The foreground depth test
+  verifies enough occlusion to remove one more Gaussian. Compare a 2,000-step trial with a
+  0.05 opacity loss on verified sky pixels. The CPU preflight checks all 207 training views,
+  with zero foreground gradient from the new loss. The trainer awaits GPU capacity. See the
+  [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
+  and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
   The
   [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
   finishes 2,000 steps and is live in the viewer. Compare the previews before extending
