@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the Dagster manifest from GitLab job 199093 by input tag and digest. The import
+  verification reached its deadline on Oru. Start an isolated check on another node with the
+  same digest and deadline. See the
+  [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
+
 - Match the CVAT and PurpleAir event timings to Haosu-07 kubelet metrics. A separate 144-second
   runtime image pull overlapped the CVAT request. Keep diagnosis open for the node logs and
   configuration. See the

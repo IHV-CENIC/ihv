@@ -41,9 +41,16 @@
     receipts per poll. It keeps receipts unless Kubernetes confirms deletion or replacement.
     Both reviews and the full gate pass after handling truncated Kubernetes replies. The
     Kubernetes source replay passes, and the CI build context matches its source hashes. The
-    GitLab write check returns Keychain error `-25308`. Restore write access, publish through
-    CI and qualify the exact digest. See the
+    GitLab write check returns Keychain error `-25308`. The public API and registry confirm the
+    commit and its exact input tag remain absent. Restore write access, publish through CI and
+    qualify the exact digest. See the
     [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
+
+- [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
+  registry digest matches the exact CI input tag. The import check reached its 600-second
+  deadline on Oru. A separate Job repeats the same check with the same digest on another node.
+  Verify its result and obtain a completed CI receipt. See the
+  [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
 
