@@ -29,9 +29,12 @@
   passed. The November 24 audit found 159 SMTP acceptances. Each of the 20 terminal Job UIDs
   received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
   Two retained bridge Pods logged diagnostic capture timeouts during the last failure period.
-  The latest bridge run passed and the capture queue was empty. Capture stage timing if the
-  timeouts recur. Shared Prometheus repair and the East seed remain open. Preserve failed
-  evidence, stored versions and storage holds. See the
+  The latest bridge run passed and the capture queue was empty. The packaged collector now
+  reports the last known stage after a timeout. Publish the failure runtime through GitLab CI,
+  pin the image digest, and check the next bridge run. Shared Prometheus repair and the East
+  seed remain open. Preserve failed evidence, stored versions and storage holds. See the
+  [capture check](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#capture-timeout)
+  and the
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
@@ -234,8 +237,11 @@
 - [/] Qualify retained Job logs and unpublished checkpoints before further cleanup. All 31
   encrypted Pod archives match their recorded hashes. Nine checkpoints have verified private
   exact versions. The private archive preserves 120 persisted logs. All 14 Pods tied to missing
-  execution streams are absent. Qualify their exact UIDs through an alternate archive. Keep the
-  original records, claims and data. See the
+  execution streams are absent. West S3 has five Pod records with one matching UID. The
+  candidate log records a container log retrieval error. Find an archive with the original
+  execution streams. Keep the original records, claims and data. See the
+  [exact-version search](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#retained-execution-logs)
+  and the
   [log retention check](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/recheck-20261122-fMUHFG/README.md).
 
 <!-- working-on: Verify the workloads for the two overdue node exclusions. -->

@@ -175,7 +175,7 @@ partial response. Existing transition state and pending diagnostic captures rema
 external monitor retains its public endpoint and independent failure domain. Shared scrape and
 evaluator repair still belongs to the monitoring owner.
 
-The bridge keeps its 64-MiB memory allocation and original deadlines. Native collector controls
+The bridge uses 256 MiB of memory and keeps its original deadlines. Native collector controls
 complete in 40.9 seconds at 25 millicores and 2.8 seconds at one CPU under the same 45-second
 limit. The CPU increase gives capture and notification work room without extending that limit.
 

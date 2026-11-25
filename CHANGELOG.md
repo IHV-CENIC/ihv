@@ -2,6 +2,10 @@
 
 ## 2026-11-24
 
+- Record the last known operation when a batch diagnostic capture times out. Preserve the
+  45-second limit and save only the stage name in retry state. The new runtime still needs
+  publication and deployment.
+
 - Verify the retained Pacific media attachment across both Prometheus replicas. The original
   claim remains Bound, and no active Pod uses it. See the
   [attachment evidence](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#pacific-attachment).
