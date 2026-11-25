@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the 14:21 Pacific Central alert-audit backup on Sphinx. The writer completed after a
+  115-second image pull. The independent reader verified the private archive and receipt by
+  exact version. See the
+  [scheduled run and readback](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/README.md).
+
 - Check for a live Pacific CephFS mount control. All six project claims remain Bound without
   Pod consumers. No Pacific capacity sample appears in the six-hour check. Both known
   attachment alerts are firing. See the

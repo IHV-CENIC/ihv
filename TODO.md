@@ -114,8 +114,11 @@
   Both prior writer nodes passed a private synthetic upload. Across 24 version checks, four
   same-URL HTTP 302 responses arrived without S3 request IDs. The 13:21 Pacific backup
   completed on the node that failed at 12:21. An independent Job verified the private archive
-  and receipt by exact version. The gateway trace remains open. Preserve existing private
-  versions and placement exclusions. See the
+  and receipt by exact version. The 14:21 Pacific Job passed on Sphinx after a 115-second image
+  pull. Its independent reader verified both exact versions. The gateway trace remains open.
+  Preserve existing private versions and placement exclusions. See the
+  [second scheduled run](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/README.md) and
+  the
   [redirect and recovery checks](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
 
 <!-- working-on: Reconcile the failed East Dagster artifact backup. -->
@@ -373,8 +376,11 @@
   failure alert in two samples. Their last failure samples were 34 seconds apart. The latest
   completed window matched 20 of 21 samples. The 13:21 Pacific Central backup success appeared
   135 seconds apart in a fixed range query. The five missing evaluations on replica 0 match
-  five failed kube-state-metrics scrape samples. Preserve rules, routing and notification
-  state. See the
+  five failed kube-state-metrics scrape samples. The 14:21 Pacific backup appeared 15 seconds
+  apart. A public instant query still returned the prior success, then caught up. Preserve
+  rules, routing and notification state. See the
+  [14:21 replica comparison](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/prometheus-trace-comparison.json),
+  the
   [Central backup scrape trace](tmp/tasks/dev/central-freshness-replicas-20261125-YEvtJ7/README.md),
   [replica timing](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#prometheus-replicas),
   the [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and
