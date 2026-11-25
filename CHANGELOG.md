@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Reproduce the Central S3 same-URL redirect with unsigned HEAD requests. Matched West and East
+  requests pass through the same TLS addresses. See the
+  [Central transport comparison](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md).
+
 - Trace a 30-second CVAT alert recovery difference to kube-state-metrics scrape timing. Confirm
   one SMTP acceptance per alert transition. See the
   [replica and delivery checks](tmp/tasks/dev/cvat-replica-recovery-20261125-w9tmG4/README.md).
