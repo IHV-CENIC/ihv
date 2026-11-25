@@ -1,4 +1,5 @@
 storage/k8s/Dockerfile.s3-mirror
 storage/recovery/shared_media_mirror.py
 storage/recovery/regional_s3_artifact_copy.sh
+storage/recovery/regional_s3_artifact_repair.py
 storage/recovery/regional_s3_artifact_readback.sh

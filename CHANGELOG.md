@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Add a guarded fallback for missing Central compute logs after a rejected PUT. Require exact
+  version readback and the full scheduled comparison. The image still needs CI publication and
+  qualification. See the
+  [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy).
+
 - Verify the InfluxDB standby health probe, a public read and the latest replication status.
   Keep the original download stall open for recurrence evidence. See the
   [standby check](tmp/tasks/dev/urgent-standby-20261125-dQuCZQ/README.md#standby-health).

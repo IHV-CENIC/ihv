@@ -25,8 +25,9 @@ export RCLONE_CONFIG_DEST_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
 export RCLONE_CONFIG_DEST_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
 export RCLONE_CONFIG_DEST_ENDPOINT="https://s3-${DEST_REGION}.nrp-nautilus.io"
 export RCLONE_CONFIG_DEST_NO_CHECK_BUCKET=true
+compute_logs=IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs
 for entry in \
-  IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs:17251 \
+  "${compute_logs}:17251" \
   IHV/BACKUPS/direct-odm-state/v1:2; do
   prefix="${entry%:*}"
   minimum="${entry#*:}"
@@ -39,9 +40,13 @@ for entry in \
     echo "${prefix} has fewer than ${minimum} source objects." >&2
     exit 1
   }
-  rclone copy "${source}" "${destination}" \
+  copy_log="/tmp/artifact-copy-${DEST_REGION}-${minimum}.log"
+  if ! rclone copy "${source}" "${destination}" \
     --files-from "${file_list}" --transfers 8 --checkers 16 \
-    --retries 3 --low-level-retries 5
+    --retries 3 --low-level-retries 5 2>&1 | tee "${copy_log}" >&2; then
+    [ "${DEST_REGION}" = central ] && [ "${prefix}" = "${compute_logs}" ] || exit 1
+    python3 -B /opt/ihv/regional_s3_artifact_repair.py "${file_list}" "${copy_log}"
+  fi
   rclone check "${source}" "${destination}" \
     --files-from "${file_list}" --download --one-way --checkers 16
   echo "${DEST_REGION} ${prefix}: ${source_count} source objects copied and compared"

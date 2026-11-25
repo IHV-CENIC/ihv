@@ -5,8 +5,11 @@ ENV PYTHONDONTWRITEBYTECODE=1
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 COPY storage/recovery/shared_media_mirror.py /opt/ihv/shared_media_mirror.py
 COPY storage/recovery/regional_s3_artifact_copy.sh storage/recovery/regional_s3_artifact_readback.sh /opt/ihv/
+COPY storage/recovery/regional_s3_artifact_repair.py /opt/ihv/
+RUN pip install --no-cache-dir boto3==1.43.74
 RUN rclone version \
     && python3 -c "import smtplib, ssl; ssl.create_default_context()" \
     && python3 /opt/ihv/shared_media_mirror.py --help >/dev/null \
+    && python3 /opt/ihv/regional_s3_artifact_repair.py --help >/dev/null \
     && /bin/ash -n /opt/ihv/regional_s3_artifact_copy.sh \
     && /bin/ash -n /opt/ihv/regional_s3_artifact_readback.sh
