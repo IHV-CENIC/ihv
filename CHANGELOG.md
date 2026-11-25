@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify that the weekly node-review image reports 56 overdue node entries and three process
+  entries. Reconcile the one terminal Job alert that stopped firing with its archived
+  notification. See the
+  [reviewer and alert audit](tmp/tasks/dev/urgent-alert-drift-20261125-ppYbD4/README.md).
+
 - Reproduce the Central S3 same-URL redirect with unsigned HEAD requests. Matched West and East
   requests pass through the same TLS addresses. See the
   [Central transport comparison](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md).

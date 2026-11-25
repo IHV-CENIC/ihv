@@ -317,12 +317,15 @@
 
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
-  entries. Current metrics show 37 Ready hosts without a reported blocking condition, taint or
+  entries. A native Job using the weekly template returned the same list and the expected
+  exit 1. The November 23 scheduled Pod reached a terminal error. Its logs have expired.
+  Current metrics show 37 Ready hosts without a reported blocking condition, taint or
   scheduling flag. Sixteen other Ready hosts have a blocker. Six hosts lack Ready confirmation.
   Cisco1 passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and `bak-hpc1.csub.edu`
   read healthy archive heartbeats from the deployed image. Cisco1 also passed the live Dagster
   health check against an active direct ODM launcher. The same launcher later succeeded. Active
   CVAT and other monitoring paths still need native checks. Preserve the placement holds. See
+  the [scheduled reviewer audit](tmp/tasks/dev/urgent-alert-drift-20261125-ppYbD4/README.md),
   the
   [live review and node comparison](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md),
   [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md), the
