@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Reconcile the 109 firing terminal Job alerts with native Job UIDs, saved acknowledgments,
+  SMTP acceptances and capture receipts. All 160 saved UID acknowledgments match the audit
+  archive. Both pending queues are empty. See the
+  [delivery audit](tmp/tasks/dev/urgent-delivery-20261125-XQgHq7/README.md).
+
 - Verify the exact Splat trainer image against its retained 4,000-step GPU run. The read-only
   check verifies the checkpoint, four evaluation renders and exported PLY hash. See the
   [native training readback](tmp/tasks/dev/splat-image-native-20261125-HxbTvd/README.md).

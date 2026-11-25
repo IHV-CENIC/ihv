@@ -158,7 +158,7 @@ Recovery requires three missing-series polls and a successful scoped rule read. 
 pending rule blocks recovery. A failed rule read defers recovery without clearing the saved
 failure status. This prevents missing query samples from creating false recovery messages.
 
-`prometheus-email-bridge.yaml` closes that notification gap with a one-minute, one-CPU, 64-MiB
+`prometheus-email-bridge.yaml` closes that notification gap with a one-minute, one-CPU, 256-MiB
 Guaranteed-QoS CronJob on the repository-standard, digest-pinned Python 3.14 slim runtime. Its
 instant PromQL query does not download the cluster-wide active-alert feed. It requests only
 firing `IHV*` series labeled for the `nrp-thingsboard` or `ihv-cenic` namespace and `ihv` team.
