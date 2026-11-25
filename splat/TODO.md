@@ -103,8 +103,16 @@
   Seed validation keeps all 63 positions in both variants, with 37 extra right training views.
   Both 640 px caches pass. The
   [compact preview with both sides](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactboth2k)
-  completes 2,000 steps and is live in the viewer. The left-side control awaits a GPU host.
-  Compare the previews before extending coverage.
+  completes 2,000 steps and is live in the viewer. Visual review favors this patch.
+  Sky and below-ground Gaussians remain visible. The terrain check finds one supported seed
+  and 917 visible Gaussian centers more than 0.5 m below both height fits.
+  The matched 640 px sky cache qualifies with the same poses, seeds, and evaluation masks.
+  The sky masks remove 13 percent of valid training pixels at source resolution.
+  The 2,000-step sky-mask comparison starts on a prewarmed GPU host.
+  See the [sky cache receipt](../tmp/tasks/splat/ground-matching-20261120/compact-quality/sky-cache-proof.json).
+  The [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
+  finishes 2,000 steps and is live in the viewer. Compare the previews before extending coverage.
+  See the [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json).
   See the [short patch qualification](../tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
   The adjacent walk at 798–834 seconds registers 144 positions. Its reconstruction
   collapses the recorded 45.35 m displacement to 5.95 m and fails the trajectory check.
@@ -136,7 +144,7 @@
   seeds, 398 training views and 45 evaluation views across all physical captures.
   CPU cache qualification passes with a measured 7.44 GiB host-memory budget.
   The [2,000-step preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowunion2k)
-  fails visual review with a sparse row and blurred floaters. In the same 35 m corridor,
+  fails repeat visual review with a sparse row and blurred floaters. In the same 35 m corridor,
   it retains 9,974 visible Gaussian centers compared with 76,674 in the wider 8k model.
   Step 1,600 prunes 111,031 of 139,245 Gaussians. The
   [2,000-step retry](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowcadence2k)

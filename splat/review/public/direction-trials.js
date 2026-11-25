@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactleft2k: {
+  "bytes": 51394633,
+  "label": "i360 · compact patch · left-side control · 2k",
+  "steps": "2,000",
+  "psnr": "15.33",
+  "ssim": "0.325",
+  "size": "49.0",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-25T08:37:08Z",
+  "file": "data/experiments/bnorthi360compactleft2k-805b4a72a809e6cd636fe87548da056c309cde0df5dee891d156e046d33ea296.ply",
+  "parameters": "i360 · 63 captures · 17.6 m · 640 px · 2k",
+  "publication": "experiment",
+  "description": "Uses the same solved 63 camera positions and holds out the right-facing views. Contains 207,230 Gaussians.",
+  "warning": "Clip 001 · left-side control for the compact patch",
+  "cameraFrame": "bnorthi360compactleft2k",
+  "overview": {
+    "p": [
+      1.6806286782026292,
+      -1.7321692682802676,
+      1.1883740714192392
+    ],
+    "target": [
+      0.18881849944591522,
+      0.03935531899333,
+      -0.07966458052396774
+    ]
+  }
+},
   bnorthi360compactboth2k: {
   "bytes": 57358537,
   "label": "i360 · compact patch · both sides · 2k",

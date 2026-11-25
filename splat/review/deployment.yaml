@@ -19,6 +19,9 @@ spec:
       containers:
         - name: nginx
           image: __SPLAT_REVIEW_IMAGE__
+          env:
+            - name: NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE
+              value: "1"
           ports:
             - name: http
               containerPort: 8080

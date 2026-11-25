@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Publish the B North compact i360 left-side control. Use the container CPU limit to set
+  the standalone viewer's Nginx worker count. The viewer passes a startup check on the
+  256-core node that exhausted its memory before the change.
+
 - Publish two B North i360 experiments in the standalone splat viewer. The compact preview
   covers 17.6 m with supported views on both sides. The extended row retry uses a shorter
   densification holdoff.
