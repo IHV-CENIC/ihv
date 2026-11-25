@@ -30,13 +30,14 @@
   received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
   Two retained bridge Pods logged diagnostic capture timeouts during the last failure period.
   The latest bridge run passed and the capture queue was empty. The packaged collector now
-  reports the last known stage after a timeout. GitLab job 198644 waits for the shared build
-  resource. A guarded bridge patch passed server dry run with the current image. Verify the
-  publication receipt, pin its digest, and check the next bridge run. Shared Prometheus repair
-  and the East seed remain open. Preserve failed evidence, stored versions and storage holds.
-  See the
-  [release check](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#bridge-runtime) and
-  the
+  reports the last known stage after a timeout. GitLab job 198644 published the image. The
+  published image passed a Kubernetes smoke test at the existing 45-second deadline. The live
+  bridge and its manifest use the new digest. The 21:40 Pacific scheduled Job completed on that
+  digest and reconciled 135 firing alert series. Shared Prometheus repair and the East seed
+  remain open. Preserve failed evidence, stored versions and storage holds. See the
+  [rollout evidence](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/README.md#bridge-runtime) and
+  the [release check](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#bridge-runtime)
+  and the
   [capture check](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#capture-timeout)
   and the
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
@@ -84,10 +85,12 @@
   four missing objects in the first group of 144. The full catch-up hit more signature errors.
   It ended on November 24. A separate comparison matched its 21 affected objects after one more
   conditional PUT. A native check of four exact repaired versions found two nonempty objects
-  and two empty objects. Diagnose the recurring PUT failures and verify a successful scheduled
+  and two empty objects. The November 24 21:37 Pacific scheduled copy started and still needs
+  its terminal result. Diagnose the recurring PUT failures and verify a successful scheduled
   copy. See the
-  [version size check](tmp/tasks/dev/urgent-20261124-jIn6Jf/central-repair-size-result.log) and
-  the
+  [scheduled Job](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/central-copy-scheduled.json) and
+  the [version size check](tmp/tasks/dev/urgent-20261124-jIn6Jf/central-repair-size-result.log)
+  and the
   [copy reconciliation](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the

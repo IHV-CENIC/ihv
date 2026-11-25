@@ -18,6 +18,11 @@
 
 ## 2026-11-24
 
+- Deploy the published alert bridge runtime. A Kubernetes smoke test verified the packaged
+  capture stage and the existing 45-second timeout. A scheduled Job reconciled 135 firing alert
+  series on the new image. See the
+  [rollout evidence](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/README.md#bridge-runtime).
+
 - Prepare independent readers for the East media seed and the next scheduled East CVAT backup.
   Both readers passed server dry run. Each watcher waits for a successful producer and its
   receipt. See the
