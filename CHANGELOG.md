@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Use one selected survey journal snapshot for both the East Dagster copy and its checksum.
+  Keep full destination verification. The updated CronJob awaits its next scheduled copy and
+  independent readback. See the
+  [journal race evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#survey-journal-race).
+
 - Recheck the CVAT import autoscaler after the node exclusion. Three more scheduled Jobs
   completed within 300 seconds. Keep the December 2 review date. See the
   [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).

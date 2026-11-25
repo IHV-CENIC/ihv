@@ -89,9 +89,11 @@
 - [/] Reconcile the failed East Dagster artifact backup. The November 24 catch-up matched
   134,537 files and found one checksum difference. The next scheduled Job failed and its Pod is
   absent. A read-only East Job compares the exact unpublished catch-up receipt with destination
-  bytes. Identify the differing path and compare it with West before choosing a repair.
-  Preserve published receipts and existing versions. Require a complete scheduled copy and
-  readback. See the
+  bytes. The first mismatch is the survey journal. East holds a newer journal than the
+  unpublished receipt. The November 23 published receipt points to a retained zero-filled
+  journal. The CronJob now copies and hashes one snapshot of the selected journal. The full
+  gate and an isolated rclone fixture passed. Watch the 20:13 Pacific copy and verify its exact
+  receipt with the East-only reader. Preserve existing receipts and versions. See the
   [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
