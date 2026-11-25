@@ -30,9 +30,13 @@
   received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
   Two retained bridge Pods logged diagnostic capture timeouts during the last failure period.
   The latest bridge run passed and the capture queue was empty. The packaged collector now
-  reports the last known stage after a timeout. Publish the failure runtime through GitLab CI,
-  pin the image digest, and check the next bridge run. Shared Prometheus repair and the East
-  seed remain open. Preserve failed evidence, stored versions and storage holds. See the
+  reports the last known stage after a timeout. GitLab job 198644 waits for the shared build
+  resource. A guarded bridge patch passed server dry run with the current image. Verify the
+  publication receipt, pin its digest, and check the next bridge run. Shared Prometheus repair
+  and the East seed remain open. Preserve failed evidence, stored versions and storage holds.
+  See the
+  [release check](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#bridge-runtime) and
+  the
   [capture check](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#capture-timeout)
   and the
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
@@ -48,10 +52,11 @@
   November 24 retry passed both inventories and began copying 995,380 files. Kubernetes marked
   its node NotReady before the Pod entered deletion. The sampled OOM counter stayed at zero. A
   new seed runs on a different node with the original claims, 8 GiB limit and 72-hour deadline.
-  A local observer records its Pod status and logs. Keep both schedules suspended. Require a
-  checksum receipt and independent full readback before activation. Pacific still needs a
-  working mount. See the
-  [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
+  A local observer records its Pod status and logs. A second watcher verifies the seed UID and
+  checksum receipt, then starts a destination-only reader. Keep both schedules suspended.
+  Require independent full readback before activation. Pacific still needs a working mount. See
+  the [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and
+  the [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
@@ -63,8 +68,10 @@
   both serial catch-ups reached their deadlines. Four parallel readers reduced version pinning
   from 975 to 97 seconds on the same node. The backup finished in 560 seconds. A separate
   reader verified all 337 object versions. The live CronJob now uses the immutable image from
-  GitLab job 198465. Verify the first scheduled backup on that digest and read back its exact
-  versions. See the
+  GitLab job 198465. The East-only reader passed admission dry run. A watcher verifies the
+  scheduled owner, timestamp, image and successful Job before it starts exact-version readback.
+  See the [scheduled reader](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-cvat)
+  and the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
@@ -251,8 +258,11 @@
   CronJob still excludes its node. The retained ThingsBoard backup on the Splat node used no
   GPU. The node became NotReady on November 23 and lost two backup Pods. The pinned review Job
   reports one due node and one due process rule. The November 23 CronJob records a scheduled
-  run without a new success. Direct reads of both nodes remain denied. Preserve both exclusions
+  run without a new success. Direct reads of both nodes remain denied. A November 24 four-hour
+  sample found no matching Central backup or Splat Pod on either node. Preserve both exclusions
   and review dates until the original workloads pass native checks. See the
+  [workload sample](tmp/tasks/dev/urgent-release-20261124-aYGkmH/due-nodes-workload.json) and
+  the
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.

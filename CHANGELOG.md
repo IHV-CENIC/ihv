@@ -18,6 +18,11 @@
 
 ## 2026-11-24
 
+- Prepare independent readers for the East media seed and the next scheduled East CVAT backup.
+  Both readers passed server dry run. Each watcher waits for a successful producer and its
+  receipt. See the
+  [release and readback checks](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md).
+
 - Record the last known operation when a batch diagnostic capture times out. Preserve the
   45-second limit and save only the stage name in retry state. The new runtime still needs
   publication and deployment.
