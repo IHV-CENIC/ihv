@@ -2,6 +2,10 @@
 
 ## 2026-11-24
 
+- Verify the first scheduled Central alert-audit backup on the replacement image. A separate
+  reader checked both exact S3 versions, the encrypted archive hash and private access. See the
+  [scheduled-run evidence](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#central-alert-audit).
+
 - Verify four exact repaired Central artifact versions. Two are empty and two contain log data.
   Record the recurring CVAT autoscaler deadlines and the local Git history search for archived
   Splat workers.

@@ -11,16 +11,11 @@
       product and source counts. See the
       [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#dagster-direct-odm).
 
-<!-- working-on: Restore scheduled Central alert-audit publication. -->
-
-- [/] Restore scheduled Central alert-audit publication. A one-time backup passed exact archive
-  and receipt readback. The reviewed worker retries conditional PUTs and checks both
-  exact-version ACLs. GitLab job 198465 published the replacement image. The live CronJob now
-  uses its digest. Verify the first scheduled backup on that digest and read back its exact
-  versions. See the
-  [image receipt](tmp/tasks/dev/wait-skip-review-20261124-2I2uxF/alert-audit-ci-receipt.json)
-  and the
-  [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
+- [x] Restore scheduled Central alert-audit publication. The November 24 scheduled run
+      completed at 18:21 Pacific on the image from GitLab job 198465. A separate reader
+      verified both exact S3 versions, the archive SHA-256, the receipt and private access. See
+      the
+      [scheduled-run evidence](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#central-alert-audit).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
