@@ -2,6 +2,10 @@
 
 ## 2026-11-24
 
+- Audit 159 SMTP acceptances. Each of the 20 terminal Job UIDs received one alert. Link two
+  retained bridge failures to diagnostic capture timeouts. See the
+  [delivery audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery).
+
 - Verify the first scheduled Central alert-audit backup on the replacement image. A separate
   reader checked both exact S3 versions, the encrypted archive hash and private access. See the
   [scheduled-run evidence](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#central-alert-audit).

@@ -26,11 +26,14 @@
   native verification for the original failures. A new Central artifact copy failure is open
   below. The East shared-media seed still needs its full receipt and independent readback. The
   alert bridge now uses 256 MiB after three recent OOM kills. The next three scheduled Jobs
-  passed. The latest 24-hour audit found 78 SMTP acceptances across both monitors. Two terminal
-  Job identities received one alert each. Both replicas show newer successful runs before all
-  five InfluxDB watchdog recovery messages. The latest replica check passed 16 of 21 samples.
-  Shared Prometheus repair and the East seed remain open. Preserve failed evidence, stored
-  versions and storage holds. See the
+  passed. The November 24 audit found 159 SMTP acceptances. Each of the 20 terminal Job UIDs
+  received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
+  Two retained bridge Pods logged diagnostic capture timeouts during the last failure period.
+  The latest bridge run passed and the capture queue was empty. Capture stage timing if the
+  timeouts recur. Shared Prometheus repair and the East seed remain open. Preserve failed
+  evidence, stored versions and storage holds. See the
+  [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
+  the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
@@ -216,10 +219,11 @@
   fails consistency qualification, so it is not selected. Shared monitoring workload reads and
   deployment writes remain denied. The November 22 named-replica check found four
   `KubeJobFailed` identities seen on only one replica. Repair the shared service through its
-  monitoring owner. The latest fixed-time check matched 109 identities across both replicas and
-  the public endpoint. A separate 21-sample check passed 16 times. Five sample sets had a
-  timeout. Preserve rules, routing and notification state. See the
-  [latest replica check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
+  monitoring owner. The November 24 fixed-time check matched 133 identities across both
+  replicas and the public endpoint. The November 23 check passed 16 of 21 samples. Five sample
+  sets had a timeout. Preserve rules, routing and notification state. See the
+  [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and the
+  [21-sample check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
