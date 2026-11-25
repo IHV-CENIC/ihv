@@ -200,9 +200,13 @@
   controls and two Pacific controls fail to mount `ihv-data-cephfs` before code starts. CSI
   reports `DeadlineExceeded` and an existing operation after successful attach. The November 23
   probe confirms the original claim UID and spec. A November 24 read-only probe on the node
-  named in the attachment alert reproduced the existing-operation error. Ceph filesystem
-  administration reads are denied. Preserve the original claim and qualify its mount and
-  in-place copy before activation. See the
+  named in the attachment alert reproduced the existing-operation error. Both Prometheus
+  replicas still report the November 23 attachment as attached without a consumer Pod. Direct
+  attachment and Ceph filesystem reads are denied. Have the storage owner inspect the CSI
+  operation. Preserve the original claim and qualify its mount and in-place copy before
+  activation. See the
+  [attachment evidence](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#pacific-attachment)
+  and the
   [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
