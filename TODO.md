@@ -267,8 +267,12 @@
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
   entries. Current metrics show 37 Ready hosts without a reported blocking condition, taint or
   scheduling flag. Sixteen other Ready hosts have a blocker. Six hosts lack Ready confirmation.
-  Check workload eligibility before changing placements. See the
-  [live review and node comparison](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md).
+  Cisco1 passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and `bak-hpc1.csub.edu`
+  read healthy archive heartbeats from the deployed image. Active CVAT, Dagster and other
+  monitoring paths still need native checks. Preserve the placement holds. See the
+  [live review and node comparison](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md),
+  [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md) and the
+  [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md).
 
 <!-- working-on: Diagnose the InfluxDB replication writes that fail during the watchdog window. -->
 
@@ -332,8 +336,11 @@
   replicas and the public endpoint. The November 23 check passed 16 of 21 samples. Five sample
   sets had a timeout. On November 25 both named replicas answered but disagreed on one Splat
   failure alert in two samples. Their last failure samples were 34 seconds apart. The latest
-  completed window matched 20 of 21 samples. Preserve rules, routing and notification state.
-  See the
+  completed window matched 20 of 21 samples. The 13:21 Pacific Central backup success appeared
+  135 seconds apart in a fixed range query. The five missing evaluations on replica 0 match
+  five failed kube-state-metrics scrape samples. Preserve rules, routing and notification
+  state. See the
+  [Central backup scrape trace](tmp/tasks/dev/central-freshness-replicas-20261125-YEvtJ7/README.md),
   [replica timing](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#prometheus-replicas),
   the [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and
   the

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify Cisco1 idle CVAT reads and live archive heartbeats on Cisco1 and CSU. Match five
+  missing Central backup evaluations to failed kube-state-metrics scrapes on one Prometheus
+  replica. See the [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md)
+  and the [scrape trace](tmp/tasks/dev/central-freshness-replicas-20261125-YEvtJ7/README.md).
+
 - Review the West object versions for the 14 missing Pod streams. The ten matching log versions
   contain two runtime diagnostics. Recheck the live exclusion registry and record 56 due node
   reviews and three due process reviews. See the
