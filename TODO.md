@@ -294,8 +294,11 @@
   GPU. The node became NotReady on November 23 and lost two backup Pods. The pinned review Job
   reports one due node and one due process rule. The November 23 CronJob records a scheduled
   run without a new success. Direct reads of both nodes remain denied. A November 24 four-hour
-  sample found no matching Central backup or Splat Pod on either node. Preserve both exclusions
-  and review dates until the original workloads pass native checks. See the
+  sample found no matching Central backup or Splat Pod on either node. The November 25 Splat
+  smoke Pod reached the four-minute deadline during the 9.78 GB image pull. Warm the pinned
+  image without a GPU, then repeat the CUDA check after the first Pod ends. Preserve both
+  exclusions and review dates until the original workloads pass native checks. See the
+  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke),
   [workload sample](tmp/tasks/dev/urgent-release-20261124-aYGkmH/due-nodes-workload.json) and
   the
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).

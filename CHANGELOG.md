@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Find a cold image pull timeout in the Splat smoke check on the held GPU node. Prepare a
+  CPU-only image warm-up and a repeat of the original CUDA check. See the
+  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke).
+
 - Verify the Central fallback with an empty and a nonempty diagnostic object. A separate reader
   matched the bytes and checked private access for both exact versions. See the
   [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy).
