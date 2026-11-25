@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Reuse diagnostic captures for the same confirmed Job UID across metric gaps and activation
+  changes. Retire inactive receipts after Kubernetes confirms Job deletion or replacement. Keep
+  saved receipts when a lookup fails. See the
+  [capture evidence](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
+
 - Compare Pacific attachment and alert history. Both retained attachments stay attached in
   every returned sample. The Pacific data pool has five incomplete placement groups. Keep the
   original claims and mirror hold. See the

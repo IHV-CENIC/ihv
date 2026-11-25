@@ -144,10 +144,15 @@ The bridge attempts at most two captures per poll, each with a 45-second limit. 
 completion marker only after all artifact uploads succeed. Failed captures retry independently
 of notification delivery. Pending captures are saved before helper execution and remain queued
 after their alerts expire. Retries rotate so a failed destination cannot starve later Jobs.
-Safe API or object-store error classes and HTTP status codes remain in retry state. A capture
-timeout also records the last known capture stage. A capture failure fails the scheduled
-monitor run. Existing monitor-health checks retain that failure signal. The alert details
-contain the archived bundle location after successful capture.
+Confirmed terminal capture receipts stay with the Job UID across metric gaps and changes in
+alert activation time. The bridge checks up to four inactive receipts per poll. It retires each
+receipt after Kubernetes confirms deletion or replacement. Failed or invalid reads keep the
+receipt. A replacement UID gets a separate capture. Alerts without a confirmed UID keep their
+activation time as part of the capture identity. Safe API or object-store error classes and
+HTTP status codes remain in retry state. A capture timeout also records the last known capture
+stage. A capture failure fails the scheduled monitor run. Existing monitor-health checks retain
+that failure signal. The alert details contain the archived bundle location after successful
+capture.
 
 If the Job is already absent, the bundle preserves the alert and an explicit unknown outcome.
 It cannot reconstruct deleted logs or prove why the Job disappeared. Retain Jobs and

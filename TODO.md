@@ -34,6 +34,16 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [/] Qualify UID-based terminal diagnostic capture reuse. The candidate preserves existing
+    receipt keys and keeps one capture per confirmed Job UID. A local replay of the live state
+    reuses 109 receipts and preserves 627 notification records. Both reviewers found that
+    retired Jobs could fill the annotation. The revised candidate checks up to four inactive
+    receipts per poll. It keeps receipts unless Kubernetes confirms deletion or replacement.
+    Both reviews and the full gate pass after handling truncated Kubernetes replies. The
+    Kubernetes source replay passes, and the CI build context matches its source hashes. The
+    GitLab write check returns Keychain error `-25308`. Restore write access, publish through
+    CI and qualify the exact digest. See the
+    [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
 

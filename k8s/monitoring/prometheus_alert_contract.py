@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Collection, Mapping, Sequence
 
 from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING
 
 
 ALERT_RESOURCE_TYPE = "prometheus-alert"
+_TERMINAL_JOB = re.compile(
+    r"IHVBatchJobFailed\[job_name=([a-z0-9-]{1,253}),job_uid=([A-Za-z0-9-]{1,128})\]"
+)
 _IDENTITY_EXCLUDED_LABELS = frozenset(
     {"alertname", "namespace", "severity", "team", "prometheus", "prometheus_replica"}
 )
@@ -54,6 +58,12 @@ def alert_series_key(alert: Mapping[str, Any]) -> tuple[str, str]:
 
     labels = _string_mapping(alert.get("labels"))
     return labels.get("namespace", ""), alert_resource_name(alert)
+
+
+def terminal_job_reference(resource_name: str) -> tuple[str, str] | None:
+    """Read the Kubernetes name and UID from a stored, confirmed alert identity."""
+    match = _TERMINAL_JOB.fullmatch(resource_name)
+    return (match[1], match[2]) if match else None
 
 
 def firing_alerts(

@@ -96,6 +96,7 @@ class KubernetesServiceAccountClient:
         response_json: bool = True,
         accept_header: str | None = None,
         content_type: str | None = None,
+        timeout: int = 20,
     ) -> Any:
         """Perform one authenticated Kubernetes API request.
 
@@ -107,6 +108,7 @@ class KubernetesServiceAccountClient:
             response_json: Whether to decode the response as JSON instead of text.
             accept_header: Optional explicit ``Accept`` value. JSON is requested by default.
             content_type: Optional media type for a JSON request body.
+            timeout: Socket timeout in seconds.
 
         Returns:
             Decoded JSON data when ``response_json`` is true, otherwise decoded response text.
@@ -133,7 +135,9 @@ class KubernetesServiceAccountClient:
             method=method,
         )
         try:
-            with urllib.request.urlopen(request, context=self.context, timeout=20) as response:
+            with urllib.request.urlopen(
+                request, context=self.context, timeout=timeout
+            ) as response:
                 response_body = response.read()
         except urllib.error.HTTPError as exc:
             with exc:
