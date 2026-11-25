@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the archived `pipeline_common.sh` bytes in two COLMAP runner image digests. The other
+  archived worker sources remain open. See the
+  [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers).
+
 - Exclude `oru.gp-argo.greatplains.net` from CVAT import autoscaler placement after three
   deadline failures. Three scheduled Jobs passed on other nodes under the same deadline. See
   the

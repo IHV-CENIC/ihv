@@ -54,10 +54,11 @@
   its node NotReady before the Pod entered deletion. The sampled OOM counter stayed at zero. A
   new seed runs on a different node with the original claims, 8 GiB limit and 72-hour deadline.
   A local observer records its Pod status and logs. A second watcher verifies the seed UID and
-  checksum receipt, then starts a destination-only reader. Keep both schedules suspended.
-  Require independent full readback before activation. Pacific still needs a working mount. See
-  the [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and
-  the [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
+  checksum receipt, then starts a destination-only reader. The seed finished the initial
+  transfer and began source checksums on November 25. Keep both schedules suspended. Require
+  independent full readback before activation. Pacific still needs a working mount. See the
+  [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and the
+  [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
@@ -108,8 +109,10 @@
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
   `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
-  reachable from local Git refs found no further exact matches. Continue the trace from the
-  archived Jobs and image digests. Preserve the archived payloads. See the
+  reachable from local Git refs found no further exact matches. Verified layers from two COLMAP
+  runner digests contain the known exact `pipeline_common.sh` match. Continue the trace for the
+  remaining versions. Preserve the archived payloads. See the
+  [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers),
   [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the
   [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
 
@@ -135,7 +138,7 @@
   timed out. Later scheduled Jobs passed. The failed Pods and their current logs are absent.
   Three more Jobs on November 24 reached the same deadline. Two used the node from the failed
   East CVAT backup. The third stayed in `PodInitializing` through the deadline. A local watcher
-  captures startup events and logs for delayed Pods. Three November 25 failures used
+  captured startup events and logs for delayed Pods. Three November 25 failures used
   `oru.gp-argo.greatplains.net`. One lost 310 seconds to two image pulls including wait time.
   The node also went NotReady. The autoscaler now excludes that node. Three scheduled Jobs
   passed on other nodes under the same deadline. Review the exclusion December 2. Preserve
@@ -234,10 +237,12 @@
   reports `DeadlineExceeded` and an existing operation after successful attach. The November 23
   probe confirms the original claim UID and spec. A November 24 read-only probe on the node
   named in the attachment alert reproduced the existing-operation error. Both Prometheus
-  replicas still report the November 23 attachment as attached without a consumer Pod. Direct
-  attachment and Ceph filesystem reads are denied. Have the storage owner inspect the CSI
-  operation. Preserve the original claim and qualify its mount and in-place copy before
-  activation. See the
+  replicas still report the November 23 attachment as attached without a consumer Pod. The
+  November 25 firing alert check was empty on all three endpoints. Direct attachment and Ceph
+  filesystem reads are denied. Have the storage owner inspect the CSI operation. Preserve the
+  original claim and qualify its mount and in-place copy before activation. See the
+  [latest raw read](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#waits-and-holds),
+  the
   [attachment evidence](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#pacific-attachment)
   and the
   [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
@@ -259,8 +264,9 @@
   monitoring owner. The November 24 fixed-time check matched 133 identities across both
   replicas and the public endpoint. The November 23 check passed 16 of 21 samples. Five sample
   sets had a timeout. On November 25 both named replicas answered but disagreed on one Splat
-  failure alert in two samples. Their last failure samples were 34 seconds apart. Preserve
-  rules, routing and notification state. See the
+  failure alert in two samples. Their last failure samples were 34 seconds apart. The latest
+  completed window matched 20 of 21 samples. Preserve rules, routing and notification state.
+  See the
   [replica timing](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#prometheus-replicas),
   the [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and
   the
