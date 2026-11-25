@@ -1,457 +1,320 @@
 export const directionTrials = {
   bnorthi360compactgroundlift2k: {
-  "bytes": 57358537,
-  "label": "i360 · compact patch · ground lift",
-  "steps": "2,000",
-  "psnr": "",
-  "ssim": "",
-  "size": "54.7",
-  "block": "B North",
-  "captureDate": "2026-07-13",
-  "splatDate": "2026-11-25",
-  "splatCreatedAt": "2026-11-25T16:56:02Z",
-  "file": "data/experiments/bnorthi360compactgroundlift2k-5dafaf8b0e4afd322e25d883fa1cd462f871651b93179531aec9459f875cc0a4.ply",
-  "parameters": "i360 · compact 2k · terrain lift",
-  "publication": "experiment",
-  "description": "Lifts the centers of 696 selected Gaussians to the fitted terrain. Uses the same camera frame as the compact both-sides preview.",
-  "warning": "Terrain lift comparison",
-  "cameraFrame": "bnorthi360compactboth2k",
-  "overview": {
-    "p": [
-      1.6833293259143831,
-      -1.7259734908118842,
-      1.1534321692585947
-    ],
-    "target": [
-      0.2261679470539093,
-      0.004405646584928036,
-      -0.08515500277280807
-    ]
-  }
-},
-  bnorthi360compactdepthcull2k: {
-  "bytes": 57185929,
-  "label": "i360 · compact patch · below-ground cull",
-  "steps": "2,000",
-  "psnr": "",
-  "ssim": "",
-  "size": "54.5",
-  "block": "B North",
-  "captureDate": "2026-07-13",
-  "splatDate": "2026-11-25",
-  "splatCreatedAt": "2026-11-25T16:35:02Z",
-  "file": "data/experiments/bnorthi360compactdepthcull2k-fdd7c534c86d5a262a7b28ffe6caea28809f166a1ec35df9c7413f8378453be2.ply",
-  "parameters": "i360 · compact 2k · below-ground export filter",
-  "publication": "experiment",
-  "description": "Removes 696 visible Gaussians that stay below the local terrain. Uses the same camera frame as the compact both-sides preview.",
-  "warning": "Depth-only comparison",
-  "cameraFrame": "bnorthi360compactboth2k",
-  "overview": {
-    "p": [
-      1.6833293259143831,
-      -1.7259734908118842,
-      1.1534321692585947
-    ],
-    "target": [
-      0.2261679470539093,
-      0.004405646584928036,
-      -0.08515500277280807
-    ]
-  }
-},
-  bnorthi360compactleft2k: {
-  "bytes": 51394633,
-  "label": "i360 · compact patch · left-side control · 2k",
-  "steps": "2,000",
-  "psnr": "15.33",
-  "ssim": "0.325",
-  "size": "49.0",
-  "block": "B North",
-  "captureDate": "2026-07-13",
-  "splatDate": "2026-11-25",
-  "splatCreatedAt": "2026-11-25T08:37:08Z",
-  "file": "data/experiments/bnorthi360compactleft2k-805b4a72a809e6cd636fe87548da056c309cde0df5dee891d156e046d33ea296.ply",
-  "parameters": "i360 · 63 captures · 17.6 m · 640 px · 2k",
-  "publication": "experiment",
-  "description": "Uses the same solved 63 camera positions and holds out the right-facing views. Contains 207,230 Gaussians.",
-  "warning": "Clip 001 · left-side control for the compact patch",
-  "cameraFrame": "bnorthi360compactleft2k",
-  "overview": {
-    "p": [
-      1.6806286782026292,
-      -1.7321692682802676,
-      1.1883740714192392
-    ],
-    "target": [
-      0.18881849944591522,
-      0.03935531899333,
-      -0.07966458052396774
-    ]
-  }
-},
-  bnorthi360compactboth2k: {
-  "bytes": 57358537,
-  "label": "i360 · compact patch · both sides · 2k",
-  "steps": "2,000",
-  "psnr": "15.16",
-  "ssim": "0.315",
-  "size": "54.7",
-  "block": "B North",
-  "captureDate": "2026-07-13",
-  "splatDate": "2026-11-25",
-  "splatCreatedAt": "2026-11-25T08:01:53Z",
-  "file": "data/experiments/bnorthi360compactboth2k-103a6f37d39ab49b806a301976396d89f516b4ef9433045455eeb1739d7b2c3d.ply",
-  "parameters": "i360 · 63 captures · 17.6 m · 640 px · 2k",
-  "publication": "experiment",
-  "description": "A shorter solve recovers the walking path and adds supported right-side sections. Contains 231,278 Gaussians.",
-  "warning": "Clip 001 · 3 of 6 held-out right-facing views passed",
-  "cameraFrame": "bnorthi360compactboth2k",
-  "overview": {
-    "p": [
-      1.6833293259143831,
-      -1.7259734908118842,
-      1.1534321692585947
-    ],
-    "target": [
-      0.2261679470539093,
-      0.004405646584928036,
-      -0.08515500277280807
-    ]
-  }
-},
-  bnorthi360rowcadence2k: {
-  "bytes": 27938049,
-  "label": "i360 · extended row · densification retry · 2k",
-  "steps": "2,000",
-  "psnr": "13.85",
-  "ssim": "0.385",
-  "size": "26.6",
-  "block": "B North",
-  "captureDate": "2026-07-13",
-  "splatDate": "2026-11-24",
-  "splatCreatedAt": "2026-11-25T03:02:09Z",
-  "file": "data/experiments/bnorthi360rowcadence2k-b49b1c12d7f863656553bf0bee6cf512ff597ce2913d88f1a588f19fba92d3be.ply",
-  "parameters": "i360 · 222 captures · 379-step reset holdoff · 2k",
-  "publication": "experiment",
-  "description": "Uses the extended row and a shorter pause in densification after opacity resets. Contains 112,647 Gaussians.",
-  "warning": "Clip 001 · compare with the extended row 2k experiment",
-  "cameraFrame": "bnorthi360rowcadence2k",
-  "overview": {
-    "p": [
-      4.616505351662636,
-      -5.171130593121052,
-      3.740294019393623
-    ],
-    "target": [
-      0.19938232004642487,
-      0.0742030069231987,
-      -0.014260557480156422
-    ]
-  }
-},
-  bnorthi360rowunion2k: {
-  "bytes": 8637944,
-  "label": "i360 · extended row · 2k",
-  "steps": "2,000",
-  "psnr": "14.07",
-  "ssim": "0.391",
-  "size": "8.2",
-  "block": "B North",
-  "captureDate": "2026-07-13",
-  "splatDate": "2026-11-24",
-  "splatCreatedAt": "2026-11-25T01:18:48Z",
-  "file": "data/experiments/bnorthi360rowunion2k-c0ef3c2e134cfe9d4703c71abbd627f6914d04debba1b439f747e763c11c6d73.ply",
-  "parameters": "i360 · 222 captures · same-row extension · 2k",
-  "publication": "experiment",
-  "description": "The original row and its continuous extension cover 61.5 m. Contains 34,824 Gaussians.",
-  "warning": "Visual review failed · sparse row and blurred floaters",
-  "cameraFrame": "bnorthi360rowunion2k",
-  "overview": {
-    "p": [
-      3.8298723042011265,
-      -4.248434311151504,
-      3.088126909020357
-    ],
-    "target": [
-      0.19530823826789856,
-      0.06761051714420319,
-      -0.0012525470228865743
-    ]
-  }
-},
-  puncappedmatch4k: {
-  "bytes": 37259129,
-  "label": "Drone · uncapped 2 fps · matched patch",
-  "parameters": "2 fps uncapped · x004-y018 · 4k",
-  "description": "First 4,000-step patch from the uncapped 2 fps reconstruction. This is core x004-y018 with its training context. Four held-out frames match the published flight's source JPEGs. Clip 0008 places the patch in the published P viewer frame.",
-  "steps": "4,000",
-  "size": "35.5",
-  "psnr": "14.29",
-  "ssim": "0.264",
-  "warning": "One comparison patch · candidate alignment from clip 0008",
-  "block": "P",
-  "captureDate": "2026-07-24",
-  "splatDate": "2026-11-24",
-  "splatCreatedAt": "2026-11-24T23:19:38Z",
-  "file": "data/experiments/puncappedmatch4k-99ba79c1fe9b3150294cac0a09238357b68e902fadd24424c7a1401df07e36ed.ply",
-  "publication": "experiment",
-  "transform": [
-    0.014437151809746312,
-    0.2062364764590754,
-    -0.05880757091183665,
-    0.0,
-    -0.2142858665247737,
-    0.0115182732583133,
-    -0.012212533981611165,
-    0.0,
-    -0.008566517408810273,
-    0.059448222286331724,
-    0.20638016223009414,
-    0.0,
-    -0.4718674135305463,
-    0.1313380460729106,
-    0.11136670638740592,
-    1.0
-  ],
-  "overview": {
-    "target": [
-      -0.538978412992123,
-      0.1937047844890875,
-      0.051466607508529105
-    ],
-    "p": [
-      -0.31618118581046584,
-      -0.07860293762182685,
-      0.3113967058871292
-    ]
-  },
-  "closeInspection": true
-},
-  bnorthi360wide8k: {
-    "bytes": 32545641,
-    "label": "i360 · wider left-side · 8k",
-    "steps": "8,000",
-    "psnr": "17.86",
-    "ssim": "0.420",
-    "size": "31.0",
-    "block": "B North",
-    "captureDate": "2026-07-13",
-    "splatDate": "2026-11-24",
-    "splatCreatedAt": "2026-11-24T17:00:04Z",
-    "file": "data/experiments/bnorthi360wide8k-865cdbfad553740c986f787fb54537f2bd922b052db83d12070385281fbdf0ef.ply",
-    "parameters": "i360 · 120 captures · +80 left views · 8k",
-    "publication": "experiment",
-    "description": "Continues the wider 4k checkpoint with the same camera views and growth cutoff. Contains 131,226 Gaussians.",
-    "warning": "Clip 001 · matched 4k and 8k training comparison",
-    "cameraFrame": "bnorthi360wide4k",
-    "overview": {
-      "p": [
-        -0.8602492029379518,
-        0.4094524710630507,
-        0.6426666682572136
-      ],
-      "target": [
-        -0.677712630378637,
-        0.31383860931520935,
-        0.5011096547554698
-      ]
+    bytes: 57358537,
+    label: "i360 · compact patch · ground lift",
+    steps: "2,000",
+    psnr: "",
+    ssim: "",
+    size: "54.7",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-25",
+    splatCreatedAt: "2026-11-25T16:56:02Z",
+    file: "data/experiments/bnorthi360compactgroundlift2k-5dafaf8b0e4afd322e25d883fa1cd462f871651b93179531aec9459f875cc0a4.ply",
+    parameters: "i360 · compact 2k · terrain lift",
+    publication: "experiment",
+    description:
+      "Lifts the centers of 696 selected Gaussians to the fitted terrain. Uses the same camera frame as the compact both-sides preview.",
+    warning: "Terrain lift comparison",
+    cameraFrame: "bnorthi360compactboth2k",
+    overview: {
+      p: [1.6833293259143831, -1.7259734908118842, 1.1534321692585947],
+      target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
     },
-    "reviewViews": [
+  },
+  bnorthi360compactdepthcull2k: {
+    bytes: 57185929,
+    label: "i360 · compact patch · below-ground cull",
+    steps: "2,000",
+    psnr: "",
+    ssim: "",
+    size: "54.5",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-25",
+    splatCreatedAt: "2026-11-25T16:35:02Z",
+    file: "data/experiments/bnorthi360compactdepthcull2k-fdd7c534c86d5a262a7b28ffe6caea28809f166a1ec35df9c7413f8378453be2.ply",
+    parameters: "i360 · compact 2k · below-ground export filter",
+    publication: "experiment",
+    description:
+      "Removes 696 visible Gaussians that stay below the local terrain. Uses the same camera frame as the compact both-sides preview.",
+    warning: "Depth-only comparison",
+    cameraFrame: "bnorthi360compactboth2k",
+    overview: {
+      p: [1.6833293259143831, -1.7259734908118842, 1.1534321692585947],
+      target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
+    },
+  },
+  bnorthi360compactleft2k: {
+    bytes: 51394633,
+    label: "i360 · compact patch · left-side control · 2k",
+    steps: "2,000",
+    psnr: "15.33",
+    ssim: "0.325",
+    size: "49.0",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-25",
+    splatCreatedAt: "2026-11-25T08:37:08Z",
+    file: "data/experiments/bnorthi360compactleft2k-805b4a72a809e6cd636fe87548da056c309cde0df5dee891d156e046d33ea296.ply",
+    parameters: "i360 · 63 captures · 17.6 m · 640 px · 2k",
+    publication: "experiment",
+    description:
+      "Uses the same solved 63 camera positions and holds out the right-facing views. Contains 207,230 Gaussians.",
+    warning: "Clip 001 · left-side control for the compact patch",
+    cameraFrame: "bnorthi360compactleft2k",
+    overview: {
+      p: [1.6806286782026292, -1.7321692682802676, 1.1883740714192392],
+      target: [0.18881849944591522, 0.03935531899333, -0.07966458052396774],
+    },
+  },
+  bnorthi360compactboth2k: {
+    bytes: 57358537,
+    label: "i360 · compact patch · both sides · 2k",
+    steps: "2,000",
+    psnr: "15.16",
+    ssim: "0.315",
+    size: "54.7",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-25",
+    splatCreatedAt: "2026-11-25T08:01:53Z",
+    file: "data/experiments/bnorthi360compactboth2k-103a6f37d39ab49b806a301976396d89f516b4ef9433045455eeb1739d7b2c3d.ply",
+    parameters: "i360 · 63 captures · 17.6 m · 640 px · 2k",
+    publication: "experiment",
+    description:
+      "A shorter solve recovers the walking path and adds supported right-side sections. Contains 231,278 Gaussians.",
+    warning: "Clip 001 · 3 of 6 held-out right-facing views passed",
+    cameraFrame: "bnorthi360compactboth2k",
+    overview: {
+      p: [1.6833293259143831, -1.7259734908118842, 1.1534321692585947],
+      target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
+    },
+  },
+  bnorthi360rowcadence2k: {
+    bytes: 27938049,
+    label: "i360 · extended row · densification retry · 2k",
+    steps: "2,000",
+    psnr: "13.85",
+    ssim: "0.385",
+    size: "26.6",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-24",
+    splatCreatedAt: "2026-11-25T03:02:09Z",
+    file: "data/experiments/bnorthi360rowcadence2k-b49b1c12d7f863656553bf0bee6cf512ff597ce2913d88f1a588f19fba92d3be.ply",
+    parameters: "i360 · 222 captures · 379-step reset holdoff · 2k",
+    publication: "experiment",
+    description:
+      "Uses the extended row and a shorter pause in densification after opacity resets. Contains 112,647 Gaussians.",
+    warning: "Clip 001 · compare with the extended row 2k experiment",
+    cameraFrame: "bnorthi360rowcadence2k",
+    overview: {
+      p: [4.616505351662636, -5.171130593121052, 3.740294019393623],
+      target: [0.19938232004642487, 0.0742030069231987, -0.014260557480156422],
+    },
+  },
+  bnorthi360rowunion2k: {
+    bytes: 8637944,
+    label: "i360 · extended row · 2k",
+    steps: "2,000",
+    psnr: "14.07",
+    ssim: "0.391",
+    size: "8.2",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-24",
+    splatCreatedAt: "2026-11-25T01:18:48Z",
+    file: "data/experiments/bnorthi360rowunion2k-c0ef3c2e134cfe9d4703c71abbd627f6914d04debba1b439f747e763c11c6d73.ply",
+    parameters: "i360 · 222 captures · same-row extension · 2k",
+    publication: "experiment",
+    description:
+      "The original row and its continuous extension cover 61.5 m. Contains 34,824 Gaussians.",
+    warning: "Visual review failed · sparse row and blurred floaters",
+    cameraFrame: "bnorthi360rowunion2k",
+    overview: {
+      p: [3.8298723042011265, -4.248434311151504, 3.088126909020357],
+      target: [0.19530823826789856, 0.06761051714420319, -0.0012525470228865743],
+    },
+  },
+  puncappedmatch4k: {
+    bytes: 37259129,
+    label: "Drone · uncapped 2 fps · matched patch",
+    parameters: "2 fps uncapped · x004-y018 · 4k",
+    description:
+      "First 4,000-step patch from the uncapped 2 fps reconstruction. This is core x004-y018 with its training context. Four held-out frames match the published flight's source JPEGs. Clip 0008 places the patch in the published P viewer frame.",
+    steps: "4,000",
+    size: "35.5",
+    psnr: "14.29",
+    ssim: "0.264",
+    warning: "One comparison patch · candidate alignment from clip 0008",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-11-24",
+    splatCreatedAt: "2026-11-24T23:19:38Z",
+    file: "data/experiments/puncappedmatch4k-99ba79c1fe9b3150294cac0a09238357b68e902fadd24424c7a1401df07e36ed.ply",
+    publication: "experiment",
+    transform: [
+      0.014437151809746312, 0.2062364764590754, -0.05880757091183665, 0.0, -0.2142858665247737,
+      0.0115182732583133, -0.012212533981611165, 0.0, -0.008566517408810273,
+      0.059448222286331724, 0.20638016223009414, 0.0, -0.4718674135305463, 0.1313380460729106,
+      0.11136670638740592, 1.0,
+    ],
+    overview: {
+      target: [-0.538978412992123, 0.1937047844890875, 0.051466607508529105],
+      p: [-0.31618118581046584, -0.07860293762182685, 0.3113967058871292],
+    },
+    closeInspection: true,
+  },
+  bnorthi360wide8k: {
+    bytes: 32545641,
+    label: "i360 · wider left-side · 8k",
+    steps: "8,000",
+    psnr: "17.86",
+    ssim: "0.420",
+    size: "31.0",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-24",
+    splatCreatedAt: "2026-11-24T17:00:04Z",
+    file: "data/experiments/bnorthi360wide8k-865cdbfad553740c986f787fb54537f2bd922b052db83d12070385281fbdf0ef.ply",
+    parameters: "i360 · 120 captures · +80 left views · 8k",
+    publication: "experiment",
+    description:
+      "Continues the wider 4k checkpoint with the same camera views and growth cutoff. Contains 131,226 Gaussians.",
+    warning: "Clip 001 · matched 4k and 8k training comparison",
+    cameraFrame: "bnorthi360wide4k",
+    overview: {
+      p: [-0.8602492029379518, 0.4094524710630507, 0.6426666682572136],
+      target: [-0.677712630378637, 0.31383860931520935, 0.5011096547554698],
+    },
+    reviewViews: [
       {
-        "label": "Walking height",
-        "p": [
-          -0.22142844816480875,
-          -0.1259125263003872,
-          0.022809107096834424
-        ],
-        "f": [
-          0.8461647161070447,
-          0.4622764295791745,
-          -0.2651523274565267
-        ]
+        label: "Walking height",
+        p: [-0.22142844816480875, -0.1259125263003872, 0.022809107096834424],
+        f: [0.8461647161070447, 0.4622764295791745, -0.2651523274565267],
       },
       {
-        "label": "Above vines",
-        "p": [
-          -0.3207028624088077,
-          0.06731661246977798,
-          0.14681181310107586
-        ],
-        "f": [
-          0.857756468690047,
-          -0.2728760421793007,
-          -0.4356517857159784
-        ]
+        label: "Above vines",
+        p: [-0.3207028624088077, 0.06731661246977798, 0.14681181310107586],
+        f: [0.857756468690047, -0.2728760421793007, -0.4356517857159784],
       },
       {
-        "label": "Drone pullback",
-        "p": [
-          -0.8602492029379518,
-          0.4094524710630507,
-          0.6426666682572136
-        ],
-        "f": [
-          0.730146290237259,
-          -0.38245544699136536,
-          -0.5662280540069756
-        ]
-      }
+        label: "Drone pullback",
+        p: [-0.8602492029379518, 0.4094524710630507, 0.6426666682572136],
+        f: [0.730146290237259, -0.38245544699136536, -0.5662280540069756],
+      },
     ],
-    "reviewUp": [
-      0.11090996636867345,
-      -0.016267210556678957,
-      0.9936973163543313
-    ],
-    "skyBackdrop": "./bnorth-0713-sky-v1.jpg",
-    "skyBackdropRotation": [
-      1.5866031037194965,
-      0.11121963708371359,
-      -0.004156076729090466
-    ]
+    reviewUp: [0.11090996636867345, -0.016267210556678957, 0.9936973163543313],
+    skyBackdrop: "./bnorth-0713-sky-v1.jpg",
+    skyBackdropRotation: [1.5866031037194965, 0.11121963708371359, -0.004156076729090466],
   },
   bnorthi360wide4k: {
-    "bytes": 33410417,
-    "label": "i360 · wider left-side coverage",
-    "steps": "4,000",
-    "psnr": "17.13",
-    "ssim": "0.410",
-    "size": "31.9",
-    "block": "B North",
-    "captureDate": "2026-07-13",
-    "splatDate": "2026-11-23",
-    "splatCreatedAt": "2026-11-24T03:07:47Z",
-    "file": "data/experiments/bnorthi360wide4k-d835c778d58af6568dba706fe0bc7b0218f1513de9102d8c7b87d0aa915c6078.ply",
-    "parameters": "i360 · 120 captures · +80 left views · 4k",
-    "publication": "experiment",
-    "description": "The fixed-pose extension adds the independently supported left-facing views to the original 120-capture walk. Contains 134,713 Gaussians.",
-    "warning": "Clip 001 · matched viewpoints for the coverage comparison",
-    "cameraFrame": "bnorthi360wide4k",
-    "overview": {
-      "p": [
-        -0.8602492029379518,
-        0.4094524710630507,
-        0.6426666682572136
-      ],
-      "target": [
-        -0.677712630378637,
-        0.31383860931520935,
-        0.5011096547554698
-      ]
+    bytes: 33410417,
+    label: "i360 · wider left-side coverage",
+    steps: "4,000",
+    psnr: "17.13",
+    ssim: "0.410",
+    size: "31.9",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-23",
+    splatCreatedAt: "2026-11-24T03:07:47Z",
+    file: "data/experiments/bnorthi360wide4k-d835c778d58af6568dba706fe0bc7b0218f1513de9102d8c7b87d0aa915c6078.ply",
+    parameters: "i360 · 120 captures · +80 left views · 4k",
+    publication: "experiment",
+    description:
+      "The fixed-pose extension adds the independently supported left-facing views to the original 120-capture walk. Contains 134,713 Gaussians.",
+    warning: "Clip 001 · matched viewpoints for the coverage comparison",
+    cameraFrame: "bnorthi360wide4k",
+    overview: {
+      p: [-0.8602492029379518, 0.4094524710630507, 0.6426666682572136],
+      target: [-0.677712630378637, 0.31383860931520935, 0.5011096547554698],
     },
-    "reviewViews": [
+    reviewViews: [
       {
-        "label": "Walking height",
-        "p": [
-          -0.22142844816480875,
-          -0.1259125263003872,
-          0.022809107096834424
-        ],
-        "f": [
-          0.8461647161070447,
-          0.4622764295791745,
-          -0.2651523274565267
-        ]
+        label: "Walking height",
+        p: [-0.22142844816480875, -0.1259125263003872, 0.022809107096834424],
+        f: [0.8461647161070447, 0.4622764295791745, -0.2651523274565267],
       },
       {
-        "label": "Above vines",
-        "p": [
-          -0.3207028624088077,
-          0.06731661246977798,
-          0.14681181310107586
-        ],
-        "f": [
-          0.857756468690047,
-          -0.2728760421793007,
-          -0.4356517857159784
-        ]
+        label: "Above vines",
+        p: [-0.3207028624088077, 0.06731661246977798, 0.14681181310107586],
+        f: [0.857756468690047, -0.2728760421793007, -0.4356517857159784],
       },
       {
-        "label": "Drone pullback",
-        "p": [
-          -0.8602492029379518,
-          0.4094524710630507,
-          0.6426666682572136
-        ],
-        "f": [
-          0.730146290237259,
-          -0.38245544699136536,
-          -0.5662280540069756
-        ]
-      }
+        label: "Drone pullback",
+        p: [-0.8602492029379518, 0.4094524710630507, 0.6426666682572136],
+        f: [0.730146290237259, -0.38245544699136536, -0.5662280540069756],
+      },
     ],
-    "skyBackdrop": "./bnorth-0713-sky-v1.jpg",
-    "skyBackdropRotation": [
-      1.5866031037194965,
-      0.11121963708371359,
-      -0.004156076729090466
-    ],
-    "reviewUp": [
-      0.11090996636867345,
-      -0.016267210556678957,
-      0.9936973163543313
-    ]
+    skyBackdrop: "./bnorth-0713-sky-v1.jpg",
+    skyBackdropRotation: [1.5866031037194965, 0.11121963708371359, -0.004156076729090466],
+    reviewUp: [0.11090996636867345, -0.016267210556678957, 0.9936973163543313],
   },
   bnorthi360dense4k: {
-    "skyBackdrop": "./bnorth-0713-sky-v1.jpg",
-    "reviewViews": [{"label":"Walking height","p":[-0.20399296663956037,-0.11760992088272788,0.011470675194500892],"f":[0.8684494201917078,0.46304688721186565,-0.17715299831526513]},{"label":"Above vines","p":[-0.32536686437758844,0.0909626452459151,0.1283913684333055],"f":[0.9019297353583696,-0.27461180121267564,-0.3333333333333332]},{"label":"Drone pullback","p":[-0.960697340029997,0.46261394773082654,0.5864835950763535],"f":[0.7900544216052955,-0.38698107999079073,-0.4754573110501963]}],
-    "bytes": 33019569,
-    "label": "i360 · denser 120 captures",
-    "steps": "4,000",
-    "psnr": "17.51",
-    "ssim": "0.431",
-    "size": "31.5",
-    "block": "B North",
-    "captureDate": "2026-07-13",
-    "splatDate": "2026-11-23",
-    "splatCreatedAt": "2026-11-23T23:59:37Z",
-    "file": "data/experiments/bnorthi360dense4k-facbf3f31c454206e9c3b39abe446cf256f589923a0e7f84a9f6dbbcd0b53181.ply",
-    "parameters": "i360 · 120 captures · extended densification · 4k",
-    "publication": "experiment",
-    "description": "The 120-capture checkpoint continued through four more densification passes. Contains 133,137 Gaussians.",
-    "warning": "Clip 001 · 4,000-step texture preview",
-    "cameraFrame": "bnorthi360full2k",
-    "overview": {
-      "p": [
-        1.409032252430916,
-        -1.7256755616515873,
-        1.2598068896960468
-      ],
-      "target": [
-        -0.07016162574291229,
-        0.030867168679833412,
-        0.0024920932482928038
-      ]
-    }
+    skyBackdrop: "./bnorth-0713-sky-v1.jpg",
+    reviewViews: [
+      {
+        label: "Walking height",
+        p: [-0.20399296663956037, -0.11760992088272788, 0.011470675194500892],
+        f: [0.8684494201917078, 0.46304688721186565, -0.17715299831526513],
+      },
+      {
+        label: "Above vines",
+        p: [-0.32536686437758844, 0.0909626452459151, 0.1283913684333055],
+        f: [0.9019297353583696, -0.27461180121267564, -0.3333333333333332],
+      },
+      {
+        label: "Drone pullback",
+        p: [-0.960697340029997, 0.46261394773082654, 0.5864835950763535],
+        f: [0.7900544216052955, -0.38698107999079073, -0.4754573110501963],
+      },
+    ],
+    bytes: 33019569,
+    label: "i360 · denser 120 captures",
+    steps: "4,000",
+    psnr: "17.51",
+    ssim: "0.431",
+    size: "31.5",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-23",
+    splatCreatedAt: "2026-11-23T23:59:37Z",
+    file: "data/experiments/bnorthi360dense4k-facbf3f31c454206e9c3b39abe446cf256f589923a0e7f84a9f6dbbcd0b53181.ply",
+    parameters: "i360 · 120 captures · extended densification · 4k",
+    publication: "experiment",
+    description:
+      "The 120-capture checkpoint continued through four more densification passes. Contains 133,137 Gaussians.",
+    warning: "Clip 001 · 4,000-step texture preview",
+    cameraFrame: "bnorthi360full2k",
+    overview: {
+      p: [1.409032252430916, -1.7256755616515873, 1.2598068896960468],
+      target: [-0.07016162574291229, 0.030867168679833412, 0.0024920932482928038],
+    },
   },
   bnorthi360refine2k: {
-    "bytes": 24896329,
-    "label": "i360 · matched densification cadence",
-    "steps": "2,000",
-    "psnr": "11.70",
-    "ssim": "0.347",
-    "size": "23.7",
-    "block": "B North",
-    "captureDate": "2026-07-13",
-    "splatDate": "2026-11-23",
-    "splatCreatedAt": "2026-11-23T23:29:10Z",
-    "file": "data/experiments/bnorthi360refine2k-1d396a0c43135828d6e06b93e7e96129d9622fb30b920e01b535ea14c4e7ce3b.ply",
-    "parameters": "i360 · 120 captures · matched densification · 2k",
-    "publication": "experiment",
-    "description": "The full 120-capture solve uses the same densification windows as the 99-capture preview. Contains 100,382 Gaussians.",
-    "warning": "Clip 001 · 2,000-step texture preview",
-    "cameraFrame": "bnorthi360full2k",
-    "overview": {
-      "p": [
-        1.6625555455684662,
-        -1.548607513308525,
-        1.2985642090439797
-      ],
-      "target": [
-        0.21209344267845154,
-        0.1738162338733673,
-        0.0656714215874672
-      ]
-    }
+    bytes: 24896329,
+    label: "i360 · matched densification cadence",
+    steps: "2,000",
+    psnr: "11.70",
+    ssim: "0.347",
+    size: "23.7",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-23",
+    splatCreatedAt: "2026-11-23T23:29:10Z",
+    file: "data/experiments/bnorthi360refine2k-1d396a0c43135828d6e06b93e7e96129d9622fb30b920e01b535ea14c4e7ce3b.ply",
+    parameters: "i360 · 120 captures · matched densification · 2k",
+    publication: "experiment",
+    description:
+      "The full 120-capture solve uses the same densification windows as the 99-capture preview. Contains 100,382 Gaussians.",
+    warning: "Clip 001 · 2,000-step texture preview",
+    cameraFrame: "bnorthi360full2k",
+    overview: {
+      p: [1.6625555455684662, -1.548607513308525, 1.2985642090439797],
+      target: [0.21209344267845154, 0.1738162338733673, 0.0656714215874672],
+    },
   },
   bnorthi360full2k: {
     bytes: 7298992,
@@ -467,7 +330,8 @@ export const directionTrials = {
     file: "data/experiments/bnorthi360full2k-5221cfde94b6834ad4d77eb944ef227c9c0db4f346b13d8ae9a294a7d69ec98a.ply",
     parameters: "i360 · 120 captures · two views · 2k",
     publication: "experiment",
-    description: "Full walk with the longer opening COLMAP solve. The preview contains 29,425 Gaussians.",
+    description:
+      "Full walk with the longer opening COLMAP solve. The preview contains 29,425 Gaussians.",
     warning: "Clip 001 · 2,000-step texture preview",
     cameraFrame: "bnorthi360full2k",
     overview: {
@@ -489,7 +353,8 @@ export const directionTrials = {
     file: "data/experiments/bnorthi360stitched2k-7ce35b67fc38ada17aae65d41361747c1fe3cb58d746993df14d2b223e07d599.ply",
     parameters: "i360 · 99 captures · two views · 2k",
     publication: "experiment",
-    description: "Four overlapping COLMAP sections stitched before training. The preview contains 89,846 Gaussians.",
+    description:
+      "Four overlapping COLMAP sections stitched before training. The preview contains 89,846 Gaussians.",
     warning: "Clip 001 · 2,000-step texture preview",
     cameraFrame: "bnorthi360stitched2k",
     overview: {
@@ -511,7 +376,8 @@ export const directionTrials = {
     file: "data/experiments/bnorthi3602k-b2d5b313d26d36279695a2e4a2d7055d16aaacabab38cae13bf34115bea1b789.ply",
     parameters: "i360 · 30-second pilot · 2k",
     publication: "experiment",
-    description: "Standalone ground-camera pilot with 318 training views, 25 evaluation views, and 61,424 Gaussians. The held-out renders show soft detail.",
+    description:
+      "Standalone ground-camera pilot with 318 training views, 25 evaluation views, and 61,424 Gaussians. The held-out renders show soft detail.",
     warning: "Clip 001 · preliminary geometry and texture",
     cameraFrame: "bnorth-jul13-i360-001",
     overview: { p: [0.85, -1.15, 0.7], target: [-0.046, 0.008, -0.07] },
@@ -1790,75 +1656,44 @@ export const directionTrials = {
     publication: "published",
   },
   bnorthfixed4k: {
-    "bytes": 82182841,
-    "label": "Drone · fixed-calibration patch",
-    "steps": "4,000",
-    "psnr": "14.19",
-    "ssim": "0.146",
-    "size": "78.4",
-    "block": "B North",
-    "captureDate": "2026-07-13",
-    "splatDate": "2026-11-20",
-    "splatCreatedAt": "2026-11-20T16:53:02Z",
-    "file": "data/experiments/bnorthfixed4k-9e6a0b04216490fa286167bb3f0c9fa7ee70c68dcfc88a3072d98bbfad517873.ply",
-    "parameters": "Drone · fixed calibration · 4k",
-    "publication": "experiment",
-    "description": "Local patch trained with fixed camera poses, 39 training images and four held-out images. The export contains 331,376 Gaussians.",
-    "warning": "Local patch · visual review pending",
-    "cameraFrame": "bnorth-jul13-fixed-patch",
-    "overview": {
-      "p": [
-        1.5,
-        -1.8,
-        1.45
-      ],
-      "target": [
-        0.0408,
-        0.0702,
-        -0.2787
-      ]
+    bytes: 82182841,
+    label: "Drone · fixed-calibration patch",
+    steps: "4,000",
+    psnr: "14.19",
+    ssim: "0.146",
+    size: "78.4",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-20",
+    splatCreatedAt: "2026-11-20T16:53:02Z",
+    file: "data/experiments/bnorthfixed4k-9e6a0b04216490fa286167bb3f0c9fa7ee70c68dcfc88a3072d98bbfad517873.ply",
+    parameters: "Drone · fixed calibration · 4k",
+    publication: "experiment",
+    description:
+      "Local patch trained with fixed camera poses, 39 training images and four held-out images. The export contains 331,376 Gaussians.",
+    warning: "Local patch · visual review pending",
+    cameraFrame: "bnorth-jul13-fixed-patch",
+    overview: {
+      p: [1.5, -1.8, 1.45],
+      target: [0.0408, 0.0702, -0.2787],
     },
-    "reviewViews": [
+    reviewViews: [
       {
-        "p": [
-          0.1,
-          -0.5,
-          2.9
-        ],
-        "f": [
-          -0.2368,
-          2.2808,
-          -12.7148
-        ],
-        "label": "High angle"
+        p: [0.1, -0.5, 2.9],
+        f: [-0.2368, 2.2808, -12.7148],
+        label: "High angle",
       },
       {
-        "p": [
-          -1.5,
-          -1.75,
-          0.85
-        ],
-        "f": [
-          6.1632,
-          7.2808,
-          -4.5148
-        ],
-        "label": "Side angle"
+        p: [-1.5, -1.75, 0.85],
+        f: [6.1632, 7.2808, -4.5148],
+        label: "Side angle",
       },
       {
-        "p": [
-          -1.4,
-          1.75,
-          1.1
-        ],
-        "f": [
-          5.7632,
-          -6.7192,
-          -5.5148
-        ],
-        "label": "Opposite angle"
-      }
-    ]
+        p: [-1.4, 1.75, 1.1],
+        f: [5.7632, -6.7192, -5.5148],
+        label: "Opposite angle",
+      },
+    ],
   },
 };
 export const defaultModel = "stitchedcoveragepairfull4k";

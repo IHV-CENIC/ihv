@@ -12,243 +12,228 @@
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve reviewed
   source intervals and the published 1,366-frame reference. Extract 1,670 frames from the
-  source videos. Compare fresh reconstruction support, coverage, matched renders and seams.
-  See the [uncapped comparison](../tmp/tasks/splat/p-uncapped-2fps-20261119/).
-  The GPU match checkpoint passes after sequential and 8,363 additional GPS-guided pairs.
-  The CPU mapper hits its eight-hour deadline without a periodic model snapshot. Resume the
-  comparison from the saved matches with bounded registration and persistent snapshots.
-  The first bounded batch saves 1,332 poses. The continuation saves 1,625 poses and passes
-  per-clip coverage and horizontal GPS agreement. The hash-bound raw OPENCV model is ready
-  for measured GPU global adjustment. The CUDA job acquires a 24 GiB device after the
-  worker image is prewarmed on a host with CPU, memory and GPU headroom. See the recovery
-  record in the uncapped comparison directory.
-  The first restored model failed geometry validation on one two-view track behind
-  a camera. Remove that track in a separate revision. The repaired model retains
-  all 1,625 poses, passes the GPS diagnostic at 4.17 m RMS and lowers reprojection
-  RMS from 3.32 to 1.38 px. Clip 0008 agrees with the published reference to
-  0.52–0.68 m RMS on spatial holdouts. Start the matched patch comparison there.
-  The x004-y018 patch passes CPU preparation with 64 training views, four exact shared
-  evaluation views and 77,305 points. All four evaluation images match the published
-  reference bytes. The pinned trainer stages the packet on local scratch in 39 seconds
-  during CPU preflight. The first GPU run reaches the trainer, then fails before
-  step one because the native cache records the CPU preparation path. The exact
-  trainer loads both cache splits at its scratch path during CPU preflight.
-  The GPU retry completes all 4,000 steps and exports a 37.26 MB splat.
-  The two shared held-out renders show more edge smearing in the uncapped patch
-  and no clear overall improvement. Their native ground-truth pixel grids differ.
-  The [patch experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k)
-  is live in the standalone viewer. The same-frame camera analysis still shows
-  4–5 m held-out residuals on clips 0006 and 0007 when fitted separately.
-  Qualify those trajectories before extending the uncapped comparison.
-  See the [render comparison](../tmp/tasks/splat/ground-matching-20261120/p-uncapped-match4k/heldout-comparison.png)
+  source videos. Compare fresh reconstruction support, coverage, matched renders and seams. See
+  the [uncapped comparison](../tmp/tasks/splat/p-uncapped-2fps-20261119/). The GPU match
+  checkpoint passes after sequential and 8,363 additional GPS-guided pairs. The CPU mapper hits
+  its eight-hour deadline without a periodic model snapshot. Resume the comparison from the
+  saved matches with bounded registration and persistent snapshots. The first bounded batch
+  saves 1,332 poses. The continuation saves 1,625 poses and passes per-clip coverage and
+  horizontal GPS agreement. The hash-bound raw OPENCV model is ready for measured GPU global
+  adjustment. The CUDA job acquires a 24 GiB device after the worker image is prewarmed on a
+  host with CPU, memory and GPU headroom. See the recovery record in the uncapped comparison
+  directory. The first restored model failed geometry validation on one two-view track behind a
+  camera. Remove that track in a separate revision. The repaired model retains all 1,625 poses,
+  passes the GPS diagnostic at 4.17 m RMS and lowers reprojection RMS from 3.32 to 1.38 px.
+  Clip 0008 agrees with the published reference to 0.52–0.68 m RMS on spatial holdouts. Start
+  the matched patch comparison there. The x004-y018 patch passes CPU preparation with 64
+  training views, four exact shared evaluation views and 77,305 points. All four evaluation
+  images match the published reference bytes. The pinned trainer stages the packet on local
+  scratch in 39 seconds during CPU preflight. The first GPU run reaches the trainer, then fails
+  before step one because the native cache records the CPU preparation path. The exact trainer
+  loads both cache splits at its scratch path during CPU preflight. The GPU retry completes all
+  4,000 steps and exports a 37.26 MB splat. The two shared held-out renders show more edge
+  smearing in the uncapped patch and no clear overall improvement. Their native ground-truth
+  pixel grids differ. The
+  [patch experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k) is
+  live in the standalone viewer. The same-frame camera analysis still shows 4–5 m held-out
+  residuals on clips 0006 and 0007 when fitted separately. Qualify those trajectories before
+  extending the uncapped comparison. See the
+  [render comparison](../tmp/tasks/splat/ground-matching-20261120/p-uncapped-match4k/heldout-comparison.png)
   and [checkpoint receipts](../tmp/tasks/splat/p-uncapped-2fps-20261119/cuda3-outlier-audit/).
 
 - [/] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
   and same-day track overlap. Retain both B North clips and their 115.5-second recording break.
   Start with 30-second, 4 fps pilots over the overlapping rows. Reuse the stabilized panorama
-  owner, person masks, physical-capture splits, calibrated rig, and split COLMAP workers.
-  Both B North pilots register all 120 physical captures and 480 views per clip. Start native
-  seed and mask admission with distinct physical captures. Current B North cohorts fall
-  below the split coverage floor with the original points. Fixed-pose retriangulation
-  after adding cross-face matches qualifies clip 001 with 108 training and 11 evaluation
-  positions. The [2,000-step i360 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi3602k)
-  fails visual review with pervasive blobs. Its camera centers miss timed GPS held-outs
-  by 13.8 m RMS and have large jumps between adjacent captures. Add trajectory and
-  continuity checks to i360 geometry admission before spending GPU time on training.
-  Compare independent single-face maps using the saved features and matched pairs.
-  The continuous 46-capture side view passes a local GPS and fixed-pose track
-  comparison. Keep it as the short-window control. The anchored 58-capture
-  continuation still fails the walking trajectory check.
-  Compare two calibrated views aimed away from the operator against the same
-  physical captures and retain masking when the crop includes the operator.
-  The unmasked 140-degree comparison registers all 120 captures but collapses
-  the walking trajectory and qualifies one of 24 held-out views. Hold its
-  checkpoint from training.
-  Reuse its calibrated matches in five overlapping 36-capture windows.
-  A native merge recovers all 120 capture positions with 0.49 m held-out GPS
-  RMS. The 99-capture candidate passes the held-out image screen at 17 of
-  18 views. The full merge qualifies 20 of 24 and needs stronger tracks
-  in the early side view. Native retriangulation aborts while updating point
-  errors. Keep the validated 99-capture merge for training preparation.
-  A longer 48-capture opening solve now lifts the full stitch to 22 of 24
-  held-out views and restores 120 native frame records. Keep the 99-capture
-  variant for the requested preview comparison. Its
+  owner, person masks, physical-capture splits, calibrated rig, and split COLMAP workers. Both
+  B North pilots register all 120 physical captures and 480 views per clip. Start native seed
+  and mask admission with distinct physical captures. Current B North cohorts fall below the
+  split coverage floor with the original points. Fixed-pose retriangulation after adding
+  cross-face matches qualifies clip 001 with 108 training and 11 evaluation positions. The
+  [2,000-step i360 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi3602k)
+  fails visual review with pervasive blobs. Its camera centers miss timed GPS held-outs by 13.8
+  m RMS and have large jumps between adjacent captures. Add trajectory and continuity checks to
+  i360 geometry admission before spending GPU time on training. Compare independent single-face
+  maps using the saved features and matched pairs. The continuous 46-capture side view passes a
+  local GPS and fixed-pose track comparison. Keep it as the short-window control. The anchored
+  58-capture continuation still fails the walking trajectory check. Compare two calibrated
+  views aimed away from the operator against the same physical captures and retain masking when
+  the crop includes the operator. The unmasked 140-degree comparison registers all 120 captures
+  but collapses the walking trajectory and qualifies one of 24 held-out views. Hold its
+  checkpoint from training. Reuse its calibrated matches in five overlapping 36-capture
+  windows. A native merge recovers all 120 capture positions with 0.49 m held-out GPS RMS. The
+  99-capture candidate passes the held-out image screen at 17 of 18 views. The full merge
+  qualifies 20 of 24 and needs stronger tracks in the early side view. Native retriangulation
+  aborts while updating point errors. Keep the validated 99-capture merge for training
+  preparation. A longer 48-capture opening solve now lifts the full stitch to 22 of 24 held-out
+  views and restores 120 native frame records. Keep the 99-capture variant for the requested
+  preview comparison. Its
   [2,000-step experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360stitched2k)
-  is live for visual review.
-  The newer [120-capture experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360full2k)
-  is also live at 2,000 steps. About 29 percent of admitted seed tracks in
-  each preview have triangulation angles below five degrees.
-  Use the 99-capture preview as the visual reference. In the shared along-walk
-  interval, the 120-capture preview has 21,560 Gaussians versus 80,890, and
-  its median Gaussian width is 38 percent larger in the common COLMAP frame.
-  The [matched-cadence experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360refine2k)
-  reuses the 120-capture cache, 2,000 steps and culling threshold. It restores
-  80,262 Gaussians in the common interval and raises same-view PSNR from
-  10.97 to 11.70 dB. The [4,000-step density experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360dense4k)
-  continues that checkpoint and exports 133,137 Gaussians. The common stretch
-  gains 22 percent by count and same-view PSNR rises to 17.51 dB. Review depth
-  and foliage against both the 2,000-step and 99-capture references.
-  Compare wider coverage at walking height, above the vines, and in a drone pullback.
-  The 4,000-step reference has these views and an optional direction-aligned sky
-  backdrop. The texture preserves the captured upper sky and uses a smooth color
-  toward the horizon. It keeps below-horizon coverage gaps visible.
-  The [wider left-side 4k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide4k)
-  reuses the accepted camera centers. The full side bank qualified zero right and
-  five left held-out views. The experiment adds 80 left training and five left
-  evaluation views. It has 189 versus 122 occupied cells in the measured left band.
-  Both 4k experiments expose the same three physical viewpoints and sky image.
-  The fresh four-direction solve recovers all 63 positions on a 17.6 m patch.
-  Held-out GPS RMS drops from 4.19 to 0.29 m on the same interval.
-  Six left and three right views pass the independent check.
-  Seed validation keeps all 63 positions in both variants, with 37 extra right training views.
-  Both 640 px caches pass. The
+  is live for visual review. The newer
+  [120-capture experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360full2k)
+  is also live at 2,000 steps. About 29 percent of admitted seed tracks in each preview have
+  triangulation angles below five degrees. Use the 99-capture preview as the visual reference.
+  In the shared along-walk interval, the 120-capture preview has 21,560 Gaussians versus
+  80,890, and its median Gaussian width is 38 percent larger in the common COLMAP frame. The
+  [matched-cadence experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360refine2k)
+  reuses the 120-capture cache, 2,000 steps and culling threshold. It restores 80,262 Gaussians
+  in the common interval and raises same-view PSNR from 10.97 to 11.70 dB. The
+  [4,000-step density experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360dense4k)
+  continues that checkpoint and exports 133,137 Gaussians. The common stretch gains 22 percent
+  by count and same-view PSNR rises to 17.51 dB. Review depth and foliage against both the
+  2,000-step and 99-capture references. Compare wider coverage at walking height, above the
+  vines, and in a drone pullback. The 4,000-step reference has these views and an optional
+  direction-aligned sky backdrop. The texture preserves the captured upper sky and uses a
+  smooth color toward the horizon. It keeps below-horizon coverage gaps visible. The
+  [wider left-side 4k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide4k)
+  reuses the accepted camera centers. The full side bank qualified zero right and five left
+  held-out views. The experiment adds 80 left training and five left evaluation views. It has
+  189 versus 122 occupied cells in the measured left band. Both 4k experiments expose the same
+  three physical viewpoints and sky image. The fresh four-direction solve recovers all 63
+  positions on a 17.6 m patch. Held-out GPS RMS drops from 4.19 to 0.29 m on the same interval.
+  Six left and three right views pass the independent check. Seed validation keeps all 63
+  positions in both variants, with 37 extra right training views. Both 640 px caches pass. The
   [compact preview with both sides](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactboth2k)
-  completes 2,000 steps and is live in the viewer. Visual review favors this patch.
-  Sky and below-ground Gaussians remain visible. The terrain check finds one supported seed
-  and 917 visible Gaussian centers more than 0.5 m below both height fits.
-  The matched 640 px sky cache qualifies with the same poses, seeds, and evaluation masks.
-  The sky masks remove 13 percent of valid training pixels at source resolution.
-  The 2,000-step sky-mask comparison starts on a prewarmed GPU host.
-  See the [sky cache receipt](../tmp/tasks/splat/ground-matching-20261120/compact-quality/sky-cache-proof.json).
-  The [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
-  finishes 2,000 steps and is live in the viewer. Compare the previews before extending coverage.
-  The [depth-only comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactdepthcull2k)
-  is live with the compact baseline's camera frame.
-  Remove 696 visible Gaussians that remain below both terrain fits with horizontal
-  shifts of up to 1 m per axis. The filter also checks each Gaussian's vertical extent.
-  The cull exposes more holes during visual review. The
+  completes 2,000 steps and is live in the viewer. Visual review favors this patch. Sky and
+  below-ground Gaussians remain visible. The terrain check finds one supported seed and 917
+  visible Gaussian centers more than 0.5 m below both height fits. The matched 640 px sky cache
+  qualifies with the same poses, seeds, and evaluation masks. The sky masks remove 13 percent
+  of valid training pixels at source resolution. The 2,000-step sky-mask comparison starts on a
+  prewarmed GPU host. See the
+  [sky cache receipt](../tmp/tasks/splat/ground-matching-20261120/compact-quality/sky-cache-proof.json).
+  The
+  [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
+  finishes 2,000 steps and is live in the viewer. Compare the previews before extending
+  coverage. The
+  [depth-only comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactdepthcull2k)
+  is live with the compact baseline's camera frame. Remove 696 visible Gaussians that remain
+  below both terrain fits with horizontal shifts of up to 1 m per axis. The filter also checks
+  each Gaussian's vertical extent. The cull exposes more holes during visual review. The
   [ground-lift comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactgroundlift2k)
   moves those same 696 centers to the fitted terrain at their original horizontal positions.
-  The median lift is 0.64 m.
-  Check ground coverage at walking height before changing the training loss.
-  See the [lift verification](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
-  See the [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json)
-  and the [export proof](../tmp/tasks/splat/ground-matching-20261120/compact-quality/depth-cull-proof.json).
-  See the [short patch qualification](../tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
-  The adjacent walk at 798–834 seconds registers 144 positions. Its reconstruction
-  collapses the recorded 45.35 m displacement to 5.95 m and fails the trajectory check.
-  All six extracted sections of that solve also fail. Fresh 36-capture solves
-  reuse the calibrated match checkpoint. Each registers all 36 captures, with
-  0.17–0.55 m held-out GPS RMS. All five seams pass held-out camera checks.
-  The native stitch recovers 45.64 m against 45.35 m recorded, with 0.78 m
-  held-out GPS RMS over 16 fixes and all 144 positions. The four-direction
-  cross-row test evaluates 560 image pairs and verifies zero of 57 independent
-  landmarks. The standalone 2k preview admits 496 training and 52 evaluation
-  views. Its CPU cache is ready. GPU placement waits for a host with the exact
-  trainer image and sufficient headroom. The 640 px cache passes with a
-  3.38 GB training budget and the same footprint. Use a 5 GiB host request
-  for this preview.
-  Extend the original walk with the same clip at 344.0–381.75 seconds.
-  The 151-panorama extraction completes. The combined input verifies
-  46 exact shared frames and appends 102 unique positions while keeping
-  the original 120 positions and their evaluation split. CPU preparation
-  admits 444 projected views and masks. The CUDA feature job exceeded its placement
-  deadline. The six-thread CPU retry extracts all 444 views in 5.7 minutes and
-  publishes the feature checkpoint. GPU matching completes and publishes the
-  combined database. Eight of nine reconstruction windows pass their trajectory checks.
-  One window registers all 36 captures but fails its GPS, displacement and speed checks.
-  A 48-capture replacement passes both overlaps. The native merge still fails
-  the whole-walk GPS check at 13.10 m RMS. Holding the accepted first 120 poses
-  fixed brings the pose diagnostic to 2.37 m RMS and the peak speed to 1.87 m/s.
-  Fixed-pose triangulation retains all 222 captures and reproduces the approved
-  poses. Native trajectory and seam checks pass. The scoped model retains 22,965
-  seeds, 398 training views and 45 evaluation views across all physical captures.
-  CPU cache qualification passes with a measured 7.44 GiB host-memory budget.
-  The [2,000-step preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowunion2k)
+  The median lift is 0.64 m. Check ground coverage at walking height before changing the
+  training loss. See the
+  [lift verification](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
+  See the
+  [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json)
+  and the
+  [export proof](../tmp/tasks/splat/ground-matching-20261120/compact-quality/depth-cull-proof.json).
+  See the
+  [short patch qualification](../tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
+  The adjacent walk at 798–834 seconds registers 144 positions. Its reconstruction collapses
+  the recorded 45.35 m displacement to 5.95 m and fails the trajectory check. All six extracted
+  sections of that solve also fail. Fresh 36-capture solves reuse the calibrated match
+  checkpoint. Each registers all 36 captures, with 0.17–0.55 m held-out GPS RMS. All five seams
+  pass held-out camera checks. The native stitch recovers 45.64 m against 45.35 m recorded,
+  with 0.78 m held-out GPS RMS over 16 fixes and all 144 positions. The four-direction
+  cross-row test evaluates 560 image pairs and verifies zero of 57 independent landmarks. The
+  standalone 2k preview admits 496 training and 52 evaluation views. Its CPU cache is ready.
+  GPU placement waits for a host with the exact trainer image and sufficient headroom. The 640
+  px cache passes with a 3.38 GB training budget and the same footprint. Use a 5 GiB host
+  request for this preview. Extend the original walk with the same clip at 344.0–381.75
+  seconds. The 151-panorama extraction completes. The combined input verifies 46 exact shared
+  frames and appends 102 unique positions while keeping the original 120 positions and their
+  evaluation split. CPU preparation admits 444 projected views and masks. The CUDA feature job
+  exceeded its placement deadline. The six-thread CPU retry extracts all 444 views in 5.7
+  minutes and publishes the feature checkpoint. GPU matching completes and publishes the
+  combined database. Eight of nine reconstruction windows pass their trajectory checks. One
+  window registers all 36 captures but fails its GPS, displacement and speed checks. A
+  48-capture replacement passes both overlaps. The native merge still fails the whole-walk GPS
+  check at 13.10 m RMS. Holding the accepted first 120 poses fixed brings the pose diagnostic
+  to 2.37 m RMS and the peak speed to 1.87 m/s. Fixed-pose triangulation retains all 222
+  captures and reproduces the approved poses. Native trajectory and seam checks pass. The
+  scoped model retains 22,965 seeds, 398 training views and 45 evaluation views across all
+  physical captures. CPU cache qualification passes with a measured 7.44 GiB host-memory
+  budget. The
+  [2,000-step preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowunion2k)
   fails repeat visual review with a sparse row and blurred floaters. In the same 35 m corridor,
-  it retains 9,974 visible Gaussian centers compared with 76,674 in the wider 8k model.
-  Step 1,600 prunes 111,031 of 139,245 Gaussians. The
+  it retains 9,974 visible Gaussian centers compared with 76,674 in the wider 8k model. Step
+  1,600 prunes 111,031 of 139,245 Gaussians. The
   [2,000-step retry](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowcadence2k)
-  uses the same data and reduces the densification holdoff from 598 to 379 steps.
-  It exports 112,647 Gaussians and has mixed held-out scores.
-  Compare the same held-out views and the shared corridor. Keep the promising wider 8k
-  preview for visual comparison. See the
+  uses the same data and reduces the densification holdoff from 598 to 379 steps. It exports
+  112,647 Gaussians and has mixed held-out scores. Compare the same held-out views and the
+  shared corridor. Keep the promising wider 8k preview for visual comparison. See the
   [support audit](../tmp/tasks/splat/ground-matching-20261120/close-inspection-20261124/common-row-support.json)
-  and the [native trajectory receipt](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-stitch-v1/trajectory-result.json).
-  The [wider 8k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide8k)
-  continues the accepted 4k checkpoint with the same
-  296 training views, 27 evaluation views and 2,800-step growth cutoff.
-  Held-out PSNR rises from 17.13 to 17.86 dB, SSIM from 0.410 to 0.420,
-  and LPIPS falls from 0.847 to 0.816. The first drone
-  comparison uses the closer fixed-calibration trailing window. The expanded test uses
-  311 pairs and still has zero independent inliers. Require independent landmarks and
-  one ground surface for joint rendering.
-  Clip 002 remains below
-  evaluation coverage after retriangulating from its original pairs. Measure packed
-  cache transfer after clip 001 spends 415 seconds staging 2.58 GB on its GPU worker.
-  P's checkpointed mapping passes standalone geometry admission. Two SIFT comparisons
-  against the published drone model find zero independent inliers. Try the dirt-lane
-  crossing near 310.7 seconds with shared trellis row ends. Require independent alignment
-  checks before joint training. Extend accepted
-  settings to whole recordings and evaluate drone-ground overlap before joint publication. See the
-  [ground pilot](../tmp/tasks/splat/ground-matching-20261120/).
-  Run a matched sky-loss experiment from the wider 4k input and Splatfacto
-  settings. Apply the sky exclusion to training loss after loading the verified
-  native cache. Keep the same poses, seeds, capture split and viewer presets.
-  CPU preparation and a native shard check pass. Sky masking removes 12.7
-  percent of previously valid training pixels across 293 of 296 views.
-  The first 4k scheduler attempt expires after 95 minutes without placement.
-  Retain the mask and cache receipts for a retry when an exact-image host has
-  compatible CPU and GPU capacity. Compare the same 27 held-out foreground
-  views before publishing.
-  The July 13 orthomosaic improves vegetation contrast in both held-out
-  sections of each B North walk. The sections prefer different horizontal
-  offsets or yaw. Reserve distinctive landmarks to resolve which rows
-  correspond before applying an alignment. The 1 m USGS ground surface
-  agrees with held-out soil-like cells to 0.05–0.13 m median absolute
-  residual across the four fits, compared with 0.24–0.43 m for a flat
-  surface. The GPS-only horizontal placement gives similar terrain
-  residuals. The current drone patch is about 77 m north of the nearer
-  i360 camera path. See the
+  and the
+  [native trajectory receipt](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-stitch-v1/trajectory-result.json).
+  The
+  [wider 8k experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide8k)
+  continues the accepted 4k checkpoint with the same 296 training views, 27 evaluation views
+  and 2,800-step growth cutoff. Held-out PSNR rises from 17.13 to 17.86 dB, SSIM from 0.410 to
+  0.420, and LPIPS falls from 0.847 to 0.816. The first drone comparison uses the closer
+  fixed-calibration trailing window. The expanded test uses 311 pairs and still has zero
+  independent inliers. Require independent landmarks and one ground surface for joint
+  rendering. Clip 002 remains below evaluation coverage after retriangulating from its original
+  pairs. Measure packed cache transfer after clip 001 spends 415 seconds staging 2.58 GB on its
+  GPU worker. P's checkpointed mapping passes standalone geometry admission. Two SIFT
+  comparisons against the published drone model find zero independent inliers. Try the
+  dirt-lane crossing near 310.7 seconds with shared trellis row ends. Require independent
+  alignment checks before joint training. Extend accepted settings to whole recordings and
+  evaluate drone-ground overlap before joint publication. See the
+  [ground pilot](../tmp/tasks/splat/ground-matching-20261120/). Run a matched sky-loss
+  experiment from the wider 4k input and Splatfacto settings. Apply the sky exclusion to
+  training loss after loading the verified native cache. Keep the same poses, seeds, capture
+  split and viewer presets. CPU preparation and a native shard check pass. Sky masking removes
+  12.7 percent of previously valid training pixels across 293 of 296 views. The first 4k
+  scheduler attempt expires after 95 minutes without placement. Retain the mask and cache
+  receipts for a retry when an exact-image host has compatible CPU and GPU capacity. Compare
+  the same 27 held-out foreground views before publishing. The July 13 orthomosaic improves
+  vegetation contrast in both held-out sections of each B North walk. The sections prefer
+  different horizontal offsets or yaw. Reserve distinctive landmarks to resolve which rows
+  correspond before applying an alignment. The 1 m USGS ground surface agrees with held-out
+  soil-like cells to 0.05–0.13 m median absolute residual across the four fits, compared with
+  0.24–0.43 m for a flat surface. The GPS-only horizontal placement gives similar terrain
+  residuals. The current drone patch is about 77 m north of the nearer i360 camera path. See
+  the
   [orthomosaic and terrain comparison](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md).
-  At P, the July 24 orthomosaic warps the rows at the two repaired
-  cores. The July 27 ortho and published drone splat both show continuous
-  rows there. Use the July 27 reference for that detail. Verify independent
-  landmarks before transferring any fitted transform to a published model.
+  At P, the July 24 orthomosaic warps the rows at the two repaired cores. The July 27 ortho and
+  published drone splat both show continuous rows there. Use the July 27 reference for that
+  detail. Verify independent landmarks before transferring any fitted transform to a published
+  model.
 
 - [/] Move Splat worker code from ConfigMaps into versioned, digest-pinned images. Stop
-  creating code-bearing ConfigMaps for new runs. Reuse the existing cluster image builders
-  and ingestion owners. Keep run settings small and separate from code. Audit namespace
-  references, preserve recovery evidence and remove obsolete Splat ConfigMaps. Qualify each
-  affected worker from its exact image before continuing the repeatable capture workflow.
-  See the [worker-image migration](../tmp/tasks/splat/worker-images-20261119/).
-  The verified archive preserves 347 obsolete ConfigMaps. Fresh reference checks permit their
-  removal, with no live conflicts. Splat retains nine ConfigMaps for nonterminal workloads.
-  The first trainer runtime image is building. CPU workers and native image qualification
-  remain open. Do not submit another code-bearing ConfigMap while completing these phases.
+  creating code-bearing ConfigMaps for new runs. Reuse the existing cluster image builders and
+  ingestion owners. Keep run settings small and separate from code. Audit namespace references,
+  preserve recovery evidence and remove obsolete Splat ConfigMaps. Qualify each affected worker
+  from its exact image before continuing the repeatable capture workflow. See the
+  [worker-image migration](../tmp/tasks/splat/worker-images-20261119/). The verified archive
+  preserves 347 obsolete ConfigMaps. Fresh reference checks permit their removal, with no live
+  conflicts. Splat retains nine ConfigMaps for nonterminal workloads. The first trainer runtime
+  image is building. CPU workers and native image qualification remain open. Do not submit
+  another code-bearing ConfigMap while completing these phases.
 
 - [/] Diagnose and repair the central distorted rows in the accepted full stitched capture.
   Trace the screenshot to source patches and compare source frames, retained seeds, training
   and composition. Preserve the accepted full artifact. Test a local repair through existing
   native owners and review the same camera before replacing any source. See the
-  [central artifact diagnosis](../tmp/tasks/splat/central-artifact-20261119/).
-  View selection removes valid seed support despite continuous footage. The targeted 71-view
-  repair restores 1,395 diagnostic seeds from 243 and clears the central tangle in its native
-  4k source preview. Review the replacement in the full composition and repair the neighboring
-  context as needed. Qualify the general coverage-aware selector separately before adoption.
+  [central artifact diagnosis](../tmp/tasks/splat/central-artifact-20261119/). View selection
+  removes valid seed support despite continuous footage. The targeted 71-view repair restores
+  1,395 diagnostic seeds from 243 and clears the central tangle in its native 4k source
+  preview. Review the replacement in the full composition and repair the neighboring context as
+  needed. Qualify the general coverage-aware selector separately before adoption.
 
 - [/] Validate the same workflow end to end on a second capture. Run B North July 13 alongside
-  P. The first B North CPU job extracts 527 expected frames at the uncapped 2 fps setting.
-  Use the same versioned workflow and training profile. Change capture settings and measured
-  resources. Build B North poses and geometry from its own frames. Run discovery,
-  extraction, reconstruction, coverage-aware patch selection, training, stitching, verified
-  publication and viewer review. Record any manual intervention as a pipeline defect. Fix it
-  in the existing owner and repeat the affected qualification. Preserve phase receipts and
-  checkpoints. A successful native repair of P alone does not satisfy this gate. See the
-  [cross-capture validation plan](../tmp/tasks/splat/cross-capture-validation-20261119/).
-  The first mapping retains 325 of 527 frames in its largest component. Its GPS check passes
-  for those frames. Retain the full-capture hold while testing new links on the same inputs.
-  See the [registration recovery](../tmp/tasks/splat/cross-capture-validation-20261119/recovery-20261119/).
+  P. The first B North CPU job extracts 527 expected frames at the uncapped 2 fps setting. Use
+  the same versioned workflow and training profile. Change capture settings and measured
+  resources. Build B North poses and geometry from its own frames. Run discovery, extraction,
+  reconstruction, coverage-aware patch selection, training, stitching, verified publication and
+  viewer review. Record any manual intervention as a pipeline defect. Fix it in the existing
+  owner and repeat the affected qualification. Preserve phase receipts and checkpoints. A
+  successful native repair of P alone does not satisfy this gate. See the
+  [cross-capture validation plan](../tmp/tasks/splat/cross-capture-validation-20261119/). The
+  first mapping retains 325 of 527 frames in its largest component. Its GPS check passes for
+  those frames. Retain the full-capture hold while testing new links on the same inputs. See
+  the
+  [registration recovery](../tmp/tasks/splat/cross-capture-validation-20261119/recovery-20261119/).
   The 51-frame 2 fps and 101-frame 4 fps trials register all local views and pass the GPS
-  trajectory screen. Extend the faster 2 fps variant with two 51-frame windows, each sharing
-  21 original views with the center. The free-calibration fits disagree by 6.60 m and 5.23 m
-  RMS on shared evaluation positions. Fixed-calibration mapping reuses the saved matches,
-  registers every view and reduces residuals to 0.012 m and 0.036 m. The single fixed solve
-  registers all 111 frames and passes the GPS trajectory check at 2.33 m RMS. Select a bounded
-  candidate from the supported outer patches, verify training seeds and masks, and qualify
-  the native cache and trainer against its original splits. The first B North 4k patch
-  completes native training, four held-out renders and a verified PLY export. It is available
-  for visual review in the [public viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
+  trajectory screen. Extend the faster 2 fps variant with two 51-frame windows, each sharing 21
+  original views with the center. The free-calibration fits disagree by 6.60 m and 5.23 m RMS
+  on shared evaluation positions. Fixed-calibration mapping reuses the saved matches, registers
+  every view and reduces residuals to 0.012 m and 0.036 m. The single fixed solve registers all
+  111 frames and passes the GPS trajectory check at 2.33 m RMS. Select a bounded candidate from
+  the supported outer patches, verify training seeds and masks, and qualify the native cache
+  and trainer against its original splits. The first B North 4k patch completes native
+  training, four held-out renders and a verified PLY export. It is available for visual review
+  in the [public viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
   See the [overlap pilot](../tmp/tasks/splat/phase-retry-20261120/overlap-windows/).
 
 - [x] Continue the accepted corrected-geometry 0.80 model from 4k to 8k total steps. Keep
@@ -274,14 +259,14 @@
   pipeline. The native full-capture qualification completes all 100 planned trainable cells.
   Promote the qualified adapters and durable phase receipts into existing ingestion owners.
   Record training completion before evaluation, resume only the failed phase, retry transient
-  API reads and preserve earlier attempts. Use immutable product images for production.
-  The opt-in Dagster handoff for prepared captures now preserves feature, match, and raw model
+  API reads and preserve earlier attempts. Use immutable product images for production. The
+  opt-in Dagster handoff for prepared captures now preserves feature, match, and raw model
   checkpoints and records stage attempts. Qualify GPU matching and adoption with the deployed
   Dagster image. Connect incoming frame preparation and the remaining geometry and training
-  gates before enabling automatic execution.
-  Automatic execution for incoming captures remains open. Preserve the accepted references,
-  shared poses, checkpoints, local scratch, placement, source hashes and coverage holds. See
-  the [full-set record](../tmp/tasks/splat/full-set-20261118/) and
+  gates before enabling automatic execution. Automatic execution for incoming captures remains
+  open. Preserve the accepted references, shared poses, checkpoints, local scratch, placement,
+  source hashes and coverage holds. See the
+  [full-set record](../tmp/tasks/splat/full-set-20261118/) and
   [integration record](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
 
 - [x] Take the complete reviewed P drone flight through native patch training and composition.
@@ -292,15 +277,14 @@
       acceptance remains open. See the
       [full-set record](../tmp/tasks/splat/full-set-20261118/).
 
-- [/] Improve perimeter depth in the first B North July 13 drone patch. The 1:30–1:50
-      interval spans a turnaround between parallel legs. It produces no verified links to
-      the original window. Select additional views by footprint and verify links and
-      registration coverage before training a matched comparison.
-      Trace the doubled ground to the two straight legs. No retained seed tracks link
-      them. Independent terrain supports a 2.33 m relative correction. The median gap
-      falls from 2.36 m to 0.17 m in 77 held-out cells. Train the separate controls and
-      verify aligned geometry and appearance before replacing the experiment.
-      See the [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/).
+- [/] Improve perimeter depth in the first B North July 13 drone patch. The 1:30–1:50 interval
+  spans a turnaround between parallel legs. It produces no verified links to the original
+  window. Select additional views by footprint and verify links and registration coverage
+  before training a matched comparison. Trace the doubled ground to the two straight legs. No
+  retained seed tracks link them. Independent terrain supports a 2.33 m relative correction.
+  The median gap falls from 2.36 m to 0.17 m in 77 held-out cells. Train the separate controls
+  and verify aligned geometry and appearance before replacing the experiment. See the
+  [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/).
 
 - [ ] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
       output rows back to their source tile, checkpoint and retained seed support. Compare
@@ -321,8 +305,8 @@
       each stage receipt.
 
 - [/] Count distinct physical captures when applying training-seed admission to i360 cube
-      faces. The native subset owner has focused coverage for the three-capture rule and
-      split isolation. Qualify the pinned worker against both first B North pilot maps.
+  faces. The native subset owner has focused coverage for the three-capture rule and split
+  isolation. Qualify the pinned worker against both first B North pilot maps.
 
 - [ ] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
       `FailedCreate`, quota admission and bounded no-Pod waits, while distinguishing
@@ -335,7 +319,8 @@
       [viewer guide](review/README.md).
 
 - [ ] Connect approved splat promotion to the existing ingestion workflow. Use the existing
-      approved splat publisher and list new splats after it verifies the public receipt. Keep experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`.
+      approved splat publisher and list new splats after it verifies the public receipt. Keep
+      experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`.
 
 - [ ] Add published splat visualization to the Map web app after the standalone viewer is
       established. Reuse the published catalog and immutable object references.
@@ -643,9 +628,9 @@
 - [x] Keep calibrated panorama intrinsics fixed during incremental reconstruction. Reuse the
       shared mapper owner, retain non-rig native defaults, and expose an explicit override.
       Both CLI families and invalid-value admission pass focused checks. Publish and verify a
-      helper-only image layer with the original native solver unchanged. Both reviews pass.
-      The build, 6,579 main tests and 157 Dagster tests pass. The native fixed-calibration
-      remap remains a quality experiment. See the
+      helper-only image layer with the original native solver unchanged. Both reviews pass. The
+      build, 6,579 main tests and 157 Dagster tests pass. The native fixed-calibration remap
+      remains a quality experiment. See the
       [qualification](../tmp/tasks/splat/ground-reconstruction-2026-11-15/calibration-fix.md).
 
 - [ ] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene

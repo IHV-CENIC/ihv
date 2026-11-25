@@ -2,15 +2,15 @@
 
 ## 2026-11-25
 
-- Publish the B North compact ground-lift comparison. Move 696 Gaussian centers to the
-  fitted terrain. Keep their shapes, colors, opacities, and horizontal positions.
+- Publish the B North compact ground-lift comparison. Move 696 Gaussian centers to the fitted
+  terrain. Keep their shapes, colors, opacities, and horizontal positions.
 
-- Publish a depth-only comparison for the B North compact i360 patch. The export removes
-  696 visible Gaussians that stay below the fitted terrain and keeps the same camera frame.
+- Publish a depth-only comparison for the B North compact i360 patch. The export removes 696
+  visible Gaussians that stay below the fitted terrain and keeps the same camera frame.
 
-- Publish the B North compact i360 left-side control. Use the container CPU limit to set
-  the standalone viewer's Nginx worker count. The viewer passes a startup check on the
-  256-core node that exhausted its memory before the change.
+- Publish the B North compact i360 left-side control. Use the container CPU limit to set the
+  standalone viewer's Nginx worker count. The viewer passes a startup check on the 256-core
+  node that exhausted its memory before the change.
 
 - Publish two B North i360 experiments in the standalone splat viewer. The compact preview
   covers 17.6 m with supported views on both sides. The extended row retry uses a shorter
