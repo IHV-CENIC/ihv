@@ -4,19 +4,6 @@
 
 ### Urgent
 
-- [x] Restore the Dagster survey journal and verify the next scheduled run. The repaired file
-      matches the last good report for all 55 products and 210 sources. All 54 published
-      products pass public map readback. The live repair preserves the seven corrupt originals.
-      The first scheduled run finished at 11:03 Pacific. Its report matches the recovered
-      product and source counts. See the
-      [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#dagster-direct-odm).
-
-- [x] Restore scheduled Central alert-audit publication. The November 24 scheduled run
-      completed at 18:21 Pacific on the image from GitLab job 198465. A separate reader
-      verified both exact S3 versions, the archive SHA-256, the receipt and private access. See
-      the
-      [scheduled-run evidence](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#central-alert-audit).
-
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
 - [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
