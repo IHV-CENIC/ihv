@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the Central fallback with an empty and a nonempty diagnostic object. A separate reader
+  matched the bytes and checked private access for both exact versions. See the
+  [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy).
+
 - Add a guarded fallback for missing Central compute logs after a rejected PUT. Require exact
   version readback and the full scheduled comparison. The image still needs CI publication and
   qualification. See the

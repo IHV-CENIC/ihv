@@ -87,10 +87,12 @@
   Separate readbacks matched all 152 objects to West and verified the five exact private
   versions. The synthetic canary reproduced the failure with both payload signing modes and
   HTTP/1.1. All four traced failed PUTs received HTTP 302. The next scheduled Job has a local
-  watcher that saves logs from each Pod attempt. The Central compute-log fallback now has local
-  tests for conditional writes and version checks. Publish the `s3-mirror` image through GitLab
-  CI, then qualify it before rollout. Require a successful scheduled copy. Keep the original
-  objects and versions. See the
+  watcher that saves logs from each Pod attempt. The Central fallback has local tests for
+  conditional writes and version checks. A native canary copied two diagnostic objects. A
+  separate reader verified both exact private versions. The GitLab push requires restored
+  authentication. Publish the `s3-mirror` image through GitLab CI and qualify it before
+  rollout. Require a successful scheduled copy. Keep the original objects and versions. See the
+  [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy),
   [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy),
   [scheduled log watcher](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts),
   [repair evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#central-artifacts),
