@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Reproduce Central S3 same-URL redirects from two nodes. Four HTTP 302 responses lacked S3
+  request IDs. Both private synthetic uploads and all 24 exact-version checks passed. See the
+  [Central redirect evidence](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
+
 - Reuse diagnostic captures for the same confirmed Job UID across metric gaps and activation
   changes. Retire inactive receipts after Kubernetes confirms Job deletion or replacement. Keep
   saved receipts when a lookup fails. See the
