@@ -101,7 +101,9 @@
   Held-out GPS RMS drops from 4.19 to 0.29 m on the same interval.
   Six left and three right views pass the independent check.
   Seed validation keeps all 63 positions in both variants, with 37 extra right training views.
-  Both 640 px caches pass. The two 2,000-step previews await available GPU hosts.
+  Both 640 px caches pass. The
+  [compact preview with both sides](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactboth2k)
+  completes 2,000 steps and is live in the viewer. The left-side control awaits a GPU host.
   Compare the previews before extending coverage.
   See the [short patch qualification](../tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
   The adjacent walk at 798–834 seconds registers 144 positions. Its reconstruction
@@ -136,8 +138,10 @@
   The [2,000-step preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowunion2k)
   fails visual review with a sparse row and blurred floaters. In the same 35 m corridor,
   it retains 9,974 visible Gaussian centers compared with 76,674 in the wider 8k model.
-  Step 1,600 prunes 111,031 of 139,245 Gaussians. A queued 2,000-step experiment
+  Step 1,600 prunes 111,031 of 139,245 Gaussians. The
+  [2,000-step retry](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowcadence2k)
   uses the same data and reduces the densification holdoff from 598 to 379 steps.
+  It exports 112,647 Gaussians and has mixed held-out scores.
   Compare the same held-out views and the shared corridor. Keep the promising wider 8k
   preview for visual comparison. See the
   [support audit](../tmp/tasks/splat/ground-matching-20261120/close-inspection-20261124/common-row-support.json)

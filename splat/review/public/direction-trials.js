@@ -1,4 +1,64 @@
 export const directionTrials = {
+  bnorthi360compactboth2k: {
+  "bytes": 57358537,
+  "label": "i360 · compact patch · both sides · 2k",
+  "steps": "2,000",
+  "psnr": "15.16",
+  "ssim": "0.315",
+  "size": "54.7",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-25T08:01:53Z",
+  "file": "data/experiments/bnorthi360compactboth2k-103a6f37d39ab49b806a301976396d89f516b4ef9433045455eeb1739d7b2c3d.ply",
+  "parameters": "i360 · 63 captures · 17.6 m · 640 px · 2k",
+  "publication": "experiment",
+  "description": "A shorter solve recovers the walking path and adds supported right-side sections. Contains 231,278 Gaussians.",
+  "warning": "Clip 001 · 3 of 6 held-out right-facing views passed",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
+  bnorthi360rowcadence2k: {
+  "bytes": 27938049,
+  "label": "i360 · extended row · densification retry · 2k",
+  "steps": "2,000",
+  "psnr": "13.85",
+  "ssim": "0.385",
+  "size": "26.6",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-24",
+  "splatCreatedAt": "2026-11-25T03:02:09Z",
+  "file": "data/experiments/bnorthi360rowcadence2k-b49b1c12d7f863656553bf0bee6cf512ff597ce2913d88f1a588f19fba92d3be.ply",
+  "parameters": "i360 · 222 captures · 379-step reset holdoff · 2k",
+  "publication": "experiment",
+  "description": "Uses the extended row and a shorter pause in densification after opacity resets. Contains 112,647 Gaussians.",
+  "warning": "Clip 001 · compare with the extended row 2k experiment",
+  "cameraFrame": "bnorthi360rowcadence2k",
+  "overview": {
+    "p": [
+      4.616505351662636,
+      -5.171130593121052,
+      3.740294019393623
+    ],
+    "target": [
+      0.19938232004642487,
+      0.0742030069231987,
+      -0.014260557480156422
+    ]
+  }
+},
   bnorthi360rowunion2k: {
   "bytes": 8637944,
   "label": "i360 · extended row · 2k",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-25
+
+- Publish two B North i360 experiments in the standalone splat viewer. The compact preview
+  covers 17.6 m with supported views on both sides. The extended row retry uses a shorter
+  densification holdoff.
+
 ## 2026-11-24
 
 - Audit 159 SMTP acceptances. Each of the 20 terminal Job UIDs received one alert. Link two
