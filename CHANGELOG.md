@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Trace the 14:26 Pacific CVAT autoscaler deadline to an init image pull timeout. The IPv4
+  address from the kubelet event also times out from a separate network. The current
+  authoritative address responds. See the
+  [registry address evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
+
 - Match the archived Splat geometry audit to its maintained worker. Confirm the scalar metrics,
   CLI output, and input rejection on 13 controls. Preserve the retained ConfigMaps for their
   suspended Jobs. See the

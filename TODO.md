@@ -213,6 +213,12 @@
   for 21:27 to 21:33 UTC. Capture future delayed Pods before deletion. See the
   [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md).
 
+- [/] Trace the November 25 14:26 Pacific CVAT registry timeout on
+  `pas.minn.net.internet2.edu`. The init pull tried an IPv4 address that also timed out from a
+  separate network. The current authoritative IPv4 address responds. A same-node probe resolved
+  a third IPv4 address and received HTTP 401. Trace the original kubelet resolver path. See the
+  [registry address evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
+
 - [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
   Redis fsync cause. Preserve the captured logs and events. Reopen runtime diagnosis if
   failures recur. See the
