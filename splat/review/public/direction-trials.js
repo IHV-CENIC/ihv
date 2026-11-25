@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactdepthcull2k: {
+  "bytes": 57185929,
+  "label": "i360 · compact patch · below-ground cull",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "54.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-25T16:35:02Z",
+  "file": "data/experiments/bnorthi360compactdepthcull2k-fdd7c534c86d5a262a7b28ffe6caea28809f166a1ec35df9c7413f8378453be2.ply",
+  "parameters": "i360 · compact 2k · below-ground export filter",
+  "publication": "experiment",
+  "description": "Removes 696 visible Gaussians that stay below the local terrain. Uses the same camera frame as the compact both-sides preview.",
+  "warning": "Depth-only comparison",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactleft2k: {
   "bytes": 51394633,
   "label": "i360 · compact patch · left-side control · 2k",

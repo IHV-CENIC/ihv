@@ -112,7 +112,13 @@
   See the [sky cache receipt](../tmp/tasks/splat/ground-matching-20261120/compact-quality/sky-cache-proof.json).
   The [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
   finishes 2,000 steps and is live in the viewer. Compare the previews before extending coverage.
-  See the [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json).
+  The [depth-only comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactdepthcull2k)
+  is live with the compact baseline's camera frame.
+  Remove 696 visible Gaussians that remain below both terrain fits with horizontal
+  shifts of up to 1 m per axis. The filter also checks each Gaussian's vertical extent.
+  Check shallow ground and coverage at walking height before changing the training loss.
+  See the [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json)
+  and the [export proof](../tmp/tasks/splat/ground-matching-20261120/compact-quality/depth-cull-proof.json).
   See the [short patch qualification](../tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
   The adjacent walk at 798–834 seconds registers 144 positions. Its reconstruction
   collapses the recorded 45.35 m displacement to 5.95 m and fails the trajectory check.

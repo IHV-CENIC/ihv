@@ -2,6 +2,9 @@
 
 ## 2026-11-25
 
+- Publish a depth-only comparison for the B North compact i360 patch. The export removes
+  696 visible Gaussians that stay below the fitted terrain and keeps the same camera frame.
+
 - Publish the B North compact i360 left-side control. Use the container CPU limit to set
   the standalone viewer's Nginx worker count. The viewer passes a startup check on the
   256-core node that exhausted its memory before the change.
