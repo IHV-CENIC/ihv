@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Match the CVAT and PurpleAir event timings to Haosu-07 kubelet metrics. A separate 144-second
+  runtime image pull overlapped the CVAT request. Keep diagnosis open for the node logs and
+  configuration. See the
+  [verified overlap](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/pull-overlap-verified.json).
+
 - Trace the 13:28 Pacific CVAT autoscaler deadline to a delayed image pull on Haosu-07. The
   container started 12 seconds before the deadline. Kubelet recorded 44 image removals for
   space earlier on that node. Two later scheduled Jobs passed on another node. See the

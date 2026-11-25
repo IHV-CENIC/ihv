@@ -182,9 +182,10 @@
 - [/] Trace the November 25 13:28 Pacific CVAT autoscaler image pull delay on Haosu-07. The
   300-second Job deadline left the autoscaler 12 seconds after startup. The image pull took 256
   seconds including waiting. The same node recorded 44 image removals for space after the image
-  was last seen cached. A PurpleAir pull also waited more than two minutes. Two later scheduled
-  CVAT Jobs passed on another node. Collect the kubelet pull queue and image removal records.
-  Capture future delayed Pods before deletion. See the
+  was last seen cached. A PurpleAir pull also waited more than two minutes. A separate
+  144-second runtime image pull overlapped the CVAT request. Two later scheduled CVAT Jobs
+  passed on another node. Get Haosu-07 kubelet logs and pull configuration for 21:27 to 21:33
+  UTC. Capture future delayed Pods before deletion. See the
   [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md).
 
 - [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
