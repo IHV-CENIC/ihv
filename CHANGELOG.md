@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Recheck the CVAT import autoscaler after the node exclusion. Three more scheduled Jobs
+  completed within 300 seconds. Keep the December 2 review date. See the
+  [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
+
 - Exclude `oru.gp-argo.greatplains.net` from Central alert-audit backups after a published
   backup hit its deadline during sandbox cleanup. Verify the exact private archive and receipt.
   See the

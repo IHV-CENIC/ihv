@@ -146,27 +146,16 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
-<!-- working-on: Diagnose three consecutive CVAT import-worker autoscaler failures. -->
+- [x] Qualify CVAT import-worker autoscaler recovery after the November 25 node failures. Three
+      Jobs failed on `oru.gp-argo.greatplains.net` before the exclusion. The latest three
+      scheduled Jobs passed on eligible nodes under the same 300-second deadline. Prometheus
+      recorded 170 success-time updates in three hours. Redis and Kvrocks were ready with zero
+      restarts. Retain the exclusion and its December 2 review date. See the
+      [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
 
-- [/] Diagnose three consecutive CVAT import-worker autoscaler failures. Preserve six failed
-  Pod logs. Redis connections fail during liveness-triggered restarts. Its previous log reports
-  a slow AOF fsync. Current CPU checks show no throttling.
-
-  The same Redis Pod has zero restarts. The November 23 spot check passes, and the autoscaler
-  runs successfully. The delayed AOF fsync counter rose from 341 to 391 since November 22. All
-  20 follow-up reads pass. One new delayed fsync coincides with the slowest mean disk write
-  time in the sample. Three November 24 Jobs reached their deadlines. Two Pods spent most of
-  the deadline in `PodInitializing` on different nodes. The third started earlier and still
-  timed out. Later scheduled Jobs passed. The failed Pods and their current logs are absent.
-  Three more Jobs on November 24 reached the same deadline. Two used the node from the failed
-  East CVAT backup. The third stayed in `PodInitializing` through the deadline. A local watcher
-  captured startup events and logs for delayed Pods. Three November 25 failures used
-  `oru.gp-argo.greatplains.net`. One lost 310 seconds to two image pulls including wait time.
-  The node also went NotReady. The autoscaler now excludes that node. Three scheduled Jobs
-  passed on other nodes under the same deadline. Review the exclusion December 2. Preserve
-  scaling rules, probes, resources, credentials and stored data. See the
-  [placement check](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler),
-  the
+- [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
+  Redis fsync cause. Preserve the captured logs and events. Reopen runtime diagnosis if
+  failures recur. See the
   [repeat failures](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#cvat-autoscaler),
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
   the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
