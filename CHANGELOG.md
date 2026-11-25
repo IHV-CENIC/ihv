@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify that the public Prometheus endpoint returns samples from either named replica across
+  requests. Match both runtime fingerprints and the Central backup's raw sample timestamps. See
+  the [routing evidence](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
+
 - Verify the 15:21 Pacific Central alert-audit backup. An independent Job read the exact
   private archive and receipt versions. See the
   [scheduled writer and readback](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md#scheduled-backup-and-readback).
