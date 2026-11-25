@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Export the standby InfluxDB storage-writer timeout counter. Verify one fresh series on both
+  Prometheus replicas and the public endpoint. See the
+  [counter verification](tmp/tasks/dev/influx-writer-stages-20261125-D9GxsN/README.md).
+
 - Verify that the weekly node-review image reports 56 overdue node entries and three process
   entries. Reconcile the one terminal Job alert that stopped firing with its archived
   notification. See the

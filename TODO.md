@@ -341,9 +341,12 @@
   4.45-second mean writes. Longer disk delays also occurred without logged timeouts. Standby
   HTTP 500 counters match all ten primary timeout logs in six scrape intervals. The first six
   responses averaged 10.175 seconds. The later four averaged 20.002 seconds. The live stream
-  returned HTTP 204 twice after 21:11 UTC with 7.3 MB queued. The 19:45 to 21:11 UTC Pod logs
-  show no new replication timeouts. Identify the cause before changing standby or replication
-  settings. See the
+  returned HTTP 204 at the latest check with 7.52 MB queued. Logs and HTTP counters show no new
+  write timeouts from 21:11 to 23:09 UTC. The standby monitor now exports the single
+  storage-writer timeout counter on both replicas and the public endpoint. Compare its next
+  increase with the primary errors and standby HTTP responses. Identify the cause before
+  changing standby or replication settings. See the
+  [writer counter verification](tmp/tasks/dev/influx-writer-stages-20261125-D9GxsN/README.md),
   [standby response comparison](tmp/tasks/dev/influx-replication-target-metrics-20261125-lZvMJ9/README.md),
   [live replication check](tmp/tasks/dev/influx-replication-live-20261125-hYEt4K/README.md),
   [November 25 comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing)

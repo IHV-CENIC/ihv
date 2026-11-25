@@ -64,7 +64,7 @@ spec:
       metricRelabelings:
         - sourceLabels:
             - __name__
-          regex: http_api_requests_total|storage_compactions_queued|go_(info|goroutines|threads|memstats_heap_(alloc|inuse)_bytes|gc_duration_seconds_(sum|count))|http_api_request_duration_seconds_(sum|count)|query_influxdb_source_read_request_duration_seconds_(sum|count)
+          regex: http_api_requests_total|storage_compactions_queued|storage_writer_timeouts|go_(info|goroutines|threads|memstats_heap_(alloc|inuse)_bytes|gc_duration_seconds_(sum|count))|http_api_request_duration_seconds_(sum|count)|query_influxdb_source_read_request_duration_seconds_(sum|count)
           action: keep
 ---
 apiVersion: monitoring.coreos.com/v1
