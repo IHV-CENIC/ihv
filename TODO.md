@@ -187,9 +187,13 @@
   image archive. The COLMAP review job uses this context through GitLab CI. Obtain the CI
   receipt and verify its exact image before replacing a runtime reference. Four suspended
   bundle adjustment Jobs mount the checkpoint files. Fixture controls verify the archived
-  SQLite snapshot, input staging, and byte-exact model restore. Preserve these handoffs when
-  packaging the six remaining versions. Keep the nine maps for the 23 suspended Jobs that
-  reference them. See the
+  SQLite snapshot, input staging, and byte-exact model restore. The COLMAP context now stages a
+  maintained mapping-only database worker. The isolated CLI matched the archive receipt and
+  database bytes. Qualify the exact image. Preserve the checkpoint handoffs when packaging the
+  five remaining versions. Keep the nine maps for the 23 suspended Jobs that reference them.
+  See the
+  [mapping worker verification](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md),
+  the
   [geometry image context](tmp/tasks/dev/splat-colmap-geometry-package-20261125-0LStB5/README.md),
   the
   [geometry and checkpoint checks](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md),

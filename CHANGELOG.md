@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Package the Splat mapping database worker in the COLMAP build context. It preserves mapping
+  tables and checksums while leaving the full source intact. See the
+  [archive compatibility check](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md).
+
 - Add the COLMAP runner to GitLab image review. The existing builder accepts the planned
   archive and retains the native build identity. Verify the geometry file in a separate
   unpublished image build. See the
