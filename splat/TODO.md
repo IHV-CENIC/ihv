@@ -97,6 +97,13 @@
   five left held-out views. The experiment adds 80 left training and five left
   evaluation views. It has 189 versus 122 occupied cells in the measured left band.
   Both 4k experiments expose the same three physical viewpoints and sky image.
+  The fresh four-direction solve recovers all 63 positions on a 17.6 m patch.
+  Held-out GPS RMS drops from 4.19 to 0.29 m on the same interval.
+  Six left and three right views pass the independent check.
+  Seed validation keeps all 63 positions in both variants, with 37 extra right training views.
+  Both 640 px caches pass. The two 2,000-step previews await available GPU hosts.
+  Compare the previews before extending coverage.
+  See the [short patch qualification](../tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
   The adjacent walk at 798–834 seconds registers 144 positions. Its reconstruction
   collapses the recorded 45.35 m displacement to 5.95 m and fails the trajectory check.
   All six extracted sections of that solve also fail. Fresh 36-capture solves

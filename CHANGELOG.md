@@ -2,6 +2,11 @@
 
 ## 2026-11-24
 
+- Test a shorter B North i360 patch with saved four-direction matches. The 63-position solve
+  reduces held-out GPS RMS from 4.19 to 0.29 m on the same interval. Seed validation keeps three
+  held-out right views for the preview. See the
+  [qualification](tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
+
 - Start the [public sensor export guide](sensors/sensor-exports/README.md) with an all-sensor
   CSV example. Document date, block, and measurement filters for the full public catalog.
 
