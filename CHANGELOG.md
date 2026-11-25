@@ -2,10 +2,32 @@
 
 ## 2026-11-24
 
+- Audit 159 SMTP acceptances. Each of the 20 terminal Job UIDs received one alert. Link two
+  retained bridge failures to diagnostic capture timeouts. See the
+  [delivery audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery).
+
 - Test a shorter B North i360 patch with saved four-direction matches. The 63-position solve
-  reduces held-out GPS RMS from 4.19 to 0.29 m on the same interval. Seed validation keeps three
-  held-out right views for the preview. See the
+  reduces held-out GPS RMS from 4.19 to 0.29 m on the same interval. Seed validation keeps
+  three held-out right views for the preview. See the
   [qualification](tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
+
+- Verify the first scheduled Central alert-audit backup on the replacement image. A separate
+  reader checked both exact S3 versions, the encrypted archive hash and private access. See the
+  [scheduled-run evidence](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#central-alert-audit).
+
+- Verify four exact repaired Central artifact versions. Two are empty and two contain log data.
+  Record the recurring CVAT autoscaler deadlines and the local Git history search for archived
+  Splat workers.
+
+- Retry the East media seed on a different node after the previous node became NotReady.
+  Preserve the claims and transfer limits. Capture Pod status and keep both mirror schedules
+  suspended pending checksum readback.
+
+- Deploy the published image for the Central alert-audit and East coordinated CVAT CronJobs.
+  Verify both image pins through Kubernetes readback. Scheduled-run verification remains open.
+
+- Close the Timescale range recheck after the read returned 3,837 rows in 6.3 milliseconds.
+  Record the failed East media seed retry and keep both regional mirrors suspended.
 
 - Start the [public sensor export guide](sensors/sensor-exports/README.md) with an all-sensor
   CSV example. Document date, block, and measurement filters for the full public catalog.

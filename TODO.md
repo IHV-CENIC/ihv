@@ -11,14 +11,11 @@
       product and source counts. See the
       [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#dagster-direct-odm).
 
-<!-- working-on: Restore scheduled Central alert-audit publication. -->
-
-- [/] Restore scheduled Central alert-audit publication. A one-time backup passed exact archive
-  and receipt readback. The reviewed worker retries conditional PUTs and checks both
-  exact-version ACLs. The first image build lost its pinned Alpine Python package. The new pin
-  passed native package resolution. Verify the GitLab receipt, deploy its immutable image, and
-  verify a natural scheduled backup. See the
-  [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
+- [x] Restore scheduled Central alert-audit publication. The November 24 scheduled run
+      completed at 18:21 Pacific on the image from GitLab job 198465. A separate reader
+      verified both exact S3 versions, the archive SHA-256, the receipt and private access. See
+      the
+      [scheduled-run evidence](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#central-alert-audit).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
@@ -29,11 +26,14 @@
   native verification for the original failures. A new Central artifact copy failure is open
   below. The East shared-media seed still needs its full receipt and independent readback. The
   alert bridge now uses 256 MiB after three recent OOM kills. The next three scheduled Jobs
-  passed. The latest 24-hour audit found 78 SMTP acceptances across both monitors. Two terminal
-  Job identities received one alert each. Both replicas show newer successful runs before all
-  five InfluxDB watchdog recovery messages. The latest replica check passed 16 of 21 samples.
-  Shared Prometheus repair and the East seed remain open. Preserve failed evidence, stored
-  versions and storage holds. See the
+  passed. The November 24 audit found 159 SMTP acceptances. Each of the 20 terminal Job UIDs
+  received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
+  Two retained bridge Pods logged diagnostic capture timeouts during the last failure period.
+  The latest bridge run passed and the capture queue was empty. Capture stage timing if the
+  timeouts recur. Shared Prometheus repair and the East seed remain open. Preserve failed
+  evidence, stored versions and storage holds. See the
+  [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
+  the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
@@ -42,9 +42,13 @@
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
   replaced destination files and disable destination deletions. The complete East inventory
   checked 993,680 paths and passed the 256 GiB reserve check. The first seed failed. The
-  November 24 retry has an 8 GiB memory limit and passed both inventories. Require a checksum
-  receipt and independent full readback before activation. Pacific still needs a working mount.
-  See the
+  November 24 retry passed both inventories and began copying 995,380 files. Kubernetes marked
+  its node NotReady before the Pod entered deletion. The sampled OOM counter stayed at zero. A
+  new seed runs on a different node with the original claims, 8 GiB limit and 72-hour deadline.
+  A local observer records its Pod status and logs. Keep both schedules suspended. Require a
+  checksum receipt and independent full readback before activation. Pacific still needs a
+  working mount. See the
+  [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
@@ -55,8 +59,9 @@
   reader verified the receipt, bundle and 337 private object versions. The next natural run and
   both serial catch-ups reached their deadlines. Four parallel readers reduced version pinning
   from 975 to 97 seconds on the same node. The backup finished in 560 seconds. A separate
-  reader verified all 337 object versions. Deploy the immutable CI image and verify the next
-  natural run. See the
+  reader verified all 337 object versions. The live CronJob now uses the immutable image from
+  GitLab job 198465. Verify the first scheduled backup on that digest and read back its exact
+  versions. See the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
@@ -66,15 +71,21 @@
   different objects. A conditional S3 PUT restored the missing zero-byte object. All 165
   affected objects now match West. The Central-only reader read 79,597 compute logs and checked
   eight approval archive hashes. The November 24 copy failed again. Conditional PUTs restored
-  four more missing objects. All 144 items in that failure log now match West. The next full
-  catch-up reports new signature errors. Diagnose the recurring PUT failures and verify a
-  successful scheduled copy. See the
+  four missing objects in the first group of 144. The full catch-up hit more signature errors.
+  It ended on November 24. A separate comparison matched its 21 affected objects after one more
+  conditional PUT. A native check of four exact repaired versions found two nonempty objects
+  and two empty objects. Diagnose the recurring PUT failures and verify a successful scheduled
+  copy. See the
+  [version size check](tmp/tasks/dev/urgent-20261124-jIn6Jf/central-repair-size-result.log) and
+  the
   [copy reconciliation](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
-  `raw_database_binding.py` version on nine fixtures. Trace the 34 remaining source versions
-  and preserve the archived payloads. See the
+  `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
+  reachable from local Git refs found no further exact matches. Continue the trace from the
+  archived Jobs and image digests. Preserve the archived payloads. See the
+  [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the
   [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
@@ -94,18 +105,22 @@
   The same Redis Pod has zero restarts. The November 23 spot check passes, and the autoscaler
   runs successfully. The delayed AOF fsync counter rose from 341 to 391 since November 22. All
   20 follow-up reads pass. One new delayed fsync coincides with the slowest mean disk write
-  time in the sample. Repeat this comparison on recurrence to identify the cause before
-  selecting a repair. Preserve scaling rules, probes, resources, credentials and stored data.
-  See the
+  time in the sample. Three November 24 Jobs reached their deadlines. Two Pods spent most of
+  the deadline in `PodInitializing` on different nodes. The third started earlier and still
+  timed out. Later scheduled Jobs passed. The failed Pods and their current logs are absent.
+  Capture startup timing and container logs on recurrence. Preserve scaling rules, probes,
+  resources, credentials and stored data. See the
+  [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and the
   [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
-  failure-phase and runtime diagnostics are now active. Preserve previous logs and correlate
-  them with failed probes, query activity and exact container identities. Keep probes, limits,
-  source downloads and scientific results unchanged without repair evidence. See the
-  [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
+  failure-phase and runtime diagnostics are now active. On November 24 both API Pods were ready
+  with zero restarts, and a public read returned data from the standby. Preserve previous logs
+  and correlate them with failed probes, query activity and exact container identities. Keep
+  probes, limits, source downloads and scientific results unchanged without repair evidence.
+  See the [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
 
 - [x] Compare soil-sensor responses across rainfall events after October 31 and during the
       previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with
@@ -190,13 +205,11 @@
   in-place copy before activation. See the
   [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
-<!-- working-on: Diagnose historical Timescale range reads that exceed the five-second SQL deadline. -->
-
-- [/] Diagnose historical Timescale range reads that exceed the five-second SQL deadline. The
-  October 12 range check read 3,837 rows in 7.6 milliseconds. All 12 exact-key checks passed.
-  The old failing SQL is unavailable here. Capture it on recurrence before selecting a query or
-  index change. Preserve live ingestion, readiness and query limits. See the
-  [read comparison](tmp/tasks/sensors/timescale-history-repair-20261117/query-recheck-20261122-Ad5Isu/README.md).
+- [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
+      November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
+      index. All 12 exact-key checks passed. If the original timeout recurs, capture the exact
+      SQL before choosing a query or index change. See the
+      [read comparison](tmp/tasks/dev/wait-skip-review-20261124-2I2uxF/timescale-range.json).
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
@@ -206,10 +219,11 @@
   fails consistency qualification, so it is not selected. Shared monitoring workload reads and
   deployment writes remain denied. The November 22 named-replica check found four
   `KubeJobFailed` identities seen on only one replica. Repair the shared service through its
-  monitoring owner. The latest fixed-time check matched 109 identities across both replicas and
-  the public endpoint. A separate 21-sample check passed 16 times. Five sample sets had a
-  timeout. Preserve rules, routing and notification state. See the
-  [latest replica check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
+  monitoring owner. The November 24 fixed-time check matched 133 identities across both
+  replicas and the public endpoint. The November 23 check passed 16 of 21 samples. Five sample
+  sets had a timeout. Preserve rules, routing and notification state. See the
+  [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and the
+  [21-sample check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
@@ -220,15 +234,15 @@
   original records, claims and data. See the
   [log retention check](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/recheck-20261122-fMUHFG/README.md).
 
-<!-- working-on: Review the next node exclusion deadlines before November 18 and November 22 UTC. -->
+<!-- working-on: Verify the workloads for the two overdue node exclusions. -->
 
-- [/] Review the next node exclusion deadlines before November 18 and November 22 UTC. Keep the
-  Central hold on `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`.
-  The Central CronJob still excludes its node. The retained ThingsBoard backup on the Splat
-  node used no GPU. The node became NotReady on November 23 and lost two backup Pods. The
-  pinned review Job reports one due node and one due process rule. Direct node reads are
-  denied. Preserve both exclusions and review dates until the original workloads pass native
-  checks. See the
+- [/] Verify the workloads for the two overdue node exclusions. Keep the Central hold on
+  `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`. The Central
+  CronJob still excludes its node. The retained ThingsBoard backup on the Splat node used no
+  GPU. The node became NotReady on November 23 and lost two backup Pods. The pinned review Job
+  reports one due node and one due process rule. The November 23 CronJob records a scheduled
+  run without a new success. Direct reads of both nodes remain denied. Preserve both exclusions
+  and review dates until the original workloads pass native checks. See the
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
@@ -253,10 +267,11 @@
   attaches the volume, but CSI MountDevice returns DeadlineExceeded and an existing-operation
   error. The inspection code never starts, so no fresh file inventory is available. The owned
   Pod is removed and the claim UID, full spec and Bound state are preserved. Keep the retained
-  data and recovery hold. Reconcile the filesystem mount failure before another inspection. The
-  prior three attachment warnings do not establish file contents or active use. Reconcile the
-  November 16 critical attachment alert for `map-direct-odm-scratch` without deleting retained
-  data. See the
+  data and recovery hold. On November 24 Prometheus returned no firing claim alert or kubelet
+  volume metrics, and no active Pod used the claim. Reconcile the filesystem mount failure
+  before another inspection. The prior three attachment warnings do not establish file contents
+  or active use. Reconcile the November 16 critical attachment alert for
+  `map-direct-odm-scratch` without deleting retained data. See the
   [alert audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json),
   [native mount attempt](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md) and
   [earlier warning recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
