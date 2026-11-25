@@ -280,6 +280,15 @@
 
 ## Deferred
 
+- [ ] Test a read-only bridge from the Govee account to IHV MQTT for the H5901 timer and H5044
+      gateway. Check which events the timer exposes through the
+      [Govee MQTT event API](https://developer.govee.com/reference/subscribe-device-event). If
+      watering events are missing, check the account stream from the
+      [H5901 hardware test](https://github.com/lasswellt/govee-homeassistant/issues/135). Run a
+      short watering cycle from the app. Compare valve open and close timestamps and any
+      reported water volume with the app history. Publish verified fields on a dedicated IHV
+      MQTT topic.
+
 - [ ] Add soil probe depth history to the
       [PostGIS sensor catalog](map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
       channel, with a stable key for single probes. Add an assigned depth of 18 in (45.72 cm)
