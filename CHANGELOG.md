@@ -2,6 +2,12 @@
 
 ## 2026-11-24
 
+- Deploy the published image for the Central alert-audit and East coordinated CVAT CronJobs.
+  Verify both image pins through Kubernetes readback. Scheduled-run verification remains open.
+
+- Close the Timescale range recheck after the read returned 3,837 rows in 6.3 milliseconds.
+  Record the failed East media seed retry and keep both regional mirrors suspended.
+
 - Start the [public sensor export guide](sensors/sensor-exports/README.md) with an all-sensor
   CSV example. Document date, block, and measurement filters for the full public catalog.
 

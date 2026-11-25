@@ -15,9 +15,11 @@
 
 - [/] Restore scheduled Central alert-audit publication. A one-time backup passed exact archive
   and receipt readback. The reviewed worker retries conditional PUTs and checks both
-  exact-version ACLs. The first image build lost its pinned Alpine Python package. The new pin
-  passed native package resolution. Verify the GitLab receipt, deploy its immutable image, and
-  verify a natural scheduled backup. See the
+  exact-version ACLs. GitLab job 198465 published the replacement image. The live CronJob now
+  uses its digest. Verify the first scheduled backup on that digest and read back its exact
+  versions. See the
+  [image receipt](tmp/tasks/dev/wait-skip-review-20261124-2I2uxF/alert-audit-ci-receipt.json)
+  and the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
@@ -42,9 +44,11 @@
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
   replaced destination files and disable destination deletions. The complete East inventory
   checked 993,680 paths and passed the 256 GiB reserve check. The first seed failed. The
-  November 24 retry has an 8 GiB memory limit and passed both inventories. Require a checksum
-  receipt and independent full readback before activation. Pacific still needs a working mount.
-  See the
+  November 24 retry passed both inventories and began copying 995,380 files. Kubernetes
+  reported `BackoffLimitExceeded` at 12:18 Pacific. The peak sampled working set was 7.78 GiB
+  of the 8 GiB limit. The original Pod is gone, and its exit reason is unknown. Keep both
+  schedules suspended. Diagnose the transfer failure and require a checksum receipt and
+  independent full readback before activation. Pacific still needs a working mount. See the
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
@@ -55,8 +59,9 @@
   reader verified the receipt, bundle and 337 private object versions. The next natural run and
   both serial catch-ups reached their deadlines. Four parallel readers reduced version pinning
   from 975 to 97 seconds on the same node. The backup finished in 560 seconds. A separate
-  reader verified all 337 object versions. Deploy the immutable CI image and verify the next
-  natural run. See the
+  reader verified all 337 object versions. The live CronJob now uses the immutable image from
+  GitLab job 198465. Verify the first scheduled backup on that digest and read back its exact
+  versions. See the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
@@ -102,10 +107,11 @@
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
-  failure-phase and runtime diagnostics are now active. Preserve previous logs and correlate
-  them with failed probes, query activity and exact container identities. Keep probes, limits,
-  source downloads and scientific results unchanged without repair evidence. See the
-  [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
+  failure-phase and runtime diagnostics are now active. On November 24 both API Pods were ready
+  with zero restarts, and a public read returned data from the standby. Preserve previous logs
+  and correlate them with failed probes, query activity and exact container identities. Keep
+  probes, limits, source downloads and scientific results unchanged without repair evidence.
+  See the [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
 
 - [x] Compare soil-sensor responses across rainfall events after October 31 and during the
       previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with
@@ -190,13 +196,11 @@
   in-place copy before activation. See the
   [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
-<!-- working-on: Diagnose historical Timescale range reads that exceed the five-second SQL deadline. -->
-
-- [/] Diagnose historical Timescale range reads that exceed the five-second SQL deadline. The
-  October 12 range check read 3,837 rows in 7.6 milliseconds. All 12 exact-key checks passed.
-  The old failing SQL is unavailable here. Capture it on recurrence before selecting a query or
-  index change. Preserve live ingestion, readiness and query limits. See the
-  [read comparison](tmp/tasks/sensors/timescale-history-repair-20261117/query-recheck-20261122-Ad5Isu/README.md).
+- [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
+      November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
+      index. All 12 exact-key checks passed. If the original timeout recurs, capture the exact
+      SQL before choosing a query or index change. See the
+      [read comparison](tmp/tasks/dev/wait-skip-review-20261124-2I2uxF/timescale-range.json).
 
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
@@ -220,15 +224,15 @@
   original records, claims and data. See the
   [log retention check](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/recheck-20261122-fMUHFG/README.md).
 
-<!-- working-on: Review the next node exclusion deadlines before November 18 and November 22 UTC. -->
+<!-- working-on: Verify the workloads for the two overdue node exclusions. -->
 
-- [/] Review the next node exclusion deadlines before November 18 and November 22 UTC. Keep the
-  Central hold on `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`.
-  The Central CronJob still excludes its node. The retained ThingsBoard backup on the Splat
-  node used no GPU. The node became NotReady on November 23 and lost two backup Pods. The
-  pinned review Job reports one due node and one due process rule. Direct node reads are
-  denied. Preserve both exclusions and review dates until the original workloads pass native
-  checks. See the
+- [/] Verify the workloads for the two overdue node exclusions. Keep the Central hold on
+  `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`. The Central
+  CronJob still excludes its node. The retained ThingsBoard backup on the Splat node used no
+  GPU. The node became NotReady on November 23 and lost two backup Pods. The pinned review Job
+  reports one due node and one due process rule. The November 23 CronJob records a scheduled
+  run without a new success. Direct reads of both nodes remain denied. Preserve both exclusions
+  and review dates until the original workloads pass native checks. See the
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
@@ -253,10 +257,11 @@
   attaches the volume, but CSI MountDevice returns DeadlineExceeded and an existing-operation
   error. The inspection code never starts, so no fresh file inventory is available. The owned
   Pod is removed and the claim UID, full spec and Bound state are preserved. Keep the retained
-  data and recovery hold. Reconcile the filesystem mount failure before another inspection. The
-  prior three attachment warnings do not establish file contents or active use. Reconcile the
-  November 16 critical attachment alert for `map-direct-odm-scratch` without deleting retained
-  data. See the
+  data and recovery hold. On November 24 Prometheus returned no firing claim alert or kubelet
+  volume metrics, and no active Pod used the claim. Reconcile the filesystem mount failure
+  before another inspection. The prior three attachment warnings do not establish file contents
+  or active use. Reconcile the November 16 critical attachment alert for
+  `map-direct-odm-scratch` without deleting retained data. See the
   [alert audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json),
   [native mount attempt](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md) and
   [earlier warning recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
