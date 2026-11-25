@@ -145,9 +145,9 @@ completion marker only after all artifact uploads succeed. Failed captures retry
 of notification delivery. Pending captures are saved before helper execution and remain queued
 after their alerts expire. Retries rotate so a failed destination cannot starve later Jobs.
 Safe API or object-store error classes and HTTP status codes remain in retry state. A capture
-failure also fails the scheduled monitor run. Existing monitor-health checks retain that
-failure signal. The alert details contain the archived bundle location after successful
-capture.
+timeout also records the last known capture stage. A capture failure fails the scheduled
+monitor run. Existing monitor-health checks retain that failure signal. The alert details
+contain the archived bundle location after successful capture.
 
 If the Job is already absent, the bundle preserves the alert and an explicit unknown outcome.
 It cannot reconstruct deleted logs or prove why the Job disappeared. Retain Jobs and
@@ -175,7 +175,7 @@ partial response. Existing transition state and pending diagnostic captures rema
 external monitor retains its public endpoint and independent failure domain. Shared scrape and
 evaluator repair still belongs to the monitoring owner.
 
-The bridge keeps its 64-MiB memory allocation and original deadlines. Native collector controls
+The bridge uses 256 MiB of memory and keeps its original deadlines. Native collector controls
 complete in 40.9 seconds at 25 millicores and 2.8 seconds at one CPU under the same 45-second
 limit. The CPU increase gives capture and notification work room without extending that limit.
 
