@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the East CVAT catch-up after the scheduled startup timeout. A separate reader verified
+  the receipt, encrypted bundle and all 337 private object versions. The next scheduled backup
+  remains due. See the
+  [catch-up readback](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#east-cvat).
+
 - Publish the B North compact ground-lift comparison. Move 696 Gaussian centers to the fitted
   terrain. Keep their shapes, colors, opacities, and horizontal positions.
 

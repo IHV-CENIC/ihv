@@ -72,11 +72,13 @@
   GitLab job 198465. The East-only reader passed admission dry run. A watcher verifies the
   scheduled owner, timestamp, image and successful Job before it starts exact-version readback.
   The November 24 scheduled Job timed out after the image pull took 15 minutes including
-  waiting. The backup container ran for 236 seconds. A catch-up uses the same image and
-  deadline with flexible node placement. Verify its receipt and the next scheduled Job
-  independently. See the
-  [startup evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#east-cvat) and the
-  [scheduled reader](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-cvat) and the
+  waiting. The backup container ran for 236 seconds. A catch-up with the same image and
+  deadline finished at 23:59 Pacific. An independent reader verified the receipt, bundle and
+  all 337 private object versions. Verify the next scheduled Job and its receipt. See the
+  [catch-up readback](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#east-cvat) and
+  the [startup evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#east-cvat) and
+  the [scheduled reader](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-cvat) and
+  the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
