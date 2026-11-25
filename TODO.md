@@ -305,9 +305,10 @@
   reports one due node and one due process rule. The November 23 CronJob records a scheduled
   run without a new success. Direct reads of both nodes remain denied. A November 24 four-hour
   sample found no matching Central backup or Splat Pod on either node. The November 25 Splat
-  smoke Pod reached the four-minute deadline during the 9.78 GB image pull. Warm the pinned
-  image without a GPU, then repeat the CUDA check after the first Pod ends. Preserve both
-  exclusions and review dates until the original workloads pass native checks. See the
+  smoke Pod reached the four-minute deadline during the 9.78 GB image pull. After a CPU-only
+  warm-up, the pinned trainer passed the CUDA check on one RTX 3090. DCGM still reported Xid 79
+  for GPU 4. Check the affected device and NVLink allocation before clearing the Splat hold.
+  Preserve both exclusions and review dates. See the
   [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke),
   [workload sample](tmp/tasks/dev/urgent-release-20261124-aYGkmH/due-nodes-workload.json) and
   the

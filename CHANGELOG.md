@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify a Splat trainer CUDA smoke after warming its pinned image. Keep the GPU exclusion
+  after device metrics report Xid 79. See the
+  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke).
+
 - Start read-only diagnosis of the East Dagster artifact backup. The failed catch-up matched
   134,537 files and found one difference. Compare the unpublished receipt with East bytes. See
   the
