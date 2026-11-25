@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the first three scheduled CVAT autoscaler Jobs after the GP Argo placement change. All
+  three completed in 19 to 28 seconds. Both autoscaler alerts cleared. See the
+  [scheduled runs and alert checks](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md#scheduled-recovery).
+
 - Exclude GP Argo from future CVAT autoscaler Jobs after a sandbox deadline and delayed
   cleanup. Verify live placement and retain the Central backup hold. See the
   [placement evidence](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md).

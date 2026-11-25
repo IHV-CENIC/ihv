@@ -219,12 +219,13 @@
   a third IPv4 address and received HTTP 401. Trace the original kubelet resolver path. See the
   [registry address evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
 
-- [/] Verify the CVAT autoscaler after excluding `gp-argo.usd.edu`. The 14:31 Pacific Job
-  reached its deadline before sandbox readiness. Kubelet reported a reserved init name and a
-  sandbox kill timeout. The Job took another 231 seconds to become terminal. The live and
-  maintained placement now exclude this host from future autoscaler Jobs. Observe a scheduled
-  Job on an eligible host after the pre-change Job clears. See the
-  [placement and recovery evidence](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md).
+- [x] Verify the CVAT autoscaler after excluding `gp-argo.usd.edu`. The 14:31 Pacific Job
+      reached its deadline before sandbox readiness. Kubelet reported a reserved init name and
+      a sandbox kill timeout. The Job took another 231 seconds to become terminal. The live and
+      maintained placement now exclude this host from future autoscaler Jobs. Three scheduled
+      Jobs completed on eligible hosts in 19 to 28 seconds. Both autoscaler alerts cleared on
+      each Prometheus replica and the public endpoint. See the
+      [placement and recovery evidence](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md).
 
 - [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
   Redis fsync cause. Preserve the captured logs and events. Reopen runtime diagnosis if
