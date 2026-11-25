@@ -397,8 +397,12 @@
   completed window matched 20 of 21 samples. The 13:21 Pacific Central backup success appeared
   135 seconds apart in a fixed range query. The five missing evaluations on replica 0 match
   five failed kube-state-metrics scrape samples. The 14:21 Pacific backup appeared 15 seconds
-  apart. A public instant query still returned the prior success, then caught up. Preserve
-  rules, routing and notification state. See the
+  apart. The CVAT recovery trace links a 30-second alert clear difference to scrape completion
+  across two rule evaluations. A replay still shows a public instant and range difference. Both
+  CVAT alerts have one SMTP acceptance each for failure and recovery. Ask the monitoring owner
+  to trace long kube-state-metrics scrapes and public response selection. Preserve rules,
+  routing and notification state. See the
+  [CVAT recovery trace](tmp/tasks/dev/cvat-replica-recovery-20261125-w9tmG4/README.md), the
   [14:21 replica comparison](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/prometheus-trace-comparison.json),
   the
   [Central backup scrape trace](tmp/tasks/dev/central-freshness-replicas-20261125-YEvtJ7/README.md),

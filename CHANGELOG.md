@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Trace a 30-second CVAT alert recovery difference to kube-state-metrics scrape timing. Confirm
+  one SMTP acceptance per alert transition. See the
+  [replica and delivery checks](tmp/tasks/dev/cvat-replica-recovery-20261125-w9tmG4/README.md).
+
 - Verify the first three scheduled CVAT autoscaler Jobs after the GP Argo placement change. All
   three completed in 19 to 28 seconds. Both autoscaler alerts cleared. See the
   [scheduled runs and alert checks](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md#scheduled-recovery).
