@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Qualify the first scheduled Central alert-audit backup after its node exclusion. It completed
+  in 28 seconds. A separate reader verified the private archive and receipt by exact version.
+  See the
+  [backup verification](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
+
 - Pin the Central artifact copy to the fallback image from GitLab job 199050. The native smoke
   verified the packaged files and both exact canary versions. The scheduled copy and Central
   readback remain pending. See the

@@ -72,17 +72,13 @@
   the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
-<!-- working-on: Restore Central hourly alert-audit backup completion after a sandbox timeout. -->
-
-- [/] Restore Central hourly alert-audit backup completion after a sandbox timeout. The 10:21
-  Pacific backup published its archive and exited zero on `oru.gp-argo.greatplains.net`.
-  Repeated sandbox kill timeouts kept the Job nonterminal at its 15-minute deadline. A separate
-  reader verified both private exact versions. The Central backup now excludes this node. The
-  original Job, `Forbid` policy, deadline, schedule and retention stay in place. A watcher
-  checks the 11:21 Pacific schedule and captures native completion if it runs. See the
-  [runtime events](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/central-audit-1821-exit-events.json)
-  and
-  [placement and archive readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
+- [x] Restore Central hourly alert-audit backup completion after a sandbox timeout. The 10:21
+      Pacific Job reached its deadline during cleanup on `oru.gp-argo.greatplains.net`. After
+      the exclusion, the 11:21 Job completed in 28 seconds on `moff.sdstate.edu`. An
+      independent reader verified both private object versions and the full archive. Kubernetes
+      and Prometheus recorded the same success time. Keep the exclusion and the December 2
+      review date. See the
+      [scheduled backup and readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
 
 <!-- working-on: Reconcile the failed East Dagster artifact backup. -->
 
