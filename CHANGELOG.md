@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the July 3 B North source for both the published multispectral ortho and the held RGB
+  trial. All 354 still exposures have nadir RGB and spectral headers. Terrain-based clearance
+  estimates exceed 15 m. See the
+  [source check](tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md).
+
 - Finish the read-only East Dagster artifact comparison. Of 134,538 paths in the failed
   receipt, only the survey journal has a different checksum. All paths are present. The
   scheduled backup and independent readback remain open. See the

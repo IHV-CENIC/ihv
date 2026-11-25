@@ -634,6 +634,10 @@
   - The public map lists the July 3 B North NDVI orthomosaic under Multispectral. The RGB
     output with the texture defect remains on visual release hold. See the
     [public map](https://map-ihv-cenic.nrp-nautilus.io/).
+  - Both products use source `DJI_202607031154_002`. It has 354 nadir still exposures, each
+    with four multispectral bands and one RGB image. Terrain-based clearance estimates range
+    from 18.9 to 22.1 m. See the
+    [source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md).
   - Nine native detail windows show a northeast defect despite complete shots and passing
     coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
     COG. Preserve the visual release hold, original images, all output, and catalog records.
