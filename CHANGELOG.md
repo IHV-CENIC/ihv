@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Pass the Dagster import check on Sphinx with the exact digest from GitLab job 199093. Its
+  image pull waited 143 seconds and started as the CVAT image pull ended. The original CI
+  receipt remains pending. See the
+  [verification evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
+
 - Verify the Dagster manifest from GitLab job 199093 by input tag and digest. The import
   verification reached its deadline on Oru. Start an isolated check on another node with the
   same digest and deadline. See the

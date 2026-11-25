@@ -48,8 +48,8 @@
 
 - [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
   registry digest matches the exact CI input tag. The import check reached its 600-second
-  deadline on Oru. A separate Job repeats the same check with the same digest on another node.
-  Verify its result and obtain a completed CI receipt. See the
+  deadline on Oru. The same import check passed on Sphinx in 187 seconds. Obtain a completed CI
+  receipt for the exact image. See the
   [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
@@ -191,8 +191,9 @@
   seconds including waiting. The same node recorded 44 image removals for space after the image
   was last seen cached. A PurpleAir pull also waited more than two minutes. A separate
   144-second runtime image pull overlapped the CVAT request. Two later scheduled CVAT Jobs
-  passed on another node. Get Haosu-07 kubelet logs and pull configuration for 21:27 to 21:33
-  UTC. Capture future delayed Pods before deletion. See the
+  passed on another node. On Sphinx a concurrent Dagster pull waited 143 seconds and started as
+  the autoscaler pull ended. Both Jobs passed. Get Haosu-07 kubelet logs and pull configuration
+  for 21:27 to 21:33 UTC. Capture future delayed Pods before deletion. See the
   [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md).
 
 - [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
