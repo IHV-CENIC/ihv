@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Trace the Splat bundle adjustment checkpoint files to four suspended Jobs. Check exact model
+  restore, corruption rejection, and committed SQLite snapshots. See the
+  [checkpoint format evidence](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md#bundle-adjustment-checkpoint-handoff).
+
 - Export the standby InfluxDB storage-writer timeout counter. Verify one fresh series on both
   Prometheus replicas and the public endpoint. See the
   [counter verification](tmp/tasks/dev/influx-writer-stages-20261125-D9GxsN/README.md).
