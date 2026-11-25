@@ -76,6 +76,7 @@ spec:
                           - k8s-haosu-15.sdsc.optiputer.net
                           - k8s-haosu-18.sdsc.optiputer.net
                           - oru.gp-argo.greatplains.net
+                          - gp-argo.usd.edu
           securityContext:
             seccompProfile:
               type: RuntimeDefault

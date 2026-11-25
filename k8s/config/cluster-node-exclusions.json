@@ -179,7 +179,8 @@
       "hcc-chase-shor-c4709.unl.edu",
       "k8s-haosu-15.sdsc.optiputer.net",
       "k8s-haosu-18.sdsc.optiputer.net",
-      "oru.gp-argo.greatplains.net"
+      "oru.gp-argo.greatplains.net",
+      "gp-argo.usd.edu"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
@@ -1110,10 +1111,11 @@
       "review_due": "2026-11-24"
     },
     "gp-argo.usd.edu": {
-      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release.",
+      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release. On November 25 the CVAT autoscaler Pod reached its deadline before the sandbox was ready. Kubelet reported a reserved init container name during cleanup. Require a normal autoscaler startup and completion before releasing its placement hold.",
       "evidence": [
         "k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md",
-        "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json"
+        "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json",
+        "tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/gp-events.json"
       ],
       "last_reviewed": "2026-11-11",
       "review_due": "2026-11-18"
