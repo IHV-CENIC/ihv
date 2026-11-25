@@ -94,14 +94,14 @@
       review date. See the
       [scheduled backup and readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
 
-- [/] Diagnose the latest Central alert-audit archive upload failure. The 12:21 Pacific Job
-  started and reached the archive upload. Three conditional PUT attempts returned HTTP 302. A
-  Central-only reader found no versions for that run and confirmed the prior archive and
-  receipt. A watcher checks the 13:21 Pacific Job and starts an independent reader after
-  verified success. Both prior writer nodes passed a private synthetic conditional upload.
-  Across 24 version checks, four same-URL HTTP 302 responses arrived without S3 request IDs.
-  Both nodes saw redirects. Preserve existing private versions and placement exclusions. See
-  the [redirect check](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
+- [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
+  Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
+  Both prior writer nodes passed a private synthetic upload. Across 24 version checks, four
+  same-URL HTTP 302 responses arrived without S3 request IDs. The 13:21 Pacific backup
+  completed on the node that failed at 12:21. An independent Job verified the private archive
+  and receipt by exact version. The gateway trace remains open. Preserve existing private
+  versions and placement exclusions. See the
+  [redirect and recovery checks](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
 
 <!-- working-on: Reconcile the failed East Dagster artifact backup. -->
 

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the 13:21 Pacific Central alert-audit backup after the previous upload failure. The
+  Job completed in 20 seconds on the same node. A separate reader verified both private
+  versions. See the
+  [scheduled recovery evidence](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md#scheduled-recovery).
+
 - Reproduce Central S3 same-URL redirects from two nodes. Four HTTP 302 responses lacked S3
   request IDs. Both private synthetic uploads and all 24 exact-version checks passed. See the
   [Central redirect evidence](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
