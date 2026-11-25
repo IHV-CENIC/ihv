@@ -423,7 +423,9 @@
 ## Priority Tasks
 
 - [ ] SKIP Recover the two missing March 25 M3M D videos before moving their source folders.
-  - [ ] Obtain an owner-side Nextcloud deleted-files check or another original backup for
+  - Duplicate cleanup is a likely explanation. Keep recovery parked unless a clip is needed or
+    an original backup surfaces. The duplicate identity and original bytes remain unverified.
+  - [ ] If recovery resumes, obtain an owner-side Nextcloud deleted-files check or a backup for
         `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
         shared-folder owner's trash.
   - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
@@ -629,6 +631,9 @@
   - Skipped at our direction on October 16. Preserve this case and its release hold. Resume
     only if we request it. Complete file families and 354 reconstructed shots do not establish
     sufficient spatial overlap.
+  - The public map lists the July 3 B North NDVI orthomosaic under Multispectral. The RGB
+    output with the texture defect remains on visual release hold. See the
+    [public map](https://map-ihv-cenic.nrp-nautilus.io/).
   - Nine native detail windows show a northeast defect despite complete shots and passing
     coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
     COG. Preserve the visual release hold, original images, all output, and catalog records.
