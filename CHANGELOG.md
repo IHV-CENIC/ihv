@@ -2,6 +2,10 @@
 
 ## 2026-11-24
 
+- Retry the East media seed on a different node after the previous node became NotReady.
+  Preserve the claims and transfer limits. Capture Pod status and keep both mirror schedules
+  suspended pending checksum readback.
+
 - Deploy the published image for the Central alert-audit and East coordinated CVAT CronJobs.
   Verify both image pins through Kubernetes readback. Scheduled-run verification remains open.
 

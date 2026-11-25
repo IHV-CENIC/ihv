@@ -44,11 +44,13 @@
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
   replaced destination files and disable destination deletions. The complete East inventory
   checked 993,680 paths and passed the 256 GiB reserve check. The first seed failed. The
-  November 24 retry passed both inventories and began copying 995,380 files. Kubernetes
-  reported `BackoffLimitExceeded` at 12:18 Pacific. The peak sampled working set was 7.78 GiB
-  of the 8 GiB limit. The original Pod is gone, and its exit reason is unknown. Keep both
-  schedules suspended. Diagnose the transfer failure and require a checksum receipt and
-  independent full readback before activation. Pacific still needs a working mount. See the
+  November 24 retry passed both inventories and began copying 995,380 files. Kubernetes marked
+  its node NotReady before the Pod entered deletion. The sampled OOM counter stayed at zero. A
+  new seed runs on a different node with the original claims, 8 GiB limit and 72-hour deadline.
+  A local observer records its Pod status and logs. Keep both schedules suspended. Require a
+  checksum receipt and independent full readback before activation. Pacific still needs a
+  working mount. See the
+  [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
