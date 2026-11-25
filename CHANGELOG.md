@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify that both InfluxDB metadata snapshot checks recovered after the morning schedule gap.
+  Job API errors tracked a failing admission webhook. The replication write timeouts remain
+  open. See the
+  [schedule and replication evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing).
+
 - Verify the published Splat trainer runtime and trace 11 archived script versions to nine live
   ConfigMaps. Keep the maps for the 23 suspended Jobs. See the
   [worker provenance check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance).

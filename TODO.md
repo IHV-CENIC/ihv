@@ -243,9 +243,26 @@
 - [/] Diagnose the InfluxDB replication writes that fail during the watchdog window. Three
   retained watchdog failures report HTTP 500 write timeouts. The primary logs 279 timeouts. In
   the worst overlapping minute, the standby data disk averaged 36.5 seconds per completed
-  write. The live stream returns HTTP 204. Identify the storage fault before changing the
-  standby or replication settings. See the
-  [replication and disk comparison](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+  write. On November 25 the primary logged ten more timeouts. Four fell in a minute with
+  4.45-second mean writes. Longer disk delays also occurred without logged timeouts. The live
+  stream returned HTTP 204. Identify the cause before changing standby or replication settings.
+  See the
+  [November 25 comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing)
+  and the
+  [earlier comparison](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+
+- [x] Verify recovery after the November 25 InfluxDB metadata snapshot gap. Both writers'
+      schedule timestamps jumped from 12:00 to 14:00 UTC. The late West and Central checks
+      found 107- and 108-minute-old backups. Both 19:37 UTC checks verified fresh backups, and
+      the main watchdog passed. See the
+      [native recovery evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing).
+
+- [/] SKIP: The November 25 Kubernetes Job admission failure needs NRP platform evidence.
+  Between 12:08 and 13:49 UTC, Job create errors tracked calls to `mjob.kb.io` that failed with
+  HTTP 503. The CVAT autoscaler, alert-email bridge and InfluxDB snapshot schedules recovered.
+  Get the webhook service and API audit records for that window to identify the underlying
+  fault. Cluster-level admission and controller reads are denied. See the
+  [admission comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#job-admission-during-the-snapshot-gap).
 
 - [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
   controls and two Pacific controls fail to mount `ihv-data-cephfs` before code starts. CSI
