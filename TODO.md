@@ -268,10 +268,13 @@
   entries. Current metrics show 37 Ready hosts without a reported blocking condition, taint or
   scheduling flag. Sixteen other Ready hosts have a blocker. Six hosts lack Ready confirmation.
   Cisco1 passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and `bak-hpc1.csub.edu`
-  read healthy archive heartbeats from the deployed image. Active CVAT, Dagster and other
-  monitoring paths still need native checks. Preserve the placement holds. See the
+  read healthy archive heartbeats from the deployed image. Cisco1 also passed the live Dagster
+  health check against an active direct ODM launcher. The same launcher later succeeded. Active
+  CVAT and other monitoring paths still need native checks. Preserve the placement holds. See
+  the
   [live review and node comparison](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md),
-  [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md) and the
+  [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md), the
+  [active Dagster check](tmp/tasks/dev/cisco1-dagster-review-20261125-z6wQuq/README.md) and the
   [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md).
 
 <!-- working-on: Diagnose the InfluxDB replication writes that fail during the watchdog window. -->

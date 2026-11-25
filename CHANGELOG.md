@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the pinned Dagster health workload on Cisco1 while a direct ODM launcher is active.
+  Confirm that the launcher succeeds. Recheck the owner and live template for all three planned
+  backup observers. See the
+  [native check and observer pins](tmp/tasks/dev/cisco1-dagster-review-20261125-z6wQuq/README.md).
+
 - Verify Cisco1 idle CVAT reads and live archive heartbeats on Cisco1 and CSU. Match five
   missing Central backup evaluations to failed kube-state-metrics scrapes on one Prometheus
   replica. See the [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md)
