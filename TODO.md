@@ -55,8 +55,11 @@
   new seed runs on a different node with the original claims, 8 GiB limit and 72-hour deadline.
   A local observer records its Pod status and logs. A second watcher verifies the seed UID and
   checksum receipt, then starts a destination-only reader. The seed finished the initial
-  transfer and began source checksums on November 25. Keep both schedules suspended. Require
-  independent full readback before activation. Pacific still needs a working mount. See the
+  transfer and began source checksums on November 25. The restarted watcher now retries
+  transient reads and checks for the named reader after an uncertain create. Keep both
+  schedules suspended. Require independent full readback before activation. Pacific still needs
+  a working mount. See the
+  [handoff check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#east-media), the
   [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and the
   [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
@@ -110,8 +113,10 @@
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
   `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
   reachable from local Git refs found no further exact matches. Verified layers from two COLMAP
-  runner digests contain the known exact `pipeline_common.sh` match. Continue the trace for the
-  remaining versions. Preserve the archived payloads. See the
+  runner digests contain the known exact `pipeline_common.sh` match. A check of 39 layers that
+  copy Splat source and ten local candidate files found no additional matches. Continue the
+  trace for the remaining versions. Preserve the archived payloads. See the
+  [targeted layer check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#archived-splat-workers),
   [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers),
   [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the
   [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
