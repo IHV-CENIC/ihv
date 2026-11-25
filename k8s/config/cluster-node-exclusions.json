@@ -202,7 +202,7 @@
     ],
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
     "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"],
-    "audit-backup-central": ["gp-argo.usd.edu"],
+    "audit-backup-central": ["gp-argo.usd.edu", "oru.gp-argo.greatplains.net"],
     "cvat-backend-backup": ["nautilus-it-gpu06.fullerton.edu"],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -707,8 +707,11 @@
       "review_due": "2026-11-24"
     },
     "oru.gp-argo.greatplains.net": {
-      "reason": "Three CVAT import autoscaler Jobs reached their deadlines on this node on November 25. Two image pulls for one Pod took 310 seconds including wait time. The node also went NotReady. Hold this placement until the original workload passes a native check on the node.",
-      "evidence": ["tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler"],
+      "reason": "Three CVAT import autoscaler Jobs reached their deadlines on this node on November 25. The node also went NotReady. A Central alert-audit backup container exited zero after publication, but repeated sandbox kill timeouts blocked Job completion. Keep each exclusion until its workload passes a native check on this node.",
+      "evidence": [
+        "tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler",
+        "tmp/tasks/dev/central-native-canary-20261125-A1zaRr/central-audit-1821-exit-events.json"
+      ],
       "last_reviewed": "2026-11-25",
       "review_due": "2026-12-02"
     },

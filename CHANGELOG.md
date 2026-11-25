@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Exclude `oru.gp-argo.greatplains.net` from Central alert-audit backups after a published
+  backup hit its deadline during sandbox cleanup. Verify the exact private archive and receipt.
+  See the
+  [placement check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
+
 - Confirm that the Central audit backup still excludes `gp-argo.usd.edu`. Remove its node
   runtime qualification from the tenant queue under the
   [existing scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md#tenant-scope-and-support-escalation).

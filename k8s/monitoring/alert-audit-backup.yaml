@@ -244,6 +244,7 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: audit-backup-central
                           - gp-argo.usd.edu
+                          - oru.gp-argo.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
