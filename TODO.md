@@ -85,9 +85,15 @@
   four missing objects in the first group of 144. The full catch-up hit more signature errors.
   It ended on November 24. A separate comparison matched its 21 affected objects after one more
   conditional PUT. A native check of four exact repaired versions found two nonempty objects
-  and two empty objects. The November 24 21:37 Pacific scheduled copy started and still needs
-  its terminal result. Diagnose the recurring PUT failures and verify a successful scheduled
-  copy. See the
+  and two empty objects. The November 24 21:37 Pacific copy is still active and reports more
+  signature errors. A read-only sample found six missing Central objects out of 24. The
+  synthetic canary reproduced the failure with both payload signing modes and HTTP/1.1. Exact
+  readback confirmed that all 14 rejected uploads left no object. All four traced failed PUTs
+  received HTTP 302. A guarded conditional PUT test verified 16 private versions. The observer
+  captures the full failed cohort after the scheduled writer stops. Compare that cohort and
+  require a successful scheduled copy. Keep the original objects and versions. See the
+  [current diagnosis](tmp/tasks/dev/urgent-recheck-20261124-3MfBKr/README.md#central-artifacts)
+  and the
   [scheduled Job](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/central-copy-scheduled.json) and
   the [version size check](tmp/tasks/dev/urgent-20261124-jIn6Jf/central-repair-size-result.log)
   and the

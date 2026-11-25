@@ -18,6 +18,11 @@
 
 ## 2026-11-24
 
+- Reproduce the Central copy signature failures with synthetic objects. Exact-version readback
+  confirmed all 14 rejected uploads left no object. Four failing PUT traces received HTTP 302.
+  See the
+  [Central diagnosis](tmp/tasks/dev/urgent-recheck-20261124-3MfBKr/README.md#central-artifacts).
+
 - Deploy the published alert bridge runtime. A Kubernetes smoke test verified the packaged
   capture stage and the existing 45-second timeout. A scheduled Job reconciled 135 firing alert
   series on the new image. See the
