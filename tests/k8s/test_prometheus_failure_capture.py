@@ -62,10 +62,46 @@ def test_capture_retries_failed_upload_even_after_alert_notification(monkeypatch
     assert state["resources"]["already_notified"]["status"] == "failing"
 
 
+@pytest.mark.parametrize(
+    ("stderr", "stage"),
+    [
+        (
+            b"Capture stage: workload_read\nCapture stage: artifact_upload\n"
+            b"Capture stage: synthetic-credential\npartial output",
+            "artifact_upload",
+        ),
+        (b"Capture stage: synthetic-credential\n\xff", None),
+        (None, None),
+    ],
+)
+def test_capture_timeout_keeps_only_the_last_known_stage(monkeypatch, capsys, stderr, stage):
+    """Keep a useful retry detail without storing arbitrary child output."""
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    run = Mock(side_effect=subprocess.TimeoutExpired(["capture"], 45, stderr=stderr))
+    monkeypatch.setattr(capture.subprocess, "run", run)
+    state = {}
+
+    assert capture.capture_job_failure_alerts({("ihv-cenic", "failure"): alert()}, state) == (
+        True,
+        True,
+    )
+
+    (pending,) = state[capture.STATE_KEY]["pending"].values()
+    detail = {"error_type": "TimeoutExpired"}
+    if stage is not None:
+        detail["stage"] = stage
+    assert pending["last_error"] == detail
+    assert (
+        json.loads(capsys.readouterr().err.removeprefix("Batch diagnostic capture failed: "))
+        == detail
+    )
+    assert run.call_args.kwargs["timeout"] == 45
+
+
 @pytest.mark.parametrize("missing", [False, True])
 @pytest.mark.parametrize("uid", [None, "uid-a", "uid-b"])
 def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
-    monkeypatch, missing, uid
+    monkeypatch, capsys, missing, uid
 ):
     """Reuse native capture and S3 transport while preserving deletion uncertainty."""
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
@@ -110,6 +146,12 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
         "resource_missing_outcome_unknown" if missing else "resources_captured"
     )
     assert calls == ["artifacts", "complete"]
+    assert capsys.readouterr().err.splitlines() == [
+        "Capture stage: workload_read",
+        "Capture stage: event_read",
+        "Capture stage: artifact_upload",
+        "Capture stage: completion_upload",
+    ]
     assert client.request.call_args.kwargs["query"] == {
         "fieldSelector": "involvedObject.name=video-splat-recovery-test"
     }

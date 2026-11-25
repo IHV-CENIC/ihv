@@ -145,9 +145,9 @@ completion marker only after all artifact uploads succeed. Failed captures retry
 of notification delivery. Pending captures are saved before helper execution and remain queued
 after their alerts expire. Retries rotate so a failed destination cannot starve later Jobs.
 Safe API or object-store error classes and HTTP status codes remain in retry state. A capture
-failure also fails the scheduled monitor run. Existing monitor-health checks retain that
-failure signal. The alert details contain the archived bundle location after successful
-capture.
+timeout also records the last known capture stage. A capture failure fails the scheduled
+monitor run. Existing monitor-health checks retain that failure signal. The alert details
+contain the archived bundle location after successful capture.
 
 If the Job is already absent, the bundle preserves the alert and an explicit unknown outcome.
 It cannot reconstruct deleted logs or prove why the Job disappeared. Retain Jobs and

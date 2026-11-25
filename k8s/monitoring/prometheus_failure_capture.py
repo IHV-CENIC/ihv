@@ -25,6 +25,8 @@ STATE_KEY = "prometheus_failure_captures"
 ALERTS = frozenset({"IHVBatchJobFailed", "IHVBatchJobDisappeared"})
 _NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,251}[a-z0-9])?")
 SPLAT_JOB_PREFIXES = ("video-splat-", "colmap-sfm-", "train-3dgs-", "export-splat-")
+_CAPTURE_STAGE_PREFIX = "Capture stage: "
+_CAPTURE_STAGES = {"workload_read", "event_read", "artifact_upload", "completion_upload"}
 
 
 def failure_target(alert: Mapping[str, Any]) -> tuple[str, str] | None:
@@ -43,6 +45,11 @@ def failure_target(alert: Mapping[str, Any]) -> tuple[str, str] | None:
     ):
         return None
     return "ihv-cenic", name
+
+
+def _report_stage(stage: str) -> None:
+    """Flush the current operation so the parent can identify a timed-out stage."""
+    print(f"{_CAPTURE_STAGE_PREFIX}{stage}", file=sys.stderr, flush=True)
 
 
 def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
@@ -70,6 +77,7 @@ def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
         root = Path(directory)
         (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
         status = "resources_captured"
+        _report_stage("workload_read")
         try:
             capture_workload_bundle(
                 client,
@@ -93,6 +101,7 @@ def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
         pods_file = root / "pods.json"
         pods = json.loads(pods_file.read_text()).get("items", []) if pods_file.exists() else []
         identities = [name, *(p["metadata"]["name"] for p in pods)]
+        _report_stage("event_read")
         for index, identity in enumerate(identities):
             events = client.request(
                 f"/api/v1/namespaces/{namespace}/events",
@@ -100,9 +109,11 @@ def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
             )
             (root / f"events-{index}.json").write_text(json.dumps(events) + "\n")
         receipt = {"s3_prefix": f"s3://{settings.bucket}/{prefix}/", "status": status}
+        _report_stage("artifact_upload")
         uploader.upload_directory(root, prefix)
         complete = root / "capture-complete.json"
         complete.write_text(json.dumps(receipt) + "\n")
+        _report_stage("completion_upload")
         uploader.upload_file(complete, prefix + "/capture-complete.json")
         return receipt
 
@@ -173,7 +184,15 @@ def capture_job_failure_alerts(
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             failed = True
             detail: dict[str, Any] = {"error_type": type(error).__name__}
-            if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            if isinstance(error, subprocess.TimeoutExpired) and error.stderr:
+                stderr = error.stderr.decode("utf-8", errors="replace")
+                for line in reversed(stderr.splitlines()):
+                    if line.startswith(_CAPTURE_STAGE_PREFIX):
+                        stage = line.removeprefix(_CAPTURE_STAGE_PREFIX)
+                        if stage in _CAPTURE_STAGES:
+                            detail["stage"] = stage
+                            break
+            elif isinstance(error, subprocess.CalledProcessError) and error.stderr:
                 try:
                     payload = json.loads(error.stderr.splitlines()[-1])
                     for field in ["source", "error_type"]:
