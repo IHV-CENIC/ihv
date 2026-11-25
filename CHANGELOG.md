@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Confirm that the Central audit backup still excludes `gp-argo.usd.edu`. Remove its node
+  runtime qualification from the tenant queue under the
+  [existing scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md#tenant-scope-and-support-escalation).
+
 - Verify a Splat trainer CUDA smoke after warming its pinned image. Keep the GPU exclusion
   after device metrics report Xid 79. See the
   [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke).

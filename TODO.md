@@ -297,23 +297,23 @@
   and the
   [log retention check](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/recheck-20261122-fMUHFG/README.md).
 
-<!-- working-on: Verify the workloads for the two overdue node exclusions. -->
+<!-- working-on: Verify Splat GPU recovery before clearing its placement hold. -->
 
-- [/] Verify the workloads for the two overdue node exclusions. Keep the Central hold on
-  `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`. The Central
-  CronJob still excludes its node. The retained ThingsBoard backup on the Splat node used no
-  GPU. The node became NotReady on November 23 and lost two backup Pods. The pinned review Job
-  reports one due node and one due process rule. The November 23 CronJob records a scheduled
-  run without a new success. Direct reads of both nodes remain denied. A November 24 four-hour
-  sample found no matching Central backup or Splat Pod on either node. The November 25 Splat
-  smoke Pod reached the four-minute deadline during the 9.78 GB image pull. After a CPU-only
-  warm-up, the pinned trainer passed the CUDA check on one RTX 3090. DCGM still reported Xid 79
-  for GPU 4. Check the affected device and NVLink allocation before clearing the Splat hold.
-  Preserve both exclusions and review dates. See the
-  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke),
-  [workload sample](tmp/tasks/dev/urgent-release-20261124-aYGkmH/due-nodes-workload.json) and
-  the
+- [/] Verify Splat GPU recovery before clearing its placement hold. The November 25 smoke on
+  `ry-gpu-08.sdsc.optiputer.net` reached the four-minute deadline during the 9.78 GB image
+  pull. After a CPU-only warm-up, the pinned trainer passed CUDA on one RTX 3090. DCGM still
+  reported Xid 79 for GPU 4. Require evidence of affected-device and NVLink allocation recovery
+  before releasing the hold. Direct node access remains unavailable. See the
+  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke)
+  and
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+
+- [x] Confirm the Central alert-audit backup still excludes `gp-argo.usd.edu`. Node runtime
+      qualification belongs to cluster support. Preserve the exclusion and its review date. See
+      the
+      [tenant scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md#tenant-scope-and-support-escalation)
+      and
+      [live CronJob readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/central-audit-cron-gate.json).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The
