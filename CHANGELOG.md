@@ -2,6 +2,9 @@
 
 ## 2026-11-25
 
+- Publish the B North compact ground-lift comparison. Move 696 Gaussian centers to the
+  fitted terrain. Keep their shapes, colors, opacities, and horizontal positions.
+
 - Publish a depth-only comparison for the B North compact i360 patch. The export removes
   696 visible Gaussians that stay below the fitted terrain and keeps the same camera frame.
 

@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactgroundlift2k: {
+  "bytes": 57358537,
+  "label": "i360 · compact patch · ground lift",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "54.7",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-25T16:56:02Z",
+  "file": "data/experiments/bnorthi360compactgroundlift2k-5dafaf8b0e4afd322e25d883fa1cd462f871651b93179531aec9459f875cc0a4.ply",
+  "parameters": "i360 · compact 2k · terrain lift",
+  "publication": "experiment",
+  "description": "Lifts the centers of 696 selected Gaussians to the fitted terrain. Uses the same camera frame as the compact both-sides preview.",
+  "warning": "Terrain lift comparison",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactdepthcull2k: {
   "bytes": 57185929,
   "label": "i360 · compact patch · below-ground cull",

@@ -116,7 +116,12 @@
   is live with the compact baseline's camera frame.
   Remove 696 visible Gaussians that remain below both terrain fits with horizontal
   shifts of up to 1 m per axis. The filter also checks each Gaussian's vertical extent.
-  Check shallow ground and coverage at walking height before changing the training loss.
+  The cull exposes more holes during visual review. The
+  [ground-lift comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactgroundlift2k)
+  moves those same 696 centers to the fitted terrain at their original horizontal positions.
+  The median lift is 0.64 m.
+  Check ground coverage at walking height before changing the training loss.
+  See the [lift verification](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
   See the [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json)
   and the [export proof](../tmp/tasks/splat/ground-matching-20261120/compact-quality/depth-cull-proof.json).
   See the [short patch qualification](../tmp/tasks/splat/ground-matching-20261120/half-width/v1/qualification-v2.json).
