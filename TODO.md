@@ -339,11 +339,13 @@
   probe confirms the original claim UID and spec. A November 24 read-only probe on the node
   named in the attachment alert reproduced the existing-operation error. Both Prometheus
   replicas previously reported the November 23 attachment as attached without a consumer Pod.
-  The November 25 history shows 470 attachment samples, all attached. The alert sometimes
-  returns to pending. The shared Pacific data pool has five incomplete placement groups and
-  active slow metadata warnings. Have the storage owner inspect the exact CSI operation and
-  Pacific pool. Direct attachment and Ceph filesystem reads are denied. Preserve the original
-  claim and qualify its mount and in-place copy before activation. See the
+  The November 25 history shows 470 attachment samples, all attached. Both alerts fired in the
+  14:23 Pacific check. The data pool still has five incomplete placement groups and slow
+  metadata warnings. All six project claims remain Bound and have no Pod consumer. A six-hour
+  query found no Pacific mount control. Have the storage owner inspect the exact CSI operation
+  and Pacific pool. Direct attachment and Ceph filesystem reads are denied. Preserve the
+  original claim and qualify its mount and in-place copy before activation. See the
+  [mount control check](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md), the
   [attachment and pool comparison](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md), the
   [latest raw read](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#waits-and-holds),
   the

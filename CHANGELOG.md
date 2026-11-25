@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Check for a live Pacific CephFS mount control. All six project claims remain Bound without
+  Pod consumers. No Pacific capacity sample appears in the six-hour check. Both known
+  attachment alerts are firing. See the
+  [mount control evidence](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md).
+
 - Verify all 20 sampled direct ODM Dagster runs succeeded. Read the separate September 25
   combined-mission approval in its terminal failed state. All four published area rasters
   return valid range responses and trace to the same five captures. See the
