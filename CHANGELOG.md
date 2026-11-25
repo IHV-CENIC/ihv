@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the 15:21 Pacific Central alert-audit backup. An independent Job read the exact
+  private archive and receipt versions. See the
+  [scheduled writer and readback](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md#scheduled-backup-and-readback).
+
 - Identify the two CephFS CSI Pods on the nodes with retained Pacific attachments. Both Pods
   report Ready and the data pool still has five incomplete placement groups. See the
   [CSI and mount evidence](tmp/tasks/dev/pacific-csi-node-health-20261125-ZEA4ud/README.md).
