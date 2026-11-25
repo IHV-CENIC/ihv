@@ -18,6 +18,16 @@
 
 ## 2026-11-24
 
+- Restore five missing Central artifacts with conditional writes. Separate readers matched all
+  152 affected objects to West and verified the five exact private versions. The scheduled copy
+  still needs to pass. See the
+  [repair evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#central-artifacts).
+
+- Find a 15-minute image pull delay in the failed East CVAT backup. Start a catch-up with the
+  same image and deadline. Track the next scheduled backup and the catch-up for independent
+  readback. See the
+  [startup evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#east-cvat).
+
 - Reproduce the Central copy signature failures with synthetic objects. Exact-version readback
   confirmed all 14 rejected uploads left no object. Four failing PUT traces received HTTP 302.
   See the

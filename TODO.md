@@ -71,8 +71,12 @@
   reader verified all 337 object versions. The live CronJob now uses the immutable image from
   GitLab job 198465. The East-only reader passed admission dry run. A watcher verifies the
   scheduled owner, timestamp, image and successful Job before it starts exact-version readback.
-  See the [scheduled reader](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-cvat)
-  and the
+  The November 24 scheduled Job timed out after the image pull took 15 minutes including
+  waiting. The backup container ran for 236 seconds. A catch-up uses the same image and
+  deadline with flexible node placement. Verify its receipt and the next scheduled Job
+  independently. See the
+  [startup evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#east-cvat) and the
+  [scheduled reader](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-cvat) and the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
@@ -85,13 +89,13 @@
   four missing objects in the first group of 144. The full catch-up hit more signature errors.
   It ended on November 24. A separate comparison matched its 21 affected objects after one more
   conditional PUT. A native check of four exact repaired versions found two nonempty objects
-  and two empty objects. The November 24 21:37 Pacific copy is still active and reports more
-  signature errors. A read-only sample found six missing Central objects out of 24. The
-  synthetic canary reproduced the failure with both payload signing modes and HTTP/1.1. Exact
-  readback confirmed that all 14 rejected uploads left no object. All four traced failed PUTs
-  received HTTP 302. A guarded conditional PUT test verified 16 private versions. The observer
-  captures the full failed cohort after the scheduled writer stops. Compare that cohort and
-  require a successful scheduled copy. Keep the original objects and versions. See the
+  and two empty objects. The November 24 21:37 Pacific Job failed after it exhausted its
+  retries. Five of its 152 affected objects were missing. Conditional PUTs restored all five.
+  Separate readbacks matched all 152 objects to West and verified the five exact private
+  versions. The synthetic canary reproduced the failure with both payload signing modes and
+  HTTP/1.1. All four traced failed PUTs received HTTP 302. Require a successful scheduled copy.
+  Keep the original objects and versions. See the
+  [repair evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#central-artifacts),
   [current diagnosis](tmp/tasks/dev/urgent-recheck-20261124-3MfBKr/README.md#central-artifacts)
   and the
   [scheduled Job](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/central-copy-scheduled.json) and
