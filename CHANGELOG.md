@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Finish the read-only East Dagster artifact comparison. Of 134,538 paths in the failed
+  receipt, only the survey journal has a different checksum. All paths are present. The
+  scheduled backup and independent readback remain open. See the
+  [comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
+
 - Verify that both InfluxDB metadata snapshot checks recovered after the morning schedule gap.
   Job API errors tracked a failing admission webhook. The replication write timeouts remain
   open. See the
