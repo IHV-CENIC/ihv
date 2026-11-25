@@ -275,10 +275,13 @@
   reports `DeadlineExceeded` and an existing operation after successful attach. The November 23
   probe confirms the original claim UID and spec. A November 24 read-only probe on the node
   named in the attachment alert reproduced the existing-operation error. Both Prometheus
-  replicas still report the November 23 attachment as attached without a consumer Pod. The
-  November 25 firing alert check was empty on all three endpoints. Direct attachment and Ceph
-  filesystem reads are denied. Have the storage owner inspect the CSI operation. Preserve the
-  original claim and qualify its mount and in-place copy before activation. See the
+  replicas previously reported the November 23 attachment as attached without a consumer Pod.
+  The November 25 history shows 470 attachment samples, all attached. The alert sometimes
+  returns to pending. The shared Pacific data pool has five incomplete placement groups and
+  active slow metadata warnings. Have the storage owner inspect the exact CSI operation and
+  Pacific pool. Direct attachment and Ceph filesystem reads are denied. Preserve the original
+  claim and qualify its mount and in-place copy before activation. See the
+  [attachment and pool comparison](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md), the
   [latest raw read](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#waits-and-holds),
   the
   [attachment evidence](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#pacific-attachment)
@@ -363,11 +366,13 @@
   error. The inspection code never starts, so no fresh file inventory is available. The owned
   Pod is removed and the claim UID, full spec and Bound state are preserved. Keep the retained
   data and recovery hold. On November 24 Prometheus returned no firing claim alert or kubelet
-  volume metrics, and no active Pod used the claim. Reconcile the filesystem mount failure
-  before another inspection. The prior three attachment warnings do not establish file contents
-  or active use. Reconcile the November 16 critical attachment alert for
+  volume metrics, and no active Pod used the claim. On November 25 the claim remains Bound and
+  its Pacific data pool reports five incomplete placement groups. Reconcile the filesystem
+  mount failure before another inspection. The prior three attachment warnings do not establish
+  file contents or active use. Reconcile the November 16 critical attachment alert for
   `map-direct-odm-scratch` without deleting retained data. See the
   [alert audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json),
+  [Pacific pool check](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md),
   [native mount attempt](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md) and
   [earlier warning recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
 

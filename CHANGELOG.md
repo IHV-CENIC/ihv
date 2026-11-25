@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Compare Pacific attachment and alert history. Both retained attachments stay attached in
+  every returned sample. The Pacific data pool has five incomplete placement groups. Keep the
+  original claims and mirror hold. See the
+  [storage evidence](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md).
+
 - Reconcile the 109 firing terminal Job alerts with native Job UIDs, saved acknowledgments,
   SMTP acceptances and capture receipts. All 160 saved UID acknowledgments match the audit
   archive. Both pending queues are empty. See the
