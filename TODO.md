@@ -113,10 +113,10 @@
   HTTP/1.1. All four traced failed PUTs received HTTP 302. The next scheduled Job has a local
   watcher that saves logs from each Pod attempt. The Central fallback has local tests for
   conditional writes and version checks. A native canary copied two diagnostic objects. A
-  separate reader verified both exact private versions. GitLab has the fallback commit. Job
-  199050 waits for the shared build slot. Verify its `s3-mirror` receipt and qualify the pinned
-  image before rollout. Require a successful scheduled copy. Keep the original objects and
-  versions. See the
+  separate reader verified both exact private versions. GitLab job 199050 published the
+  fallback image. The native smoke verified four packaged files and both canary versions. The
+  Central CronJob uses the published digest. Watch the 21:37 Pacific copy and run the
+  Central-only reader after success. Keep the original objects and versions. See the
   [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy),
   [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy),
   [scheduled log watcher](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts),

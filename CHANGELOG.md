@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Pin the Central artifact copy to the fallback image from GitLab job 199050. The native smoke
+  verified the packaged files and both exact canary versions. The scheduled copy and Central
+  readback remain pending. See the
+  [image evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy).
+
 - Use one selected survey journal snapshot for both the East Dagster copy and its checksum.
   Keep full destination verification. The updated CronJob awaits its next scheduled copy and
   independent readback. See the
