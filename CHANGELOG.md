@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Add the COLMAP runner to GitLab image review. The existing builder accepts the planned
+  archive and retains the native build identity. Verify the geometry file in a separate
+  unpublished image build. See the
+  [build and CI checks](tmp/tasks/dev/colmap-review-ci-20261125-z823go/README.md).
+
 - Stage the maintained Splat geometry checker in the COLMAP image build context. Verify the CLI
   from the isolated archive. See the
   [packaging check](tmp/tasks/dev/splat-colmap-geometry-package-20261125-0LStB5/README.md).

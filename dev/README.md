@@ -91,16 +91,16 @@ pipeline in `.gitlab-ci.yml`. The Kubernetes runner prepares and uploads the bui
 native build Job publishes the image. CI saves the registry digest as a job artifact.
 
 `image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
-Builders own context selection, native build Jobs, publication, and runtime checks. The catalog
-covers 26 local-context images from the runtime, Dagster, frontend, MCP, and CVAT builders.
-I360, Splat, other notebook profiles, and the CVAT semantic frontend remain outside this
-catalog. Those builds need external archives, source preparation, or separate context
-contracts.
+Builders own context selection, native build Jobs, publication, and runtime checks. Review CI
+covers the runtime, Dagster, frontend, MCP, CVAT, and COLMAP runner images. The COLMAP runner
+uses the existing Splat archive and build Job. I360, Splat trainer images, other notebook
+profiles, and the CVAT semantic frontend use separate build workflows.
 
 Preparation exports one archive and binds it to the image and input hash. Publication passes
-that archive through `BUILD_CONTEXT_INPUT`; native builders upload it without staging the
-sources again. The caller keeps the archive unchanged until publication returns. Builders
-remove their own scratch directories and leave the supplied archive in place.
+that archive through `BUILD_CONTEXT_INPUT`. The build script uploads it unchanged. The COLMAP
+Job stages its context from that archive. The caller keeps the archive unchanged until
+publication returns. Builders remove their own scratch directories and leave the supplied
+archive in place.
 
 Tags use `inputs-<sha256>`. The hash includes context paths, bytes, modes, links, builder
 recipes, native Job templates, runtime image defaults, and supported builder overrides. Archive

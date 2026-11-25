@@ -46,6 +46,7 @@ publish-review-image:
           - cvat-postgres
           - sensor-reconciliation
           - dagster
+          - colmap-runner
           - frontend
           - sorter
           - publisher

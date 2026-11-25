@@ -13,9 +13,108 @@ import pytest
 import yaml
 
 from dev.images import image_push_pipeline as pipeline
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def colmap_prepare_commands(tmp_path, monkeypatch):
+    """Fail if context preparation tries to contact Kubernetes or object storage."""
+    commands = tmp_path / "bin"
+    commands.mkdir()
+    for name in ("kubectl", "aws"):
+        write_executable(commands / name, "#!/bin/sh\nexit 91\n")
+    monkeypatch.setenv("PATH", f"{commands}:{os.environ['PATH']}")
+    return commands
+
+
+@pytest.mark.usefixtures("colmap_prepare_commands")
+def test_colmap_plan_archives_the_reviewed_geometry_worker(tmp_path, monkeypatch):
+    """Prepare the COLMAP image with the real builder and no cluster access."""
+    monkeypatch.setenv("COLMAP_DOCKERFILE", "overridden.Dockerfile")
+    monkeypatch.setenv("BUILD_TRAIN_FINAL", "1")
+    report = tmp_path / "context.tgz"
+    image = pipeline.IMAGES["colmap-runner"]
+    prepared = pipeline.prepare(ROOT, image, report)
+    assert prepared.image.name == "colmap-runner"
+    with tarfile.open(report) as bundle:
+        source = bundle.extractfile("ingestion/workflows/splat_geometry.py")
+        dockerfile = bundle.extractfile("splat/images/colmap-runner/Dockerfile")
+        assert source is not None and dockerfile is not None
+        assert source.read() == (ROOT / "ingestion/workflows/splat_geometry.py").read_bytes()
+        assert b"ingestion.workflows.splat_geometry --help" in dockerfile.read()
+
+
+def test_colmap_builder_uploads_the_ci_archive_and_uses_the_review_job_name(
+    tmp_path, colmap_prepare_commands
+):
+    """Run the publish-side builder with the same archive and a single captured Job."""
+    path = tmp_path / "prepared.tgz"
+    image = pipeline.IMAGES["colmap-runner"]
+    prepared = pipeline.prepare(ROOT, image, path)
+    commands = colmap_prepare_commands
+    write_executable(
+        commands / "aws",
+        "#!/usr/bin/env bash\nset -euo pipefail\n"
+        'cp "${@: -2:1}" "$CAPTURE_ARCHIVE"\n'
+        'printf "%s\\n" "${@: -1}" > "$CAPTURE_DESTINATION"\n',
+    )
+    write_executable(
+        commands / "kubectl",
+        "#!/usr/bin/env bash\nset -euo pipefail\n"
+        '[[ "$3" == apply && "$4" == -f && ! -e "$CAPTURE_JOB" ]]\n'
+        'cp "$5" "$CAPTURE_JOB"\n',
+    )
+    uploaded = tmp_path / "uploaded.tgz"
+    destination = tmp_path / "destination.txt"
+    manifest = tmp_path / "job.yaml"
+    tag = f"inputs-{prepared.inputs_sha256}"
+    job_name = "ihv-review-6066-417"
+    environment = {
+        **pipeline.builder_environment(image),
+        "BUILD_CONTEXT_INPUT": str(prepared.archive),
+        "IHV_IMAGE_BUILD_JOB_NAME": job_name,
+        "WAIT_FOR_COMPLETION": "0",
+        "KUBECTL_VALIDATE": "true",
+        "K8S_NAMESPACE": "ihv-cenic",
+        "S3_CONTEXT_BUCKET": "test-contexts",
+        "S3_CONTEXT_KEY_PREFIX": "buildctx",
+        "COLMAP_S3_CONTEXT_KEY": "another-archive.tgz",
+        "TAG": tag,
+        "AWS_ACCESS_KEY_ID": "test-key",
+        "AWS_SECRET_ACCESS_KEY": "test-secret",
+        "S3_ENDPOINT_URL": "https://s3.example.test",
+        "CAPTURE_ARCHIVE": str(uploaded),
+        "CAPTURE_DESTINATION": str(destination),
+        "CAPTURE_JOB": str(manifest),
+    }
+    run = subprocess.run(
+        ["bash", image.builder],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert run.returncode == 0, run.stderr
+    assert uploaded.read_bytes() == prepared.archive.read_bytes()
+    key = f"buildctx/colmap-runner-{tag}.tgz"
+    assert destination.read_text().strip() == f"s3://test-contexts/{key}"
+    job = yaml.safe_load(manifest.read_text())
+    assert job["metadata"]["name"] == job_name
+    pod = job["spec"]["template"]["spec"]
+    init = {entry["name"]: entry for entry in pod["initContainers"]}
+    context = {item["name"]: item.get("value") for item in init["fetch-context"]["env"]}
+    assert context["S3_CONTEXT_KEY"] == key
+    clone = {item["name"]: item.get("value") for item in init["git-clone"]["env"]}
+    assert clone["GIT_CLONE_URL"] == ""
+    assert "--dockerfile=Dockerfile" in init["kaniko-build"]["args"]
+    assert (
+        f"--destination={environment['REGISTRY_REPO']}/colmap-runner:{tag}"
+        in (init["kaniko-build"]["args"])
+    )
 
 
 def archive(path, rows):
