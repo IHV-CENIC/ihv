@@ -73,15 +73,21 @@
   different objects. A conditional S3 PUT restored the missing zero-byte object. All 165
   affected objects now match West. The Central-only reader read 79,597 compute logs and checked
   eight approval archive hashes. The November 24 copy failed again. Conditional PUTs restored
-  four more missing objects. All 144 items in that failure log now match West. The next full
-  catch-up reports new signature errors. Diagnose the recurring PUT failures and verify a
-  successful scheduled copy. See the
+  four missing objects in the first group of 144. The full catch-up hit more signature errors.
+  It ended on November 24. A separate comparison matched its 21 affected objects after one more
+  conditional PUT. A native check of four exact repaired versions found two nonempty objects
+  and two empty objects. Diagnose the recurring PUT failures and verify a successful scheduled
+  copy. See the
+  [version size check](tmp/tasks/dev/urgent-20261124-jIn6Jf/central-repair-size-result.log) and
+  the
   [copy reconciliation](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
-  `raw_database_binding.py` version on nine fixtures. Trace the 34 remaining source versions
-  and preserve the archived payloads. See the
+  `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
+  reachable from local Git refs found no further exact matches. Continue the trace from the
+  archived Jobs and image digests. Preserve the archived payloads. See the
+  [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the
   [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
@@ -101,9 +107,12 @@
   The same Redis Pod has zero restarts. The November 23 spot check passes, and the autoscaler
   runs successfully. The delayed AOF fsync counter rose from 341 to 391 since November 22. All
   20 follow-up reads pass. One new delayed fsync coincides with the slowest mean disk write
-  time in the sample. Repeat this comparison on recurrence to identify the cause before
-  selecting a repair. Preserve scaling rules, probes, resources, credentials and stored data.
-  See the
+  time in the sample. Three November 24 Jobs reached their deadlines. Two Pods spent most of
+  the deadline in `PodInitializing` on different nodes. The third started earlier and still
+  timed out. Later scheduled Jobs passed. The failed Pods and their current logs are absent.
+  Capture startup timing and container logs on recurrence. Preserve scaling rules, probes,
+  resources, credentials and stored data. See the
+  [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and the
   [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose

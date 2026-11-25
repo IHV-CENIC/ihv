@@ -2,6 +2,10 @@
 
 ## 2026-11-24
 
+- Verify four exact repaired Central artifact versions. Two are empty and two contain log data.
+  Record the recurring CVAT autoscaler deadlines and the local Git history search for archived
+  Splat workers.
+
 - Retry the East media seed on a different node after the previous node became NotReady.
   Preserve the claims and transfer limits. Capture Pod status and keep both mirror schedules
   suspended pending checksum readback.
