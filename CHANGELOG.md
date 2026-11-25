@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Start read-only diagnosis of the East Dagster artifact backup. The failed catch-up matched
+  134,537 files and found one difference. Compare the unpublished receipt with East bytes. See
+  the
+  [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup).
+
 - Find a cold image pull timeout in the Splat smoke check on the held GPU node. Prepare a
   CPU-only image warm-up and a repeat of the original CUDA check. See the
   [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke).
