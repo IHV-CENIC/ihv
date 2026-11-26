@@ -389,11 +389,14 @@
   Preserve failed admission evidence with the existing archive owner. The candidate rule
   detects started Jobs without an observed Pod. The shared archive reads events by Job UID. The
   local submitter saves command evidence for a rejected apply and returns its original exit
-  code. Qualify the deployed bridge and cover rejected applies in the delegated scene runner.
-  Controller events that clear before the warning also need capture. See the
+  code. The delegated scene runner can stage the pinned archive package and preserve child
+  apply rejections. Verify a native delegated run and qualify the deployed bridge. Controller
+  events that clear before the warning also need capture. See the
   [rule and archive checks](../tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md)
   and the
-  [local submitter checks](../tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md).
+  [local submitter checks](../tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md)
+  and the
+  [delegated runner checks](../tmp/tasks/dev/splat-delegated-admission-1434-20261126-XK7ZYX/README.md).
 
 - [x] Replace the splat buttons with a sortable table and make the floater resizable. Keep
       active model notes and publish the standalone viewer on the Map origin after its exports

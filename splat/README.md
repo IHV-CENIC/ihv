@@ -701,6 +701,11 @@ the configured archive credentials in the submitter's environment. The wrapper p
 apply exit code, saves up to 64 KiB per command stream, and removes credential values from the
 archive. Set `PERSIST_FAILURE_LOGS=0` to disable submission capture.
 
+Set `PERSIST_FAILURE_LOGS=1` before rendering an `ihv-cenic` server run to archive delegated
+child apply failures. Kubernetes pulls the pinned failure runtime before it starts the runner.
+The runner uses optional credentials from the selected S3 Secret. If the package, Python or
+credentials are unavailable after startup, the runner applies the child manifest directly.
+
 If we already have COLMAP outputs on the PVC and only want to rerun training, set
 `RUN_COLMAP=0` and `RUN_TRAIN=1` before submitting.
 

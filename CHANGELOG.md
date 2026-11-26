@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Archive rejected child Job submissions from the delegated Splat runner when capture is
+  enabled. Reuse the pinned failure runtime and retain the original child apply exit code. See
+  the
+  [delegated runtime checks](tmp/tasks/dev/splat-delegated-admission-1434-20261126-XK7ZYX/README.md).
+
 - Archive failed applies from the local Splat submitter, including quota rejections before
   Kubernetes creates a Job. Preserve the original exit status and redact credentials. See the
   [local archive checks](tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md).

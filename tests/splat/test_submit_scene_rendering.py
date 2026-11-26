@@ -140,6 +140,71 @@ def test_submit_scene_rendering_keeps_local_and_server_placeholders_in_sync(
     assert not any("__" in output for output in (train_output, colmap_output, runner_output))
 
 
+@pytest.mark.parametrize(
+    ("namespace", "capture", "run_colmap", "run_train", "expected"),
+    [
+        ("ihv-cenic", "1", "1", "1", True),
+        ("ihv-cenic", "0", "1", "1", False),
+        ("ihv-cenic", "", "1", "1", False),
+        ("ihv-cenic", "1", "0", "0", False),
+        ("demo-ns", "1", "1", "1", False),
+    ],
+)
+def test_delegated_archive_mount_is_scoped(
+    tmp_path, namespace, capture, run_colmap, run_train, expected
+):
+    """Carry only the package and optional archive keys for monitored submissions."""
+    _, _, runner_text = render_submit_scene_templates(
+        tmp_path,
+        placement={
+            "K8S_NAMESPACE": namespace,
+            "PERSIST_FAILURE_LOGS": capture,
+            "RUN_COLMAP": run_colmap,
+            "RUN_TRAIN": run_train,
+        },
+    )
+    assert "__SUBMISSION_ARCHIVE_" not in runner_text
+    spec = yaml.safe_load(runner_text)["spec"]["template"]["spec"]
+    (runner,) = spec["containers"]
+    environment = {item["name"]: item for item in runner["env"]}
+    archive_keys = {
+        "AWS_ACCESS_KEY_ID": "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY": "AWS_SECRET_ACCESS_KEY",
+        "LOG_S3_ENDPOINT_URL": "S3_ENDPOINT_URL",
+    }
+    credentials = {
+        item["name"]: item["valueFrom"]["secretKeyRef"]
+        for item in runner["env"]
+        if item["name"] in archive_keys
+    }
+    if expected:
+        (installer,) = spec["initContainers"]
+        assert installer["image"].startswith(
+            "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
+        )
+        assert (
+            "cp /opt/ihv-runtime/failure-logging.pyz /submission-archive/"
+            in installer["args"][0]
+        )
+        assert spec["volumes"] == [{"name": "submission-archive", "emptyDir": {}}]
+        assert runner["volumeMounts"] == [
+            {
+                "name": "submission-archive",
+                "mountPath": "/submission-archive",
+                "readOnly": True,
+            }
+        ]
+        assert environment["SUBMISSION_ARCHIVE_ENABLED"]["value"] == "1"
+        assert credentials == {
+            name: {"name": "s3-secret", "key": key, "optional": True}
+            for name, key in archive_keys.items()
+        }
+    else:
+        assert "initContainers" not in spec and "volumes" not in spec
+        assert "volumeMounts" not in runner and credentials == {}
+        assert "SUBMISSION_ARCHIVE_ENABLED" not in environment
+
+
 @pytest.mark.parametrize("tenant", ["alpha", "beta"])
 def test_scene_context_upload_uses_profile_in_both_modes(tmp_path: Path, tenant: str) -> None:
     """Render the same configured upload identity and resources for local and server paths."""
