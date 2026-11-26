@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 12:21 UTC Central audit backup. The writer finished in 20 seconds. A local reader
+  verified both exact private object versions and the archive hash. Both Prometheus replicas
+  recorded the success. See the
+  [Central backup proof](tmp/tasks/dev/big2-metadata-1214-20261126-dsbaPX/README.md#central-backup-at-1221-utc).
+
 - Recheck the June 8 Big 2 metadata handoff. The frozen admission matches the journal, and the
   current retry code passed the full gate and 42 focused checks. The deployed Dagster image
   lacks the queue code. The planned STAC item and both raster objects are absent. See the
