@@ -323,16 +323,20 @@
       restarts. Retain the exclusion and its December 2 review date. See the
       [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
 
-- [/] Trace the November 25 13:28 Pacific CVAT autoscaler image pull delay on Haosu-07. The
-  300-second Job deadline left the autoscaler 12 seconds after startup. The image pull took 256
-  seconds including waiting. The same node recorded 44 image removals for space after the image
-  was last seen cached. A PurpleAir pull also waited more than two minutes. A separate
-  144-second runtime image pull overlapped the CVAT request. Two later scheduled CVAT Jobs
-  passed on another node. On Sphinx a concurrent Dagster pull waited 143 seconds and started as
-  the autoscaler pull ended. Both Jobs passed. The 14:24 Pacific scheduled Job completed on
-  Haosu-07. Both replicas confirm the Pod owner and Job completion. Get Haosu-07 kubelet logs
-  and pull configuration for 21:27 to 21:33 UTC. Capture future delayed Pods before deletion.
-  See the
+- [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
+  Pacific CVAT autoscaler had 12 seconds left after startup. A later Central backup reader
+  missed its deadline on the same node. Its image pull took 403 seconds including wait time.
+  Both Prometheus replicas show that a 424-second pull of a 10 to 20 GB image overlapped the
+  reader's wait. The node then reported disk pressure and removed 47 images for space. Two
+  scheduled CVAT Jobs subsequently completed on the node. Ask the platform owner for kubelet
+  and runtime logs for both pull windows and the effective pull configuration. See the
+  [Central reader recurrence](tmp/tasks/dev/haosu-recurrence-20261125-aGOzJs/README.md).
+
+  The original CVAT Job reached its deadline after its image pull took 256 seconds including
+  waiting. The same node recorded 44 image removals for space after the image was last seen
+  cached. A PurpleAir pull waited more than two minutes. A separate 144-second runtime pull
+  overlapped the CVAT request. On Sphinx, a Dagster pull waited 143 seconds and started as the
+  autoscaler pull ended. The 14:24 Pacific scheduled Job completed on Haosu-07. See the
   [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md) and
   the [same-node recovery](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/haosu-cvat.md).
 

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Match the delayed Central backup reader on Haosu-07 to a concurrent 10 to 20 GB image pull.
+  Both Prometheus replicas show the overlap and the following disk pressure. Two CVAT Jobs then
+  completed on the same node. See the
+  [pull timing](tmp/tasks/dev/haosu-recurrence-20261125-aGOzJs/README.md).
+
 - Verify the ninth scheduled Central audit backup. The first reader reached its deadline during
   image pull. A separate reader verified both private versions and the archive hash. Both
   Prometheus replicas recorded the writer's exact success time. See the
