@@ -124,11 +124,14 @@
   pull. Its independent reader verified both exact versions. The 15:21 Pacific writer and
   independent reader passed on separate nodes. The 16:21 Pacific writer and independent reader
   also passed on separate nodes. The reader verified both private versions and the archive
-  hash. Unsigned HEAD requests reproduced Central redirects from three clients. A
-  matched-address check returned three Central redirects and HTTP 200 for every West and East
-  request. The gateway owner still needs to identify which component generated the redirects.
-  Preserve existing private versions and placement exclusions. See the
-  [fourth scheduled run](tmp/tasks/dev/central-audit-0021-20261125-QOBVzY/README.md), the
+  hash. The 17:21 Pacific writer and its independent reader also passed on separate nodes. Both
+  named Prometheus replicas reported the same Kubernetes success time. Unsigned HEAD requests
+  reproduced Central redirects from three clients. A matched-address check returned three
+  Central redirects and HTTP 200 for every West and East request. The gateway owner still needs
+  to identify which component generated the redirects. Preserve existing private versions and
+  placement exclusions. See the
+  [fifth scheduled run](tmp/tasks/dev/urgent-0108-20261125-fC5QOD/README.md#central-audit-backup),
+  the [fourth scheduled run](tmp/tasks/dev/central-audit-0021-20261125-QOBVzY/README.md), the
   [unsigned redirect and regional controls](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md),
   [second scheduled run](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/README.md) and
   the

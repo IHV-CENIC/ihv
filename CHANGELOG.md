@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the fifth consecutive Central audit backup after the redirect failure. A separate
+  reader verified the owner-only archive and receipt by exact version. Both named Prometheus
+  replicas reported the Kubernetes success time. See the
+  [scheduled backup check](tmp/tasks/dev/urgent-0108-20261125-fC5QOD/README.md#central-audit-backup).
+
 - Verify the packaged COLMAP CPU restore worker in the native build. All four packaged source
   hashes match the commit. The native converter reproduces the archived output bytes, accepts a
   retry, and rejects changed calibration. See the
