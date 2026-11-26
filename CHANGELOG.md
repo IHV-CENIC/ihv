@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Identify the CVAT Redis volume and the Ceph OSD with the highest latency during the stall.
+  The exact placement group comparison remains open. See the
+  [OSD, device, and volume evidence](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md).
+
 - Restore the exact 18:21 UTC Central and 18:31 UTC East audit backups in isolated PostgreSQL
   instances. Both tables in each restore match their receipt fingerprints. See the
   [restore and monitoring checks](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/README.md).

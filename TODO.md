@@ -43,11 +43,13 @@
         Jobs passed. The backend and Redis each had a ready endpoint, and the public API
         returned HTTP 200. See the
         [native recovery and alert checks](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md).
-  - [/] Trace the CVAT Redis storage stall at 18:25 UTC. Both replicas saw nearly full busy
-    time on the Redis RBD device and reported Ceph slow operations. The cluster account cannot
-    read the host or storage logs. Obtain a platform-side check of the RBD client and
-    `rook/rbd` OSD operations from 18:21 to 18:28 UTC before changing persistence or probes.
-    See the
+  - [/] Trace the CVAT Redis storage stall at 18:25 UTC. Both replicas show `osd.151` as the
+    largest latency outlier. Its disk reached 99% busy time. The live Redis device identifies
+    the exact RBD image. The cluster account cannot read the host or OSD logs. Match that
+    image's acting placement groups to `osd.151` and check the client and OSD logs from 18:21
+    to 18:28 UTC. See the
+    [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
+    and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
   - [x] Restore the November 26 18:21 UTC Central and 18:31 UTC East alert-audit backups. Both
         archived snapshots restored in separate temporary databases. Each table's row count and
