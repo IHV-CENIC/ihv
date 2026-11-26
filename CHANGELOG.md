@@ -2,16 +2,16 @@
 
 ## 2026-11-25
 
-- Exclude `prp-gpu-2.t2.ucsd.edu` from both ChirpStack dead-man schedules after three
-  deadline failures. The first six scheduled Jobs passed after the change. See the
+- Exclude `prp-gpu-2.t2.ucsd.edu` from both ChirpStack dead-man schedules after three deadline
+  failures. The first six scheduled Jobs passed after the change. See the
   [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
 
 - Verify full independent Central regional artifact readback. The reader downloaded 83,349
   compute logs and verified all eight approval archive hashes. See the
   [scheduled recovery and full readback](tmp/tasks/dev/central-artifacts-finished-0728-20261125-qptwHz/README.md).
 
-- Verify the eleventh scheduled Central audit backup. The writer finished in 26 seconds.
-  A reader on a different node verified both private versions and the archive hash. See the
+- Verify the eleventh scheduled Central audit backup. The writer finished in 26 seconds. A
+  reader on a different node verified both private versions and the archive hash. See the
   [backup and exact readback](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md).
 
 - Verify private West capture versions for three absent Splat Jobs. The stored records match
@@ -24,18 +24,20 @@
   monitor's freshness failure and recovery emails both reached SMTP. See the
   [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
 
-- Verify two exact private object versions restored by the scheduled Central artifact copy.
-  The writer compared 83,349 compute logs and eight approval archives. Full independent
-  readback remains open. See the
+- Verify two exact private object versions restored by the scheduled Central artifact copy. The
+  writer compared 83,349 compute logs and eight approval archives. Full independent readback
+  remains open. See the
   [exact restored versions](tmp/tasks/dev/urgent-live-0702-20261125-P0tjEV/README.md#central-restored-versions).
 
 - Verify scheduled East CVAT backup recovery. The writer finished in 485 seconds. A separate
-  reader verified the exact receipts, encrypted bundle and all 337 private object versions.
-  See the [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat).
+  reader verified the exact receipts, encrypted bundle and all 337 private object versions. See
+  the
+  [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat).
 
 - Verify one accepted outage notification after replica 1 lost readiness. The worker rebooted.
-  All 106 terminal Job alerts on replica 0 match native failures and saved acknowledgments.
-  See the [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
+  All 106 terminal Job alerts on replica 0 match native failures and saved acknowledgments. See
+  the
+  [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
 
 - Confirm a second alert polling outage after Prometheus replica 1 lost readiness. The bridge
   recorded six consecutive failed polls. A bounded observer checks both endpoints and the next
@@ -434,6 +436,16 @@
   Job API errors tracked a failing admission webhook. The replication write timeouts remain
   open. See the
   [schedule and replication evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing).
+
+- Publish the B North sky-opacity experiment for visual comparison. The held-out sky has more
+  blue-tinted pixels, and foreground scores near the skyline fall.
+
+- Publish a multi-view sky filter comparison for the B North compact i360 patch. Remove 1,826
+  Gaussians with sky support from at least eight camera positions and no foreground mask
+  conflict.
+
+- Publish the B North compact sky-mask comparison. Verify the same camera transform and 19
+  held-out views against the compact baseline.
 
 - Verify the published Splat trainer runtime and trace 11 archived script versions to nine live
   ConfigMaps. Keep the maps for the 23 suspended Jobs. See the

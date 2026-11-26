@@ -11,8 +11,8 @@
   consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
   East shared-media seed. Central backups, the East artifact copy and reference ingestion pass
   native verification for the original failures. The later Central artifact copy also passed
-  independent readback. The East shared-media seed still needs its full receipt and readback. The
-  alert bridge now uses 256 MiB after three recent OOM kills. The next three scheduled Jobs
+  independent readback. The East shared-media seed still needs its full receipt and readback.
+  The alert bridge now uses 256 MiB after three recent OOM kills. The next three scheduled Jobs
   passed. The November 24 audit found 159 SMTP acceptances. Each of the 20 terminal Job UIDs
   received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
   Two retained bridge Pods logged diagnostic capture timeouts during the last failure period.
@@ -156,8 +156,10 @@
       reached its deadline after a 15-minute image pull. On November 25 the scheduled Job
       started its container in 24 seconds and finished in 485 seconds. A separate East reader
       verified the exact receipts, encrypted bundle and 337 private object versions with zero
-      writes. See the [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat)
-      and the [previous catch-up](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#east-cvat).
+      writes. See the
+      [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat)
+      and the
+      [previous catch-up](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#east-cvat).
 
 - [x] Restore Central hourly alert-audit backup completion after a sandbox timeout. The 10:21
       Pacific Job reached its deadline during cleanup on `oru.gp-argo.greatplains.net`. After
@@ -184,10 +186,10 @@
   image pull. A reader on the prior successful node verified both private versions and the
   archive hash. Both replicas recorded the ninth writer's exact success time. The tenth writer
   and independent reader also passed. The 07:21 UTC writer and its separate exact-version
-  reader both passed. Unsigned HEAD requests reproduced Central redirects from
-  three clients. A matched-address check returned three Central redirects and HTTP 200 for
-  every West and East request. The gateway owner still needs to identify which component
-  generated the redirects. Preserve existing private versions and placement exclusions. See the
+  reader both passed. Unsigned HEAD requests reproduced Central redirects from three clients. A
+  matched-address check returned three Central redirects and HTTP 200 for every West and East
+  request. The gateway owner still needs to identify which component generated the redirects.
+  Preserve existing private versions and placement exclusions. See the
   [eleventh scheduled run and reader](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md),
   [tenth scheduled run and reader](tmp/tasks/dev/central-audit-0621-20261125-zRG5pU/README.md),
   [ninth scheduled run and reader retry](tmp/tasks/dev/central-audit-0521-20261125-e1u90O/README.md),
@@ -221,11 +223,11 @@
   and the
   [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
 
-- [x] Recover the Central regional artifact copy after the November 23 signature failures.
-      The scheduled writer used the published fallback, checked all 177 affected keys and
-      restored two. It compared 83,349 compute logs and eight approval archives. A separate
-      Central-only Job read all 83,349 logs and verified all eight archive hashes. The two
-      restored versions also passed an exact private read. See the
+- [x] Recover the Central regional artifact copy after the November 23 signature failures. The
+      scheduled writer used the published fallback, checked all 177 affected keys and restored
+      two. It compared 83,349 compute logs and eight approval archives. A separate Central-only
+      Job read all 83,349 logs and verified all eight archive hashes. The two restored versions
+      also passed an exact private read. See the
       [scheduled recovery and full readback](tmp/tasks/dev/central-artifacts-finished-0728-20261125-qptwHz/README.md)
       and the
       [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy).
@@ -303,16 +305,17 @@
       [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
 
 - [x] Protect both ChirpStack dead-man schedules after three deadlines on
-      `prp-gpu-2.t2.ucsd.edu`. The shared placement profile now excludes the node.
-      The first three scheduled Jobs for each CronJob passed in 4 to 13 seconds. Review
-      the hold on December 2. See the [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
+      `prp-gpu-2.t2.ucsd.edu`. The shared placement profile now excludes the node. The first
+      three scheduled Jobs for each CronJob passed in 4 to 13 seconds. Review the hold on
+      December 2. See the
+      [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
 
-- [/] SKIP: Diagnose four November 26 scheduled Job deadlines from platform logs. Three
-  07:05 UTC Jobs ran on Haosu-09 with cached images. Their Pods share a taint eviction
-  cancellation at 07:10:09. The 07:00 bridge Job on `k8s-gpu-1.ucsc.edu` spent nearly its
-  entire deadline waiting for image pulls. All four schedules later passed. Get kubelet and
-  runtime logs for both nodes from 06:59 to 07:12 UTC. The outage and bridge freshness
-  notification records are available. See the
+- [/] SKIP: Diagnose four November 26 scheduled Job deadlines from platform logs. Three 07:05
+  UTC Jobs ran on Haosu-09 with cached images. Their Pods share a taint eviction cancellation
+  at 07:10:09. The 07:00 bridge Job on `k8s-gpu-1.ucsc.edu` spent nearly its entire deadline
+  waiting for image pulls. All four schedules later passed. Get kubelet and runtime logs for
+  both nodes from 06:59 to 07:12 UTC. The outage and bridge freshness notification records are
+  available. See the
   [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
 
 - [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
@@ -587,8 +590,8 @@
     reconciliation. Check both named replicas and the next scheduled reconciliation. See the
     [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge).
   - The replica 1 worker rebooted at 06:52 UTC and returned to Ready. Replica 1 was still
-    unavailable. The archive records one accepted outage email. All 106 terminal Job alerts
-    on replica 0 match native failures and saved acknowledgments. See the
+    unavailable. The archive records one accepted outage email. All 106 terminal Job alerts on
+    replica 0 match native failures and saved acknowledgments. See the
     [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
@@ -602,7 +605,8 @@
   Pod UIDs and execution streams. A separate West reader verified three other absent Splat Job
   UIDs and their three saved execution logs. The original 14 streams remain open. Keep the
   original records, claims and data. See the
-  [three Splat captures](tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/README.md), the
+  [three Splat captures](tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/README.md),
+  the
   [retained version check](tmp/tasks/dev/retained-log-version-audit-20261125-tiD8cZ/README.md),
   [exact-version search](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#retained-execution-logs)
   and the

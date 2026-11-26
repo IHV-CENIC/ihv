@@ -97,9 +97,62 @@
   below-ground Gaussians remain visible. The terrain check finds one supported seed and 917
   visible Gaussian centers more than 0.5 m below both height fits. The matched 640 px sky cache
   qualifies with the same poses, seeds, and evaluation masks. The sky masks remove 13 percent
-  of valid training pixels at source resolution. The 2,000-step sky-mask comparison starts on a
-  prewarmed GPU host. See the
-  [sky cache receipt](../tmp/tasks/splat/ground-matching-20261120/compact-quality/sky-cache-proof.json).
+  of valid training pixels at source resolution. The
+  [2,000-step sky-mask run](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactsky2k)
+  is live in the same camera frame. On 19 held-out views, foreground PSNR shifts from 18.74 to
+  18.83 dB. Foreground near the skyline drops from 15.53 to 15.01 dB. See the
+  [foreground comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactsky2k/foreground-comparison.json).
+  Visible sky remains in the sky-mask preview. Check Gaussian centers against the source sky
+  masks from at least eight camera positions. The
+  [sky geometry cull](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycull2k)
+  removes 1,826 Gaussians and keeps 9,183 with both sky and foreground support. See the
+  [multi-view sky audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-geometry-proof.json).
+  Visual review finds less blue and substantial residual sky. The foreground depth test
+  verifies enough occlusion to remove one more Gaussian. Compare a 2,000-step trial with a 0.05
+  opacity loss on verified sky pixels. The CPU preflight checks all 207 training views, with
+  zero foreground gradient from the new loss. The
+  [2,000-step sky opacity trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskyalpha2k)
+  is live as an experiment. On 19 held-out views, the fraction of blue-tinted pixels in
+  verified sky rises from 83.2 to 97.6 percent. Foreground PSNR near the skyline falls from
+  15.01 to 10.55 dB. See the
+  [matched comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactskyalpha2k/foreground-comparison.json).
+  Viewer feedback finds substantially less visible blue in the opacity trial, with some
+  residual blue. The held-out metric counts sky pixels above a blue tint threshold. Reapply the
+  same multi-view test to the opacity export. The sky-supported count falls from 11,009 to 559.
+  Only 56 Gaussians qualify for removal, including eight at opacity 0.1 or higher. See the
+  [opacity export geometry check](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-geometry-proof.json).
+  A matched 19-view footprint audit finds the blue-gray evaluation backdrop alone can cross the
+  original tint threshold at 93.2 percent of tested sky pixels. With a neutral backdrop, the
+  sky-mask and opacity exports cross the threshold at 45.7 and 2.06 percent respectively.
+  Reduce opacity to 25 percent for 1,077 Gaussians with visible sky contributions on
+  independent training captures. The selected edit reduces blue sky pixels to 1.52 percent,
+  with foreground RGB change of 1.33/255 RMS relative to the opacity export. Stronger opacity
+  and scale edits exceed the foreground change limit. The
+  [targeted sky cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskyfoot2k)
+  is live as a matched-camera experiment. Blue remains on some vegetation in the opposite
+  pullback. See the
+  [footprint comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/README.md).
+  Visual review found the change small. An overhead color trial edits four blue coefficients
+  for 12,400 Gaussians and preserves point positions, sizes, and opacity. In four synthetic
+  overhead evaluation views, excess blue falls 76–94 percent. Foreground PSNR against the 19
+  held-out 640 px camera images stays at 18.25 dB. The
+  [overhead color cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycolor2k)
+  is live. See the
+  [overhead comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/color-evidence/README.md).
+  User review rejected the color edit as a geometry fix. Keep it as a diagnostic. A matched
+  silhouette retrain reduces mean opacity just inside verified sky from 11.73 to 7.78 percent
+  on 19 held-out views. Protected skyline coverage improves, while full skyline PSNR falls from
+  9.94 to 8.92 dB and more skyline pixels lose coverage near the boundary. User review accepts
+  some loss at thin vine edges when it clears the sky. With a neutral backdrop, blue-tinted
+  verified sky pixels fall from 1.52 to 0.50 percent. Some residual blue remains at the
+  skyline. The
+  [skyline geometry experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
+  is live for comparison. See the
+  [silhouette trial](../tmp/tasks/splat/ground-matching-20261120/sky-silhouette/README.md). See
+  the
+  [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
+  and the
+  [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
   The
   [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
   finishes 2,000 steps and is live in the viewer. Compare the previews before extending
@@ -110,8 +163,9 @@
   each Gaussian's vertical extent. The cull exposes more holes during visual review. The
   [ground-lift comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactgroundlift2k)
   moves those same 696 centers to the fitted terrain at their original horizontal positions.
-  The median lift is 0.64 m. Check ground coverage at walking height before changing the
-  training loss. See the
+  The median lift is 0.64 m. Visual feedback on the ground lift is positive. The user
+  identifies tall hemlock in the source frames as a possible source of some above-ground
+  clusters. See the
   [lift verification](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
   See the
   [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json)
