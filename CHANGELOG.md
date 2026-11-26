@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify private West archive versions for four failed CVAT autoscaler Pods. Each archived
+  traceback matches the native log. See the
+  [archive and delivery check](tmp/tasks/dev/cvat-autoscaler-archive-20261126-QEaazP/README.md).
+
 - Identify the CVAT Redis volume and the Ceph OSD with the highest latency during the stall.
   The exact placement group comparison remains open. See the
   [OSD, device, and volume evidence](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md).

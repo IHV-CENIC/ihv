@@ -43,6 +43,10 @@
         Jobs passed. The backend and Redis each had a ready endpoint, and the public API
         returned HTTP 200. See the
         [native recovery and alert checks](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md).
+  - [x] Verify the four CVAT autoscaler archives from the Redis restart. West kept 16 private
+        object versions. Each saved traceback matches its native Pod log. The failed-run alert
+        stayed pending, and both history sources had zero delivery rows. See the
+        [archive and alert audit](tmp/tasks/dev/cvat-autoscaler-archive-20261126-QEaazP/README.md).
   - [/] Trace the CVAT Redis storage stall at 18:25 UTC. Both replicas show `osd.151` as the
     largest latency outlier. Its disk reached 99% busy time. The live Redis device identifies
     the exact RBD image. The cluster account cannot read the host or OSD logs. Match that
@@ -588,7 +592,11 @@
   failures recur. The current Redis Pod reports 206 slow-fsync warnings and successful AOF
   writes. One warning preceded application startup for the 04:48 UTC timeout. Neither of the
   two captured deadline Jobs overlapped a warning after application startup. Two Jobs that did
-  overlap warnings completed. Keep the original logs for future comparison. See the
+  overlap warnings completed. Keep the original logs for future comparison. The exact West
+  version search found no archives for three older deadline failures and the exit-255 Pod. See
+  the
+  [older Job and Pod search](tmp/tasks/dev/cvat-autoscaler-archive-20261126-QEaazP/README.md)
+  and the
   [fsync timing check](tmp/tasks/dev/cvat-redis-fsync-followup-20261125-hBckLv/README.md), the
   [repeat failures](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#cvat-autoscaler),
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
