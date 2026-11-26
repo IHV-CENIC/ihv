@@ -108,6 +108,11 @@
     MB/s on three nodes. The fourth node missed the start while pulling the image. Measure
     sustained read rates on both claims before changing the daily job. See the
     [parallel read checks](tmp/tasks/dev/east-four-node-check-20261125-613dNz/README.md).
+  - Two West and three East readers verified the same 396 files in one start window. Rates were
+    177.3 MB/s on West and 132.0 MB/s on East. The sample exceeded the one-pass floor on both
+    claims. Qualify sustained throughput and exact result reconciliation before changing the
+    daily job. See the
+    [paired claim check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 

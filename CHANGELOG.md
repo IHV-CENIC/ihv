@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify simultaneous West and East checks of 396 files. Both read-only claims match every
+  expected checksum. Their short sample rates exceed the one-pass floor. See the
+  [paired claim check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md).
+
 - Verify the seventh scheduled Central audit backup and independent exact-version readback.
   Both private objects match. Both Prometheus replicas still showed the prior hour after the
   writer completed. See the
