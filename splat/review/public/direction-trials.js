@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360leafsky2k: {
+  "bytes": 59221017,
+  "label": "i360 · compact patch · leaf-fringe sky removal",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "56.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-26",
+  "splatCreatedAt": "2026-11-26T08:04:13Z",
+  "file": "data/experiments/bnorthi360leafsky2k-90e240373701791c461d459308a82f1bb8c6db692c93fbcf24fd924281940ff9.ply",
+  "parameters": "i360 · compact 2k · source-view fringe opacity filter",
+  "publication": "experiment",
+  "description": "Reduces opacity on 9,821 Gaussians that fill blue sky gaps between leaves in multiple source views.",
+  "warning": "Some blue remains along the thinnest leaf edges.",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactskysil2k: {
   "bytes": 59221017,
   "label": "i360 · compact patch · skyline geometry",

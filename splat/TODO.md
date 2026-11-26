@@ -151,6 +151,14 @@
   is live for comparison.
   See the
   [silhouette trial](../tmp/tasks/splat/ground-matching-20261120/sky-silhouette/README.md).
+  User review finds blue persists around leaves. Isolate source-confirmed blue gaps
+  near the sky-mask boundary on 105 training views from 29 captures. The strong
+  footprint attenuation cuts blue-tinted pixels from 6.97 to 0.05 percent of the
+  targeted region on 19 held-out views. Protected foreground below half opacity
+  rises from 2.59 to 2.94 percent. The
+  [leaf-fringe sky removal experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360leafsky2k)
+  is live in the same camera frame. See the
+  [leaf-fringe comparison](../tmp/tasks/splat/ground-matching-20261120/sky-leaf-fringe/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
   and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
