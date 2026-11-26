@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Reconcile the new Splat preflight alert by Job UID. Both Prometheus replicas match the native
+  failure. The bridge saved one acknowledgment and one capture. SMTP accepted one notification.
+  The corrected fixture passed on the same trainer image. See the
+  [terminal Job check](tmp/tasks/dev/urgent-alert-drift-20261125-UW8qyb/README.md).
+
 - Package the Splat mapping database worker in the COLMAP build context. It preserves mapping
   tables and checksums while leaving the full source intact. See the
   [archive compatibility check](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md).

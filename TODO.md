@@ -22,9 +22,12 @@
   bridge and its manifest use the new digest. The 21:40 Pacific scheduled Job completed on that
   digest and reconciled 135 firing alert series. The November 25 audit matched all 109 firing
   Job alerts to native failures, saved acknowledgments, capture receipts and one SMTP
-  acceptance each. All 160 saved UID acknowledgments match the audit archive. Shared Prometheus
-  repair and the East seed remain open. Preserve failed evidence, stored versions and storage
-  holds. See the
+  acceptance each. All 160 saved UID acknowledgments match that audit snapshot. The 15:57
+  Pacific comparison added one Splat preflight failure. Its UID has one acknowledgment, one
+  capture receipt and one SMTP acceptance. A corrected fixture passed on the same image. Shared
+  Prometheus repair and the East seed remain open. Preserve failed evidence, stored versions
+  and storage holds. See the
+  [new terminal Job check](tmp/tasks/dev/urgent-alert-drift-20261125-UW8qyb/README.md), the
   [UID and delivery audit](tmp/tasks/dev/urgent-delivery-20261125-XQgHq7/README.md), the
   [rollout evidence](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/README.md#bridge-runtime) and
   the [release check](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#bridge-runtime)
