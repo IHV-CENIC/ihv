@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Document Central's conditional backup upload and receipt failure checks. Verify the West and
+  East backups that ran around the Central failure. See the
+  [regional readback and live alert rule](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/README.md).
+
 - Add bounded Central S3 redirect diagnostics to the audit backup writer. The packaged SDK
   fixture confirms the original request target and retry limit. See the
   [redirect and restore checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md).

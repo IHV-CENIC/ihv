@@ -38,6 +38,11 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Verify the November 26 17:11 UTC West and 17:31 UTC East alert-audit backups. Exact
+        readback passed for both private archive and receipt pairs. Both Prometheus replicas
+        and the public endpoint report both completion times and Central's prior success.
+        Central remained below the stale alert threshold. See the
+        [regional backup and alert checks](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/README.md).
   - [x] Verify the November 26 16:31 UTC East alert-audit backup. The writer completed in 23
         seconds. An independent reader verified both private object versions and the encrypted
         archive hash. The receipt contains both table fingerprints. Both Prometheus replicas
