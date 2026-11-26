@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Keep an unknown outcome and archive only the alert when a failure or disappearance alert has
+  no valid Job UID. See the
+  [name-only alert checks](tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/README.md).
+
 - Use the native Job and Pod UIDs to select Job diagnostics and Events. Keep collected logs
   only when the Pod identity matches before and after the log reads. See the
   [archive identity checks](tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md).

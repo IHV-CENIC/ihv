@@ -524,7 +524,7 @@ def test_capture_timeout_keeps_only_the_last_known_stage(monkeypatch, capsys, st
 
 
 @pytest.mark.parametrize("missing", [False, True])
-@pytest.mark.parametrize("uid", [None, "uid-a", "uid-b"])
+@pytest.mark.parametrize("uid", ["uid-a", "uid-b"])
 def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
     monkeypatch, capsys, missing, uid
 ):
@@ -567,25 +567,21 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
     monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
     monkeypatch.setattr(capture.S3Uploader, "upload_file", upload_file)
     candidate = alert()
-    if uid is not None:
-        candidate["labels"]["job_uid"] = uid
+    candidate["labels"]["job_uid"] = uid
     result = capture.archive_alert(candidate)
     unavailable = missing or uid == "uid-b"
     assert result["status"] == (
         "resource_missing_outcome_unknown" if unavailable else "resources_captured"
     )
     assert calls == ["artifacts", "complete"]
-    assert capsys.readouterr().err.splitlines() == (
-        ["Capture stage: archive_lookup"] if uid else []
-    ) + [
+    assert capsys.readouterr().err.splitlines() == [
+        "Capture stage: archive_lookup",
         "Capture stage: workload_read",
         "Capture stage: event_read",
         "Capture stage: artifact_upload",
         "Capture stage: completion_upload",
     ]
-    selectors = (
-        [f"involvedObject.kind=Job,involvedObject.uid={uid}"] if unavailable and uid else []
-    )
+    selectors = [f"involvedObject.kind=Job,involvedObject.uid={uid}"] if unavailable else []
     if not unavailable:
         selectors = [
             "involvedObject.kind=Job,involvedObject.uid=uid-a",
@@ -593,7 +589,42 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
         ]
     assert [
         call.kwargs["query"]["fieldSelector"] for call in client.request.call_args_list
-    ] == (selectors)
+    ] == selectors
+
+
+@pytest.mark.parametrize("alertname", ["IHVBatchJobFailed", "IHVBatchJobDisappeared"])
+@pytest.mark.parametrize("uid", [None, "invalid uid", 123, True])
+def test_name_only_archive_keeps_unknown_outcome_without_native_reads(
+    monkeypatch, alertname, uid
+):
+    """Keep the original alert without inspecting a Job whose name may have been reused."""
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic")
+    native = Mock(side_effect=AssertionError("No Job UID means no Kubernetes access"))
+    monkeypatch.setattr(capture.KubernetesServiceAccountClient, "from_environment", native)
+    archive_lookup = Mock(side_effect=AssertionError("No Job UID means no receipt lookup"))
+    monkeypatch.setattr(capture, "_completed_capture", archive_lookup)
+    files = []
+
+    def upload_directory(self, directory, prefix):
+        assert json.loads((directory / "alert.json").read_text()) == candidate
+        files.extend(path.name for path in directory.iterdir())
+
+    def upload_file(self, path, key):
+        assert json.loads(path.read_text())["status"] == "resource_missing_outcome_unknown"
+        files.append(path.name)
+
+    monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
+    monkeypatch.setattr(capture.S3Uploader, "upload_file", upload_file)
+    candidate = alert()
+    candidate["labels"]["alertname"] = alertname
+    if uid is not None:
+        candidate["labels"]["job_uid"] = uid
+
+    assert capture.archive_alert(candidate)["status"] == "resource_missing_outcome_unknown"
+    native.assert_not_called()
+    archive_lookup.assert_not_called()
+    assert files == ["alert.json", "capture-complete.json"]
 
 
 @pytest.mark.parametrize("outcome", ["matched", "replaced", "missing"])

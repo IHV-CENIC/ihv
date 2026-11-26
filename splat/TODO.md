@@ -388,8 +388,11 @@
   `FailedCreate`, quota admission and bounded no-Pod waits. Distinguish intentional suspension.
   Preserve failed admission evidence with the existing archive owner. The candidate rule
   detects started Jobs without an observed Pod. The shared archive reads events by Job and Pod
-  UID and excludes logs from same-name replacements. See the
-  [archive identity checks](../tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md).
+  UID and excludes logs from same-name replacements. Failure and disappearance alerts without a
+  valid UID keep only the alert and an unknown outcome. See the
+  [archive identity checks](../tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md)
+  and
+  [name-only alert checks](../tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/README.md).
   The local submitter saves command evidence for a rejected apply and returns its original exit
   code. The delegated scene runner can stage the pinned archive package and preserve child
   apply rejections. The bridge queues brief `FailedCreate` events from the native Event API.

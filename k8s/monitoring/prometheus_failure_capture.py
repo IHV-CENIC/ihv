@@ -394,8 +394,8 @@ def archive_alert(
 ) -> dict[str, str]:
     """Persist alert evidence and native diagnostics, publishing a completion marker last.
 
-    A missing Job remains an explicitly unknown outcome. Other API or upload failures
-    propagate so the next bridge poll retries without recording a successful capture.
+    A missing or unidentified Job remains an explicitly unknown outcome. Other API or
+    upload failures propagate so the next poll retries without recording a capture.
     """
     target = failure_target(alert)
     if target is None:
@@ -423,7 +423,6 @@ def archive_alert(
         )
         if receipt is not None:
             return receipt
-    client = KubernetesServiceAccountClient.from_environment()
     prefix = settings.object_prefix("job", namespace, name, utc_now_compact())
     with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
         root = Path(directory)
@@ -431,6 +430,16 @@ def archive_alert(
         expected_uid = labels.get("job_uid")
         no_pod = labels["alertname"] == "IHVBatchJobNoPod"
         (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
+        receipt = {
+            "s3_prefix": f"s3://{settings.bucket}/{prefix}/",
+            "status": "resource_missing_outcome_unknown",
+        }
+        if not no_pod and (
+            not isinstance(expected_uid, str) or not _UID.fullmatch(expected_uid)
+        ):
+            return _publish_capture(uploader, root, prefix, receipt)
+
+        client = KubernetesServiceAccountClient.from_environment()
         status = "resources_captured"
         selectors: list[str] = []
         _report_stage("workload_read")
@@ -489,7 +498,7 @@ def archive_alert(
                 query={"fieldSelector": selector},
             )
             (root / f"events-{index}.json").write_text(json.dumps(events) + "\n")
-        receipt = {"s3_prefix": f"s3://{settings.bucket}/{prefix}/", "status": status}
+        receipt["status"] = status
         return _publish_capture(uploader, root, prefix, receipt)
 
 
