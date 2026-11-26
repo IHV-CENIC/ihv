@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Check the legacy node-review script ConfigMap in its live namespace. The current reviewer
+  uses the data-only registry. Argo and PodTemplate reference checks remain open. See the
+  [retained ConfigMap check](tmp/tasks/dev/active-waits-1656-20261126-DgOcXO/README.md).
+
 - Verify the 16:31 UTC East audit backup by exact private object version. The encrypted archive
   matches its receipt, which contains both table fingerprints. See the
   [scheduled East backup check](tmp/tasks/dev/east-audit-1631-20261126-Re5zu2/README.md).

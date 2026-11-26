@@ -925,7 +925,11 @@
       retire. Keep the CVAT and runner rollback sources, TimescaleDB handoffs, and suspended
       ODM activation. Nautilus denies direct deletion of the inactive PostGIS revision and nine
       resource lists remain unreadable. The November 26 scan found no active script mounts in
-      the readable workloads. The rollback revisions and held workloads still exist. See the
+      the readable workloads. The corrected scan found the legacy node-review script ConfigMap
+      in `nrp-thingsboard` with no readable references. The live CronJob uses its data-only
+      replacement. Complete the Argo and PodTemplate reference check before cleanup. The
+      rollback revisions and held workloads still exist. See the
+      [corrected namespace and reference check](tmp/tasks/dev/active-waits-1656-20261126-DgOcXO/README.md),
       [November 26 comparison](tmp/tasks/dev/configmap-recheck-1114-20261126-5yO8jo/README.md)
       and the
       [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
