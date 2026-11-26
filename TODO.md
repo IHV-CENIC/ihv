@@ -216,13 +216,14 @@
   archive hash. Both replicas recorded the ninth writer's exact success time. The tenth writer
   and independent reader also passed. The 07:21 and 08:21 UTC writers and their separate
   exact-version readers passed. Both replicas recorded the 08:21 writer's exact success time.
-  The 09:21 UTC writer finished in 28 seconds. Both replicas recorded its success time. NRP
-  denied the reader Job at admission. A local reader verified both exact private versions and
-  the archive hash using only Central S3 reads. Unsigned HEAD requests reproduced Central
-  redirects from three clients. A matched-address check returned three Central redirects and
-  HTTP 200 for every West and East request. The gateway owner still needs to identify which
-  component generated the redirects. Preserve existing private versions and placement
-  exclusions. See the
+  The 09:21 and 10:21 UTC writers finished in 28 and 20 seconds. Both replicas recorded their
+  exact success times. NRP denied both reader Jobs at admission. Separate local reads verified
+  both exact private versions and the archive hash for each run. Unsigned HEAD requests
+  reproduced Central redirects from three clients. A matched-address check returned three
+  Central redirects and HTTP 200 for every West and East request. The gateway owner still needs
+  to identify which component generated the redirects. Preserve existing private versions and
+  placement exclusions. See the
+  [10:21 writer and local readback](tmp/tasks/dev/central-audit-1021-20261126-2a5mwru8/README.md),
   [09:21 writer and local readback](tmp/tasks/dev/central-audit-0921-20261126-i_ujq7vm/README.md),
   [twelfth scheduled run and reader](tmp/tasks/dev/central-audit-0821-20261126-mTBK46/README.md),
   [eleventh scheduled run and reader](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md),

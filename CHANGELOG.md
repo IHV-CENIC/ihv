@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 10:21 UTC Central audit backup. It completed in 20 seconds. Both Prometheus
+  replicas recorded its exact success time. A local reader verified both private versions and
+  the archive hash after NRP denied native reader admission. See the
+  [backup evidence](tmp/tasks/dev/central-audit-1021-20261126-2a5mwru8/README.md).
+
 - Verify the East seed checksum handoff for 998,928 files. The writer published all five
   assignments. Four readers started, and East slot 1 still lacked a ready sandbox. See the
   [handoff evidence](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md#distributed-checksums).
