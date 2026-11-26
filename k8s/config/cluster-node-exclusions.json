@@ -93,12 +93,14 @@
     "email-bridge": [
       "patternlab.calit2.optiputer.net",
       "nrp-01.laccd.edu",
-      "k8s-haosu-21.sdsc.optiputer.net"
+      "k8s-haosu-21.sdsc.optiputer.net",
+      "k8s-chase-ci-07.calit2.optiputer.net"
     ],
     "archive-deadman": [
       "patternlab.calit2.optiputer.net",
       "nrp-01.laccd.edu",
-      "prp-gpu-2.t2.ucsd.edu"
+      "prp-gpu-2.t2.ucsd.edu",
+      "k8s-chase-ci-07.calit2.optiputer.net"
     ],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
@@ -1106,12 +1108,13 @@
       "review_due": "2026-11-24"
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain the Dagster hold. Dependency imports and database DNS passed. Full workload qualification remains open. On November 26 two monitoring containers failed because the NVIDIA runtime binary was missing. The same node later became unreachable. Kubernetes marked the running alert bridge Pod for eviction and the Job failed. Qualify bridge and archive watchdog startup and completion before releasing those holds.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md",
         "storage/k8s/dagster-artifacts-east.yaml",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-chase-ci-07.calit2.optiputer.net.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-chase-ci-07.calit2.optiputer.net.json",
+        "tmp/tasks/dev/bridge-1155-1205-20261126-WLc2d0/README.md"
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"

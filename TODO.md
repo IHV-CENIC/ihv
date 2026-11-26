@@ -66,6 +66,11 @@
         09:37:41. Kubernetes recorded terminal failure at 09:39:26. The 09:41 UTC Job completed
         on the pinned image in 25 seconds and reconciled 85 alerts. See the
         [startup and cleanup timeline](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#bridge-schedule).
+  - [x] Keep Chase CI-07 off the alert bridge and both ChirpStack archive watchdogs. The 11:55
+        UTC failures included a missing NVIDIA runtime binary. Kubernetes marked the 12:05
+        bridge Pod for eviction after startup. Each 12:59 scheduled Job passed on another node.
+        Preserve the separate overdue Dagster review. See the
+        [failure events and scheduled readback](tmp/tasks/dev/bridge-1155-1205-20261126-WLc2d0/README.md).
   - [x] Qualify UID-based terminal diagnostic capture reuse. The published image reuses the
         same capture through a missed poll or changed activation time. A replacement UID starts
         a new capture. The 08:45 UTC scheduled Job completed on the verified digest. See the

@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Keep Chase CI-07 off the alert bridge and both ChirpStack archive watchdogs after container
+  startup failures and an eviction. All three 12:59 UTC Jobs passed on other nodes. The bridge
+  reconciled 85 firing alert series. See the
+  [incident and scheduled verification](tmp/tasks/dev/bridge-1155-1205-20261126-WLc2d0/README.md).
+
 - Limit East checksum reader metadata scans to eight concurrent file checks and preserve plan
   order. The full gate passed, and an isolated Linux check verified 64 files after source
   removal. See the
