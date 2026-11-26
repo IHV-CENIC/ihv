@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify startup of the fifth East checksum reader on its original Pod and pinned image.
+  Kubelet measured 4.962 seconds for the pull and nearly two hours including waiting. All five
+  readers report Ready. See the
+  [startup and pull timing](tmp/tasks/dev/east-reader-start-1053-20261126-8acigQ/README.md).
+
 - Update the alert-audit backup image's Alpine Expat pin to `2.11.0-r0`. The previous pin
   failed in GitLab job 199425. The Linux amd64 build passed and restored both tables from an
   encrypted test snapshot. See the

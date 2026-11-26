@@ -116,17 +116,19 @@
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
   - GitLab job 199336 published the verified mirror image. A new seed now runs on the original
     claims. The initial copy finished, and the writer published two West and three East
-    checksum assignments for 998,928 files at 10:08 UTC. Four readers started their work. The
-    fifth still reports `ContainerCreating` with its sandbox condition false. The indexed
-    reader Job has a zero retry limit, and two processes can race to publish the same report.
-    An observer checks the exact Job UIDs and starts the East-only reader after complete
-    receipts. See the
+    checksum assignments for 998,928 files at 10:08 UTC. All five readers now report Ready. The
+    fifth became Ready at 10:53 UTC on its original Pod and the pinned image. Its pull event
+    records 4.962 seconds and nearly two hours including waiting. Both Prometheus replicas
+    recorded a failed runtime pull of more than three hours on the same node. The writer still
+    has no shard reports. An observer checks the exact Job UIDs and starts the East-only reader
+    after complete receipts. See the
+    [reader startup and pull timing](tmp/tasks/dev/east-reader-start-1053-20261126-8acigQ/README.md)
+    and the
     [coordinated seed launch](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md).
   - All four running readers gained CPU time between the 10:35 and 10:36 UTC samples. Each
     waited on CephFS metadata in the first sample. Hashing and shard reports were still
     pending. Both Prometheus replicas saw two other running Pods with later container starts on
-    the pending reader's node. Use Pod-specific kubelet or runtime logs for that reader. See
-    the
+    the fifth reader's node while it waited. See the
     [reader stage and node checks](tmp/tasks/dev/east-reader-stage-1035-20261126-enCs4R/README.md).
   - The November 25 West refresh replaced four sampled files in the active East selection after
     its checksum pass began. The active worker requires an unchanged source inventory. The
