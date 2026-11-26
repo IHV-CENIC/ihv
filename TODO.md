@@ -115,11 +115,12 @@
   [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
   - GitLab job 199336 published the verified mirror image. A new seed now runs on the original
-    claims with two West and three East checksum slots. Four readers started. The fifth Pod has
-    a node and attached volume. Its last startup event records the image pull. The writer
-    reached 390,000 destination files at 09:15 UTC. Its process spent two samples waiting for
-    CephFS metadata. An observer checks the exact Job UIDs and starts the East-only reader
-    after complete receipts. See the
+    claims. The initial copy finished, and the writer published two West and three East
+    checksum assignments for 998,928 files at 10:08 UTC. Four readers started their work. The
+    fifth still reports `ContainerCreating` with its sandbox condition false. The indexed
+    reader Job has a zero retry limit, and two processes can race to publish the same report.
+    An observer checks the exact Job UIDs and starts the East-only reader after complete
+    receipts. See the
     [coordinated seed launch](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md).
   - The November 25 West refresh replaced four sampled files in the active East selection after
     its checksum pass began. The active worker requires an unchanged source inventory. The
@@ -511,11 +512,15 @@
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
   entries. A native Job using the weekly template returned the same list and the expected
-  exit 1. The November 23 scheduled Pod reached a terminal error. Its logs have expired.
-  Current metrics show 37 Ready hosts without a reported blocking condition, taint or
-  scheduling flag. Sixteen other Ready hosts have a blocker. Six hosts lack Ready confirmation.
-  Cisco1 passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and `bak-hpc1.csub.edu`
-  read healthy archive heartbeats from the deployed image. Cisco1 also passed the live Dagster
+  exit 1. On November 26 the reviewer found 57 node entries and four process entries. The two
+  newly due GPU holds have platform `NoSchedule` taints on Chase CI 01 and Haosu-21. Their
+  original workload probes remain blocked. The November 23 scheduled Pod reached a terminal
+  error. Its logs have expired. See the
+  [newly due GPU rules](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md). November 25
+  metrics showed 37 Ready hosts without a reported blocking condition, taint or scheduling
+  flag. Sixteen other Ready hosts had a blocker. Six hosts lacked Ready confirmation. Cisco1
+  passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and `bak-hpc1.csub.edu` read
+  healthy archive heartbeats from the deployed image. Cisco1 also passed the live Dagster
   health check against an active direct ODM launcher. The same launcher later succeeded. A
   Cisco1 check used the deployed bridge to read saved state and confirm 108 terminal Job UIDs.
   Delivery, capture and active CVAT import still need native checks for this hold. See the

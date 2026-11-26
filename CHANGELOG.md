@@ -2,6 +2,14 @@
 
 ## 2026-11-26
 
+- Verify the East seed checksum handoff for 998,928 files. The writer published all five
+  assignments. Four readers started, and East slot 1 still lacked a ready sandbox. See the
+  [handoff evidence](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md#distributed-checksums).
+
+- Review the two GPU exclusions due November 26. Both hosts still have platform `NoSchedule`
+  taints. The original allocation probes remain pending. See the
+  [node review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md).
+
 - Recover terminal capture receipts from the exact archived Job UID before starting a new
   capture. Resume interrupted lookups at the last checked folder. The full gate passed, and the
   packaged command found the two earlier B-North receipts with zero S3 writes. See the
