@@ -63,9 +63,11 @@
     cap. Keep ordinary identity checks and all quality holds. The implementation passed the
     full gate and 42 focused checks. The exact published image passed the native smoke test.
     The daemon, webserver, and run launcher use that image. Both service Pods are Ready and all
-    three schedules remain running. Verify the first natural batch run on the new image. The
-    original journal admission matches its hash. The token-specific metadata Job still needs
-    verification before handoff. See the
+    three schedules remain running. The 18:00 UTC batch passed on the new image. It reported 44
+    complete candidates and one failed candidate. The June 8 journal still matches the frozen
+    admission for 4,660 images. The fresh metadata-only Job passed server dry run and started
+    under its own retry token. Verify its report and processor approval before handoff. See the
+    [scheduled run and metadata preflight](../tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/dagster.md),
     [native rollout checks](../tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/dagster.md),
     [release and admission evidence](../tmp/tasks/dev/dagster-retry-release-1226-20261126-nKLpvy/README.md)
     and the [handoff checks](../tmp/tasks/dev/big2-metadata-1214-20261126-dsbaPX/README.md).

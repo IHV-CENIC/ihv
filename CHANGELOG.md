@@ -2,6 +2,14 @@
 
 ## 2026-11-26
 
+- Verify the first scheduled Dagster run on the new image and start the June 8 Big 2 metadata
+  preflight from its frozen admission. See the
+  [batch and preflight evidence](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/dagster.md).
+
+- Reproduce the 57 due node reviews and four due process reviews with the live registry and the
+  pinned reviewer. See the
+  [native run and local comparison](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/reviewer.md).
+
 - Activate the published Dagster retry image in the webserver, daemon, and run launcher. Both
   services passed readiness with all schedules running. See the
   [native rollout and schedule checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/dagster.md).

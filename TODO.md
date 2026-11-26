@@ -664,7 +664,10 @@
   [newly due GPU rules](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md). Both
   replicas also reported zero allocatable GPUs and two `NoSchedule` taints on Haosu-22. Cisco1
   and `bak-hpc1.csub.edu` reported Ready and had no blocking taints. The NRP account
-  utilization gate denied the 100-millicore reviewer dry run. See the
+  utilization gate denied the 100-millicore reviewer dry run at 16:30 UTC. After admission
+  recovered, the native reviewer matched the local report for all 57 node and four process
+  entries. Keep each hold until its workload passes. See the
+  [native reviewer output](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/reviewer.md) and
   [current review and admission checks](tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).
   November 25 metrics showed 37 Ready hosts without a reported blocking condition, taint or
   scheduling flag. Sixteen other Ready hosts had a blocker. Six hosts lacked Ready
