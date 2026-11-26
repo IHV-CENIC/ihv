@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Measure East mirror checksum concurrency with two disjoint read-only samples. Both
+  comparisons matched every expected hash. Thirty-two hash workers improved the sample rate by
+  28% to 31%. The daily limit remains unqualified. See the
+  [worker comparison](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/README.md).
+
 - Measure East shared-media verification on the retained claims. The source read rate puts one
   pass at 21.8 hours. An East-node sample matched on both claims. The 20-hour daily limit
   remains unqualified. See the

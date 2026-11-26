@@ -100,6 +100,10 @@
     source read at 21.8 hours. The East-node sample matched all six files on both claims. The
     West-node control timed out on East. The 20-hour daily limit remains unqualified. See the
     [throughput checks](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/README.md).
+  - Two East read-only tests matched all 192 files. The hash rate with 32 workers rose by 28%
+    to 31% over eight workers. Peak throughput was 50.4 MB/s. The daily job needs about 124
+    MB/s for one read pass. Keep the schedules suspended. See the
+    [checksum worker comparison](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 
