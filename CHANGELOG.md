@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 11:21 UTC Central audit backup. It completed in 26 seconds. A local reader
+  verified both private object versions and the archive hash after NRP denied Job admission.
+  Both Prometheus replicas recorded the exact success time. See the
+  [backup and scrape evidence](tmp/tasks/dev/central-audit-1121-20261126-ap1B47/README.md).
+
 - Recover the Mac Studio nightly upload after a West S3 listing timeout. Verify the old writers
   stopped, release the failed run's ticket, and start the standard LaunchAgent. The 11:10 UTC
   archive dead-man Job passed. The replacement upload remains active. See the
