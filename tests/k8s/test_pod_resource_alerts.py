@@ -53,6 +53,14 @@ def _case(name: str, **changes: object) -> dict:
         ',image="test"',
         counter=True,
     )
+    if "cpu_limit_samples" in settings:
+        cpu_limit = next(
+            item
+            for item in series
+            if item["series"]
+            == f'kube_pod_container_resource_limits{{{labels},resource="cpu",unit="core"}}'
+        )
+        cpu_limit["values"] = str(settings["cpu_limit_samples"])
     add("container_memory_usage_bytes", float(settings["memory"]) * 2**30, ',image="test"')
     add(
         "container_memory_working_set_bytes",
@@ -243,6 +251,19 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
             cpu=1.8,
             namespace="nrp-thingsboard",
             checks=[("IHVPodCPUOverutilized", "10m", 0), ("IHVPodCPUOverutilized", "20m", 1)],
+        ),
+        _case(
+            "CPU warning survives a limit telemetry gap and clears after a sustained drop",
+            cpu=1.8,
+            cpu_limit_samples="2+0x24 stale _ 2+0x6 4+0x10",
+            checks=[
+                ("IHVPodCPUOverutilized", "14m", 0),
+                ("IHVPodCPUOverutilized", "24m", 1),
+                ("IHVPodCPUOverutilized", "26m", 1),
+                ("IHVPodCPUOverutilized", "28m", 1),
+                ("IHVPodCPUOverutilized", "35m", 1),
+                ("IHVPodCPUOverutilized", "38m", 0),
+            ],
         ),
         _case(
             "Memory low",

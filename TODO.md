@@ -71,6 +71,11 @@
         bridge Pod for eviction after startup. Each 12:59 scheduled Job passed on another node.
         Preserve the separate overdue Dagster review. See the
         [failure events and scheduled readback](tmp/tasks/dev/bridge-1155-1205-20261126-WLc2d0/README.md).
+  - [x] Keep the CPU pressure warning active through brief telemetry gaps. Two false recoveries
+        matched gaps on both replicas while raw use stayed above the threshold. Both replicas
+        loaded the three-minute recovery grace and preserved the pending alert's start time.
+        The captured trace passed replay. See the
+        [CPU audit and reload check](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#cpu-pressure-warning).
   - [x] Qualify UID-based terminal diagnostic capture reuse. The published image reuses the
         same capture through a missed poll or changed activation time. A replacement UID starts
         a new capture. The 08:45 UTC scheduled Job completed on the verified digest. See the

@@ -165,6 +165,7 @@ spec:
           expr: >-
             ihv:pod_cpu_limit_use:ratio >= 0.80
           for: 15m
+          keep_firing_for: 3m
           labels:
             runbook: ihv-monitoring
             severity: warning

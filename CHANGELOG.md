@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Keep the CPU pressure warning active for three minutes through a short drop or telemetry gap.
+  The captured trace reproduces two false recoveries on the original rule. Both replicas loaded
+  the change and kept the pending alert's start time. See the
+  [delivery audit and replay](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#cpu-pressure-warning).
+
 - Run the published COLMAP restore image on isolated Linux ext4 volumes. All five model files
   matched the archived worker. Only the order of the model keys differs in the result receipt.
   NRP still denies the exact native CephFS verifier. See the
