@@ -362,8 +362,11 @@
   existing outputs. It publishes the result after it syncs the model and receipt. The exact
   source and the no-push image passed archive and retry checks on both CephFS compute parents.
   GitLab job 199346 published the reviewed inputs. Nine installed worker source files match the
-  release commit. NRP denied admission for the native fixture on that digest. Verify its CephFS
-  behavior before updating a retained Job. See the
+  release commit. An isolated run of the published image on ext4 matched all five model files
+  and both side receipts byte for byte. The result receipt differs only in the order of the
+  model keys. NRP still denies the exact native verifier. Verify the live CephFS outputs before
+  updating a retained Job. See the
+  [published runtime and receipt comparison](tmp/tasks/dev/colmap-runtime-1303-20261126-lyG9vB/README.md),
   [CI receipt and package check](tmp/tasks/dev/colmap-ci-0919-20261126-uQN7eT/README.md), the
   [CephFS publication checks](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md), the
   [retained input and filesystem checks](tmp/tasks/dev/splat-ba-retained-20261125-65rsQY/README.md),

@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Run the published COLMAP restore image on isolated Linux ext4 volumes. All five model files
+  matched the archived worker. Only the order of the model keys differs in the result receipt.
+  NRP still denies the exact native CephFS verifier. See the
+  [runtime and receipt comparison](tmp/tasks/dev/colmap-runtime-1303-20261126-lyG9vB/README.md).
+
 - Keep Chase CI-07 off the alert bridge and both ChirpStack archive watchdogs after container
   startup failures and an eviction. All three 12:59 UTC Jobs passed on other nodes. The bridge
   reconciled 85 firing alert series. See the
