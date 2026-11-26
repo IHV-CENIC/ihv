@@ -56,6 +56,19 @@ published image. Its two Deployment image changes and launcher ConfigMap passed 
 The cause of the earlier utilization denial remains open. See the
 [native and dry-run results](../../../tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md).
 
+## November 25 Kueue outage
+
+Both Prometheus replicas recorded 11,912 Job CREATE errors. The raw counter totals match the
+Kueue Job webhook HTTP 503 call errors on each API server. The separate account webhook
+recorded zero policy rejections in that interval.
+[Versioned Kueue webhook chart](https://github.com/kubernetes-sigs/kueue/blob/v0.20.2/charts/kueue/templates/webhook/manifests.yaml).
+
+The Kueue Deployment reported zero available replicas from 12:08:30 to 13:48:30 UTC. Its two
+managers recorded 15 exit-137 restarts near failed liveness probes. The project account cannot
+read the manager logs or the endpoint history. The cause of the failed probes still needs the
+platform records. See the
+[Kueue and API server timeline](../../../tmp/tasks/dev/admission-webhook-recheck-20261126-wr86sS/README.md).
+
 - [Pod and replica comparison](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/comparison.json)
 - [Full seed sample and summary](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/summary.json)
 - [Three-day workload comparison](../../../tmp/tasks/dev/nrp-sizing-history-1541-20261126-CqjI2b/size-summary.json)

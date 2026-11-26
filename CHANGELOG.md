@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Trace the November 25 Job admission gap to Kueue webhook call errors. Both replicas report
+  zero available Kueue managers and 15 restarts near failed liveness probes. See the
+  [API server and Kueue comparison](tmp/tasks/dev/admission-webhook-recheck-20261126-wr86sS/README.md).
+
 - Verify public standby pagination with a 21,635-reading download and six native health
   requests under the five-second deadline. See the
   [download and probe checks](tmp/tasks/dev/standby-download-recheck-20261126-x7wEqb/README.md).

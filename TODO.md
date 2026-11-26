@@ -753,11 +753,15 @@
       the main watchdog passed. See the
       [native recovery evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing).
 
-- [/] SKIP: The November 25 Kubernetes Job admission failure needs NRP platform evidence.
-  Between 12:08 and 13:49 UTC, Job create errors tracked calls to `mjob.kb.io` that failed with
-  HTTP 503. The CVAT autoscaler, alert-email bridge and InfluxDB snapshot schedules recovered.
-  Get the webhook service and API audit records for that window to identify the underlying
-  fault. Cluster-level admission and controller reads are denied. See the
+- [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
+  had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
+  exit-137 restarts near failed liveness probes. All 11,912 Job CREATE errors matched Kueue
+  webhook call errors by API server. The CVAT autoscaler, alert-email bridge and InfluxDB
+  snapshot schedules recovered. Obtain the Kueue manager logs, kubelet events and webhook
+  EndpointSlice history for the two Pod UIDs. The project account cannot read those records.
+  See the
+  [Kueue and admission timeline](tmp/tasks/dev/admission-webhook-recheck-20261126-wr86sS/README.md)
+  and the
   [admission comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#job-admission-during-the-snapshot-gap).
 
 - [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
