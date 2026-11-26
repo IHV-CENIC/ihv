@@ -38,13 +38,12 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
-  - [/] Protect the CVAT TLS and CephFS free-space schedules after the 19:00 UTC deadlines.
-    Both failed on `prp-gpu-2.t2.ucsd.edu`. The 19:15 TLS Job and a separate read-only CephFS
-    control passed on another node. The original West claim had 2,068.11 GB available. The
-    alert bridge recorded one SMTP acceptance for each failed schedule. Scope the placement
-    hold to these two checks. Qualify a natural CephFS run with the existing 300-second limit.
-    See the
-    [native checks and delivery audit](tmp/tasks/dev/scheduled-deadlines-1900-20261126-LcTyij/README.md).
+  - [x] Protect the CVAT TLS and CephFS free-space schedules after the 19:00 UTC deadlines.
+        Both checks now exclude `prp-gpu-2.t2.ucsd.edu`. The 19:30 and 19:45 TLS Jobs passed.
+        The 20:00 CephFS Job passed in 23 seconds and reported 2,068.11 GB available on the
+        original West claim. The alert bridge recorded one acceptance for each failed schedule.
+        Review the hold on December 2. See the
+        [live placement and scheduled checks](tmp/tasks/dev/health-placement-20261126-RhuCa1/README.md).
   - [x] Verify CVAT recovery after the November 26 18:25 UTC Redis liveness restart. Two
         autoscaler Jobs failed while Redis replayed its append-only file for 92 seconds. Later
         Jobs passed. The backend and Redis each had a ready endpoint, and the public API

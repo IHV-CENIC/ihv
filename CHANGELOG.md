@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Keep the CVAT TLS and CephFS free-space checks off `prp-gpu-2.t2.ucsd.edu`. Two scheduled TLS
+  Jobs and the hourly CephFS Job passed with the new placement rule. See the
+  [live placement and scheduled checks](tmp/tasks/dev/health-placement-20261126-RhuCa1/README.md).
+
 - Match the Central S3 ingress to HAProxy response counters around two redirect events. Both
   replicas show Central 3xx increments and flat West and East controls. See the
   [route and response counter comparison](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md).

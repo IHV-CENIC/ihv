@@ -52,6 +52,10 @@ spec:
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: cvat-tls-cephfs-health
+                          - prp-gpu-2.t2.ucsd.edu
           nodeSelector:
             topology.kubernetes.io/region: us-west
           initContainers:

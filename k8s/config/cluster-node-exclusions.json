@@ -102,6 +102,7 @@
       "prp-gpu-2.t2.ucsd.edu",
       "k8s-chase-ci-07.calit2.optiputer.net"
     ],
+    "cvat-tls-cephfs-health": ["prp-gpu-2.t2.ucsd.edu"],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
     "dagster-runs": [
@@ -1174,12 +1175,13 @@
       "review_due": "2026-12-02"
     },
     "prp-gpu-2.t2.ucsd.edu": {
-      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines on this node. Two Pods recorded sandbox timeouts. Review startup and completion for both dead-man Jobs before lifting the hold.",
+      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines on this node. Two Pods recorded sandbox timeouts. The CVAT TLS and CephFS free-space Jobs later reached their deadlines here. Review startup and completion for each affected schedule before lifting its hold.",
       "evidence": [
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-job-cause.json",
-        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl"
+        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl",
+        "tmp/tasks/dev/scheduled-deadlines-1900-20261126-LcTyij/README.md"
       ],
-      "last_reviewed": "2026-11-25",
+      "last_reviewed": "2026-11-26",
       "review_due": "2026-12-02"
     },
     "pas.minn.net.internet2.edu": {

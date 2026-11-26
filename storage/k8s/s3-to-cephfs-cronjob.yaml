@@ -561,6 +561,10 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: internet2-hartford
                           - pas.hart2.net.internet2.edu
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: cvat-tls-cephfs-health
+                          - prp-gpu-2.t2.ucsd.edu
           containers:
             - name: free-space-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
