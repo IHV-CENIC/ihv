@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the retained COLMAP input list against its original digest. Both ConfigMaps contain
+  the same 1,366 images. The West CephFS control returned `EINVAL` on an exclusive directory
+  rename. Keep the retained workers suspended while qualifying publication. See the
+  [native filesystem check](tmp/tasks/dev/splat-ba-retained-20261125-65rsQY/README.md).
+
 - Trace Central backup freshness to kube-state-metrics scrape timing. The six-hour sample
   includes 19 successful scrapes longer than 60 seconds and 22 failed scrapes. A successful
   scrape took 119.747 seconds and preceded a two-minute gap near the 17:21 backup. See the
