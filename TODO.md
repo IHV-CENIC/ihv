@@ -638,8 +638,11 @@
   Pod UIDs and execution streams. A separate West reader verified three other absent Splat Job
   UIDs and their three saved execution logs. Another reader verified seven more Job UIDs and
   found execution logs for five. Historical metrics identify the other two Pod UIDs. Their
-  exact West version listings contain no execution logs. Keep these two and the original 14
-  streams open. Preserve the original records, claims and data. See the
+  exact West version listings contain no execution logs. Central and East S3 each completed
+  exact-prefix version checks for all 16 Pod UIDs and found no matching archive metadata or
+  execution streams. Keep these streams open for another archive with the original UIDs.
+  Preserve the original records, claims and data. See the
+  [regional version checks](tmp/tasks/dev/retained-log-regions-0926-20261126-9d4112mj/README.md),
   [seven Job captures](tmp/tasks/dev/terminal-retired-check-0826-20261126-PqN0mb/README.md),
   [three Splat captures](tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/README.md),
   the

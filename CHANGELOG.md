@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Check Central and East S3 for 16 missing Job execution streams. Both regions completed the
+  exact-prefix version checks. Neither returned matching Pod metadata or execution logs. See
+  the
+  [regional archive checks](tmp/tasks/dev/retained-log-regions-0926-20261126-9d4112mj/README.md).
+
 - Verify nine worker source files in the COLMAP image from GitLab job 199346. Their hashes
   match the release commit. NRP denied admission for the native CephFS check. See the
   [publication and package evidence](tmp/tasks/dev/colmap-ci-0919-20261126-uQN7eT/README.md).
