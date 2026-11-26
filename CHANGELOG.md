@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify bridge recovery after the 09:33 UTC deadline. The 09:41 scheduled Job completed on the
+  pinned image in 25 seconds and reconciled 85 firing alert series. See the
+  [native recovery evidence](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#bridge-schedule).
+
 - Audit 83 firing terminal Job alerts across both Prometheus replicas and the public endpoint.
   All matched native failures. The new B-North mapping failure had one SMTP acceptance and
   three stored captures. A rollout snapshot shows why the bridge retried the archived UID. See
