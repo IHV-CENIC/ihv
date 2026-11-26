@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Compare InfluxDB resources around the standby write timeout. Both current containers recorded
+  zero memory-limit events. The standby stayed below one GiB in the sampled window. See the
+  [resource and backup checks](tmp/tasks/dev/urgent-2221-20261126-uV9V3R/README.md).
+
 - Compare Kafka CPU use with partition leadership, traffic, and readiness. All 645 partitions
   had three replicas in sync. Both replicas recorded 16 failed readiness probes with no sampled
   readiness loss or new restarts. See the

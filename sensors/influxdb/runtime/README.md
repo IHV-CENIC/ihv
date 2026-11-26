@@ -286,6 +286,13 @@ guarded resume when the final Pod exit event is unavailable. Remove the verifier
 resume. Preserve the claim and recovery archives. See the
 [recovery record](../../../tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
 
+The November 26 check found four-day total memory peaks of 0.95 GiB on the primary and 0.85 GiB
+on the standby. Both current containers have zero memory-limit events. The standby peaked at
+0.81 GiB and 0.292 CPU cores during the sampled 19:13 write-timeout window. The earlier disk
+measurements still show overlapping slow writes. Preserve the current limits while checking
+request-level storage timing. See the
+[resource and replication comparison](../../../tmp/tasks/dev/urgent-2221-20261126-uV9V3R/README.md#influxdb-resources-at-the-standby-timeout).
+
 ## Independent watchdog and restore checks
 
 The service watchdog has no backup PVC mounts. `WATCHDOG_MODE=service` checks database health,
