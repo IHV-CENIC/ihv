@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 19:31 UTC East alert-audit backup. Both private object versions passed readback.
+  The native success time matched both Prometheus replicas and the public endpoint. See the
+  [writer and independent readback](tmp/tasks/dev/east-audit-1931-20261126-pPklGx/README.md).
+
 - Confirm stalled block-device requests during the CVAT Redis probe failure. Nine completed
   writes added 96.816 seconds of combined write time. The storage owner needs the acting
   placement groups and logs. See the
