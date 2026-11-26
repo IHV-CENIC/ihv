@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Qualify the Dagster image from GitLab job 199345. The native import check passed in 26
+  seconds. The receipt matches the merged commit, input hash and verified digest. See the
+  [publication check](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md#dagster-ci-receipt).
+
 - Verify scheduled PurpleAir recovery after the 08:50 UTC deadline failure. The delayed 09:00
   UTC Job completed in nine seconds. InfluxDB and ThingsBoard both accepted its writes. See the
   [native recovery evidence](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).

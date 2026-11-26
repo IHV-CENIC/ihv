@@ -61,14 +61,12 @@
         separate Splat GPU hold. See the
         [native startup checks](tmp/tasks/dev/bridge-gpu08-0802-20261126-KqG3Zk/README.md).
 
-- [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
-  registry digest matches the exact CI input tag. The import check reached its 600-second
-  deadline on Oru. The same import check passed on Sphinx in 187 seconds and passed again in 47
-  seconds. GitLab job 199317 recorded a successful receipt for that same image. GitLab main now
-  runs the native check before it records reuse success. Verify the receipt from
-  [GitLab job 199345](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199345). See the
-  [CI reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md) and the
-  [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
+- [x] Qualify the Dagster image from GitLab job 199093. Its digest passed two native import
+      checks and GitLab job 199317 recorded a successful reuse receipt. Job 199345 published
+      the newer merged inputs. Its native import check passed in 26 seconds, and its digest
+      matches the exact GitLab receipt. See the
+      [CI reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md) and the
+      [newer publication and native check](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md#dagster-ci-receipt).
 
 - [/] SKIP: Hold the September 25 combined mission. The published Big 1 to Big 4 orthomosaics
   use all five approved captures. The combined approval is terminal and its dedicated launcher
