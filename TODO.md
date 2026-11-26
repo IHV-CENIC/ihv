@@ -747,10 +747,12 @@
   settings. In the next six hours, both replicas kept the writer counter at 1,036 and the HTTP
   500 count at 961. Both database logs had no new timeout entries. Replication returned HTTP
   204 with 8.24 MB queued. The observer captured two new timeouts at 19:13 UTC on November 26.
-  The primary logged one replication HTTP 500. The standby request metric recorded a 20-second
-  HTTP 500 under a different user-agent label. The standby disk showed higher write latency in
-  the same window. Both Pods stayed Ready, and replication returned HTTP 204. Correlate
-  individual requests and writer stages before changing settings. See the
+  The primary logged one replication HTTP 500. The standby recorded one 20-second HTTP 500. Its
+  `Date` label can come from the primary replication header, as the pinned parser check
+  confirms. The writer counter measures timeouts while waiting for shard writes. The disk
+  showed higher write latency in the same window. Both Pods stayed Ready, and replication
+  returned HTTP 204. Correlate individual requests and writer stages before changing settings.
+  See the
   [new timeout and disk comparison](tmp/tasks/dev/influx-writer-recurrence-1913-20261126-kT3LUG/README.md),
   the [counter follow-up](tmp/tasks/dev/influx-timeout-followup-20261125-ehEdT2/README.md), the
   [writer counter verification](tmp/tasks/dev/influx-writer-stages-20261125-D9GxsN/README.md),

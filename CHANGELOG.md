@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify that the InfluxDB replication header can produce the `Date` request metric label.
+  Compare the standby's single HTTP 500 response with the two writer timeout increments. See
+  the
+  [pinned parser and request metric comparison](tmp/tasks/dev/influx-writer-recurrence-1913-20261126-kT3LUG/README.md).
+
 - Verify the 19:21 UTC Central backup on a separate native reader. The reader checked both
   private object versions. See the
   [scheduled backup and alert checks](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/next-central/README.md).
