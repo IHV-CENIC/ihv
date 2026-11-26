@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 09:21 UTC Central audit backup. Both Prometheus replicas reported its exact
+  completion time. A local reader verified the two private versions and the archive hash after
+  NRP denied the reader Job. See the
+  [scheduled backup and local readback](tmp/tasks/dev/central-audit-0921-20261126-i_ujq7vm/README.md).
+
 - Trace the East seed delay to the destination inventory. The writer reached 390,000 East files
   and reported CephFS metadata waits. The fifth reader has an attached volume and waits for its
   image. See the
