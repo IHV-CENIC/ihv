@@ -282,7 +282,10 @@
   directory at an unused path. The CPU restore now links verified files without replacing
   existing outputs. It publishes the result after it syncs the model and receipt. The exact
   source and the no-push image passed archive and retry checks on both CephFS compute parents.
-  Obtain and verify the GitLab digest before updating a retained Job. See the
+  GitLab job 199346 published the reviewed inputs. Nine installed worker source files match the
+  release commit. NRP denied admission for the native fixture on that digest. Verify its CephFS
+  behavior before updating a retained Job. See the
+  [CI receipt and package check](tmp/tasks/dev/colmap-ci-0919-20261126-uQN7eT/README.md), the
   [CephFS publication checks](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md), the
   [retained input and filesystem checks](tmp/tasks/dev/splat-ba-retained-20261125-65rsQY/README.md),
   the [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md), the

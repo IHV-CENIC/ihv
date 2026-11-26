@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify nine worker source files in the COLMAP image from GitLab job 199346. Their hashes
+  match the release commit. NRP denied admission for the native CephFS check. See the
+  [publication and package evidence](tmp/tasks/dev/colmap-ci-0919-20261126-uQN7eT/README.md).
+
 - Verify the 09:21 UTC Central audit backup. Both Prometheus replicas reported its exact
   completion time. A local reader verified the two private versions and the archive hash after
   NRP denied the reader Job. See the
