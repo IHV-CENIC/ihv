@@ -38,6 +38,27 @@ not remove nodes or extend deadlines. Failed runs remain visible through Kuberne
 and the existing CronJob failure monitoring. Two successful and three failed Jobs are kept. Use
 `make cluster-nodes-review` to run the same deadline check locally.
 
+For a native diagnostic, copy the live job template's `spec` into a standalone Job. Give it a
+unique name in `nrp-thingsboard` and omit CronJob ownership and schedule annotations. This
+keeps the diagnostic from advancing the weekly CronJob's last-success time.
+
+```sh
+kubectl -n nrp-thingsboard get cronjob ihv-cluster-node-review -o json |
+  jq -e --arg name ihv-node-review-diagnostic-YYYYMMDD-hhmm '
+    {
+      apiVersion: "batch/v1",
+      kind: "Job",
+      metadata: {name: $name, namespace: .metadata.namespace},
+      spec: .spec.jobTemplate.spec
+    }
+  ' > node-review-diagnostic.json
+```
+
+Replace the date and time placeholder in the name before rendering. Keep the pinned image and
+registry mount. If the diagnostic wrapper writes a report and exits zero, read the reviewer's
+own exit code from the report. To qualify the weekly schedule, verify a Job owned by the
+CronJob with the controller's scheduled timestamp and a passing reviewer result.
+
 The schedule checks review deadlines. It does not probe node health or prove that a failure is
 repaired. A reviewer must complete these steps for each due node:
 

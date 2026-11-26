@@ -802,7 +802,11 @@
   and `bak-hpc1.csub.edu` reported Ready and had no blocking taints. The NRP account
   utilization gate denied the 100-millicore reviewer dry run at 16:30 UTC. After admission
   recovered, the native reviewer matched the local report for all 57 node and four process
-  entries. Keep each hold until its workload passes. See the
+  entries. The diagnostic wrapper advanced the CronJob's success time while the reviewer still
+  reported overdue entries. Both replicas cleared the stale alert, and SMTP accepted a recovery
+  email. Use standalone Jobs for future diagnostics and verify the next natural schedule. Keep
+  each hold until its workload passes. See the
+  [schedule and alert audit](tmp/tasks/dev/node-review-2325-20261126-tJeMSA/README.md), the
   [native reviewer output](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/reviewer.md) and
   [current review and admission checks](tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).
   November 25 metrics showed 37 Ready hosts without a reported blocking condition, taint or

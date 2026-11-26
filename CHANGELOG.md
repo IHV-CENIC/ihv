@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Keep the weekly node review's freshness separate from native diagnostics. An owned diagnostic
+  Job moved the last-success time and caused a false recovery email. The runbook now renders a
+  standalone diagnostic. See the
+  [schedule and alert audit](tmp/tasks/dev/node-review-2325-20261126-tJeMSA/README.md).
+
 - Verify the 23:21 UTC Central alert-audit backup by exact object version. Recheck all 73
   firing Job UIDs against native failures and SMTP acceptances. See the
   [Central backup and alert audit](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md).
