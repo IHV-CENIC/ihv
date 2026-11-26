@@ -140,6 +140,14 @@
   The [overhead color cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycolor2k)
   is live. See the
   [overhead comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/color-evidence/README.md).
+  User review rejected the color edit as a geometry fix. Keep it as a diagnostic.
+  A matched silhouette retrain reduces mean opacity just inside verified sky from
+  11.73 to 7.78 percent on 19 held-out views. Protected skyline coverage improves,
+  while full skyline PSNR falls from 9.94 to 8.92 dB and more skyline pixels lose
+  coverage near the boundary. Retain the candidate for diagnostics. Improve the
+  skyline boundary labels or add independent geometric support before promoting
+  a retrain. See the
+  [silhouette trial](../tmp/tasks/splat/ground-matching-20261120/sky-silhouette/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
   and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
