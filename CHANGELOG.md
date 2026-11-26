@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Trace the East seed delay to the destination inventory. The writer reached 390,000 East files
+  and reported CephFS metadata waits. The fifth reader has an attached volume and waits for its
+  image. See the
+  [seed progress check](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md#destination-inventory).
+
 - Qualify the Dagster image from GitLab job 199345. The native import check passed in 26
   seconds. The receipt matches the merged commit, input hash and verified digest. See the
   [publication check](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md#dagster-ci-receipt).

@@ -95,9 +95,11 @@
   [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
   - GitLab job 199336 published the verified mirror image. A new seed now runs on the original
-    claims with two West and three East checksum slots. Four readers started. The remaining
-    East slot waits for CPU and memory on a nominated node. An observer checks all exact Job
-    UIDs and starts the East-only reader after complete receipts. See the
+    claims with two West and three East checksum slots. Four readers started. The fifth Pod has
+    a node and attached volume. Its last startup event records the image pull. The writer
+    reached 390,000 destination files at 09:15 UTC. Its process spent two samples waiting for
+    CephFS metadata. An observer checks the exact Job UIDs and starts the East-only reader
+    after complete receipts. See the
     [coordinated seed launch](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md).
   - The November 25 West refresh replaced four sampled files in the active East selection after
     its checksum pass began. The active worker requires an unchanged source inventory. The
