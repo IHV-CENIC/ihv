@@ -16,7 +16,7 @@ from typing import Any
 import urllib.error
 
 from common.config.environment import text_env
-from common.values.time_helpers import utc_now_compact
+from common.values.time_helpers import parse_aware_rfc3339_utc, utc_now_compact
 from k8s.failure_logging.failure_log_upload import S3Uploader
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
@@ -28,7 +28,7 @@ from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServic
 
 
 STATE_KEY = "prometheus_failure_captures"
-ALERTS = frozenset({"IHVBatchJobFailed", "IHVBatchJobDisappeared"})
+ALERTS = frozenset({"IHVBatchJobFailed", "IHVBatchJobDisappeared", "IHVBatchJobNoPod"})
 _NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,251}[a-z0-9])?")
 SPLAT_JOB_PREFIXES = ("video-splat-", "colmap-sfm-", "train-3dgs-", "export-splat-")
 _RECEIPT_CHECKS_PER_POLL = 4
@@ -198,6 +198,32 @@ def _completed_capture(
     return None
 
 
+def _no_pod_snapshot(
+    client: KubernetesServiceAccountClient,
+    namespace: str,
+    name: str,
+    observed_creation: str,
+) -> tuple[dict[str, Any], str] | None:
+    """Read the same Job incarnation that the no-Pod rule observed."""
+    if not re.fullmatch(r"[0-9]{1,16}", observed_creation):
+        raise ValueError("No-Pod alert has an invalid Job creation time")
+    job = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{name}")
+    metadata = job.get("metadata", {})
+    uid = metadata.get("uid")
+    created = metadata.get("creationTimestamp")
+    if (
+        metadata.get("namespace") != namespace
+        or metadata.get("name") != name
+        or not isinstance(uid, str)
+        or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", uid)
+        or not isinstance(created, str)
+    ):
+        raise ValueError("Captured Job has an invalid identity")
+    if parse_aware_rfc3339_utc(created).timestamp() != int(observed_creation):
+        return None
+    return job, uid
+
+
 def archive_alert(
     alert: dict[str, Any], *, archive_after: str | None = None
 ) -> dict[str, str]:
@@ -234,37 +260,62 @@ def archive_alert(
     prefix = settings.object_prefix("job", namespace, name, utc_now_compact())
     with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
         root = Path(directory)
+        labels = alert["labels"]
+        no_pod = labels["alertname"] == "IHVBatchJobNoPod"
         (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
         status = "resources_captured"
+        selectors: list[str] = []
         _report_stage("workload_read")
         try:
-            capture_workload_bundle(
-                client,
-                root,
-                namespace,
-                resource_type="job",
-                resource_name=name,
-                tail_lines=2000,
-            )
+            if no_pod:
+                snapshot = _no_pod_snapshot(
+                    client,
+                    namespace,
+                    name,
+                    labels.get("job_created_unix", ""),
+                )
+                if snapshot is None:
+                    status = "resource_missing_outcome_unknown"
+                else:
+                    job, uid = snapshot
+                    (root / "job.json").write_text(json.dumps(job) + "\n")
+                    selectors.append(f"involvedObject.kind=Job,involvedObject.uid={uid}")
+            else:
+                capture_workload_bundle(
+                    client,
+                    root,
+                    namespace,
+                    resource_type="job",
+                    resource_name=name,
+                    tail_lines=2000,
+                )
         except KubernetesApiError as error:
             if error.status_code != 404:
                 raise
             status = "resource_missing_outcome_unknown"
-        expected_uid = alert.get("labels", {}).get("job_uid")
-        job_file = root / "job.json"
-        if expected_uid and job_file.exists():
-            captured_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
-            if captured_uid != expected_uid:
-                raise ValueError("Captured Job UID differs from the confirmed failure")
-        # Events are independent of log availability and explain scheduling and eviction.
-        pods_file = root / "pods.json"
-        pods = json.loads(pods_file.read_text()).get("items", []) if pods_file.exists() else []
-        identities = [name, *(p["metadata"]["name"] for p in pods)]
+        if not no_pod:
+            expected_uid = labels.get("job_uid")
+            job_file = root / "job.json"
+            if expected_uid and job_file.exists():
+                captured_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
+                if captured_uid != expected_uid:
+                    raise ValueError("Captured Job UID differs from the confirmed failure")
+            # Events are independent of log availability and explain scheduling and eviction.
+            pods_file = root / "pods.json"
+            pods = (
+                json.loads(pods_file.read_text()).get("items", [])
+                if pods_file.exists()
+                else []
+            )
+            selectors = [
+                f"involvedObject.name={identity}"
+                for identity in (name, *(pod["metadata"]["name"] for pod in pods))
+            ]
         _report_stage("event_read")
-        for index, identity in enumerate(identities):
+        for index, selector in enumerate(selectors):
             events = client.request(
                 f"/api/v1/namespaces/{namespace}/events",
-                query={"fieldSelector": "involvedObject.name=" + identity},
+                query={"fieldSelector": selector},
             )
             (root / f"events-{index}.json").write_text(json.dumps(events) + "\n")
         receipt = {"s3_prefix": f"s3://{settings.bucket}/{prefix}/", "status": status}

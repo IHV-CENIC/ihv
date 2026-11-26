@@ -130,6 +130,13 @@ Job whose metrics disappear has an unknown outcome. A completed or failed Job do
 trigger that missing-outcome alert. Complete namespace metric loss suppresses the disappearance
 rule rather than classifying every Job as missing.
 
+The `IHVBatchJobNoPod` warning waits until the Job start time is more than two minutes old. It
+then requires the same state for one minute. This warning covers Jobs with positive parallelism
+and zero observed Pods. It excludes suspended Jobs, terminal Jobs and Jobs with prior Pod
+results. The existing collector saves Job controller events by UID, including any
+`FailedCreate` response. A direct API rejection of the Job create request leaves no Job for
+this warning. The submitter must retain that response.
+
 Confirmed terminal failures enter a durable pending queue before delivery. SMTP rejection
 leaves the event pending across missing metrics, Job deletion and bridge restarts. An accepted
 UID acknowledgment removes its pending entry without rearming the failure. A crash after the

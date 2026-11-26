@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Add a warning for a started Splat Job without an observed Pod. Exclude suspended Jobs and
+  archive native controller events by Job UID. The change still needs CI publication and a
+  scheduled bridge check. See the
+  [monitoring checks](tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md).
+
 - Match all eight paired kube-state-metrics scrape failures to proxy OOM kills. Both replicas
   show the same eight failed containers with lifetime memory maximums of 41.16 to 42.86 MiB.
   The configured limit is 40 MiB. See the

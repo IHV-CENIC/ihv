@@ -336,6 +336,62 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
     }
 
 
+@pytest.mark.parametrize("outcome", ["matched", "replaced", "missing"])
+def test_no_pod_archive_keeps_only_the_observed_job(monkeypatch, outcome):
+    """A delayed warning cannot capture a same-name replacement Job."""
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic")
+    candidate = alert()
+    candidate["labels"]["alertname"] = "IHVBatchJobNoPod"
+    candidate["labels"]["job_created_unix"] = "1795108500"
+    name = candidate["labels"]["job_name"]
+    native_uid = "uid-a" if outcome == "matched" else "uid-b"
+    created = "2026-11-19T17:15:00Z" if outcome == "matched" else "2026-11-19T17:22:00Z"
+    job = {
+        "metadata": {
+            "namespace": "ihv-cenic",
+            "name": name,
+            "uid": native_uid,
+            "creationTimestamp": created,
+        }
+    }
+    event = {"reason": "FailedCreate", "involvedObject": {"uid": native_uid}}
+    job_path = f"/apis/batch/v1/namespaces/ihv-cenic/jobs/{name}"
+    event_path = "/api/v1/namespaces/ihv-cenic/events"
+    client = Mock()
+
+    def request(path, **kwargs):
+        if path == job_path:
+            if outcome == "missing":
+                raise KubernetesApiError("GET", job_path, 404, "gone")
+            return job
+        assert path == event_path and outcome == "matched"
+        assert kwargs["query"] == {
+            "fieldSelector": "involvedObject.kind=Job,involvedObject.uid=uid-a"
+        }
+        return {"items": [event]}
+
+    def upload_directory(self, directory, prefix):
+        assert json.loads((directory / "alert.json").read_text()) == candidate
+        if outcome == "matched":
+            assert json.loads((directory / "job.json").read_text()) == job
+            assert json.loads((directory / "events-0.json").read_text()) == {"items": [event]}
+        else:
+            assert sorted(item.name for item in directory.iterdir()) == ["alert.json"]
+
+    client.request.side_effect = request
+    monkeypatch.setattr(
+        capture.KubernetesServiceAccountClient, "from_environment", lambda: client
+    )
+    monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
+    monkeypatch.setattr(capture.S3Uploader, "upload_file", Mock())
+
+    assert capture.archive_alert(candidate)["status"] == (
+        "resources_captured" if outcome == "matched" else "resource_missing_outcome_unknown"
+    )
+    assert client.request.call_count == (2 if outcome == "matched" else 1)
+
+
 def test_capture_disabled_leaves_delivery_state_and_api_untouched(monkeypatch):
     """Preserve existing bridge behavior until capture is explicitly enabled."""
     monkeypatch.delenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", raising=False)

@@ -382,10 +382,15 @@
   faces. The native subset owner has focused coverage for the three-capture rule and split
   isolation. Qualify the pinned worker against both first B North pilot maps.
 
-- [ ] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
-      `FailedCreate`, quota admission and bounded no-Pod waits, while distinguishing
-      intentional suspension. Preserve failed admission evidence with the existing archive
-      owner.
+<!-- working-on: Extend standard batch monitoring to Jobs rejected before Pod creation. -->
+
+- [/] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
+  `FailedCreate`, quota admission and bounded no-Pod waits. Distinguish intentional suspension.
+  Preserve failed admission evidence with the existing archive owner. The candidate rule
+  detects started Jobs without an observed Pod. The shared archive reads events by Job UID.
+  Publish the image and qualify the scheduled bridge. A Job create rejection still needs
+  evidence from the submitter because Kubernetes creates no Job object. See the
+  [rule and archive checks](../tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md).
 
 - [x] Replace the splat buttons with a sortable table and make the floater resizable. Keep
       active model notes and publish the standalone viewer on the Map origin after its exports
