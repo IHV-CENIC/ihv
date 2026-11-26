@@ -204,6 +204,16 @@
       review date. See the
       [scheduled backup and readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
 
+<!-- working-on: Restore the alert-audit backup image publication. -->
+
+- [/] Restore the alert-audit backup image publication. GitLab job 199425 failed because Alpine
+  no longer offers the pinned `libexpat=2.10.0-r0` package. The updated pin built on the
+  original Linux amd64 base. An encrypted test snapshot restored both tables with the original
+  fingerprints. The full gate passed. The GitLab push dry run failed during Keychain retrieval.
+  Publish through GitLab CI after write access returns. Verify the immutable digest and qualify
+  a scheduled backup with exact-version readback. See the
+  [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
+
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
   Both prior writer nodes passed a private synthetic upload. Across 24 version checks, four

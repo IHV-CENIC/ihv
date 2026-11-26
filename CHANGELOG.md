@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Update the alert-audit backup image's Alpine Expat pin to `2.11.0-r0`. The previous pin
+  failed in GitLab job 199425. The Linux amd64 build passed and restored both tables from an
+  encrypted test snapshot. See the
+  [build and restore checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
+
 - Compare the East checksum readers before hashing. All four running readers gained CPU time
   between samples and waited on CephFS metadata at the first sample. Two other Pods started
   containers on the node where the fifth reader still waits for a sandbox. See the
