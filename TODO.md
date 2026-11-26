@@ -244,9 +244,11 @@
   gate and an isolated rclone fixture passed. The 20:13 Pacific writer omitted the live journal
   because its mtime was less than one hour old. The candidate selects the journal regardless of
   age and retains the bulk age filter. The full gate and native test passed. The live CronJob
-  uses the corrected command. The original writer still runs under its original spec. Separate
-  observers track that writer and the next scheduled run. Verify that the corrected receipt
-  includes the journal before independent East readback. See the
+  uses the corrected command. The original writer still runs under its original spec. A stable
+  read found different journal hashes. The East journal is dated November 24, and the West
+  journal is dated November 26. Both contain nonzero data. Separate observers track the old
+  writer and the next scheduled run. Verify that the corrected receipt includes the journal
+  before independent East readback. See the
   [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md),
   the
   [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup)

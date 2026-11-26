@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Compare the current East and West Dagster survey journals. Both contain nonzero data, and
+  their hashes differ. The East copy is dated November 24, and the West copy is dated
+  November 26. See the
+  [journal readback](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md#current-journal-pair).
+
 - Verify bridge recovery after the 09:33 UTC deadline. The 09:41 scheduled Job completed on the
   pinned image in 25 seconds and reconciled 85 firing alert series. See the
   [native recovery evidence](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#bridge-schedule).
