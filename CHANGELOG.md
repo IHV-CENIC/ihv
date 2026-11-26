@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the tenth scheduled Central audit backup. The independent reader verified both private
+  versions and the archive hash. See the
+  [backup and readback](tmp/tasks/dev/central-audit-0621-20261125-zRG5pU/README.md).
+
 - Compare CVAT Redis slow-fsync warnings with the two captured autoscaler deadlines. Neither
   Job overlapped a warning after application startup. Two Jobs that overlapped warnings
   completed. See the
