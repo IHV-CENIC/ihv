@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the eleventh scheduled Central audit backup. The writer finished in 26 seconds.
+  A reader on a different node verified both private versions and the archive hash. See the
+  [backup and exact readback](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md).
+
 - Verify private West capture versions for three absent Splat Jobs. The stored records match
   all three original Job UIDs. The reader verified 3,884 execution log lines, and the archive
   has one SMTP acceptance per Job failure. See the
