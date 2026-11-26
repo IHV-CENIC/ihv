@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Parse the complete West survey journal from the source claim. It contains 55 products and one
+  retained June 8 Big 2 metadata Job failure. All 20 sampled direct ODM runs succeeded. See the
+  [source verification](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback).
+
 - Verify the 12:00 UTC reference-ingest run. It checked 777 documents with zero errors. Both
   Prometheus replicas recorded the same success time. See the
   [native run and time checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md).

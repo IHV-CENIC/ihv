@@ -290,11 +290,14 @@
   because its mtime was less than one hour old. The candidate selects the journal regardless of
   age and retains the bulk age filter. The full gate and native test passed. The live CronJob
   uses the corrected command. A stable read found different journal hashes. The East journal is
-  dated November 24, and the West journal is dated November 26. Both contain nonzero data. The
-  original writer finished at 11:45 UTC after matching all 136,064 files in its bulk receipt.
-  That receipt omits the journal. NRP denied admission to the independent bulk readback Job.
-  The November 27 scheduled writer still needs a journal-inclusive receipt and independent East
-  readback. See the
+  dated November 24, and the West journal is dated November 26. Both contain nonzero data. A
+  full West read at 12:05 UTC parsed all 55 product records. The June 8 Big 2 product retains a
+  metadata Job failure. All 20 sampled direct ODM batch runs succeeded. The original writer
+  finished at 11:45 UTC after matching all 136,064 files in its bulk receipt. That receipt
+  omits the journal. NRP denied admission to the independent bulk readback Job. The November 27
+  scheduled writer still needs a journal-inclusive receipt and independent East readback. See
+  the
+  [West journal and Dagster checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback),
   [original writer completion](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md#original-writer-completion),
   [current writer check](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md#east-dagster-backup),
   [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md),
