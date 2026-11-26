@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Trace the East shared-media seed failure to an API eviction before a node reboot. The East
+  claim still has its required directories and 1.87 TiB free. A read-only check found no
+  success receipt or exclusive writer lock. See the
+  [eviction and destination check](tmp/tasks/dev/east-seed-evicted-0834-20261126-uGpcJQ/README.md).
+
 - Verify West archive versions for seven absent Splat Jobs. Five have 4,050 saved execution
   lines. Each Job UID has one accepted failure email. Two Pod execution streams remain missing.
   See the

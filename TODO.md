@@ -91,14 +91,14 @@
   checked 993,680 paths and passed the 256 GiB reserve check. The first seed failed. The
   November 24 retry passed both inventories and began copying 995,380 files. Kubernetes marked
   its node NotReady before the Pod entered deletion. The sampled OOM counter stayed at zero. A
-  new seed runs on a different node with the original claims, 8 GiB limit and 72-hour deadline.
-  A local observer records its Pod status and logs. A second watcher verifies the seed UID and
-  checksum receipt, then starts a destination-only reader. The seed finished the initial
-  transfer and computed 213,899 of 997,122 source checksums by 14:01 Pacific on November 25.
-  Its mounted 10 TiB claim had 1.87 TiB available, above the 256 GiB reserve. The restarted
-  watcher retries transient reads and checks for the named reader after an uncertain create.
-  Keep both schedules suspended. Require independent full readback before activation. Pacific
-  still needs a working mount. See the
+  third seed finished the initial transfer and checked 569,962 of 997,122 source files by 08:10
+  UTC. The Eviction API removed its Pod before a node reboot at 08:33 UTC. The Job failed and
+  left no receipt. A separate East-only check found the required directories, three retained
+  version directories, 1.87 TiB free and no exclusive writer lock. Reuse the existing files for
+  the next attempt after GitLab job 199336 supplies the verified image. Keep both schedules
+  suspended. Require independent full readback before activation. Pacific still needs a working
+  mount. See the
+  [eviction and East control check](tmp/tasks/dev/east-seed-evicted-0834-20261126-uGpcJQ/README.md),
   [source checksum progress and mount space](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/east-hash-and-space-2202.json),
   [handoff check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#east-media), the
   [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and the
@@ -108,16 +108,17 @@
     its checksum pass began. The active worker requires an unchanged source inventory. The
     scratch snapshot check returned permission denied, and the namespace cannot create
     VolumeSnapshots. Qualify an immutable source view or reconcile changed paths before another
-    seed. Keep the West refresh and the current observer running. See the
+    seed. Keep the West refresh running. See the
     [source change and snapshot checks](tmp/tasks/dev/east-source-cohort-20261125-24Rsfp/README.md).
   - The candidate worker keeps checksums for unchanged files and verifies changed paths in up
     to three passes. The no-push image passed native CephFS copy and readback checks. A
     synthetic 997,122-path test passed within the 2 GiB memory limit. Publish through GitLab
     CI, then verify a complete seed and independent readback before activation. See the
     [reconciliation checks](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
-  - The active East seed reached 347,763 source checksums. Its observed rate puts one full
-    source read at 21.8 hours. The East-node sample matched all six files on both claims. The
-    West-node control timed out on East. The 20-hour daily limit remains unqualified. See the
+  - The third East seed reached 347,763 source checksums at the throughput check. Its observed
+    rate puts one full source read at 21.8 hours. The East-node sample matched all six files on
+    both claims. The West-node control timed out on East. The 20-hour daily limit remains
+    unqualified. See the
     [throughput checks](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/README.md).
   - Two East read-only tests matched all 192 files. The hash rate with 32 workers rose by 28%
     to 31% over eight workers. Peak throughput was 50.4 MB/s. The daily job needs about 124
