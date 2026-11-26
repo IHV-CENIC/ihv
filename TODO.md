@@ -38,31 +38,23 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
-  - [/] Qualify UID-based terminal diagnostic capture reuse. The candidate preserves existing
-    receipt keys and keeps one capture per confirmed Job UID. A local replay of the live state
-    reuses 109 receipts and preserves 627 notification records. Both reviewers found that
-    retired Jobs could fill the annotation. The revised candidate checks up to four inactive
-    receipts per poll. It keeps receipts unless Kubernetes confirms deletion or replacement.
-    Both reviews and the full gate pass after handling truncated Kubernetes replies. The
-    Kubernetes source replay passes, and the CI build context matches its source hashes. GitLab
-    main contains the candidate. Verify the immutable image from
-    [GitLab job 199335](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199335) and
-    qualify that digest in Kubernetes. See the
-    [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
+  - [x] Qualify UID-based terminal diagnostic capture reuse. The published image reuses the
+        same capture through a missed poll or changed activation time. A replacement UID starts
+        a new capture. The 08:45 UTC scheduled Job completed on the verified digest. See the
+        [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md)
+        and
+        [published-image checks](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/README.md).
   - [x] Verify both Prometheus replica reads after the outage. The replacement replica finished
         replay at 06:36 UTC. Both named queries passed. The 06:37 bridge Job reconciled 115
         firing alerts and the stored outage state cleared. Both replicas agreed on 106 terminal
         Job alerts at 06:38 UTC. Preserve the Pod and Service evidence for the monitoring
         owner. See the
         [outage and recovery evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
-  - [/] Preserve terminal Job delivery during a replica outage. The candidate keeps firing
-    observations across retries, confirms the native failed Job UID, and retries pending
-    delivery. Full replica reads still govern generic alerts and recovery. Both reviews, the
-    packaged Kubernetes fixture and the full repository check passed. GitLab main contains the
-    candidate. Verify the immutable image from
-    [GitLab job 199335](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199335) and
-    qualify that digest in Kubernetes. See the
-    [candidate verification](tmp/tasks/dev/terminal-alert-replica-loss-20261125-d44xa6/README.md).
+  - [x] Preserve terminal Job delivery during a replica outage. The exact CI image kept pending
+        delivery after a simulated rejection and accepted it once on retry. Full replica reads
+        still govern generic alerts and recovery. The live CronJob installs the same digest and
+        reconciled 85 firing alert series at 08:45 UTC. See the
+        [published-image and scheduled checks](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/README.md).
   - [x] Recheck bridge startup on `ry-gpu-08.sdsc.optiputer.net`. The 07:48 UTC Pod failed
         before Python started. Two credential-free checks then started Python on the same host.
         The second check imported the bridge module and passed on both test nodes. Retain the

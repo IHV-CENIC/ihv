@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Deploy the verified alert bridge image from GitLab job 199335. It retains confirmed terminal
+  Job deliveries during replica loss and reuses capture receipts by Job UID. The first
+  scheduled Job reconciled 85 firing alert series. See the
+  [release verification](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/README.md).
+
 - Trace the East shared-media seed failure to an API eviction before a node reboot. The East
   claim still has its required directories and 1.87 TiB free. A read-only check found no
   success receipt or exclusive writer lock. See the
