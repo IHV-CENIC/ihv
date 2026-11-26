@@ -91,6 +91,11 @@
     VolumeSnapshots. Qualify an immutable source view or reconcile changed paths before another
     seed. Keep the West refresh and the current observer running. See the
     [source change and snapshot checks](tmp/tasks/dev/east-source-cohort-20261125-24Rsfp/README.md).
+  - The candidate worker keeps checksums for unchanged files and verifies changed paths in up
+    to three passes. The no-push image passed native CephFS copy and readback checks. A
+    synthetic 997,122-path test passed within the 2 GiB memory limit. Publish through GitLab
+    CI, then verify a complete seed and independent readback before activation. See the
+    [reconciliation checks](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 

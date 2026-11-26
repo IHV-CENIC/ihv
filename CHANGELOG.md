@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Reconcile source changes during regional shared-media verification. Keep valid proofs for
+  unchanged files and recheck changed paths. Require fresh comparison reports and preserve
+  retained destination versions. Verify the packaged worker on native CephFS. See the
+  [source reconciliation checks](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
+
 - Verify recovery of the 18:20 Pacific CVAT autoscaler Job. The first Pod exited 255. Its
   replacement completed on the same node. Preserve the observed startup and termination. See
   the [retry evidence](tmp/tasks/dev/cvat-autoscaler-recurrence-20261125-tGuIAn/README.md).

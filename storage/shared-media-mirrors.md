@@ -25,8 +25,12 @@ inventory fails the run before transfer.
 The worker first copies new or changed files. It then captures the complete current source
 inventory and calculates every SHA-256 checksum. It reads every selected destination file and
 compares the checksum. It repairs missing or different files through a separate retained
-version directory, then verifies those files again. Source changes during checksum capture or
-verification prevent publication of a success receipt.
+version directory for each pass, then verifies those files again.
+
+If West changes during verification, the worker keeps proofs for the unchanged files. It checks
+additions and replacements in the next pass. A removed source file stays at the destination and
+leaves the receipt. After three verification passes, the run fails if any current source file
+or directory still needs verification.
 
 The worker stores receipts, its lock and retained versions under `.ihv-mirror/` on each
 destination. This path is reserved and must not exist on the West source. Files retain their

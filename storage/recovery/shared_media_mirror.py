@@ -22,6 +22,7 @@ from uuid import uuid4
 RUN_ID = re.compile(r"\d{8}T\d{6}Z-[a-f0-9]{32}\Z")
 SHA256 = re.compile(r"[a-f0-9]{64}\Z")
 CONTROL = ".ihv-mirror"
+_MAX_VERIFICATION_PASSES = 3
 
 
 def safe_path(name: str) -> str:
@@ -79,7 +80,7 @@ def scan_source(
                     )
             else:
                 raise ValueError("The source contains a link or special file.")
-    return dict(sorted(files.items())), sorted(directories)
+    return files, sorted(directories)
 
 
 @contextmanager
@@ -139,21 +140,64 @@ def _floor(files: dict[str, dict[str, int]], minimum_files: int, minimum_bytes: 
 
 
 def _file_list(path: Path, files: dict[str, Any]) -> None:
-    path.write_text("".join(name + "\n" for name in sorted(files)))
+    with path.open("w") as output:
+        for name in sorted(files):
+            output.write(name + "\n")
 
 
 def _hashes(path: Path, files: dict[str, dict[str, int]]) -> dict[str, dict[str, Any]]:
     result = {}
-    for line in path.read_text().splitlines():
-        if len(line) < 66 or line[64:66] != "  " or not SHA256.fullmatch(line[:64]):
-            raise RuntimeError("The source checksum receipt is invalid.")
-        name = safe_path(line[66:])
-        if name not in files or name in result:
-            raise RuntimeError("The source checksum receipt has unexpected paths.")
-        result[name] = {"size": files[name]["size"], "sha256": line[:64]}
-    if set(result) != set(files):
-        raise RuntimeError("The source checksum receipt is incomplete.")
-    return dict(sorted(result.items()))
+    with path.open() as stream:
+        for line in stream:
+            line = line.removesuffix("\n")
+            if len(line) < 66 or line[64:66] != "  " or not SHA256.fullmatch(line[:64]):
+                raise RuntimeError("The source checksum receipt is invalid.")
+            name = safe_path(line[66:])
+            if name not in files or name in result:
+                raise RuntimeError("The source checksum receipt has unexpected paths.")
+            result[name] = {"size": files[name]["size"], "sha256": line[:64]}
+    return result
+
+
+def _write_hashes(path: Path, files: dict[str, Any]) -> None:
+    with path.open("w") as output:
+        for name in sorted(files):
+            output.write(files[name]["sha256"] + "  " + name + "\n")
+
+
+def _capture_source_hashes(
+    source: Path, selection: Path, hashes: Path, lock_fd: int
+) -> subprocess.CalledProcessError | None:
+    hashes.unlink(missing_ok=True)
+    try:
+        run_rclone(
+            [
+                "hashsum",
+                "SHA256",
+                str(source),
+                "--files-from-raw",
+                str(selection),
+                "--output-file",
+                str(hashes),
+                "--checkers",
+                "8",
+            ],
+            lock_fd=lock_fd,
+        )
+    except subprocess.CalledProcessError as error:
+        # File-open failures can leave usable output for the other paths.
+        if error.returncode not in {1, 3, 4, 5, 6} or not hashes.is_file():
+            raise
+        return error
+    return None
+
+
+def _unchanged(
+    proofs: dict[str, dict[str, Any]],
+    before: dict[str, dict[str, int]],
+    after: dict[str, dict[str, int]],
+) -> dict[str, dict[str, Any]]:
+    return {name: proof for name, proof in proofs.items() if before[name] == after.get(name)}
 
 
 def _compare(
@@ -166,6 +210,7 @@ def _compare(
     allow_repair: bool = False,
 ) -> list[str]:
     report = workspace / "comparison.txt"
+    report.unlink(missing_ok=True)
     command = [
         "checksum",
         "SHA256",
@@ -185,30 +230,36 @@ def _compare(
         if not allow_repair:
             raise
         failed = True
-    lines = report.read_text().splitlines()
-    names = [line[2:] for line in lines]
-    if (
-        len(names) != len(files)
-        or len(set(names)) != len(names)
-        or set(names) != set(files)
-        or any(line[:2] not in {"= ", "* ", "+ "} for line in lines)
-    ):
+    if not report.is_file():
         raise RuntimeError("The destination comparison is incomplete.")
-    repairs = [line[2:] for line in lines if not line.startswith("= ")]
+    seen = set()
+    repairs = []
+    with report.open() as stream:
+        for line in stream:
+            status, name = line[:2], line[2:].removesuffix("\n")
+            if status not in {"= ", "* ", "+ "} or name not in files or name in seen:
+                raise RuntimeError("The destination comparison is incomplete.")
+            seen.add(name)
+            if status != "= ":
+                repairs.append(name)
+    if len(seen) != len(files):
+        raise RuntimeError("The destination comparison is incomplete.")
     if (failed and not repairs) or (repairs and not allow_repair):
         raise RuntimeError("The destination comparison failed.")
     return repairs
 
 
-def _atomic_json(path: Path, value: dict[str, Any]) -> bytes:
-    encoded = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+def _atomic_json(path: Path, value: dict[str, Any]) -> str:
     temporary = path.with_name(path.name + "." + uuid4().hex + ".incoming")
-    with temporary.open("xb") as stream:
-        stream.write(encoded)
+    with temporary.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, sort_keys=True, indent=2)
+        stream.write("\n")
         stream.flush()
         os.fsync(stream.fileno())
+    with temporary.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
     os.replace(temporary, path)
-    return encoded
+    return digest
 
 
 def copy_media(
@@ -228,12 +279,21 @@ def copy_media(
         raise ValueError("The source and destination must not overlap.")
     if min(minimum_files, minimum_bytes, reserve_bytes) < 0:
         raise ValueError("Mirror limits must not be negative.")
-    files, directories = scan_source(source)
-    if CONTROL in files or CONTROL in directories:
-        raise ValueError("The source uses the reserved mirror control path.")
-    if not {"IHV", "IHV_UPLOAD"}.issubset(directories):
-        raise ValueError("The shared-media source roots are missing.")
-    _floor(files, minimum_files, minimum_bytes)
+
+    def inventory() -> tuple[dict[str, dict[str, int]], list[str]]:
+        try:
+            files, directories = scan_source(source)
+        except FileNotFoundError:
+            # A file or directory can disappear between listing and inspection.
+            files, directories = scan_source(source)
+        if CONTROL in files or CONTROL in directories:
+            raise ValueError("The source uses the reserved mirror control path.")
+        if not {"IHV", "IHV_UPLOAD"}.issubset(directories):
+            raise ValueError("The shared-media source roots are missing.")
+        _floor(files, minimum_files, minimum_bytes)
+        return files, directories
+
+    files, _ = inventory()
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex
     with destination_lock(destination, shared=False) as lock:
         for name in ("versions", "receipts"):
@@ -288,66 +348,109 @@ def copy_media(
             transfer(files, "initial", False)
             # Capture the complete current cohort after the potentially long seed. New
             # arrivals during seeding join this receipt rather than being silently omitted.
-            files, directories = scan_source(source)
-            _floor(files, minimum_files, minimum_bytes)
-            _file_list(selection, files)
-            print(json.dumps({"stage": "source-checksums", "run_id": run_id}), flush=True)
-            run_rclone(
-                [
-                    "hashsum",
-                    "SHA256",
-                    str(source),
-                    "--files-from-raw",
-                    str(selection),
-                    "--output-file",
-                    str(hashes),
-                    "--checkers",
-                    "8",
-                ],
-                lock_fd=lock.fileno(),
-            )
-            contents = _hashes(hashes, files)
-            if scan_source(source) != (files, directories):
-                raise RuntimeError("Source changed during checksum capture.")
-            for directory in directories:
-                (current / directory).mkdir(parents=True, exist_ok=True)
-            print(json.dumps({"stage": "destination-checksums", "run_id": run_id}), flush=True)
-            repairs = _compare(
-                current, hashes, contents, workspace, lock.fileno(), allow_repair=True
-            )
-            if repairs:
-                transfer({name: files[name] for name in repairs}, "reconcile", True)
-                subset = {name: contents[name] for name in repairs}
-                hashes.write_text(
-                    "".join(
-                        row["sha256"] + "  " + name + "\n"
-                        for name, row in sorted(subset.items())
+            files, directories = inventory()
+            contents: dict[str, dict[str, Any]] = {}
+            for attempt in range(1, _MAX_VERIFICATION_PASSES + 1):
+                pending = {name: row for name, row in files.items() if name not in contents}
+                observed = {}
+                failure = None
+                if pending:
+                    _file_list(selection, pending)
+                    print(
+                        json.dumps(
+                            {
+                                "stage": "source-checksums",
+                                "run_id": run_id,
+                                "files": len(pending),
+                            }
+                        ),
+                        flush=True,
                     )
-                )
-                _compare(current, hashes, subset, workspace, lock.fileno())
-            if scan_source(source) != (files, directories):
-                raise RuntimeError("Source changed during destination verification.")
+                    failure = _capture_source_hashes(source, selection, hashes, lock.fileno())
+                    observed = _hashes(hashes, pending)
+                checked_files, checked_directories = inventory()
+                missing = pending.keys() - observed.keys()
+                unexplained = any(checked_files.get(name) == pending[name] for name in missing)
+                if failure is not None and (not missing or unexplained):
+                    raise failure
+                if unexplained:
+                    raise RuntimeError("The source checksum receipt is incomplete.")
+                # Keep proofs only for the same source file versions.
+                contents = _unchanged(contents, files, checked_files)
+                checked = _unchanged(observed, files, checked_files)
+                rewrite_hashes = len(checked) != len(observed)
+                files = checked_files
+                del checked_files, pending, observed, missing
+                for directory in checked_directories:
+                    (current / directory).mkdir(parents=True, exist_ok=True)
+                mismatches = []
+                if checked:
+                    if rewrite_hashes:
+                        _write_hashes(hashes, checked)
+                    print(
+                        json.dumps(
+                            {
+                                "stage": "destination-checksums",
+                                "run_id": run_id,
+                                "files": len(checked),
+                            }
+                        ),
+                        flush=True,
+                    )
+                    repairs = _compare(
+                        current, hashes, checked, workspace, lock.fileno(), allow_repair=True
+                    )
+                    if repairs:
+                        transfer(
+                            {name: files[name] for name in repairs},
+                            f"reconcile-{attempt}",
+                            True,
+                        )
+                        subset = {name: checked[name] for name in repairs}
+                        _write_hashes(hashes, subset)
+                        mismatches = _compare(
+                            current,
+                            hashes,
+                            subset,
+                            workspace,
+                            lock.fileno(),
+                            allow_repair=True,
+                        )
+                latest_files, directories = inventory()
+                if any(files[name] == latest_files.get(name) for name in mismatches):
+                    raise RuntimeError("The destination comparison failed.")
+                contents.update(checked)
+                contents = _unchanged(contents, files, latest_files)
+                files = latest_files
+                del latest_files, checked
+                if len(contents) == len(files) and directories == checked_directories:
+                    break
+            else:
+                raise RuntimeError("Source changed during checksum verification.")
             _space(destination, reserve_bytes)
+            source_files = len(files)
+            source_bytes = sum(f["size"] for f in files.values())
+            del files
             receipt = {
                 "schema": 1,
                 "run_id": run_id,
                 "completed_at": datetime.now(UTC).isoformat(),
                 "files": contents,
                 "directories": directories,
-                "source_files": len(files),
-                "source_bytes": sum(f["size"] for f in files.values()),
+                "source_files": source_files,
+                "source_bytes": source_bytes,
                 "source_deletions_propagated": False,
                 "replaced_files_retained": True,
             }
             relative = f"{CONTROL}/receipts/{run_id}.json"
-            encoded = _atomic_json(destination / relative, receipt)
+            digest = _atomic_json(destination / relative, receipt)
             result = {
                 "schema": 1,
                 "run_id": run_id,
                 "receipt": relative,
-                "receipt_sha256": hashlib.sha256(encoded).hexdigest(),
-                "files": len(files),
-                "bytes": receipt["source_bytes"],
+                "receipt_sha256": digest,
+                "files": source_files,
+                "bytes": source_bytes,
                 "completed_at": receipt["completed_at"],
             }
             _atomic_json(destination / CONTROL / "latest-success.json", result)
@@ -397,11 +500,7 @@ def verify_media(
         with tempfile.TemporaryDirectory(prefix="ihv-media-readback-") as temporary:
             workspace = Path(temporary)
             hashes = workspace / "files.sha256"
-            hashes.write_text(
-                "".join(
-                    row["sha256"] + "  " + name + "\n" for name, row in sorted(files.items())
-                )
-            )
+            _write_hashes(hashes, files)
             _compare(destination, hashes, files, workspace, lock.fileno())
         return {
             "verified_files": len(files),
