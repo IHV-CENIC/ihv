@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Activate the published Dagster retry image in the webserver, daemon, and run launcher. Both
+  services passed readiness with all schedules running. See the
+  [native rollout and schedule checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/dagster.md).
+
 - Verify the published COLMAP restore on both West CephFS paths. The model files and archived
   receipts match byte for byte. See the
   [native restore checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/colmap.md).
