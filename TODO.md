@@ -257,6 +257,12 @@
   a scheduled backup with exact-version readback. See the
   [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
 
+- [/] Restore account admission for native verification Jobs. NRP denied the Central backup
+  reader dry run for account resource use. Match the Pods on the portal's violation list to
+  live requests and the full run before changing requests. Preserve the active East seed.
+  Verify recovery with the same native reader dry run. See the
+  [current admission and resource checks](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
+
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
   Both prior writer nodes passed a private synthetic upload. Across 24 version checks, four

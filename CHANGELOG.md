@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Confirm the NRP denial applies to account resource use. Compare live requests and measured
+  use from 60 Pods on both replicas. Preserve the active East seed while the portal's exact
+  violation list remains open. See the
+  [admission and resource checks](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
+
 - Identify the shared monitoring Deployment and record the eight proxy OOM windows for its
   owner. Both Prometheus replicas reported no further failed scrapes through 15:29 UTC. See the
   [incident record](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md).
