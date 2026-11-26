@@ -89,8 +89,9 @@ Kubernetes reads, and temporary JSON payloads. It invokes three colocated Python
 
 - `dagster_run_pod_freshness.py` classifies scheduled runs and projected tokens through one
   shared CLI dispatch lifecycle.
-- `dagster_run_pod_health.py` evaluates pure pod/event evidence.
+- `dagster_run_pod_health.py` evaluates pure pod/event evidence. After the Pending grace
+  period, it reports an assigned run Pod that has no Warning event.
 - `dagster_run_pod_health_cli.py` loads payloads and produces deterministic process
   diagnostics.
 
-All four files are required in the `map-dagster-health-scripts` ConfigMap.
+The operations image contains all four files under `/map-health`.

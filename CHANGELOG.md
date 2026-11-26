@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Report Dagster Pods that stay Pending after assignment and the existing grace period. The
+  packaged checker detects the live case that had no Warning event. See the
+  [replay and full gate](tmp/tasks/dev/odm-pending-health-20261126-7YUipP/README.md).
+
 - Verify both private versions from the 20:21 UTC Central backup. The scrape timing explains
   the 30-second gap between the replicas' recorded success times. See the
   [writer, readback, and monitoring comparison](tmp/tasks/dev/central-2021-20261126-K527ai/README.md).

@@ -50,6 +50,12 @@
     original run remained active. Verify its terminal outcome and the next eligible natural
     tick. See the
     [launcher, schedule, and journal checks](tmp/tasks/dev/odm-liveness-2010-20261126-jNDqrW/README.md).
+  - [/] Report assigned Dagster run Pods that stay Pending past the 900-second grace period.
+    The 20:30 health Job passed while the launcher remained Pending without a Warning event.
+    The local fix, exact packaged replay, both reviews, and full suite passed. Publish the
+    operations image through GitLab CI after write access returns. Verify the digest on a
+    scheduled health Job. See the
+    [regression and package checks](tmp/tasks/dev/odm-pending-health-20261126-7YUipP/README.md).
   - [x] Verify CVAT recovery after the November 26 18:25 UTC Redis liveness restart. Two
         autoscaler Jobs failed while Redis replayed its append-only file for 92 seconds. Later
         Jobs passed. The backend and Redis each had a ready endpoint, and the public API
