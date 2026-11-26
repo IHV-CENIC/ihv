@@ -2,6 +2,13 @@
 
 ## 2026-11-26
 
+- Verify the recovered 18:21 UTC Central backup on a separate native reader. Both private
+  versions pass readback. See the
+  [native reader and alert checks](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/central-1821.md).
+
+- Verify the June 8 Big 2 metadata receipts and dry run its exact processor plan. See the
+  [frozen selection and processor review](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/dagster.md).
+
 - Add a GitLab CI target for the retained CASPAR solver and maintained COLMAP package. See the
   [review runner instructions](k8s/ci/README.md#build-pipeline).
 

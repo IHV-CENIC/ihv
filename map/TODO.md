@@ -65,8 +65,10 @@
     The daemon, webserver, and run launcher use that image. Both service Pods are Ready and all
     three schedules remain running. The 18:00 UTC batch passed on the new image. It reported 44
     complete candidates and one failed candidate. The June 8 journal still matches the frozen
-    admission for 4,660 images. The fresh metadata-only Job passed server dry run and started
-    under its own retry token. Verify its report and processor approval before handoff. See the
+    admission for 4,660 images. The fresh metadata Job and separate reader passed. They
+    verified 3,728 spectral images in 932 complete families. The exact processor plan passed
+    server dry run. Obtain approval for its metadata Job UID and processor digest before the
+    scheduled handoff. See the
     [scheduled run and metadata preflight](../tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/dagster.md),
     [native rollout checks](../tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/dagster.md),
     [release and admission evidence](../tmp/tasks/dev/dagster-retry-release-1226-20261126-nKLpvy/README.md)
