@@ -38,6 +38,17 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Verify CVAT recovery after the November 26 18:25 UTC Redis liveness restart. Two
+        autoscaler Jobs failed while Redis replayed its append-only file for 92 seconds. Later
+        Jobs passed. The backend and Redis each had a ready endpoint, and the public API
+        returned HTTP 200. See the
+        [native recovery and alert checks](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md).
+  - [/] Trace the CVAT Redis storage stall at 18:25 UTC. Both replicas saw nearly full busy
+    time on the Redis RBD device and reported Ceph slow operations. The cluster account cannot
+    read the host or storage logs. Obtain a platform-side check of the RBD client and
+    `rook/rbd` OSD operations from 18:21 to 18:28 UTC before changing persistence or probes.
+    See the
+    [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
   - [x] Verify the November 26 17:11 UTC West and 17:31 UTC East alert-audit backups. Exact
         readback passed for both private archive and receipt pairs. Both Prometheus replicas
         and the public endpoint report both completion times and Central's prior success.

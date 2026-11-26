@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify CVAT recovery after the Redis liveness restart. Two failed autoscaler Jobs coincided
+  with slow RBD operations and a 92-second append-only file replay. See the
+  [native recovery and storage checks](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md).
+
 - Verify the recovered 18:21 UTC Central backup on a separate native reader. Both private
   versions pass readback. See the
   [native reader and alert checks](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/central-1821.md).
