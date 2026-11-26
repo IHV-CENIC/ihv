@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Compare CVAT Redis slow-fsync warnings with the two captured autoscaler deadlines. Neither
+  Job overlapped a warning after application startup. Two Jobs that overlapped warnings
+  completed. See the
+  [fsync timing check](tmp/tasks/dev/cvat-redis-fsync-followup-20261125-hBckLv/README.md).
+
 - Confirm the email bridge missed seven alert polls when Prometheus replica 0 was unreachable.
   The scheduled Job exited zero during the outage. See the
   [bridge and replica evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).

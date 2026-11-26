@@ -380,7 +380,11 @@
 
 - [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
   Redis fsync cause. Preserve the captured logs and events. Reopen runtime diagnosis if
-  failures recur. See the
+  failures recur. The current Redis Pod reports 206 slow-fsync warnings and successful AOF
+  writes. One warning preceded application startup for the 04:48 UTC timeout. Neither of the
+  two captured deadline Jobs overlapped a warning after application startup. Two Jobs that did
+  overlap warnings completed. Keep the original logs for future comparison. See the
+  [fsync timing check](tmp/tasks/dev/cvat-redis-fsync-followup-20261125-hBckLv/README.md), the
   [repeat failures](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#cvat-autoscaler),
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
   the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
