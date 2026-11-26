@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify recovery of the 18:20 Pacific CVAT autoscaler Job. The first Pod exited 255. Its
+  replacement completed on the same node. Preserve the observed startup and termination. See
+  the [retry evidence](tmp/tasks/dev/cvat-autoscaler-recurrence-20261125-tGuIAn/README.md).
+
 - Verify the sixth consecutive scheduled Central audit backup. A separate node verified the
   owner-only archive and receipt by exact version. See the
   [backup readback](tmp/tasks/dev/central-audit-0221-20261125-weNYAk/README.md).
