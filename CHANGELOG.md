@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Suspend the launcher for the terminal September 25 combined approval. The four published Big
+  orthomosaics cover all five source captures. See the
+  [rollout](tmp/tasks/dev/sept25-combined-hold-20261125-Blv0Gg/README.md).
+
 - Select the live survey journal independently from the East Dagster backup's one-hour bulk age
   filter. The native test verified the fresh journal, an older bulk file, and the previous East
   version. See the
