@@ -327,6 +327,14 @@
       restarts. Retain the exclusion and its December 2 review date. See the
       [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
 
+- [/] SKIP: Diagnose four November 26 scheduled Job deadlines from platform logs. Three
+  07:05 UTC Jobs ran on Haosu-09 with cached images. Their Pods share a taint eviction
+  cancellation at 07:10:09. The 07:00 bridge Job on `k8s-gpu-1.ucsc.edu` spent nearly its
+  entire deadline waiting for image pulls. All four schedules later passed. Get kubelet and
+  runtime logs for both nodes from 06:59 to 07:12 UTC. The outage and bridge freshness
+  notification records are available. See the
+  [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
+
 - [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
   Pacific CVAT autoscaler had 12 seconds left after startup. A later Central backup reader
   missed its deadline on the same node. Its image pull took 403 seconds including wait time.

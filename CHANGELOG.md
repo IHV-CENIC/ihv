@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Trace four scheduled Job deadlines to two nodes. Three Jobs used cached images on Haosu-09.
+  The bridge started one second before it was stopped after two delayed pulls. The external
+  monitor's freshness failure and recovery emails both reached SMTP. See the
+  [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
+
 - Verify two exact private object versions restored by the scheduled Central artifact copy.
   The writer compared 83,349 compute logs and eight approval archives. Full independent
   readback remains open. See the
