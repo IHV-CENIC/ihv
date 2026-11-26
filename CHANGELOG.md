@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Guard the East seed readback handoff against a repeated NRP admission denial. The seed has
+  four checksum reports. A local supervisor waits for the original observer before retrying the
+  exact readback. See the
+  [handoff and admission checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
+
 - Compare InfluxDB resources around the standby write timeout. Both current containers recorded
   zero memory-limit events. The standby stayed below one GiB in the sampled window. See the
   [resource and backup checks](tmp/tasks/dev/urgent-2221-20261126-uV9V3R/README.md).

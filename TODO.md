@@ -257,6 +257,11 @@
     At 16:36 UTC all four readers had added checksums over a 47-minute sample. Both indexed
     Jobs and the writer kept their original UIDs. See the
     [reader progress and runtime check](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).
+  - The seed writer has four of five reports. NRP rejected the independent readback Job at
+    server dry run. A local supervisor can resume the original observer after that exact denial
+    and checks for an existing readback Job before it retries. Keep the original writer, the
+    independent readback gate, and both schedule holds. See the
+    [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
   - [/] Test releasing reader reservations after each checksum report. Three waiting Pods held
     six CPUs and six GiB. The West 0 reader used nearly two cores before reporting. A local
     fixture used fresh processes for a later round, rejected an invalid prior report, and
