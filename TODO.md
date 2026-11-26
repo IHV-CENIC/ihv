@@ -194,9 +194,10 @@
   journal. The CronJob now copies and hashes one snapshot of the selected journal. The full
   gate and an isolated rclone fixture passed. The 20:13 Pacific writer omitted the live journal
   because its mtime was less than one hour old. The candidate selects the journal regardless of
-  age and retains the bulk age filter. The isolated native check and server dry run passed.
-  Preserve the original writer, observer, receipts and versions. Verify that the corrected
-  receipt includes the journal before independent East readback. See the
+  age and retains the bulk age filter. The full gate and native test passed. The live CronJob
+  uses the corrected command. The original writer still runs under its original spec. Separate
+  observers track that writer and the next scheduled run. Verify that the corrected receipt
+  includes the journal before independent East readback. See the
   [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md),
   the
   [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup)
