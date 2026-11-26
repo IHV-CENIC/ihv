@@ -289,9 +289,10 @@
     and the
     [reader reservations](tmp/tasks/dev/east-reader-reservations-2157-20261126-yjhpIX/README.md).
   - [/] Reduce retained memory in the destination-only readback. The pinned reader verified
-    998,928 synthetic files at 2 GiB and reported memory limit events. Release the raw receipt
-    after parsing. Publish the next image through GitLab CI before qualifying the scheduled
-    runtime. See the
+    998,928 synthetic files at 2 GiB and reported memory limit events. The local worker
+    releases the raw receipt after parsing. The full gate passed. GitLab main still predates
+    that commit. Publish the next image through GitLab CI and qualify the scheduled runtime.
+    See the
     [full-size readback checks](tmp/tasks/dev/east-readback-scale-1544-20261126-Hl2nWY/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
@@ -987,7 +988,10 @@
     every 15 seconds. Five live reads failed on replica 0. Retained samples show that both
     replicas kept all four timers at those timestamps. Use a real gap to verify input
     visibility before a live change. The 30-minute capture observed no new recording gap. Both
-    replicas kept the same four pending timers. See the
+    replicas kept the same four pending timers. Two local Prometheus processes then reproduced
+    the reset and verified the candidate through exporter recovery with a shorter timer. See
+    the
+    [local Prometheus recovery test](tmp/tasks/dev/memory-native-replay-2340-20261126-XdmhhM/README.md),
     [completed observation window](tmp/tasks/dev/urgent-2335-20261126-xphKK9/README.md#prometheus-observer),
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
     [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the

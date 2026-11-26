@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify memory timer recovery with two local Prometheus processes and a failing test exporter.
+  The guard kept its pending start time through recovery. See the
+  [local Prometheus test](tmp/tasks/dev/memory-native-replay-2340-20261126-XdmhhM/README.md).
+
 - Verify the latest CVAT and direct ODM health checks. Complete the 30-minute Prometheus
   capture with the same four pending memory timers on both replicas. See the
   [health and observer results](tmp/tasks/dev/urgent-2335-20261126-xphKK9/README.md).
