@@ -45,11 +45,17 @@
         Review the hold on December 2. See the
         [live placement and scheduled checks](tmp/tasks/dev/health-placement-20261126-RhuCa1/README.md).
   - [/] Verify direct ODM schedule recovery after the 20:10 UTC launcher delay. The launcher
-    attached its volume and waited for the pinned image on Chico after the host reboot. The
-    preceding run passed on the same image elsewhere. The 20:20 tick skipped because the
-    original run remained active. Verify its terminal outcome and the next eligible natural
-    tick. See the
-    [launcher, schedule, and journal checks](tmp/tasks/dev/odm-liveness-2010-20261126-jNDqrW/README.md).
+    waited for the pinned image on Chico after the host reboot. The 20:20, 20:30, and 20:40
+    ticks skipped because the original run remained active. The original Pod started at 20:38
+    and both Kubernetes and Dagster recorded success. Verify the next eligible natural tick.
+    See the
+    [terminal and schedule checks](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md#direct-odm)
+    and [journal verification](tmp/tasks/dev/odm-liveness-2010-20261126-jNDqrW/README.md).
+  - [x] Verify bridge recovery after the 20:12 UTC Job reached its deadline on Chico. The
+        initializer image waited until 20:38. The next two scheduled Jobs passed. Both replicas
+        and the public endpoint matched the 20:41 Job's success. The Mac monitor recorded one
+        accepted failure and one accepted recovery. See the
+        [image events and SMTP audit](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md#alert-bridge).
   - [/] Report assigned Dagster run Pods that stay Pending past the 900-second grace period.
     The 20:30 health Job passed while the launcher remained Pending without a Warning event.
     The local fix, exact packaged replay, both reviews, and full suite passed. Publish the

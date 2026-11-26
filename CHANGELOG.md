@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify recovery after two image pulls waited on Chico. The bridge resumed its scheduled Jobs.
+  The Mac monitor recorded one SMTP acceptance each for failure and recovery. The original
+  direct ODM run completed after three ticks skipped. See the
+  [image events, terminal outcomes, and delivery audit](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md).
+
 - Report Dagster Pods that stay Pending after assignment and the existing grace period. The
   packaged checker detects the live case that had no Warning event. See the
   [replay and full gate](tmp/tasks/dev/odm-pending-health-20261126-7YUipP/README.md).
