@@ -201,9 +201,12 @@
   SQLite fixture. The checkpoint command snapshots committed SQLite rows and verifies staged
   bytes. The original bundle adjustment fixture produced the same receipt with the maintained
   command. The native build verified the packaged checkpoint source and passed the Linux
-  committed-WAL and file-copy checks. Obtain the GitLab image and qualify its exact digest.
-  Preserve the checkpoint handoffs when packaging the four remaining versions. Keep the nine
-  maps for the 23 suspended Jobs that reference them. See the
+  committed-WAL and file-copy checks. Obtain the GitLab image and qualify its exact digest. The
+  maintained model-delta writer produces byte-identical patches and receipts. Both readers
+  restore the fixture from either package. Qualify the native model-delta build. Preserve the
+  checkpoint handoffs when packaging the three remaining versions. Keep the nine maps for the
+  23 suspended Jobs that reference them. See the
+  [model delta verification](tmp/tasks/dev/splat-model-delta-20261125-1mMAAM/README.md), the
   [checkpoint file verification](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md),
   the
   [mapping worker verification](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md),

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Package the native COLMAP model-delta writer and reader. Their patches and ready receipt
+  match the archived format byte for byte. Publish the restored model only after every file
+  passes verification. See the
+  [model delta checks](tmp/tasks/dev/splat-model-delta-20261125-1mMAAM/README.md).
+
 - Verify the checkpoint file command in a native COLMAP build. The packaged source hash matched
   the committed file. The Linux fixture passed its committed-WAL snapshot, exact copy and
   page-cache receipt checks. See the

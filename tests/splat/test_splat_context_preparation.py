@@ -93,6 +93,25 @@ def test_context_archive_runs_frame_cli_without_checkout(tmp_path, tenant):
     assert json.loads(result.stdout)["bytes"] == source.stat().st_size
     assert destination.read_bytes() == source.read_bytes()
 
+    base, model, delta, restored = (
+        tmp_path / name for name in ("base", "model", "delta", "out")
+    )
+    for source_model in (base, model):
+        source_model.mkdir()
+        for name in ("cameras.bin", "images.bin", "points3D.bin"):
+            (source_model / name).write_bytes(source_model.name.encode())
+    command = [sys.executable, "-S", "-m", "splat.scripts.colmap_model_delta"]
+    for action, input_path, output in (("create", model, delta), ("restore", delta, restored)):
+        subprocess.run(
+            [*command, action, str(base), str(input_path), str(output)],
+            cwd=tmp_path,
+            env={"PATH": os.environ["PATH"], "PYTHONPATH": f"{runtime}:{native / 'python'}"},
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    assert (restored / "points3D.bin").read_bytes() == b"model"
+
 
 def test_context_preparation_failure_preserves_archive_and_staging(tmp_path):
     """Do not delete the previous archive or unrelated files when sources are incomplete."""
