@@ -15,6 +15,11 @@ itself set a retention period. A separate tenant-owned probe read current and ol
 each bucket, then removed its exact test versions. Both CronJobs are enabled after copy and
 destination-only readback passed on October 1.
 
+The Central compute-log copy can repair missing objects after a failed S3 PUT reports a
+signature error. It uses the run's West inventory and creates only absent keys. Each attempted
+write requires byte and privacy checks on the exact destination version. The scheduled Job
+still requires the full rclone comparison of both prefixes.
+
 The [CronJob reliability rules](../k8s/monitoring/ihv-cronjob-alerts.yaml) include both copy
 schedules. After they are enabled, the rules alert on a terminal failure, a run near its
 deadline, or more than 30 hours without success. Suspension suppresses stale-success alerts.

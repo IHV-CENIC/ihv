@@ -4,19 +4,6 @@
 
 ### Urgent
 
-- [x] Restore the Dagster survey journal and verify the next scheduled run. The repaired file
-      matches the last good report for all 55 products and 210 sources. All 54 published
-      products pass public map readback. The live repair preserves the seven corrupt originals.
-      The first scheduled run finished at 11:03 Pacific. Its report matches the recovered
-      product and source counts. See the
-      [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#dagster-direct-odm).
-
-- [x] Restore scheduled Central alert-audit publication. The November 24 scheduled run
-      completed at 18:21 Pacific on the image from GitLab job 198465. A separate reader
-      verified both exact S3 versions, the archive SHA-256, the receipt and private access. See
-      the
-      [scheduled-run evidence](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#central-alert-audit).
-
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
 - [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
@@ -85,6 +72,26 @@
   the
   [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
 
+- [x] Restore Central hourly alert-audit backup completion after a sandbox timeout. The 10:21
+      Pacific Job reached its deadline during cleanup on `oru.gp-argo.greatplains.net`. After
+      the exclusion, the 11:21 Job completed in 28 seconds on `moff.sdstate.edu`. An
+      independent reader verified both private object versions and the full archive. Kubernetes
+      and Prometheus recorded the same success time. Keep the exclusion and the December 2
+      review date. See the
+      [scheduled backup and readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
+
+<!-- working-on: Reconcile the failed East Dagster artifact backup. -->
+
+- [/] Reconcile the failed East Dagster artifact backup. The November 24 catch-up matched
+  134,537 files and found one checksum difference. The next scheduled Job failed and its Pod is
+  absent. A read-only East Job compares the exact unpublished catch-up receipt with destination
+  bytes. The first mismatch is the survey journal. East holds a newer journal than the
+  unpublished receipt. The November 23 published receipt points to a retained zero-filled
+  journal. The CronJob now copies and hashes one snapshot of the selected journal. The full
+  gate and an isolated rclone fixture passed. Watch the 20:13 Pacific copy and verify its exact
+  receipt with the East-only reader. Preserve existing receipts and versions. See the
+  [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup).
+
 <!-- working-on: Recover the November 23 Central regional artifact copy. -->
 
 - [/] Recover the November 23 Central regional artifact copy. The scheduled Job received
@@ -99,8 +106,16 @@
   retries. Five of its 152 affected objects were missing. Conditional PUTs restored all five.
   Separate readbacks matched all 152 objects to West and verified the five exact private
   versions. The synthetic canary reproduced the failure with both payload signing modes and
-  HTTP/1.1. All four traced failed PUTs received HTTP 302. Require a successful scheduled copy.
-  Keep the original objects and versions. See the
+  HTTP/1.1. All four traced failed PUTs received HTTP 302. The next scheduled Job has a local
+  watcher that saves logs from each Pod attempt. The Central fallback has local tests for
+  conditional writes and version checks. A native canary copied two diagnostic objects. A
+  separate reader verified both exact private versions. GitLab job 199050 published the
+  fallback image. The native smoke verified four packaged files and both canary versions. The
+  Central CronJob uses the published digest. Watch the 21:37 Pacific copy and run the
+  Central-only reader after success. Keep the original objects and versions. See the
+  [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy),
+  [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy),
+  [scheduled log watcher](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts),
   [repair evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#central-artifacts),
   [current diagnosis](tmp/tasks/dev/urgent-recheck-20261124-3MfBKr/README.md#central-artifacts)
   and the
@@ -114,8 +129,11 @@
   `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
   reachable from local Git refs found no further exact matches. Verified layers from two COLMAP
   runner digests contain the known exact `pipeline_common.sh` match. A check of 39 layers that
-  copy Splat source and ten local candidate files found no additional matches. Continue the
-  trace for the remaining versions. Preserve the archived payloads. See the
+  copy Splat source and ten local candidate files found no additional matches. Nine retained
+  ConfigMaps contain 11 exact archived versions. Eight of the 11 need a tracked source match.
+  Preserve those maps for the 23 suspended Jobs that reference them. Continue the source trace
+  before packaging the remaining workers. See the
+  [live provenance check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance),
   [targeted layer check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#archived-splat-workers),
   [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers),
   [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the
@@ -129,27 +147,16 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
-<!-- working-on: Diagnose three consecutive CVAT import-worker autoscaler failures. -->
+- [x] Qualify CVAT import-worker autoscaler recovery after the November 25 node failures. Three
+      Jobs failed on `oru.gp-argo.greatplains.net` before the exclusion. The latest three
+      scheduled Jobs passed on eligible nodes under the same 300-second deadline. Prometheus
+      recorded 170 success-time updates in three hours. Redis and Kvrocks were ready with zero
+      restarts. Retain the exclusion and its December 2 review date. See the
+      [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
 
-- [/] Diagnose three consecutive CVAT import-worker autoscaler failures. Preserve six failed
-  Pod logs. Redis connections fail during liveness-triggered restarts. Its previous log reports
-  a slow AOF fsync. Current CPU checks show no throttling.
-
-  The same Redis Pod has zero restarts. The November 23 spot check passes, and the autoscaler
-  runs successfully. The delayed AOF fsync counter rose from 341 to 391 since November 22. All
-  20 follow-up reads pass. One new delayed fsync coincides with the slowest mean disk write
-  time in the sample. Three November 24 Jobs reached their deadlines. Two Pods spent most of
-  the deadline in `PodInitializing` on different nodes. The third started earlier and still
-  timed out. Later scheduled Jobs passed. The failed Pods and their current logs are absent.
-  Three more Jobs on November 24 reached the same deadline. Two used the node from the failed
-  East CVAT backup. The third stayed in `PodInitializing` through the deadline. A local watcher
-  captured startup events and logs for delayed Pods. Three November 25 failures used
-  `oru.gp-argo.greatplains.net`. One lost 310 seconds to two image pulls including wait time.
-  The node also went NotReady. The autoscaler now excludes that node. Three scheduled Jobs
-  passed on other nodes under the same deadline. Review the exclusion December 2. Preserve
-  scaling rules, probes, resources, credentials and stored data. See the
-  [placement check](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler),
-  the
+- [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
+  Redis fsync cause. Preserve the captured logs and events. Reopen runtime diagnosis if
+  failures recur. See the
   [repeat failures](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#cvat-autoscaler),
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
   the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
@@ -157,11 +164,14 @@
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
-  failure-phase and runtime diagnostics are now active. On November 24 both API Pods were ready
-  with zero restarts, and a public read returned data from the standby. Preserve previous logs
-  and correlate them with failed probes, query activity and exact container identities. Keep
-  probes, limits, source downloads and scientific results unchanged without repair evidence.
-  See the [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
+  failure-phase and runtime diagnostics are now active. On November 25 six direct health
+  requests passed within five seconds. Both Prometheus replicas showed no failed liveness
+  samples in four hours. A public read returned data from the standby. The original download
+  workload and stall cause still need evidence. Preserve previous logs, query activity and
+  exact container identities on recurrence. Preserve probes, limits, source downloads and
+  scientific results. See the
+  [probe check](tmp/tasks/dev/urgent-standby-20261125-dQuCZQ/README.md#standby-health) and the
+  [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
 
 - [x] Compare soil-sensor responses across rainfall events after October 31 and during the
       previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with
@@ -289,19 +299,23 @@
   and the
   [log retention check](tmp/tasks/k8s/retained-log-checkpoint-qualification-2026-11-17/recheck-20261122-fMUHFG/README.md).
 
-<!-- working-on: Verify the workloads for the two overdue node exclusions. -->
+<!-- working-on: Verify Splat GPU recovery before clearing its placement hold. -->
 
-- [/] Verify the workloads for the two overdue node exclusions. Keep the Central hold on
-  `gp-argo.usd.edu` and the Splat GPU hold on `ry-gpu-08.sdsc.optiputer.net`. The Central
-  CronJob still excludes its node. The retained ThingsBoard backup on the Splat node used no
-  GPU. The node became NotReady on November 23 and lost two backup Pods. The pinned review Job
-  reports one due node and one due process rule. The November 23 CronJob records a scheduled
-  run without a new success. Direct reads of both nodes remain denied. A November 24 four-hour
-  sample found no matching Central backup or Splat Pod on either node. Preserve both exclusions
-  and review dates until the original workloads pass native checks. See the
-  [workload sample](tmp/tasks/dev/urgent-release-20261124-aYGkmH/due-nodes-workload.json) and
-  the
+- [/] Verify Splat GPU recovery before clearing its placement hold. The November 25 smoke on
+  `ry-gpu-08.sdsc.optiputer.net` reached the four-minute deadline during the 9.78 GB image
+  pull. After a CPU-only warm-up, the pinned trainer passed CUDA on one RTX 3090. DCGM still
+  reported Xid 79 for GPU 4. Require evidence of affected-device and NVLink allocation recovery
+  before releasing the hold. Direct node access remains unavailable. See the
+  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke)
+  and
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+
+- [x] Confirm the Central alert-audit backup still excludes `gp-argo.usd.edu`. Node runtime
+      qualification belongs to cluster support. Preserve the exclusion and its review date. See
+      the
+      [tenant scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md#tenant-scope-and-support-escalation)
+      and
+      [live CronJob readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/central-audit-cron-gate.json).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The

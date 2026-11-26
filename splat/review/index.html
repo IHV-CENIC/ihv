@@ -103,9 +103,7 @@
         <button data-view="overview">Overview</button><button data-view="0">Clip 0006</button
         ><button data-view="1">Clip 0007</button><button data-view="2">Clip 0008</button>
       </nav>
-      <label id="review-sky" hidden>
-        <input type="checkbox" /> Sky backdrop
-      </label>
+      <label id="review-sky" hidden> <input type="checkbox" /> Sky backdrop </label>
       <p id="status">Loading 228 MiB splat…</p>
       <p id="error"></p>
       <a id="download" href="./splat.ply" download="P-20260724-drone-baseline.ply"
@@ -174,7 +172,7 @@
                 skyTexture.colorSpace = THREE.SRGBColorSpace;
               }
               scene.backgroundRotation.set(
-                ...(trial.skyBackdropRotation || [Math.PI / 2, 0, 0])
+                ...(trial.skyBackdropRotation || [Math.PI / 2, 0, 0]),
               );
               scene.background = skyTexture;
             } catch (error) {

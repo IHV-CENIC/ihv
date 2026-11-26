@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from textwrap import dedent
 
 import pytest
 import yaml
@@ -14,11 +15,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 
 
-@pytest.mark.parametrize("change_after_receipt", [False, True])
+@pytest.mark.parametrize(
+    ("survey_journal", "change_after_receipt"),
+    [(False, False), (False, True), (True, True)],
+)
 def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
-    tmp_path: Path, change_after_receipt: bool
+    tmp_path: Path, survey_journal: bool, change_after_receipt: bool
 ) -> None:
-    """Recover the observed race and keep success unpublished if the source changes again."""
+    """Use one survey journal snapshot and continue to reject other checksum mismatches."""
 
     source = tmp_path / "source"
     backup = tmp_path / "backup"
@@ -33,9 +37,16 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     )
     for directory in required:
         (source / directory).mkdir(parents=True)
-    report = source / "map-ingestion-west/reports/reviewed-capture-coverage.json"
+    report_name = (
+        "map-ingestion-west/reports/survey-areas/state.json"
+        if survey_journal
+        else "map-ingestion-west/reports/reviewed-capture-coverage.json"
+    )
+    report = source / report_name
+    report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("old report")
-    prior = backup / "current" / report.relative_to(source)
+    (source / "map-ingestion/cache/stable.txt").write_text("stable file")
+    prior = backup / "current" / report_name
     prior.parent.mkdir(parents=True)
     prior.write_text("prior backup")
     fake_bin = tmp_path / "bin"
@@ -43,30 +54,65 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     rclone = fake_bin / "rclone"
     rclone.write_text(
         f"#!{sys.executable}\n"
-        "import hashlib, os, pathlib, shutil, sys\n"
-        "args=sys.argv[1:]; command=args[0]\n"
-        "source=pathlib.Path(os.environ['TEST_SOURCE'])\n"
-        "report=pathlib.Path('map-ingestion-west/reports/reviewed-capture-coverage.json')\n"
-        "if command == 'lsf': print(report)\n"
-        "elif command == 'copy':\n"
-        "    destination=pathlib.Path(args[2])/report\n"
-        "    if destination.exists():\n"
-        "        archive=pathlib.Path(args[args.index('--backup-dir')+1])/report\n"
-        "        archive.parent.mkdir(parents=True, exist_ok=True)\n"
-        "        shutil.copy2(destination, archive)\n"
-        "    destination.parent.mkdir(parents=True, exist_ok=True)\n"
-        "    shutil.copy2(source/report, destination)\n"
-        "    (source/report).write_text('new report')\n"
-        "elif '--output-file' in args:\n"
-        "    digest=hashlib.md5((source/report).read_bytes()).hexdigest()\n"
-        "    output=pathlib.Path(args[args.index('--output-file')+1])\n"
-        "    output.write_text(f'{digest}  {report}\\n')\n"
-        "    if os.environ['CHANGE_AGAIN'] == '1':\n"
-        "        (source/report).write_text('changed again')\n"
-        "else:\n"
-        "    receipt=pathlib.Path(args[args.index('-C')+1]).read_text().split()[0]\n"
-        "    actual=hashlib.md5((pathlib.Path(args[1])/report).read_bytes()).hexdigest()\n"
-        "    sys.exit(0 if receipt == actual else 1)\n"
+        + dedent(
+            r"""
+            import hashlib
+            import os
+            from pathlib import Path
+            import shutil
+            import sys
+
+            command, directory, *args = sys.argv[1:]
+            source = Path(os.environ["TEST_SOURCE"])
+            report = os.environ["TEST_REPORT"]
+            root = Path(directory)
+
+            def argument_path(flag):
+                return Path(args[args.index(flag) + 1])
+
+            if "--files-from" in args:
+                files = argument_path("--files-from").read_text().splitlines()
+            else:
+                files = [
+                    str(path.relative_to(root)) for path in root.rglob("*") if path.is_file()
+                ]
+
+            def digest(relative):
+                return hashlib.md5((root / relative).read_bytes()).hexdigest()
+
+            if command == "lsf":
+                print(*files, sep="\n")
+            elif command == "copy":
+                for relative in files:
+                    original = root / relative
+                    destination = Path(args[0]) / relative
+                    if (
+                        destination.exists()
+                        and destination.read_bytes() != original.read_bytes()
+                    ):
+                        archive = argument_path("--backup-dir") / relative
+                        archive.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(destination, archive)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(original, destination)
+                if report in files:
+                    replacement = "new report" if root == source else "changed again"
+                    (source / report).write_text(replacement)
+            elif "-C" not in args:
+                hashes = "".join(f"{digest(path)}  {path}\n" for path in files)
+                if "--output-file" in args:
+                    argument_path("--output-file").write_text(hashes)
+                else:
+                    sys.stdout.write(hashes)
+                if root == source and report in files and os.environ["CHANGE_AGAIN"] == "1":
+                    (source / report).write_text("changed again")
+            else:
+                rows = argument_path("-C").read_text().splitlines()
+                expected = {row[34:]: row[:32] for row in rows}
+                actual = {path: digest(path) for path in files}
+                sys.exit(0 if expected == actual else 1)
+            """
+        )
     )
     rclone.chmod(0o755)
     for name, text in {
@@ -100,13 +146,21 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
         "HOSTNAME": "fixture",
         "TEST_SOURCE": str(source),
+        "TEST_REPORT": report_name,
         "CHANGE_AGAIN": "1" if change_after_receipt else "0",
     }
     result = subprocess.run(["bash", "-euc", script], env=env, capture_output=True, text=True)
-    assert result.returncode == (1 if change_after_receipt else 0), result.stderr
-    assert (backup / "latest-success").exists() is (not change_after_receipt)
-    if not change_after_receipt:
-        assert (backup / "current" / report.relative_to(source)).read_text() == "new report"
-        archived = list((backup / "versions").rglob("reviewed-capture-coverage.json"))
-        assert len(archived) == 2
-        assert {p.read_text() for p in archived} == {"prior backup", "old report"}
+    succeeds = survey_journal or not change_after_receipt
+    assert result.returncode == (0 if succeeds else 1), result.stderr
+    assert (backup / "latest-success").exists() is succeeds
+    if succeeds:
+        expected_report = "old report" if survey_journal else "new report"
+        assert (backup / "current" / report_name).read_text() == expected_report
+        archived = list((backup / "versions").rglob(report.name))
+        assert len(archived) == (1 if survey_journal else 2)
+        assert {p.read_text() for p in archived} == (
+            {"prior backup"} if survey_journal else {"prior backup", "old report"}
+        )
+    if survey_journal:
+        assert report.read_text() == "changed again"
+        assert not list((backup / "receipts/.incoming").iterdir())

@@ -1,7 +1,7 @@
 # Splat reviewer
 
-The shared viewer serves the local review and the public Map page. The local viewer links
-these files and loads the current local catalog. Keep local exports and diagnostic data under
+The shared viewer serves the local review and the public Map page. The local viewer links these
+files and loads the current local catalog. Keep local exports and diagnostic data under
 `tmp/tasks/splat/`.
 
 The viewer supplies the `three` and `three/addons/` import-map entries, an `aside`, an `#error`
@@ -17,41 +17,40 @@ The files in `tmp/tasks/splat/splat-review-2026-11-14/` link to this viewer. The
 public viewer uses its own image, Service, and `/splats` Ingress rule. It shares the Map
 hostname. Build the image in Kubernetes with `k8s/images/build_support_image_in_k8s.sh` and a
 source archive that contains the viewer files and `splat/review/public/direction-trials.js`.
-Apply `deployment.yaml` with the image digest. The public viewer serves trained exports.
-The SfM and camera path overlays are available in the local reviewer.
+Apply `deployment.yaml` with the image digest. The public viewer serves trained exports. The
+SfM and camera path overlays are available in the local reviewer.
 
-Select a column heading to sort the table. Select a model to see its notes and metrics.
-**PLY size** shows MiB and sorts by byte count. Hover over a size to see the exact count.
-Use **Show** to filter published splats or experiments. The table scrolls at a fixed height.
-Drag the lower right corner to resize the floater. The current tab retains sort and size.
-Capture dates come from the source set. Date sorting uses the splat export time to order
-rows that share a date. Set capture date sorts same-day captures by splat date and time.
-Store `splatCreatedAt` as an ISO 8601 timestamp with a time zone. Historical timestamps
-use the original local export times.
+Select a column heading to sort the table. Select a model to see its notes and metrics. **PLY
+size** shows MiB and sorts by byte count. Hover over a size to see the exact count. Use
+**Show** to filter published splats or experiments. The table scrolls at a fixed height. Drag
+the lower right corner to resize the floater. The current tab retains sort and size. Capture
+dates come from the source set. Date sorting uses the splat export time to order rows that
+share a date. Set capture date sorts same-day captures by splat date and time. Store
+`splatCreatedAt` as an ISO 8601 timestamp with a time zone. Historical timestamps use the
+original local export times.
 
 ## Publication paths
 
 Publish an approved, verified PLY in
 `IHV/SORTED/BLOCKS/<block>/<capture-date>/splat/<set>/<sha256>/splat.ply`. Use
 `ingestion.workflows.splat_publication.publish_approved_splat` to copy a verified export and
-check an unsigned range read. A sibling `publication.json` binds its capture, size, and SHA-256.
-Add the object to the public catalog after the publisher returns that receipt. Assets in
-`IHV/EXPERIMENTS/SPLATS/PUBLIC/` have the experiment label in the catalog. The current public
-catalog contains the accepted P July 24 composition and its review experiments.
+check an unsigned range read. A sibling `publication.json` binds its capture, size, and
+SHA-256. Add the object to the public catalog after the publisher returns that receipt. Assets
+in `IHV/EXPERIMENTS/SPLATS/PUBLIC/` have the experiment label in the catalog. The current
+public catalog contains the accepted P July 24 composition and its review experiments.
 
 ## Camera and panel state
 
 The two B North 4k i360 coverage experiments include **Walking height**, **Above vines**, and
-**Drone pullback** views. **Sky backdrop** is an optional, direction-aligned
-texture from the same capture. It loads on demand. The neutral backdrop remains
-available so that the reviewer can inspect coverage gaps.
-
+**Drone pullback** views. **Sky backdrop** is an optional, direction-aligned texture from the
+same capture. It loads on demand. The neutral backdrop remains available so that the reviewer
+can inspect coverage gaps.
 
 `review-controls.js` keeps camera position, orbit target, up direction, zoom and field of view
-when following model links or reloading. The viewer shares camera positions among models in
-the same coordinate frame. An independent experiment can declare a camera frame in the
-catalog and retain its own position. Panel size and collapse remain shared in the browser tab.
-Invalid saved views are ignored. Controls remain usable when browser storage is unavailable.
+when following model links or reloading. The viewer shares camera positions among models in the
+same coordinate frame. An independent experiment can declare a camera frame in the catalog and
+retain its own position. Panel size and collapse remain shared in the browser tab. Invalid
+saved views are ignored. Controls remain usable when browser storage is unavailable.
 
 The floater includes **reset pos.**, which returns to the selected model's overview. Its
 collapse button hides all floater content, including controls added by the overlay modules.

@@ -101,8 +101,8 @@ same-day trials have positive results.
 
 Frame sampling targets two samples per second across the complete selected interval. The
 per-video cap is unset by default. Set `max_frames_per_video` on `map_splat_02_reconstruction`
-for a capped comparison. This setting changes the request identity. The sampler keeps
-original frame indices and honors reviewed trims.
+for a capped comparison. This setting changes the request identity. The sampler keeps original
+frame indices and honors reviewed trims.
 
 The existing frame extractor handles drone RGB. The MediaSDK adapter exports stabilized
 Insta360 panorama samples with optical-flow stitching. It validates native output even when the

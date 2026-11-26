@@ -12,6 +12,68 @@
 - Publish the B North compact sky-mask comparison. Verify the same camera transform and 19
   held-out views against the compact baseline.
 
+- Verify the published Splat trainer runtime and trace 11 archived script versions to nine live
+  ConfigMaps. Keep the maps for the 23 suspended Jobs. See the
+  [worker provenance check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance).
+
+- Qualify the first scheduled Central alert-audit backup after its node exclusion. It completed
+  in 28 seconds. A separate reader verified the private archive and receipt by exact version.
+  See the
+  [backup verification](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
+
+- Pin the Central artifact copy to the fallback image from GitLab job 199050. The native smoke
+  verified the packaged files and both exact canary versions. The scheduled copy and Central
+  readback remain pending. See the
+  [image evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy).
+
+- Use one selected survey journal snapshot for both the East Dagster copy and its checksum.
+  Keep full destination verification. The updated CronJob awaits its next scheduled copy and
+  independent readback. See the
+  [journal race evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#survey-journal-race).
+
+- Recheck the CVAT import autoscaler after the node exclusion. Three more scheduled Jobs
+  completed within 300 seconds. Keep the December 2 review date. See the
+  [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
+
+- Exclude `oru.gp-argo.greatplains.net` from Central alert-audit backups after a published
+  backup hit its deadline during sandbox cleanup. Verify the exact private archive and receipt.
+  See the
+  [placement check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
+
+- Confirm that the Central audit backup still excludes `gp-argo.usd.edu`. Remove its node
+  runtime qualification from the tenant queue under the
+  [existing scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md#tenant-scope-and-support-escalation).
+
+- Verify a Splat trainer CUDA smoke after warming its pinned image. Keep the GPU exclusion
+  after device metrics report Xid 79. See the
+  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke).
+
+- Start read-only diagnosis of the East Dagster artifact backup. The failed catch-up matched
+  134,537 files and found one difference. Compare the unpublished receipt with East bytes. See
+  the
+  [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup).
+
+- Find a cold image pull timeout in the Splat smoke check on the held GPU node. Prepare a
+  CPU-only image warm-up and a repeat of the original CUDA check. See the
+  [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke).
+
+- Verify the Central fallback with an empty and a nonempty diagnostic object. A separate reader
+  matched the bytes and checked private access for both exact versions. See the
+  [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy).
+
+- Add a guarded fallback for missing Central compute logs after a rejected PUT. Require exact
+  version readback and the full scheduled comparison. The image still needs CI publication and
+  qualification. See the
+  [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy).
+
+- Verify the InfluxDB standby health probe, a public read and the latest replication status.
+  Keep the original download stall open for recurrence evidence. See the
+  [standby check](tmp/tasks/dev/urgent-standby-20261125-dQuCZQ/README.md#standby-health).
+
+- Preserve each Pod attempt log for the next scheduled Central artifact copy. A replay matched
+  all 152 keys from the last failed Job. See the
+  [watcher verification](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts).
+
 - Recover transient API reads in the East mirror handoff. Check for the named reader before
   retrying an uncertain create. Verify the destination-only Job in a server dry run. See the
   [handoff check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#east-media).
