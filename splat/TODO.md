@@ -159,6 +159,15 @@
   [leaf-fringe sky removal experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360leafsky2k)
   is live in the same camera frame. See the
   [leaf-fringe comparison](../tmp/tasks/splat/ground-matching-20261120/sky-leaf-fringe/README.md).
+  User review favors the leaf-fringe pass and finds isolated blue inside the vines.
+  Test source-blue gaps near leaves beyond the original fringe. Opacity reduction
+  on 1,964 Gaussians reduces blue-tinted pixels in likely gaps from 543 to 54 across
+  19 held-out views. Blue pixels over source-green leaves fall from 543 to 136.
+  The fraction of source-green pixels below half opacity rises from 3.94 to
+  4.04 percent. The
+  [canopy sky gaps experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360canopysky2k)
+  is live in the compact camera frame. See the
+  [canopy gap comparison](../tmp/tasks/splat/ground-matching-20261120/sky-canopy-gaps/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
   and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).

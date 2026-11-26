@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360canopysky2k: {
+  "bytes": 59221017,
+  "label": "i360 · compact patch · canopy sky gaps",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "56.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-26",
+  "splatCreatedAt": "2026-11-26T08:15:54Z",
+  "file": "data/experiments/bnorthi360canopysky2k-8bd492a812522c2f10d11e76cab9a5f7c0ebdd41e5dbdc1f39c90a6886f25a2f.ply",
+  "parameters": "i360 · compact 2k · canopy gap opacity filter",
+  "publication": "experiment",
+  "description": "Reduces opacity on 1,964 Gaussians that project into likely sky gaps among leaves in multiple captured views.",
+  "warning": "Compare inside the vines. A few blue flecks remain.",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360leafsky2k: {
   "bytes": 59221017,
   "label": "i360 · compact patch · leaf-fringe sky removal",
