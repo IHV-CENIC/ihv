@@ -181,10 +181,14 @@
   named Prometheus replicas reported the same Kubernetes success time. The 18:21 and 19:21
   Pacific writers and their independent readers passed on separate nodes. The 20:21 backup is
   the eighth consecutive pass with exact-version readback. Both replicas recorded its exact
-  success time. Unsigned HEAD requests reproduced Central redirects from three clients. A
-  matched-address check returned three Central redirects and HTTP 200 for every West and East
-  request. The gateway owner still needs to identify which component generated the redirects.
-  Preserve existing private versions and placement exclusions. See the
+  success time. The ninth writer also passed. Its first reader reached its deadline during
+  image pull. A reader on the prior successful node verified both private versions and the
+  archive hash. Both replicas recorded the ninth writer's exact success time. Unsigned HEAD
+  requests reproduced Central redirects from three clients. A matched-address check returned
+  three Central redirects and HTTP 200 for every West and East request. The gateway owner still
+  needs to identify which component generated the redirects. Preserve existing private versions
+  and placement exclusions. See the
+  [ninth scheduled run and reader retry](tmp/tasks/dev/central-audit-0521-20261125-e1u90O/README.md),
   [eighth scheduled run](tmp/tasks/dev/central-audit-0421-20261125-JIATpT/README.md),
   [seventh scheduled run](tmp/tasks/dev/central-audit-0321-20261125-yK6Vbs/README.md), the
   [sixth scheduled run](tmp/tasks/dev/central-audit-0221-20261125-weNYAk/README.md), the

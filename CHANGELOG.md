@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the ninth scheduled Central audit backup. The first reader reached its deadline during
+  image pull. A separate reader verified both private versions and the archive hash. Both
+  Prometheus replicas recorded the writer's exact success time. See the
+  [backup and reader retry](tmp/tasks/dev/central-audit-0521-20261125-e1u90O/README.md).
+
 - Exclude `sdsmt.gp-argo.greatplains.net` from the CVAT import worker autoscaler after three
   Job deadlines. The next three scheduled Jobs finish in 17 to 25 seconds. See the
   [placement check](tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md).
