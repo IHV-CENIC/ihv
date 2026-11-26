@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify West archive versions for seven absent Splat Jobs. Five have 4,050 saved execution
+  lines. Each Job UID has one accepted failure email. Two Pod execution streams remain missing.
+  See the
+  [archive and delivery audit](tmp/tasks/dev/terminal-retired-check-0826-20261126-PqN0mb/README.md).
+
 - Verify the twelfth scheduled Central alert-audit backup. The writer completed in 21 seconds.
   A reader on a different node checked both private versions. Both Prometheus replicas reported
   the writer's exact success time. See the
