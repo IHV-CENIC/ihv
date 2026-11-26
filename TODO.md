@@ -159,6 +159,9 @@
     files contained 6,286 and 1,344 checksum rows. All three East readers still checked file
     metadata. The writer's relay had no shard reports. See the
     [hashing and relay checks](tmp/tasks/dev/east-shard-followup-1152-20261126-H4CY5b/README.md).
+  - All five original readers were hashing by 13:54 UTC. The writer remains active and still
+    needs all five reports. Both schedules remain suspended. See the
+    [reader and writer checks](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#east-mirror).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. Publish the image through GitLab CI and measure a full East run with independent
@@ -653,6 +656,9 @@
   `activate` init containers report `CrashLoopBackOff`. Have the storage owner match the
   affected OSDs to the five incomplete groups and check the init logs. See the
   [Pacific OSD evidence](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md#pacific-cephfs).
+  The 13:48 UTC metrics show pool totals. The storage owner still needs the acting OSDs for the
+  five incomplete groups. Both attachments remain present. See the
+  [Pacific metric checks](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#pacific-cephfs).
   The two attachment nodes and their CephFS CSI Pods report Ready. Have the storage owner
   inspect the captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs and
   direct attachment and Ceph filesystem reads require platform access. Preserve the original
@@ -703,8 +709,10 @@
   scrapes reported a TCP reset. Kubernetes recorded an OOM kill for the main proxy, which has a
   40 MiB limit and now reports 60 restarts. Six earlier failure pairs also match proxy OOM
   kills. Both replicas kept the CPU warning active during the live gap. The monitoring owner
-  needs the proxy and kubelet logs to qualify a resource repair. Preserve routing and
-  notification state. See the
+  needs the proxy and kubelet logs to qualify a resource repair. The exact proxy image passed
+  two overlapping synthetic scrapes under 40 MiB. Use production memory measurements before
+  choosing a new limit. Preserve routing and notification state. See the
+  [isolated proxy memory test](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#main-kube-state-metrics-proxy),
   [matched OOM events and live alert check](tmp/tasks/dev/ksm-cpu-gaps-1330-20261126-shYKPb/README.md),
   [exporter timing comparison](tmp/tasks/dev/ksm-scrape-stage-1026-20261126-yJRoJC/README.md),
   the

@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Test the running kube-state-metrics proxy image with two overlapping synthetic scrapes. Both
+  responses passed at the production 40 MiB limit. The monitoring owner still needs production
+  memory measurements at the OOM kills. See the
+  [test and live checks](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md).
+
 - Reconcile the held direct ODM recovery task with the live queue. All four plans in its only
   approved journal are complete. Public reads match their rasters and both index tiles per
   area. The December 2025 H4 work stays deferred under the Map task. See the
