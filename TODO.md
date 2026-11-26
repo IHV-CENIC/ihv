@@ -856,9 +856,10 @@
       and the
       [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
 
-- [/] SKIP: A selected recovery journal and native activation proof remain unqualified. Qualify
-  direct-ODM recovery after historical catalog reconciliation. No matching Job or scratch
-  consumer is active. Select a digest-bound journal and verify native bytes, geometry, coverage
-  and exclusive publication before activation. Preserve the recovery hold. Follow the
-  [maintained recovery owner](ingestion/README.md#publish-verified-recovery-cogs) and
-  [fresh audit](tmp/tasks/dev/skip-wait-audit-2026-11-15-r2/README.md).
+- [/] SKIP: Wait for a separately approved 2026 direct ODM recovery journal. The live queue
+  contains only the completed September 25 journal. Its four plan hashes match, and all four
+  public rasters and both index tiles per area pass readback. Keep the December 2025 H4 work
+  deferred under its [Map task](map/TODO.md). Preserve the historical approval and snapshot.
+  Qualify new recovery plans for native bytes, geometry, coverage and exclusive publication.
+  See the [maintained recovery owner](ingestion/README.md#publish-verified-recovery-cogs) and
+  [live queue and tile checks](tmp/tasks/dev/recovery-journal-audit-1340-20261126-RVK5LF/README.md).

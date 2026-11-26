@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Reconcile the held direct ODM recovery task with the live queue. All four plans in its only
+  approved journal are complete. Public reads match their rasters and both index tiles per
+  area. The December 2025 H4 work stays deferred under the Map task. See the
+  [journal and readback checks](tmp/tasks/dev/recovery-journal-audit-1340-20261126-RVK5LF/README.md).
+
 - Trace seven shared scrape failures to OOM kills in the main kube-state-metrics proxy. The
   latest failure reset both connections. Both replicas kept the CPU warning active through the
   live gap. See the
