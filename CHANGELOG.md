@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the seventh scheduled Central audit backup and independent exact-version readback.
+  Both private objects match. Both Prometheus replicas still showed the prior hour after the
+  writer completed. See the
+  [backup and replica checks](tmp/tasks/dev/central-audit-0321-20261125-yK6Vbs/README.md).
+
 - Verify parallel checksum reads on the existing East mirror. Three concurrent nodes matched
   192 files at a combined 141.5 MB/s. The daily limit still needs sustained West and East
   measurements. See the
