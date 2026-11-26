@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Match one Prometheus replica difference to a genuine drop in the West reader's CPU use. Both
+  replicas cleared the warning, and the bridge recorded one accepted recovery. See the
+  [CPU and delivery comparison](tmp/tasks/dev/active-waits-1656-20261126-DgOcXO/replica-analysis.md).
+
 - Check the legacy node-review script ConfigMap in its live namespace. The current reviewer
   uses the data-only registry. Argo and PodTemplate reference checks remain open. See the
   [retained ConfigMap check](tmp/tasks/dev/active-waits-1656-20261126-DgOcXO/README.md).

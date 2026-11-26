@@ -804,10 +804,14 @@
     alerts cleared by 16:50 UTC on both named replicas and the public endpoint. The bridge kept
     the three failure acknowledgments and created no further deliveries or captures. See the
     [exact UID, delivery, and archive checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md).
-  - The latest 21-sample check matched 18 samples. The differences came from one retired Splat
-    alert and two near-deadline warnings. The scrape timing shows why the CVAT and PurpleAir
-    warnings cleared on different rule evaluations. See the
+  - The 08:52 UTC 21-sample check matched 18 samples. The differences came from one retired
+    Splat alert and two near-deadline warnings. The scrape timing shows why the CVAT and
+    PurpleAir warnings cleared on different rule evaluations. See the
     [replica timing evidence](tmp/tasks/dev/replica-window-0852-20261126-wh4SJA/README.md).
+  - The 16:54 to 17:04 UTC window matched 20 of 21 samples. The sole difference came from a
+    real CPU drop in West checksum reader 0. Both replicas cleared its alert after their
+    recovery period, 30 seconds apart. The bridge recorded one accepted recovery. See the
+    [CPU and delivery comparison](tmp/tasks/dev/active-waits-1656-20261126-DgOcXO/replica-analysis.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
