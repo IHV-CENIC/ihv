@@ -208,10 +208,11 @@
   complete native image passed staging and delta restore on the verifier that lacks the libc
   rename wrapper. It also rejected invalid destinations before publishing priors. The
   maintained CPU restore worker produced byte-identical archived outputs with native COLMAP and
-  rejected changed calibration. Qualify the packaged restore worker and GitLab image. All 11
-  archived workers have tracked sources. The nine maps have 33 Job references, including 23
-  suspended Jobs. Qualify the expected-image list and compute filesystem before a retained Job
-  can use the image workers. See the
+  rejected changed calibration. The native build verified all four packaged source hashes and
+  passed the exact archive comparison, retry, and calibration checks. Obtain and verify the
+  GitLab image. All 11 archived workers have tracked sources. The nine maps have 33 Job
+  references, including 23 suspended Jobs. Qualify the expected-image list and compute
+  filesystem before a retained Job can use the image workers. See the
   [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md), the
   [BA input checks](tmp/tasks/dev/splat-ba-input-20261125-2LQuJ7/README.md), the
   [model delta verification](tmp/tasks/dev/splat-model-delta-20261125-1mMAAM/README.md), the

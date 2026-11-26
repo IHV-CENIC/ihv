@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the packaged COLMAP CPU restore worker in the native build. All four packaged source
+  hashes match the commit. The native converter reproduces the archived output bytes, accepts a
+  retry, and rejects changed calibration. See the
+  [image verification](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/image-verification.json).
+
 - Package the fixed-calibration COLMAP CPU restore worker. Compare its output with the archived
   worker using native COLMAP. Screen camera registration and calibration before publication.
   Sync the output files before publishing the result marker. See the
