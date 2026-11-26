@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify parallel checksum reads on the existing East mirror. Three concurrent nodes matched
+  192 files at a combined 141.5 MB/s. The daily limit still needs sustained West and East
+  measurements. See the
+  [parallel checks](tmp/tasks/dev/east-four-node-check-20261125-613dNz/README.md).
+
 - Verify the deployed alert bridge read path on Cisco1. It reads both named Prometheus replicas
   and confirms 108 terminal Job UIDs. The placement review remains open. See the
   [native check](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md).

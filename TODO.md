@@ -104,6 +104,10 @@
     to 31% over eight workers. Peak throughput was 50.4 MB/s. The daily job needs about 124
     MB/s for one read pass. Keep the schedules suspended. See the
     [checksum worker comparison](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/README.md).
+  - Parallel East readers matched 128 files at 76.3 MB/s on two nodes and 192 files at 141.5
+    MB/s on three nodes. The fourth node missed the start while pulling the image. Measure
+    sustained read rates on both claims before changing the daily job. See the
+    [parallel read checks](tmp/tasks/dev/east-four-node-check-20261125-613dNz/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 
