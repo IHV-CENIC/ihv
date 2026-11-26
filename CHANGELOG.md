@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the sixth consecutive scheduled Central audit backup. A separate node verified the
+  owner-only archive and receipt by exact version. See the
+  [backup readback](tmp/tasks/dev/central-audit-0221-20261125-weNYAk/README.md).
+
 - Verify that the West nightly refresh changed files in the active East checksum selection.
   Four sampled files changed after inventory. A scratch snapshot returned permission denied.
   Keep the active seed under observation. See the
