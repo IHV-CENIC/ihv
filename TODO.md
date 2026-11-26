@@ -452,15 +452,19 @@
   failure alert in two samples. Their last failure samples were 34 seconds apart. The latest
   completed window matched 20 of 21 samples. The 13:21 Pacific Central backup success appeared
   135 seconds apart in a fixed range query. The five missing evaluations on replica 0 match
-  five failed kube-state-metrics scrape samples. The 14:21 Pacific backup appeared 15 seconds
-  apart. The CVAT recovery trace links a 30-second alert clear difference to scrape completion
-  across two rule evaluations. A replay still shows a public instant and range difference. Both
-  CVAT alerts have one SMTP acceptance each for failure and recovery. The 15:21 Pacific backup
-  exposed another public freshness change. Public runtime fingerprints and raw metric samples
-  match both named Prometheus servers across requests. Each sampled response comes from one
-  replica, even when the request sets `dedup`. Ask the monitoring owner to trace
-  kube-state-metrics scrape gaps and confirm the public route. Preserve rules, routing and
-  notification state. See the
+  five failed kube-state-metrics scrape samples. Across six hours, 19 successful scrapes took
+  more than the 60-second interval. A 119.747-second scrape preceded a 121.493-second gap near
+  the 17:21 Pacific backup. Replica 0 peaked at 132.440 seconds. The 14:21 Pacific backup
+  appeared 15 seconds apart. The CVAT recovery trace links a 30-second alert clear difference
+  to scrape completion across two rule evaluations. A replay still shows a public instant and
+  range difference. Both CVAT alerts have one SMTP acceptance each for failure and recovery.
+  The 15:21 Pacific backup exposed another public freshness change. Public runtime fingerprints
+  and raw metric samples match both named Prometheus servers across requests. Each sampled
+  response comes from one replica, even when the request sets `dedup`. Ask the monitoring owner
+  to trace kube-state-metrics HTTP and ingest timings and confirm the public route. Preserve
+  rules, routing and notification state. See the
+  [scrape duration and gap comparison](tmp/tasks/dev/central-scrape-0121-20261125-DLcHf8/README.md),
+  the
   [public replica routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md),
   the [CVAT recovery trace](tmp/tasks/dev/cvat-replica-recovery-20261125-w9tmG4/README.md), the
   [14:21 replica comparison](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/prometheus-trace-comparison.json),

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Trace Central backup freshness to kube-state-metrics scrape timing. The six-hour sample
+  includes 19 successful scrapes longer than 60 seconds and 22 failed scrapes. A successful
+  scrape took 119.747 seconds and preceded a two-minute gap near the 17:21 backup. See the
+  [scrape comparison](tmp/tasks/dev/central-scrape-0121-20261125-DLcHf8/README.md).
+
 - Verify the fifth consecutive Central audit backup after the redirect failure. A separate
   reader verified the owner-only archive and receipt by exact version. Both named Prometheus
   replicas reported the Kubernetes success time. See the
