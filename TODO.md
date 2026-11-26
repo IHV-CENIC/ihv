@@ -162,6 +162,10 @@
   - All five original readers were hashing by 13:54 UTC. The writer remains active and still
     needs all five reports. Both schedules remain suspended. See the
     [reader and writer checks](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#east-mirror).
+  - At 15:26 UTC the writer had the first West checksum report. The four remaining readers
+    increased checksum output. Keep the original Jobs running through the full writer receipt
+    and the separate East readback. See the
+    [writer relay and reader comparison](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md#east-mirror).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. Publish the image through GitLab CI and measure a full East run with independent
@@ -278,11 +282,15 @@
   in 19 seconds. A separate local reader verified both exact private versions. Both replicas
   and the public endpoint recorded the new success time. The 14:21 UTC writer finished in 25
   seconds. A separate local reader verified both private versions and the archive hash. Both
-  replicas and the public endpoint recorded the exact success time. Unsigned HEAD requests
+  replicas and the public endpoint recorded the exact success time. The 15:21 UTC writer
+  finished in 20 seconds. A separate local reader verified both private versions. Both replicas
+  and the public endpoint then reported 15:21:20 UTC. Replica 0 recorded it one rule evaluation
+  later than replica 1. The scrape timing accounts for that difference. Unsigned HEAD requests
   reproduced Central redirects from three clients. A matched-address check returned three
   Central redirects and HTTP 200 for every West and East request. The gateway owner still needs
   to identify which component generated the redirects. Preserve existing private versions and
   placement exclusions. See the
+  [15:21 backup and replica timing](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md),
   [14:21 writer and local readback](tmp/tasks/dev/central-audit-1421-20261126-BSJaUp/README.md),
   [13:21 writer and local readback](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#central-audit-backup),
   [11:21 writer and local readback](tmp/tasks/dev/central-audit-1121-20261126-ap1B47/README.md),

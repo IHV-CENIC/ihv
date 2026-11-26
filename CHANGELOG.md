@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 15:21 UTC Central audit backup by exact private object version. Scrape timing
+  accounts for the 30-second difference between the two recording rules. See the
+  [backup and timing checks](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md).
+
 - Keep the CVAT import autoscaler off Chase CI-07 after two Job deadlines. The next three
   scheduled Jobs completed in 23, 26 and 33 seconds on other nodes. See the
   [deadline and placement checks](tmp/tasks/dev/cvat-chase07-1515-20261126-ZWptiI/README.md).
