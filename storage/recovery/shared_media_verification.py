@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from hashlib import sha256
 from heapq import merge
 import json
@@ -21,6 +22,25 @@ from uuid import uuid4
 RUN_ID = re.compile(r"\d{8}T\d{6}Z-[a-f0-9]{32}\Z")
 SHA256 = re.compile(r"[a-f0-9]{64}\Z")
 CONTROL = ".ihv-mirror"
+
+
+def scheduled_session(job_name: str, cronjob: str, namespace: str, east_claim: str) -> str:
+    """Derive a shared session from the native CronJob minute and destination identity."""
+    prefix = f"{cronjob}-"
+    minute = job_name.removeprefix(prefix)
+    # The v1.34 CronJob controller names its Jobs with epoch minutes.
+    if (
+        not cronjob
+        or not namespace
+        or not east_claim
+        or minute == job_name
+        or not re.fullmatch(r"[1-9][0-9]{6,9}", minute)
+    ):
+        raise ValueError("The scheduled mirror Job identity is invalid.")
+    scheduled_minute = int(minute)
+    scheduled = datetime.fromtimestamp(scheduled_minute * 60, UTC)
+    identity = json.dumps([namespace, east_claim, scheduled_minute]).encode()
+    return f"{scheduled:%Y%m%dT%H%M%SZ}-{sha256(identity).hexdigest()[:32]}"
 
 
 def safe_path(name: str) -> str:

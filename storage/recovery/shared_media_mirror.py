@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -557,7 +558,9 @@ def main() -> None:
     parser.add_argument("--reserve-bytes", type=int, default=256 * 1024**3)
     parser.add_argument("--bwlimit", default="200M")
     parser.add_argument("--expected-receipt-sha256")
-    parser.add_argument("--verification-session")
+    identity = parser.add_mutually_exclusive_group()
+    identity.add_argument("--verification-session")
+    identity.add_argument("--verification-cronjob")
     parser.add_argument("--west-claim")
     parser.add_argument("--east-claim")
     parser.add_argument("--west-readers", type=int, default=2)
@@ -565,30 +568,51 @@ def main() -> None:
     parser.add_argument("--verification-timeout", type=float, default=66_000)
     parser.add_argument("--relay-root", type=Path, default=Path("/verification"))
     parser.add_argument("--proof-role", choices=("west", "east"))
-    parser.add_argument("--reader-slot", type=int, default=0)
+    parser.add_argument("--reader-slot", type=int)
     parser.add_argument("--claim-uid")
     args = parser.parse_args()
+    session = args.verification_session
+    slot = args.reader_slot if args.reader_slot is not None else 0
+    if args.verification_cronjob is not None:
+        if args.action == "verify" or not args.east_claim:
+            parser.error(
+                "A scheduled session requires a copy or reader and the destination claim UID."
+            )
+        try:
+            session = verification.scheduled_session(
+                os.environ.get("IHV_MIRROR_JOB_NAME", ""),
+                args.verification_cronjob,
+                os.environ.get("IHV_MIRROR_NAMESPACE", ""),
+                args.east_claim,
+            )
+        except (ValueError, OverflowError, OSError) as error:
+            parser.error(str(error))
+        if args.action == "read-shards":
+            index = os.environ.get("IHV_MIRROR_READER_INDEX", "")
+            if args.reader_slot is not None or not re.fullmatch(r"0|[1-9][0-9]{0,5}", index):
+                parser.error("A scheduled reader requires its Kubernetes completion index.")
+            slot = int(index)
     if args.action == "read-shards":
-        if not args.verification_session or not args.proof_role or not args.claim_uid:
+        if not session or not args.proof_role or not args.claim_uid:
             parser.error("A proof reader requires a verification session, role and claim UID.")
         if not os.statvfs(args.source).f_flag & os.ST_RDONLY:
             parser.error("A proof reader requires a read-only data mount.")
         verification.read_shards(
             args.source,
             args.relay_root,
-            args.verification_session,
+            session,
             args.proof_role,
             args.claim_uid,
-            args.reader_slot,
+            slot,
             timeout=args.verification_timeout,
         )
     elif args.action == "copy":
         config = None
-        if args.verification_session is not None:
+        if session is not None:
             if not args.west_claim or not args.east_claim:
                 parser.error("A verification session requires both claim UIDs.")
             config = verification.RelayConfig(
-                args.verification_session,
+                session,
                 args.west_claim,
                 args.east_claim,
                 args.west_readers,

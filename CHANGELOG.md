@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Render suspended mirror writer and reader CronJobs from a matching GitLab CI receipt and
+  bound claims. Two consecutive native runs pass independent readback. See the
+  [schedule checks](tmp/tasks/dev/mirror-scheduled-plan-20261125-tvJmBS/README.md).
+
 - Measure the native mirror verifier on 997,122 synthetic paths. A 4 GiB test completes with
   zero memory limit events. A scheduled writer and five readers also pass the independent
   CephFS readback test. See the

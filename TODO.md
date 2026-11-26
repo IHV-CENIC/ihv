@@ -132,6 +132,12 @@
     and an East-only Job verified the exact receipt. Use 4 GiB and the tested scheduling
     pattern for the next production qualification. See the
     [native scale and schedule checks](tmp/tasks/dev/mirror-relay-native-scale-20261125-coRPr6/README.md).
+  - The maintained renderer creates the suspended writer and indexed reader CronJobs from a
+    matching GitLab CI receipt and bound claims. Two native scheduled slots completed with the
+    first Pods retained. The independent reader verified both receipts. The renderer rejected
+    the older CI image. Publish the current image and qualify the full-data copy and readback.
+    See the
+    [maintained schedule checks](tmp/tasks/dev/mirror-scheduled-plan-20261125-tvJmBS/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 

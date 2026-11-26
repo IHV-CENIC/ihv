@@ -97,6 +97,33 @@ publishing the normal success pointer. Keep the readback in a separate destinati
 The relay retains session plans and reports under the control directory. Account for them in
 the claim's space budget before enabling a daily schedule.
 
+### Render a coordinated schedule
+
+Use the published `s3-mirror` GitLab CI receipt for the current build inputs. Supply distinct
+eligible node names for each reader role. For Pacific, use `ihv-data-cephfs` as the destination
+claim and set `--region pacific`.
+
+```sh
+kubectl -n ihv-cenic get pvc ihv-data-cephfs-west-v1 ihv-data-cephfs-east-v1 \
+  -o json > live-pvcs.json
+
+.venv/bin/python -m storage.recovery.shared_media_schedule \
+  --region east --ci-receipt image-receipt.json --claims live-pvcs.json \
+  --west-node "$west_node_1" --west-node "$west_node_2" \
+  --mirror-node "$east_node_1" --mirror-node "$east_node_2" --mirror-node "$east_node_3" \
+  --output mirror-schedule.json
+```
+
+The output contains the existing writer and two indexed reader CronJobs. All three are
+suspended. The writer uses 4 GiB of memory. The reader anti-affinity applies to Pods in the
+same Job. West readers use `us-west`. Destination readers use `us-east` for East and `us-west`
+for Pacific. The workers derive one session from the native scheduled Job name and destination
+claim UID. Prepare `.ihv-mirror/verification` on the destination before the reader Pods mount
+it. Use an explicit session ID for manually created Jobs.
+
+Check the live claim UIDs and review the rendered plan before applying it. Qualify the writer,
+both reader Jobs, and the independent destination readback before daily activation.
+
 ## Independent readback
 
 Use the matching [East](k8s/ihv-data-cephfs-east-readback.job.yaml) or
