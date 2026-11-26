@@ -801,7 +801,10 @@
 - [ ] Recheck the retained script ConfigMaps after rollback revisions and held workloads
       retire. Keep the CVAT and runner rollback sources, TimescaleDB handoffs, and suspended
       ODM activation. Nautilus denies direct deletion of the inactive PostGIS revision and nine
-      resource lists remain unreadable. See the
+      resource lists remain unreadable. The November 26 scan found no active script mounts in
+      the readable workloads. The rollback revisions and held workloads still exist. See the
+      [November 26 comparison](tmp/tasks/dev/configmap-recheck-1114-20261126-5yO8jo/README.md)
+      and the
       [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
 
 - [/] SKIP: A selected recovery journal and native activation proof remain unqualified. Qualify
