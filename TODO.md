@@ -432,8 +432,11 @@
   GitLab job 199346 published the reviewed inputs. Nine installed worker source files match the
   release commit. An isolated run of the published image on ext4 matched all five model files
   and both side receipts byte for byte. The result receipt differs only in the order of the
-  model keys. NRP still denies the exact native verifier. Verify the live CephFS outputs before
-  updating a retained Job. See the
+  model keys on ext4. The exact published image later passed the strict comparison on both West
+  CephFS paths, including byte-exact result receipts, retry and conflict checks. Preserve the
+  suspended Jobs and their original inputs. Verify each replacement's expected-image list and
+  dataset before switching any retained Job reference. See the
+  [native published-image verification](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/colmap.md),
   [published runtime and receipt comparison](tmp/tasks/dev/colmap-runtime-1303-20261126-lyG9vB/README.md),
   [CI receipt and package check](tmp/tasks/dev/colmap-ci-0919-20261126-uQN7eT/README.md), the
   [CephFS publication checks](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md), the

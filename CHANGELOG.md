@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the published COLMAP restore on both West CephFS paths. The model files and archived
+  receipts match byte for byte. See the
+  [native restore checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/colmap.md).
+
 - Verify native admission recovery, the Central backup's exact versions, and the East Dagster
   bulk receipt. See the
   [native and dry-run checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md).
