@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Compare both replicas' retained Pacific OSD and pool samples. Three OSDs stayed down and out
+  in the returned samples, and five placement groups stayed incomplete. See the
+  [sample window and activation counters](tmp/tasks/dev/pacific-osd-timeline-20261126-fIdPUp/README.md).
+
 - Verify 22 private captures and one accepted failure per UID for seven retired Splat Jobs.
   West kept execution logs for four of the Jobs. See the
   [exact archives and delivery audit](tmp/tasks/dev/retired-splat-2003-20261126-YSEAzd/README.md).

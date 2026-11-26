@@ -812,6 +812,10 @@
   The 13:48 UTC metrics show pool totals. The storage owner still needs the acting OSDs for the
   five incomplete groups. Both attachments remain present. See the
   [Pacific metric checks](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#pacific-cephfs).
+  Both replicas saw the same five incomplete groups and three OSDs down and out in all returned
+  samples from November 19 at 18:05 UTC through November 26 at 20:00 UTC. The three `activate`
+  containers report errors and 2,355, 6,191, and 13,201 restarts. See the
+  [Pacific OSD and pool timeline](tmp/tasks/dev/pacific-osd-timeline-20261126-fIdPUp/README.md).
   The two attachment nodes and their CephFS CSI Pods report Ready. Have the storage owner
   inspect the captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs and
   direct attachment and Ceph filesystem reads require platform access. Preserve the original
