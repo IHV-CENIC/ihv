@@ -10,8 +10,8 @@
   repeated false transitions without losing real failures or notification state. Qualify
   consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
   East shared-media seed. Central backups, the East artifact copy and reference ingestion pass
-  native verification for the original failures. A new Central artifact copy failure is open
-  below. The East shared-media seed still needs its full receipt and independent readback. The
+  native verification for the original failures. The later Central artifact copy also passed
+  independent readback. The East shared-media seed still needs its full receipt and readback. The
   alert bridge now uses 256 MiB after three recent OOM kills. The next three scheduled Jobs
   passed. The November 24 audit found 159 SMTP acceptances. Each of the 20 terminal Job UIDs
   received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
@@ -221,41 +221,14 @@
   and the
   [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
 
-<!-- working-on: Recover the November 23 Central regional artifact copy. -->
-
-- [/] Recover the November 23 Central regional artifact copy. The scheduled Job received
-  `SignatureDoesNotMatch` from Central S3. The replacement encountered the same error on
-  different objects. A conditional S3 PUT restored the missing zero-byte object. All 165
-  affected objects now match West. The Central-only reader read 79,597 compute logs and checked
-  eight approval archive hashes. The November 24 copy failed again. Conditional PUTs restored
-  four missing objects in the first group of 144. The full catch-up hit more signature errors.
-  It ended on November 24. A separate comparison matched its 21 affected objects after one more
-  conditional PUT. A native check of four exact repaired versions found two nonempty objects
-  and two empty objects. The November 24 21:37 Pacific Job failed after it exhausted its
-  retries. Five of its 152 affected objects were missing. Conditional PUTs restored all five.
-  Separate readbacks matched all 152 objects to West and verified the five exact private
-  versions. The synthetic canary reproduced the failure with both payload signing modes and
-  HTTP/1.1. All four traced failed PUTs received HTTP 302. The next scheduled Job has a local
-  watcher that saves logs from each Pod attempt. The Central fallback has local tests for
-  conditional writes and version checks. A native canary copied two diagnostic objects. A
-  separate reader verified both exact private versions. GitLab job 199050 published the
-  fallback image. The native smoke verified four packaged files and both canary versions. The
-  Central CronJob uses the published digest. The November 25 scheduled writer checked all
-  177 affected keys, restored two, and compared 83,349 compute logs and eight approval
-  archives. The independent reader verified both restored versions and their private ACLs.
-  The full Central-only readback remains open. Keep the original objects and versions. See the
-  [exact restored versions](tmp/tasks/dev/urgent-live-0702-20261125-P0tjEV/README.md#central-restored-versions),
-  the [scheduled writer](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#central-artifacts),
-  [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy),
-  [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy),
-  [scheduled log watcher](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts),
-  [repair evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#central-artifacts),
-  [current diagnosis](tmp/tasks/dev/urgent-recheck-20261124-3MfBKr/README.md#central-artifacts)
-  and the
-  [scheduled Job](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/central-copy-scheduled.json) and
-  the [version size check](tmp/tasks/dev/urgent-20261124-jIn6Jf/central-repair-size-result.log)
-  and the
-  [copy reconciliation](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
+- [x] Recover the Central regional artifact copy after the November 23 signature failures.
+      The scheduled writer used the published fallback, checked all 177 affected keys and
+      restored two. It compared 83,349 compute logs and eight approval archives. A separate
+      Central-only Job read all 83,349 logs and verified all eight archive hashes. The two
+      restored versions also passed an exact private read. See the
+      [scheduled recovery and full readback](tmp/tasks/dev/central-artifacts-finished-0728-20261125-qptwHz/README.md)
+      and the
+      [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a

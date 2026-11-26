@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify full independent Central regional artifact readback. The reader downloaded 83,349
+  compute logs and verified all eight approval archive hashes. See the
+  [scheduled recovery and full readback](tmp/tasks/dev/central-artifacts-finished-0728-20261125-qptwHz/README.md).
+
 - Verify the eleventh scheduled Central audit backup. The writer finished in 26 seconds.
   A reader on a different node verified both private versions and the archive hash. See the
   [backup and exact readback](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md).
