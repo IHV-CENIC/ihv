@@ -95,7 +95,11 @@
       "nrp-01.laccd.edu",
       "k8s-haosu-21.sdsc.optiputer.net"
     ],
-    "archive-deadman": ["patternlab.calit2.optiputer.net", "nrp-01.laccd.edu"],
+    "archive-deadman": [
+      "patternlab.calit2.optiputer.net",
+      "nrp-01.laccd.edu",
+      "prp-gpu-2.t2.ucsd.edu"
+    ],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
     "dagster-runs": [
@@ -1160,6 +1164,15 @@
       "evidence": [
         "tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md",
         "tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md"
+      ],
+      "last_reviewed": "2026-11-25",
+      "review_due": "2026-12-02"
+    },
+    "prp-gpu-2.t2.ucsd.edu": {
+      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines on this node. Two Pods recorded sandbox timeouts. Review startup and completion for both dead-man Jobs before lifting the hold.",
+      "evidence": [
+        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-job-cause.json",
+        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl"
       ],
       "last_reviewed": "2026-11-25",
       "review_due": "2026-12-02"

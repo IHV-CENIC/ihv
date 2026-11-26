@@ -302,6 +302,11 @@
       restarts. Retain the exclusion and its December 2 review date. See the
       [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
 
+- [x] Protect both ChirpStack dead-man schedules after three deadlines on
+      `prp-gpu-2.t2.ucsd.edu`. The shared placement profile now excludes the node.
+      The first three scheduled Jobs for each CronJob passed in 4 to 13 seconds. Review
+      the hold on December 2. See the [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
+
 - [/] SKIP: Diagnose four November 26 scheduled Job deadlines from platform logs. Three
   07:05 UTC Jobs ran on Haosu-09 with cached images. Their Pods share a taint eviction
   cancellation at 07:10:09. The 07:00 bridge Job on `k8s-gpu-1.ucsc.edu` spent nearly its

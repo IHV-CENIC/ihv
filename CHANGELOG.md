@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Exclude `prp-gpu-2.t2.ucsd.edu` from both ChirpStack dead-man schedules after three
+  deadline failures. The first six scheduled Jobs passed after the change. See the
+  [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
+
 - Verify full independent Central regional artifact readback. The reader downloaded 83,349
   compute logs and verified all eight approval archive hashes. See the
   [scheduled recovery and full readback](tmp/tasks/dev/central-artifacts-finished-0728-20261125-qptwHz/README.md).
