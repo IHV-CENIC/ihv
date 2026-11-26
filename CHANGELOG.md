@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Compare the East checksum readers before hashing. All four running readers gained CPU time
+  between samples and waited on CephFS metadata at the first sample. Two other Pods started
+  containers on the node where the fifth reader still waits for a sandbox. See the
+  [reader stage evidence](tmp/tasks/dev/east-reader-stage-1035-20261126-enCs4R/README.md).
+
 - Compare kube-state-metrics handler time with both Prometheus replicas' scrape durations. The
   two longest scrapes took 124 and 131 seconds. Exporter samples point to a delay outside the
   measured handler. See the

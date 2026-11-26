@@ -122,6 +122,12 @@
     An observer checks the exact Job UIDs and starts the East-only reader after complete
     receipts. See the
     [coordinated seed launch](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md).
+  - All four running readers gained CPU time between the 10:35 and 10:36 UTC samples. Each
+    waited on CephFS metadata in the first sample. Hashing and shard reports were still
+    pending. Both Prometheus replicas saw two other running Pods with later container starts on
+    the pending reader's node. Use Pod-specific kubelet or runtime logs for that reader. See
+    the
+    [reader stage and node checks](tmp/tasks/dev/east-reader-stage-1035-20261126-enCs4R/README.md).
   - The November 25 West refresh replaced four sampled files in the active East selection after
     its checksum pass began. The active worker requires an unchanged source inventory. The
     scratch snapshot check returned permission denied, and the namespace cannot create
@@ -578,11 +584,14 @@
   The November 25 history shows 470 attachment samples, all attached. Both alerts fired in the
   14:23 Pacific check. Two later failed kube-state-metrics scrapes preceded alert resets. Both
   alerts returned to firing by 19:53 Pacific. The original claims remain Bound and attached
-  with no live consumer. The pool has five incomplete placement groups and slow metadata
-  warnings. The two attachment nodes and their CephFS CSI Pods report Ready. Have the storage
-  owner inspect the captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs
-  and direct attachment and Ceph filesystem reads require platform access. Preserve the
-  original claim and qualify its mount and in-place copy before activation. See the
+  with no live consumer. Both replicas saw the shared-media attachment present with the alert
+  pending at 10:37 UTC on November 26. The pool still had five incomplete placement groups and
+  slow metadata warnings. See the
+  [latest Pacific comparison](tmp/tasks/dev/east-reader-stage-1035-20261126-enCs4R/README.md).
+  The two attachment nodes and their CephFS CSI Pods report Ready. Have the storage owner
+  inspect the captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs and
+  direct attachment and Ceph filesystem reads require platform access. Preserve the original
+  claim and qualify its mount and in-place copy before activation. See the
   [attachment alert reset](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/pacific-alert-reset.md),
   [CSI node and attachment check](tmp/tasks/dev/pacific-csi-node-health-20261125-ZEA4ud/README.md),
   the [mount control check](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md),
