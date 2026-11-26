@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 13:21 UTC Central audit backup. The writer finished in 19 seconds. An independent
+  local reader verified both private versions and the archive hash. Both Prometheus replicas
+  and the public endpoint recorded the success. See the
+  [scheduled backup evidence](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#central-audit-backup).
+
 - Keep the CPU pressure warning active for three minutes through a short drop or telemetry gap.
   The captured trace reproduces two false recoveries on the original rule. Both replicas loaded
   the change and kept the pending alert's start time. See the
