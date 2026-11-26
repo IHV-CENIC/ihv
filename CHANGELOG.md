@@ -2,6 +2,12 @@
 
 ## 2026-11-26
 
+- Audit 83 firing terminal Job alerts across both Prometheus replicas and the public endpoint.
+  All matched native failures. The new B-North mapping failure had one SMTP acceptance and
+  three stored captures. A rollout snapshot shows why the bridge retried the archived UID. See
+  the
+  [terminal Job and capture audit](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md).
+
 - Check Central and East S3 for 16 missing Job execution streams. Both regions completed the
   exact-prefix version checks. Neither returned matching Pod metadata or execution logs. See
   the

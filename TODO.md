@@ -38,6 +38,22 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Audit terminal Job alerts at 09:34 UTC. Both replicas and the public endpoint agreed on
+        83 native failures. All 26 retired Jobs were absent. The newly firing B-North mapping
+        Job failed on the NumPy import. Its UID had one SMTP acceptance and a verified private
+        capture. See the
+        [terminal Job audit](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md).
+  - [/] Reconcile existing archive receipts before retrying a lost capture. The B-North mapping
+    UID has three West completion markers. At rollout the saved state had a pending entry for
+    that exact UID and no completed receipt. The released bridge archived that entry again.
+    Preserve the three captures and the one SMTP acceptance. Verify the archive comparison and
+    retry path before changing saved state. See the
+    [capture history](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#capture-history).
+  - [/] Verify bridge schedule recovery after the 09:33 UTC Job reached its deadline. Both
+    images were cached on Haosu-09. The initializer exited at 09:34:03 UTC. The worker started
+    at 09:36:51, reconciled 89 alerts and exited zero at 09:37:41. Kubernetes recorded terminal
+    failure at 09:39:26. An observer checks the next natural Job on the pinned image. See the
+    [startup and cleanup timeline](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#bridge-schedule).
   - [x] Qualify UID-based terminal diagnostic capture reuse. The published image reuses the
         same capture through a missed poll or changed activation time. A replacement UID starts
         a new capture. The 08:45 UTC scheduled Job completed on the verified digest. See the
