@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Compare Kafka broker startup with the steady-use audit. Broker 1 began recovering 623 logs
+  and was Ready after 6 minutes 4 seconds. The startup metrics leave the two-core budget open.
+  See the
+  [Kafka startup comparison](tmp/tasks/dev/kafka-startup-2316-20261126-SK55Ik/README.md).
+
 - Verify the 23:11 UTC West alert-audit backup by exact object version. Both Prometheus
   replicas and the public endpoint matched the native completion time. See the
   [scheduled backup and monitoring comparison](tmp/tasks/dev/west-audit-2311-20261126-FvXV3L/README.md).

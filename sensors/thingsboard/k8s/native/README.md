@@ -123,6 +123,12 @@ and restart counts stayed constant. Keep the two-core setting until a smaller bu
 startup and recovery checks on the same workload. See the
 [broker and probe comparison](../../../../tmp/tasks/dev/kafka-utilization-2215-20261126-3RQWjh/README.md).
 
+Broker 1 began recovering 623 logs on its November 25 restart. Kubernetes marked it Ready after
+6 minutes 4 seconds. The first retained two-minute CPU rates start 90 to 120 seconds after
+container start. Neither replica had throttling metrics or retained the other two brokers'
+startup samples. See the
+[startup comparison](../../../../tmp/tasks/dev/kafka-startup-2316-20261126-SK55Ik/README.md).
+
 Keep the guarded, one-member replacement procedure below when applying this template. Retain
 each claim and require complete topic replication before replacing another member.
 
