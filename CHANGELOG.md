@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Confirm a second alert polling outage after Prometheus replica 1 lost readiness. The bridge
+  recorded six consecutive failed polls. A bounded observer checks both endpoints and the next
+  scheduled reconciliation. See the
+  [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge).
+
 - Verify Prometheus replica recovery and resumed alert reconciliation. The scheduled bridge
   reconciled 115 firing alerts and cleared the outage state. The replicas agreed on 106
   terminal Job alerts after replay. See the

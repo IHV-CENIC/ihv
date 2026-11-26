@@ -603,6 +603,10 @@
   the [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and
   the
   [21-sample check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
+  - After replica 0 recovered, replica 1 failed DNS from two nodes. Its direct readiness
+    endpoint returned HTTP 503 during startup. The 06:47 UTC bridge Job completed without
+    reconciliation. Check both named replicas and the next scheduled reconciliation. See the
+    [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
