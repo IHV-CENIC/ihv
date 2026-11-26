@@ -699,8 +699,13 @@
   response comes from one replica, even when the request sets `dedup`. The two longest scrapes
   in the November 26 window lasted 124 and 131 seconds. The exporter samples point to time
   outside the measured HTTP handler. Ask the monitoring owner to compare per-request proxy,
-  transfer and sample append timings and confirm the public route. Preserve rules, routing and
+  transfer and sample append timings and confirm the public route. At 13:32 UTC both main
+  scrapes reported a TCP reset. Kubernetes recorded an OOM kill for the main proxy, which has a
+  40 MiB limit and now reports 60 restarts. Six earlier failure pairs also match proxy OOM
+  kills. Both replicas kept the CPU warning active during the live gap. The monitoring owner
+  needs the proxy and kubelet logs to qualify a resource repair. Preserve routing and
   notification state. See the
+  [matched OOM events and live alert check](tmp/tasks/dev/ksm-cpu-gaps-1330-20261126-shYKPb/README.md),
   [exporter timing comparison](tmp/tasks/dev/ksm-scrape-stage-1026-20261126-yJRoJC/README.md),
   the
   [scrape duration and gap comparison](tmp/tasks/dev/central-scrape-0121-20261125-DLcHf8/README.md),

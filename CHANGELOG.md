@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Trace seven shared scrape failures to OOM kills in the main kube-state-metrics proxy. The
+  latest failure reset both connections. Both replicas kept the CPU warning active through the
+  live gap. See the
+  [proxy and alert evidence](tmp/tasks/dev/ksm-cpu-gaps-1330-20261126-shYKPb/README.md).
+
 - Verify the 13:21 UTC Central audit backup. The writer finished in 19 seconds. An independent
   local reader verified both private versions and the archive hash. Both Prometheus replicas
   and the public endpoint recorded the success. See the
