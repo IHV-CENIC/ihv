@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Limit East checksum reader metadata scans to eight concurrent file checks and preserve plan
+  order. The full gate passed, and an isolated Linux check verified 64 files after source
+  removal. See the
+  [metadata samples and runtime checks](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md).
+
 - Verify the GitLab Dagster image for the Big 2 scheduled metadata retry. The exact container
   loaded the schedule and matched six CI source hashes. NRP denied the native smoke Job and
   both Deployment image dry runs. See the

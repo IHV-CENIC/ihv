@@ -149,6 +149,11 @@
     files contained 6,286 and 1,344 checksum rows. All three East readers still checked file
     metadata. The writer's relay had no shard reports. See the
     [hashing and relay checks](tmp/tasks/dev/east-shard-followup-1152-20261126-H4CY5b/README.md).
+  - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
+    both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
+    passed. Publish the image through GitLab CI and measure a full East run with independent
+    readback. The active seed continues on its pinned image. See the
+    [metadata samples and verification](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md).
   - The November 25 West refresh replaced four sampled files in the active East selection after
     its checksum pass began. The active worker requires an unchanged source inventory. The
     scratch snapshot check returned permission denied, and the namespace cannot create

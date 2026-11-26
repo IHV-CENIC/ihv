@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from threading import Barrier
 
 import pytest
 
@@ -107,6 +109,72 @@ def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None
     with pytest.raises(TimeoutError, match="checksum reports"):
         mirror.copy_media(source, destination, verification_relay=session, **kwargs)
     assert pointer.read_bytes() == original
+
+
+def test_east_reader_overlaps_metadata_checks_and_publishes_sorted_proof(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "west"
+    destination = tmp_path / "east"
+    for root in (source, destination):
+        (root / "IHV").mkdir(parents=True)
+    (destination / mirror.CONTROL).mkdir()
+
+    files = {"IHV/a.dat": b"first", "IHV/z.dat": b"last"}
+    pending = {}
+    for name, content in files.items():
+        (source / name).write_bytes(content)
+        (destination / name).write_bytes(content)
+        info = (source / name).stat()
+        pending[name] = {
+            "size": info.st_size,
+            "mtime_ns": info.st_mtime_ns,
+            "ctime_ns": info.st_ctime_ns,
+            "inode": info.st_ino,
+        }
+
+    east = destination.resolve()
+    simultaneous_stats = Barrier(2)
+    original_identity = proof._identity
+
+    def check_identity(root: Path, name: str) -> proof.Fingerprint | None:
+        if root == east:
+            # Model two slow metadata reads without relying on wall-clock speed.
+            simultaneous_stats.wait(timeout=6)
+        return original_identity(root, name)
+
+    monkeypatch.setattr(proof, "_identity", check_identity)
+    config = proof.RelayConfig(SESSION, "west-uid", "east-uid", 1, 1, timeout=12)
+    with proof.relay_session(destination, config) as relay, ThreadPoolExecutor(2) as workers:
+        assert relay is not None
+        readers = [
+            workers.submit(
+                proof.read_shards,
+                root,
+                relay.directory.parent,
+                SESSION,
+                role,
+                claim,
+                0,
+                timeout=15,
+            )
+            for root, role, claim in (
+                (source, "west", "west-uid"),
+                (destination, "east", "east-uid"),
+            )
+        ]
+        try:
+            _, _, east_shards = relay.collect(pending, 1, 10_000)
+            relay.finish()
+        finally:
+            for reader in reversed(readers):
+                reader.result(timeout=15)
+
+    (shard,) = east_shards
+    rows = [json.loads(line) for line in shard.report.read_text().splitlines()[1:]]
+    assert [(row[0], row[1], row[2]) for row in rows] == [
+        (name, "hashed", sha256(content).hexdigest()) for name, content in files.items()
+    ]
 
 
 def test_parallel_copy_rechecks_only_changed_paths(tmp_path: Path, monkeypatch) -> None:

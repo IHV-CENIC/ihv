@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from hashlib import sha256
 from heapq import merge
 import json
@@ -64,6 +66,7 @@ type ProofRow = tuple[str, Fingerprint, str, str | None, Fingerprint | None]
 
 # A supported filesystem path is bounded. This leaves room for JSON escapes.
 _MAX_RECORD_BYTES = 65536
+_EAST_METADATA_WORKERS = 8
 
 
 @dataclass(frozen=True)
@@ -513,15 +516,30 @@ def _identity(root: Path, name: str) -> Fingerprint | None:
     return info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino
 
 
+def _reader_fingerprints(
+    root: Path, expected: Mapping[str, Fingerprint], role: str
+) -> Iterator[tuple[str, Fingerprint | None]]:
+    """Read in plan order with limited concurrent East metadata requests."""
+    if role != "east":
+        for name in expected:
+            yield name, _identity(root, name)
+        return
+
+    with ThreadPoolExecutor(max_workers=_EAST_METADATA_WORKERS) as workers:
+        checks = workers.map(
+            partial(_identity, root), expected, buffersize=_EAST_METADATA_WORKERS
+        )
+        yield from zip(expected, checks, strict=True)
+
+
 def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: float) -> None:
     if _digest(shard.plan) != shard.plan_sha256:
         raise ValueError("The reader's assignment digest differs.")
     with _read(shard.plan) as plan_stream:
         expected = dict(_inventory(_lines(plan_stream)))
     fingerprints = {}
-    for name, planned in expected.items():
-        actual = _identity(root, name)
-        if actual is not None and (shard.role == "east" or actual == planned):
+    for name, actual in _reader_fingerprints(root, expected, shard.role):
+        if actual is not None and (shard.role == "east" or actual == expected[name]):
             fingerprints[name] = actual
 
     observed: dict[str, str] = {}
@@ -569,8 +587,7 @@ def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: flo
 
     def proofs() -> Iterator[object]:
         yield [1, run, attempt, shard.role, shard.slot, shard.claim, shard.plan_sha256]
-        for name in expected:
-            actual = _identity(root, name)
+        for name, actual in _reader_fingerprints(root, expected, shard.role):
             if name not in fingerprints:
                 yield [name, "missing" if actual is None else "changed", None, None]
             elif actual != fingerprints[name]:
