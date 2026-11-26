@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Check three days of resource history for workloads considered for NRP admission recovery.
+  Preserve Kafka probe headroom, ThingsBoard scaling thresholds, and InfluxDB recovery memory.
+  The account portal needs sign-in to show the actual violation list. See the
+  [resource history](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md#request-checks-for-kafka-thingsboard-and-influxdb).
+
 - Confirm the NRP denial applies to account resource use. Compare live requests and measured
   use from 60 Pods on both replicas. Preserve the active East seed while the portal's exact
   violation list remains open. See the

@@ -259,8 +259,10 @@
 
 - [/] Restore account admission for native verification Jobs. NRP denied the Central backup
   reader dry run for account resource use. Match the Pods on the portal's violation list to
-  live requests and the full run before changing requests. Preserve the active East seed.
-  Verify recovery with the same native reader dry run. See the
+  live requests and the full run before changing requests. The account portal requires sign-in.
+  The three-day sample shows a Kafka broker above one core and near its memory limit. Preserve
+  the active East seed and the qualified service resources. Verify recovery with the same
+  native reader dry run. See the
   [current admission and resource checks](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.

@@ -24,9 +24,24 @@ reached over 90% of the 2 GiB request in working-set samples.
 All six Pods had zero sampled memory limit events. Keep the active seed and its independent
 readback in progress.
 
+## Request checks for Kafka, ThingsBoard, and InfluxDB
+
+Both replicas returned three days of five-minute samples. The analysis starts at each current
+Pod's start time when the Pod is newer than the query window. Kafka broker 2 reached 1.283 CPU
+cores and 2.986 GiB of total memory use. The broker template has a two-core limit after an
+earlier readiness failure at one core.
+
+The ThingsBoard core and rule-engine autoscalers target 65% of requested CPU. Lower CPU
+requests would lower their scaling threshold. The InfluxDB primary peaked at 0.530 GiB of
+working-set memory in this window. Its larger memory budget dates to recovery from repeated
+probe and OOM failures. Qualify startup and recovery phases before changing either budget.
+
+The NRP account portal displays a sign-in prompt in the available session.
+
 Use the [NRP account portal](https://nrp.ai/userinfo/) to match the exact Pods before changing
 requests. Test any new worker sizing with the complete copy, proof merge, and independent
 readback. Repeat the exact native reader dry run to verify admission recovery.
 
 - [Pod and replica comparison](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/comparison.json)
 - [Full seed sample and summary](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/summary.json)
+- [Three-day workload comparison](../../../tmp/tasks/dev/nrp-sizing-history-1541-20261126-CqjI2b/size-summary.json)
