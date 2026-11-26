@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-26
+
+- Verify bridge container startup after a missing NVIDIA runtime error on
+  `ry-gpu-08.sdsc.optiputer.net`. The bridge module loaded on that node and on the control node
+  with the same pinned images. See the
+  [startup checks](tmp/tasks/dev/bridge-gpu08-0802-20261126-KqG3Zk/README.md).
+
 ## 2026-11-25
 
 - Verify alert polling recovery after Prometheus replica 1 finished replay. Both named replicas

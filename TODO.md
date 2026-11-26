@@ -63,6 +63,11 @@
     [GitLab job 199335](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199335) and
     qualify that digest in Kubernetes. See the
     [candidate verification](tmp/tasks/dev/terminal-alert-replica-loss-20261125-d44xa6/README.md).
+  - [x] Recheck bridge startup on `ry-gpu-08.sdsc.optiputer.net`. The 07:48 UTC Pod failed
+        before Python started. Two credential-free checks then started Python on the same host.
+        The second check imported the bridge module and passed on both test nodes. Retain the
+        separate Splat GPU hold. See the
+        [native startup checks](tmp/tasks/dev/bridge-gpu08-0802-20261126-KqG3Zk/README.md).
 
 - [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
   registry digest matches the exact CI input tag. The import check reached its 600-second
