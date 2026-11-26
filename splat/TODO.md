@@ -116,6 +116,12 @@
   verified sky rises from
   83.2 to 97.6 percent. Foreground PSNR near the skyline falls from 15.01 to 10.55 dB.
   See the [matched comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactskyalpha2k/foreground-comparison.json).
+  Viewer feedback finds substantially less visible blue in the opacity trial, with some
+  residual blue. The held-out metric counts sky pixels above a blue tint threshold.
+  Reapply the same multi-view test to the opacity export. The sky-supported count falls
+  from 11,009 to 559. Only 56 Gaussians qualify for removal, including eight at opacity
+  0.1 or higher. See the
+  [opacity export geometry check](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-geometry-proof.json).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
   and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
