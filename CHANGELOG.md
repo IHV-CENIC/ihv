@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify scheduled PurpleAir recovery after the 08:50 UTC deadline failure. The delayed 09:00
+  UTC Job completed in nine seconds. InfluxDB and ThingsBoard both accepted its writes. See the
+  [native recovery evidence](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).
+
 - Trace three alert differences across 21 Prometheus samples. The last retired Job alert
   cleared. The CVAT and PurpleAir warning differences match delayed scrape results. The next
   CVAT autoscaler Job passed. See the

@@ -328,12 +328,11 @@
   available. See the
   [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
 
-- [/] Verify PurpleAir delivery recovery after its 08:50 UTC Job reached the deadline. Two
-  attempts fetched source data and wrote to InfluxDB. ThingsBoard returned HTTP 500 once and
-  timed out once. The third Pod stalled during initialization on Haosu-05. The same node
-  delayed the 08:55 CVAT autoscaler, which reached its deadline. The next CVAT Job passed.
-  Observe the next PurpleAir Job and verify both delivery results. See the
-  [native attempts and recovery checks](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).
+- [x] Verify PurpleAir delivery recovery after its 08:50 UTC Job reached the deadline. The
+      delayed 09:00 UTC Job started one second after the earlier Job reached terminal failure.
+      It completed in nine seconds and recorded accepted writes to InfluxDB and ThingsBoard.
+      See the
+      [native attempts and recovery checks](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).
 
 - [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
   Pacific CVAT autoscaler had 12 seconds left after startup. A later Central backup reader
