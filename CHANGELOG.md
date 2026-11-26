@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Compare Kafka CPU use with partition leadership, traffic, and readiness. All 645 partitions
+  had three replicas in sync. Both replicas recorded 16 failed readiness probes with no sampled
+  readiness loss or new restarts. See the
+  [broker and probe comparison](tmp/tasks/dev/kafka-utilization-2215-20261126-3RQWjh/README.md).
+
 - Compare the latest NRP admission denial with the published 24-hour resource calculation. Both
   replicas identify two Kafka and two InfluxDB Pods with matching owner annotations. See the
   [resource and ownership checks](tmp/tasks/dev/nrp-admission-2207-20261126-gLAfTn/README.md).

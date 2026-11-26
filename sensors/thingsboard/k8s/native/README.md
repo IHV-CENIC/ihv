@@ -116,6 +116,13 @@ probe keeps the same broker API command, 10-second timeout, 15-second period and
 threshold. Its shell uses `exec` so the probe owns the client process. A timeout must stop that
 client without leaving an orphan process.
 
+On November 26, all 645 partitions had three replicas in sync. The two lower-CPU brokers led
+204 and 226 partitions. Broker 1 sent the most traffic. Both Prometheus replicas found 16
+failed readiness probes across the three brokers in 24 hours. Every sampled Pod stayed Ready,
+and restart counts stayed constant. Keep the two-core setting until a smaller budget passes
+startup and recovery checks on the same workload. See the
+[broker and probe comparison](../../../../tmp/tasks/dev/kafka-utilization-2215-20261126-3RQWjh/README.md).
+
 Keep the guarded, one-member replacement procedure below when applying this template. Retain
 each claim and require complete topic replication before replacing another member.
 
