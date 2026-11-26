@@ -359,6 +359,9 @@
   object versions. Both Prometheus replicas and the public endpoint report the same success
   time. The 17:21 archive keeps its original version and hash. See the
   [18:21 writer and reader](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/central-1821.md).
+  The 19:21 UTC writer and its independent reader also passed. All three monitoring endpoints
+  report the native success time. See the
+  [19:21 scheduled backup and exact versions](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/next-central/README.md).
   The local image logs each Central HTTP 302 with its operation, attempt, Location class, and
   valid request IDs. Publish it through GitLab CI and qualify the pinned image on a scheduled
   backup. See the

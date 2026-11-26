@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 19:21 UTC Central backup on a separate native reader. The reader checked both
+  private object versions. See the
+  [scheduled backup and alert checks](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/next-central/README.md).
+
 - Reopen the InfluxDB writer timeout diagnosis after two new standby timeouts. Compare the
   primary log, standby request counters, and RBD latency. See the
   [recurrence and replication checks](tmp/tasks/dev/influx-writer-recurrence-1913-20261126-kT3LUG/README.md).
