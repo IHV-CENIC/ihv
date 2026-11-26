@@ -56,6 +56,18 @@ published image. Its two Deployment image changes and launcher ConfigMap passed 
 The cause of the earlier utilization denial remains open. See the
 [native and dry-run results](../../../tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md).
 
+## Admission denied again at 22:05 UTC
+
+The mirror fixture's dry run received another low-utilization denial. The published portal code
+uses per-container 24-hour median CPU and resident memory. Both replicas identify four
+candidates with matching Pod ownership annotations. Two Kafka Pods were below the CPU
+threshold, and both InfluxDB Pods were below the resident memory threshold. The same replay
+finds three candidates before the 17:46 acceptance. Kafka 1 and West seed reader 0 crossed the
+CPU threshold before the new denial. Five seed Pods qualify by usage and have matching Job
+annotations. The portal uses a separate Job database to determine their account. Its signed-in
+list and live settings remain unverified. See the
+[paired samples and ownership checks](../../../tmp/tasks/dev/nrp-admission-2207-20261126-gLAfTn/README.md).
+
 ## November 25 Kueue outage
 
 Both Prometheus replicas recorded 11,912 Job CREATE errors. The raw counter totals match the

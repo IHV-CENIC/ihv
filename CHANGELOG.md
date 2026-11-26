@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Compare the latest NRP admission denial with the published 24-hour resource calculation. Both
+  replicas identify two Kafka and two InfluxDB Pods with matching owner annotations. See the
+  [resource and ownership checks](tmp/tasks/dev/nrp-admission-2207-20261126-gLAfTn/README.md).
+
 - Verify that fresh mirror readers can finish a later checksum round after the original readers
   exit. The local fixture checks a changed path and verifies the final receipt with West
   removed. See the
