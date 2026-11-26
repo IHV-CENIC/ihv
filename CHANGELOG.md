@@ -18,8 +18,9 @@
   [backup and scrape evidence](tmp/tasks/dev/central-audit-1121-20261126-ap1B47/README.md).
 
 - Recover the Mac Studio nightly upload after a West S3 listing timeout. Verify the old writers
-  stopped, release the failed run's ticket, and start the standard LaunchAgent. The 11:10 UTC
-  archive dead-man Job passed. The replacement upload remains active. See the
+  stopped, release the failed run's ticket, and start the standard LaunchAgent. The retry
+  finished at 11:44 UTC. A signed West listing confirmed its ticket was absent, and the 11:48
+  UTC archive dead-man Job passed. See the
   [Studio recovery checks](tmp/tasks/dev/wait-skip-1103-20261126-06EMXk/README.md).
 
 - Verify startup of the fifth East checksum reader on its original Pod and pinned image.

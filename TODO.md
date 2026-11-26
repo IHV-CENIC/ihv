@@ -81,18 +81,12 @@
         separate Splat GPU hold. See the
         [native startup checks](tmp/tasks/dev/bridge-gpu08-0802-20261126-KqG3Zk/README.md).
 
-<!-- working-on: Complete the Mac Studio nightly upload retry after a West S3 read timeout. -->
-
-- [/] Complete the Mac Studio nightly upload retry after a West S3 read timeout. The Studio
-  watchdog kept publishing fresh heartbeats and reported `nightly-upload` unhealthy. The exact
-  listing page later returned HTTP 200. The old uploader and its child writers had stopped. The
-  recovery released the failed run's ticket while holding the local writer lock. The standard
-  LaunchAgent started a new run at 11:08 UTC. The 11:10 UTC dead-man Job read a healthy
-  heartbeat and passed. Both Prometheus replicas cleared the freshness and Job failure alerts.
-  The Studio first logged the failure at 10:16 UTC. Both replicas recorded slow listings on two
-  West gateways around that time. Verify the exact upload's terminal success and normal ticket
-  release. See the
-  [timeout and retry evidence](tmp/tasks/dev/wait-skip-1103-20261126-06EMXk/README.md).
+- [x] Complete the Mac Studio nightly upload retry after a West S3 read timeout. The standard
+      LaunchAgent started the retry at 11:08 UTC and finished at 11:44 UTC. The uploader exited
+      and a signed West listing confirmed its ticket was absent. Both Prometheus replicas
+      cleared the freshness and Job failure alerts. The 11:48 UTC archive dead-man Job passed.
+      See the
+      [timeout and retry evidence](tmp/tasks/dev/wait-skip-1103-20261126-06EMXk/README.md).
 
 - [x] Qualify the Dagster image from GitLab job 199093. Its digest passed two native import
       checks and GitLab job 199317 recorded a successful reuse receipt. Job 199345 published
