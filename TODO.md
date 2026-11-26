@@ -38,6 +38,11 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Verify the November 26 16:31 UTC East alert-audit backup. The writer completed in 23
+        seconds. An independent reader verified both private object versions and the encrypted
+        archive hash. The receipt contains both table fingerprints. Both Prometheus replicas
+        and the public endpoint report the exact native completion time. See the
+        [scheduled backup evidence](tmp/tasks/dev/east-audit-1631-20261126-Re5zu2/README.md).
   - [x] Verify the November 26 nightly reference-ingest run. The 12:00 UTC Job finished in 117
         seconds, verified 777 documents and reported zero errors. Both Prometheus replicas
         recorded its exact success time. See the

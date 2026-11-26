@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 16:31 UTC East audit backup by exact private object version. The encrypted archive
+  matches its receipt, which contains both table fingerprints. See the
+  [scheduled East backup check](tmp/tasks/dev/east-audit-1631-20261126-Re5zu2/README.md).
+
 - Verify one accepted failure email for each of three retired Central prefetch Job UIDs.
   Confirm all three alerts cleared without a new delivery or capture. Identify one additional
   missing execution stream. See the
