@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the B-North Splat sky-color replay retry. It uses the same image, removes the NumPy
+  import and checks the original PLY digest. Kubernetes records the retry as complete. See the
+  [replay evidence](tmp/tasks/dev/urgent-reference-1158-20261126-lKA6To/README.md).
+
 - Verify that both West checksum readers started hashing for the East shared-media seed. All
   three East readers remained in their metadata pass. The writer had no shard reports. See the
   [reader and relay checks](tmp/tasks/dev/east-shard-followup-1152-20261126-H4CY5b/README.md).

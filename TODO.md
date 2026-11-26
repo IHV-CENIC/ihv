@@ -43,6 +43,10 @@
         Job failed on the NumPy import. Its UID had one SMTP acceptance and a verified private
         capture. See the
         [terminal Job audit](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md).
+  - [x] Verify recovery of the B-North Splat sky-color replay. The second Job drops the NumPy
+        import and completes on the same image. It checks the original expected PLY digest and
+        compares the saved output byte for byte. Preserve the first Job's audit evidence. See
+        the [retry comparison](tmp/tasks/dev/urgent-reference-1158-20261126-lKA6To/README.md).
   - [/] Reconcile existing archive receipts before retrying a lost capture. The B-North mapping
     UID has three West completion markers. At rollout the saved state had a pending entry for
     that exact UID and no completed receipt. The local fix looks up the archived Job UID and
