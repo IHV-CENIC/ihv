@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the eighth scheduled Central audit backup and independent readback. Both private
+  object versions passed. The two Prometheus replicas recorded the same success time. See the
+  [backup evidence](tmp/tasks/dev/central-audit-0421-20261125-JIATpT/README.md).
+
 - Trace a CVAT autoscaler deadline failure after both images were cached. The next successful
   run cleared the project alert while it was pending. An observer now records slow Pods before
   their deadline. See the
