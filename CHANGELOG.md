@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify public standby pagination with a 21,635-reading download and six native health
+  requests under the five-second deadline. See the
+  [download and probe checks](tmp/tasks/dev/standby-download-recheck-20261126-x7wEqb/README.md).
+
 - Verify private West archive versions for four failed CVAT autoscaler Pods. Each archived
   traceback matches the native log. See the
   [archive and delivery check](tmp/tasks/dev/cvat-autoscaler-archive-20261126-QEaazP/README.md).

@@ -617,12 +617,16 @@
   requests passed within five seconds. Both Prometheus replicas showed no failed liveness
   samples in four hours. On November 26 both replicas recorded about 5,760 successful probes
   over 24 hours and no failed-probe samples. The public read and the API Pod's standby service
-  checks passed. The original download workload and stall cause still need evidence. See the
+  checks passed. The public client also downloaded 21,635 readings in three pages. All six
+  five-second Pod health checks passed. The original request parameters and runtime samples are
+  unavailable. Keep the historical stall open for matching recurrence evidence. See the
+  [three-page download and probe checks](tmp/tasks/dev/standby-download-recheck-20261126-x7wEqb/README.md)
+  and the
   [24-hour and service-path checks](tmp/tasks/dev/standby-recheck-1708-20261126-wlvwYk/README.md).
   Preserve previous logs, query activity and exact container identities on recurrence. Preserve
   probes, limits, source downloads and scientific results. See the
   [probe check](tmp/tasks/dev/urgent-standby-20261125-dQuCZQ/README.md#standby-health) and the
-  [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
+  [failure metrics](sensors/influxdb/public_api/README.md#upstream-failure-evidence).
 
 - [x] Compare soil-sensor responses across rainfall events after October 31 and during the
       previous winter and spring. Check 19 recorded storms and 20 soil-water channels, with
