@@ -707,11 +707,13 @@
   outside the measured HTTP handler. Ask the monitoring owner to compare per-request proxy,
   transfer and sample append timings and confirm the public route. At 13:32 UTC both main
   scrapes reported a TCP reset. Kubernetes recorded an OOM kill for the main proxy, which has a
-  40 MiB limit and now reports 60 restarts. Six earlier failure pairs also match proxy OOM
-  kills. Both replicas kept the CPU warning active during the live gap. The monitoring owner
-  needs the proxy and kubelet logs to qualify a resource repair. The exact proxy image passed
-  two overlapping synthetic scrapes under 40 MiB. Use production memory measurements before
-  choosing a new limit. Preserve routing and notification state. See the
+  40 MiB limit and now reports 60 restarts. The extended history matches all eight paired
+  failures with proxy OOM kills. Each failed container recorded a lifetime memory maximum
+  between 41.16 and 42.86 MiB. The exact image passed two overlapping synthetic scrapes under
+  40 MiB. Both replicas kept the CPU warning active during the live gap. The monitoring owner
+  still needs logs from the proxy and kubelet to qualify a resource repair. Preserve routing
+  and notification state. See the
+  [production memory and failure comparison](tmp/tasks/dev/ksm-production-memory-1400-20261126-aZvi3W/README.md),
   [isolated proxy memory test](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#main-kube-state-metrics-proxy),
   [matched OOM events and live alert check](tmp/tasks/dev/ksm-cpu-gaps-1330-20261126-shYKPb/README.md),
   [exporter timing comparison](tmp/tasks/dev/ksm-scrape-stage-1026-20261126-yJRoJC/README.md),

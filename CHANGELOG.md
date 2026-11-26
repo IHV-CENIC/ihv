@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Match all eight paired kube-state-metrics scrape failures to proxy OOM kills. Both replicas
+  show the same eight failed containers with lifetime memory maximums of 41.16 to 42.86 MiB.
+  The configured limit is 40 MiB. See the
+  [production memory comparison](tmp/tasks/dev/ksm-production-memory-1400-20261126-aZvi3W/README.md).
+
 - Test the running kube-state-metrics proxy image with two overlapping synthetic scrapes. Both
   responses passed at the production 40 MiB limit. The monitoring owner still needs production
   memory measurements at the OOM kills. See the
