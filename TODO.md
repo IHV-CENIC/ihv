@@ -89,7 +89,9 @@
   recovery released the failed run's ticket while holding the local writer lock. The standard
   LaunchAgent started a new run at 11:08 UTC. The 11:10 UTC dead-man Job read a healthy
   heartbeat and passed. Both Prometheus replicas cleared the freshness and Job failure alerts.
-  Verify the exact upload's terminal success and normal ticket release. See the
+  The Studio first logged the failure at 10:16 UTC. Both replicas recorded slow listings on two
+  West gateways around that time. Verify the exact upload's terminal success and normal ticket
+  release. See the
   [timeout and retry evidence](tmp/tasks/dev/wait-skip-1103-20261126-06EMXk/README.md).
 
 - [x] Qualify the Dagster image from GitLab job 199093. Its digest passed two native import
