@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify InfluxDB standby liveness over 24 hours on both replicas. The public readings route
+  and the API Pod's standby service checks passed. See the
+  [standby health check](tmp/tasks/dev/standby-recheck-1708-20261126-wlvwYk/README.md).
+
 - Match one Prometheus replica difference to a genuine drop in the West reader's CPU use. Both
   replicas cleared the warning, and the bridge recorded one accepted recovery. See the
   [CPU and delivery comparison](tmp/tasks/dev/active-waits-1656-20261126-DgOcXO/replica-analysis.md).

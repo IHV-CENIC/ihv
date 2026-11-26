@@ -557,10 +557,12 @@
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
   failure-phase and runtime diagnostics are now active. On November 25 six direct health
   requests passed within five seconds. Both Prometheus replicas showed no failed liveness
-  samples in four hours. A public read returned data from the standby. The original download
-  workload and stall cause still need evidence. Preserve previous logs, query activity and
-  exact container identities on recurrence. Preserve probes, limits, source downloads and
-  scientific results. See the
+  samples in four hours. On November 26 both replicas recorded about 5,760 successful probes
+  over 24 hours and no failed-probe samples. The public read and the API Pod's standby service
+  checks passed. The original download workload and stall cause still need evidence. See the
+  [24-hour and service-path checks](tmp/tasks/dev/standby-recheck-1708-20261126-wlvwYk/README.md).
+  Preserve previous logs, query activity and exact container identities on recurrence. Preserve
+  probes, limits, source downloads and scientific results. See the
   [probe check](tmp/tasks/dev/urgent-standby-20261125-dQuCZQ/README.md#standby-health) and the
   [diagnosis](tmp/tasks/dev/influx-standby-restarts-2026-11-14/diagnosis.md).
 
