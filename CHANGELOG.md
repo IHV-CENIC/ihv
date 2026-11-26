@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Trace the missing memory underuse warnings for four ThingsBoard database Pods. The latest
+  proxy OOM kills interrupted both replicas. The longest pending warning lasted 3 hours 52
+  minutes of the required six hours. See the
+  [raw memory and scrape comparison](tmp/tasks/dev/memory-underuse-2131-20261126-EMhTK2/README.md).
+
 - Establish the available monitoring window for the retired Central Splat stage Pod. The first
   namespace sample comes more than three hours after the Job failure. The original Pod UID
   still needs a retained native record. See the
