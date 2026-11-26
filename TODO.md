@@ -975,8 +975,11 @@
   running before the Job reached terminal failure. Keep that execution stream and the original
   16 open for an archive with the original UIDs. The retired Splat check found four execution
   streams and three gaps. The two known Pod UIDs had no regional log match. The Central stage
-  Job's archived event identifies a Pod name. Its UID remains unverified. Preserve the records,
-  claims and data. See the
+  Job's archived event identifies a Pod name. The first namespace monitoring sample available
+  in the latest check comes more than three hours after the failure. Obtain a retained native
+  Pod record or execution log for the original UID. Preserve the records, claims and data. See
+  the
+  [monitoring coverage and archive checks](tmp/tasks/dev/stage-pod-uid-2125-20261126-v9RmnN/README.md),
   [retired Splat Job archives](tmp/tasks/dev/retired-splat-2003-20261126-YSEAzd/README.md),
   [three prefetch Pod checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md),
   [Dagster log and local archive checks](tmp/tasks/dev/queue-recheck-1134-20261126-4ID8yI/README.md),

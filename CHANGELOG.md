@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Establish the available monitoring window for the retired Central Splat stage Pod. The first
+  namespace sample comes more than three hours after the Job failure. The original Pod UID
+  still needs a retained native record. See the
+  [Pod and namespace coverage checks](tmp/tasks/dev/stage-pod-uid-2125-20261126-v9RmnN/README.md).
+
 - Verify the 21:21 UTC Central alert-audit backup. Both private object versions passed
   independent readback. Both Prometheus replicas and the public endpoint reported the native
   completion by 21:23:05 UTC. See the
