@@ -110,7 +110,13 @@
   Visual review finds less blue and substantial residual sky. The foreground depth test
   verifies enough occlusion to remove one more Gaussian. Compare a 2,000-step trial with a
   0.05 opacity loss on verified sky pixels. The CPU preflight checks all 207 training views,
-  with zero foreground gradient from the new loss. The trainer awaits GPU capacity. See the
+  with zero foreground gradient from the new loss. The
+  [2,000-step sky opacity trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskyalpha2k)
+  is live as an experiment. On 19 held-out views, the fraction of blue-tinted pixels in
+  verified sky rises from
+  83.2 to 97.6 percent. Foreground PSNR near the skyline falls from 15.01 to 10.55 dB.
+  See the [matched comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactskyalpha2k/foreground-comparison.json).
+  See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
   and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
   The

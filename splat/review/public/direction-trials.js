@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactskyalpha2k: {
+  "bytes": 57161873,
+  "label": "i360 · compact patch · sky opacity penalty · 2k",
+  "steps": "2,000",
+  "psnr": "10.75",
+  "ssim": "0.262",
+  "size": "54.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-26T00:55:02Z",
+  "file": "data/experiments/bnorthi360compactskyalpha2k-837c282e0bc39a2ff466de285371e5e58aa21c9f29e82e103a660c91b9b90ab5.ply",
+  "parameters": "i360 · 63 captures · 640 px · sky opacity weight 0.05 · 2k",
+  "publication": "experiment",
+  "description": "Penalizes Gaussian opacity on verified sky pixels during training. Contains 230,485 Gaussians.",
+  "warning": "Held-out review · more blue in sky pixels and lower skyline PSNR",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactskycull2k: {
   "bytes": 55595505,
   "label": "i360 · compact patch · sky geometry cull",

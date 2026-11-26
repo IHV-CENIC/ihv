@@ -2,6 +2,9 @@
 
 ## 2026-11-25
 
+- Publish the B North sky-opacity experiment for visual comparison. The held-out sky
+  has more blue-tinted pixels, and foreground scores near the skyline fall.
+
 - Publish a multi-view sky filter comparison for the B North compact i360 patch. Remove
   1,826 Gaussians with sky support from at least eight camera positions and no foreground
   mask conflict.
