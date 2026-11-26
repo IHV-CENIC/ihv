@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the fourth consecutive Central audit backup after the redirect failure. The 16:21
+  Pacific writer and an independent reader passed on separate nodes. The reader verified the
+  private archive and receipt by exact version. See the
+  [scheduled backup check](tmp/tasks/dev/central-audit-0021-20261125-QOBVzY/README.md).
+
 - Require the native Dagster import check before CI records successful image reuse. The check
   uses the exact registry digest. A failure keeps the receipt pending. Verify the published
   digest from GitLab job 199093 with the existing 600-second deadline. See the
