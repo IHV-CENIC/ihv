@@ -298,11 +298,14 @@
   replicas and the public endpoint recorded the exact success time. The 15:21 UTC writer
   finished in 20 seconds. A separate local reader verified both private versions. Both replicas
   and the public endpoint then reported 15:21:20 UTC. Replica 0 recorded it one rule evaluation
-  later than replica 1. The scrape timing accounts for that difference. Unsigned HEAD requests
-  reproduced Central redirects from three clients. A matched-address check returned three
-  Central redirects and HTTP 200 for every West and East request. The gateway owner still needs
-  to identify which component generated the redirects. Preserve existing private versions and
-  placement exclusions. See the
+  later than replica 1. The scrape timing accounts for that difference. The 16:21 UTC backup
+  also finished in 20 seconds. The independent local reader verified both exact private
+  versions and the archive hash. Both replicas and the public endpoint report the same
+  completion time. Unsigned HEAD requests reproduced Central redirects from three clients. A
+  matched-address check returned three Central redirects and HTTP 200 for every West and East
+  request. The gateway owner still needs to identify which component generated the redirects.
+  Preserve existing private versions and placement exclusions. See the
+  [16:21 writer and exact-version readback](tmp/tasks/dev/node-review-1629-20261126-GNePp2/central-1621.md),
   [15:21 backup and replica timing](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md),
   [14:21 writer and local readback](tmp/tasks/dev/central-audit-1421-20261126-BSJaUp/README.md),
   [13:21 writer and local readback](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#central-audit-backup),

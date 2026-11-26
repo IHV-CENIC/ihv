@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 16:21 UTC Central audit backup by exact private object version. Both Prometheus
+  replicas and the public endpoint report the native completion time. See the
+  [scheduled backup check](tmp/tasks/dev/node-review-1629-20261126-GNePp2/central-1621.md).
+
 - Verify that the NRP account utilization gate also blocks the 100-millicore node reviewer.
   Both replicas reported zero allocatable GPUs on Haosu-22. See the
   [review and admission checks](tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).
