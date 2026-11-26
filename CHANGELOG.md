@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the deployed alert bridge read path on Cisco1. It reads both named Prometheus replicas
+  and confirms 108 terminal Job UIDs. The placement review remains open. See the
+  [native check](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md).
+
 - Verify a natural CVAT autoscaler success on Haosu-07 after the earlier image pull deadline.
   Both replicas report the same owned Pod and completed Job. See the
   [same-node recovery](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/haosu-cvat.md).
