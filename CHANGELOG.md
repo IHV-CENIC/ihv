@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the twelfth scheduled Central alert-audit backup. The writer completed in 21 seconds.
+  A reader on a different node checked both private versions. Both Prometheus replicas reported
+  the writer's exact success time. See the
+  [backup and exact readback](tmp/tasks/dev/central-audit-0821-20261126-mTBK46/README.md).
+
 - Verify current CVAT and direct ODM recovery. CVAT returned HTTP 200 and had a ready backend
   endpoint. All 20 sampled Dagster runs succeeded. The live survey journal differs from an
   all-zero file. The approval still has one failed H4 COG step. See the

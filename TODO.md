@@ -201,11 +201,13 @@
   success time. The ninth writer also passed. Its first reader reached its deadline during
   image pull. A reader on the prior successful node verified both private versions and the
   archive hash. Both replicas recorded the ninth writer's exact success time. The tenth writer
-  and independent reader also passed. The 07:21 UTC writer and its separate exact-version
-  reader both passed. Unsigned HEAD requests reproduced Central redirects from three clients. A
-  matched-address check returned three Central redirects and HTTP 200 for every West and East
-  request. The gateway owner still needs to identify which component generated the redirects.
-  Preserve existing private versions and placement exclusions. See the
+  and independent reader also passed. The 07:21 and 08:21 UTC writers and their separate
+  exact-version readers passed. Both replicas recorded the 08:21 writer's exact success time.
+  Unsigned HEAD requests reproduced Central redirects from three clients. A matched-address
+  check returned three Central redirects and HTTP 200 for every West and East request. The
+  gateway owner still needs to identify which component generated the redirects. Preserve
+  existing private versions and placement exclusions. See the
+  [twelfth scheduled run and reader](tmp/tasks/dev/central-audit-0821-20261126-mTBK46/README.md),
   [eleventh scheduled run and reader](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md),
   [tenth scheduled run and reader](tmp/tasks/dev/central-audit-0621-20261125-zRG5pU/README.md),
   [ninth scheduled run and reader retry](tmp/tasks/dev/central-audit-0521-20261125-e1u90O/README.md),
