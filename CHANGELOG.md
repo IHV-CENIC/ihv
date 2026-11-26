@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 23:21 UTC Central alert-audit backup by exact object version. Recheck all 73
+  firing Job UIDs against native failures and SMTP acceptances. See the
+  [Central backup and alert audit](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md).
+
 - Compare Kafka broker startup with the steady-use audit. Broker 1 began recovering 623 logs
   and was Ready after 6 minutes 4 seconds. The startup metrics leave the two-core budget open.
   See the

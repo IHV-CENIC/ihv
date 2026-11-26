@@ -86,6 +86,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the November 26 23:21 UTC Central alert-audit backup. The writer finished in 20
+        seconds. A separate reader verified both private object versions. Both replicas and the
+        public endpoint matched the native completion time at 23:22:51 UTC. See the
+        [Central backup and alert checks](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md).
   - [x] Verify the November 26 23:11 UTC West alert-audit backup. The writer finished in 17
         seconds. An independent reader verified both private object versions. Both replicas and
         the public endpoint matched the native time by 23:13:25 UTC. See the
@@ -970,9 +974,12 @@
   - The maintained rules reproduced a pending memory timer reset during exporter recovery. A
     local guard passed 13 cases and the existing behavior tests. It requires fresh memory for
     every expected container under the same Pod UID. A bounded observer now checks both
-    replicas every 15 seconds. Use a real gap to verify input visibility before a live change.
-    See the [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md)
-    and the [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
+    replicas every 15 seconds. Five live reads failed on replica 0. Retained samples show that
+    both replicas kept all four timers at those timestamps. Use a real gap to verify input
+    visibility before a live change. See the
+    [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
+    [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
+    [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
   - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
     readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
     alert series. The bridge cleared its saved outage state. See the
