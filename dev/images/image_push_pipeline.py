@@ -25,6 +25,7 @@ class Image:
     name: str
     builder: str
     environment: tuple[tuple[str, str], ...] = ()
+    reuse_verifier: str | None = None
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,11 @@ IMAGES = {
     if entry.family == "runtime" and entry.review_key is not None
 }
 IMAGES.update(
-    dagster=Image("ihv-map-dagster", "ingestion/dagster/build_dagster_image_in_k8s.sh"),
+    dagster=Image(
+        "ihv-map-dagster",
+        "ingestion/dagster/build_dagster_image_in_k8s.sh",
+        reuse_verifier="ingestion/dagster/verify_dagster_image_in_k8s.sh",
+    ),
     frontend=Image("ihv-map-frontend", "map/scripts/build_frontend_image_in_k8s.sh"),
 )
 IMAGES["colmap-runner"] = Image(
@@ -263,6 +268,7 @@ def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, obje
     }
     report.write_text(json.dumps(receipt, indent=2) + "\n")
     existing = registry_digest(reference)
+    reused = existing is not None
     if existing is None:
         build = NativeBuild.from_environment()
         environment = builder_environment(image)
@@ -284,10 +290,11 @@ def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, obje
         existing = registry_digest(reference)
         if existing is None:
             raise RuntimeError(f"Published manifest is absent: {reference}")
-        receipt["status"] = "published"
-    else:
-        receipt["status"] = "reused"
-    receipt["immutable_image"] = f"{reference.rsplit(':', 1)[0]}@{existing}"
+    immutable_image = f"{reference.rsplit(':', 1)[0]}@{existing}"
+    if reused and image.reuse_verifier is not None:
+        subprocess.run(["bash", image.reuse_verifier, immutable_image], cwd=root, check=True)
+    receipt["status"] = "reused" if reused else "published"
+    receipt["immutable_image"] = immutable_image
     report.write_text(json.dumps(receipt, indent=2) + "\n")
     return receipt
 

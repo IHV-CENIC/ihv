@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Require the native Dagster import check before CI records successful image reuse. The check
+  uses the exact registry digest. A failure keeps the receipt pending. Verify the published
+  digest from GitLab job 199093 with the existing 600-second deadline. See the
+  [reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md).
+
 - Verify the packaged Splat mapping database worker in a native COLMAP build. The source hash
   matches the committed file, and the packaged CLI passes the Linux SQLite fixture. This build
   had registry publication disabled. See the

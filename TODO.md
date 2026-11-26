@@ -51,8 +51,11 @@
 
 - [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
   registry digest matches the exact CI input tag. The import check reached its 600-second
-  deadline on Oru. The same import check passed on Sphinx in 187 seconds. Obtain a completed CI
-  receipt for the exact image. See the
+  deadline on Oru. The same import check passed on Sphinx in 187 seconds and passed again in 47
+  seconds. The GitLab artifact still shows `pending`. CI now runs the same check on the exact
+  reused digest before it records success. The GitLab write check returns Keychain error
+  `-25308`. Restore write access and obtain a completed GitLab receipt for that digest. See the
+  [CI reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md) and the
   [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
 
 - [/] Reconcile the September 25 combined-mission launcher with the four published Big

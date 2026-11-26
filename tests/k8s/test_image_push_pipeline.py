@@ -299,6 +299,44 @@ def test_published_content_tag_skips_builder(tmp_path, monkeypatch):
     assert result["immutable_image"].endswith("@sha256:" + "a" * 64)
 
 
+@pytest.mark.parametrize("passes", [True, False])
+def test_reused_dagster_image_requires_native_import_check(tmp_path, monkeypatch, passes):
+    digest = "sha256:" + "a" * 64
+    image = pipeline.IMAGES["dagster"]
+    prepared = pipeline.PreparedImage(image, tmp_path / "context.tgz", "b" * 64)
+    report = tmp_path / "r.json"
+    immutable = f"registry.example/tenant/{image.name}@{digest}"
+    script = "ingestion/dagster/verify_dagster_image_in_k8s.sh"
+    monkeypatch.setenv("REGISTRY_REPO", "registry.example/tenant")
+    monkeypatch.setattr(pipeline, "registry_digest", lambda reference: digest)
+    verified = []
+
+    def verify(command, *, cwd, check):
+        assert command == ["bash", script, immutable]
+        assert cwd == ROOT and check
+        saved = json.loads(report.read_text())
+        assert saved["status"] == "pending"
+        assert "immutable_image" not in saved
+        verified.append(command[-1])
+        if not passes:
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(pipeline.subprocess, "run", verify)
+
+    if passes:
+        result = pipeline.publish(ROOT, prepared, report)
+        assert result["status"] == "reused"
+        assert result["immutable_image"] == immutable
+        assert json.loads(report.read_text()) == result
+    else:
+        with pytest.raises(subprocess.CalledProcessError):
+            pipeline.publish(ROOT, prepared, report)
+        saved = json.loads(report.read_text())
+        assert saved["status"] == "pending"
+        assert "immutable_image" not in saved
+    assert verified == [immutable]
+
+
 def test_absent_content_tag_builds_and_requires_readback(tmp_path, monkeypatch):
     responses = iter([None, "sha256:" + "a" * 64])
     monkeypatch.setattr(pipeline, "registry_digest", lambda reference: next(responses))

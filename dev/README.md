@@ -111,9 +111,10 @@ mutable base tags can change without a source change. The input tag identifies t
 request. The returned registry digest identifies the resulting image.
 
 The pipeline serializes builds across images and pushes with one GitLab resource group. It
-uploads contexts with the AWS CLI and retains the native build resource bounds. Receipts remain
-`pending` if publication or digest readback fails. Each receipt records the source commit,
-input hash, review tag, and immutable image reference.
+uploads contexts with the AWS CLI and retains the native build resource bounds. Dagster runs
+the native import check when CI reuses an existing tag. A failed check leaves the receipt
+`pending`, as do publication and digest readback failures. Each completed receipt records the
+source commit, input hash, review tag, and immutable image reference.
 
 `image_build_lifecycle.py` owns interruption and overlap checks. The planner records each CI
 build name before submission. All five builders accept that name through
