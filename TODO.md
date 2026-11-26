@@ -206,9 +206,13 @@
   restore the fixture from either package. The maintained input worker matches archived
   receipts for all three profiles and moves the solver summary with its original bytes. The
   complete native image passed staging and delta restore on the verifier that lacks the libc
-  rename wrapper. It also rejected invalid destinations before publishing priors. Package and
-  verify the remaining CPU restore and camera screening worker. Keep the nine maps for the 23
-  suspended Jobs that reference them. See the
+  rename wrapper. It also rejected invalid destinations before publishing priors. The
+  maintained CPU restore worker produced byte-identical archived outputs with native COLMAP and
+  rejected changed calibration. Qualify the packaged restore worker and GitLab image. All 11
+  archived workers have tracked sources. The nine maps have 33 Job references, including 23
+  suspended Jobs. Qualify the expected-image list and compute filesystem before a retained Job
+  can use the image workers. See the
+  [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md), the
   [BA input checks](tmp/tasks/dev/splat-ba-input-20261125-2LQuJ7/README.md), the
   [model delta verification](tmp/tasks/dev/splat-model-delta-20261125-1mMAAM/README.md), the
   [checkpoint file verification](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md),

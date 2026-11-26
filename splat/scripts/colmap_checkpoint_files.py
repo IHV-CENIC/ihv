@@ -123,7 +123,8 @@ def _require_no_sidecars(path: Path) -> None:
             raise FileExistsError(sidecar)
 
 
-def _sync_directory(path: Path) -> None:
+def sync_directory(path: Path) -> None:
+    """Sync directory entries after a checkpoint publication."""
     descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(descriptor)
@@ -164,7 +165,7 @@ def snapshot(source: Path, destination: Path) -> dict[str, int]:
             os.fsync(staged.fileno())
         _require_no_sidecars(destination)
         os.link(pending, destination)
-        _sync_directory(destination.parent)
+        sync_directory(destination.parent)
     return counts
 
 
@@ -202,7 +203,7 @@ def copy_verified(source: Path, destination: Path, expected: str | None = None) 
         if destination.suffix == ".db":
             _require_no_sidecars(destination)
         pending.replace(destination)
-        _sync_directory(destination.parent)
+        sync_directory(destination.parent)
     return {"sha256": value, "bytes": size}
 
 

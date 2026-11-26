@@ -16,7 +16,7 @@ import statistics
 from typing import Any
 
 
-def _camera_centers(model: Path) -> dict[str, tuple[float, float, float]]:
+def read_camera_centers(model: Path) -> dict[str, tuple[float, float, float]]:
     """Read COLMAP text camera centers, rejecting malformed or duplicate image records."""
     camera_ids = set()
     for line in (model / "cameras.txt").read_text().splitlines():
@@ -151,7 +151,7 @@ def assess_camera_registration(
         expected[name] = row
     if not expected:
         raise ValueError("camera registration requires expected source images")
-    centers = _camera_centers(model)
+    centers = read_camera_centers(model)
     errors = _point_errors(model)
     registered = set(centers) & set(expected)
     captures: dict[str, set[str]] = defaultdict(set)

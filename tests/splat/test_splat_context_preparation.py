@@ -144,6 +144,16 @@ def test_context_archive_runs_frame_cli_without_checkout(tmp_path, tenant):
     assert set(json.loads(result.stdout)) == set(ready["models"])
     assert (output / "images.bin").read_bytes() == b"base"
 
+    result = subprocess.run(
+        [sys.executable, "-S", "-m", "splat.scripts.colmap_ba_restore", "--help"],
+        cwd=tmp_path,
+        env=runtime_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "--input-root" in result.stdout and "--compute-root" in result.stdout
+
 
 def test_context_preparation_failure_preserves_archive_and_staging(tmp_path):
     """Do not delete the previous archive or unrelated files when sources are incomplete."""

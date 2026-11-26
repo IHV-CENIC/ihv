@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Package the fixed-calibration COLMAP CPU restore worker. Compare its output with the archived
+  worker using native COLMAP. Screen camera registration and calibration before publication.
+  Sync the output files before publishing the result marker. See the
+  [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md).
+
 - Package the approved COLMAP bundle adjustment inputs and solver summary handoff. Match all
   three archived staging receipts. Use the Linux kernel rename when libc lacks the wrapper. The
   native image passed staging, model restore, collision and invalid path checks. See the
