@@ -44,6 +44,12 @@
         original West claim. The alert bridge recorded one acceptance for each failed schedule.
         Review the hold on December 2. See the
         [live placement and scheduled checks](tmp/tasks/dev/health-placement-20261126-RhuCa1/README.md).
+  - [/] Verify direct ODM schedule recovery after the 20:10 UTC launcher delay. The launcher
+    attached its volume and waited for the pinned image on Chico after the host reboot. The
+    preceding run passed on the same image elsewhere. The 20:20 tick skipped because the
+    original run remained active. Verify its terminal outcome and the next eligible natural
+    tick. See the
+    [launcher, schedule, and journal checks](tmp/tasks/dev/odm-liveness-2010-20261126-jNDqrW/README.md).
   - [x] Verify CVAT recovery after the November 26 18:25 UTC Redis liveness restart. Two
         autoscaler Jobs failed while Redis replayed its append-only file for 92 seconds. Later
         Jobs passed. The backend and Redis each had a ready endpoint, and the public API

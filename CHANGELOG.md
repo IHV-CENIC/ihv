@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Confirm that the 20:20 UTC direct ODM tick skipped while the previous launcher waited on an
+  image pull after the Chico reboot. See the
+  [live launcher and schedule checks](tmp/tasks/dev/odm-liveness-2010-20261126-jNDqrW/README.md).
+
 - Compare both replicas' retained Pacific OSD and pool samples. Three OSDs stayed down and out
   in the returned samples, and five placement groups stayed incomplete. See the
   [sample window and activation counters](tmp/tasks/dev/pacific-osd-timeline-20261126-fIdPUp/README.md).
