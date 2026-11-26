@@ -49,6 +49,11 @@
     `rook/rbd` OSD operations from 18:21 to 18:28 UTC before changing persistence or probes.
     See the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Restore the November 26 18:21 UTC Central and 18:31 UTC East alert-audit backups. Both
+        archived snapshots restored in separate temporary databases. Each table's row count and
+        fingerprint matched its receipt. Both replicas and the public endpoint report the exact
+        completion times. See the
+        [exact-version restore and alert checks](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/README.md).
   - [x] Verify the November 26 17:11 UTC West and 17:31 UTC East alert-audit backups. Exact
         readback passed for both private archive and receipt pairs. Both Prometheus replicas
         and the public endpoint report both completion times and Central's prior success.

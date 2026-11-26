@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Restore the exact 18:21 UTC Central and 18:31 UTC East audit backups in isolated PostgreSQL
+  instances. Both tables in each restore match their receipt fingerprints. See the
+  [restore and monitoring checks](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/README.md).
+
 - Verify CVAT recovery after the Redis liveness restart. Two failed autoscaler Jobs coincided
   with slow RBD operations and a 92-second append-only file replay. See the
   [native recovery and storage checks](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md).
