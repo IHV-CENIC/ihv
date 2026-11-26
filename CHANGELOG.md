@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify mirror checksum receipt reconciliation on separate native CephFS claims. The prototype
+  distinguishes repairs, source changes and removals. A Linux scale check covers 997,122 paths.
+  See the [merge checks](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/README.md).
+
 - Verify the CephFS proof handoff for parallel mirror checks. Read-only data mounts, exclusive
   receipt publication and cross-node writer locks pass on a disposable claim. See the
   [handoff check](tmp/tasks/dev/mirror-proof-transport-20261125-dsvvL7/README.md).

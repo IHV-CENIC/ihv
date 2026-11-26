@@ -117,6 +117,11 @@
     the data read-only, observed the writer lock, and rejected stale plans and duplicate
     receipts. Next qualify exact receipt merging and source changes under the writer lock. See
     the [handoff check](tmp/tasks/dev/mirror-proof-transport-20261125-dsvvL7/README.md).
+  - A native prototype merged read-only West and East receipts under the writer lock. It
+    identified exact repairs and paths for recheck after source changes. A separate Linux test
+    merged 997,122 paths in 45.4 seconds under a 2 GiB limit. Integrate the reducer with the
+    scheduled worker. See the
+    [merge checks](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 
