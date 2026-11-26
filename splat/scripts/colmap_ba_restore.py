@@ -17,16 +17,16 @@ from ingestion.workflows.splat_camera_registration import (
     read_camera_centers,
 )
 from splat.scripts.colmap_checkpoint_files import (
+    CheckpointFileChangedError,
     copy_verified,
     digest,
-    rename_new_path,
     require_model_names,
     sync_directory,
 )
 from splat.scripts.colmap_model_delta import RestoreReceipt, restore_checkpoint
 
 
-_OUTPUTS = ("restored-model", "checkpoint-receipt.json", "camera-centers.json", "result.json")
+_RECEIPTS = ("checkpoint-receipt.json", "camera-centers.json", "result.json")
 _SUMMARY_EXCLUDE = {"camera_screen", "models", "publication", "command"}
 
 
@@ -126,34 +126,79 @@ def _regular_hash(path: Path) -> str:
     return digest(path)
 
 
-def _check_matching_output(staged: Path, destination: Path) -> None:
-    if staged.is_dir():
-        if destination.is_symlink() or not destination.is_dir():
-            raise FileExistsError(destination)
-        expected = {entry.name: _regular_hash(entry) for entry in staged.iterdir()}
-        found = {entry.name: _regular_hash(entry) for entry in destination.iterdir()}
-        if expected != found:
-            raise FileExistsError(destination)
-    elif _regular_hash(staged) != _regular_hash(destination):
+def _check_matching_file(staged: Path, destination: Path) -> None:
+    expected = _regular_hash(staged)
+    try:
+        published = _regular_hash(destination)
+    except CheckpointFileChangedError:
+        # Another publisher can remove its staging hard link during this read.
+        published = _regular_hash(destination)
+    if expected != published:
         raise FileExistsError(destination)
 
 
+def _link_verified(staged: Path, destination: Path) -> None:
+    try:
+        os.link(staged, destination, follow_symlinks=False)
+    except FileExistsError:
+        _check_matching_file(staged, destination)
+
+
+def _check_existing_model(staged: Path, destination: Path, *, allow_partial: bool) -> set[str]:
+    if destination.is_symlink() or not destination.is_dir():
+        raise FileExistsError(destination)
+    expected = {entry.name for entry in staged.iterdir()}
+    found = {entry.name for entry in destination.iterdir()}
+    if not found <= expected or (not allow_partial and found != expected):
+        raise FileExistsError(destination)
+    for name in sorted(found):
+        _check_matching_file(staged / name, destination / name)
+    return found
+
+
 def _publish(staged: Path, compute: Path) -> None:
-    pending = []
-    for name in _OUTPUTS:
-        source, target = staged / name, compute / name
+    checkpoint, centers, result = (compute / name for name in _RECEIPTS)
+    completed = os.path.lexists(result)
+    for target in (checkpoint, centers, result):
         if os.path.lexists(target):
-            _check_matching_output(source, target)
-        else:
-            pending.append((source, target))
-    # The archived result marks completion after the other outputs are available.
-    for source, target in pending:
-        if target.name == "result.json":
-            sync_directory(compute)
+            _check_matching_file(staged / target.name, target)
+        elif completed:
+            raise FileNotFoundError(target)
+    model = compute / "restored-model"
+    staged_model = staged / model.name
+    has_model = os.path.lexists(model)
+    existing_model_files: set[str] = set()
+    if has_model:
+        existing_model_files = _check_existing_model(
+            staged_model,
+            model,
+            allow_partial=os.path.lexists(checkpoint) and not completed,
+        )
+    elif completed:
+        raise FileNotFoundError(model)
+    if completed:
+        sync_directory(compute)
+        return
+
+    # Keep the existing checkpoint receipt durable before creating a resumable model.
+    _link_verified(staged / checkpoint.name, checkpoint)
+    sync_directory(compute)
+    if not has_model:
         try:
-            rename_new_path(source, target)
+            model.mkdir()
         except FileExistsError:
-            _check_matching_output(source, target)
+            existing_model_files = _check_existing_model(
+                staged_model, model, allow_partial=True
+            )
+    for entry in sorted(staged_model.iterdir()):
+        if entry.name not in existing_model_files:
+            _link_verified(entry, model / entry.name)
+    sync_directory(model)
+    _link_verified(staged / centers.name, centers)
+
+    # The archived result marks completion. Link it only after syncing the outputs.
+    sync_directory(compute)
+    _link_verified(staged / result.name, result)
     sync_directory(compute)
 
 

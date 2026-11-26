@@ -216,8 +216,11 @@
   GitLab image. All 11 archived workers have tracked sources. The nine maps have 33 Job
   references, including 23 suspended Jobs. Both retained inputs match the approved 1,366-image
   list. The CPU-only West CephFS probe returned `EINVAL` when the helper tried to publish a
-  directory at an unused path. Qualify a CephFS-compatible publication path before a retained
-  Job can use the image workers. See the
+  directory at an unused path. The CPU restore now links verified files without replacing
+  existing outputs. It publishes the result after it syncs the model and receipt. The exact
+  source passed native archive and retry checks on both CephFS compute parents. Verify the
+  candidate image build and obtain the GitLab digest before updating a retained Job. See the
+  [CephFS publication checks](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md), the
   [retained input and filesystem checks](tmp/tasks/dev/splat-ba-retained-20261125-65rsQY/README.md),
   the [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md), the
   [BA input checks](tmp/tasks/dev/splat-ba-input-20261125-2LQuJ7/README.md), the

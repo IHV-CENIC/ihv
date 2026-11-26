@@ -1,8 +1,12 @@
 """Check CPU restore, calibration, and publication through the bundle output worker."""
 
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import shutil
+from threading import Barrier
 
 import pytest
 
@@ -134,15 +138,15 @@ def test_interrupted_publication_reuses_exact_files_without_replacing_them(
 ):
     source, compute, _, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
-    rename = colmap_ba_restore.rename_new_path
+    link = colmap_ba_restore.os.link
 
-    def interrupt(staged, destination):
+    def interrupt(staged, destination, **kwargs):
         if destination.name == "result.json":
             raise KeyboardInterrupt
-        rename(staged, destination)
+        link(staged, destination, **kwargs)
 
     with monkeypatch.context() as injection:
-        injection.setattr(colmap_ba_restore, "rename_new_path", interrupt)
+        injection.setattr(colmap_ba_restore.os, "link", interrupt)
         with pytest.raises(KeyboardInterrupt):
             restore_and_publish(source, compute, expected, tmp_path)
     inode = (compute / "restored-model").stat().st_ino
@@ -150,6 +154,122 @@ def test_interrupted_publication_reuses_exact_files_without_replacing_them(
     restore_and_publish(source, compute, expected, tmp_path)
     assert (compute / "restored-model").stat().st_ino == inode
     assert (compute / "result.json").is_file()
+
+
+def test_retry_completes_a_partially_published_model_without_replacing_bytes(
+    tmp_path, monkeypatch
+):
+    source, compute, solved, expected = inputs(tmp_path)
+    fake_converter(monkeypatch)
+    target = compute / "restored-model"
+    checkpoint = compute / "checkpoint-receipt.json"
+    link = colmap_ba_restore.os.link
+
+    def interrupt(staged, destination, **kwargs):
+        if destination.parent == target and destination.name == "images.bin":
+            raise KeyboardInterrupt
+        link(staged, destination, **kwargs)
+
+    with monkeypatch.context() as injection:
+        injection.setattr(colmap_ba_restore.os, "link", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            restore_and_publish(source, compute, expected, tmp_path)
+
+    assert checkpoint.read_bytes() == (compute / "checkpoint" / "ready.json").read_bytes()
+    assert not (compute / "result.json").exists()
+    assert {item.name for item in target.iterdir()} == {"cameras.bin"}
+    existing = target / "cameras.bin"
+    inode = existing.stat().st_ino
+
+    restore_and_publish(source, compute, expected, tmp_path)
+
+    assert existing.stat().st_ino == inode
+    assert proofs(target) == proofs(solved)
+    assert json.loads((compute / "result.json").read_text())["models"] == proofs(solved)
+
+
+def test_identical_restores_reuse_concurrently_created_model(tmp_path, monkeypatch):
+    source, compute, solved, expected = inputs(tmp_path)
+    fake_converter(monkeypatch)
+    target = compute / "restored-model"
+    rendezvous = Barrier(2, timeout=10)
+    mkdir = Path.mkdir
+
+    def collide(path, *args, **kwargs):
+        if path == target:
+            rendezvous.wait()
+        mkdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", collide)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        first = workers.submit(restore_and_publish, source, compute, expected, tmp_path)
+        second = workers.submit(restore_and_publish, source, compute, expected, tmp_path)
+        assert first.result() == second.result()
+
+    assert proofs(target) == proofs(solved)
+
+
+def test_retry_handles_other_publisher_unlinking_its_staging_file(tmp_path, monkeypatch):
+    source, compute, solved, expected = inputs(tmp_path)
+    fake_converter(monkeypatch)
+    summary = restore_and_publish(source, compute, expected, tmp_path)
+    target = compute / "restored-model" / "images.bin"
+    inode = target.stat().st_ino
+    staged = tmp_path / "another-publisher-staged-image"
+    os.link(target, staged)
+    pread = os.pread
+
+    def unlink_while_reading(descriptor, size, offset):
+        if os.fstat(descriptor).st_ino == inode and staged.exists():
+            staged.unlink()
+        return pread(descriptor, size, offset)
+
+    monkeypatch.setattr(os, "pread", unlink_while_reading)
+    assert restore_and_publish(source, compute, expected, tmp_path) == summary
+
+    assert not staged.exists()
+    assert target.stat().st_ino == inode
+    assert proofs(target.parent) == proofs(solved)
+
+
+@pytest.mark.parametrize("name", ["restored-model", "camera-centers.json"])
+def test_retry_rejects_missing_output_after_completion(tmp_path, monkeypatch, name):
+    source, compute, _, expected = inputs(tmp_path)
+    fake_converter(monkeypatch)
+    restore_and_publish(source, compute, expected, tmp_path)
+    result = compute / "result.json"
+    original = result.read_bytes()
+    missing = compute / name
+    if missing.is_dir():
+        shutil.rmtree(missing)
+    else:
+        missing.unlink()
+
+    with pytest.raises(FileNotFoundError, match=name):
+        restore_and_publish(source, compute, expected, tmp_path)
+
+    assert not missing.exists()
+    assert result.read_bytes() == original
+
+
+@pytest.mark.parametrize("bound", [False, True])
+def test_retry_preserves_model_that_cannot_be_reused(tmp_path, monkeypatch, bound):
+    source, compute, _, expected = inputs(tmp_path)
+    fake_converter(monkeypatch)
+    model = compute / "restored-model"
+    model.mkdir()
+    checkpoint = compute / "checkpoint-receipt.json"
+    if bound:
+        checkpoint.write_bytes((compute / "checkpoint" / "ready.json").read_bytes())
+        (model / "images.bin").write_bytes(b"previous bytes")
+    before = proofs(model)
+
+    with pytest.raises(FileExistsError):
+        restore_and_publish(source, compute, expected, tmp_path)
+
+    assert proofs(model) == before
+    assert checkpoint.exists() == bound
+    assert not (compute / "result.json").exists()
 
 
 def test_conflicting_existing_receipt_is_preserved_before_other_publication(
@@ -170,17 +290,19 @@ def test_conflicting_existing_receipt_is_preserved_before_other_publication(
 def test_restore_syncs_compute_directory_before_and_after_result(tmp_path, monkeypatch):
     source, compute, _, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
-    rename = colmap_ba_restore.rename_new_path
+    link = colmap_ba_restore.os.link
     events = []
 
-    def observe_rename(staged, destination):
-        rename(staged, destination)
+    def observe_link(staged, destination, **kwargs):
+        link(staged, destination, **kwargs)
         events.append(destination.name)
 
-    monkeypatch.setattr(colmap_ba_restore, "rename_new_path", observe_rename)
+    monkeypatch.setattr(colmap_ba_restore.os, "link", observe_link)
     monkeypatch.setattr(
         colmap_ba_restore, "sync_directory", lambda path: events.append(path), raising=False
     )
     restore_and_publish(source, compute, expected, tmp_path)
 
+    assert events[:2] == ["checkpoint-receipt.json", compute]
+    assert events[-5:-3] == [compute / "restored-model", "camera-centers.json"]
     assert events[-3:] == [compute, "result.json", compute]

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Publish COLMAP CPU restore outputs on CephFS with exclusive hard links. Preserve existing
+  outputs and resume a matching partial model. Sync the model and receipts before publishing
+  the result. Native checks reproduced the archived bytes on both compute paths. See the
+  [CephFS restore verification](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md).
+
 - Verify the retained COLMAP input list against its original digest. Both ConfigMaps contain
   the same 1,366 images. The West CephFS control returned `EINVAL` on an exclusive directory
   rename. Keep the retained workers suspended while qualifying publication. See the

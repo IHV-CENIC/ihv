@@ -39,6 +39,10 @@ class FileReceipt(TypedDict):
     bytes: int
 
 
+class CheckpointFileChangedError(OSError):
+    """Report a changed file during a verified read."""
+
+
 def require_model_names(names: Collection[str]) -> None:
     """Require all three COLMAP model files and allow the optional rig and frame files."""
     if not _REQUIRED_MODELS <= set(names) <= _MODEL_NAMES:
@@ -90,7 +94,9 @@ def _ordered_chunks(path: Path) -> Iterator[bytearray]:
             while len(result) < length:
                 chunk = os.pread(descriptor, length - len(result), offset + len(result))
                 if not chunk:
-                    raise OSError(f"Checkpoint source changed while reading: {path}")
+                    raise CheckpointFileChangedError(
+                        f"Checkpoint source changed while reading: {path}"
+                    )
                 result.extend(chunk)
             return result
 
@@ -105,7 +111,9 @@ def _ordered_chunks(path: Path) -> Iterator[bytearray]:
                 if offset is not None:
                     pending.append(readers.submit(read_chunk, offset))
         if _identity(before) != _identity(path.stat()):
-            raise OSError(f"Checkpoint source changed while reading: {path}")
+            raise CheckpointFileChangedError(
+                f"Checkpoint source changed while reading: {path}"
+            )
 
 
 def digest(path: Path) -> str:
