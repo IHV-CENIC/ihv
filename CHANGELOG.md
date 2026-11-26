@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify scheduled East CVAT backup recovery. The writer finished in 485 seconds. A separate
+  reader verified the exact receipts, encrypted bundle and all 337 private object versions.
+  See the [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat).
+
 - Verify one accepted outage notification after replica 1 lost readiness. The worker rebooted.
   All 106 terminal Job alerts on replica 0 match native failures and saved acknowledgments.
   See the [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).

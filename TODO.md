@@ -151,26 +151,13 @@
     See the
     [maintained schedule checks](tmp/tasks/dev/mirror-scheduled-plan-20261125-tvJmBS/README.md).
 
-<!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
-
-- [/] Diagnose recurring East coordinated CVAT backup deadline failures. The November 23 Job
-  reached its command deadline during the cloud copy. The timed rerun spent 976 of 1,100
-  seconds on capture. A full retry on a different node passed in 490 seconds. An independent
-  reader verified the receipt, bundle and 337 private object versions. The next natural run and
-  both serial catch-ups reached their deadlines. Four parallel readers reduced version pinning
-  from 975 to 97 seconds on the same node. The backup finished in 560 seconds. A separate
-  reader verified all 337 object versions. The live CronJob now uses the immutable image from
-  GitLab job 198465. The East-only reader passed admission dry run. A watcher verifies the
-  scheduled owner, timestamp, image and successful Job before it starts exact-version readback.
-  The November 24 scheduled Job timed out after the image pull took 15 minutes including
-  waiting. The backup container ran for 236 seconds. A catch-up with the same image and
-  deadline finished at 23:59 Pacific. An independent reader verified the receipt, bundle and
-  all 337 private object versions. Verify the next scheduled Job and its receipt. See the
-  [catch-up readback](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#east-cvat) and
-  the [startup evidence](tmp/tasks/dev/urgent-terminal-20261124-a6xTv7/README.md#east-cvat) and
-  the [scheduled reader](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-cvat) and
-  the
-  [recovery evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#backup-and-copy-recovery).
+- [x] Diagnose recurring East coordinated CVAT backup deadline failures and verify scheduled
+      recovery. Parallel version pinning reduced capture time. The previous scheduled run
+      reached its deadline after a 15-minute image pull. On November 25 the scheduled Job
+      started its container in 24 seconds and finished in 485 seconds. A separate East reader
+      verified the exact receipts, encrypted bundle and 337 private object versions with zero
+      writes. See the [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat)
+      and the [previous catch-up](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#east-cvat).
 
 - [x] Restore Central hourly alert-audit backup completion after a sandbox timeout. The 10:21
       Pacific Job reached its deadline during cleanup on `oru.gp-argo.greatplains.net`. After
