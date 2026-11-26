@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from ctypes import CDLL, get_errno
 from hashlib import sha256
 import json
 import os
@@ -11,24 +10,24 @@ from pathlib import Path
 import re
 import stat
 from struct import Struct
-import sys
 from tempfile import TemporaryDirectory
 from typing import TypedDict, cast
 
-from splat.scripts.colmap_checkpoint_files import FileReceipt, copy_verified, digest
+from splat.scripts.colmap_checkpoint_files import (
+    FileReceipt,
+    copy_verified,
+    digest,
+    rename_new_path,
+    require_model_names,
+)
 
 
-_REQUIRED_MODELS = {"cameras.bin", "images.bin", "points3D.bin"}
-_MODEL_NAMES = _REQUIRED_MODELS | {"frames.bin", "rigs.bin"}
 _BLOCK = 4096
 _CHUNK = 8 * 2**20
 _HEADER = b"IHV-MODEL-DELTA-1\n"
 _RECORD = Struct("<QI")
 _FORMAT = "native-model-delta-v1"
 _READY = "exact_native_model_delta_ready"
-_AT_FDCWD = -100
-_RENAME_NOREPLACE = 1
-_RENAME_EXCL = 4
 
 
 class PatchReceipt(TypedDict):
@@ -81,22 +80,6 @@ def _file_state(path: Path) -> tuple[int, int, int, int, int]:
     )
 
 
-def _rename_exclusive(staged: Path, destination: Path) -> None:
-    source, target = os.fsencode(staged), os.fsencode(destination)
-    if b"\0" in source or b"\0" in target:
-        raise ValueError("Model delta paths must not contain a NUL byte")
-    library = CDLL(None, use_errno=True)
-    if sys.platform == "linux":
-        result = library.renameat2(_AT_FDCWD, source, _AT_FDCWD, target, _RENAME_NOREPLACE)
-    elif sys.platform == "darwin":
-        result = library.renamex_np(source, target, _RENAME_EXCL)
-    else:
-        raise NotImplementedError("Exclusive directory publication requires Linux or macOS")
-    if result != 0:
-        code = get_errno()
-        raise OSError(code, os.strerror(code), destination)
-
-
 def _write_patch(base: Path, model: Path, patch: Path) -> PatchReceipt:
     base_state, model_state = _file_state(base), _file_state(model)
     base_hash, model_hash = sha256(), sha256()
@@ -140,8 +123,7 @@ def create_checkpoint(
     base, model, destination = Path(base), Path(model), Path(destination)
     _require_unused(destination)
     names = {path.name for path in model.iterdir() if path.is_file()}
-    if not _REQUIRED_MODELS <= names <= _MODEL_NAMES:
-        raise ValueError("The model must contain the three required COLMAP files")
+    require_model_names(names)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".colmap-delta-", dir=destination.parent) as scratch:
         staged = Path(scratch) / "package"
@@ -159,7 +141,7 @@ def create_checkpoint(
             "patch_bytes": sum(entry["patch_bytes"] for entry in files.values()),
         }
         (staged / "ready.json").write_text(json.dumps(receipt, indent=2) + "\n")
-        _rename_exclusive(staged, destination)
+        rename_new_path(staged, destination)
     return receipt
 
 
@@ -176,8 +158,9 @@ def _read_files(package: Path) -> dict[str, PatchReceipt]:
     ):
         raise ValueError("Unexpected model delta receipt")
     files = receipt.get("files")
-    if not isinstance(files, dict) or not _REQUIRED_MODELS <= files.keys() <= _MODEL_NAMES:
+    if not isinstance(files, dict):
         raise ValueError("Model delta receipt has invalid model files")
+    require_model_names(files.keys())
     for name, record in files.items():
         if not isinstance(record, dict) or record.get("patch") != name + ".patch":
             raise ValueError(f"Model delta receipt has an invalid patch name for {name}")
@@ -257,7 +240,7 @@ def restore_checkpoint(
             name: _apply_patch(base / name, package / record["patch"], staged / name, record)
             for name, record in files.items()
         }
-        _rename_exclusive(staged, destination)
+        rename_new_path(staged, destination)
     return {"status": "native_model_restored_byte_identically", "files": proof}
 
 

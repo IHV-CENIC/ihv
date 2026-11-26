@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import argparse
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from ctypes import CDLL, c_long, get_errno
 from hashlib import sha256
 from itertools import islice
 import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import time
 from typing import TypedDict
@@ -22,6 +24,12 @@ _CHUNK_BYTES = 8 * 1024 * 1024
 _READERS = 8
 _SQLITE_SIDECARS = ("-wal", "-shm", "-journal")
 _CHECKPOINT_TABLES = ("images", "keypoints", "descriptors", "two_view_geometries")
+_REQUIRED_MODELS = frozenset({"cameras.bin", "images.bin", "points3D.bin"})
+_MODEL_NAMES = _REQUIRED_MODELS | {"frames.bin", "rigs.bin"}
+_AT_FDCWD = -100
+_RENAME_NOREPLACE = 1
+_RENAME_EXCL = 4
+_LINUX_RENAMEAT2 = {"x86_64": 316, "aarch64": 276}
 
 
 class FileReceipt(TypedDict):
@@ -29,6 +37,42 @@ class FileReceipt(TypedDict):
 
     sha256: str
     bytes: int
+
+
+def require_model_names(names: Collection[str]) -> None:
+    """Require all three COLMAP model files and allow the optional rig and frame files."""
+    if not _REQUIRED_MODELS <= set(names) <= _MODEL_NAMES:
+        raise ValueError(
+            "Expected the three required COLMAP model files and optional rigs or frames"
+        )
+
+
+def rename_new_path(staged: Path, destination: Path) -> None:
+    """Publish a file or directory atomically at an unused path on the same filesystem."""
+    source, target = os.fsencode(staged), os.fsencode(destination)
+    if b"\0" in source or b"\0" in target:
+        raise ValueError("Checkpoint paths must not contain a NUL byte")
+    library = CDLL(None, use_errno=True)
+    if sys.platform == "linux":
+        args = (_AT_FDCWD, source, _AT_FDCWD, target, _RENAME_NOREPLACE)
+        rename = getattr(library, "renameat2", None)
+        if rename is not None:
+            result = rename(*args)
+        else:
+            machine = os.uname().machine
+            number = _LINUX_RENAMEAT2.get(machine)
+            if number is None:
+                raise NotImplementedError(f"No renameat2 syscall number for {machine}")
+            # Linux libcs without a wrapper can still use the same atomic kernel operation.
+            library.syscall.restype = c_long
+            result = library.syscall(c_long(number), *args)
+    elif sys.platform == "darwin":
+        result = library.renamex_np(source, target, _RENAME_EXCL)
+    else:
+        raise NotImplementedError("Exclusive checkpoint rename requires Linux or macOS")
+    if result != 0:
+        code = get_errno()
+        raise OSError(code, os.strerror(code), destination)
 
 
 def _identity(info: os.stat_result) -> tuple[int, ...]:

@@ -203,9 +203,13 @@
   command. The native build verified the packaged checkpoint source and passed the Linux
   committed-WAL and file-copy checks. Obtain the GitLab image and qualify its exact digest. The
   maintained model-delta writer produces byte-identical patches and receipts. Both readers
-  restore the fixture from either package. Qualify the native model-delta build. Preserve the
-  checkpoint handoffs when packaging the three remaining versions. Keep the nine maps for the
-  23 suspended Jobs that reference them. See the
+  restore the fixture from either package. The maintained input worker matches archived
+  receipts for all three profiles and moves the solver summary with its original bytes. The
+  complete native image passed staging and delta restore on the verifier that lacks the libc
+  rename wrapper. It also rejected invalid destinations before publishing priors. Package and
+  verify the remaining CPU restore and camera screening worker. Keep the nine maps for the 23
+  suspended Jobs that reference them. See the
+  [BA input checks](tmp/tasks/dev/splat-ba-input-20261125-2LQuJ7/README.md), the
   [model delta verification](tmp/tasks/dev/splat-model-delta-20261125-1mMAAM/README.md), the
   [checkpoint file verification](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md),
   the

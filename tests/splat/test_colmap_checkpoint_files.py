@@ -7,13 +7,39 @@ import os
 import sqlite3
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
-from splat.scripts.colmap_checkpoint_files import copy_verified, snapshot
+from splat.scripts import colmap_checkpoint_files
+from splat.scripts.colmap_checkpoint_files import copy_verified, rename_new_path, snapshot
 
 
 TABLES = ("images", "keypoints", "descriptors", "two_view_geometries")
+
+
+@pytest.mark.parametrize("machine, number", [("x86_64", 316), ("aarch64", 276)])
+def test_linux_rename_uses_kernel_when_libc_has_no_wrapper(
+    tmp_path, monkeypatch, machine, number
+):
+    source, destination = tmp_path / "stage", tmp_path / "output"
+    calls = []
+
+    def syscall(syscall_number, old_dir, old_path, new_dir, new_path, flags):
+        calls.append((syscall_number.value, old_dir, old_path, new_dir, new_path, flags))
+        return 0
+
+    with monkeypatch.context() as injection:
+        injection.setattr(colmap_checkpoint_files.sys, "platform", "linux")
+        injection.setattr(
+            colmap_checkpoint_files.os, "uname", lambda: SimpleNamespace(machine=machine)
+        )
+        injection.setattr(
+            colmap_checkpoint_files, "CDLL", lambda *a, **k: SimpleNamespace(syscall=syscall)
+        )
+        rename_new_path(source, destination)
+
+    assert calls == [(number, -100, os.fsencode(source), -100, os.fsencode(destination), 1)]
 
 
 def write_features(database: sqlite3.Connection) -> None:

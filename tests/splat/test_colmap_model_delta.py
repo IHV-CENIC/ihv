@@ -130,7 +130,7 @@ def test_interrupted_publish_retries_at_same_destination(tmp_path, monkeypatch):
         raise KeyboardInterrupt
 
     with monkeypatch.context() as injection:
-        injection.setattr(colmap_model_delta, "_rename_exclusive", interrupt)
+        injection.setattr(colmap_model_delta, "rename_new_path", interrupt)
         with pytest.raises(KeyboardInterrupt):
             create_checkpoint(base, model, package)
     assert not package.exists()
@@ -141,13 +141,13 @@ def test_publish_loses_race_without_replacing_an_empty_destination(tmp_path, mon
     base, model, package = (tmp_path / name for name in ("a", "b", "pkg"))
     write_model(base, MODELS)
     write_model(model, MODELS)
-    rename = colmap_model_delta._rename_exclusive
+    rename = colmap_model_delta.rename_new_path
 
     def compete(staged, destination):
         destination.mkdir()
         rename(staged, destination)
 
-    monkeypatch.setattr(colmap_model_delta, "_rename_exclusive", compete)
+    monkeypatch.setattr(colmap_model_delta, "rename_new_path", compete)
     with pytest.raises(FileExistsError):
         create_checkpoint(base, model, package)
     assert package.is_dir() and not list(package.iterdir())

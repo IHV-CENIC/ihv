@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Package the approved COLMAP bundle adjustment inputs and solver summary handoff. Match all
+  three archived staging receipts. Use the Linux kernel rename when libc lacks the wrapper. The
+  native image passed staging, model restore, collision and invalid path checks. See the
+  [input and Linux checks](tmp/tasks/dev/splat-ba-input-20261125-2LQuJ7/README.md).
+
 - Package the native COLMAP model-delta writer and reader. Their patches and ready receipt
   match the archived format byte for byte. Publish the restored model only after every file
   passes verification. See the

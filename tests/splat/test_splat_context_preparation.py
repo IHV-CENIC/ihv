@@ -1,5 +1,6 @@
 """Verify archive dependency closure and scoped context preparation through public scripts."""
 
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -63,10 +64,11 @@ def test_context_archive_runs_frame_cli_without_checkout(tmp_path, tenant):
     runtime = tmp_path / "runtime"
     runtime.mkdir()
     (runtime / "splat").symlink_to(native)
+    runtime_env = {"PATH": os.environ["PATH"], "PYTHONPATH": f"{runtime}:{native / 'python'}"}
     result = subprocess.run(
         [sys.executable, "-S", str(native / "scripts/extract_video_frames.py"), "--help"],
         cwd=tmp_path,
-        env={"PATH": os.environ["PATH"], "PYTHONPATH": f"{runtime}:{native / 'python'}"},
+        env=runtime_env,
         capture_output=True,
         text=True,
     )
@@ -85,7 +87,7 @@ def test_context_archive_runs_frame_cli_without_checkout(tmp_path, tenant):
             str(destination),
         ],
         cwd=tmp_path,
-        env={"PATH": os.environ["PATH"], "PYTHONPATH": f"{runtime}:{native / 'python'}"},
+        env=runtime_env,
         capture_output=True,
         text=True,
         check=True,
@@ -105,12 +107,42 @@ def test_context_archive_runs_frame_cli_without_checkout(tmp_path, tenant):
         subprocess.run(
             [*command, action, str(base), str(input_path), str(output)],
             cwd=tmp_path,
-            env={"PATH": os.environ["PATH"], "PYTHONPATH": f"{runtime}:{native / 'python'}"},
+            env=runtime_env,
             capture_output=True,
             text=True,
             check=True,
         )
     assert (restored / "points3D.bin").read_bytes() == b"model"
+
+    approval = tmp_path / "approved-input"
+    approval.mkdir()
+    base.rename(approval / "model")
+    ready = {
+        "status": "native_4_2_pinhole_ba_input_qualified",
+        "models": {
+            path.name: {"sha256": sha256(path.read_bytes()).hexdigest()}
+            for path in (approval / "model").iterdir()
+        },
+    }
+    (approval / "ready.json").write_text(json.dumps(ready))
+    output = tmp_path / "staged-model"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-S",
+            "-m",
+            "splat.scripts.colmap_ba_input",
+            str(approval),
+            str(output),
+        ],
+        cwd=tmp_path,
+        env=runtime_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert set(json.loads(result.stdout)) == set(ready["models"])
+    assert (output / "images.bin").read_bytes() == b"base"
 
 
 def test_context_preparation_failure_preserves_archive_and_staging(tmp_path):

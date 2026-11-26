@@ -25,6 +25,7 @@ for relative in \
     images/colmap-runner/run_colmap_phase.sh \
     images/splat-trainer/pipeline_common.sh \
     scripts/extract_video_frames.py \
+    scripts/colmap_ba_input.py \
     scripts/colmap_feature_checkpoint.py \
     scripts/colmap_checkpoint_files.py \
     scripts/colmap_mapping_database.py \
