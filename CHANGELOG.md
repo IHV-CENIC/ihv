@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 21:21 UTC Central alert-audit backup. Both private object versions passed
+  independent readback. Both Prometheus replicas and the public endpoint reported the native
+  completion by 21:23:05 UTC. See the
+  [writer, storage, and monitoring checks](tmp/tasks/dev/central-2121-20261126-lDOn6y/README.md).
+
 - Verify the 21:11 UTC West alert-audit backup. Both private object versions passed independent
   readback. The 46-second image pull accounted for most of the 62-second Job. See the
   [native and storage checks](tmp/tasks/dev/west-audit-2111-20261126-8X1vss/README.md).
