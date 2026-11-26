@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Qualify a read-only check for the two retained CASPAR input paths. The published COLMAP image
+  verifies synthetic model hashes and camera registration. Native admission remains blocked.
+  See the
+  [readback and admission evidence](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md).
+
 - Verify the four retained CASPAR Job bindings. Both immutable maps contain the approved
   1,366-image list. The Jobs remain suspended with no owned Pods. See the
   [input binding and hold checks](tmp/tasks/dev/urgent-2233-20261126-j1j1WZ/README.md).

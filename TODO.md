@@ -545,7 +545,9 @@
   `colmap-runner-caspar` GitLab target selects that solver base. Verify its CI receipt and
   native GPU execution, and both dataset paths before switching any retained Job reference. The
   November 26 read matches all four frozen specs and both approved image lists. No Pod mounts
-  the original claim. See the
+  the original claim. The read-only check passed on two synthetic model roots. NRP denied the
+  live plan at admission. See the
+  [readback plan and fixture](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md),
   [live input bindings and holds](tmp/tasks/dev/urgent-2233-20261126-j1j1WZ/README.md),
   [CASPAR entry point and build checks](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md),
   [native published-image verification](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/colmap.md),
