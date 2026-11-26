@@ -993,7 +993,7 @@
     visibility before a live change. The 30-minute capture observed no new recording gap. Both
     replicas kept the same four pending timers. Two local Prometheus processes then reproduced
     the reset and verified the candidate through exporter recovery with a shorter timer. See
-    the
+    the [live gap capture](tmp/tasks/dev/memory-triggered-2350-20261126-vj7l2T/README.md), the
     [local Prometheus recovery test](tmp/tasks/dev/memory-native-replay-2340-20261126-XdmhhM/README.md),
     [completed observation window](tmp/tasks/dev/urgent-2335-20261126-xphKK9/README.md#prometheus-observer),
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),

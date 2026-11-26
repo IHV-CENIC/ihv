@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Start a bounded capture for the next live memory recording gap. The retained outage tests
+  triggered both replicas. Healthy inputs stayed on the shorter query. See the
+  [gap capture](tmp/tasks/dev/memory-triggered-2350-20261126-vj7l2T/README.md).
+
 - Make the November 27 East Dagster backup watcher resume its reader after a lost create
   response. Save the admitted Job before creation and check it on retry. See the
   [handoff tests and running watcher](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md).
