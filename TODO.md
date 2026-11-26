@@ -619,7 +619,10 @@
   execution streams are absent. West S3 has five Pod records with one matching UID. The West
   version scan checked all 14 Pod names and 414 metadata versions. The ten candidate log
   versions contain two distinct runtime diagnostics. Continue from an archive with the original
-  Pod UIDs and execution streams. Keep the original records, claims and data. See the
+  Pod UIDs and execution streams. A separate West reader verified three other absent Splat Job
+  UIDs and their three saved execution logs. The original 14 streams remain open. Keep the
+  original records, claims and data. See the
+  [three Splat captures](tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/README.md), the
   [retained version check](tmp/tasks/dev/retained-log-version-audit-20261125-tiD8cZ/README.md),
   [exact-version search](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#retained-execution-logs)
   and the

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify private West capture versions for three absent Splat Jobs. The stored records match
+  all three original Job UIDs. The reader verified 3,884 execution log lines, and the archive
+  has one SMTP acceptance per Job failure. See the
+  [capture and delivery audit](tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/README.md).
+
 - Trace four scheduled Job deadlines to two nodes. Three Jobs used cached images on Haosu-09.
   The bridge started one second before it was stopped after two delayed pulls. The external
   monitor's freshness failure and recovery emails both reached SMTP. See the
