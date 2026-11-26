@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify that the West nightly refresh changed files in the active East checksum selection.
+  Four sampled files changed after inventory. A scratch snapshot returned permission denied.
+  Keep the active seed under observation. See the
+  [source change check](tmp/tasks/dev/east-source-cohort-20261125-24Rsfp/README.md).
+
 - Verify the packaged COLMAP restore on both West CephFS compute paths. All four packaged
   source hashes matched. The native fixture reproduced all five archived model files and three
   receipts. It passed interrupted publication and staging-link removal checks. See the

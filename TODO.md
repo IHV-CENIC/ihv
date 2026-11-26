@@ -85,6 +85,12 @@
   [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and the
   [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
+  - The November 25 West refresh replaced four sampled files in the active East selection after
+    its checksum pass began. The active worker requires an unchanged source inventory. The
+    scratch snapshot check returned permission denied, and the namespace cannot create
+    VolumeSnapshots. Qualify an immutable source view or reconcile changed paths before another
+    seed. Keep the West refresh and the current observer running. See the
+    [source change and snapshot checks](tmp/tasks/dev/east-source-cohort-20261125-24Rsfp/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 
