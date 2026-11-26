@@ -86,6 +86,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the November 26 23:31 UTC East alert-audit backup. The writer finished in 57
+        seconds. A separate reader verified both private object versions. Both replicas and the
+        public endpoint matched the native completion time by 23:33:43 UTC. See the
+        [East backup and CronJob ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md).
   - [x] Verify the November 26 23:21 UTC Central alert-audit backup. The writer finished in 20
         seconds. A separate reader verified both private object versions. Both replicas and the
         public endpoint matched the native completion time at 23:22:51 UTC. See the
@@ -804,8 +808,10 @@
   recovered, the native reviewer matched the local report for all 57 node and four process
   entries. The diagnostic wrapper advanced the CronJob's success time while the reviewer still
   reported overdue entries. Both replicas cleared the stale alert, and SMTP accepted a recovery
-  email. Use standalone Jobs for future diagnostics and verify the next natural schedule. Keep
-  each hold until its workload passes. See the
+  email. Use standalone Jobs for future diagnostics and verify the next natural schedule. The
+  wider audit matched 47 recorded success times to scheduled Job evidence. Three older success
+  times still lack supporting Job records. Keep each hold until its workload passes. See the
+  [54-CronJob audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership),
   [schedule and alert audit](tmp/tasks/dev/node-review-2325-20261126-tJeMSA/README.md), the
   [native reviewer output](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/reviewer.md) and
   [current review and admission checks](tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).

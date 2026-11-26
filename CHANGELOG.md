@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 23:31 UTC East backup by exact object version. Check the recorded success times of
+  54 CronJobs for diagnostic ownership. See the
+  [backup and owner audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md).
+
 - Keep the weekly node review's freshness separate from native diagnostics. An owned diagnostic
   Job moved the last-success time and caused a false recovery email. The runbook now renders a
   standalone diagnostic. See the
