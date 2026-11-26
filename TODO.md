@@ -956,17 +956,18 @@
   the [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and
   the
   [21-sample check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
-  - Two proxy OOM kills at 21:24 and 21:29 UTC interrupted both replicas. All recorded RAM
-    samples for four ThingsBoard database Pods stayed below 20 percent. Their longest pending
-    warning lasted 3 hours 52 minutes of the required six hours. Both Pacific attachment alerts
-    also reset. See the
-    [memory coverage and restart comparison](tmp/tasks/dev/memory-underuse-2131-20261126-EMhTK2/README.md).
+  - Four proxy OOM kills between 21:24 and 21:36 UTC interrupted both replicas. All recorded
+    RAM ratios for four ThingsBoard database Pods stayed below 20 percent. Both replicas reset
+    their pending timers four times and last restarted them at 21:38:07 UTC. Both Pacific
+    attachment alerts also reset. See the
+    [first two failures](tmp/tasks/dev/memory-underuse-2131-20261126-EMhTK2/README.md) and the
+    [later failures](tmp/tasks/dev/memory-gap-watch-2305-20261126-HrrjiL/README.md).
   - The maintained rules reproduced a pending memory timer reset during exporter recovery. A
     local guard passed 13 cases and the existing behavior tests. It requires fresh memory for
-    every expected container under the same Pod UID. Check the input arrival order on both
-    replicas during a real gap before a live change. See the
-    [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
-    [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
+    every expected container under the same Pod UID. A bounded observer now checks both
+    replicas every 15 seconds. Use a real gap to verify input visibility before a live change.
+    See the [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md)
+    and the [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
   - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
     readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
     alert series. The bridge cleared its saved outage state. See the

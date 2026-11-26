@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Match two later exporter OOM kills to pending memory warning resets on both replicas. Capture
+  current scrape and recording inputs for the next natural gap. See the
+  [timer reset comparison](tmp/tasks/dev/memory-gap-watch-2305-20261126-HrrjiL/README.md).
+
 - Verify the 22:11 UTC West and 22:31 UTC East alert-audit backups by exact object version.
   Confirm the native West, Central, and East completion times on all three monitoring
   endpoints. See the
