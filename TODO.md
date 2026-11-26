@@ -374,8 +374,11 @@
   [redirect checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md).
   Unsigned HEAD requests reproduced Central redirects from three clients. A matched-address
   check returned three Central redirects and HTTP 200 for every West and East request. The
-  gateway owner still needs to identify which component generated the redirects. Preserve
-  existing private versions and placement exclusions. See the
+  Central HAProxy backend and server counters rose in the receipt PUT and matched HEAD windows.
+  The matched HEAD peer maps to an HAProxy Pod with one new 3xx from `srv002`. The gateway
+  owner needs request logs and the server slot mapping to identify the HTTP 302 responses.
+  Preserve existing private versions and placement exclusions. See the
+  [ingress and response counter comparison](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md),
   [16:21 writer and exact-version readback](tmp/tasks/dev/node-review-1629-20261126-GNePp2/central-1621.md),
   [15:21 backup and replica timing](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md),
   [14:21 writer and local readback](tmp/tasks/dev/central-audit-1421-20261126-BSJaUp/README.md),

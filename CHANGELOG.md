@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Match the Central S3 ingress to HAProxy response counters around two redirect events. Both
+  replicas show Central 3xx increments and flat West and East controls. See the
+  [route and response counter comparison](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md).
+
 - Verify that each of the 73 firing terminal Job UIDs had one accepted failure notification.
   Both monitoring replicas and the public endpoint matched the native Job set. See the
   [terminal Job and SMTP audit](tmp/tasks/dev/terminal-job-recheck-1945-20261126-LVt3zh/README.md).
