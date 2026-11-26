@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify that each of the 73 firing terminal Job UIDs had one accepted failure notification.
+  Both monitoring replicas and the public endpoint matched the native Job set. See the
+  [terminal Job and SMTP audit](tmp/tasks/dev/terminal-job-recheck-1945-20261126-LVt3zh/README.md).
+
 - Verify the 19:31 UTC East alert-audit backup. Both private object versions passed readback.
   The native success time matched both Prometheus replicas and the public endpoint. See the
   [writer and independent readback](tmp/tasks/dev/east-audit-1931-20261126-pPklGx/README.md).

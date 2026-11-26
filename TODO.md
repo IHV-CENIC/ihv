@@ -88,6 +88,10 @@
         Job failed on the NumPy import. Its UID had one SMTP acceptance and a verified private
         capture. See the
         [terminal Job audit](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md).
+  - [x] Audit terminal Job alerts at 19:45 UTC. Both replicas and the public endpoint agreed on
+        73 native failed Jobs. Each UID had one bridge acknowledgment and one SMTP acceptance.
+        Ten Jobs from the earlier firing set were absent. See the
+        [native and delivery comparison](tmp/tasks/dev/terminal-job-recheck-1945-20261126-LVt3zh/README.md).
   - [x] Verify recovery of the B-North Splat sky-color replay. The second Job drops the NumPy
         import and completes on the same image. It checks the original expected PLY digest and
         compares the saved output byte for byte. Preserve the first Job's audit evidence. See
