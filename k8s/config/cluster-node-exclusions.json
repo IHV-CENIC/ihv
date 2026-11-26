@@ -180,7 +180,8 @@
       "k8s-haosu-15.sdsc.optiputer.net",
       "k8s-haosu-18.sdsc.optiputer.net",
       "oru.gp-argo.greatplains.net",
-      "gp-argo.usd.edu"
+      "gp-argo.usd.edu",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
@@ -1152,6 +1153,15 @@
       ],
       "last_reviewed": "2026-11-18",
       "review_due": "2026-11-25"
+    },
+    "sdsmt.gp-argo.greatplains.net": {
+      "reason": "Three CVAT autoscaler Jobs reached the five-minute deadline on this host. The two latest Pods used cached images and started application work with 12 and 38 seconds left. Their logs record a completed empty-queue check. Require normal startup and Job completion before lifting this autoscaler-only hold.",
+      "evidence": [
+        "tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md",
+        "tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md"
+      ],
+      "last_reviewed": "2026-11-25",
+      "review_due": "2026-12-02"
     }
   },
   "targets": [

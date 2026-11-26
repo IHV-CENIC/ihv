@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Exclude `sdsmt.gp-argo.greatplains.net` from the CVAT import worker autoscaler after three
+  Job deadlines. The next three scheduled Jobs finish in 17 to 25 seconds. See the
+  [placement check](tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md).
+
 - Render suspended mirror writer and reader CronJobs from a matching GitLab CI receipt and
   bound claims. Two consecutive native runs pass independent readback. See the
   [schedule checks](tmp/tasks/dev/mirror-scheduled-plan-20261125-tvJmBS/README.md).

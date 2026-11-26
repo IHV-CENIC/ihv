@@ -362,13 +362,13 @@
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
   the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
 
-- [/] Capture the CVAT autoscaler's next slow Pod before its Job deadline. The November 25
-  19:34 Pacific Job used cached images and started its main container 98 seconds after
-  admission. It failed at the five-minute deadline. The next run succeeded before the project
-  failure alert could fire. The public API passed. An observer now records startup, runtime
-  logs and events before the deadline. Keep the existing placement and deadline while
-  collecting the next trace. See the
-  [deadline and alert audit](tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md).
+- [x] Capture the CVAT autoscaler's slow Pods and verify a placement hold. Three Jobs reached
+      the five-minute deadline on `sdsmt.gp-argo.greatplains.net`. The two latest Jobs used
+      cached images and started the main container with 12 and 38 seconds left. Exclude the
+      node from this autoscaler and review on December 2. The next three scheduled Jobs
+      finished in 17 to 25 seconds. The public API returned HTTP 200. See the
+      [placement check](tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md) and the
+      [original deadline and alert audit](tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
