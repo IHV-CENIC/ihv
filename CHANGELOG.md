@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Reopen the InfluxDB writer timeout diagnosis after two new standby timeouts. Compare the
+  primary log, standby request counters, and RBD latency. See the
+  [recurrence and replication checks](tmp/tasks/dev/influx-writer-recurrence-1913-20261126-kT3LUG/README.md).
+
 - Verify recovery checks for the CVAT TLS and CephFS deadlines. Confirm both failure messages
   and the independent monitor's failure and recovery messages during the Kueue outage. See the
   [native and delivery audit](tmp/tasks/dev/scheduled-deadlines-1900-20261126-LcTyij/README.md).
