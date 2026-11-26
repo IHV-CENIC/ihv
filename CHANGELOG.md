@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Trace three alert differences across 21 Prometheus samples. The last retired Job alert
+  cleared. The CVAT and PurpleAir warning differences match delayed scrape results. The next
+  CVAT autoscaler Job passed. See the
+  [replica comparison](tmp/tasks/dev/replica-window-0852-20261126-wh4SJA/README.md).
+
 - Deploy the verified alert bridge image from GitLab job 199335. It retains confirmed terminal
   Job deliveries during replica loss and reuses capture receipts by Job UID. The first
   scheduled Job reconciled 85 firing alert series. See the

@@ -328,6 +328,13 @@
   available. See the
   [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
 
+- [/] Verify PurpleAir delivery recovery after its 08:50 UTC Job reached the deadline. Two
+  attempts fetched source data and wrote to InfluxDB. ThingsBoard returned HTTP 500 once and
+  timed out once. The third Pod stalled during initialization on Haosu-05. The same node
+  delayed the 08:55 CVAT autoscaler, which reached its deadline. The next CVAT Job passed.
+  Observe the next PurpleAir Job and verify both delivery results. See the
+  [native attempts and recovery checks](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).
+
 - [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
   Pacific CVAT autoscaler had 12 seconds left after startup. A later Central backup reader
   missed its deadline on the same node. Its image pull took 403 seconds including wait time.
@@ -609,6 +616,10 @@
     08:53 UTC. The saved failure acknowledgments remain. The delivery archive records no new
     notices for those UIDs. See the
     [expiry and delivery checks](tmp/tasks/dev/terminal-retired-check-0826-20261126-PqN0mb/README.md).
+  - The latest 21-sample check matched 18 samples. The differences came from one retired Splat
+    alert and two near-deadline warnings. The scrape timing shows why the CVAT and PurpleAir
+    warnings cleared on different rule evaluations. See the
+    [replica timing evidence](tmp/tasks/dev/replica-window-0852-20261126-wh4SJA/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
