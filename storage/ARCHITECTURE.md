@@ -110,12 +110,12 @@ files remain in destination history. Each success receipt requires every selecte
 comparison and a stable source inventory. Initial activation also requires a destination-only
 readback. These asynchronous copies do not create an atomic filesystem snapshot.
 
-The [East Dagster file backup](k8s/dagster-artifacts-east.yaml) copies selected aged files from
-the West artifact claim and retains replaced destination files. For a selected survey journal,
-it stages one version and uses that version for both the copy and its checksum. The other
-selected files still use source checksums and a second copy to reconcile changes. The Job
-publishes `latest-success` only after it verifies every selected destination file. Each file
-reflects the time the Job read it.
+The [East Dagster file backup](k8s/dagster-artifacts-east.yaml) copies selected files from the
+West artifact claim and retains replaced destination files. It stages one version of the survey
+journal when the file exists. The copy and checksum use the same staged version. The one-hour
+age filter applies to other files. Those files use source checksums and a second copy to
+reconcile changes. The Job publishes `latest-success` only after it verifies every selected
+destination file. Each file reflects the time the Job read it.
 
 Database recovery uses database-native paths for
 [Map PostGIS](map-postgis-regional-replication.md),

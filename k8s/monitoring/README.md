@@ -144,10 +144,15 @@ The bridge attempts at most two captures per poll, each with a 45-second limit. 
 completion marker only after all artifact uploads succeed. Failed captures retry independently
 of notification delivery. Pending captures are saved before helper execution and remain queued
 after their alerts expire. Retries rotate so a failed destination cannot starve later Jobs.
-Safe API or object-store error classes and HTTP status codes remain in retry state. A capture
-timeout also records the last known capture stage. A capture failure fails the scheduled
-monitor run. Existing monitor-health checks retain that failure signal. The alert details
-contain the archived bundle location after successful capture.
+Confirmed terminal capture receipts stay with the Job UID across metric gaps and changes in
+alert activation time. The bridge checks up to four inactive receipts per poll. It retires each
+receipt after Kubernetes confirms deletion or replacement. Failed or invalid reads keep the
+receipt. A replacement UID gets a separate capture. Alerts without a confirmed UID keep their
+activation time as part of the capture identity. Safe API or object-store error classes and
+HTTP status codes remain in retry state. A capture timeout also records the last known capture
+stage. A capture failure fails the scheduled monitor run. Existing monitor-health checks retain
+that failure signal. The alert details contain the archived bundle location after successful
+capture.
 
 If the Job is already absent, the bundle preserves the alert and an explicit unknown outcome.
 It cannot reconstruct deleted logs or prove why the Job disappeared. Retain Jobs and
@@ -158,17 +163,18 @@ Recovery requires three missing-series polls and a successful scoped rule read. 
 pending rule blocks recovery. A failed rule read defers recovery without clearing the saved
 failure status. This prevents missing query samples from creating false recovery messages.
 
-`prometheus-email-bridge.yaml` closes that notification gap with a one-minute, one-CPU, 64-MiB
+`prometheus-email-bridge.yaml` closes that notification gap with a one-minute, one-CPU, 256-MiB
 Guaranteed-QoS CronJob on the repository-standard, digest-pinned Python 3.14 slim runtime. Its
 instant PromQL query does not download the cluster-wide active-alert feed. It requests only
 firing `IHV*` series labeled for the `nrp-thingsboard` or `ihv-cenic` namespace and `ihv` team.
 
 The bridge queries both named Prometheus replicas through their in-cluster Services. It keeps
 an alert when either replica reports it firing. Recovery requires both scoped rule reads to
-succeed and both replicas to clear the identity. One failed replica query fails the poll.
-Public load-balancer selection cannot turn a partial view into a recovery. Query and rule URL
-lists must contain matching pairs, with at most four sources. Single-source operator overrides
-remain available when those lists are empty.
+succeed and both replicas to clear the identity. A failed replica query records an outage. The
+bridge can still deliver terminal Job failures from an available replica after it verifies the
+native Job UID and failed condition. It also retries durable pending terminal deliveries. Query
+and rule URL lists must contain matching pairs, with at most four sources. Single-source
+operator overrides remain available when those lists are empty.
 
 Replica transport labels do not change an alert's logical identity. API warnings reject a
 partial response. Existing transition state and pending diagnostic captures remain intact. The

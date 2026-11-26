@@ -25,8 +25,12 @@ inventory fails the run before transfer.
 The worker first copies new or changed files. It then captures the complete current source
 inventory and calculates every SHA-256 checksum. It reads every selected destination file and
 compares the checksum. It repairs missing or different files through a separate retained
-version directory, then verifies those files again. Source changes during checksum capture or
-verification prevent publication of a success receipt.
+version directory for each pass, then verifies those files again.
+
+If West changes during verification, the worker keeps proofs for the unchanged files. It checks
+additions and replacements in the next pass. A removed source file stays at the destination and
+leaves the receipt. After three verification passes, the run fails if any current source file
+or directory still needs verification.
 
 The worker stores receipts, its lock and retained versions under `.ihv-mirror/` on each
 destination. This path is reserved and must not exist on the West source. Files retain their
@@ -69,6 +73,56 @@ Keep each schedule suspended until its seed and independent readback pass. The g
 reliability rules cover terminal failures, approaching deadlines and thirty hours without
 success after activation. Destination failure must not stop the West refresh or the other
 regional copy.
+
+## Opt-in parallel verification
+
+The copy command can distribute the full checksum pass across read-only workers. The current
+manifests use the local verification path. A coordinated run passes `--verification-session`,
+both claim UIDs and the reader counts to the copy command. Use a unique session in the same
+format as a mirror run ID. The writer assigns a separate run ID to its retained versions and
+final receipt. Set `--verification-timeout` in seconds for the whole verification session.
+
+Each worker runs `read-shards` with the same `--verification-session`. Set `--proof-role` to
+`west` or `east` and `--reader-slot` to its zero-based slot for that role. Pass its input claim
+UID with `--claim-uid`. Mount that claim read-only at `--source`. Mount the destination
+subdirectory `.ihv-mirror/verification` at `--relay-root`. Set up this control directory before
+starting the reader Pods.
+
+The writer publishes the exact assignments while it owns the existing destination lock. Each
+worker reads its assignment and publishes one receipt. The East worker reads a session marker
+on its data mount. The writer checks each East file identity against its own destination view.
+It reconciles the receipts against a fresh West inventory and verifies every repair before
+publishing the normal success pointer. Keep the readback in a separate destination-only Job.
+
+The relay retains session plans and reports under the control directory. Account for them in
+the claim's space budget before enabling a daily schedule.
+
+### Render a coordinated schedule
+
+Use the published `s3-mirror` GitLab CI receipt for the current build inputs. Supply distinct
+eligible node names for each reader role. For Pacific, use `ihv-data-cephfs` as the destination
+claim and set `--region pacific`.
+
+```sh
+kubectl -n ihv-cenic get pvc ihv-data-cephfs-west-v1 ihv-data-cephfs-east-v1 \
+  -o json > live-pvcs.json
+
+.venv/bin/python -m storage.recovery.shared_media_schedule \
+  --region east --ci-receipt image-receipt.json --claims live-pvcs.json \
+  --west-node "$west_node_1" --west-node "$west_node_2" \
+  --mirror-node "$east_node_1" --mirror-node "$east_node_2" --mirror-node "$east_node_3" \
+  --output mirror-schedule.json
+```
+
+The output contains the existing writer and two indexed reader CronJobs. All three are
+suspended. The writer uses 4 GiB of memory. The reader anti-affinity applies to Pods in the
+same Job. West readers use `us-west`. Destination readers use `us-east` for East and `us-west`
+for Pacific. The workers derive one session from the native scheduled Job name and destination
+claim UID. Prepare `.ihv-mirror/verification` on the destination before the reader Pods mount
+it. Use an explicit session ID for manually created Jobs.
+
+Check the live claim UIDs and review the rendered plan before applying it. Qualify the writer,
+both reader Jobs, and the independent destination readback before daily activation.
 
 ## Independent readback
 

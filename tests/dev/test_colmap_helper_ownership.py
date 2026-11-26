@@ -177,3 +177,17 @@ def test_colmap_archive_restages_and_runs_without_mcp(tmp_path: Path) -> None:
     )
     assert cli.returncode == 0, cli.stderr
     assert "--frame-indices" in cli.stdout
+
+    geometry_path = Path("ingestion/workflows/splat_geometry.py")
+    packaged_geometry = staged / "python" / geometry_path
+    assert packaged_geometry.read_bytes() == (ROOT / geometry_path).read_bytes()
+    geometry_cli = subprocess.run(
+        [sys.executable, "-S", "-m", "ingestion.workflows.splat_geometry", "--help"],
+        cwd=staged.parent,
+        env={"PATH": os.environ["PATH"], "PYTHONPATH": str(staged / "python")},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert geometry_cli.returncode == 0, geometry_cli.stderr
+    assert "model output" in geometry_cli.stdout

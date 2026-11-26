@@ -1,5 +1,6 @@
 """Verify durable diagnostics independently of worker death and notification state."""
 
+from http.client import IncompleteRead
 import json
 import subprocess
 from unittest.mock import Mock
@@ -7,6 +8,7 @@ from unittest.mock import Mock
 import pytest
 
 from k8s.monitoring import prometheus_failure_capture as capture
+from k8s.monitoring.prometheus_alert_contract import alert_series_key
 from k8s.runtime.k8s_service_account import KubernetesApiError
 
 
@@ -60,6 +62,180 @@ def test_capture_retries_failed_upload_even_after_alert_notification(monkeypatch
         current["ihv-cenic", "failure"]["diagnostic_capture"]["s3_prefix"] == "s3://test/ok/"
     )
     assert state["resources"]["already_notified"]["status"] == "failing"
+
+
+def test_confirmed_capture_survives_metric_gap_and_legacy_receipt(monkeypatch):
+    """Keep the original capture for one UID and capture a replacement UID separately."""
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    run = Mock(
+        return_value=subprocess.CompletedProcess([], 0, '{"s3_prefix":"s3://test/new/"}')
+    )
+    monkeypatch.setattr(capture.subprocess, "run", run)
+    candidate = alert()
+    candidate["labels"]["job_uid"] = "uid-a"
+    identity = alert_series_key(candidate)
+    saved_key = json.dumps([*identity, candidate["activeAt"]])
+    original = {"s3_prefix": "s3://test/original/"}
+    state = {
+        capture.STATE_KEY: {
+            "captured": {saved_key: original},
+            "pending": {},
+        }
+    }
+
+    capture.capture_job_failure_alerts({}, state)
+    state = json.loads(json.dumps(state))
+    assert state[capture.STATE_KEY]["captured"] == {saved_key: original}
+    candidate["activeAt"] = "2026-11-18T17:00:00Z"
+    capture.capture_job_failure_alerts({identity: candidate}, state)
+    assert candidate["diagnostic_capture"] == original
+    run.assert_not_called()
+
+    replacement = alert()
+    replacement["labels"]["job_uid"] = "uid-b"
+    capture.capture_job_failure_alerts({alert_series_key(replacement): replacement}, state)
+    assert replacement["diagnostic_capture"] == {"s3_prefix": "s3://test/new/"}
+    run.assert_called_once()
+
+
+def test_confirmed_capture_retry_keeps_one_pending_entry_for_a_changed_activation(monkeypatch):
+    """A new activation time cannot queue a second capture during a durable retry."""
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    run = Mock(side_effect=subprocess.TimeoutExpired(["capture"], 45))
+    monkeypatch.setattr(capture.subprocess, "run", run)
+    candidate = alert()
+    candidate["labels"]["job_uid"] = "uid-a"
+    identity = alert_series_key(candidate)
+    legacy_key = json.dumps([*identity, candidate["activeAt"]])
+    state = {
+        capture.STATE_KEY: {
+            "captured": {},
+            "pending": {legacy_key: {"alert": candidate, "attempts": 3}},
+            "cursor": legacy_key,
+        }
+    }
+    reappeared = alert()
+    reappeared["labels"]["job_uid"] = "uid-a"
+    reappeared["activeAt"] = "2026-11-18T17:00:00Z"
+
+    assert capture.capture_job_failure_alerts({identity: reappeared}, state) == (True, True)
+    (pending,) = state[capture.STATE_KEY]["pending"].values()
+    assert pending["attempts"] == 4
+    assert pending["alert"]["activeAt"] == candidate["activeAt"]
+    run.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("native_uid", "status_code", "retained"),
+    [
+        ("uid-a", None, True),
+        ("uid-b", None, False),
+        ("", None, True),
+        ("", 404, False),
+        ("", 403, True),
+        ("", 503, True),
+        pytest.param("", "truncated", True, id="truncated-response"),
+    ],
+)
+def test_inactive_terminal_receipt_uses_native_job_identity(
+    monkeypatch, native_uid, status_code, retained
+):
+    """Remove a receipt only after Kubernetes confirms deletion or replacement."""
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    candidate = alert()
+    candidate["labels"]["job_uid"] = "uid-a"
+    identity = alert_series_key(candidate)
+    saved_key = json.dumps([*identity, candidate["activeAt"]])
+    receipt = {"s3_prefix": "s3://test/original/"}
+    state = {capture.STATE_KEY: {"captured": {saved_key: receipt}, "pending": {}}}
+    namespace, name = capture.failure_target(candidate)
+    path = f"/apis/batch/v1/namespaces/{namespace}/jobs/{name}"
+    client = Mock()
+    if status_code == "truncated":
+        client.request.side_effect = IncompleteRead(b'{"metadata":')
+    elif status_code:
+        client.request.side_effect = KubernetesApiError("GET", path, status_code, "test")
+    else:
+        client.request.return_value = {
+            "metadata": {"namespace": namespace, "name": name, "uid": native_uid}
+        }
+    monkeypatch.setattr(
+        capture.KubernetesServiceAccountClient, "from_environment", Mock(return_value=client)
+    )
+    collect = Mock()
+    monkeypatch.setattr(capture.subprocess, "run", collect)
+
+    capture.capture_job_failure_alerts({}, state)
+
+    assert state[capture.STATE_KEY]["captured"] == ({saved_key: receipt} if retained else {})
+    assert client.request.call_count == 1
+    assert client.request.call_args.args == (path,)
+    collect.assert_not_called()
+
+
+def test_inactive_terminal_receipt_checks_rotate_across_polls(monkeypatch):
+    """Do not let retained live Jobs prevent a later absent Job from being checked."""
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    captured = {}
+    for index in range(9):
+        candidate = alert()
+        candidate["labels"]["job_uid"] = f"uid-{index}"
+        candidate["labels"]["job_name"] += f"-{index}"
+        key = json.dumps([*alert_series_key(candidate), candidate["activeAt"]])
+        captured[key] = {"s3_prefix": "s3://test/original/"}
+    state = {capture.STATE_KEY: {"captured": captured, "pending": {}}}
+
+    def lookup(path, **_kwargs):
+        name = path.rsplit("/", 1)[-1]
+        index = name.rsplit("-", 1)[-1]
+        if index == "8":
+            raise KubernetesApiError("GET", path, 404, "test")
+        return {"metadata": {"name": name, "namespace": "ihv-cenic", "uid": f"uid-{index}"}}
+
+    client = Mock()
+    client.request.side_effect = lookup
+    monkeypatch.setattr(
+        capture.KubernetesServiceAccountClient, "from_environment", Mock(return_value=client)
+    )
+    for _ in range(3):
+        calls_before = client.request.call_count
+        capture.capture_job_failure_alerts({}, state)
+        assert 0 < client.request.call_count - calls_before <= 4
+        state = json.loads(json.dumps(state))
+    assert state[capture.STATE_KEY]["captured"] == {
+        key: receipt for key, receipt in captured.items() if "uid-8" not in key
+    }
+
+
+def test_finished_capture_is_persisted_before_the_next_collector_starts(monkeypatch):
+    """A crash in the second capture keeps the first UID's saved receipt."""
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    run = Mock(
+        side_effect=[
+            subprocess.CompletedProcess([], 0, '{"s3_prefix":"s3://test/first/"}'),
+            KeyboardInterrupt(),
+        ]
+    )
+    monkeypatch.setattr(capture.subprocess, "run", run)
+    candidate = alert()
+    candidate["labels"]["job_uid"] = "uid-a"
+    second = alert()
+    second["labels"]["job_uid"] = "uid-b"
+    current = {alert_series_key(item): item for item in (candidate, second)}
+    saved = []
+
+    def persist(state):
+        saved.append(json.loads(json.dumps(state)))
+
+    with pytest.raises(KeyboardInterrupt):
+        capture.capture_job_failure_alerts(current, {}, persist=persist)
+
+    run.reset_mock(side_effect=True)
+    run.return_value = subprocess.CompletedProcess([], 0, '{"s3_prefix":"s3://test/second/"}')
+    capture.capture_job_failure_alerts(current, saved[-1], persist=persist)
+    assert candidate["diagnostic_capture"] == {"s3_prefix": "s3://test/first/"}
+    assert second["diagnostic_capture"] == {"s3_prefix": "s3://test/second/"}
+    run.assert_called_once()
 
 
 @pytest.mark.parametrize(

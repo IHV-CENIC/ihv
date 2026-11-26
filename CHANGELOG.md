@@ -1,13 +1,470 @@
 # Changelog
 
+## 2026-11-26
+
+- Verify the twelfth scheduled Central alert-audit backup. The writer completed in 21 seconds.
+  A reader on a different node checked both private versions. Both Prometheus replicas reported
+  the writer's exact success time. See the
+  [backup and exact readback](tmp/tasks/dev/central-audit-0821-20261126-mTBK46/README.md).
+
+- Verify current CVAT and direct ODM recovery. CVAT returned HTTP 200 and had a ready backend
+  endpoint. All 20 sampled Dagster runs succeeded. The live survey journal differs from an
+  all-zero file. The approval still has one failed H4 COG step. See the
+  [service and raster evidence](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md).
+
+- Verify bridge container startup after a missing NVIDIA runtime error on
+  `ry-gpu-08.sdsc.optiputer.net`. The bridge module loaded on that node and on the control node
+  with the same pinned images. See the
+  [startup checks](tmp/tasks/dev/bridge-gpu08-0802-20261126-KqG3Zk/README.md).
+
 ## 2026-11-25
 
-- Publish the B North sky-opacity experiment for visual comparison. The held-out sky
-  has more blue-tinted pixels, and foreground scores near the skyline fall.
+- Verify alert polling recovery after Prometheus replica 1 finished replay. Both named replicas
+  answered queries. The 07:57 UTC bridge Job reconciled 95 firing alert series and the saved
+  outage state cleared. See the
+  [recovery and alert comparison](tmp/tasks/dev/bridge-live-0756-20261125-IjINUh/README.md).
 
-- Publish a multi-view sky filter comparison for the B North compact i360 patch. Remove
-  1,826 Gaussians with sky support from at least eight camera positions and no foreground
-  mask conflict.
+- Exclude `prp-gpu-2.t2.ucsd.edu` from both ChirpStack dead-man schedules after three deadline
+  failures. The first six scheduled Jobs passed after the change. See the
+  [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
+
+- Verify full independent Central regional artifact readback. The reader downloaded 83,349
+  compute logs and verified all eight approval archive hashes. See the
+  [scheduled recovery and full readback](tmp/tasks/dev/central-artifacts-finished-0728-20261125-qptwHz/README.md).
+
+- Verify the eleventh scheduled Central audit backup. The writer finished in 26 seconds. A
+  reader on a different node verified both private versions and the archive hash. See the
+  [backup and exact readback](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md).
+
+- Verify private West capture versions for three absent Splat Jobs. The stored records match
+  all three original Job UIDs. The reader verified 3,884 execution log lines, and the archive
+  has one SMTP acceptance per Job failure. See the
+  [capture and delivery audit](tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/README.md).
+
+- Trace four scheduled Job deadlines to two nodes. Three Jobs used cached images on Haosu-09.
+  The bridge started one second before it was stopped after two delayed pulls. The external
+  monitor's freshness failure and recovery emails both reached SMTP. See the
+  [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
+
+- Verify two exact private object versions restored by the scheduled Central artifact copy. The
+  writer compared 83,349 compute logs and eight approval archives. Full independent readback
+  remains open. See the
+  [exact restored versions](tmp/tasks/dev/urgent-live-0702-20261125-P0tjEV/README.md#central-restored-versions).
+
+- Verify scheduled East CVAT backup recovery. The writer finished in 485 seconds. A separate
+  reader verified the exact receipts, encrypted bundle and all 337 private object versions. See
+  the
+  [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat).
+
+- Verify one accepted outage notification after replica 1 lost readiness. The worker rebooted.
+  All 106 terminal Job alerts on replica 0 match native failures and saved acknowledgments. See
+  the
+  [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
+
+- Confirm a second alert polling outage after Prometheus replica 1 lost readiness. The bridge
+  recorded six consecutive failed polls. A bounded observer checks both endpoints and the next
+  scheduled reconciliation. See the
+  [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge).
+
+- Verify Prometheus replica recovery and resumed alert reconciliation. The scheduled bridge
+  reconciled 115 firing alerts and cleared the outage state. The replicas agreed on 106
+  terminal Job alerts after replay. See the
+  [recovery evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
+
+- Preserve confirmed terminal Job alerts when a Prometheus replica is unavailable. The bridge
+  retains positive terminal observations across retries and retries durable deliveries.
+  Recovery requires complete reads. See the
+  [alert checks](tmp/tasks/dev/terminal-alert-replica-loss-20261125-d44xa6/README.md).
+
+- Verify the tenth scheduled Central audit backup. The independent reader verified both private
+  versions and the archive hash. See the
+  [backup and readback](tmp/tasks/dev/central-audit-0621-20261125-zRG5pU/README.md).
+
+- Compare CVAT Redis slow-fsync warnings with the two captured autoscaler deadlines. Neither
+  Job overlapped a warning after application startup. Two Jobs that overlapped warnings
+  completed. See the
+  [fsync timing check](tmp/tasks/dev/cvat-redis-fsync-followup-20261125-hBckLv/README.md).
+
+- Confirm the email bridge missed seven alert polls when Prometheus replica 0 was unreachable.
+  The scheduled Job exited zero during the outage. See the
+  [bridge and replica evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
+
+- Trace the CVAT autoscaler exit 255 after a host reboot and during runtime errors. Both
+  replicas report a newer kernel and a kubelet restart. The replacement Pod completed on the
+  same node. See the
+  [host and runtime evidence](tmp/tasks/dev/cvat-exit255-followup-20261125-jbFBgv/README.md).
+
+- Exclude PAS from CVAT autoscaler placement after the pinned init image pull times out again
+  at the same registry address. The next three scheduled Jobs pass in 16 to 17 seconds. See the
+  [recurrence and placement check](tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/README.md).
+
+- Verify six hours of stable InfluxDB standby timeout and HTTP 500 counters. A bounded observer
+  now captures both Prometheus replica views and the database logs on a counter change. See the
+  [timeout follow-up](tmp/tasks/dev/influx-timeout-followup-20261125-ehEdT2/README.md).
+
+- Match the delayed Central backup reader on Haosu-07 to a concurrent 10 to 20 GB image pull.
+  Both Prometheus replicas show the overlap and the following disk pressure. Two CVAT Jobs then
+  completed on the same node. See the
+  [pull timing](tmp/tasks/dev/haosu-recurrence-20261125-aGOzJs/README.md).
+
+- Verify the ninth scheduled Central audit backup. The first reader reached its deadline during
+  image pull. A separate reader verified both private versions and the archive hash. Both
+  Prometheus replicas recorded the writer's exact success time. See the
+  [backup and reader retry](tmp/tasks/dev/central-audit-0521-20261125-e1u90O/README.md).
+
+- Exclude `sdsmt.gp-argo.greatplains.net` from the CVAT import worker autoscaler after three
+  Job deadlines. The next three scheduled Jobs finish in 17 to 25 seconds. See the
+  [placement check](tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md).
+
+- Render suspended mirror writer and reader CronJobs from a matching GitLab CI receipt and
+  bound claims. Two consecutive native runs pass independent readback. See the
+  [schedule checks](tmp/tasks/dev/mirror-scheduled-plan-20261125-tvJmBS/README.md).
+
+- Measure the native mirror verifier on 997,122 synthetic paths. A 4 GiB test completes with
+  zero memory limit events. A scheduled writer and five readers also pass the independent
+  CephFS readback test. See the
+  [scale and scheduling checks](tmp/tasks/dev/mirror-relay-native-scale-20261125-coRPr6/README.md).
+
+- Recheck terminal Job alert delivery after two Jobs left the firing set. The live audit
+  matched 108 firing UIDs and 161 saved acknowledgments to exactly one failure acceptance each.
+  Both pending queues were empty. See the
+  [alert recheck](tmp/tasks/dev/terminal-alert-recheck-20261125-A6NCKY/README.md).
+
+- Suspend the launcher for the terminal September 25 combined approval. The four published Big
+  orthomosaics cover all five source captures. See the
+  [rollout](tmp/tasks/dev/sept25-combined-hold-20261125-Blv0Gg/README.md).
+
+- Select the live survey journal independently from the East Dagster backup's one-hour bulk age
+  filter. The native test verified the fresh journal, an older bulk file, and the previous East
+  version. See the
+  [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md).
+
+- Verify the eighth scheduled Central audit backup and independent readback. Both private
+  object versions passed. The two Prometheus replicas recorded the same success time. See the
+  [backup evidence](tmp/tasks/dev/central-audit-0421-20261125-JIATpT/README.md).
+
+- Trace a CVAT autoscaler deadline failure after both images were cached. The next successful
+  run cleared the project alert while it was pending. An observer now records slow Pods before
+  their deadline. See the
+  [deadline and alert audit](tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md).
+
+- Integrate parallel checksum verification into the shared-media mirror worker. On disposable
+  CephFS claims, read-only workers detected a same-size mismatch. The writer repaired it and
+  retained the old data. An independent reader verified the receipt. See the
+  [worker checks](tmp/tasks/dev/mirror-relay-integration-20261125-hKdHbU/README.md).
+
+- Verify that both Pacific claims remain attached during two alert resets. Both resets follow
+  failed kube-state-metrics scrapes. The pool still reports five incomplete placement groups.
+  See the
+  [alert reset check](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/pacific-alert-reset.md).
+
+- Verify mirror checksum receipt reconciliation on separate native CephFS claims. The prototype
+  distinguishes repairs, source changes and removals. A Linux scale check covers 997,122 paths.
+  See the [merge checks](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/README.md).
+
+- Verify the CephFS proof handoff for parallel mirror checks. Read-only data mounts, exclusive
+  receipt publication and cross-node writer locks pass on a disposable claim. See the
+  [handoff check](tmp/tasks/dev/mirror-proof-transport-20261125-dsvvL7/README.md).
+
+- Verify simultaneous West and East checks of 396 files. Both read-only claims match every
+  expected checksum. Their short sample rates exceed the one-pass floor. See the
+  [paired claim check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md).
+
+- Verify the seventh scheduled Central audit backup and independent exact-version readback.
+  Both private objects match. Both Prometheus replicas still showed the prior hour after the
+  writer completed. See the
+  [backup and replica checks](tmp/tasks/dev/central-audit-0321-20261125-yK6Vbs/README.md).
+
+- Verify parallel checksum reads on the existing East mirror. Three concurrent nodes matched
+  192 files at a combined 141.5 MB/s. The daily limit still needs sustained West and East
+  measurements. See the
+  [parallel checks](tmp/tasks/dev/east-four-node-check-20261125-613dNz/README.md).
+
+- Verify the deployed alert bridge read path on Cisco1. It reads both named Prometheus replicas
+  and confirms 108 terminal Job UIDs. The placement review remains open. See the
+  [native check](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md).
+
+- Verify a natural CVAT autoscaler success on Haosu-07 after the earlier image pull deadline.
+  Both replicas report the same owned Pod and completed Job. See the
+  [same-node recovery](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/haosu-cvat.md).
+
+- Measure East mirror checksum concurrency with two disjoint read-only samples. Both
+  comparisons matched every expected hash. Thirty-two hash workers improved the sample rate by
+  28% to 31%. The daily limit remains unqualified. See the
+  [worker comparison](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/README.md).
+
+- Measure East shared-media verification on the retained claims. The source read rate puts one
+  pass at 21.8 hours. An East-node sample matched on both claims. The 20-hour daily limit
+  remains unqualified. See the
+  [throughput checks](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/README.md).
+
+- Reconcile source changes during regional shared-media verification. Keep valid proofs for
+  unchanged files and recheck changed paths. Require fresh comparison reports and preserve
+  retained destination versions. Verify the packaged worker on native CephFS. See the
+  [source reconciliation checks](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
+
+- Verify recovery of the 18:20 Pacific CVAT autoscaler Job. The first Pod exited 255. Its
+  replacement completed on the same node. Preserve the observed startup and termination. See
+  the [retry evidence](tmp/tasks/dev/cvat-autoscaler-recurrence-20261125-tGuIAn/README.md).
+
+- Verify alert handling after the 18:20 Pacific CVAT autoscaler retry. Both replicas recorded
+  completion without a failure alert. The delivery archive contains the terminal Splat control
+  and no alert for the retried Job. See the
+  [alert audit](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/cvat-alert-audit.md).
+
+- Verify the sixth consecutive scheduled Central audit backup. A separate node verified the
+  owner-only archive and receipt by exact version. See the
+  [backup readback](tmp/tasks/dev/central-audit-0221-20261125-weNYAk/README.md).
+
+- Verify that the West nightly refresh changed files in the active East checksum selection.
+  Four sampled files changed after inventory. A scratch snapshot returned permission denied.
+  Keep the active seed under observation. See the
+  [source change check](tmp/tasks/dev/east-source-cohort-20261125-24Rsfp/README.md).
+
+- Verify the packaged COLMAP restore on both West CephFS compute paths. All four packaged
+  source hashes matched. The native fixture reproduced all five archived model files and three
+  receipts. It passed interrupted publication and staging-link removal checks. See the
+  [image verification](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/image-verification.json).
+
+- Publish COLMAP CPU restore outputs on CephFS with exclusive hard links. Preserve existing
+  outputs and resume a matching partial model. Sync the model and receipts before publishing
+  the result. Native checks reproduced the archived bytes on both compute paths. See the
+  [CephFS restore verification](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md).
+
+- Verify the retained COLMAP input list against its original digest. Both ConfigMaps contain
+  the same 1,366 images. The West CephFS control returned `EINVAL` on an exclusive directory
+  rename. Keep the retained workers suspended while qualifying publication. See the
+  [native filesystem check](tmp/tasks/dev/splat-ba-retained-20261125-65rsQY/README.md).
+
+- Trace Central backup freshness to kube-state-metrics scrape timing. The six-hour sample
+  includes 19 successful scrapes longer than 60 seconds and 22 failed scrapes. A successful
+  scrape took 119.747 seconds and preceded a two-minute gap near the 17:21 backup. See the
+  [scrape comparison](tmp/tasks/dev/central-scrape-0121-20261125-DLcHf8/README.md).
+
+- Verify the fifth consecutive Central audit backup after the redirect failure. A separate
+  reader verified the owner-only archive and receipt by exact version. Both named Prometheus
+  replicas reported the Kubernetes success time. See the
+  [scheduled backup check](tmp/tasks/dev/urgent-0108-20261125-fC5QOD/README.md#central-audit-backup).
+
+- Verify the packaged COLMAP CPU restore worker in the native build. All four packaged source
+  hashes match the commit. The native converter reproduces the archived output bytes, accepts a
+  retry, and rejects changed calibration. See the
+  [image verification](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/image-verification.json).
+
+- Package the fixed-calibration COLMAP CPU restore worker. Compare its output with the archived
+  worker using native COLMAP. Screen camera registration and calibration before publication.
+  Sync the output files before publishing the result marker. See the
+  [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md).
+
+- Package the approved COLMAP bundle adjustment inputs and solver summary handoff. Match all
+  three archived staging receipts. Use the Linux kernel rename when libc lacks the wrapper. The
+  native image passed staging, model restore, collision and invalid path checks. See the
+  [input and Linux checks](tmp/tasks/dev/splat-ba-input-20261125-2LQuJ7/README.md).
+
+- Package the native COLMAP model-delta writer and reader. Their patches and ready receipt
+  match the archived format byte for byte. Publish the restored model only after every file
+  passes verification. See the
+  [model delta checks](tmp/tasks/dev/splat-model-delta-20261125-1mMAAM/README.md).
+
+- Verify the checkpoint file command in a native COLMAP build. The packaged source hash matched
+  the committed file. The Linux fixture passed its committed-WAL snapshot, exact copy and
+  page-cache receipt checks. See the
+  [native checkpoint verification](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md).
+
+- Package the COLMAP checkpoint file command. It snapshots committed SQLite rows and verifies
+  each file before replacing the destination. The archived bundle adjustment fixture produced
+  the same receipt with the maintained command. See the
+  [checkpoint file checks](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md).
+
+- Verify the fourth consecutive Central audit backup after the redirect failure. The 16:21
+  Pacific writer and an independent reader passed on separate nodes. The reader verified the
+  private archive and receipt by exact version. See the
+  [scheduled backup check](tmp/tasks/dev/central-audit-0021-20261125-QOBVzY/README.md).
+
+- Require the native Dagster import check before CI records successful image reuse. The check
+  uses the exact registry digest. A failure keeps the receipt pending. Verify the published
+  digest from GitLab job 199093 with the existing 600-second deadline. See the
+  [reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md).
+
+- Verify the packaged Splat mapping database worker in a native COLMAP build. The source hash
+  matches the committed file, and the packaged CLI passes the Linux SQLite fixture. This build
+  had registry publication disabled. See the
+  [native build check](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md#native-build).
+
+- Reconcile the new Splat preflight alert by Job UID. Both Prometheus replicas match the native
+  failure. The bridge saved one acknowledgment and one capture. SMTP accepted one notification.
+  The corrected fixture passed on the same trainer image. See the
+  [terminal Job check](tmp/tasks/dev/urgent-alert-drift-20261125-UW8qyb/README.md).
+
+- Package the Splat mapping database worker in the COLMAP build context. It preserves mapping
+  tables and checksums while leaving the full source intact. See the
+  [archive compatibility check](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md).
+
+- Add the COLMAP runner to GitLab image review. The existing builder accepts the planned
+  archive and retains the native build identity. Verify the geometry file in a separate
+  unpublished image build. See the
+  [build and CI checks](tmp/tasks/dev/colmap-review-ci-20261125-z823go/README.md).
+
+- Stage the maintained Splat geometry checker in the COLMAP image build context. Verify the CLI
+  from the isolated archive. See the
+  [packaging check](tmp/tasks/dev/splat-colmap-geometry-package-20261125-0LStB5/README.md).
+
+- Verify that the public Prometheus endpoint returns samples from either named replica across
+  requests. Match both runtime fingerprints and the Central backup's raw sample timestamps. See
+  the [routing evidence](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
+
+- Verify the 15:21 Pacific Central alert-audit backup. An independent Job read the exact
+  private archive and receipt versions. See the
+  [scheduled writer and readback](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md#scheduled-backup-and-readback).
+
+- Identify the two CephFS CSI Pods on the nodes with retained Pacific attachments. Both Pods
+  report Ready and the data pool still has five incomplete placement groups. See the
+  [CSI and mount evidence](tmp/tasks/dev/pacific-csi-node-health-20261125-ZEA4ud/README.md).
+
+- Trace the Splat bundle adjustment checkpoint files to four suspended Jobs. Check exact model
+  restore, corruption rejection, and committed SQLite snapshots. See the
+  [checkpoint format evidence](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md#bundle-adjustment-checkpoint-handoff).
+
+- Export the standby InfluxDB storage-writer timeout counter. Verify one fresh series on both
+  Prometheus replicas and the public endpoint. See the
+  [counter verification](tmp/tasks/dev/influx-writer-stages-20261125-D9GxsN/README.md).
+
+- Verify that the weekly node-review image reports 56 overdue node entries and three process
+  entries. Reconcile the one terminal Job alert that stopped firing with its archived
+  notification. See the
+  [reviewer and alert audit](tmp/tasks/dev/urgent-alert-drift-20261125-ppYbD4/README.md).
+
+- Reproduce the Central S3 same-URL redirect with unsigned HEAD requests. Matched West and East
+  requests pass through the same TLS addresses. See the
+  [Central transport comparison](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md).
+
+- Trace a 30-second CVAT alert recovery difference to kube-state-metrics scrape timing. Confirm
+  one SMTP acceptance per alert transition. See the
+  [replica and delivery checks](tmp/tasks/dev/cvat-replica-recovery-20261125-w9tmG4/README.md).
+
+- Verify the first three scheduled CVAT autoscaler Jobs after the GP Argo placement change. All
+  three completed in 19 to 28 seconds. Both autoscaler alerts cleared. See the
+  [scheduled runs and alert checks](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md#scheduled-recovery).
+
+- Exclude GP Argo from future CVAT autoscaler Jobs after a sandbox deadline and delayed
+  cleanup. Verify live placement and retain the Central backup hold. See the
+  [placement evidence](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md).
+
+- Trace the 14:26 Pacific CVAT autoscaler deadline to an init image pull timeout. The IPv4
+  address from the kubelet event also times out from a separate network. The current
+  authoritative address responds. See the
+  [registry address evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
+
+- Match the archived Splat geometry audit to its maintained worker. Confirm the scalar metrics,
+  CLI output, and input rejection on 13 controls. Preserve the retained ConfigMaps for their
+  suspended Jobs. See the
+  [geometry comparison](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md).
+
+- Verify the 14:21 Pacific Central alert-audit backup on Sphinx. The writer completed after a
+  115-second image pull. The independent reader verified the private archive and receipt by
+  exact version. See the
+  [scheduled run and readback](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/README.md).
+
+- Check for a live Pacific CephFS mount control. All six project claims remain Bound without
+  Pod consumers. No Pacific capacity sample appears in the six-hour check. Both known
+  attachment alerts are firing. See the
+  [mount control evidence](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md).
+
+- Verify all 20 sampled direct ODM Dagster runs succeeded. Read the separate September 25
+  combined-mission approval in its terminal failed state. All four published area rasters
+  return valid range responses and trace to the same five captures. See the
+  [approval and catalog check](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/direct-odm-review.md).
+
+- Pass the Dagster import check on Sphinx with the exact digest from GitLab job 199093. Its
+  image pull waited 143 seconds and started as the CVAT image pull ended. The original CI
+  receipt remains pending. See the
+  [verification evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
+
+- Verify the Dagster manifest from GitLab job 199093 by input tag and digest. The import
+  verification reached its deadline on Oru. Start an isolated check on another node with the
+  same digest and deadline. See the
+  [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
+
+- Match the CVAT and PurpleAir event timings to Haosu-07 kubelet metrics. A separate 144-second
+  runtime image pull overlapped the CVAT request. Keep diagnosis open for the node logs and
+  configuration. See the
+  [verified overlap](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/pull-overlap-verified.json).
+
+- Trace the 13:28 Pacific CVAT autoscaler deadline to a delayed image pull on Haosu-07. The
+  container started 12 seconds before the deadline. Kubelet recorded 44 image removals for
+  space earlier on that node. Two later scheduled Jobs passed on another node. See the
+  [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md).
+
+- Match ten InfluxDB primary replication errors to standby write HTTP 500 responses. The
+  responses averaged about 10 seconds in the first group and 20 in the second. The cause of the
+  storage wait remains open. See the
+  [standby response comparison](tmp/tasks/dev/influx-replication-target-metrics-20261125-lZvMJ9/README.md).
+
+- Verify the pinned Dagster health workload on Cisco1 while a direct ODM launcher is active.
+  Confirm that the launcher succeeds. Recheck the owner and live template for all three planned
+  backup observers. See the
+  [native check and observer pins](tmp/tasks/dev/cisco1-dagster-review-20261125-z6wQuq/README.md).
+
+- Verify Cisco1 idle CVAT reads and live archive heartbeats on Cisco1 and CSU. Match five
+  missing Central backup evaluations to failed kube-state-metrics scrapes on one Prometheus
+  replica. See the [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md)
+  and the [scrape trace](tmp/tasks/dev/central-freshness-replicas-20261125-YEvtJ7/README.md).
+
+- Review the West object versions for the 14 missing Pod streams. The ten matching log versions
+  contain two runtime diagnostics. Recheck the live exclusion registry and record 56 due node
+  reviews and three due process reviews. See the
+  [log version check](tmp/tasks/dev/retained-log-version-audit-20261125-tiD8cZ/README.md) and
+  the [node review](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md).
+
+- Verify the 13:21 Pacific Central alert-audit backup after the previous upload failure. The
+  Job completed in 20 seconds on the same node. A separate reader verified both private
+  versions. See the
+  [scheduled recovery evidence](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md#scheduled-recovery).
+
+- Reproduce Central S3 same-URL redirects from two nodes. Four HTTP 302 responses lacked S3
+  request IDs. Both private synthetic uploads and all 24 exact-version checks passed. See the
+  [Central redirect evidence](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
+
+- Reuse diagnostic captures for the same confirmed Job UID across metric gaps and activation
+  changes. Retire inactive receipts after Kubernetes confirms Job deletion or replacement. Keep
+  saved receipts when a lookup fails. See the
+  [capture evidence](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
+
+- Compare Pacific attachment and alert history. Both retained attachments stay attached in
+  every returned sample. The Pacific data pool has five incomplete placement groups. Keep the
+  original claims and mirror hold. See the
+  [storage evidence](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md).
+
+- Reconcile the 109 firing terminal Job alerts with native Job UIDs, saved acknowledgments,
+  SMTP acceptances and capture receipts. All 160 saved UID acknowledgments match the audit
+  archive. Both pending queues are empty. See the
+  [delivery audit](tmp/tasks/dev/urgent-delivery-20261125-XQgHq7/README.md).
+
+- Verify the exact Splat trainer image against its retained 4,000-step GPU run. The read-only
+  check verifies the checkpoint, four evaluation renders and exported PLY hash. See the
+  [native training readback](tmp/tasks/dev/splat-image-native-20261125-HxbTvd/README.md).
+
+- Verify the July 3 B North source for both the published multispectral ortho and the held RGB
+  trial. All 354 still exposures have nadir RGB and spectral headers. Terrain-based clearance
+  estimates exceed 15 m. See the
+  [source check](tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md).
+
+- Finish the read-only East Dagster artifact comparison. Of 134,538 paths in the failed
+  receipt, only the survey journal has a different checksum. All paths are present. The
+  scheduled backup and independent readback remain open. See the
+  [comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
+
+- Verify that both InfluxDB metadata snapshot checks recovered after the morning schedule gap.
+  Job API errors tracked a failing admission webhook. The replication write timeouts remain
+  open. See the
+  [schedule and replication evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing).
+
+- Publish the B North sky-opacity experiment for visual comparison. The held-out sky has more
+  blue-tinted pixels, and foreground scores near the skyline fall.
+
+- Publish a multi-view sky filter comparison for the B North compact i360 patch. Remove 1,826
+  Gaussians with sky support from at least eight camera positions and no foreground mask
+  conflict.
 
 - Publish the B North compact sky-mask comparison. Verify the same camera transform and 19
   held-out views against the compact baseline.

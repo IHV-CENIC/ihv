@@ -117,6 +117,51 @@ def test_one_failed_replica_does_not_become_an_empty_success(monkeypatch) -> Non
         query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv")
 
 
+def test_incomplete_reads_retain_available_alerts_across_retries(monkeypatch) -> None:
+    """Keep positive observations while reporting the overall outage."""
+    _replica_environment(monkeypatch)
+    monkeypatch.setenv("PROMETHEUS_ALERT_FETCH_ATTEMPTS", "2")
+    monkeypatch.setenv("PROMETHEUS_ALERT_RETRY_DELAY_SECONDS", "0")
+    alert = firing_alert("IHVAvailable")
+    available_reads = iter(([alert], []))
+
+    def response(settings):
+        if "replica-0" in settings.query_url:
+            raise OSError("replica unavailable")
+        return next(available_reads)
+
+    monkeypatch.setattr(query, "_query_firing_alerts", response)
+    monkeypatch.setattr(query, "_scoped_rule_alerts", lambda settings: [])
+
+    with pytest.raises(RuntimeError, match="replica unavailable") as failure:
+        query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv")
+
+    assert getattr(failure.value, "alerts", None) == [alert]
+
+
+def test_completed_retry_retains_only_terminal_observations(monkeypatch) -> None:
+    """Keep terminal candidates seen before the complete snapshot for confirmation."""
+    _replica_environment(monkeypatch)
+    monkeypatch.setenv("PROMETHEUS_ALERT_FETCH_ATTEMPTS", "2")
+    monkeypatch.setenv("PROMETHEUS_ALERT_RETRY_DELAY_SECONDS", "0")
+    terminal = firing_alert("IHVBatchJobFailed")
+    available_reads = iter(([terminal, firing_alert("IHVMemoryWarning")], []))
+    unavailable_reads = iter((OSError("replica unavailable"), None))
+
+    def response(settings):
+        if "replica-0" in settings.query_url:
+            error = next(unavailable_reads)
+            if error is not None:
+                raise error
+            return []
+        return next(available_reads)
+
+    monkeypatch.setattr(query, "_query_firing_alerts", response)
+    monkeypatch.setattr(query, "_scoped_rule_alerts", lambda settings: [])
+
+    assert query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv") == [terminal]
+
+
 @pytest.mark.parametrize("state", ["firing", "pending", "unavailable", "inactive"])
 def test_recovery_requires_every_replica_to_clear_the_identity(monkeypatch, state) -> None:
     """Block recovery while either replica is active or its rule read fails."""

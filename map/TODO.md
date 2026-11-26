@@ -634,6 +634,10 @@
   - The public map lists the July 3 B North NDVI orthomosaic under Multispectral. The RGB
     output with the texture defect remains on visual release hold. See the
     [public map](https://map-ihv-cenic.nrp-nautilus.io/).
+  - Both products use source `DJI_202607031154_002`. It has 354 nadir still exposures, each
+    with four multispectral bands and one RGB image. Terrain-based clearance estimates range
+    from 18.9 to 22.1 m. See the
+    [source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md).
   - Nine native detail windows show a northeast defect despite complete shots and passing
     coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
     COG. Preserve the visual release hold, original images, all output, and catalog records.
@@ -849,6 +853,10 @@
       pre-2026 work. The revised strip trial was cancelled, and its exact Job and owned Pod are
       absent. Keep validity, publication and recovery completion unqualified. See the
       [cancellation record](../tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-native-r2/README.md).
+  - The November 26 check confirmed the existing public object version. Signed metadata reads
+    returned HTTP 404 for the current plan's COG and native TIFF keys. The batch still records
+    the failed COG step and 16 previous retries. See the
+    [read-only check](../tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md#h4-approval).
   - [/] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
     Produce a native-grid COG with a valid mask without repeating the full ODM render.
     - [x] Check native sentinel, zero, and valid windows; preserve four float32 bands and prove

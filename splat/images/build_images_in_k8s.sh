@@ -38,6 +38,8 @@ set -euo pipefail
 #   BUILD_CONTEXT_SOURCE       build context selector: auto (default), git, or s3
 #                              auto prefers repo clone when clone auth is configured and only
 #                              falls back to S3 when clone auth is unavailable
+#   BUILD_CONTEXT_OUTPUT       export a COLMAP-only archive without cluster access
+#   BUILD_CONTEXT_INPUT        upload and build the caller-owned COLMAP-only archive
 #   TRAIN_CONTEXT_SUBPATH       trainer build context subdir (default: splat/images/splat-trainer)
 #   TRAIN_BASE_DOCKERFILE       trainer base Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile)
 #   TRAIN_DOCKERFILE            thin trainer Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile.patch)
@@ -116,9 +118,6 @@ source "${build_manifest_sh}"
 source "${config_loader_sh}"
 load_yaml_env "${SPLAT_IMAGE_BUILD_CONFIG_PATH:-}"
 
-k8s_image_require_env K8S_NAMESPACE
-k8s_image_require_env REGISTRY_REPO
-
 load_yaml_env "${root}/configs/image_build.yaml"
 # Load shared image defaults after the explicit profile so profile image choices stay authoritative.
 # shellcheck source=../../k8s/images/k8s_runtime_images.sh
@@ -135,19 +134,49 @@ BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"
 BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"
 IMAGE_TAR_PVC_NAME="${IMAGE_TAR_PVC_NAME:-}"
 
+if [[ -n "${BUILD_CONTEXT_INPUT:-}${BUILD_CONTEXT_OUTPUT:-}" ]]; then
+	if [[ "${BUILD_COLMAP}" != 1 || "${BUILD_TRAIN_BASE}" != 0 || "${BUILD_TRAIN_FINAL}" != 0 ]]; then
+		echo "Prepared Splat build contexts require a COLMAP-only build." >&2
+		exit 2
+	fi
+	if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+		k8s_image_require_build_context_input
+	else
+		context_dir="$(mktemp -d)"
+		trap 'k8s_image_cleanup_context "${context_dir}"' EXIT
+		ARCHIVE_PATH="${context_dir}/context.tgz" CTX_ROOT="${context_dir}" \
+			BUILD_CONTEXT_CONFIG_PATH="" BUILD_CONTEXT_SOURCE_ROOT="${root}/.." \
+			bash "${root}/scripts/prepare_colmap_buildctx.sh"
+		k8s_image_export_build_context "${context_dir}/context.tgz" "${BUILD_CONTEXT_OUTPUT}"
+		exit 0
+	fi
+fi
+
+k8s_image_require_env K8S_NAMESPACE
+k8s_image_require_env REGISTRY_REPO
+
 case "/${COLMAP_CONTEXT_SUBPATH}/" in
     *"/../"*|*"/./"*|"//"|//*|*[!a-zA-Z0-9_./-]* )
         echo "COLMAP_CONTEXT_SUBPATH must be a non-empty relative directory." >&2
         exit 2
         ;;
 esac
+TAG="$(k8s_image_sanitize_tag "$TAG")"
+if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+	BUILD_CONTEXT_SOURCE=s3
+	S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET:-ihv-cenic}"
+	context_key_prefix="${S3_CONTEXT_KEY_PREFIX:-buildctx}"
+	S3_CONTEXT_KEY="${context_key_prefix%/}/${COLMAP_IMAGE_NAME}-${TAG}.tgz"
+	COLMAP_S3_CONTEXT_KEY=""
+	GIT_CLONE_SECRET_NAME=""
+	GIT_CLONE_SSH_SECRET_NAME=""
+fi
 configure_splat_image_build_context
 
 if [[ -n "${IMAGE_TAR_PVC_NAME}" ]]; then
 	echo "Using PVC-backed image tar staging: ${IMAGE_TAR_PVC_NAME}" >&2
 fi
 
-TAG="$(k8s_image_sanitize_tag "$TAG")"
 run_id="$(date +%Y%m%d-%H%M%S)"
 
 colmap_image="${REGISTRY_REPO}/${COLMAP_IMAGE_NAME}:${TAG}"
@@ -155,6 +184,9 @@ train_base_image="${REGISTRY_REPO}/${TRAIN_BASE_IMAGE_NAME}:${TAG}"
 train_image="${REGISTRY_REPO}/${TRAIN_IMAGE_NAME}:${TAG}"
 
 colmap_job="$(k8s_image_sanitize_k8s_name "${COLMAP_JOB_PREFIX}-${run_id}")"
+if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+	colmap_job="$(k8s_image_build_job_name "${colmap_job}")"
+fi
 train_base_job="$(k8s_image_sanitize_k8s_name "${TRAIN_BASE_JOB_PREFIX}-${run_id}")"
 train_job="$(k8s_image_sanitize_k8s_name "${TRAIN_JOB_PREFIX}-${run_id}")"
 
@@ -205,6 +237,12 @@ if [[ "${WAIT_FOR_COMPLETION}" == "1" || ( "${BUILD_TRAIN_BASE}" == "1" && "${BU
 fi
 
 if [[ "${BUILD_COLMAP}" == "1" ]]; then
+	if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+		ARCHIVE_PATH="${BUILD_CONTEXT_INPUT}" K8S_NAMESPACE="${K8S_NAMESPACE}" \
+			S3_SECRET_NAME="${S3_SECRET_NAME}" S3_CONTEXT_BUCKET="${active_s3_context_bucket}" \
+			S3_CONTEXT_KEY="${active_colmap_s3_context_key}" \
+			bash "${root}/scripts/upload_buildctx_from_archive.sh"
+	fi
 	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-colmap.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
 		WAIT_TIMEOUT="${WAIT_TIMEOUT}" "${wait_job_helper}" "${colmap_job}" "${K8S_NAMESPACE}"

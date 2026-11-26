@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 from textwrap import dedent
+from time import time
 
 import pytest
 import yaml
@@ -16,11 +17,11 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 @pytest.mark.parametrize(
-    ("survey_journal", "change_after_receipt"),
-    [(False, False), (False, True), (True, True)],
+    ("survey_journal", "change_after_receipt", "fresh_journal"),
+    [(False, False, False), (False, True, False), (True, True, False), (True, True, True)],
 )
 def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
-    tmp_path: Path, survey_journal: bool, change_after_receipt: bool
+    tmp_path: Path, survey_journal: bool, change_after_receipt: bool, fresh_journal: bool
 ) -> None:
     """Use one survey journal snapshot and continue to reject other checksum mismatches."""
 
@@ -45,7 +46,13 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     report = source / report_name
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("old report")
-    (source / "map-ingestion/cache/stable.txt").write_text("stable file")
+    old_time = time() - 7200
+    if not fresh_journal:
+        os.utime(report, (old_time, old_time))
+    stable = source / "map-ingestion/cache/stable.txt"
+    stable.write_text("stable file")
+    os.utime(stable, (old_time, old_time))
+    (source / "map-ingestion/cache/fresh.txt").write_text("still changing")
     prior = backup / "current" / report_name
     prior.parent.mkdir(parents=True)
     prior.write_text("prior backup")
@@ -61,6 +68,7 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
             from pathlib import Path
             import shutil
             import sys
+            import time
 
             command, directory, *args = sys.argv[1:]
             source = Path(os.environ["TEST_SOURCE"])
@@ -81,6 +89,9 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
                 return hashlib.md5((root / relative).read_bytes()).hexdigest()
 
             if command == "lsf":
+                assert args[args.index("--min-age") + 1] == "1h"
+                cutoff = time.time() - 3600
+                files = [path for path in files if (root / path).stat().st_mtime < cutoff]
                 print(*files, sep="\n")
             elif command == "copy":
                 for relative in files:
@@ -154,6 +165,11 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     assert result.returncode == (0 if succeeds else 1), result.stderr
     assert (backup / "latest-success").exists() is succeeds
     if succeeds:
+        assert not (backup / "current/map-ingestion/cache/fresh.txt").exists()
+        run = (backup / "latest-success").read_text().strip()
+        receipt = (backup / f"receipts/{run}.md5").read_text().splitlines()
+        assert {row[34:] for row in receipt} == {report_name, "map-ingestion/cache/stable.txt"}
+        assert len(receipt) == 2
         expected_report = "old report" if survey_journal else "new report"
         assert (backup / "current" / report_name).read_text() == expected_report
         archived = list((backup / "versions").rglob(report.name))

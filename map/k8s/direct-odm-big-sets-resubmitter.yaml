@@ -10,7 +10,7 @@ spec:
   timeZone: Etc/UTC
   startingDeadlineSeconds: 120
   concurrencyPolicy: Forbid
-  suspend: false
+  suspend: true
   jobTemplate:
     metadata: {}
     spec:

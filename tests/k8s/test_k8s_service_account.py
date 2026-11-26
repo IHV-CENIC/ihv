@@ -85,7 +85,7 @@ def test_service_account_client_encodes_json_text_query_and_patch(monkeypatch) -
 
     def fake_urlopen(request, *, context: object, timeout: int) -> _Response:
         assert context is context_owner
-        assert timeout == 20
+        assert timeout == (20, 2, 20)[len(requests)]
         requests.append(request)
         return responses.pop(0)
 
@@ -106,6 +106,7 @@ def test_service_account_client_encodes_json_text_query_and_patch(monkeypatch) -
             query={"tailLines": "25"},
             response_json=False,
             accept_header="*/*",
+            timeout=2,
         )
         == "current log\n"
     )

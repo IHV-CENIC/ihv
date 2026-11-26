@@ -52,6 +52,11 @@ configured sequential or exhaustive matching, and incremental or global mapping.
 undistortion follows reconstruction. Invalid inputs retain a separate diagnostic location.
 Database, sparse-model, version, and timing artifacts belong to the run.
 
+The `splat.scripts.colmap_mapping_database` command takes a checkpointed feature database and a
+new destination path. It creates a reconstruction database with empty descriptor and raw match
+tables. The full feature database stays available for matching. The command verifies the
+retained rows before publishing the derived file and reports their fingerprints.
+
 COLMAP has its own CPU, memory, ephemeral-storage, and GPU settings. Feature and matching
 configuration must agree with the available GPU resources. Separating COLMAP from training does
 not make every COLMAP profile CPU-only. The [Job template](k8s/jobs/colmap-sfm.job.yaml) owns

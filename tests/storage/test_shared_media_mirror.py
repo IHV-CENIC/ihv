@@ -115,19 +115,221 @@ def test_changed_source_never_publishes_success(source, tmp_path, monkeypatch):
     assert not (destination / ".ihv-mirror/latest-success.json").exists()
 
 
-def test_missing_checksum_result_never_publishes_success(source, tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "stage, when", [("hashsum", "before"), ("hashsum", "after"), ("checksum", "after")]
+)
+def test_finite_source_changes_reverify_only_changed_files(
+    source, tmp_path, monkeypatch, stage, when
+):
+    destination = tmp_path / "east"
+    changed = "IHV/SORTED/image.dat"
+    removed = "IHV_UPLOAD/# retained.txt"
+    added = "IHV_UPLOAD/new/new.dat"
+    originals = {
+        path.relative_to(source).as_posix() for path in source.rglob("*") if path.is_file()
+    }
+    checked = []
+    changed_source = False
+    original = mirror.run_rclone
+
+    def move_source():
+        nonlocal changed_source
+        changed_source = True
+        (source / changed).write_bytes(b"refreshed overnight")
+        (source / removed).unlink()
+        (source / added).parent.mkdir()
+        (source / added).write_bytes(b"new capture")
+
+    def refresh(command, **kwargs):
+        if command[0] == "hashsum":
+            index = command.index("--files-from-raw") + 1
+            checked.append(set(Path(command[index]).read_text().splitlines()))
+        if not changed_source and command[0] == stage and when == "before":
+            move_source()
+        out = original(command, **kwargs)
+        if not changed_source and command[0] == stage and when == "after":
+            move_source()
+        return out
+
+    monkeypatch.setattr(mirror, "run_rclone", refresh)
+    result = copy(source, destination)
+
+    assert checked == [originals, {changed, added}]
+    assert (destination / changed).read_bytes() == b"refreshed overnight"
+    assert (destination / added).read_bytes() == b"new capture"
+    assert (destination / removed).read_bytes() == b"hash name"
+    receipt = json.loads((destination / result["receipt"]).read_text())
+    assert set(receipt["files"]) == (originals - {removed}) | {added}
+    assert any(
+        path.read_bytes() == b"image original"
+        for path in (destination / ".ihv-mirror/versions").rglob("image.dat")
+    )
+    shutil.rmtree(source)
+    assert mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])[
+        "verified_files"
+    ] == len(originals)
+
+
+def test_source_deletion_during_inventory_restarts_the_scan(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    removed = source / "IHV_UPLOAD/# retained.txt"
+    lstat = Path.lstat
+    rclone = mirror.run_rclone
+    copied = False
+    removed_once = False
+
+    def copy_then_enable_deletion(command, **kwargs):
+        nonlocal copied
+        result = rclone(command, **kwargs)
+        if command[0] == "copy":
+            copied = True
+        return result
+
+    def delete_before_inspection(path, *args, **kwargs):
+        nonlocal removed_once
+        if path == removed and copied and not removed_once:
+            removed_once = True
+            removed.unlink()
+        return lstat(path, *args, **kwargs)
+
+    monkeypatch.setattr(mirror, "run_rclone", copy_then_enable_deletion)
+    monkeypatch.setattr(Path, "lstat", delete_before_inspection)
+    result = copy(source, destination)
+
+    assert removed_once and result["files"] == 4
+    assert (destination / "IHV_UPLOAD/# retained.txt").read_bytes() == b"hash name"
+    assert mirror.verify_media(destination)["verified_files"] == 4
+
+
+def test_source_change_during_repair_rechecks_new_bytes(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    media = "IHV/SORTED/image.dat"
+    original = mirror.run_rclone
+    repairs = []
+
+    def refresh(command, **kwargs):
+        if command[0] == "copy" and "--ignore-times" in command:
+            repairs.append(command)
+            (source / media).write_bytes(b"arrived during repair")
+        out = original(command, **kwargs)
+        if command[0] == "copy" and "--ignore-times" not in command:
+            (destination / media).write_bytes(b"damaged destination")
+        return out
+
+    monkeypatch.setattr(mirror, "run_rclone", refresh)
+    result = copy(source, destination)
+
+    assert len(repairs) == 1
+    assert (destination / media).read_bytes() == b"arrived during repair"
+    receipt = json.loads((destination / result["receipt"]).read_text())
+    assert (
+        receipt["files"][media]["sha256"]
+        == hashlib.sha256(b"arrived during repair").hexdigest()
+    )
+    assert any(
+        path.read_bytes() == b"damaged destination"
+        for path in (destination / ".ihv-mirror/versions").rglob("image.dat")
+    )
+
+
+def test_failed_comparison_does_not_reuse_previous_round_report(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    first = "IHV/SORTED/image.dat"
+    second = "IHV_UPLOAD/# retained.txt"
+    original = mirror.run_rclone
+    comparisons = 0
+
+    def change_then_fail(command, **kwargs):
+        nonlocal comparisons
+        if command[0] == "copy" and "--ignore-times" in command and comparisons == 1:
+            (source / first).write_bytes(b"first file after refresh")
+        if command[0] == "checksum":
+            comparisons += 1
+            if comparisons == 3:
+                raise subprocess.CalledProcessError(5, command)
+        try:
+            result = original(command, **kwargs)
+        finally:
+            if command[0] == "checksum" and comparisons == 2:
+                (source / second).write_bytes(b"second file after refresh")
+        if command[0] == "copy" and "--ignore-times" not in command:
+            (destination / first).write_bytes(b"incorrect first file")
+            (destination / second).write_bytes(b"incorrect second file")
+        return result
+
+    monkeypatch.setattr(mirror, "run_rclone", change_then_fail)
+    with pytest.raises(RuntimeError, match="destination comparison is incomplete"):
+        copy(source, destination)
+    assert comparisons == 3
+    assert not (destination / ".ihv-mirror/latest-success.json").exists()
+
+
+@pytest.mark.parametrize("mode", ["removed", "unexplained", "fatal", "no-receipt"])
+def test_hash_failure_reuses_only_fresh_output_with_explained_gaps(
+    source, tmp_path, monkeypatch, mode
+):
+    destination = tmp_path / "east"
+    original = mirror.run_rclone
+    missing = "IHV_UPLOAD/# retained.txt"
+    removed = source / missing
+    interrupted = False
+
+    def disappear(command, **kwargs):
+        nonlocal interrupted
+        if command[0] != "hashsum" or interrupted:
+            return original(command, **kwargs)
+        interrupted = True
+        if mode != "unexplained":
+            removed.unlink()
+        if mode != "no-receipt":
+            original(command, **kwargs)
+        if mode == "unexplained":
+            report = Path(command[command.index("--output-file") + 1])
+            report.write_text(
+                "".join(
+                    line
+                    for line in report.read_text().splitlines(keepends=True)
+                    if not line.endswith("  " + missing + "\n")
+                )
+            )
+        raise subprocess.CalledProcessError(7 if mode == "fatal" else 1, command)
+
+    monkeypatch.setattr(mirror, "run_rclone", disappear)
+    if mode != "removed":
+        with pytest.raises(subprocess.CalledProcessError):
+            copy(source, destination)
+        assert not (destination / ".ihv-mirror/latest-success.json").exists()
+        return
+
+    result = copy(source, destination)
+    receipt = json.loads((destination / result["receipt"]).read_text())
+    assert missing not in receipt["files"] and result["files"] == 4
+    assert (destination / missing).read_bytes() == b"hash name"
+    assert mirror.verify_media(destination)["verified_files"] == 4
+
+
+@pytest.mark.parametrize(
+    "stage, option, match",
+    [
+        ("hashsum", "--output-file", "receipt is incomplete"),
+        ("checksum", "--combined", "comparison is incomplete"),
+    ],
+)
+def test_missing_checksum_result_never_publishes_success(
+    source, tmp_path, monkeypatch, stage, option, match
+):
     destination = tmp_path / "east"
     original = mirror.run_rclone
 
     def omit(command, **kwargs):
         out = original(command, **kwargs)
-        if command[0] == "checksum":
-            report = Path(command[command.index("--combined") + 1])
+        if command[0] == stage:
+            report = Path(command[command.index(option) + 1])
             report.write_text("".join(report.read_text().splitlines(keepends=True)[:-1]))
         return out
 
     monkeypatch.setattr(mirror, "run_rclone", omit)
-    with pytest.raises(RuntimeError, match="comparison"):
+    with pytest.raises(RuntimeError, match=match):
         copy(source, destination)
     assert not (destination / ".ihv-mirror/latest-success.json").exists()
 

@@ -111,6 +111,7 @@ spec:
                         values: # node-exclusions: archive-deadman
                           - patternlab.calit2.optiputer.net
                           - nrp-01.laccd.edu
+                          - prp-gpu-2.t2.ucsd.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

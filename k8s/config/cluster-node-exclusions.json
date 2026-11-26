@@ -95,7 +95,11 @@
       "nrp-01.laccd.edu",
       "k8s-haosu-21.sdsc.optiputer.net"
     ],
-    "archive-deadman": ["patternlab.calit2.optiputer.net", "nrp-01.laccd.edu"],
+    "archive-deadman": [
+      "patternlab.calit2.optiputer.net",
+      "nrp-01.laccd.edu",
+      "prp-gpu-2.t2.ucsd.edu"
+    ],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
     "dagster-runs": [
@@ -179,7 +183,10 @@
       "hcc-chase-shor-c4709.unl.edu",
       "k8s-haosu-15.sdsc.optiputer.net",
       "k8s-haosu-18.sdsc.optiputer.net",
-      "oru.gp-argo.greatplains.net"
+      "oru.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "sdsmt.gp-argo.greatplains.net",
+      "pas.minn.net.internet2.edu"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
@@ -1110,10 +1117,11 @@
       "review_due": "2026-11-24"
     },
     "gp-argo.usd.edu": {
-      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release.",
+      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release. On November 25 the CVAT autoscaler Pod reached its deadline before the sandbox was ready. Kubelet reported a reserved init container name during cleanup. Require a normal autoscaler startup and completion before releasing its placement hold.",
       "evidence": [
         "k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md",
-        "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json"
+        "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json",
+        "tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/gp-events.json"
       ],
       "last_reviewed": "2026-11-11",
       "review_due": "2026-11-18"
@@ -1150,6 +1158,33 @@
       ],
       "last_reviewed": "2026-11-18",
       "review_due": "2026-11-25"
+    },
+    "sdsmt.gp-argo.greatplains.net": {
+      "reason": "Three CVAT autoscaler Jobs reached the five-minute deadline on this host. The two latest Pods used cached images and started application work with 12 and 38 seconds left. Their logs record a completed empty-queue check. Require normal startup and Job completion before lifting this autoscaler-only hold.",
+      "evidence": [
+        "tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md",
+        "tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md"
+      ],
+      "last_reviewed": "2026-11-25",
+      "review_due": "2026-12-02"
+    },
+    "prp-gpu-2.t2.ucsd.edu": {
+      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines on this node. Two Pods recorded sandbox timeouts. Review startup and completion for both dead-man Jobs before lifting the hold.",
+      "evidence": [
+        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-job-cause.json",
+        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl"
+      ],
+      "last_reviewed": "2026-11-25",
+      "review_due": "2026-12-02"
+    },
+    "pas.minn.net.internet2.edu": {
+      "reason": "The scheduled CVAT autoscaler and a separate probe timed out against the same registry address while pulling the pinned init image. A Pod on the same node resolved a reachable address. Hold only this autoscaler until its pinned image pull and normal Job completion pass on this node.",
+      "evidence": [
+        "tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md",
+        "tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/two-pull-failures.json"
+      ],
+      "last_reviewed": "2026-11-25",
+      "review_due": "2026-12-02"
     }
   },
   "targets": [

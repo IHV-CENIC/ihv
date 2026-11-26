@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_right
 from collections.abc import Callable, Mapping
+from http.client import HTTPException
 import json
 from pathlib import Path
 import re
@@ -18,6 +20,7 @@ from common.values.time_helpers import utc_now_compact
 from k8s.failure_logging.failure_log_upload import S3Uploader
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
+from k8s.monitoring.prometheus_alert_contract import terminal_job_reference
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
 
@@ -25,6 +28,7 @@ STATE_KEY = "prometheus_failure_captures"
 ALERTS = frozenset({"IHVBatchJobFailed", "IHVBatchJobDisappeared"})
 _NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,251}[a-z0-9])?")
 SPLAT_JOB_PREFIXES = ("video-splat-", "colmap-sfm-", "train-3dgs-", "export-splat-")
+_RECEIPT_CHECKS_PER_POLL = 4
 _CAPTURE_STAGE_PREFIX = "Capture stage: "
 _CAPTURE_STAGES = {"workload_read", "event_read", "artifact_upload", "completion_upload"}
 
@@ -50,6 +54,82 @@ def failure_target(alert: Mapping[str, Any]) -> tuple[str, str] | None:
 def _report_stage(stage: str) -> None:
     """Flush the current operation so the parent can identify a timed-out stage."""
     print(f"{_CAPTURE_STAGE_PREFIX}{stage}", file=sys.stderr, flush=True)
+
+
+def _capture_identity(parts: list[str]) -> tuple[str, ...]:
+    """Use the confirmed Job UID in place of the alert activation time."""
+    return tuple(parts[:2] if terminal_job_reference(parts[1]) else parts)
+
+
+def _capture_keys(entries: dict[str, Any]) -> dict[tuple[str, ...], str]:
+    """Index receipts and retries by stable identity without changing stored keys."""
+    result: dict[tuple[str, ...], str] = {}
+    for key, entry in entries.items():
+        identity = _capture_identity(json.loads(key))
+        prior = result.get(identity)
+        if prior is None or entry.get("attempts", 0) > entries[prior].get("attempts", 0):
+            result[identity] = key
+    return result
+
+
+def _job_is_gone(
+    client: KubernetesServiceAccountClient, namespace: str, name: str, uid: str
+) -> bool:
+    """Look up the named Job and keep its receipt when the result is uncertain."""
+    path = f"/apis/batch/v1/namespaces/{namespace}/jobs/{name}"
+    try:
+        result = client.request(path, timeout=2)
+    except KubernetesApiError as error:
+        return error.status_code == 404
+    except (HTTPException, OSError, ValueError):
+        return False
+    metadata = result.get("metadata") if isinstance(result, Mapping) else None
+    return (
+        isinstance(metadata, Mapping)
+        and metadata.get("namespace") == namespace
+        and metadata.get("name") == name
+        and isinstance(found := metadata.get("uid"), str)
+        and re.fullmatch(r"[A-Za-z0-9-]{1,128}", found) is not None
+        and found != uid
+    )
+
+
+def _retire_inactive_receipts(
+    captured_keys: dict[tuple[str, ...], str],
+    current: Mapping[tuple[str, ...], Any],
+    queue: dict[str, Any],
+) -> None:
+    """Rotate bounded native checks over confirmed receipts absent from this poll."""
+    candidates = sorted(
+        identity
+        for identity in captured_keys
+        if len(identity) == 2 and identity not in current
+    )
+    if not candidates:
+        queue.pop("receipt_cursor", None)
+        return
+    try:
+        client = KubernetesServiceAccountClient.from_environment()
+    except OSError:
+        return
+    cursor = tuple(queue.get("receipt_cursor", ()))
+    start = bisect_right(candidates, cursor)
+    selected = (candidates[start:] + candidates[:start])[:_RECEIPT_CHECKS_PER_POLL]
+    for identity in selected:
+        namespace, resource = identity
+        reference = terminal_job_reference(resource)
+        if (
+            namespace == "ihv-cenic"
+            and reference is not None
+            and reference[0].startswith(SPLAT_JOB_PREFIXES)
+            and _NAME.fullmatch(reference[0])
+            and _job_is_gone(client, namespace, *reference)
+        ):
+            del captured_keys[identity]
+    if len(candidates) > _RECEIPT_CHECKS_PER_POLL:
+        queue["receipt_cursor"] = list(selected[-1])
+    else:
+        queue.pop("receipt_cursor", None)
 
 
 def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
@@ -133,15 +213,24 @@ def capture_job_failure_alerts(
         return False, False
     previous = state.get(STATE_KEY) or {"pending": {}, "captured": {}}
     queue = json.loads(json.dumps(previous))
-    pending = queue["pending"]
     captured = queue["captured"]
-    current: dict[str, dict[str, Any]] = {}
+    captured_keys = _capture_keys(captured)
+    pending_keys = _capture_keys(queue["pending"])
+    pending = queue["pending"] = {
+        key: queue["pending"][key]
+        for identity, key in pending_keys.items()
+        if identity not in captured_keys
+    }
+    current: dict[tuple[str, ...], dict[str, Any]] = {}
     for identity, alert in alerts.items():
         if failure_target(alert) is not None:
-            key = json.dumps([*identity, alert.get("activeAt", "")])
-            current[key] = alert
-            if key not in captured and key not in pending:
+            parts = [*identity, alert.get("activeAt", "")]
+            capture_identity = _capture_identity(parts)
+            current[capture_identity] = alert
+            if capture_identity not in captured_keys and capture_identity not in pending_keys:
+                key = json.dumps(parts)
                 pending[key] = {"alert": json.loads(json.dumps(alert)), "attempts": 0}
+                pending_keys[capture_identity] = key
     keys = sorted(pending)
     cursor = queue.get("cursor", "")
     # Rotate after the last attempt, including failed attempts, to avoid starvation.
@@ -180,6 +269,7 @@ def capture_job_failure_alerts(
                 ):
                     raise ValueError("The capture receipt is invalid.")
                 captured[key] = receipt
+                captured_keys[_capture_identity(json.loads(key))] = key
                 del pending[key]
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             failed = True
@@ -205,11 +295,16 @@ def capture_job_failure_alerts(
                     pass
             entry["last_error"] = detail
             print(f"Batch diagnostic capture failed: {json.dumps(detail)}", file=sys.stderr)
-    # Pending entries outlive alert windows. Completed artifacts already remain in S3.
-    queue["captured"] = {k: v for k, v in captured.items() if k in current}
-    for key, alert in current.items():
-        if key in queue["captured"]:
-            alert["diagnostic_capture"] = queue["captured"][key]
+    # Keep UID receipts across metric gaps until their native Job is gone.
+    _retire_inactive_receipts(captured_keys, current, queue)
+    queue["captured"] = {
+        key: captured[key]
+        for identity, key in captured_keys.items()
+        if len(identity) == 2 or identity in current
+    }
+    for capture_identity, alert in current.items():
+        if capture_identity in captured_keys:
+            alert["diagnostic_capture"] = captured[captured_keys[capture_identity]]
     changed = queue != previous
     if changed:
         state[STATE_KEY] = queue

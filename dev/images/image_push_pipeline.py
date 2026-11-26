@@ -25,6 +25,7 @@ class Image:
     name: str
     builder: str
     environment: tuple[tuple[str, str], ...] = ()
+    reuse_verifier: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,11 @@ _NATIVE_BUILDERS = {
     "runtime": ("k8s/images/build_runtime_image_in_k8s.sh", "FIELD_CAPTURE_COMPONENT"),
     "cvat": ("yolo/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
 }
+_COLMAP_BUILDER = "splat/images/build_images_in_k8s.sh"
+_BUILD_TEMPLATES = {
+    "k8s/images/build_support_image_in_k8s.sh": "k8s/jobs/build-support-image.job.yaml",
+    _COLMAP_BUILDER: "splat/k8s/jobs/build-colmap-image.job.yaml",
+}
 IMAGES = {
     entry.review_key: Image(
         entry.name,
@@ -54,8 +60,27 @@ IMAGES = {
     if entry.family == "runtime" and entry.review_key is not None
 }
 IMAGES.update(
-    dagster=Image("ihv-map-dagster", "ingestion/dagster/build_dagster_image_in_k8s.sh"),
+    dagster=Image(
+        "ihv-map-dagster",
+        "ingestion/dagster/build_dagster_image_in_k8s.sh",
+        reuse_verifier="ingestion/dagster/verify_dagster_image_in_k8s.sh",
+    ),
     frontend=Image("ihv-map-frontend", "map/scripts/build_frontend_image_in_k8s.sh"),
+)
+IMAGES["colmap-runner"] = Image(
+    "colmap-runner",
+    _COLMAP_BUILDER,
+    (
+        ("BUILD_COLMAP", "1"),
+        ("BUILD_TRAIN_BASE", "0"),
+        ("BUILD_TRAIN_FINAL", "0"),
+        ("COLMAP_IMAGE_NAME", "colmap-runner"),
+        ("COLMAP_DOCKERFILE", "Dockerfile"),
+        ("COLMAP_CONTEXT_SUBPATH", "colmap-buildctx"),
+        ("COLMAP_BASE_IMAGE", ""),
+        ("COLMAP_GPU_ARTIFACT_DIR", ""),
+        ("SPLAT_IMAGE_BUILD_CONFIG_PATH", ""),
+    ),
 )
 for key, dockerfile, name in (
     ("sorter", "ingestion/sorter/k8s/Dockerfile.sort-unsorted", "ihv-sort-unsorted"),
@@ -115,11 +140,7 @@ def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
         env={**builder_environment(image), "BUILD_CONTEXT_OUTPUT": str(archive)},
         check=True,
     )
-    template = (
-        "k8s/jobs/build-support-image.job.yaml"
-        if image.builder == "k8s/images/build_support_image_in_k8s.sh"
-        else "splat/k8s/jobs/build-train-image.job.yaml"
-    )
+    template = _BUILD_TEMPLATES.get(image.builder, "splat/k8s/jobs/build-train-image.job.yaml")
     recipes = [
         image.builder,
         template,
@@ -129,6 +150,17 @@ def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
     ]
     if image.builder in {builder for builder, _ in _NATIVE_BUILDERS.values()}:
         recipes.append("k8s/images/native-image-catalog.tsv")
+    if image.builder == _COLMAP_BUILDER:
+        recipes.extend(
+            (
+                "splat/configs/image_build.yaml",
+                "splat/images/splat_image_build_context.sh",
+                "splat/images/splat_image_build_manifest.sh",
+                "splat/scripts/scene_node_policy.sh",
+                "k8s/nodes/cluster_node_exclusions.py",
+                "k8s/config/cluster-node-exclusions.json",
+            )
+        )
     override_keys: tuple[str, ...] = (
         "KANIKO_IMAGE",
         "KANIKO_REGISTRY_MIRROR",
@@ -146,6 +178,8 @@ def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
     override_keys += tuple(
         sorted(set(re.findall(r"__(K8S_(?:AWS_CLI|BUILD_TOOLS)_IMAGE)__", template_source)))
     )
+    if image.builder == _COLMAP_BUILDER:
+        override_keys += ("BUILD_ELIGIBLE_NODES", "BUILD_AVOID_NODES", "IMAGE_TAR_PVC_NAME")
     inputs = {
         "version": 1,
         "context": context_digest(archive),
@@ -178,6 +212,9 @@ def builder_environment(image: Image) -> dict[str, str]:
         "IHV_IMAGE_BUILD_JOB_NAME",
     ):
         env.pop(key, None)
+    if image.builder == _COLMAP_BUILDER:
+        env.setdefault("K8S_NAMESPACE", "ihv-cenic")
+        env.setdefault("REGISTRY_REPO", "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv")
     return {
         **env,
         **dict(image.environment),
@@ -231,6 +268,7 @@ def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, obje
     }
     report.write_text(json.dumps(receipt, indent=2) + "\n")
     existing = registry_digest(reference)
+    reused = existing is not None
     if existing is None:
         build = NativeBuild.from_environment()
         environment = builder_environment(image)
@@ -252,10 +290,11 @@ def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, obje
         existing = registry_digest(reference)
         if existing is None:
             raise RuntimeError(f"Published manifest is absent: {reference}")
-        receipt["status"] = "published"
-    else:
-        receipt["status"] = "reused"
-    receipt["immutable_image"] = f"{reference.rsplit(':', 1)[0]}@{existing}"
+    immutable_image = f"{reference.rsplit(':', 1)[0]}@{existing}"
+    if reused and image.reuse_verifier is not None:
+        subprocess.run(["bash", image.reuse_verifier, immutable_image], cwd=root, check=True)
+    receipt["status"] = "reused" if reused else "published"
+    receipt["immutable_image"] = immutable_image
     report.write_text(json.dumps(receipt, indent=2) + "\n")
     return receipt
 

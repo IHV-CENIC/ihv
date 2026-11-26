@@ -26,6 +26,14 @@ DEFAULT_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
 DEFAULT_RULES_URL = "https://prometheus.nrp-nautilus.io/api/v1/rules"
 
 
+class PrometheusAlertQueryUnavailable(RuntimeError):
+    """Carry positive observations from an incomplete scoped poll."""
+
+    def __init__(self, message: str, alerts: list[dict[str, Any]]) -> None:
+        super().__init__(message)
+        self.alerts = alerts
+
+
 @dataclass(frozen=True)
 class PrometheusAlertQuerySettings:
     """Hold the scoped Prometheus query and bounded retry settings."""
@@ -239,15 +247,27 @@ def _fetch_once(
     """Run one scoped alert query and enrich only its firing identities."""
 
     if settings.sources:
+        available: dict[tuple[str, str], dict[str, Any]] = {}
+        error: Exception | None = None
         with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
-            results = list(pool.map(_fetch_once, _source_settings(settings)))
-        return list(
-            {
-                prometheus_alert_contract.alert_series_key(alert): alert
-                for alerts in results
-                for alert in alerts
-            }.values()
-        )
+            requests = [
+                pool.submit(_fetch_once, source) for source in _source_settings(settings)
+            ]
+            for request in requests:
+                try:
+                    result = request.result()
+                except Exception as exc:
+                    if error is None:
+                        error = exc
+                    continue
+                available.update(
+                    (prometheus_alert_contract.alert_series_key(alert), alert)
+                    for alert in result
+                )
+        observed = list(available.values())
+        if error is not None:
+            raise PrometheusAlertQueryUnavailable(str(error), observed) from error
+        return observed
     alerts = _query_firing_alerts(settings)
     if not alerts:
         return []
@@ -307,23 +327,49 @@ def fetch_firing_alerts(
         namespaces=namespaces,
         team=team,
     )
+    observed: dict[tuple[str, str], dict[str, Any]] = {}
     for attempt in range(1, settings.attempts + 1):
         try:
-            return _fetch_once(settings)
+            complete = _fetch_once(settings)
         except Exception as exc:
+            error = exc
+            if isinstance(exc, PrometheusAlertQueryUnavailable):
+                observed.update(
+                    (prometheus_alert_contract.alert_series_key(a), a) for a in exc.alerts
+                )
+                if isinstance(exc.__cause__, Exception):
+                    error = exc.__cause__
             if attempt >= settings.attempts:
-                raise RuntimeError(
+                raise PrometheusAlertQueryUnavailable(
                     "scoped Prometheus alert query failed after "
-                    f"{settings.attempts} attempts: {type(exc).__name__}: {exc}"
-                ) from exc
+                    f"{settings.attempts} attempts: {type(error).__name__}: {error}",
+                    list(observed.values()),
+                ) from error
             print(
                 "WARNING: scoped Prometheus alert query attempt "
-                f"{attempt}/{settings.attempts} failed: {type(exc).__name__}: {exc}",
+                f"{attempt}/{settings.attempts} failed: {type(error).__name__}: {error}",
                 file=sys.stderr,
             )
             if settings.retry_delay_seconds:
                 time.sleep(settings.retry_delay_seconds)
+        else:
+            if not observed:
+                return complete
+            identities = {
+                prometheus_alert_contract.alert_series_key(alert) for alert in complete
+            }
+            return complete + [
+                alert
+                for identity, alert in observed.items()
+                if identity not in identities
+                and alert.get("labels", {}).get("alertname") == "IHVBatchJobFailed"
+            ]
     raise AssertionError("unreachable Prometheus retry state")
 
 
-__all__ = ["PrometheusAlertQuerySettings", "confirm_resolved_alerts", "fetch_firing_alerts"]
+__all__ = [
+    "PrometheusAlertQuerySettings",
+    "PrometheusAlertQueryUnavailable",
+    "confirm_resolved_alerts",
+    "fetch_firing_alerts",
+]

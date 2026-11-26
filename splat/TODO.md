@@ -102,75 +102,72 @@
   is live in the same camera frame. On 19 held-out views, foreground PSNR shifts from 18.74 to
   18.83 dB. Foreground near the skyline drops from 15.53 to 15.01 dB. See the
   [foreground comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactsky2k/foreground-comparison.json).
-  Visible sky remains in the sky-mask preview. Check Gaussian centers against the source
-  sky masks from at least eight camera positions. The
+  Visible sky remains in the sky-mask preview. Check Gaussian centers against the source sky
+  masks from at least eight camera positions. The
   [sky geometry cull](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycull2k)
   removes 1,826 Gaussians and keeps 9,183 with both sky and foreground support. See the
   [multi-view sky audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-geometry-proof.json).
   Visual review finds less blue and substantial residual sky. The foreground depth test
-  verifies enough occlusion to remove one more Gaussian. Compare a 2,000-step trial with a
-  0.05 opacity loss on verified sky pixels. The CPU preflight checks all 207 training views,
-  with zero foreground gradient from the new loss. The
+  verifies enough occlusion to remove one more Gaussian. Compare a 2,000-step trial with a 0.05
+  opacity loss on verified sky pixels. The CPU preflight checks all 207 training views, with
+  zero foreground gradient from the new loss. The
   [2,000-step sky opacity trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskyalpha2k)
   is live as an experiment. On 19 held-out views, the fraction of blue-tinted pixels in
-  verified sky rises from
-  83.2 to 97.6 percent. Foreground PSNR near the skyline falls from 15.01 to 10.55 dB.
-  See the [matched comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactskyalpha2k/foreground-comparison.json).
+  verified sky rises from 83.2 to 97.6 percent. Foreground PSNR near the skyline falls from
+  15.01 to 10.55 dB. See the
+  [matched comparison](../tmp/tasks/splat/ground-matching-20261120/stitch-compactskyalpha2k/foreground-comparison.json).
   Viewer feedback finds substantially less visible blue in the opacity trial, with some
-  residual blue. The held-out metric counts sky pixels above a blue tint threshold.
-  Reapply the same multi-view test to the opacity export. The sky-supported count falls
-  from 11,009 to 559. Only 56 Gaussians qualify for removal, including eight at opacity
-  0.1 or higher. See the
+  residual blue. The held-out metric counts sky pixels above a blue tint threshold. Reapply the
+  same multi-view test to the opacity export. The sky-supported count falls from 11,009 to 559.
+  Only 56 Gaussians qualify for removal, including eight at opacity 0.1 or higher. See the
   [opacity export geometry check](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-geometry-proof.json).
-  A matched 19-view footprint audit finds the blue-gray evaluation backdrop alone can
-  cross the original tint threshold at 93.2 percent of tested sky pixels. With a neutral
-  backdrop, the sky-mask and opacity exports cross the threshold at 45.7 and 2.06 percent
-  respectively. Reduce opacity to 25 percent for 1,077 Gaussians with visible sky
-  contributions on independent training captures. The selected edit reduces blue sky
-  pixels to 1.52 percent, with foreground RGB change of 1.33/255 RMS relative to the
-  opacity export. Stronger opacity and scale edits exceed the foreground change limit.
-  The [targeted sky cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskyfoot2k)
+  A matched 19-view footprint audit finds the blue-gray evaluation backdrop alone can cross the
+  original tint threshold at 93.2 percent of tested sky pixels. With a neutral backdrop, the
+  sky-mask and opacity exports cross the threshold at 45.7 and 2.06 percent respectively.
+  Reduce opacity to 25 percent for 1,077 Gaussians with visible sky contributions on
+  independent training captures. The selected edit reduces blue sky pixels to 1.52 percent,
+  with foreground RGB change of 1.33/255 RMS relative to the opacity export. Stronger opacity
+  and scale edits exceed the foreground change limit. The
+  [targeted sky cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskyfoot2k)
   is live as a matched-camera experiment. Blue remains on some vegetation in the opposite
   pullback. See the
   [footprint comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/README.md).
-  Visual review found the change small. An overhead color trial edits four blue
-  coefficients for 12,400 Gaussians and preserves point positions, sizes, and opacity.
-  In four synthetic overhead evaluation views, excess blue falls 76–94 percent.
-  Foreground PSNR against the 19 held-out 640 px camera images stays at 18.25 dB.
-  The [overhead color cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycolor2k)
+  Visual review found the change small. An overhead color trial edits four blue coefficients
+  for 12,400 Gaussians and preserves point positions, sizes, and opacity. In four synthetic
+  overhead evaluation views, excess blue falls 76–94 percent. Foreground PSNR against the 19
+  held-out 640 px camera images stays at 18.25 dB. The
+  [overhead color cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycolor2k)
   is live. See the
   [overhead comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/color-evidence/README.md).
-  User review rejected the color edit as a geometry fix. Keep it as a diagnostic.
-  A matched silhouette retrain reduces mean opacity just inside verified sky from
-  11.73 to 7.78 percent on 19 held-out views. Protected skyline coverage improves,
-  while full skyline PSNR falls from 9.94 to 8.92 dB and more skyline pixels lose
-  coverage near the boundary. User review accepts some loss at thin vine edges
-  when it clears the sky. With a neutral backdrop, blue-tinted verified sky
-  pixels fall from 1.52 to 0.50 percent. Some residual blue remains at the skyline.
-  The [skyline geometry experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
-  is live for comparison.
-  See the
+  User review rejected the color edit as a geometry fix. Keep it as a diagnostic. A matched
+  silhouette retrain reduces mean opacity just inside verified sky from 11.73 to 7.78 percent
+  on 19 held-out views. Protected skyline coverage improves, while full skyline PSNR falls from
+  9.94 to 8.92 dB and more skyline pixels lose coverage near the boundary. User review accepts
+  some loss at thin vine edges when it clears the sky. With a neutral backdrop, blue-tinted
+  verified sky pixels fall from 1.52 to 0.50 percent. Some residual blue remains at the
+  skyline. The
+  [skyline geometry experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
+  is live for comparison. See the
   [silhouette trial](../tmp/tasks/splat/ground-matching-20261120/sky-silhouette/README.md).
-  User review finds blue persists around leaves. Isolate source-confirmed blue gaps
-  near the sky-mask boundary on 105 training views from 29 captures. The strong
-  footprint attenuation cuts blue-tinted pixels from 6.97 to 0.05 percent of the
-  targeted region on 19 held-out views. Protected foreground below half opacity
-  rises from 2.59 to 2.94 percent. The
+  User review finds blue persists around leaves. Isolate source-confirmed blue gaps near the
+  sky-mask boundary on 105 training views from 29 captures. The strong footprint attenuation
+  cuts blue-tinted pixels from 6.97 to 0.05 percent of the targeted region on 19 held-out
+  views. Protected foreground below half opacity rises from 2.59 to 2.94 percent. The
   [leaf-fringe sky removal experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360leafsky2k)
   is live in the same camera frame. See the
   [leaf-fringe comparison](../tmp/tasks/splat/ground-matching-20261120/sky-leaf-fringe/README.md).
-  User review favors the leaf-fringe pass and finds isolated blue inside the vines.
-  Test source-blue gaps near leaves beyond the original fringe. Opacity reduction
-  on 1,964 Gaussians reduces blue-tinted pixels in likely gaps from 543 to 54 across
-  19 held-out views. Blue pixels over source-green leaves fall from 543 to 136.
-  The fraction of source-green pixels below half opacity rises from 3.94 to
-  4.04 percent. The
+  User review favors the leaf-fringe pass and finds isolated blue inside the vines. Test
+  source-blue gaps near leaves beyond the original fringe. Opacity reduction on 1,964 Gaussians
+  reduces blue-tinted pixels in likely gaps from 543 to 54 across 19 held-out views. Blue
+  pixels over source-green leaves fall from 543 to 136. The fraction of source-green pixels
+  below half opacity rises from 3.94 to 4.04 percent. The
   [canopy sky gaps experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360canopysky2k)
   is live in the compact camera frame. See the
   [canopy gap comparison](../tmp/tasks/splat/ground-matching-20261120/sky-canopy-gaps/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
-  and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
+  and the
+  [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).
   The
   [left-side control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactleft2k)
   finishes 2,000 steps and is live in the viewer. Compare the previews before extending
@@ -181,8 +178,9 @@
   each Gaussian's vertical extent. The cull exposes more holes during visual review. The
   [ground-lift comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactgroundlift2k)
   moves those same 696 centers to the fitted terrain at their original horizontal positions.
-  The median lift is 0.64 m. Visual feedback on the ground lift is positive. The user identifies tall
-  hemlock in the source frames as a possible source of some above-ground clusters. See the
+  The median lift is 0.64 m. Visual feedback on the ground lift is positive. The user
+  identifies tall hemlock in the source frames as a possible source of some above-ground
+  clusters. See the
   [lift verification](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
   See the
   [terrain audit](../tmp/tasks/splat/ground-matching-20261120/compact-quality/terrain-audit.json)
@@ -268,8 +266,13 @@
   from its exact image before continuing the repeatable capture workflow. The verified archive
   preserves 347 obsolete ConfigMaps. Keep nine live ConfigMaps for 23 suspended Jobs. The
   trainer runtime image is published. Its added layer matches nine Git source files, and a
-  CPU-only Job verified the package. Qualify the trainer with inputs and GPU execution. CPU
-  worker migration remains open. Keep per-run settings separate from worker code. See the
+  CPU-only Job verified the package. A retained Job used that exact image with one V100 and
+  completed 4,000 steps on 81 training views. A separate read-only Job verified the checkpoint,
+  four evaluation renders and exported PLY hash. The native run used a retained precompiled
+  gsplat extension. CPU worker migration and Dagster execution remain open. Keep per-run
+  settings separate from worker code. See the
+  [native training readback](../tmp/tasks/dev/splat-image-native-20261125-HxbTvd/README.md) and
+  the
   [worker provenance check](../tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance).
 
 - [/] Diagnose and repair the central distorted rows in the accepted full stitched capture.

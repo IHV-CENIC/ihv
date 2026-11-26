@@ -303,73 +303,23 @@ def _validate_delivery() -> int:
     )
 
 
-def run_bridge() -> int:
-    """Reconcile Prometheus firing state into transition-aware SMTP notifications."""
+def _record_query_outage(
+    store: KubernetesAnnotationStateStore, state: dict[str, Any], exc: Exception
+) -> int:
+    """Persist repeated outages and report their transition through the shared sender."""
 
-    store = _state_store()
-    state = store.load()
-    try:
-        alerts = _fetch_alerts()
-    except Exception as exc:
-        failure_count = _fetch_failure_count(state) + 1
-        failure_threshold = _consecutive_failure_threshold()
-        _set_fetch_failure_count(state, failure_count)
-        store.write(state)
-        if failure_count < failure_threshold:
-            print(
-                "Prometheus alert query unavailable; suppressing outage transition until "
-                f"{failure_threshold} consecutive checks fail "
-                f"(current={failure_count}): {type(exc).__name__}: {exc}",
-                file=sys.stderr,
-            )
-            return 0
-        if (
-            previous_status(
-                state,
-                namespace=_namespace(),
-                resource_type=BRIDGE_RESOURCE_TYPE,
-                resource_name=BRIDGE_RESOURCE_NAME,
-            )
-            == STATUS_FAILING
-        ):
-            print(
-                "Prometheus alert query remains unavailable after "
-                f"{failure_count} consecutive checks: {type(exc).__name__}: {exc}",
-                file=sys.stderr,
-            )
-            return 0
-        with tempfile.TemporaryDirectory(prefix="ihv-prometheus-api-failure-") as temp_dir:
-            details_path = Path(temp_dir) / "prometheus-api-error.txt"
-            details_path.write_text(
-                f"consecutive_failures={failure_count}\n"
-                f"required_failures={failure_threshold}\n"
-                f"{type(exc).__name__}: {exc}\n",
-                encoding="utf-8",
-            )
-            transition_exit_code = _send_transition(
-                resource_type=BRIDGE_RESOURCE_TYPE,
-                resource_name=BRIDGE_RESOURCE_NAME,
-                status=STATUS_FAILING,
-                reason=(
-                    "The scoped Prometheus alert query failed for "
-                    f"{failure_count} consecutive scheduled checks."
-                ),
-                details_file=str(details_path),
-            )
+    failure_count = _fetch_failure_count(state) + 1
+    failure_threshold = _consecutive_failure_threshold()
+    _set_fetch_failure_count(state, failure_count)
+    store.write(state)
+    if failure_count < failure_threshold:
         print(
-            "Prometheus alert query unavailable after "
-            f"{failure_count} consecutive checks: {exc}",
+            "Prometheus alert query unavailable; suppressing outage transition until "
+            f"{failure_threshold} consecutive checks fail "
+            f"(current={failure_count}): {type(exc).__name__}: {exc}",
             file=sys.stderr,
         )
-        # The durable bridge state and transition email represent the upstream outage. Avoid
-        # manufacturing a failed Job on every poll, while still propagating sender and state
-        # errors.
-        return transition_exit_code
-
-    if _fetch_failure_count(state):
-        _set_fetch_failure_count(state, 0)
-        store.write(state)
-
+        return 0
     if (
         previous_status(
             state,
@@ -379,15 +329,104 @@ def run_bridge() -> int:
         )
         == STATUS_FAILING
     ):
-        _send_transition(
+        print(
+            "Prometheus alert query remains unavailable after "
+            f"{failure_count} consecutive checks: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return 0
+    with tempfile.TemporaryDirectory(prefix="ihv-prometheus-api-failure-") as temp_dir:
+        details_path = Path(temp_dir) / "prometheus-api-error.txt"
+        details_path.write_text(
+            f"consecutive_failures={failure_count}\n"
+            f"required_failures={failure_threshold}\n"
+            f"{type(exc).__name__}: {exc}\n",
+            encoding="utf-8",
+        )
+        transition_exit_code = _send_transition(
             resource_type=BRIDGE_RESOURCE_TYPE,
             resource_name=BRIDGE_RESOURCE_NAME,
-            status=STATUS_OK,
-            reason="The scoped Prometheus alert query is readable again.",
+            status=STATUS_FAILING,
+            reason=(
+                "The scoped Prometheus alert query failed for "
+                f"{failure_count} consecutive scheduled checks."
+            ),
+            details_file=str(details_path),
         )
-        state = store.load()
+    print(
+        f"Prometheus alert query unavailable after {failure_count} consecutive checks: {exc}",
+        file=sys.stderr,
+    )
+    # The durable bridge state and transition email represent the upstream outage. Avoid
+    # manufacturing a failed Job on every poll, while still propagating sender and state
+    # errors.
+    return transition_exit_code
 
-    namespaces = _namespaces()
+
+def _terminal_alerts_during_outage(
+    error: Exception, *, namespaces: tuple[str, ...]
+) -> list[dict[str, Any]]:
+    """Confirm only owned terminal Job failures from the available query data."""
+
+    if not isinstance(error, prometheus_alert_query.PrometheusAlertQueryUnavailable):
+        return []
+    available = prometheus_alert_contract.firing_alerts(
+        error.alerts, namespaces=namespaces, team=_team()
+    )
+    candidates = [
+        alert
+        for alert in available.values()
+        if alert.get("labels", {}).get("alertname") == "IHVBatchJobFailed"
+    ]
+    try:
+        return prometheus_terminal_job_alerts.confirm_failures(candidates)
+    except Exception as exc:
+        print(
+            f"WARNING: Terminal Job confirmation unavailable during Prometheus outage: "
+            f"{type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return []
+
+
+def run_bridge() -> int:
+    """Reconcile Prometheus firing state into transition-aware SMTP notifications."""
+
+    store = _state_store()
+    state = store.load()
+    outage: Exception | None = None
+    namespaces: tuple[str, ...] = ()
+    try:
+        namespaces = _namespaces()
+        alerts = _fetch_alerts()
+    except Exception as exc:
+        outage = exc
+        if not namespaces:
+            return _record_query_outage(store, state, exc)
+        alerts = _terminal_alerts_during_outage(exc, namespaces=namespaces)
+
+    if outage is None:
+        if _fetch_failure_count(state):
+            _set_fetch_failure_count(state, 0)
+            store.write(state)
+
+        if (
+            previous_status(
+                state,
+                namespace=_namespace(),
+                resource_type=BRIDGE_RESOURCE_TYPE,
+                resource_name=BRIDGE_RESOURCE_NAME,
+            )
+            == STATUS_FAILING
+        ):
+            _send_transition(
+                resource_type=BRIDGE_RESOURCE_TYPE,
+                resource_name=BRIDGE_RESOURCE_NAME,
+                status=STATUS_OK,
+                reason="The scoped Prometheus alert query is readable again.",
+            )
+            state = store.load()
+
     current = prometheus_alert_contract.firing_alerts(
         alerts,
         namespaces=namespaces,
@@ -395,6 +434,13 @@ def run_bridge() -> int:
     )
     if _pending_terminal_alerts(current, state):
         store.write(state)
+    outage_result = 0
+    if outage is not None:
+        outage_result = _record_query_outage(store, state, outage)
+        if not current:
+            return outage_result
+        state = store.load()
+
     capture_failed = False
     if text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1":
         _, capture_failed = capture_job_failure_alerts(current, state, persist=store.write)
@@ -402,25 +448,27 @@ def run_bridge() -> int:
         state,
         namespaces=namespaces,
     )
-    recoveries, recovery_state_changed = _confirmed_recoveries(
-        state,
-        current=set(current),
-        previous=previous,
-    )
-    if recoveries:
-        try:
-            recoveries = prometheus_alert_query.confirm_resolved_alerts(
-                recoveries, namespaces=namespaces, team=_team()
-            )
-        except Exception as exc:
-            print(
-                "WARNING: Prometheus recovery confirmation unavailable; "
-                f"deferring recovery: {type(exc).__name__}: {exc}",
-                file=sys.stderr,
-            )
-            recoveries = set()
-    if recovery_state_changed:
-        store.write(state)
+    recoveries: set[tuple[str, str]] = set()
+    if outage is None:
+        recoveries, recovery_state_changed = _confirmed_recoveries(
+            state,
+            current=set(current),
+            previous=previous,
+        )
+        if recoveries:
+            try:
+                recoveries = prometheus_alert_query.confirm_resolved_alerts(
+                    recoveries, namespaces=namespaces, team=_team()
+                )
+            except Exception as exc:
+                print(
+                    "WARNING: Prometheus recovery confirmation unavailable; "
+                    f"deferring recovery: {type(exc).__name__}: {exc}",
+                    file=sys.stderr,
+                )
+                recoveries = set()
+        if recovery_state_changed:
+            store.write(state)
     new_alerts = [
         (identity, current[identity]) for identity in sorted(current.keys() - previous)
     ]
@@ -446,8 +494,13 @@ def run_bridge() -> int:
     if _pending_terminal_alerts({}, state):
         store.write(state)
 
-    print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
-    return int(capture_failed)
+    if outage is None:
+        print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
+    else:
+        print(
+            f"Prometheus outage poll processed {len(current)} confirmed terminal Job alerts."
+        )
+    return outage_result or int(capture_failed)
 
 
 def main(argv: list[str] | None = None) -> int:
