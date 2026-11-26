@@ -496,7 +496,10 @@
   finished at 11:45 UTC after matching all 136,064 files in its bulk receipt. That receipt
   omits the journal. The independent East reader finished at 16:53 UTC. It matched all 136,064
   files in that receipt with zero differences. The November 27 scheduled writer still needs a
-  journal-inclusive receipt and independent East readback. See the
+  journal-inclusive receipt and independent East readback. The updated local watcher saves
+  admission evidence before creation. It can resume an existing reader after a lost response.
+  The watcher is live for the 04:13 UTC schedule. See the
+  [readback handoff tests](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md),
   [bulk readback](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md),
   [West journal and Dagster checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback),
   [original writer completion](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md#original-writer-completion),

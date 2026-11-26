@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Make the November 27 East Dagster backup watcher resume its reader after a lost create
+  response. Save the admitted Job before creation and check it on retry. See the
+  [handoff tests and running watcher](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md).
+
 - Verify memory timer recovery with two local Prometheus processes and a failing test exporter.
   The guard kept its pending start time through recovery. See the
   [local Prometheus test](tmp/tasks/dev/memory-native-replay-2340-20261126-XdmhhM/README.md).
