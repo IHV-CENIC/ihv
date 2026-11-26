@@ -377,10 +377,13 @@
   The 19:21 UTC writer and its independent reader also passed. All three monitoring endpoints
   report the native success time. See the
   [19:21 scheduled backup and exact versions](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/next-central/README.md).
-  The local image logs each Central HTTP 302 with its operation, attempt, Location class, and
-  valid request IDs. Publish it through GitLab CI and qualify the pinned image on a scheduled
-  backup. See the
-  [redirect checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md).
+  The 20:21 UTC writer and exact-version reader passed. The replicas recorded the new
+  completion one rule evaluation apart. The public endpoint briefly returned the earlier value
+  and then agreed with both replicas. See the
+  [20:21 backup and scrape timing](tmp/tasks/dev/central-2021-20261126-K527ai/README.md). The
+  local image logs each Central HTTP 302 with its operation, attempt, Location class, and valid
+  request IDs. Publish it through GitLab CI and qualify the pinned image on a scheduled backup.
+  See the [redirect checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md).
   Unsigned HEAD requests reproduced Central redirects from three clients. A matched-address
   check returned three Central redirects and HTTP 200 for every West and East request. The
   Central HAProxy backend and server counters rose in the receipt PUT and matched HEAD windows.

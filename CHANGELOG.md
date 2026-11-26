@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify both private versions from the 20:21 UTC Central backup. The scrape timing explains
+  the 30-second gap between the replicas' recorded success times. See the
+  [writer, readback, and monitoring comparison](tmp/tasks/dev/central-2021-20261126-K527ai/README.md).
+
 - Confirm that the 20:20 UTC direct ODM tick skipped while the previous launcher waited on an
   image pull after the Chico reboot. See the
   [live launcher and schedule checks](tmp/tasks/dev/odm-liveness-2010-20261126-jNDqrW/README.md).
