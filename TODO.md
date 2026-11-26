@@ -200,9 +200,10 @@
   database bytes. The native build verified the packaged source hash and passed the Linux
   SQLite fixture. The checkpoint command snapshots committed SQLite rows and verifies staged
   bytes. The original bundle adjustment fixture produced the same receipt with the maintained
-  command. Qualify the native build, then the GitLab image. Preserve the checkpoint handoffs
-  when packaging the four remaining versions. Keep the nine maps for the 23 suspended Jobs that
-  reference them. See the
+  command. The native build verified the packaged checkpoint source and passed the Linux
+  committed-WAL and file-copy checks. Obtain the GitLab image and qualify its exact digest.
+  Preserve the checkpoint handoffs when packaging the four remaining versions. Keep the nine
+  maps for the 23 suspended Jobs that reference them. See the
   [checkpoint file verification](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md),
   the
   [mapping worker verification](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md),

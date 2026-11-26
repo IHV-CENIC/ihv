@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the checkpoint file command in a native COLMAP build. The packaged source hash matched
+  the committed file. The Linux fixture passed its committed-WAL snapshot, exact copy and
+  page-cache receipt checks. See the
+  [native checkpoint verification](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md).
+
 - Package the COLMAP checkpoint file command. It snapshots committed SQLite rows and verifies
   each file before replacing the destination. The archived bundle adjustment fixture produced
   the same receipt with the maintained command. See the
