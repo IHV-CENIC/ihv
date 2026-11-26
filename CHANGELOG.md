@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify two exact private object versions restored by the scheduled Central artifact copy.
+  The writer compared 83,349 compute logs and eight approval archives. Full independent
+  readback remains open. See the
+  [exact restored versions](tmp/tasks/dev/urgent-live-0702-20261125-P0tjEV/README.md#central-restored-versions).
+
 - Verify scheduled East CVAT backup recovery. The writer finished in 485 seconds. A separate
   reader verified the exact receipts, encrypted bundle and all 337 private object versions.
   See the [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat).

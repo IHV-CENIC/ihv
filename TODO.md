@@ -238,8 +238,12 @@
   conditional writes and version checks. A native canary copied two diagnostic objects. A
   separate reader verified both exact private versions. GitLab job 199050 published the
   fallback image. The native smoke verified four packaged files and both canary versions. The
-  Central CronJob uses the published digest. Watch the 21:37 Pacific copy and run the
-  Central-only reader after success. Keep the original objects and versions. See the
+  Central CronJob uses the published digest. The November 25 scheduled writer checked all
+  177 affected keys, restored two, and compared 83,349 compute logs and eight approval
+  archives. The independent reader verified both restored versions and their private ACLs.
+  The full Central-only readback remains open. Keep the original objects and versions. See the
+  [exact restored versions](tmp/tasks/dev/urgent-live-0702-20261125-P0tjEV/README.md#central-restored-versions),
+  the [scheduled writer](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#central-artifacts),
   [native canary](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-copy),
   [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy),
   [scheduled log watcher](tmp/tasks/dev/urgent-nextcheck-20261125-3BCW6N/README.md#central-artifacts),
