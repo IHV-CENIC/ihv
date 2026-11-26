@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the four retained CASPAR Job bindings. Both immutable maps contain the approved
+  1,366-image list. The Jobs remain suspended with no owned Pods. See the
+  [input binding and hold checks](tmp/tasks/dev/urgent-2233-20261126-j1j1WZ/README.md).
+
 - Guard the East seed readback handoff against a repeated NRP admission denial. The seed has
   four checksum reports. A local supervisor waits for the original observer before retrying the
   exact readback. See the
