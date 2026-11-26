@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Check the four retained CASPAR Jobs against the published COLMAP image. A local build
+  preserves the retained solver executable and accepts their command. See the
+  [retained solver and package comparison](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md).
+
 - Verify the first scheduled Dagster run on the new image and start the June 8 Big 2 metadata
   preflight from its frozen admission. See the
   [batch and preflight evidence](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/dagster.md).
