@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Compare TimescaleDB memory by role with current bridge target watermarks. The West primary
+  peaked at 7.39 GiB including cache. Each streaming standby peaked below 1 GiB. See the
+  [per-Pod capacity and watermarks](tmp/tasks/dev/timescale-failover-capacity-2139-20261126-ihty68/README.md).
+
 - Verify the 21:31 UTC East audit backup. Both private object versions passed independent
   readback, and all three monitoring endpoints matched the Job completion. See the
   [scheduled writer and storage checks](tmp/tasks/dev/east-audit-2131-20261126-Yfj9pD/README.md).

@@ -157,6 +157,12 @@ The operator can restart the single database Pod during this change. Verify Pod 
 advancing rows in `telemetry.bridge_targets` after the resize. Reassess memory after historical
 replay finishes. Favor cache performance while replay remains active.
 
+At the November 26 check, both bridge target watermarks were current and no repair pass was
+active. Over 72 hours the West primary peaked at 7.39 GiB with cache and 0.98 GiB in working
+set. The East and Pacific standbys each peaked below 1 GiB with cache. Qualify promotion and
+warm-cache behavior before changing the standby memory budget. See the
+[role, watermarks, and raw memory comparison](../../../tmp/tasks/dev/timescale-failover-capacity-2139-20261126-ihty68/README.md).
+
 ### Target discovery
 
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations
