@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify completion of the original East Dagster bulk copy. The writer matched 136,064 files.
+  Its receipt omits the survey journal, and NRP denied the independent bulk reader. The next
+  scheduled writer uses the corrected journal selection. See the
+  [writer and reader evidence](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md#original-writer-completion).
+
 - Verify a retained Dagster step log for one missing Kubernetes Pod. The worker-start event
   identifies the Job. The exact S3 stderr version matches the Dagster API's 3,133 bytes. The
   original Pod execution stream remains open. See the
