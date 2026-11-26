@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Confirm the email bridge missed seven alert polls when Prometheus replica 0 was unreachable.
+  The scheduled Job exited zero during the outage. See the
+  [bridge and replica evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
+
 - Trace the CVAT autoscaler exit 255 after a host reboot and during runtime errors. Both
   replicas report a newer kernel and a kubelet restart. The replacement Pod completed on the
   same node. See the

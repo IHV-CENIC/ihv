@@ -49,6 +49,12 @@
     commit and its exact input tag remain absent. Restore write access, publish through CI and
     qualify the exact digest. See the
     [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
+  - [/] Restore both Prometheus replica reads. At 22:04 Pacific, the bridge logged its seventh
+    consecutive failed alert poll although the scheduled Job exited zero. Three project Pods
+    could resolve replica 1 but could not resolve replica 0. Replica 0 also refused direct Pod
+    connections. The monitoring owner needs the replica and headless Service records. Verify
+    both replica queries and a reconciled bridge poll after recovery. See the
+    [outage evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
 
 - [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
   registry digest matches the exact CI input tag. The import check reached its 600-second
