@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Replay pending memory alerts through short telemetry gaps. A bounded guard preserves the
+  timer when fresh memory still matches the same Pod UID. See the
+  [replays and live input check](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
+
 - Qualify a read-only check for the two retained CASPAR input paths. The published COLMAP image
   verifies synthetic model hashes and camera registration. Native admission remains blocked.
   See the
