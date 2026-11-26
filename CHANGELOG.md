@@ -7,6 +7,10 @@
   direct ODM run completed after three ticks skipped. See the
   [image events, terminal outcomes, and delivery audit](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md).
 
+- Verify the 20:31 UTC East alert-audit backup by exact private object version. Both Prometheus
+  replicas and the public endpoint matched the original Job's completion time. See the
+  [scheduled Job and readback](tmp/tasks/dev/east-audit-2031-20261126-RSZN4j/README.md).
+
 - Report Dagster Pods that stay Pending after assignment and the existing grace period. The
   packaged checker detects the live case that had no Warning event. See the
   [replay and full gate](tmp/tasks/dev/odm-pending-health-20261126-7YUipP/README.md).

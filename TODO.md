@@ -81,6 +81,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the November 26 20:31 UTC East alert-audit backup. The scheduled Job completed
+        in 26 seconds. Independent readback verified both private object versions. Both
+        Prometheus replicas and the public endpoint matched the native completion time. See the
+        [scheduled Job, readback, and metrics](tmp/tasks/dev/east-audit-2031-20261126-RSZN4j/README.md).
   - [x] Restore the November 26 18:21 UTC Central and 18:31 UTC East alert-audit backups. Both
         archived snapshots restored in separate temporary databases. Each table's row count and
         fingerprint matched its receipt. Both replicas and the public endpoint report the exact
