@@ -101,6 +101,12 @@ post-renderer for each install and upgrade.
 
 ### Build pipeline
 
+The CASPAR bundle adjustment image uses the `colmap-runner-caspar` review target. Its build
+uses the maintained COLMAP sources and the pinned solver image from the retained CASPAR Jobs.
+Read `image-review/colmap-runner-caspar.json` from the default-branch pipeline. Check the
+immutable image on a native GPU before changing a retained Job reference. The `colmap-runner`
+target supplies the standard COLMAP runtime.
+
 Qualify a controlled default-branch push before closing the pipeline task. Verify the job
 service account, native Job success, registry digest, and review artifact. Repeat with
 unchanged inputs and require tag reuse. Check cancellation and timeout behavior against the

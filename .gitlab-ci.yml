@@ -47,6 +47,7 @@ publish-review-image:
           - sensor-reconciliation
           - dagster
           - colmap-runner
+          - colmap-runner-caspar
           - frontend
           - sorter
           - publisher

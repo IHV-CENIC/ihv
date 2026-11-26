@@ -436,9 +436,10 @@
   CephFS paths, including byte-exact result receipts, retry and conflict checks. Preserve the
   suspended Jobs and their original inputs. Their CASPAR command needs solver options that the
   published CPU restore image rejects. A local build on the retained solver base kept the same
-  executable SHA-256, staged all nine released sources, and parsed the CASPAR command. Publish
-  the solver-compatible image through GitLab CI. Verify native GPU execution, each
-  expected-image list, and the dataset before switching any retained Job reference. See the
+  executable SHA-256, staged all nine released sources, and parsed the CASPAR command. The
+  `colmap-runner-caspar` GitLab target selects that solver base. Verify its CI receipt and
+  native GPU execution, each expected-image list, and the dataset before switching any retained
+  Job reference. See the
   [CASPAR entry point and build checks](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md),
   [native published-image verification](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/colmap.md),
   [published runtime and receipt comparison](tmp/tasks/dev/colmap-runtime-1303-20261126-lyG9vB/README.md),

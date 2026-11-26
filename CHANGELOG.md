@@ -2,6 +2,9 @@
 
 ## 2026-11-26
 
+- Add a GitLab CI target for the retained CASPAR solver and maintained COLMAP package. See the
+  [review runner instructions](k8s/ci/README.md#build-pipeline).
+
 - Check the four retained CASPAR Jobs against the published COLMAP image. A local build
   preserves the retained solver executable and accepts their command. See the
   [retained solver and package comparison](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md).
