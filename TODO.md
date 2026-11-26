@@ -730,6 +730,7 @@
   40 MiB. Both replicas kept the CPU warning active during the live gap. The monitoring owner
   still needs logs from the proxy and kubelet to qualify a resource repair. Preserve routing
   and notification state. See the
+  [deployment identity and eight failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md),
   [production memory and failure comparison](tmp/tasks/dev/ksm-production-memory-1400-20261126-aZvi3W/README.md),
   [isolated proxy memory test](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#main-kube-state-metrics-proxy),
   [matched OOM events and live alert check](tmp/tasks/dev/ksm-cpu-gaps-1330-20261126-shYKPb/README.md),

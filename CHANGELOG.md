@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Identify the shared monitoring Deployment and record the eight proxy OOM windows for its
+  owner. Both Prometheus replicas reported no further failed scrapes through 15:29 UTC. See the
+  [incident record](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md).
+
 - Verify the 15:21 UTC Central audit backup by exact private object version. Scrape timing
   accounts for the 30-second difference between the two recording rules. See the
   [backup and timing checks](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md).
