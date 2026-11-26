@@ -94,10 +94,12 @@
   new seed runs on a different node with the original claims, 8 GiB limit and 72-hour deadline.
   A local observer records its Pod status and logs. A second watcher verifies the seed UID and
   checksum receipt, then starts a destination-only reader. The seed finished the initial
-  transfer and began source checksums on November 25. The restarted watcher now retries
-  transient reads and checks for the named reader after an uncertain create. Keep both
-  schedules suspended. Require independent full readback before activation. Pacific still needs
-  a working mount. See the
+  transfer and computed 213,899 of 997,122 source checksums by 14:01 Pacific on November 25.
+  Its mounted 10 TiB claim had 1.87 TiB available, above the 256 GiB reserve. The restarted
+  watcher retries transient reads and checks for the named reader after an uncertain create.
+  Keep both schedules suspended. Require independent full readback before activation. Pacific
+  still needs a working mount. See the
+  [source checksum progress and mount space](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/east-hash-and-space-2202.json),
   [handoff check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#east-media), the
   [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and the
   [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
@@ -629,8 +631,15 @@
 - [/] Verify Splat GPU recovery before clearing its placement hold. The November 25 smoke on
   `ry-gpu-08.sdsc.optiputer.net` reached the four-minute deadline during the 9.78 GB image
   pull. After a CPU-only warm-up, the pinned trainer passed CUDA on one RTX 3090. DCGM still
-  reported Xid 79 for GPU 4. Require evidence of affected-device and NVLink allocation recovery
-  before releasing the hold. Direct node access remains unavailable. See the
+  reported Xid 79 for GPU 4. The 13:14 Pacific read shows Xid zero on eight devices, including
+  the matching UUIDs for GPUs 4 and 6. Ten-minute samples peaked at 100% utilization on both
+  devices. The NVLink bandwidth samples remained zero. Active Pods request all eight GPUs.
+  Require native affected-device and NVLink checks before releasing the hold. Direct node
+  access remains unavailable. See the
+  [current device comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-current-xid-comparison.json),
+  [GPU activity](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-recent-gpu-util.json),
+  [NVLink samples](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-recent-nvlink.json),
+  [GPU requests](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-requested-current.json),
   [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke)
   and
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
