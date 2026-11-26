@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Release the raw shared-media receipt after parsing to reduce memory during destination-only
+  readback. Keep the receipt digest and every file checksum check. See the
+  [full-size readback checks](tmp/tasks/dev/east-readback-scale-1544-20261126-Hl2nWY/README.md).
+
 - Check three days of resource history for workloads considered for NRP admission recovery.
   Preserve Kafka probe headroom, ThingsBoard scaling thresholds, and InfluxDB recovery memory.
   The account portal needs sign-in to show the actual violation list. See the

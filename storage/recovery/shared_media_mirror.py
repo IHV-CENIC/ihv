@@ -519,6 +519,8 @@ def verify_media(
         ):
             raise ValueError("The receipt checksum differs.")
         receipt = json.loads(encoded)
+        # Release the raw receipt before the full file and checksum passes.
+        del encoded
         if receipt["schema"] != 1 or receipt["run_id"] != run_id or not receipt["files"]:
             raise ValueError("The receipt is invalid.")
         files = receipt["files"]

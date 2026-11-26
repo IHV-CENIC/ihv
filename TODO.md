@@ -166,6 +166,11 @@
     increased checksum output. Keep the original Jobs running through the full writer receipt
     and the separate East readback. See the
     [writer relay and reader comparison](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md#east-mirror).
+  - [/] Reduce retained memory in the destination-only readback. The pinned reader verified
+    998,928 synthetic files at 2 GiB and reported memory limit events. Release the raw receipt
+    after parsing. Publish the next image through GitLab CI before qualifying the scheduled
+    runtime. See the
+    [full-size readback checks](tmp/tasks/dev/east-readback-scale-1544-20261126-Hl2nWY/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. Publish the image through GitLab CI and measure a full East run with independent
