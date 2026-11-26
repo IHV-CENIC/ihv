@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the packaged Splat mapping database worker in a native COLMAP build. The source hash
+  matches the committed file, and the packaged CLI passes the Linux SQLite fixture. This build
+  had registry publication disabled. See the
+  [native build check](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md#native-build).
+
 - Reconcile the new Splat preflight alert by Job UID. Both Prometheus replicas match the native
   failure. The bridge saved one acknowledgment and one capture. SMTP accepted one notification.
   The corrected fixture passed on the same trainer image. See the
