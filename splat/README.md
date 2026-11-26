@@ -695,6 +695,12 @@ dataset preparation, GPU training, and upload boundaries. The
 [submission design](ARCHITECTURE.md#scene-identity-and-submission) describes local and server
 execution.
 
+The local submitter saves failed applies for monitored Jobs in `ihv-cenic` to the
+[standard S3 failure archive](../k8s/FAILURE_LOGGING_IMPLEMENTATION.md#s3-log-structure). Use
+the configured archive credentials in the submitter's environment. The wrapper preserves the
+apply exit code, saves up to 64 KiB per command stream, and removes credential values from the
+archive. Set `PERSIST_FAILURE_LOGS=0` to disable submission capture.
+
 If we already have COLMAP outputs on the PVC and only want to rerun training, set
 `RUN_COLMAP=0` and `RUN_TRAIN=1` before submitting.
 

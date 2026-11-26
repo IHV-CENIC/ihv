@@ -387,10 +387,13 @@
 - [/] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
   `FailedCreate`, quota admission and bounded no-Pod waits. Distinguish intentional suspension.
   Preserve failed admission evidence with the existing archive owner. The candidate rule
-  detects started Jobs without an observed Pod. The shared archive reads events by Job UID.
-  Publish the image and qualify the scheduled bridge. A Job create rejection still needs
-  evidence from the submitter because Kubernetes creates no Job object. See the
-  [rule and archive checks](../tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md).
+  detects started Jobs without an observed Pod. The shared archive reads events by Job UID. The
+  local submitter saves command evidence for a rejected apply and returns its original exit
+  code. Qualify the deployed bridge and cover rejected applies in the delegated scene runner.
+  Controller events that clear before the warning also need capture. See the
+  [rule and archive checks](../tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md)
+  and the
+  [local submitter checks](../tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md).
 
 - [x] Replace the splat buttons with a sortable table and make the floater resizable. Keep
       active model notes and publish the standalone viewer on the Map origin after its exports

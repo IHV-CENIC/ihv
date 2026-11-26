@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Archive failed applies from the local Splat submitter, including quota rejections before
+  Kubernetes creates a Job. Preserve the original exit status and redact credentials. See the
+  [local archive checks](tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md).
+
 - Add a warning for a started Splat Job without an observed Pod. Exclude suspended Jobs and
   archive native controller events by Job UID. The change still needs CI publication and a
   scheduled bridge check. See the
