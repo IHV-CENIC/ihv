@@ -607,6 +607,10 @@
     endpoint returned HTTP 503 during startup. The 06:47 UTC bridge Job completed without
     reconciliation. Check both named replicas and the next scheduled reconciliation. See the
     [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge).
+  - The replica 1 worker rebooted at 06:52 UTC and returned to Ready. Replica 1 was still
+    unavailable. The archive records one accepted outage email. All 106 terminal Job alerts
+    on replica 0 match native failures and saved acknowledgments. See the
+    [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 

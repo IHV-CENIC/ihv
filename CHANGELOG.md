@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify one accepted outage notification after replica 1 lost readiness. The worker rebooted.
+  All 106 terminal Job alerts on replica 0 match native failures and saved acknowledgments.
+  See the [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
+
 - Confirm a second alert polling outage after Prometheus replica 1 lost readiness. The bridge
   recorded six consecutive failed polls. A bounded observer checks both endpoints and the next
   scheduled reconciliation. See the
