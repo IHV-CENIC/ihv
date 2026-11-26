@@ -181,7 +181,8 @@
       "k8s-haosu-18.sdsc.optiputer.net",
       "oru.gp-argo.greatplains.net",
       "gp-argo.usd.edu",
-      "sdsmt.gp-argo.greatplains.net"
+      "sdsmt.gp-argo.greatplains.net",
+      "pas.minn.net.internet2.edu"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
@@ -1159,6 +1160,15 @@
       "evidence": [
         "tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md",
         "tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md"
+      ],
+      "last_reviewed": "2026-11-25",
+      "review_due": "2026-12-02"
+    },
+    "pas.minn.net.internet2.edu": {
+      "reason": "The scheduled CVAT autoscaler and a separate probe timed out against the same registry address while pulling the pinned init image. A Pod on the same node resolved a reachable address. Hold only this autoscaler until its pinned image pull and normal Job completion pass on this node.",
+      "evidence": [
+        "tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md",
+        "tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/two-pull-failures.json"
       ],
       "last_reviewed": "2026-11-25",
       "review_due": "2026-12-02"

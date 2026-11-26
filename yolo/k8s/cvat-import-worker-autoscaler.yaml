@@ -78,6 +78,7 @@ spec:
                           - oru.gp-argo.greatplains.net
                           - gp-argo.usd.edu
                           - sdsmt.gp-argo.greatplains.net
+                          - pas.minn.net.internet2.edu
           securityContext:
             seccompProfile:
               type: RuntimeDefault

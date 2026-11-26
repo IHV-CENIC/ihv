@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Exclude PAS from CVAT autoscaler placement after the pinned init image pull times out again
+  at the same registry address. The next three scheduled Jobs pass in 16 to 17 seconds. See the
+  [recurrence and placement check](tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/README.md).
+
 - Verify six hours of stable InfluxDB standby timeout and HTTP 500 counters. A bounded observer
   now captures both Prometheus replica views and the database logs on a counter change. See the
   [timeout follow-up](tmp/tasks/dev/influx-timeout-followup-20261125-ehEdT2/README.md).

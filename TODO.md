@@ -340,11 +340,16 @@
   [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md) and
   the [same-node recovery](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/haosu-cvat.md).
 
-- [/] Trace the November 25 14:26 Pacific CVAT registry timeout on
-  `pas.minn.net.internet2.edu`. The init pull tried an IPv4 address that also timed out from a
-  separate network. The current authoritative IPv4 address responds. A same-node probe resolved
-  a third IPv4 address and received HTTP 401. Trace the original kubelet resolver path. See the
-  [registry address evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
+- [/] SKIP: The PAS registry timeout needs platform resolver and runtime logs. The November 25
+  scheduled CVAT Job and a separate pinned-image probe on `pas.minn.net.internet2.edu` timed
+  out at `128.206.234.79:443`. An unchanged DNS control on the node resolved `163.253.29.25`
+  and received HTTP 401. Ask the platform owner to trace both kubelet pull attempts. The CVAT
+  autoscaler excludes the node. Review the hold on December 2. Require the original pinned
+  image pull and autoscaler Job to pass on the node before release. The next three scheduled
+  Jobs finished in 16 to 17 seconds. The public API returned HTTP 200. See the
+  [recurrence and placement check](tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/README.md)
+  and the
+  [original failure](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
 
 - [x] Verify the CVAT autoscaler after excluding `gp-argo.usd.edu`. The 14:31 Pacific Job
       reached its deadline before sandbox readiness. Kubelet reported a reserved init name and
