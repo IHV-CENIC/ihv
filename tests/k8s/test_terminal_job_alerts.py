@@ -10,6 +10,7 @@ from k8s.failure_logging.k8s_failure_alert_state import record_status
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
 from k8s.runtime.k8s_service_account import KubernetesApiError
 from tests.k8s.test_prometheus_alert_email_bridge import _FakeStore
+from tests.support.prometheus_alert_test_support import firing_alert
 
 
 def _alert():
@@ -141,6 +142,67 @@ def test_failed_smtp_does_not_acknowledge_a_terminal_uid(monkeypatch):
     assert bridge.run_bridge() == 0
     assert bridge.run_bridge() == 0
     assert len(accepted) == 1
+
+
+def test_available_replica_delivers_only_new_confirmed_terminal_failures(monkeypatch):
+    """Keep outage and recovery state while accepting a native failure once."""
+    fetch = bridge.prometheus_alert_query.fetch_firing_alerts
+    store, current, accepted = _harness(monkeypatch)
+    _native(monkeypatch, current)
+    monkeypatch.setattr(bridge.prometheus_alert_query, "fetch_firing_alerts", fetch)
+    monkeypatch.setenv(
+        "PROMETHEUS_ALERT_QUERY_URLS", "http://replica-0/query,http://replica-1/query"
+    )
+    monkeypatch.setenv(
+        "PROMETHEUS_ALERT_RULES_URLS", "http://replica-0/rules,http://replica-1/rules"
+    )
+    monkeypatch.setenv("PROMETHEUS_ALERT_FETCH_ATTEMPTS", "1")
+    monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "10")
+    store.state["prometheus_alert_recovery_candidates"] = {"existing-alert": 1}
+
+    def response(settings):
+        if "replica-0" in settings.query_url:
+            raise OSError("replica unavailable")
+        return [_alert(), firing_alert("IHVMemory", namespace="ihv-cenic")]
+
+    monkeypatch.setattr(bridge.prometheus_alert_query, "_query_firing_alerts", response)
+    current["job"] = _job(failed=False)
+    assert bridge.run_bridge() == 0
+    assert not accepted
+    current["job"] = _job()
+    assert bridge.run_bridge() == 0
+    assert bridge.run_bridge() == 0
+
+    assert [call["resource_name"] for call in accepted] == [
+        "IHVBatchJobFailed[job_name=video-splat-terminal-test,job_uid=uid-a]"
+    ]
+    assert store.state["prometheus_alert_fetch"] == {"consecutive_failures": 3}
+    assert store.state["prometheus_alert_recovery_candidates"] == {"existing-alert": 1}
+    assert "prometheus_terminal_job_pending" not in store.state
+
+
+def test_unavailable_query_retries_previously_confirmed_terminal_delivery(monkeypatch):
+    """Drain a durable terminal failure while both upstream queries are unavailable."""
+    store, current, accepted = _harness(monkeypatch)
+    _native(monkeypatch, current)
+    current["smtp_error"] = True
+    with pytest.raises(OSError, match="SMTP"):
+        bridge.run_bridge()
+    current["smtp_error"] = False
+
+    def unavailable(**kwargs):
+        raise OSError("all replicas unavailable")
+
+    monkeypatch.setattr(
+        bridge.prometheus_alert_query,
+        "fetch_firing_alerts",
+        unavailable,
+    )
+
+    assert bridge.run_bridge() == 0
+    assert len(accepted) == 1
+    assert "job_uid=uid-a" in accepted[0]["resource_name"]
+    assert "prometheus_terminal_job_pending" not in store.state
 
 
 @pytest.mark.parametrize("failure", [403, 500, "invalid_identity"])

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Preserve confirmed terminal Job alerts when a Prometheus replica is unavailable. The bridge
+  retains positive terminal observations across retries and retries durable deliveries.
+  Recovery requires complete reads. See the
+  [alert checks](tmp/tasks/dev/terminal-alert-replica-loss-20261125-d44xa6/README.md).
+
 - Verify the tenth scheduled Central audit backup. The independent reader verified both private
   versions and the archive hash. See the
   [backup and readback](tmp/tasks/dev/central-audit-0621-20261125-zRG5pU/README.md).

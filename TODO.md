@@ -55,6 +55,12 @@
     connections. The monitoring owner needs the replica and headless Service records. Verify
     both replica queries and a reconciled bridge poll after recovery. See the
     [outage evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
+  - [/] Preserve terminal Job delivery during a replica outage. The candidate keeps firing
+    observations across retries, confirms the native failed Job UID, and retries pending
+    delivery. Full replica reads still govern generic alerts and recovery. Both reviews, the
+    packaged Kubernetes fixture and the full repository check passed. Publish and qualify the
+    immutable CI image after restoring GitLab authentication. See the
+    [candidate verification](tmp/tasks/dev/terminal-alert-replica-loss-20261125-d44xa6/README.md).
 
 - [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
   registry digest matches the exact CI input tag. The import check reached its 600-second

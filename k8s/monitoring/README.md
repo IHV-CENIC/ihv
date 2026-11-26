@@ -170,10 +170,11 @@ firing `IHV*` series labeled for the `nrp-thingsboard` or `ihv-cenic` namespace 
 
 The bridge queries both named Prometheus replicas through their in-cluster Services. It keeps
 an alert when either replica reports it firing. Recovery requires both scoped rule reads to
-succeed and both replicas to clear the identity. One failed replica query fails the poll.
-Public load-balancer selection cannot turn a partial view into a recovery. Query and rule URL
-lists must contain matching pairs, with at most four sources. Single-source operator overrides
-remain available when those lists are empty.
+succeed and both replicas to clear the identity. A failed replica query records an outage. The
+bridge can still deliver terminal Job failures from an available replica after it verifies the
+native Job UID and failed condition. It also retries durable pending terminal deliveries. Query
+and rule URL lists must contain matching pairs, with at most four sources. Single-source
+operator overrides remain available when those lists are empty.
 
 Replica transport labels do not change an alert's logical identity. API warnings reject a
 partial response. Existing transition state and pending diagnostic captures remain intact. The
