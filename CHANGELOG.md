@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify current CVAT and direct ODM recovery. CVAT returned HTTP 200 and had a ready backend
+  endpoint. All 20 sampled Dagster runs succeeded. The live survey journal differs from an
+  all-zero file. The approval still has one failed H4 COG step. See the
+  [service and raster evidence](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md).
+
 - Verify bridge container startup after a missing NVIDIA runtime error on
   `ry-gpu-08.sdsc.optiputer.net`. The bridge module loaded on that node and on the control node
   with the same pinned images. See the
