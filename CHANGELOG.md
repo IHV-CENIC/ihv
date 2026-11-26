@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 21:31 UTC East audit backup. Both private object versions passed independent
+  readback, and all three monitoring endpoints matched the Job completion. See the
+  [scheduled writer and storage checks](tmp/tasks/dev/east-audit-2131-20261126-Yfj9pD/README.md).
+
 - Trace the missing memory underuse warnings for four ThingsBoard database Pods. The latest
   proxy OOM kills interrupted both replicas. The longest pending warning lasted 3 hours 52
   minutes of the required six hours. See the

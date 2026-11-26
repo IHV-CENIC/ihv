@@ -86,6 +86,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the November 26 21:31 UTC East alert-audit backup. The scheduled Job completed
+        in 21 seconds. Both private object versions passed independent readback. Both replicas
+        and the public endpoint matched the native time. See the
+        [writer and readback evidence](tmp/tasks/dev/east-audit-2131-20261126-Yfj9pD/README.md).
   - [x] Verify the November 26 21:21 UTC Central alert-audit backup. The scheduled Job finished
         in 50 seconds. Both private object versions passed independent readback. Both replicas
         and the public endpoint matched the native completion by 21:23:05 UTC. See the
