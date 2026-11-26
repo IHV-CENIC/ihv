@@ -122,6 +122,17 @@
   from 11,009 to 559. Only 56 Gaussians qualify for removal, including eight at opacity
   0.1 or higher. See the
   [opacity export geometry check](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-geometry-proof.json).
+  A matched 19-view footprint audit finds the blue-gray evaluation backdrop alone can
+  cross the original tint threshold at 93.2 percent of tested sky pixels. With a neutral
+  backdrop, the sky-mask and opacity exports cross the threshold at 45.7 and 2.06 percent
+  respectively. Reduce opacity to 25 percent for 1,077 Gaussians with visible sky
+  contributions on independent training captures. The selected edit reduces blue sky
+  pixels to 1.52 percent, with foreground RGB change of 1.33/255 RMS relative to the
+  opacity export. Stronger opacity and scale edits exceed the foreground change limit.
+  The [targeted sky cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskyfoot2k)
+  is live as a matched-camera experiment. Blue remains on some vegetation in the opposite
+  pullback. See the
+  [footprint comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
   and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).

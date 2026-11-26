@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactskyfoot2k: {
+  "bytes": 57161873,
+  "label": "i360 · compact patch · targeted sky cleanup",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "54.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-26T04:38:50Z",
+  "file": "data/experiments/bnorthi360compactskyfoot2k-b70ec8cfc68c9e9148dccfb74e36420e25314d6e1da62fa2759d542014d5502f.ply",
+  "parameters": "i360 · compact 2k · opacity reduced on 1,077 Gaussians",
+  "publication": "experiment",
+  "description": "Reduces opacity to 25% on 1,077 Gaussians whose visible footprints repeatedly cover sky. Held-out views show less blue over verified sky.",
+  "warning": "Compact sky-opacity comparison",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactskyalpha2k: {
   "bytes": 57161873,
   "label": "i360 · compact patch · sky opacity penalty · 2k",
@@ -14,7 +44,7 @@ export const directionTrials = {
   "parameters": "i360 · 63 captures · 640 px · sky opacity weight 0.05 · 2k",
   "publication": "experiment",
   "description": "Penalizes Gaussian opacity on verified sky pixels during training. Contains 230,485 Gaussians.",
-  "warning": "Held-out review · more blue in sky pixels and lower skyline PSNR",
+  "warning": "Sky opacity reduced · lower skyline PSNR on the original evaluation",
   "cameraFrame": "bnorthi360compactboth2k",
   "overview": {
     "p": [
