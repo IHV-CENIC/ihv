@@ -715,8 +715,12 @@
   found execution logs for five. Historical metrics identify the other two Pod UIDs. Their
   exact West version listings contain no execution logs. Central and East S3 each completed
   exact-prefix version checks for all 16 Pod UIDs and found no matching archive metadata or
-  execution streams. Keep these streams open for another archive with the original UIDs.
-  Preserve the original records, claims and data. See the
+  execution streams. Ten local encrypted archives match their export hashes. Their receipts
+  show no available native log in 20 requested streams. Dagster's worker-start event ties one
+  missing Pod's Job to its step. An exact S3 version holds 3,133 bytes of that step's stderr.
+  Keep all 16 native streams open for an archive with the original UIDs. Preserve the original
+  records, claims and data. See the
+  [Dagster log and local archive checks](tmp/tasks/dev/queue-recheck-1134-20261126-4ID8yI/README.md),
   [regional version checks](tmp/tasks/dev/retained-log-regions-0926-20261126-9d4112mj/README.md),
   [seven Job captures](tmp/tasks/dev/terminal-retired-check-0826-20261126-PqN0mb/README.md),
   [three Splat captures](tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/README.md),

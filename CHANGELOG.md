@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify a retained Dagster step log for one missing Kubernetes Pod. The worker-start event
+  identifies the Job. The exact S3 stderr version matches the Dagster API's 3,133 bytes. The
+  original Pod execution stream remains open. See the
+  [Dagster log verification](tmp/tasks/dev/queue-recheck-1134-20261126-4ID8yI/README.md).
+
 - Verify the final East Dagster checksum stage and the Pacific storage fault. The staged East
   receipt has 136,064 entries and omits the survey journal. Both replicas reported three
   Pacific OSDs down with their `activate` init containers in `CrashLoopBackOff`. See the
