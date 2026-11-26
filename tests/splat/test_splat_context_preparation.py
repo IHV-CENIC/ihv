@@ -1,5 +1,6 @@
 """Verify archive dependency closure and scoped context preparation through public scripts."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -71,6 +72,26 @@ def test_context_archive_runs_frame_cli_without_checkout(tmp_path, tenant):
     )
     assert result.returncode == 0, result.stderr
     assert "--fps" in result.stdout
+    source, destination = tmp_path / "cameras.bin", tmp_path / "staged" / "cameras.bin"
+    source.write_bytes(b"verified checkpoint")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-S",
+            "-m",
+            "splat.scripts.colmap_checkpoint_files",
+            "stage",
+            str(source),
+            str(destination),
+        ],
+        cwd=tmp_path,
+        env={"PATH": os.environ["PATH"], "PYTHONPATH": f"{runtime}:{native / 'python'}"},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(result.stdout)["bytes"] == source.stat().st_size
+    assert destination.read_bytes() == source.read_bytes()
 
 
 def test_context_preparation_failure_preserves_archive_and_staging(tmp_path):

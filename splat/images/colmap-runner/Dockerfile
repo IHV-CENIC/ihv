@@ -84,6 +84,7 @@ COPY python/ /opt/splat/python/
 ENV PYTHONPATH="/opt:/opt/splat/python"
 RUN python3 -m splat.scripts.extract_video_frames --help >/dev/null \
     && python3 -m splat.scripts.colmap_feature_checkpoint --help >/dev/null \
+    && python3 -m splat.scripts.colmap_checkpoint_files --help >/dev/null \
     && python3 -m splat.scripts.colmap_mapping_database --help >/dev/null \
     && python3 -m ingestion.workflows.splat_camera_registration --help >/dev/null \
     && python3 -m ingestion.workflows.splat_geometry --help >/dev/null

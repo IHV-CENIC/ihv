@@ -26,6 +26,7 @@ for relative in \
     images/splat-trainer/pipeline_common.sh \
     scripts/extract_video_frames.py \
     scripts/colmap_feature_checkpoint.py \
+    scripts/colmap_checkpoint_files.py \
     scripts/colmap_mapping_database.py \
     scripts/cli_utils.py; do
     mkdir -p "$destination/$(dirname "$relative")"

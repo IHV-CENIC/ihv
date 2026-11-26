@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Package the COLMAP checkpoint file command. It snapshots committed SQLite rows and verifies
+  each file before replacing the destination. The archived bundle adjustment fixture produced
+  the same receipt with the maintained command. See the
+  [checkpoint file checks](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md).
+
 - Verify the fourth consecutive Central audit backup after the redirect failure. The 16:21
   Pacific writer and an independent reader passed on separate nodes. The reader verified the
   private archive and receipt by exact version. See the
