@@ -44,10 +44,10 @@
     retired Jobs could fill the annotation. The revised candidate checks up to four inactive
     receipts per poll. It keeps receipts unless Kubernetes confirms deletion or replacement.
     Both reviews and the full gate pass after handling truncated Kubernetes replies. The
-    Kubernetes source replay passes, and the CI build context matches its source hashes. The
-    GitLab write check returns Keychain error `-25308`. The public API and registry confirm the
-    commit and its exact input tag remain absent. Restore write access, publish through CI and
-    qualify the exact digest. See the
+    Kubernetes source replay passes, and the CI build context matches its source hashes. GitLab
+    main contains the candidate. Verify the immutable image from
+    [GitLab job 199335](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199335) and
+    qualify that digest in Kubernetes. See the
     [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
   - [x] Verify both Prometheus replica reads after the outage. The replacement replica finished
         replay at 06:36 UTC. Both named queries passed. The 06:37 bridge Job reconciled 115
@@ -58,16 +58,18 @@
   - [/] Preserve terminal Job delivery during a replica outage. The candidate keeps firing
     observations across retries, confirms the native failed Job UID, and retries pending
     delivery. Full replica reads still govern generic alerts and recovery. Both reviews, the
-    packaged Kubernetes fixture and the full repository check passed. Publish and qualify the
-    immutable CI image after restoring GitLab authentication. See the
+    packaged Kubernetes fixture and the full repository check passed. GitLab main contains the
+    candidate. Verify the immutable image from
+    [GitLab job 199335](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199335) and
+    qualify that digest in Kubernetes. See the
     [candidate verification](tmp/tasks/dev/terminal-alert-replica-loss-20261125-d44xa6/README.md).
 
 - [/] Qualify the Dagster image from GitLab job 199093. The native build completed and the
   registry digest matches the exact CI input tag. The import check reached its 600-second
   deadline on Oru. The same import check passed on Sphinx in 187 seconds and passed again in 47
-  seconds. The GitLab artifact still shows `pending`. CI now runs the same check on the exact
-  reused digest before it records success. The GitLab write check returns Keychain error
-  `-25308`. Restore write access and obtain a completed GitLab receipt for that digest. See the
+  seconds. The original GitLab artifact still shows `pending`. GitLab main now runs the same
+  check on the reused digest before it records success. Verify the receipt from
+  [GitLab job 199345](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199345). See the
   [CI reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md) and the
   [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
 
@@ -133,9 +135,10 @@
     scheduled worker. See the
     [merge checks](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/README.md).
   - The mirror worker now uses the receipt merger when parallel verification is requested. The
-    full gate, native CephFS tests, independent readback and no-push image check passed.
-    Publish through GitLab CI, then qualify sustained throughput and relay storage before a
-    complete production run. The GitLab write check returns Keychain error `-25308`. See the
+    full gate, native CephFS tests, independent readback and no-push image check passed. Verify
+    the immutable image from
+    [GitLab job 199336](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199336). Qualify
+    sustained throughput and relay storage before a complete production run. See the
     [worker checks](tmp/tasks/dev/mirror-relay-integration-20261125-hKdHbU/README.md).
   - The native verifier processed 997,122 synthetic paths with the exact committed modules. The
     2 GiB run came within 96 KiB of its limit. The 4 GiB run peaked at 3.01 GiB and reported
@@ -585,10 +588,12 @@
   the [fixed-time check](tmp/tasks/dev/urgent-followup-20261124-eptj7m/replica-single.json) and
   the
   [21-sample check](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/replicas-5OUSsQ/README.md).
-  - After replica 0 recovered, replica 1 failed DNS from two nodes. Its direct readiness
-    endpoint returned HTTP 503 during startup. The 06:47 UTC bridge Job completed without
-    reconciliation. Check both named replicas and the next scheduled reconciliation. See the
-    [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge).
+  - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
+    readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
+    alert series. The bridge cleared its saved outage state. See the
+    [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge)
+    and the
+    [scheduled reconciliation](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/bridge-after-replica-recovery.json).
   - The replica 1 worker rebooted at 06:52 UTC and returned to Ready. Replica 1 was still
     unavailable. The archive records one accepted outage email. All 106 terminal Job alerts on
     replica 0 match native failures and saved acknowledgments. See the

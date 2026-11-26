@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify alert polling recovery after Prometheus replica 1 finished replay. Both named replicas
+  answered queries. The 07:57 UTC bridge Job reconciled 95 firing alert series and the saved
+  outage state cleared. See the
+  [recovery and alert comparison](tmp/tasks/dev/bridge-live-0756-20261125-IjINUh/README.md).
+
 - Exclude `prp-gpu-2.t2.ucsd.edu` from both ChirpStack dead-man schedules after three deadline
   failures. The first six scheduled Jobs passed after the change. See the
   [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
