@@ -282,9 +282,12 @@
   was last seen cached. A PurpleAir pull also waited more than two minutes. A separate
   144-second runtime image pull overlapped the CVAT request. Two later scheduled CVAT Jobs
   passed on another node. On Sphinx a concurrent Dagster pull waited 143 seconds and started as
-  the autoscaler pull ended. Both Jobs passed. Get Haosu-07 kubelet logs and pull configuration
-  for 21:27 to 21:33 UTC. Capture future delayed Pods before deletion. See the
-  [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md).
+  the autoscaler pull ended. Both Jobs passed. The 14:24 Pacific scheduled Job completed on
+  Haosu-07. Both replicas confirm the Pod owner and Job completion. Get Haosu-07 kubelet logs
+  and pull configuration for 21:27 to 21:33 UTC. Capture future delayed Pods before deletion.
+  See the
+  [image pull evidence](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/README.md) and
+  the [same-node recovery](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/haosu-cvat.md).
 
 - [/] Trace the November 25 14:26 Pacific CVAT registry timeout on
   `pas.minn.net.internet2.edu`. The init pull tried an IPv4 address that also timed out from a

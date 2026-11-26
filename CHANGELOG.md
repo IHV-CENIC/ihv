@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify a natural CVAT autoscaler success on Haosu-07 after the earlier image pull deadline.
+  Both replicas report the same owned Pod and completed Job. See the
+  [same-node recovery](tmp/tasks/dev/east-checker-rate-20261125-fPlwAD/haosu-cvat.md).
+
 - Measure East mirror checksum concurrency with two disjoint read-only samples. Both
   comparisons matched every expected hash. Thirty-two hash workers improved the sample rate by
   28% to 31%. The daily limit remains unqualified. See the
