@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Recover the Mac Studio nightly upload after a West S3 listing timeout. Verify the old writers
+  stopped, release the failed run's ticket, and start the standard LaunchAgent. The 11:10 UTC
+  archive dead-man Job passed. The replacement upload remains active. See the
+  [Studio recovery checks](tmp/tasks/dev/wait-skip-1103-20261126-06EMXk/README.md).
+
 - Verify startup of the fifth East checksum reader on its original Pod and pinned image.
   Kubelet measured 4.962 seconds for the pull and nearly two hours including waiting. All five
   readers report Ready. See the
