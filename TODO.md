@@ -344,6 +344,14 @@
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
   the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
 
+- [/] Capture the CVAT autoscaler's next slow Pod before its Job deadline. The November 25
+  19:34 Pacific Job used cached images and started its main container 98 seconds after
+  admission. It failed at the five-minute deadline. The next run succeeded before the project
+  failure alert could fire. The public API passed. An observer now records startup, runtime
+  logs and events before the deadline. Keep the existing placement and deadline while
+  collecting the next trace. See the
+  [deadline and alert audit](tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md).
+
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private

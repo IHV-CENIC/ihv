@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Trace a CVAT autoscaler deadline failure after both images were cached. The next successful
+  run cleared the project alert while it was pending. An observer now records slow Pods before
+  their deadline. See the
+  [deadline and alert audit](tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md).
+
 - Integrate parallel checksum verification into the shared-media mirror worker. On disposable
   CephFS claims, read-only workers detected a same-size mismatch. The writer repaired it and
   retained the old data. An independent reader verified the receipt. See the
