@@ -125,6 +125,13 @@
     Publish through GitLab CI, then qualify sustained throughput and relay storage before a
     complete production run. The GitLab write check returns Keychain error `-25308`. See the
     [worker checks](tmp/tasks/dev/mirror-relay-integration-20261125-hKdHbU/README.md).
+  - The native verifier processed 997,122 synthetic paths with the exact committed modules. The
+    2 GiB run came within 96 KiB of its limit. The 4 GiB run peaked at 3.01 GiB and reported
+    zero memory limit events. Both runs finished in about 99 seconds. Three scheduled Jobs ran
+    one writer and five readers on disposable claims. The writer retained the replaced data,
+    and an East-only Job verified the exact receipt. Use 4 GiB and the tested scheduling
+    pattern for the next production qualification. See the
+    [native scale and schedule checks](tmp/tasks/dev/mirror-relay-native-scale-20261125-coRPr6/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 

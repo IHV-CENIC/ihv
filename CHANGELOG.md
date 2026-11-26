@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Measure the native mirror verifier on 997,122 synthetic paths. A 4 GiB test completes with
+  zero memory limit events. A scheduled writer and five readers also pass the independent
+  CephFS readback test. See the
+  [scale and scheduling checks](tmp/tasks/dev/mirror-relay-native-scale-20261125-coRPr6/README.md).
+
 - Recheck terminal Job alert delivery after two Jobs left the firing set. The live audit
   matched 108 firing UIDs and 161 saved acknowledgments to exactly one failure acceptance each.
   Both pending queues were empty. See the
