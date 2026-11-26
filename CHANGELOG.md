@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Replay the pending memory warning with the maintained recording rules. The local guard
+  requires fresh memory from each expected container and passed the existing behavior tests.
+  See the [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md).
+
 - Replay pending memory alerts through short telemetry gaps. A bounded guard preserves the
   timer when fresh memory still matches the same Pod UID. See the
   [replays and live input check](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
