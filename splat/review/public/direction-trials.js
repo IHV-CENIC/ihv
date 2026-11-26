@@ -1,7 +1,37 @@
 export const directionTrials = {
+  bnorthi360compactskysil2k: {
+  "bytes": 59221017,
+  "label": "i360 · compact patch · skyline geometry",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "56.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-26T06:05:32Z",
+  "file": "data/experiments/bnorthi360compactskysil2k-c070ad3f6a9459557a9325807e8bca2c819885f2040eab0cde3e12b9b056a613.ply",
+  "parameters": "i360 · compact 2k · sky and foreground opacity supervision",
+  "publication": "experiment",
+  "description": "Trains Gaussian geometry and opacity against verified sky and protected foreground along the skyline. Uses the same 63 camera positions.",
+  "warning": "Less sky opacity. Some blue and thinner vine edges remain.",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactskycolor2k: {
   "bytes": 57161873,
-  "label": "i360 · compact patch · overhead color cleanup",
+  "label": "i360 · compact patch · overhead color diagnostic",
   "steps": "2,000",
   "psnr": "",
   "ssim": "",

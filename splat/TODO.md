@@ -144,9 +144,12 @@
   A matched silhouette retrain reduces mean opacity just inside verified sky from
   11.73 to 7.78 percent on 19 held-out views. Protected skyline coverage improves,
   while full skyline PSNR falls from 9.94 to 8.92 dB and more skyline pixels lose
-  coverage near the boundary. Retain the candidate for diagnostics. Improve the
-  skyline boundary labels or add independent geometric support before promoting
-  a retrain. See the
+  coverage near the boundary. User review accepts some loss at thin vine edges
+  when it clears the sky. With a neutral backdrop, blue-tinted verified sky
+  pixels fall from 1.52 to 0.50 percent. Some residual blue remains at the skyline.
+  The [skyline geometry experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
+  is live for comparison.
+  See the
   [silhouette trial](../tmp/tasks/splat/ground-matching-20261120/sky-silhouette/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
