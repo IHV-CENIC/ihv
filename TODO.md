@@ -257,6 +257,11 @@
     At 16:36 UTC all four readers had added checksums over a 47-minute sample. Both indexed
     Jobs and the writer kept their original UIDs. See the
     [reader progress and runtime check](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).
+  - [ ] Test releasing reader reservations after each checksum report. Three waiting Pods held
+        six CPUs and six GiB. The West 0 reader used nearly two cores before reporting.
+        Preserve active capacity and verify later checksum rounds, completion within the
+        schedule, and independent East readback. See the
+        [reader reservations](tmp/tasks/dev/east-reader-reservations-2157-20261126-yjhpIX/README.md).
   - [/] Reduce retained memory in the destination-only readback. The pinned reader verified
     998,928 synthetic files at 2 GiB and reported memory limit events. Release the raw receipt
     after parsing. Publish the next image through GitLab CI before qualifying the scheduled

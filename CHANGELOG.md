@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Measure East mirror reader reservations before and after checksum reports. Three readers held
+  six CPUs and six GiB while waiting for the writer. See the
+  [role and resource comparison](tmp/tasks/dev/east-reader-reservations-2157-20261126-yjhpIX/README.md).
+
 - Verify repeated TimescaleDB StatefulSet replacements on all three regional copies. The
   sampled replacements retained the same database Pods, PVCs, and PostgreSQL start times. See
   the
