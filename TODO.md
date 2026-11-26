@@ -45,9 +45,13 @@
         [terminal Job audit](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md).
   - [/] Reconcile existing archive receipts before retrying a lost capture. The B-North mapping
     UID has three West completion markers. At rollout the saved state had a pending entry for
-    that exact UID and no completed receipt. The released bridge archived that entry again.
-    Preserve the three captures and the one SMTP acceptance. Verify the archive comparison and
-    retry path before changing saved state. See the
+    that exact UID and no completed receipt. The local fix looks up the archived Job UID and
+    completion marker and resumes an interrupted scan. The code passed the full gate and the
+    packaged command recovered both earlier receipts with zero S3 writes. Publish it through
+    GitLab CI, verify the immutable image and qualify a scheduled bridge run. Preserve the
+    three captures and one SMTP acceptance. See the
+    [verified change](tmp/tasks/dev/capture-receipt-reuse-0942-20261126-zbiYJN/README.md) and
+    the
     [capture history](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#capture-history).
   - [x] Verify bridge schedule recovery after the 09:33 UTC Job reached its deadline. Both
         images were cached on Haosu-09. The worker reconciled 89 alerts and exited zero at

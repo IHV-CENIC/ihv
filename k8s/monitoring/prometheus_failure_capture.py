@@ -20,7 +20,10 @@ from common.values.time_helpers import utc_now_compact
 from k8s.failure_logging.failure_log_upload import S3Uploader
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
-from k8s.monitoring.prometheus_alert_contract import terminal_job_reference
+from k8s.monitoring.prometheus_alert_contract import (
+    alert_resource_name,
+    terminal_job_reference,
+)
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
 
@@ -30,7 +33,14 @@ _NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,251}[a-z0-9])?")
 SPLAT_JOB_PREFIXES = ("video-splat-", "colmap-sfm-", "train-3dgs-", "export-splat-")
 _RECEIPT_CHECKS_PER_POLL = 4
 _CAPTURE_STAGE_PREFIX = "Capture stage: "
-_CAPTURE_STAGES = {"workload_read", "event_read", "artifact_upload", "completion_upload"}
+_ARCHIVE_CURSOR_PREFIX = "Capture archive cursor: "
+_CAPTURE_STAGES = {
+    "archive_lookup",
+    "workload_read",
+    "event_read",
+    "artifact_upload",
+    "completion_upload",
+}
 
 
 def failure_target(alert: Mapping[str, Any]) -> tuple[str, str] | None:
@@ -132,7 +142,65 @@ def _retire_inactive_receipts(
         queue.pop("receipt_cursor", None)
 
 
-def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
+def _archived_object(store: S3Uploader, key: str, maximum: int) -> dict[str, Any]:
+    """Read archive JSON, leaving transport errors eligible for a retry."""
+    payload = store.read_object(key, maximum=maximum)
+    try:
+        value = json.loads(payload) if payload is not None else None
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _capture_folder(prefix: str, folder: str) -> bool:
+    return (
+        folder.startswith(prefix)
+        and re.fullmatch(r"[0-9]{8}T[0-9]{6}Z/", folder.removeprefix(prefix)) is not None
+    )
+
+
+def _matches_archived_job(job: dict[str, Any], identity: tuple[str, str, str]) -> bool:
+    metadata, status = job.get("metadata"), job.get("status")
+    if not isinstance(metadata, dict) or not isinstance(status, dict):
+        return False
+    conditions = status.get("conditions")
+    return (
+        (metadata.get("namespace"), metadata.get("name"), metadata.get("uid")) == identity
+        and isinstance(conditions, list)
+        and any(
+            isinstance(row, dict)
+            and row.get("type") == "Failed"
+            and row.get("status") == "True"
+            for row in conditions
+        )
+    )
+
+
+def _completed_capture(
+    store: S3Uploader, prefix: str, identity: tuple[str, str, str], after: str | None
+) -> dict[str, str] | None:
+    """Resume scanning for one completed archive of the exact failed Job UID."""
+    if after is not None and not _capture_folder(prefix, after):
+        after = None
+    for folder in store.list_prefixes(prefix, after=after):
+        if not _capture_folder(prefix, folder):
+            continue
+        expected = {
+            "s3_prefix": f"s3://{store.bucket}/{folder}",
+            "status": "resources_captured",
+        }
+        if _archived_object(store, folder + "capture-complete.json", 4096) == expected:
+            job = _archived_object(store, folder + "job.json", 4 * 1024**2)
+            if _matches_archived_job(job, identity):
+                return expected
+        # The parent saves this position if a later read hits the helper deadline.
+        print(f"{_ARCHIVE_CURSOR_PREFIX}{folder}", file=sys.stderr, flush=True)
+    return None
+
+
+def archive_alert(
+    alert: dict[str, Any], *, archive_after: str | None = None
+) -> dict[str, str]:
     """Persist alert evidence and native diagnostics, publishing a completion marker last.
 
     A missing Job remains an explicitly unknown outcome. Other API or upload failures
@@ -144,8 +212,6 @@ def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
     namespace, name = target
     settings = FailureLogUploadSettings.from_environment()
     settings.require_credentials()
-    client = KubernetesServiceAccountClient.from_environment()
-    prefix = settings.object_prefix("job", namespace, name, utc_now_compact())
     uploader = S3Uploader(
         settings.endpoint_url,
         settings.bucket,
@@ -153,6 +219,19 @@ def archive_alert(alert: dict[str, Any]) -> dict[str, str]:
         settings.secret_access_key,
         settings.region,
     )
+    reference = terminal_job_reference(alert_resource_name(alert))
+    if reference is not None:
+        _report_stage("archive_lookup")
+        receipt = _completed_capture(
+            uploader,
+            settings.object_prefix("job", namespace, name, ""),
+            (namespace, *reference),
+            archive_after,
+        )
+        if receipt is not None:
+            return receipt
+    client = KubernetesServiceAccountClient.from_environment()
+    prefix = settings.object_prefix("job", namespace, name, utc_now_compact())
     with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
         root = Path(directory)
         (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
@@ -248,14 +327,17 @@ def capture_job_failure_alerts(
             with tempfile.TemporaryDirectory(prefix="ihv-alert-capture-") as directory:
                 path = Path(directory) / "alert.json"
                 path.write_text(json.dumps(entry["alert"]))
+                command = [
+                    sys.executable,
+                    "-m",
+                    "k8s.monitoring.prometheus_failure_capture",
+                    "--alert-file",
+                    str(path),
+                ]
+                if isinstance(after := entry.get("archive_after"), str):
+                    command.extend(("--archive-after", after))
                 completed = subprocess.run(
-                    [
-                        sys.executable,
-                        "-m",
-                        "k8s.monitoring.prometheus_failure_capture",
-                        "--alert-file",
-                        str(path),
-                    ],
+                    command,
                     check=True,
                     capture_output=True,
                     text=True,
@@ -274,6 +356,19 @@ def capture_job_failure_alerts(
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             failed = True
             detail: dict[str, Any] = {"error_type": type(error).__name__}
+            if (
+                isinstance(error, (subprocess.TimeoutExpired, subprocess.CalledProcessError))
+                and error.stderr
+            ):
+                stderr = (
+                    error.stderr.decode("utf-8", errors="replace")
+                    if isinstance(error.stderr, bytes)
+                    else error.stderr
+                )
+                for line in reversed(stderr.splitlines()):
+                    if line.startswith(_ARCHIVE_CURSOR_PREFIX):
+                        entry["archive_after"] = line.removeprefix(_ARCHIVE_CURSOR_PREFIX)
+                        break
             if isinstance(error, subprocess.TimeoutExpired) and error.stderr:
                 stderr = error.stderr.decode("utf-8", errors="replace")
                 for line in reversed(stderr.splitlines()):
@@ -317,9 +412,16 @@ def main() -> int:
     """Run one bounded helper capture without sending application notifications."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alert-file", required=True, type=Path)
+    parser.add_argument("--archive-after")
     args = parser.parse_args()
     try:
-        print(json.dumps(archive_alert(json.loads(args.alert_file.read_text()))))
+        print(
+            json.dumps(
+                archive_alert(
+                    json.loads(args.alert_file.read_text()), archive_after=args.archive_after
+                )
+            )
+        )
         return 0
     except (Exception, SystemExit) as error:
         detail: dict[str, Any] = {"error_type": type(error).__name__}

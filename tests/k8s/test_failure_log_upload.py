@@ -10,6 +10,7 @@ import sys
 import urllib.error
 import urllib.parse
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,6 +19,59 @@ from k8s.failure_logging import failure_log_upload_settings
 from k8s.failure_logging import k8s_failure_bundle_artifacts
 from k8s.failure_logging import k8s_failure_capture
 from k8s.runtime import k8s_service_account
+
+
+def test_archive_object_size_rejection_does_not_abort_other_candidates(monkeypatch):
+    """Reject oversized objects without treating an incomplete prefix listing as empty."""
+
+    def open_request(request, *, timeout):
+        size = 2 * 1024**2 + 1 if "list-type=2" in request.full_url else 64
+        return io.BytesIO(b"x" * size)
+
+    monkeypatch.setattr(
+        failure_log_upload.urllib.request,
+        "build_opener",
+        lambda *_: SimpleNamespace(open=open_request),
+    )
+    store = failure_log_upload.S3Uploader("https://s3.example.test", "bucket", "key", "secret")
+
+    assert store.read_object("folder/capture-complete.json", maximum=16) is None
+    with pytest.raises(ValueError, match="exceeds the read limit"):
+        list(store.list_prefixes("folder/"))
+
+
+def test_archive_listing_signs_the_exact_prefix_and_cursor(monkeypatch):
+    """Follow S3 pagination without dropping or changing the signed request scope."""
+    responses = iter(
+        [
+            b'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+            b"<IsTruncated>true</IsTruncated><NextContinuationToken>A+/=</NextContinuationToken>"
+            b"<CommonPrefixes><Prefix>a/first/</Prefix></CommonPrefixes></ListBucketResult>",
+            b"<ListBucketResult><IsTruncated>false</IsTruncated>"
+            b"<CommonPrefixes><Prefix>a/second/</Prefix></CommonPrefixes></ListBucketResult>",
+        ]
+    )
+    requests = []
+
+    def read(request, maximum):
+        requests.append(request)
+        assert maximum == 2 * 1024**2
+        return next(responses)
+
+    monkeypatch.setattr(failure_log_upload.S3Uploader, "_read", staticmethod(read))
+    store = failure_log_upload.S3Uploader("https://s3.example.test", "bucket", "key", "secret")
+
+    assert list(store.list_prefixes("a/", after="a/previous/")) == ["a/first/", "a/second/"]
+    first, second = requests
+    assert (
+        first.full_url
+        == "https://s3.example.test/bucket?delimiter=%2F&list-type=2&prefix=a%2F&start-after=a%2Fprevious%2F"
+    )
+    assert second.full_url.removeprefix("https://s3.example.test/bucket?") == (
+        "continuation-token=A%2B%2F%3D&delimiter=%2F&list-type=2&prefix=a%2F"
+    )
+    assert first.get_method() == second.get_method() == "GET"
+    assert first.get_header("Authorization") != second.get_header("Authorization")
 
 
 def test_rejected_put_reports_safe_request_identity_without_reading_body(

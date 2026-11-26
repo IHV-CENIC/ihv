@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Recover terminal capture receipts from the exact archived Job UID before starting a new
+  capture. Resume interrupted lookups at the last checked folder. The full gate passed, and the
+  packaged command found the two earlier B-North receipts with zero S3 writes. See the
+  [verification](tmp/tasks/dev/capture-receipt-reuse-0942-20261126-zbiYJN/README.md).
+
 - Compare the current East and West Dagster survey journals. Both contain nonzero data, and
   their hashes differ. The East copy is dated November 24, and the West copy is dated
   November 26. See the

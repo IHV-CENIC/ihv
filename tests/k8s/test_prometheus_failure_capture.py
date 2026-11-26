@@ -307,6 +307,7 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
         calls.append("complete")
 
     monkeypatch.setattr(capture, "capture_workload_bundle", native)
+    monkeypatch.setattr(capture.S3Uploader, "list_prefixes", lambda *_, **__: ())
     monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
     monkeypatch.setattr(capture.S3Uploader, "upload_file", upload_file)
     candidate = alert()
@@ -322,7 +323,9 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
         "resource_missing_outcome_unknown" if missing else "resources_captured"
     )
     assert calls == ["artifacts", "complete"]
-    assert capsys.readouterr().err.splitlines() == [
+    assert capsys.readouterr().err.splitlines() == (
+        ["Capture stage: archive_lookup"] if uid else []
+    ) + [
         "Capture stage: workload_read",
         "Capture stage: event_read",
         "Capture stage: artifact_upload",
@@ -405,6 +408,79 @@ def test_capture_helper_reports_safe_api_error_details(monkeypatch, tmp_path, ca
         "status_code": 403,
     }
     assert "synthetic-credential" not in error
+
+
+def test_missing_local_receipt_reuses_completed_archive_for_same_job_uid(monkeypatch):
+    """Recover an archived receipt after the CronJob loses its local copy."""
+    candidate = alert()
+    candidate["labels"]["job_uid"] = "uid-a"
+    name = candidate["labels"]["job_name"]
+    prefix = f"_logs/job/ihv-cenic/{name}/"
+    original = prefix + "20261117T170040Z/"
+    replacement = prefix + "20261117T170020Z/"
+    incomplete = prefix + "20261117T170010Z/"
+    malformed = prefix + "20261117T170030Z/"
+
+    def receipt(folder):
+        return {"s3_prefix": f"s3://ihv-cenic/{folder}", "status": "resources_captured"}
+
+    def job(uid):
+        return {
+            "metadata": {"uid": uid, "name": name, "namespace": "ihv-cenic"},
+            "status": {"conditions": [{"type": "Failed", "status": "True"}]},
+        }
+
+    archives = {
+        original + "capture-complete.json": receipt(original),
+        original + "job.json": job("uid-a"),
+        replacement + "capture-complete.json": receipt(replacement),
+        replacement + "job.json": job("uid-b"),
+        malformed + "capture-complete.json": receipt(malformed),
+        malformed + "job.json": None,
+    }
+    store = Mock(bucket="ihv-cenic")
+    store.list_prefixes.return_value = [incomplete, replacement, malformed, original]
+    store.read_object.side_effect = lambda key, **_: (
+        json.dumps(archives[key]).encode() if key in archives else None
+    )
+    monkeypatch.setattr(capture, "S3Uploader", Mock(return_value=store))
+    monkeypatch.setenv("LOG_S3_BUCKET", "ihv-cenic")
+    monkeypatch.setenv("LOG_S3_PREFIX", "_logs")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    native = Mock(side_effect=AssertionError("An archived capture needs no native read"))
+    monkeypatch.setattr(capture.KubernetesServiceAccountClient, "from_environment", native)
+
+    assert capture.archive_alert(candidate) == receipt(original)
+    store.list_prefixes.assert_called_once_with(prefix, after=None)
+    store.upload_file.assert_not_called()
+    store.upload_directory.assert_not_called()
+
+
+def test_pending_capture_resumes_archive_scan_after_timeout(monkeypatch):
+    """Keep the last checked folder when a later read exceeds the helper deadline."""
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    candidate = alert()
+    candidate["labels"]["job_uid"] = "uid-a"
+    cursor = "_logs/job/ihv-cenic/video-splat-recovery-test/20261117T170010Z/"
+    run = Mock(
+        side_effect=[
+            subprocess.TimeoutExpired(
+                ["capture"], 45, stderr=f"Capture archive cursor: {cursor}\n".encode()
+            ),
+            subprocess.CompletedProcess([], 0, '{"s3_prefix":"s3://test/original/"}'),
+        ]
+    )
+    monkeypatch.setattr(capture.subprocess, "run", run)
+    state = {}
+    current = {alert_series_key(candidate): candidate}
+
+    assert capture.capture_job_failure_alerts(current, state) == (True, True)
+    (pending,) = state[capture.STATE_KEY]["pending"].values()
+    assert pending["archive_after"] == cursor
+    assert capture.capture_job_failure_alerts(current, state) == (True, False)
+    assert run.call_args.args[0][-2:] == ["--archive-after", cursor]
+    assert state[capture.STATE_KEY]["pending"] == {}
 
 
 def test_pending_capture_is_saved_before_a_collector_can_be_killed(monkeypatch):
