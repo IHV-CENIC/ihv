@@ -622,9 +622,13 @@
   range difference. Both CVAT alerts have one SMTP acceptance each for failure and recovery.
   The 15:21 Pacific backup exposed another public freshness change. Public runtime fingerprints
   and raw metric samples match both named Prometheus servers across requests. Each sampled
-  response comes from one replica, even when the request sets `dedup`. Ask the monitoring owner
-  to trace kube-state-metrics HTTP and ingest timings and confirm the public route. Preserve
-  rules, routing and notification state. See the
+  response comes from one replica, even when the request sets `dedup`. The two longest scrapes
+  in the November 26 window lasted 124 and 131 seconds. The exporter samples point to time
+  outside the measured HTTP handler. Ask the monitoring owner to compare per-request proxy,
+  transfer and sample append timings and confirm the public route. Preserve rules, routing and
+  notification state. See the
+  [exporter timing comparison](tmp/tasks/dev/ksm-scrape-stage-1026-20261126-yJRoJC/README.md),
+  the
   [scrape duration and gap comparison](tmp/tasks/dev/central-scrape-0121-20261125-DLcHf8/README.md),
   the
   [public replica routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md),

@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Compare kube-state-metrics handler time with both Prometheus replicas' scrape durations. The
+  two longest scrapes took 124 and 131 seconds. Exporter samples point to a delay outside the
+  measured handler. See the
+  [timing evidence](tmp/tasks/dev/ksm-scrape-stage-1026-20261126-yJRoJC/README.md).
+
 - Verify the 10:21 UTC Central audit backup. It completed in 20 seconds. Both Prometheus
   replicas recorded its exact success time. A local reader verified both private versions and
   the archive hash after NRP denied native reader admission. See the
