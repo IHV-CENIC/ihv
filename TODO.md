@@ -475,13 +475,14 @@
   named in the attachment alert reproduced the existing-operation error. Both Prometheus
   replicas previously reported the November 23 attachment as attached without a consumer Pod.
   The November 25 history shows 470 attachment samples, all attached. Both alerts fired in the
-  14:23 Pacific check. The data pool still has five incomplete placement groups and slow
-  metadata warnings. All six project claims remain Bound and have no Pod consumer. A six-hour
-  query found no Pacific mount control. The two attachment nodes and their CephFS CSI Pods
-  report Ready. Both attachments still report attached. Have the storage owner inspect the
-  captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs and direct
-  attachment and Ceph filesystem reads require platform access. Preserve the original claim and
-  qualify its mount and in-place copy before activation. See the
+  14:23 Pacific check. Two later failed kube-state-metrics scrapes preceded alert resets. Both
+  alerts returned to firing by 19:53 Pacific. The original claims remain Bound and attached
+  with no live consumer. The pool has five incomplete placement groups and slow metadata
+  warnings. The two attachment nodes and their CephFS CSI Pods report Ready. Have the storage
+  owner inspect the captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs
+  and direct attachment and Ceph filesystem reads require platform access. Preserve the
+  original claim and qualify its mount and in-place copy before activation. See the
+  [attachment alert reset](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/pacific-alert-reset.md),
   [CSI node and attachment check](tmp/tasks/dev/pacific-csi-node-health-20261125-ZEA4ud/README.md),
   the [mount control check](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md),
   the [attachment and pool comparison](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md),

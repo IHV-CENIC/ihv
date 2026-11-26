@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify that both Pacific claims remain attached during two alert resets. Both resets follow
+  failed kube-state-metrics scrapes. The pool still reports five incomplete placement groups.
+  See the
+  [alert reset check](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/pacific-alert-reset.md).
+
 - Verify mirror checksum receipt reconciliation on separate native CephFS claims. The prototype
   distinguishes repairs, source changes and removals. A Linux scale check covers 997,122 paths.
   See the [merge checks](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/README.md).
