@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify one accepted failure email for each of three retired Central prefetch Job UIDs.
+  Confirm all three alerts cleared without a new delivery or capture. Identify one additional
+  missing execution stream. See the
+  [delivery and archive checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md).
+
 - Confirm the live East seed uses the published West-source reconciliation worker. All four
   remaining checksum readers advanced over 47 minutes. See the
   [runtime and reader checks](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).

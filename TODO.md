@@ -794,6 +794,11 @@
     08:53 UTC. The saved failure acknowledgments remain. The delivery archive records no new
     notices for those UIDs. See the
     [expiry and delivery checks](tmp/tasks/dev/terminal-retired-check-0826-20261126-PqN0mb/README.md).
+  - Three retired Central prefetch Jobs each have one accepted failure email and no recovery
+    email. Each UID has three capture folders from before the 08:45 UTC rollout. All three
+    alerts cleared by 16:50 UTC on both named replicas and the public endpoint. The bridge kept
+    the three failure acknowledgments and created no further deliveries or captures. See the
+    [exact UID, delivery, and archive checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md).
   - The latest 21-sample check matched 18 samples. The differences came from one retired Splat
     alert and two near-deadline warnings. The scrape timing shows why the CVAT and PurpleAir
     warnings cleared on different rule evaluations. See the
@@ -815,8 +820,11 @@
   execution streams. Ten local encrypted archives match their export hashes. Their receipts
   show no available native log in 20 requested streams. Dagster's worker-start event ties one
   missing Pod's Job to its step. An exact S3 version holds 3,133 bytes of that step's stderr.
-  Keep all 16 native streams open for an archive with the original UIDs. Preserve the original
-  records, claims and data. See the
+  Three more prefetch Pod UIDs have no log match in the West, Central, or East version
+  listings. Both replicas saw two containers waiting. One replica saw the third container
+  running before the Job reached terminal failure. Keep that execution stream and the original
+  16 open for an archive with the original UIDs. Preserve the records, claims and data. See the
+  [three prefetch Pod checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md),
   [Dagster log and local archive checks](tmp/tasks/dev/queue-recheck-1134-20261126-4ID8yI/README.md),
   [regional version checks](tmp/tasks/dev/retained-log-regions-0926-20261126-9d4112mj/README.md),
   [seven Job captures](tmp/tasks/dev/terminal-retired-check-0826-20261126-PqN0mb/README.md),
