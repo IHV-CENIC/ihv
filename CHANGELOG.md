@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Trace the 17:21 UTC Central audit backup failure to its completion receipt upload. Central
+  retained one readable private archive version. See the
+  [writer failure and object check](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md).
+
 - Verify InfluxDB standby liveness over 24 hours on both replicas. The public readings route
   and the API Pod's standby service checks passed. See the
   [standby health check](tmp/tasks/dev/standby-recheck-1708-20261126-wlvwYk/README.md).

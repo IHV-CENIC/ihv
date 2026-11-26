@@ -311,10 +311,15 @@
   later than replica 1. The scrape timing accounts for that difference. The 16:21 UTC backup
   also finished in 20 seconds. The independent local reader verified both exact private
   versions and the archive hash. Both replicas and the public endpoint report the same
-  completion time. Unsigned HEAD requests reproduced Central redirects from three clients. A
-  matched-address check returned three Central redirects and HTTP 200 for every West and East
-  request. The gateway owner still needs to identify which component generated the redirects.
-  Preserve existing private versions and placement exclusions. See the
+  completion time. The 17:21 UTC writer verified its ciphertext, then exhausted the retry limit
+  after an HTTP 302 on the completion receipt upload. The minute-scoped read found one private
+  encrypted archive version and zero receipt versions. Preserve the archive and verify the next
+  scheduled run. See the
+  [17:21 receipt failure](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md).
+  Unsigned HEAD requests reproduced Central redirects from three clients. A matched-address
+  check returned three Central redirects and HTTP 200 for every West and East request. The
+  gateway owner still needs to identify which component generated the redirects. Preserve
+  existing private versions and placement exclusions. See the
   [16:21 writer and exact-version readback](tmp/tasks/dev/node-review-1629-20261126-GNePp2/central-1621.md),
   [15:21 backup and replica timing](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md),
   [14:21 writer and local readback](tmp/tasks/dev/central-audit-1421-20261126-BSJaUp/README.md),
