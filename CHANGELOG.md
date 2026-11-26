@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Measure East shared-media verification on the retained claims. The source read rate puts one
+  pass at 21.8 hours. An East-node sample matched on both claims. The 20-hour daily limit
+  remains unqualified. See the
+  [throughput checks](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/README.md).
+
 - Reconcile source changes during regional shared-media verification. Keep valid proofs for
   unchanged files and recheck changed paths. Require fresh comparison reports and preserve
   retained destination versions. Verify the packaged worker on native CephFS. See the

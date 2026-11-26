@@ -96,6 +96,10 @@
     synthetic 997,122-path test passed within the 2 GiB memory limit. Publish through GitLab
     CI, then verify a complete seed and independent readback before activation. See the
     [reconciliation checks](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
+  - The active East seed reached 347,763 source checksums. Its observed rate puts one full
+    source read at 21.8 hours. The East-node sample matched all six files on both claims. The
+    West-node control timed out on East. The 20-hour daily limit remains unqualified. See the
+    [throughput checks](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 
