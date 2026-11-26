@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Integrate parallel checksum verification into the shared-media mirror worker. On disposable
+  CephFS claims, read-only workers detected a same-size mismatch. The writer repaired it and
+  retained the old data. An independent reader verified the receipt. See the
+  [worker checks](tmp/tasks/dev/mirror-relay-integration-20261125-hKdHbU/README.md).
+
 - Verify that both Pacific claims remain attached during two alert resets. Both resets follow
   failed kube-state-metrics scrapes. The pool still reports five incomplete placement groups.
   See the

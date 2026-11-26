@@ -9,35 +9,26 @@ import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
-import re
+from pathlib import Path
 import shutil
 import stat
 import subprocess
 import tempfile
-from typing import Any, Iterator, TextIO
+from typing import TYPE_CHECKING, Any, Iterator, TextIO
 from uuid import uuid4
 
 
-RUN_ID = re.compile(r"\d{8}T\d{6}Z-[a-f0-9]{32}\Z")
-SHA256 = re.compile(r"[a-f0-9]{64}\Z")
-CONTROL = ".ihv-mirror"
+if TYPE_CHECKING or __package__:
+    from storage.recovery import shared_media_verification as verification
+else:
+    import shared_media_verification as verification
+
+
+RUN_ID = verification.RUN_ID
+SHA256 = verification.SHA256
+CONTROL = verification.CONTROL
+safe_path = verification.safe_path
 _MAX_VERIFICATION_PASSES = 3
-
-
-def safe_path(name: str) -> str:
-    """Reject paths that checksum files cannot represent without ambiguity."""
-    path = PurePosixPath(name)
-    if (
-        not name
-        or path.parts[0] == CONTROL
-        or path.is_absolute()
-        or any(p in {"", ".", ".."} for p in name.split("/"))
-        or any(c in name for c in "\n\r\\")
-        or path.as_posix() != name
-    ):
-        raise ValueError("The mirror path is unsafe or unsupported.")
-    return name
 
 
 def scan_source(
@@ -66,6 +57,7 @@ def scan_source(
                     "size": info.st_size,
                     "mtime_ns": info.st_mtime_ns,
                     "ctime_ns": info.st_ctime_ns,
+                    "inode": info.st_ino,
                 }
                 if len(files) % 10000 == 0:
                     print(
@@ -270,6 +262,7 @@ def copy_media(
     minimum_bytes: int,
     reserve_bytes: int,
     bwlimit: str,
+    verification_relay: verification.RelayConfig | None = None,
 ) -> dict[str, Any]:
     """Publish a complete stable file cohort only after every destination hash passes."""
     if source.is_symlink() or destination.is_symlink():
@@ -295,7 +288,10 @@ def copy_media(
 
     files, _ = inventory()
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex
-    with destination_lock(destination, shared=False) as lock:
+    with (
+        destination_lock(destination, shared=False) as lock,
+        verification.relay_session(destination, verification_relay) as relay,
+    ):
         for name in ("versions", "receipts"):
             path = destination / CONTROL / name
             if path.is_symlink():
@@ -352,54 +348,91 @@ def copy_media(
             contents: dict[str, dict[str, Any]] = {}
             for attempt in range(1, _MAX_VERIFICATION_PASSES + 1):
                 pending = {name: row for name, row in files.items() if name not in contents}
-                observed = {}
-                failure = None
-                if pending:
-                    _file_list(selection, pending)
-                    print(
-                        json.dumps(
-                            {
-                                "stage": "source-checksums",
-                                "run_id": run_id,
-                                "files": len(pending),
-                            }
-                        ),
-                        flush=True,
+                repairs: list[str] = []
+                checked: dict[str, dict[str, Any]]
+                rewrite_hashes = False
+                if relay is not None:
+                    checked = {}
+                    if pending:
+                        print(
+                            json.dumps(
+                                {
+                                    "stage": "distributed-checksums",
+                                    "run_id": run_id,
+                                    "files": len(pending),
+                                }
+                            ),
+                            flush=True,
+                        )
+                        plan = relay.collect(
+                            pending, attempt, _space(destination, reserve_bytes)
+                        )
+                        checked_files, checked_directories = inventory()
+                        checked, repairs = verification.reconcile(
+                            relay, plan, attempt, checked_files, workspace
+                        )
+                    else:
+                        checked_files, checked_directories = inventory()
+                else:
+                    observed = {}
+                    failure = None
+                    if pending:
+                        _file_list(selection, pending)
+                        print(
+                            json.dumps(
+                                {
+                                    "stage": "source-checksums",
+                                    "run_id": run_id,
+                                    "files": len(pending),
+                                }
+                            ),
+                            flush=True,
+                        )
+                        failure = _capture_source_hashes(
+                            source, selection, hashes, lock.fileno()
+                        )
+                        observed = _hashes(hashes, pending)
+                    checked_files, checked_directories = inventory()
+                    missing = pending.keys() - observed.keys()
+                    unexplained = any(
+                        checked_files.get(name) == pending[name] for name in missing
                     )
-                    failure = _capture_source_hashes(source, selection, hashes, lock.fileno())
-                    observed = _hashes(hashes, pending)
-                checked_files, checked_directories = inventory()
-                missing = pending.keys() - observed.keys()
-                unexplained = any(checked_files.get(name) == pending[name] for name in missing)
-                if failure is not None and (not missing or unexplained):
-                    raise failure
-                if unexplained:
-                    raise RuntimeError("The source checksum receipt is incomplete.")
-                # Keep proofs only for the same source file versions.
+                    if failure is not None and (not missing or unexplained):
+                        raise failure
+                    if unexplained:
+                        raise RuntimeError("The source checksum receipt is incomplete.")
+                    # Keep proofs only for the same source file versions.
+                    checked = _unchanged(observed, files, checked_files)
+                    rewrite_hashes = len(checked) != len(observed)
+                    del observed, missing
                 contents = _unchanged(contents, files, checked_files)
-                checked = _unchanged(observed, files, checked_files)
-                rewrite_hashes = len(checked) != len(observed)
                 files = checked_files
-                del checked_files, pending, observed, missing
+                del checked_files, pending
                 for directory in checked_directories:
                     (current / directory).mkdir(parents=True, exist_ok=True)
                 mismatches = []
                 if checked:
-                    if rewrite_hashes:
-                        _write_hashes(hashes, checked)
-                    print(
-                        json.dumps(
-                            {
-                                "stage": "destination-checksums",
-                                "run_id": run_id,
-                                "files": len(checked),
-                            }
-                        ),
-                        flush=True,
-                    )
-                    repairs = _compare(
-                        current, hashes, checked, workspace, lock.fileno(), allow_repair=True
-                    )
+                    if relay is None:
+                        if rewrite_hashes:
+                            _write_hashes(hashes, checked)
+                        print(
+                            json.dumps(
+                                {
+                                    "stage": "destination-checksums",
+                                    "run_id": run_id,
+                                    "files": len(checked),
+                                }
+                            ),
+                            flush=True,
+                        )
+                        repairs = _compare(
+                            current,
+                            hashes,
+                            checked,
+                            workspace,
+                            lock.fileno(),
+                            allow_repair=True,
+                        )
                     if repairs:
                         transfer(
                             {name: files[name] for name in repairs},
@@ -431,6 +464,8 @@ def copy_media(
             source_files = len(files)
             source_bytes = sum(f["size"] for f in files.values())
             del files
+            if relay is not None:
+                relay.finish()
             receipt = {
                 "schema": 1,
                 "run_id": run_id,
@@ -514,7 +549,7 @@ def verify_media(
 def main() -> None:
     """Run one copy or independent destination-only verification."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("copy", "verify"))
+    parser.add_argument("action", choices=("copy", "verify", "read-shards"))
     parser.add_argument("--destination", type=Path, default=Path("/mirror"))
     parser.add_argument("--source", type=Path, default=Path("/source"))
     parser.add_argument("--minimum-files", type=int, default=1)
@@ -522,8 +557,44 @@ def main() -> None:
     parser.add_argument("--reserve-bytes", type=int, default=256 * 1024**3)
     parser.add_argument("--bwlimit", default="200M")
     parser.add_argument("--expected-receipt-sha256")
+    parser.add_argument("--verification-session")
+    parser.add_argument("--west-claim")
+    parser.add_argument("--east-claim")
+    parser.add_argument("--west-readers", type=int, default=2)
+    parser.add_argument("--east-readers", type=int, default=3)
+    parser.add_argument("--verification-timeout", type=float, default=66_000)
+    parser.add_argument("--relay-root", type=Path, default=Path("/verification"))
+    parser.add_argument("--proof-role", choices=("west", "east"))
+    parser.add_argument("--reader-slot", type=int, default=0)
+    parser.add_argument("--claim-uid")
     args = parser.parse_args()
-    if args.action == "copy":
+    if args.action == "read-shards":
+        if not args.verification_session or not args.proof_role or not args.claim_uid:
+            parser.error("A proof reader requires a verification session, role and claim UID.")
+        if not os.statvfs(args.source).f_flag & os.ST_RDONLY:
+            parser.error("A proof reader requires a read-only data mount.")
+        verification.read_shards(
+            args.source,
+            args.relay_root,
+            args.verification_session,
+            args.proof_role,
+            args.claim_uid,
+            args.reader_slot,
+            timeout=args.verification_timeout,
+        )
+    elif args.action == "copy":
+        config = None
+        if args.verification_session is not None:
+            if not args.west_claim or not args.east_claim:
+                parser.error("A verification session requires both claim UIDs.")
+            config = verification.RelayConfig(
+                args.verification_session,
+                args.west_claim,
+                args.east_claim,
+                args.west_readers,
+                args.east_readers,
+                args.verification_timeout,
+            )
         copy_media(
             args.source,
             args.destination,
@@ -531,6 +602,7 @@ def main() -> None:
             minimum_bytes=args.minimum_bytes,
             reserve_bytes=args.reserve_bytes,
             bwlimit=args.bwlimit,
+            verification_relay=config,
         )
     else:
         print(

@@ -122,6 +122,11 @@
     merged 997,122 paths in 45.4 seconds under a 2 GiB limit. Integrate the reducer with the
     scheduled worker. See the
     [merge checks](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/README.md).
+  - The mirror worker now uses the receipt merger when parallel verification is requested. The
+    full gate, native CephFS tests, independent readback and no-push image check passed.
+    Publish through GitLab CI, then qualify sustained throughput and relay storage before a
+    complete production run. The GitLab write check returns Keychain error `-25308`. See the
+    [worker checks](tmp/tasks/dev/mirror-relay-integration-20261125-hKdHbU/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 

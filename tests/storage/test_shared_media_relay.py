@@ -1,0 +1,224 @@
+"""Verify the normal copy path with independent filesystem proof readers."""
+
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from storage.recovery import shared_media_mirror as mirror
+from storage.recovery import shared_media_verification as proof
+
+
+SESSION = "20261126T035500Z-" + "2" * 32
+
+
+def test_copy_cli_uses_remote_proofs_and_verifies_its_repairs(tmp_path: Path) -> None:
+    assert shutil.which("rclone")
+    source, destination = tmp_path / "source", tmp_path / "east"
+    for root in (source, destination):
+        (root / "IHV").mkdir(parents=True)
+        (root / "IHV_UPLOAD").mkdir()
+    source_file = source / "IHV" / "capture.dat"
+    target_file = destination / "IHV" / "capture.dat"
+    source_file.write_bytes(b"good")
+    target_file.write_bytes(b"evil")
+    os.utime(target_file, ns=(source_file.stat().st_atime_ns, source_file.stat().st_mtime_ns))
+    (source / "IHV_UPLOAD" / "missing.dat").write_bytes(b"copy this")
+    (destination / "IHV_UPLOAD" / "retained.dat").write_bytes(b"keep this")
+    relay = destination / mirror.CONTROL / "verification"
+    relay.mkdir(parents=True)
+
+    cmd = [
+        sys.executable,
+        "-B",
+        str(Path(mirror.__file__).resolve()),
+        "copy",
+        "--source",
+        str(source),
+        "--destination",
+        str(destination),
+        "--minimum-bytes",
+        "1",
+        "--reserve-bytes",
+        "0",
+        "--bwlimit",
+        "off",
+        "--verification-session",
+        SESSION,
+        "--west-claim",
+        "west-uid",
+        "--east-claim",
+        "east-uid",
+        "--west-readers",
+        "1",
+        "--east-readers",
+        "1",
+        "--verification-timeout",
+        "12",
+    ]
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        roles = [
+            workers.submit(proof.read_shards, root, relay, SESSION, role, claim, 0, timeout=15)
+            for root, role, claim in (
+                (source, "west", "west-uid"),
+                (destination, "east", "east-uid"),
+            )
+        ]
+        output = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=18)
+        for role in roles:
+            role.result(timeout=15)
+
+    stages = [json.loads(line) for line in output.stdout.splitlines() if line.startswith("{")]
+    assert any(line.get("stage") == "distributed-checksums" for line in stages)
+    assert target_file.read_bytes() == b"good"
+    previous = list((destination / mirror.CONTROL / "versions").rglob("capture.dat"))
+    assert len(previous) == 1 and previous[0].read_bytes() == b"evil"
+    assert (destination / "IHV_UPLOAD" / "retained.dat").read_bytes() == b"keep this"
+    assert (destination / "IHV_UPLOAD" / "missing.dat").read_bytes() == b"copy this"
+    pointer = stages[-1]
+    assert pointer["files"] == 2
+    shutil.rmtree(source)
+    assert (
+        mirror.verify_media(destination, expected_receipt_sha256=pointer["receipt_sha256"])[
+            "verified_files"
+        ]
+        == 2
+    )
+
+
+def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    (source / "IHV").mkdir(parents=True)
+    (source / "IHV_UPLOAD").mkdir()
+    (source / "IHV" / "capture.dat").write_bytes(b"payload")
+    destination = tmp_path / "east"
+    kwargs = dict(minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off")
+    mirror.copy_media(source, destination, **kwargs)
+    pointer = destination / mirror.CONTROL / "latest-success.json"
+    original = pointer.read_bytes()
+    session = proof.RelayConfig(SESSION, "west-uid", "east-uid", 1, 1, timeout=0.1)
+    with pytest.raises(TimeoutError, match="checksum reports"):
+        mirror.copy_media(source, destination, verification_relay=session, **kwargs)
+    assert pointer.read_bytes() == original
+
+
+def test_parallel_copy_rechecks_only_changed_paths(tmp_path: Path, monkeypatch) -> None:
+    source, destination = tmp_path / "source", tmp_path / "east"
+    (source / "IHV").mkdir(parents=True)
+    (source / "IHV_UPLOAD").mkdir()
+    changed = source / "IHV" / "changed.dat"
+    changed.write_bytes(b"older version")
+    (source / "IHV" / "stable.dat").write_bytes(b"verified once")
+    first = mirror.copy_media(
+        source, destination, minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off"
+    )
+    original_receipt = destination / first["receipt"]
+    original_bytes = original_receipt.read_bytes()
+    session = first["run_id"]
+    relay = destination / mirror.CONTROL / "verification"
+    relay.mkdir()
+    original = proof.reconcile
+
+    def refresh_after_first_proofs(active, plan, attempt, files, workspace):
+        outcome = original(active, plan, attempt, files, workspace)
+        if attempt == 1:
+            changed.write_bytes(b"new West version")
+        return outcome
+
+    monkeypatch.setattr(proof, "reconcile", refresh_after_first_proofs)
+    config = proof.RelayConfig(session, "west-uid", "east-uid", 1, 1, timeout=10)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        readers = [
+            workers.submit(proof.read_shards, data, relay, session, role, claim, 0, timeout=15)
+            for data, role, claim in (
+                (source, "west", "west-uid"),
+                (destination, "east", "east-uid"),
+            )
+        ]
+        receipt = mirror.copy_media(
+            source,
+            destination,
+            minimum_files=1,
+            minimum_bytes=1,
+            reserve_bytes=0,
+            bwlimit="off",
+            verification_relay=config,
+        )
+        for reader in readers:
+            reader.result(timeout=15)
+
+    assert receipt["run_id"] != session
+    assert original_receipt.read_bytes() == original_bytes
+    second_plan = relay / session / "2" / "planned.jsonl"
+    assert [json.loads(line)[0] for line in second_plan.read_text().splitlines()] == [
+        "IHV/changed.dat"
+    ]
+    assert (destination / "IHV" / "changed.dat").read_bytes() == b"new West version"
+    assert (
+        mirror.verify_media(destination, expected_receipt_sha256=receipt["receipt_sha256"])[
+            "verified_files"
+        ]
+        == 2
+    )
+
+
+def test_wrong_east_mount_cannot_qualify_copy(tmp_path: Path) -> None:
+    source, destination, wrong = (tmp_path / name for name in ("source", "east", "wrong"))
+    for root in (source, destination, wrong):
+        (root / "IHV").mkdir(parents=True)
+        (root / "IHV_UPLOAD").mkdir()
+    original = source / "IHV" / "capture"
+    original.write_bytes(b"good")
+    (wrong / "IHV" / "capture").write_bytes(b"good")
+    params = dict(minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off")
+    mirror.copy_media(source, destination, **params)
+    pointer = destination / mirror.CONTROL / "latest-success.json"
+    old_pointer = pointer.read_bytes()
+    corrupt = destination / "IHV" / "capture"
+    corrupt.write_bytes(b"evil")
+    os.utime(corrupt, ns=(original.stat().st_atime_ns, original.stat().st_mtime_ns))
+    relay = destination / mirror.CONTROL / "verification"
+    relay.mkdir()
+    config = proof.RelayConfig(SESSION, "west-uid", "east-uid", 1, 1, timeout=1)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        bad_reader = workers.submit(
+            proof.read_shards, wrong, relay, SESSION, "east", "east-uid", 0, timeout=3
+        )
+        good_reader = workers.submit(
+            proof.read_shards, source, relay, SESSION, "west", "west-uid", 0, timeout=3
+        )
+        with pytest.raises(TimeoutError, match="checksum reports"):
+            mirror.copy_media(source, destination, verification_relay=config, **params)
+        with pytest.raises(ValueError, match="writer's destination"):
+            bad_reader.result(timeout=4)
+        with pytest.raises(RuntimeError, match="closed without completing"):
+            good_reader.result(timeout=4)
+    assert pointer.read_bytes() == old_pointer
+
+
+def test_writer_timeout_covers_all_attempts(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / mirror.CONTROL).mkdir()
+    timeticks = iter((100.0, 101.0, 102.0))
+    monkeypatch.setattr(proof, "monotonic", lambda: next(timeticks))
+    deadlines = []
+
+    def stop(deadline: float, _message: str) -> None:
+        deadlines.append(deadline)
+        raise TimeoutError
+
+    monkeypatch.setattr(proof, "_wait", stop)
+    relay = proof.VerificationRelay(
+        tmp_path, proof.RelayConfig(SESSION, "west-uid", "east-uid", 1, 1, timeout=12)
+    )
+    entry = {"size": 1, "mtime_ns": 5, "ctime_ns": 8, "inode": 9}
+    for attempt in (1, 2):
+        with pytest.raises(TimeoutError):
+            relay.collect({"IHV/file": entry}, attempt, 10000)
+    assert deadlines == [112.0, 112.0]

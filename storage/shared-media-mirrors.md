@@ -74,6 +74,29 @@ reliability rules cover terminal failures, approaching deadlines and thirty hour
 success after activation. Destination failure must not stop the West refresh or the other
 regional copy.
 
+## Opt-in parallel verification
+
+The copy command can distribute the full checksum pass across read-only workers. The current
+manifests use the local verification path. A coordinated run passes `--verification-session`,
+both claim UIDs and the reader counts to the copy command. Use a unique session in the same
+format as a mirror run ID. The writer assigns a separate run ID to its retained versions and
+final receipt. Set `--verification-timeout` in seconds for the whole verification session.
+
+Each worker runs `read-shards` with the same `--verification-session`. Set `--proof-role` to
+`west` or `east` and `--reader-slot` to its zero-based slot for that role. Pass its input claim
+UID with `--claim-uid`. Mount that claim read-only at `--source`. Mount the destination
+subdirectory `.ihv-mirror/verification` at `--relay-root`. Set up this control directory before
+starting the reader Pods.
+
+The writer publishes the exact assignments while it owns the existing destination lock. Each
+worker reads its assignment and publishes one receipt. The East worker reads a session marker
+on its data mount. The writer checks each East file identity against its own destination view.
+It reconciles the receipts against a fresh West inventory and verifies every repair before
+publishing the normal success pointer. Keep the readback in a separate destination-only Job.
+
+The relay retains session plans and reports under the control directory. Account for them in
+the claim's space budget before enabling a daily schedule.
+
 ## Independent readback
 
 Use the matching [East](k8s/ihv-data-cephfs-east-readback.job.yaml) or
