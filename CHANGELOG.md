@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify that both West checksum readers started hashing for the East shared-media seed. All
+  three East readers remained in their metadata pass. The writer had no shard reports. See the
+  [reader and relay checks](tmp/tasks/dev/east-shard-followup-1152-20261126-H4CY5b/README.md).
+
 - Verify completion of the original East Dagster bulk copy. The writer matched 136,064 files.
   Its receipt omits the survey journal, and NRP denied the independent bulk reader. The next
   scheduled writer uses the corrected journal selection. See the
