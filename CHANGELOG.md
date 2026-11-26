@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 23:11 UTC West alert-audit backup by exact object version. Both Prometheus
+  replicas and the public endpoint matched the native completion time. See the
+  [scheduled backup and monitoring comparison](tmp/tasks/dev/west-audit-2311-20261126-FvXV3L/README.md).
+
 - Match two later exporter OOM kills to pending memory warning resets on both replicas. Capture
   current scrape and recording inputs for the next natural gap. See the
   [timer reset comparison](tmp/tasks/dev/memory-gap-watch-2305-20261126-HrrjiL/README.md).

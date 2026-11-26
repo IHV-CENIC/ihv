@@ -86,6 +86,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the November 26 23:11 UTC West alert-audit backup. The writer finished in 17
+        seconds. An independent reader verified both private object versions. Both replicas and
+        the public endpoint matched the native time by 23:13:25 UTC. See the
+        [scheduled backup and monitoring comparison](tmp/tasks/dev/west-audit-2311-20261126-FvXV3L/README.md).
   - [x] Verify the November 26 22:11 UTC West and 22:31 UTC East alert-audit backups. Both
         scheduled writers passed. Separate readers verified both exact private object versions
         for each backup. Both replicas and the public endpoint matched the native times for
@@ -551,7 +555,8 @@
   native GPU execution, and both dataset paths before switching any retained Job reference. The
   November 26 read matches all four frozen specs and both approved image lists. No Pod mounts
   the original claim. The read-only check passed on two synthetic model roots. NRP denied the
-  live plan at admission. See the
+  unchanged live plan again after 23:11 UTC. The original claim remains Bound. See the
+  [latest admission check](tmp/tasks/dev/west-audit-2311-20261126-FvXV3L/README.md#pending-checks),
   [readback plan and fixture](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md),
   [live input bindings and holds](tmp/tasks/dev/urgent-2233-20261126-j1j1WZ/README.md),
   [CASPAR entry point and build checks](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md),
