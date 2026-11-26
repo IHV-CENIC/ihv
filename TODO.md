@@ -113,6 +113,10 @@
     claims. Qualify sustained throughput and exact result reconciliation before changing the
     daily job. See the
     [paired claim check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md).
+  - A disposable CephFS fixture verified the cross-node receipt handoff. Both readers mounted
+    the data read-only, observed the writer lock, and rejected stale plans and duplicate
+    receipts. Next qualify exact receipt merging and source changes under the writer lock. See
+    the [handoff check](tmp/tasks/dev/mirror-proof-transport-20261125-dsvvL7/README.md).
 
 <!-- working-on: Diagnose recurring East coordinated CVAT backup deadline failures. -->
 

@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify the CephFS proof handoff for parallel mirror checks. Read-only data mounts, exclusive
+  receipt publication and cross-node writer locks pass on a disposable claim. See the
+  [handoff check](tmp/tasks/dev/mirror-proof-transport-20261125-dsvvL7/README.md).
+
 - Verify simultaneous West and East checks of 396 files. Both read-only claims match every
   expected checksum. Their short sample rates exceed the one-pass floor. See the
   [paired claim check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md).
