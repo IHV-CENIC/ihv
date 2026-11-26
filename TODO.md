@@ -873,9 +873,13 @@
   pull. After a CPU-only warm-up, the pinned trainer passed CUDA on one RTX 3090. DCGM still
   reported Xid 79 for GPU 4. The 13:14 Pacific read shows Xid zero on eight devices, including
   the matching UUIDs for GPUs 4 and 6. Ten-minute samples peaked at 100% utilization on both
-  devices. The NVLink bandwidth samples remained zero. Active Pods request all eight GPUs.
-  Require native affected-device and NVLink checks before releasing the hold. Direct node
-  access remains unavailable. See the
+  devices. The NVLink bandwidth samples remained zero. Active Pods request all eight GPUs. On
+  November 26 replica 0 recorded 52 Xid 79 samples for GPU 4 from 07:00 to 07:31 UTC.
+  `GPUFailed` and `NVRMRPCFailed` were true in the same window. Replica 1 had no matching
+  coverage then. Current samples show Ready and Xid zero. Keep the hold. Require a platform
+  review and native checks of both affected GPUs and their NVLink topology before release.
+  Direct node access remains unavailable. See the
+  [November 26 fault window and live hold](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/splat-gpu.md),
   [current device comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-current-xid-comparison.json),
   [GPU activity](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-recent-gpu-util.json),
   [NVLink samples](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-recent-nvlink.json),

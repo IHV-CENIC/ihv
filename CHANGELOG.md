@@ -2,6 +2,9 @@
 
 ## 2026-11-26
 
+- Verify the Splat GPU hold after Xid 79 and node GPU faults on `ry-gpu-08`. See the
+  [fault window and placement check](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/splat-gpu.md).
+
 - Document Central's conditional backup upload and receipt failure checks. Verify the West and
   East backups that ran around the Central failure. See the
   [regional readback and live alert rule](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/README.md).
