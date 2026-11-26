@@ -6,6 +6,11 @@ use for the submitting account and linked to its portal. This denial blocks nati
 of the backups and several other pending Jobs. The separate November 25 webhook outage returned
 HTTP 503.
 
+At 16:30 UTC the webhook again denied the Central reader. It also denied a server dry run of
+the weekly node reviewer in `nrp-thingsboard`, which requests 100 millicores and 64 MiB. Both
+responses named the same account utilization gate. See the
+[two dry-run results](../../../tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).
+
 The two project namespaces had 61 active Pods with a matching NRP username annotation. Both
 named Prometheus replicas supplied at least 55 one-minute samples for 60 of those Pods. The
 comparison divided measured CPU rate and memory working set by the live requests.

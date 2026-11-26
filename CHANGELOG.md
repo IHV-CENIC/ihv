@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify that the NRP account utilization gate also blocks the 100-millicore node reviewer.
+  Both replicas reported zero allocatable GPUs on Haosu-22. See the
+  [review and admission checks](tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).
+
 - Verify CVAT autoscaler recovery after both attempts lost access to Redis during Pod
   replacement. The next scheduled Job completed at 16:01:42 UTC. See the
   [Job and Redis evidence](tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/cvat/README.md).

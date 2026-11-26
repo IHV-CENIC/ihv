@@ -623,15 +623,20 @@
   newly due GPU holds have platform `NoSchedule` taints on Chase CI 01 and Haosu-21. Their
   original workload probes remain blocked. The November 23 scheduled Pod reached a terminal
   error. Its logs have expired. See the
-  [newly due GPU rules](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md). November 25
-  metrics showed 37 Ready hosts without a reported blocking condition, taint or scheduling
-  flag. Sixteen other Ready hosts had a blocker. Six hosts lacked Ready confirmation. Cisco1
-  passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and `bak-hpc1.csub.edu` read
-  healthy archive heartbeats from the deployed image. Cisco1 also passed the live Dagster
-  health check against an active direct ODM launcher. The same launcher later succeeded. A
-  Cisco1 check used the deployed bridge to read saved state and confirm 108 terminal Job UIDs.
-  Delivery, capture and active CVAT import still need native checks for this hold. See the
-  [alert bridge read](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md) and the
+  [newly due GPU rules](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md). Both
+  replicas also reported zero allocatable GPUs and two `NoSchedule` taints on Haosu-22. Cisco1
+  and `bak-hpc1.csub.edu` reported Ready and had no blocking taints. The NRP account
+  utilization gate denied the 100-millicore reviewer dry run. See the
+  [current review and admission checks](tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).
+  November 25 metrics showed 37 Ready hosts without a reported blocking condition, taint or
+  scheduling flag. Sixteen other Ready hosts had a blocker. Six hosts lacked Ready
+  confirmation. Cisco1 passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and
+  `bak-hpc1.csub.edu` read healthy archive heartbeats from the deployed image. Cisco1 also
+  passed the live Dagster health check against an active direct ODM launcher. The same launcher
+  later succeeded. A Cisco1 check used the deployed bridge to read saved state and confirm 108
+  terminal Job UIDs. Delivery, capture and active CVAT import still need native checks for this
+  hold. See the [alert bridge read](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md)
+  and the
   [scheduled reviewer audit](tmp/tasks/dev/urgent-alert-drift-20261125-ppYbD4/README.md), the
   [live review and node comparison](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md),
   [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md), the
