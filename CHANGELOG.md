@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 22:11 UTC West and 22:31 UTC East alert-audit backups by exact object version.
+  Confirm the native West, Central, and East completion times on all three monitoring
+  endpoints. See the
+  [regional audit and Pacific check](tmp/tasks/dev/regional-audit-2302-20261126-xomKLj/README.md).
+
 - Replay the pending memory warning with the maintained recording rules. The local guard
   requires fresh memory from each expected container and passed the existing behavior tests.
   See the [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md).

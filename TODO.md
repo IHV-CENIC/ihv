@@ -86,6 +86,11 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the November 26 22:11 UTC West and 22:31 UTC East alert-audit backups. Both
+        scheduled writers passed. Separate readers verified both exact private object versions
+        for each backup. Both replicas and the public endpoint matched the native times for
+        West, Central, and East. See the
+        [regional backup audit](tmp/tasks/dev/regional-audit-2302-20261126-xomKLj/README.md).
   - [x] Verify the November 26 21:31 UTC East alert-audit backup. The scheduled Job completed
         in 21 seconds. Both private object versions passed independent readback. Both replicas
         and the public endpoint matched the native time. See the
@@ -880,7 +885,10 @@
   The two attachment nodes and their CephFS CSI Pods report Ready. Have the storage owner
   inspect the captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs and
   direct attachment and Ceph filesystem reads require platform access. Preserve the original
-  claim and qualify its mount and in-place copy before activation. See the
+  claim and qualify its mount and in-place copy before activation. Both replicas still saw five
+  incomplete groups and two firing attachment alerts at 23:02 UTC. Both original claims
+  remained Bound. See the
+  [23:02 Pacific recheck](tmp/tasks/dev/regional-audit-2302-20261126-xomKLj/README.md) and the
   [attachment alert reset](tmp/tasks/dev/mirror-proof-merge-20261125-v6bRim/pacific-alert-reset.md),
   [CSI node and attachment check](tmp/tasks/dev/pacific-csi-node-health-20261125-ZEA4ud/README.md),
   the [mount control check](tmp/tasks/dev/pacific-mount-inventory-20261125-FKIes4/README.md),
