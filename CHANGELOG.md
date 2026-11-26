@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Recheck terminal Job alert delivery after two Jobs left the firing set. The live audit
+  matched 108 firing UIDs and 161 saved acknowledgments to exactly one failure acceptance each.
+  Both pending queues were empty. See the
+  [alert recheck](tmp/tasks/dev/terminal-alert-recheck-20261125-A6NCKY/README.md).
+
 - Suspend the launcher for the terminal September 25 combined approval. The four published Big
   orthomosaics cover all five source captures. See the
   [rollout](tmp/tasks/dev/sept25-combined-hold-20261125-Blv0Gg/README.md).
