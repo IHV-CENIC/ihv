@@ -150,6 +150,15 @@ runs outside the failed worker, so an OOM kill does not kill its collector. Capt
 namespace read permissions and cannot change workloads or read Secrets. The immutable failure
 package supplies the bridge and capture code in the existing image.
 
+For the `ihv-cenic` scope, the bridge also reads native Job controller `FailedCreate` events.
+It queues the event even if a Pod later starts before the no-Pod warning fires. Native event
+capture continues through a Prometheus outage and stays outside the email transition state.
+Each Event UID has a fixed archive path under its Job name. The queue retains the observed
+event through retry and Kubernetes event expiry. The reader processes a bounded API page each
+poll and resumes when the queue has space. An unavailable read keeps recent receipts. The
+[local and delegated submitters](../../splat/README.md#colmap--splat-job-flow) capture
+rejections that happen during Job apply.
+
 The bridge attempts at most two captures per poll, each with a 45-second limit. It publishes a
 completion marker only after all artifact uploads succeed. Failed captures retry independently
 of notification delivery. Pending captures are saved before helper execution and remain queued

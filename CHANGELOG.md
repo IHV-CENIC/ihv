@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Queue and archive brief Splat Job controller `FailedCreate` events by native Event UID.
+  Preserve evidence across API expiry and retries. See the
+  [capture checks](tmp/tasks/dev/splat-controller-events-1450-20261126-HydUiJ/README.md).
+
 - Archive rejected child Job submissions from the delegated Splat runner when capture is
   enabled. Reuse the pinned failure runtime and retain the original child apply exit code. See
   the

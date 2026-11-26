@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from bisect import bisect_right
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from http.client import HTTPException
 import json
 from pathlib import Path
@@ -19,19 +20,35 @@ from common.config.environment import text_env
 from common.values.time_helpers import parse_aware_rfc3339_utc, utc_now_compact
 from k8s.failure_logging.failure_log_upload import S3Uploader
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
+from k8s.failure_logging.k8s_failure_alert_state_kubernetes import encode_alert_state
 from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
 from k8s.monitoring.prometheus_alert_contract import (
     alert_resource_name,
+    alert_series_key,
     terminal_job_reference,
 )
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
 
 STATE_KEY = "prometheus_failure_captures"
-ALERTS = frozenset({"IHVBatchJobFailed", "IHVBatchJobDisappeared", "IHVBatchJobNoPod"})
+_CONTROLLER_EVENT_ALERT = "IHVBatchJobControllerRejection"
+ALERTS = frozenset(
+    {
+        "IHVBatchJobFailed",
+        "IHVBatchJobDisappeared",
+        "IHVBatchJobNoPod",
+        _CONTROLLER_EVENT_ALERT,
+    }
+)
 _NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,251}[a-z0-9])?")
+_UID = re.compile(r"[A-Za-z0-9-]{1,128}")
 SPLAT_JOB_PREFIXES = ("video-splat-", "colmap-sfm-", "train-3dgs-", "export-splat-")
 _RECEIPT_CHECKS_PER_POLL = 4
+_CONTROLLER_PAGE_SIZE = 64
+_CONTROLLER_PENDING_LIMIT = 16
+_CONTROLLER_RECEIPT_LIMIT = 128
+# Reserve 32 KiB of the Kubernetes annotation allowance for ordinary alert changes.
+_CONTROLLER_STATE_BUDGET = 224 * 1024
 _CAPTURE_STAGE_PREFIX = "Capture stage: "
 _ARCHIVE_CURSOR_PREFIX = "Capture archive cursor: "
 _CAPTURE_STAGES = {
@@ -59,6 +76,112 @@ def failure_target(alert: Mapping[str, Any]) -> tuple[str, str] | None:
     ):
         return None
     return "ihv-cenic", name
+
+
+def _controller_event_alert(event: object) -> dict[str, Any] | None:
+    """Project one owned FailedCreate event into an archive-only observation."""
+    if not isinstance(event, dict) or event.get("reason") != "FailedCreate":
+        return None
+    metadata, job = event.get("metadata"), event.get("involvedObject")
+    if not isinstance(metadata, dict) or not isinstance(job, dict):
+        return None
+    source = event.get("source")
+    controller = event.get("reportingComponent") or (
+        source.get("component") if isinstance(source, dict) else None
+    )
+    event_uid, job_uid = metadata.get("uid"), job.get("uid")
+    created = metadata.get("creationTimestamp")
+    if (
+        controller != "job-controller"
+        or metadata.get("namespace") != "ihv-cenic"
+        or job.get("namespace") != "ihv-cenic"
+        or job.get("kind") != "Job"
+        or not isinstance(event_uid, str)
+        or not _UID.fullmatch(event_uid)
+        or not isinstance(job_uid, str)
+        or not _UID.fullmatch(job_uid)
+        or not isinstance(created, str)
+    ):
+        return None
+    try:
+        started = parse_aware_rfc3339_utc(created).isoformat()
+    except ValueError:
+        return None
+    alert = {
+        "labels": {
+            "alertname": _CONTROLLER_EVENT_ALERT,
+            "namespace": "ihv-cenic",
+            "team": "ihv",
+            "job_name": job.get("name"),
+            "job_uid": job_uid,
+            "event_uid": event_uid,
+        },
+        "activeAt": started,
+        "native_event": {
+            **event,
+            "metadata": {
+                key: metadata[key]
+                for key in ("name", "namespace", "uid", "creationTimestamp", "resourceVersion")
+                if key in metadata
+            },
+        },
+    }
+    return alert if failure_target(alert) is not None else None
+
+
+@dataclass(frozen=True)
+class ControllerEventPage:
+    """One bounded native Event API page and its continuation."""
+
+    alerts: Mapping[tuple[str, str], dict[str, Any]]
+    cursor: str = ""
+    following: str = ""
+
+
+def controller_event_cursor(state: Mapping[str, Any]) -> str:
+    """Read the saved page cursor from the batch capture queue."""
+    cursor = (state.get(STATE_KEY) or {}).get("controller_event_cursor", "")
+    return cursor if isinstance(cursor, str) else ""
+
+
+def controller_failure_alerts(
+    client: KubernetesServiceAccountClient | None = None, *, cursor: str = ""
+) -> ControllerEventPage:
+    """Read one page of native Splat Pod creation rejections."""
+    client = (
+        client if client is not None else KubernetesServiceAccountClient.from_environment()
+    )
+    path = "/api/v1/namespaces/ihv-cenic/events"
+    query = {
+        "fieldSelector": "involvedObject.kind=Job,reason=FailedCreate",
+        "limit": str(_CONTROLLER_PAGE_SIZE),
+    }
+    if cursor:
+        query["continue"] = cursor
+    try:
+        payload = client.request(path, query=query, timeout=5)
+    except KubernetesApiError as error:
+        if error.status_code != 410 or not cursor:
+            raise
+        cursor = ""
+        payload = client.request(
+            path,
+            query={key: value for key, value in query.items() if key != "continue"},
+            timeout=5,
+        )
+    if (
+        not isinstance(payload, dict)
+        or not isinstance(items := payload.get("items"), list)
+        or not isinstance(metadata := payload.get("metadata", {}), dict)
+        or not isinstance(following := metadata.get("continue", ""), str)
+    ):
+        raise ValueError("Invalid Kubernetes controller event page")
+    alerts = {
+        alert_series_key(alert): alert
+        for item in items
+        if (alert := _controller_event_alert(item)) is not None
+    }
+    return ControllerEventPage(alerts, cursor, following)
 
 
 def _report_stage(stage: str) -> None:
@@ -224,6 +347,48 @@ def _no_pod_snapshot(
     return job, uid
 
 
+def _publish_capture(
+    uploader: S3Uploader, root: Path, prefix: str, receipt: dict[str, str]
+) -> dict[str, str]:
+    """Publish a completion marker after all capture artifacts."""
+    _report_stage("artifact_upload")
+    uploader.upload_directory(root, prefix)
+    complete = root / "capture-complete.json"
+    complete.write_text(json.dumps(receipt) + "\n")
+    _report_stage("completion_upload")
+    uploader.upload_file(complete, prefix + "/capture-complete.json")
+    return receipt
+
+
+def _archive_controller_event(
+    settings: FailureLogUploadSettings, uploader: S3Uploader, alert: dict[str, Any]
+) -> dict[str, str]:
+    """Archive the retained event at the same key across retries and expirations."""
+    observation = _controller_event_alert(alert.get("native_event"))
+    if observation is None or observation["labels"] != alert["labels"]:
+        raise ValueError("The controller event does not match its archive identity")
+    labels = observation["labels"]
+    prefix = settings.object_prefix(
+        "job",
+        labels["namespace"],
+        labels["job_name"],
+        f"controller-event-{labels['event_uid']}",
+    )
+    receipt = {
+        "s3_prefix": f"s3://{settings.bucket}/{prefix}/",
+        "status": "resources_captured",
+    }
+    _report_stage("archive_lookup")
+    if _archived_object(uploader, prefix + "/capture-complete.json", 4096) == receipt:
+        return receipt
+    with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
+        root = Path(directory)
+        event = observation.pop("native_event")
+        (root / "controller-event.json").write_text(json.dumps(event, indent=2) + "\n")
+        (root / "alert.json").write_text(json.dumps(observation, indent=2) + "\n")
+        return _publish_capture(uploader, root, prefix, receipt)
+
+
 def archive_alert(
     alert: dict[str, Any], *, archive_after: str | None = None
 ) -> dict[str, str]:
@@ -245,6 +410,8 @@ def archive_alert(
         settings.secret_access_key,
         settings.region,
     )
+    if alert["labels"]["alertname"] == _CONTROLLER_EVENT_ALERT:
+        return _archive_controller_event(settings, uploader, alert)
     reference = terminal_job_reference(alert_resource_name(alert))
     if reference is not None:
         _report_stage("archive_lookup")
@@ -319,19 +486,27 @@ def archive_alert(
             )
             (root / f"events-{index}.json").write_text(json.dumps(events) + "\n")
         receipt = {"s3_prefix": f"s3://{settings.bucket}/{prefix}/", "status": status}
-        _report_stage("artifact_upload")
-        uploader.upload_directory(root, prefix)
-        complete = root / "capture-complete.json"
-        complete.write_text(json.dumps(receipt) + "\n")
-        _report_stage("completion_upload")
-        uploader.upload_file(complete, prefix + "/capture-complete.json")
-        return receipt
+        return _publish_capture(uploader, root, prefix, receipt)
+
+
+def _controller_receipt(identity: tuple[str, ...]) -> bool:
+    """Identify a native observation by its distinct archive resource name."""
+    return identity[1].startswith(_CONTROLLER_EVENT_ALERT + "[")
+
+
+def _fits_controller_budget(state: dict[str, Any], queue: dict[str, Any]) -> bool:
+    """Keep controller intake below the reserved share of the persisted annotation."""
+    try:
+        return len(encode_alert_state({**state, STATE_KEY: queue})) <= _CONTROLLER_STATE_BUDGET
+    except ValueError:
+        return False
 
 
 def capture_job_failure_alerts(
     alerts: Mapping[tuple[str, str], dict[str, Any]],
     state: dict[str, Any],
     *,
+    controller_events: ControllerEventPage | None = None,
     persist: Callable[[dict[str, Any]], None] | None = None,
 ) -> tuple[bool, bool]:
     """Capture up to two failures per poll, independently of email transition deduplication.
@@ -351,8 +526,16 @@ def capture_job_failure_alerts(
         for identity, key in pending_keys.items()
         if identity not in captured_keys
     }
+    native_pending = sum(
+        _controller_receipt(identity)
+        for identity, key in pending_keys.items()
+        if key in pending
+    )
+    at_pending_limit = False
+    over_budget = False
     current: dict[tuple[str, ...], dict[str, Any]] = {}
-    for identity, alert in alerts.items():
+    observed = controller_events.alerts if controller_events is not None else {}
+    for identity, alert in {**alerts, **observed}.items():
         if failure_target(alert) is not None:
             parts = [*identity, alert.get("activeAt", "")]
             capture_identity = _capture_identity(parts)
@@ -360,7 +543,26 @@ def capture_job_failure_alerts(
             if capture_identity not in captured_keys and capture_identity not in pending_keys:
                 key = json.dumps(parts)
                 pending[key] = {"alert": json.loads(json.dumps(alert)), "attempts": 0}
+                if _controller_receipt(capture_identity):
+                    if native_pending >= _CONTROLLER_PENDING_LIMIT:
+                        del pending[key]
+                        at_pending_limit = True
+                        continue
+                    if not _fits_controller_budget(state, queue):
+                        del pending[key]
+                        over_budget = True
+                        continue
+                    native_pending += 1
                 pending_keys[capture_identity] = key
+    if controller_events is not None:
+        wait_for_drain = at_pending_limit or (over_budget and native_pending > 0)
+        following = controller_events.cursor if wait_for_drain else controller_events.following
+        if following:
+            queue["controller_event_cursor"] = following
+        else:
+            queue.pop("controller_event_cursor", None)
+    if at_pending_limit or over_budget:
+        print("WARNING: Batch capture deferred controller events.", file=sys.stderr)
     keys = sorted(pending)
     cursor = queue.get("cursor", "")
     # Rotate after the last attempt, including failed attempts, to avoid starvation.
@@ -443,10 +645,26 @@ def capture_job_failure_alerts(
             print(f"Batch diagnostic capture failed: {json.dumps(detail)}", file=sys.stderr)
     # Keep UID receipts across metric gaps until their native Job is gone.
     _retire_inactive_receipts(captured_keys, current, queue)
+    complete_page = (
+        controller_events is not None
+        and not controller_events.cursor
+        and not controller_events.following
+    )
+    retained_controller = set(
+        sorted(
+            (
+                identity
+                for identity in captured_keys
+                if _controller_receipt(identity) and (not complete_page or identity in current)
+            ),
+            key=lambda identity: (identity in current, identity[-1], identity),
+        )[-_CONTROLLER_RECEIPT_LIMIT:]
+    )
     queue["captured"] = {
         key: captured[key]
         for identity, key in captured_keys.items()
-        if len(identity) == 2 or identity in current
+        if identity in retained_controller
+        or (not _controller_receipt(identity) and (len(identity) == 2 or identity in current))
     }
     for capture_identity, alert in current.items():
         if capture_identity in captured_keys:

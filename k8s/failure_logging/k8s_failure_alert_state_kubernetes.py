@@ -194,22 +194,28 @@ class KubernetesAnnotationStateStore:
             state: Complete failure-alert state document.
         """
 
-        raw_state = json.dumps(state, separators=(",", ":"), sort_keys=True)
-        raw_bytes = raw_state.encode("utf-8")
-        if len(raw_bytes) > MAX_STATE_BYTES:
-            raise ValueError("Alert state exceeds the supported uncompressed size")
-        if len(raw_bytes) > STATE_COMPRESSION_THRESHOLD:
-            raw_state = COMPRESSED_STATE_PREFIX + base64.b64encode(
-                zlib.compress(raw_bytes)
-            ).decode("ascii")
         self._request(
             "PATCH",
-            payload={"metadata": {"annotations": {ANNOTATION_KEY: raw_state}}},
+            payload={"metadata": {"annotations": {ANNOTATION_KEY: encode_alert_state(state)}}},
         )
+
+
+def encode_alert_state(state: dict[str, Any]) -> str:
+    """Encode the versioned alert state as it will appear in the Kubernetes annotation."""
+    raw_state = json.dumps(state, separators=(",", ":"), sort_keys=True)
+    raw_bytes = raw_state.encode("utf-8")
+    if len(raw_bytes) > MAX_STATE_BYTES:
+        raise ValueError("Alert state exceeds the supported uncompressed size")
+    if len(raw_bytes) > STATE_COMPRESSION_THRESHOLD:
+        return COMPRESSED_STATE_PREFIX + base64.b64encode(zlib.compress(raw_bytes)).decode(
+            "ascii"
+        )
+    return raw_state
 
 
 __all__ = [
     "ANNOTATION_KEY",
     "KUBERNETES_ANNOTATION_BACKEND",
     "KubernetesAnnotationStateStore",
+    "encode_alert_state",
 ]

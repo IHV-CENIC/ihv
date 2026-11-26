@@ -390,13 +390,15 @@
   detects started Jobs without an observed Pod. The shared archive reads events by Job UID. The
   local submitter saves command evidence for a rejected apply and returns its original exit
   code. The delegated scene runner can stage the pinned archive package and preserve child
-  apply rejections. Verify a native delegated run and qualify the deployed bridge. Controller
-  events that clear before the warning also need capture. See the
+  apply rejections. The bridge queues brief `FailedCreate` events from the native Event API.
+  Publish the runtime and qualify a scheduled bridge run and a native delegated run. See the
   [rule and archive checks](../tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md)
   and the
   [local submitter checks](../tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md)
   and the
-  [delegated runner checks](../tmp/tasks/dev/splat-delegated-admission-1434-20261126-XK7ZYX/README.md).
+  [delegated runner checks](../tmp/tasks/dev/splat-delegated-admission-1434-20261126-XK7ZYX/README.md)
+  and the
+  [controller event checks](../tmp/tasks/dev/splat-controller-events-1450-20261126-HydUiJ/README.md).
 
 - [x] Replace the splat buttons with a sortable table and make the floater resizable. Keep
       active model notes and publish the standalone viewer on the Map origin after its exports
