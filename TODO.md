@@ -431,6 +431,13 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
+- [x] Verify CVAT autoscaler recovery after the 16:00 UTC Redis replacement. Both Job attempts
+      received connection refusals. The new Redis Pod became Ready at 16:01:23 UTC. The next
+      Job completed at 16:01:42 UTC and the public API returned HTTP 200. The old Redis host
+      rebooted shortly afterward. The available records do not identify what stopped the old
+      Pod. See the
+      [Job, Redis, and host checks](tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/cvat/README.md).
+
 - [x] Keep CVAT autoscaler off Chase CI-07 after two deadline failures. The next three
       scheduled Jobs completed on other nodes in 23, 26 and 33 seconds. The existing bridge,
       watchdog and Dagster holds remain. Review the CVAT hold by December 2 and require a

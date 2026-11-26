@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify CVAT autoscaler recovery after both attempts lost access to Redis during Pod
+  replacement. The next scheduled Job completed at 16:01:42 UTC. See the
+  [Job and Redis evidence](tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/cvat/README.md).
+
 - Keep an unknown outcome and archive only the alert when a failure or disappearance alert has
   no valid Job UID. See the
   [name-only alert checks](tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/README.md).
