@@ -91,6 +91,10 @@
         73 native failed Jobs. Each UID had one bridge acknowledgment and one SMTP acceptance.
         Ten Jobs from the earlier firing set were absent. See the
         [native and delivery comparison](tmp/tasks/dev/terminal-job-recheck-1945-20261126-LVt3zh/README.md).
+  - [x] Verify retained records for seven retired Splat Jobs. West has 22 private captures for
+        the seven UIDs. Each UID has one SMTP acceptance. Four Jobs have execution logs. See
+        the
+        [archive and delivery check](tmp/tasks/dev/retired-splat-2003-20261126-YSEAzd/README.md).
   - [x] Verify recovery of the B-North Splat sky-color replay. The second Job drops the NumPy
         import and completes on the same image. It checks the original expected PLY digest and
         compares the saved output byte for byte. Preserve the first Job's audit evidence. See
@@ -926,7 +930,11 @@
   Three more prefetch Pod UIDs have no log match in the West, Central, or East version
   listings. Both replicas saw two containers waiting. One replica saw the third container
   running before the Job reached terminal failure. Keep that execution stream and the original
-  16 open for an archive with the original UIDs. Preserve the records, claims and data. See the
+  16 open for an archive with the original UIDs. The retired Splat check found four execution
+  streams and three gaps. The two known Pod UIDs had no regional log match. The Central stage
+  Job's archived event identifies a Pod name. Its UID remains unverified. Preserve the records,
+  claims and data. See the
+  [retired Splat Job archives](tmp/tasks/dev/retired-splat-2003-20261126-YSEAzd/README.md),
   [three prefetch Pod checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md),
   [Dagster log and local archive checks](tmp/tasks/dev/queue-recheck-1134-20261126-4ID8yI/README.md),
   [regional version checks](tmp/tasks/dev/retained-log-regions-0926-20261126-9d4112mj/README.md),

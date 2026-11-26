@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify 22 private captures and one accepted failure per UID for seven retired Splat Jobs.
+  West kept execution logs for four of the Jobs. See the
+  [exact archives and delivery audit](tmp/tasks/dev/retired-splat-2003-20261126-YSEAzd/README.md).
+
 - Keep the CVAT TLS and CephFS free-space checks off `prp-gpu-2.t2.ucsd.edu`. Two scheduled TLS
   Jobs and the hourly CephFS Job passed with the new placement rule. See the
   [live placement and scheduled checks](tmp/tasks/dev/health-placement-20261126-RhuCa1/README.md).
