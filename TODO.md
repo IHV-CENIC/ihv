@@ -49,12 +49,12 @@
     commit and its exact input tag remain absent. Restore write access, publish through CI and
     qualify the exact digest. See the
     [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md).
-  - [/] Restore both Prometheus replica reads. At 22:04 Pacific, the bridge logged its seventh
-    consecutive failed alert poll although the scheduled Job exited zero. Three project Pods
-    could resolve replica 1 but could not resolve replica 0. Replica 0 also refused direct Pod
-    connections. The monitoring owner needs the replica and headless Service records. Verify
-    both replica queries and a reconciled bridge poll after recovery. See the
-    [outage evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
+  - [x] Verify both Prometheus replica reads after the outage. The replacement replica finished
+        replay at 06:36 UTC. Both named queries passed. The 06:37 bridge Job reconciled 115
+        firing alerts and the stored outage state cleared. Both replicas agreed on 106 terminal
+        Job alerts at 06:38 UTC. Preserve the Pod and Service evidence for the monitoring
+        owner. See the
+        [outage and recovery evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
   - [/] Preserve terminal Job delivery during a replica outage. The candidate keeps firing
     observations across retries, confirms the native failed Job UID, and retries pending
     delivery. Full replica reads still govern generic alerts and recovery. Both reviews, the

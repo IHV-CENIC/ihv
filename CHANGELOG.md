@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify Prometheus replica recovery and resumed alert reconciliation. The scheduled bridge
+  reconciled 115 firing alerts and cleared the outage state. The replicas agreed on 106
+  terminal Job alerts after replay. See the
+  [recovery evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
+
 - Preserve confirmed terminal Job alerts when a Prometheus replica is unavailable. The bridge
   retains positive terminal observations across retries and retries durable deliveries.
   Recovery requires complete reads. See the
