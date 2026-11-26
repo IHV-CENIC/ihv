@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Confirm stalled block-device requests during the CVAT Redis probe failure. Nine completed
+  writes added 96.816 seconds of combined write time. The storage owner needs the acting
+  placement groups and logs. See the
+  [raw counter comparison](tmp/tasks/dev/cvat-redis-io-window-20261126-iawGDI/README.md).
+
 - Verify that the InfluxDB replication header can produce the `Date` request metric label.
   Compare the standby's single HTTP 500 response with the two writer timeout increments. See
   the

@@ -54,11 +54,13 @@
         object versions. Each saved traceback matches its native Pod log. The failed-run alert
         stayed pending, and both history sources had zero delivery rows. See the
         [archive and alert audit](tmp/tasks/dev/cvat-autoscaler-archive-20261126-QEaazP/README.md).
-  - [/] Trace the CVAT Redis storage stall at 18:25 UTC. Both replicas show `osd.151` as the
-    largest latency outlier. Its disk reached 99% busy time. The live Redis device identifies
-    the exact RBD image. The cluster account cannot read the host or OSD logs. Match that
-    image's acting placement groups to `osd.151` and check the client and OSD logs from 18:21
-    to 18:28 UTC. See the
+  - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
+    saw the client's queued requests stop completing. The next nine write completions added
+    96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
+    behind `osd.151` reached 253 in-flight requests. The storage owner needs to match the Redis
+    RBD image's acting groups and check the client and OSD logs from 18:21 to 18:28 UTC. The
+    project account cannot read those logs. See the
+    [raw I/O and CPU comparison](tmp/tasks/dev/cvat-redis-io-window-20261126-iawGDI/README.md),
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
