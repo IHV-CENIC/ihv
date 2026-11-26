@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Keep firing CPU underuse warnings active for three minutes through brief telemetry gaps. The
+  captured replay covered six false recoveries. Both Prometheus replicas loaded the rule and
+  retained all seven pending alert start times. See the
+  [replay, delivery, and rollout checks](tmp/tasks/dev/urgent-health-2056-20261126-OWH0Oo/README.md).
+
 - Verify that the 20:50 UTC direct ODM schedule recovered. Kubernetes and Dagster recorded
   success, and the latest 20 runs passed. Both monitoring replicas recorded a 25-minute runtime
   pull that overlapped both Chico image waits. See the

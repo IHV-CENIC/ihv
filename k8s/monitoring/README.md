@@ -100,8 +100,8 @@ sample for each requested device. Duplicate scrapes are collapsed before aggrega
 data never counts as zero use. New rules must pass their full sustained duration before they
 fire. Short jobs can finish before that duration and require a separate batch review.
 
-The CPU pressure warning stays firing for three minutes after its condition stops matching.
-This delays recovery during brief telemetry gaps or drops below the threshold.
+The CPU underuse and pressure warnings stay firing for three minutes after their conditions
+stop matching. This delays recovery during brief telemetry gaps or changes across a threshold.
 
 For underuse, compare the last 72 hours and check whether the pod does useful intermittent
 work. Reduce a request only when its peaks and cache needs leave room. For pressure, inspect

@@ -47,20 +47,15 @@ def _case(name: str, **changes: object) -> dict:
                 + ("byte" if resource == "memory" else "core")
                 + '"',
             )
+            sample_key = f"cpu_{kind.removesuffix('s')}_samples"
+            if resource == "cpu" and sample_key in settings:
+                series[-1]["values"] = str(settings[sample_key])
     add(
         "container_cpu_usage_seconds_total",
         float(settings["cpu"]),
         ',image="test"',
         counter=True,
     )
-    if "cpu_limit_samples" in settings:
-        cpu_limit = next(
-            item
-            for item in series
-            if item["series"]
-            == f'kube_pod_container_resource_limits{{{labels},resource="cpu",unit="core"}}'
-        )
-        cpu_limit["values"] = str(settings["cpu_limit_samples"])
     add("container_memory_usage_bytes", float(settings["memory"]) * 2**30, ',image="test"')
     add(
         "container_memory_working_set_bytes",
@@ -238,6 +233,19 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
             checks=[
                 ("IHVPodCPUUnderutilized", "59m", 0),
                 ("IHVPodCPUUnderutilized", "65m", 1),
+            ],
+        ),
+        _case(
+            "CPU underuse survives two request telemetry gaps and clears after sustained use",
+            cpu=0.35,
+            cpu_request_samples="2+0x64 stale _ 2 stale _ 2+0x8 1.5+0x10",
+            checks=[
+                ("IHVPodCPUUnderutilized", "64m", 1),
+                ("IHVPodCPUUnderutilized", "66m", 1),
+                ("IHVPodCPUUnderutilized", "69m", 1),
+                ("IHVPodCPUUnderutilized", "71m", 1),
+                ("IHVPodCPUUnderutilized", "81m30s", 1),
+                ("IHVPodCPUUnderutilized", "82m", 0),
             ],
         ),
         _case(

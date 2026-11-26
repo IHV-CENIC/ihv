@@ -38,6 +38,11 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Keep firing CPU underuse warnings active through brief scrape gaps. Two proxy OOM kills
+        led to six false recoveries. The three-minute grace passed the captured replay and the
+        full suite. Both replicas loaded it and kept all seven pending alert start times. See
+        the
+        [CPU, delivery, and rollout checks](tmp/tasks/dev/urgent-health-2056-20261126-OWH0Oo/README.md).
   - [x] Protect the CVAT TLS and CephFS free-space schedules after the 19:00 UTC deadlines.
         Both checks now exclude `prp-gpu-2.t2.ucsd.edu`. The 19:30 and 19:45 TLS Jobs passed.
         The 20:00 CephFS Job passed in 23 seconds and reported 2,068.11 GB available on the

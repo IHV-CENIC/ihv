@@ -132,6 +132,7 @@ spec:
           expr: >-
             ihv:pod_cpu_request_use:ratio <= 0.20
           for: 1h
+          keep_firing_for: 3m
           labels:
             runbook: ihv-monitoring
             severity: warning
