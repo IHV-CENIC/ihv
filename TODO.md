@@ -218,8 +218,8 @@
   list. The CPU-only West CephFS probe returned `EINVAL` when the helper tried to publish a
   directory at an unused path. The CPU restore now links verified files without replacing
   existing outputs. It publishes the result after it syncs the model and receipt. The exact
-  source passed native archive and retry checks on both CephFS compute parents. Verify the
-  candidate image build and obtain the GitLab digest before updating a retained Job. See the
+  source and the no-push image passed archive and retry checks on both CephFS compute parents.
+  Obtain and verify the GitLab digest before updating a retained Job. See the
   [CephFS publication checks](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md), the
   [retained input and filesystem checks](tmp/tasks/dev/splat-ba-retained-20261125-65rsQY/README.md),
   the [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md), the

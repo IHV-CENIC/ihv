@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Verify the packaged COLMAP restore on both West CephFS compute paths. All four packaged
+  source hashes matched. The native fixture reproduced all five archived model files and three
+  receipts. It passed interrupted publication and staging-link removal checks. See the
+  [image verification](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/image-verification.json).
+
 - Publish COLMAP CPU restore outputs on CephFS with exclusive hard links. Preserve existing
   outputs and resume a matching partial model. Sync the model and receipts before publishing
   the result. Native checks reproduced the archived bytes on both compute paths. See the
