@@ -60,9 +60,12 @@
         [task record](../tmp/tasks/map/survey-journal-checkpoints-2026-10-31/README.md).
   - [/] Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission.
     Preserve exact metadata identity, immutable inputs, retry history and the three-processor
-    cap. Keep ordinary identity checks and all quality holds. The full gate timed out after 30
-    minutes. Obtain a passing gate before activation. Verify the queued path and live handoff.
-    See the [task record](../tmp/tasks/map/prepared-metadata-retry-queue-2026-10-31/README.md).
+    cap. Keep ordinary identity checks and all quality holds. The current implementation passed
+    the full gate and 42 focused checks. The deployed Dagster image lacks the scheduled retry
+    code. The original journal admission still matches its hash. Kubernetes has no matching
+    live June 8 metadata Job for the token-specific approval check. Qualify the released worker
+    and obtain an eligible metadata Job before the scheduled handoff. See the
+    [current handoff checks](../tmp/tasks/dev/big2-metadata-1214-20261126-dsbaPX/README.md).
   - [/] Verify full metadata results and processor handoffs. Thirty-seven historical products
     pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
     metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map

@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Recheck the June 8 Big 2 metadata handoff. The frozen admission matches the journal, and the
+  current retry code passed the full gate and 42 focused checks. The deployed Dagster image
+  lacks the queue code. The planned STAC item and both raster objects are absent. See the
+  [handoff evidence](tmp/tasks/dev/big2-metadata-1214-20261126-dsbaPX/README.md).
+
 - Parse the complete West survey journal from the source claim. It contains 55 products and one
   retained June 8 Big 2 metadata Job failure. All 20 sampled direct ODM runs succeeded. See the
   [source verification](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback).
