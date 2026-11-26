@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Trace the CVAT autoscaler exit 255 after a host reboot and during runtime errors. Both
+  replicas report a newer kernel and a kubelet restart. The replacement Pod completed on the
+  same node. See the
+  [host and runtime evidence](tmp/tasks/dev/cvat-exit255-followup-20261125-jbFBgv/README.md).
+
 - Exclude PAS from CVAT autoscaler placement after the pinned init image pull times out again
   at the same registry address. The next three scheduled Jobs pass in 16 to 17 seconds. See the
   [recurrence and placement check](tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/README.md).

@@ -363,10 +363,14 @@
   The main container ran for 15 seconds and exited 255 with reason `Unknown`. Both image pulls
   passed. The observer captured empty logs. Both Prometheus replicas recorded the replacement
   Pod and successful Job completion on the same node. Neither replica recorded a Job failure
-  alert, and the delivery archive has no notification for the retry. Get platform logs for
-  02:20:42 to 02:20:57 UTC. See the
-  [Pod retry evidence](tmp/tasks/dev/cvat-autoscaler-recurrence-20261125-tGuIAn/README.md) and
-  the [alert audit](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/cvat-alert-audit.md).
+  alert, and the delivery archive has no notification for the retry. Both replicas record a
+  02:16 UTC host reboot onto a newer kernel and a 02:18 kubelet start. Node counters show
+  sandbox start and stop errors around the Pod exit. Get kernel, kubelet and runtime logs for
+  November 26 from 02:10 to 02:25 UTC. See the
+  [host and runtime evidence](tmp/tasks/dev/cvat-exit255-followup-20261125-jbFBgv/README.md),
+  the [Pod retry evidence](tmp/tasks/dev/cvat-autoscaler-recurrence-20261125-tGuIAn/README.md)
+  and the
+  [alert audit](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/cvat-alert-audit.md).
 
 - [/] SKIP: The older CVAT autoscaler failures still lack some original Pod logs and a proven
   Redis fsync cause. Preserve the captured logs and events. Reopen runtime diagnosis if
