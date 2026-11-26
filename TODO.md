@@ -268,8 +268,13 @@
   no longer offers the pinned `libexpat=2.10.0-r0` package. The updated pin built on the
   original Linux amd64 base. An encrypted test snapshot restored both tables with the original
   fingerprints. The full gate passed. The GitLab push dry run failed during Keychain retrieval.
-  Publish through GitLab CI after write access returns. Verify the immutable digest and qualify
-  a scheduled backup with exact-version readback. See the
+  The current CI context also contains the two archive identity fixes. The complete local image
+  passed the isolated database restore and all ten capture scenarios. An observer tracks the
+  current backup, bridge, and mirror build inputs. Publish through GitLab CI after write access
+  returns. Verify the immutable digest and qualify a scheduled backup with exact-version
+  readback. See the
+  [combined image and release checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
+  and the
   [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
 
 - [/] Restore account admission for native verification Jobs. NRP denied the Central backup

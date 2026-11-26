@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the combined alert-audit image with the updated package pin and archive identity
+  changes. The isolated restore and ten capture scenarios passed. See the
+  [current release checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md).
+
 - Trace the 17:21 UTC Central audit backup failure to its completion receipt upload. Central
   retained one readable private archive version. See the
   [writer failure and object check](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md).
