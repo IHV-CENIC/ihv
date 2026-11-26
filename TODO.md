@@ -410,6 +410,12 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
+- [x] Keep CVAT autoscaler off Chase CI-07 after two deadline failures. The next three
+      scheduled Jobs completed on other nodes in 23, 26 and 33 seconds. The existing bridge,
+      watchdog and Dagster holds remain. Review the CVAT hold by December 2 and require a
+      normal autoscaler Job on the node before release. See the
+      [deadline and scheduled checks](tmp/tasks/dev/cvat-chase07-1515-20261126-ZWptiI/README.md).
+
 - [x] Qualify CVAT import-worker autoscaler recovery after the November 25 node failures. Three
       Jobs failed on `oru.gp-argo.greatplains.net` before the exclusion. The latest three
       scheduled Jobs passed on eligible nodes under the same 300-second deadline. Prometheus

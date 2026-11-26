@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Keep the CVAT import autoscaler off Chase CI-07 after two Job deadlines. The next three
+  scheduled Jobs completed in 23, 26 and 33 seconds on other nodes. See the
+  [deadline and placement checks](tmp/tasks/dev/cvat-chase07-1515-20261126-ZWptiI/README.md).
+
 - Verify the 14:21 UTC Central audit backup. The writer completed in 25 seconds. A separate
   local reader verified both private versions and the archive hash. Both Prometheus replicas
   and the public endpoint recorded the exact success time. See the
