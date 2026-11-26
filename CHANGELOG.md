@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the GitLab Dagster image for the Big 2 scheduled metadata retry. The exact container
+  loaded the schedule and matched six CI source hashes. NRP denied the native smoke Job and
+  both Deployment image dry runs. See the
+  [release and admission evidence](tmp/tasks/dev/dagster-retry-release-1226-20261126-nKLpvy/README.md).
+
 - Verify the 12:21 UTC Central audit backup. The writer finished in 20 seconds. A local reader
   verified both exact private object versions and the archive hash. Both Prometheus replicas
   recorded the success. See the
