@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Confirm the live East seed uses the published West-source reconciliation worker. All four
+  remaining checksum readers advanced over 47 minutes. See the
+  [runtime and reader checks](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).
+
 - Verify the 16:21 UTC Central audit backup by exact private object version. Both Prometheus
   replicas and the public endpoint report the native completion time. See the
   [scheduled backup check](tmp/tasks/dev/node-review-1629-20261126-GNePp2/central-1621.md).

@@ -166,6 +166,9 @@
     increased checksum output. Keep the original Jobs running through the full writer receipt
     and the separate East readback. See the
     [writer relay and reader comparison](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md#east-mirror).
+    At 16:36 UTC all four readers had added checksums over a 47-minute sample. Both indexed
+    Jobs and the writer kept their original UIDs. See the
+    [reader progress and runtime check](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).
   - [/] Reduce retained memory in the destination-only readback. The pinned reader verified
     998,928 synthetic files at 2 GiB and reported memory limit events. Release the raw receipt
     after parsing. Publish the next image through GitLab CI before qualifying the scheduled
@@ -182,11 +185,13 @@
     VolumeSnapshots. Qualify an immutable source view or reconcile changed paths before another
     seed. Keep the West refresh running. See the
     [source change and snapshot checks](tmp/tasks/dev/east-source-cohort-20261125-24Rsfp/README.md).
-  - The candidate worker keeps checksums for unchanged files and verifies changed paths in up
-    to three passes. The no-push image passed native CephFS copy and readback checks. A
-    synthetic 997,122-path test passed within the 2 GiB memory limit. Publish through GitLab
-    CI, then verify a complete seed and independent readback before activation. See the
-    [reconciliation checks](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
+  - GitLab job 199336 published the worker that retains unchanged checksums and verifies
+    changed paths in up to three passes. The running writer's source hash matches that release.
+    Native CephFS copy and readback checks passed before release. Verify the current seed
+    receipt and independent readback before activation. See the
+    [reconciliation checks](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md)
+    and the
+    [live image check](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).
   - The third East seed reached 347,763 source checksums at the throughput check. Its observed
     rate puts one full source read at 21.8 hours. The East-node sample matched all six files on
     both claims. The West-node control timed out on East. The 20-hour daily limit remains
