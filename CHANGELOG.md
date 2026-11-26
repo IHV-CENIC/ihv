@@ -2,6 +2,10 @@
 
 ## 2026-11-25
 
+- Verify six hours of stable InfluxDB standby timeout and HTTP 500 counters. A bounded observer
+  now captures both Prometheus replica views and the database logs on a counter change. See the
+  [timeout follow-up](tmp/tasks/dev/influx-timeout-followup-20261125-ehEdT2/README.md).
+
 - Match the delayed Central backup reader on Haosu-07 to a concurrent 10 to 20 GB image pull.
   Both Prometheus replicas show the overlap and the following disk pressure. Two CVAT Jobs then
   completed on the same node. See the

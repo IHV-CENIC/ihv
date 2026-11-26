@@ -473,9 +473,7 @@
   [active Dagster check](tmp/tasks/dev/cisco1-dagster-review-20261125-z6wQuq/README.md) and the
   [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md).
 
-<!-- working-on: Diagnose the InfluxDB replication writes that fail during the watchdog window. -->
-
-- [/] Diagnose the InfluxDB replication writes that fail during the watchdog window. Three
+- [/] SKIP: Wait for the next InfluxDB standby writer timeout before assigning the cause. Three
   retained watchdog failures report HTTP 500 write timeouts. The primary logs 279 timeouts. In
   the worst overlapping minute, the standby data disk averaged 36.5 seconds per completed
   write. On November 25 the primary logged ten more timeouts. Four fell in a minute with
@@ -486,7 +484,12 @@
   write timeouts from 21:11 to 23:09 UTC. The standby monitor now exports the single
   storage-writer timeout counter on both replicas and the public endpoint. Compare its next
   increase with the primary errors and standby HTTP responses. Identify the cause before
-  changing standby or replication settings. See the
+  changing standby or replication settings. In the next six hours, both replicas kept the
+  writer counter at 1,036 and the HTTP 500 count at 961. Both database logs had no new timeout
+  entries. Replication returned HTTP 204 with 8.24 MB queued. A local observer follows both
+  replicas for the next 24 hours and captures the standby metrics and log timestamps on an
+  increase or reset. See the
+  [counter follow-up](tmp/tasks/dev/influx-timeout-followup-20261125-ehEdT2/README.md), the
   [writer counter verification](tmp/tasks/dev/influx-writer-stages-20261125-D9GxsN/README.md),
   [standby response comparison](tmp/tasks/dev/influx-replication-target-metrics-20261125-lZvMJ9/README.md),
   [live replication check](tmp/tasks/dev/influx-replication-live-20261125-hYEt4K/README.md),
