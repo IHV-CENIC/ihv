@@ -269,11 +269,12 @@
   original Linux amd64 base. An encrypted test snapshot restored both tables with the original
   fingerprints. The full gate passed. The GitLab push dry run failed during Keychain retrieval.
   The current CI context also contains the two archive identity fixes. The complete local image
-  passed the isolated database restore and all ten capture scenarios. An observer tracks the
-  current backup, bridge, and mirror build inputs. Publish through GitLab CI after write access
-  returns. Verify the immutable digest and qualify a scheduled backup with exact-version
-  readback. See the
-  [combined image and release checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
+  passed the isolated database restore and all ten capture scenarios. The latest backup context
+  adds Central redirect diagnostics and passed the packaged redirect and restore checks.
+  Publish the backup, bridge, and mirror through GitLab CI after write access returns. Verify
+  the immutable digest and qualify a scheduled backup with exact-version readback. See the
+  [current backup context and release checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md),
+  [combined capture and restore checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
   and the
   [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
 
@@ -321,6 +322,10 @@
   encrypted archive version and zero receipt versions. Preserve the archive and verify the next
   scheduled run. See the
   [17:21 receipt failure](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md).
+  The local image logs each Central HTTP 302 with its operation, attempt, Location class, and
+  valid request IDs. Publish it through GitLab CI and qualify the pinned image on a scheduled
+  backup. See the
+  [redirect checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md).
   Unsigned HEAD requests reproduced Central redirects from three clients. A matched-address
   check returned three Central redirects and HTTP 200 for every West and East request. The
   gateway owner still needs to identify which component generated the redirects. Preserve

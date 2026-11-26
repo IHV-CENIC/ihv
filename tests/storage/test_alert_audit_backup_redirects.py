@@ -219,6 +219,49 @@ def test_central_put_redirect_never_causes_an_implicit_repeat(monkeypatch):
         client.close()
 
 
+def test_central_conditional_put_reports_each_redirect_safely(monkeypatch, caplog):
+    """Provide correlation IDs and the redirect class without exposing request data."""
+    replies = [
+        (302, {"x-amz-request-id": "tx001", "x-request-id": "edge-001"}, b""),
+        (302, {"location": "", "x-request-id": "unsafe secret"}, b""),
+        (
+            302,
+            {
+                "location": "https://other.invalid/?credential=private-query",
+                "x-amz-request-id": "oversized-" * 20,
+                "x-request-id": "line-injection\nnext",
+                "authorization": "private-header",
+            },
+            b"",
+        ),
+    ]
+    client, requests, delays = sdk_client(monkeypatch, replies)
+    try:
+        with pytest.raises(ClientError, match="302"):
+            client.put_object(
+                Bucket=backup.BUCKET,
+                Key="private-key",
+                Body=b"private-body",
+                IfNoneMatch="*",
+            )
+        assert len(requests) == 3 and len(set(requests)) == 1
+        assert delays == [0.25, 0.5] and replies == []
+        assert [
+            record.message for record in caplog.records if "Central S3" in record.message
+        ] == [
+            "Central S3 HTTP 302 operation=PutObject attempt=1 location=same "
+            "s3_request_id=tx001 proxy_request_id=edge-001",
+            "Central S3 HTTP 302 operation=PutObject attempt=2 location=absent "
+            "s3_request_id=- proxy_request_id=-",
+            "Central S3 HTTP 302 operation=PutObject attempt=3 location=different "
+            "s3_request_id=- proxy_request_id=-",
+        ]
+        assert "private-" not in caplog.text
+        assert "unsafe secret" not in caplog.text and "line-injection" not in caplog.text
+    finally:
+        client.close()
+
+
 @pytest.mark.parametrize("location", [{}, {"location": ""}])
 def test_central_conditional_put_retries_the_same_target(monkeypatch, location):
     """Repeat a create-only PUT without routing it to another target."""

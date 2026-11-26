@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Add bounded Central S3 redirect diagnostics to the audit backup writer. The packaged SDK
+  fixture confirms the original request target and retry limit. See the
+  [redirect and restore checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md).
+
 - Verify the combined alert-audit image with the updated package pin and archive identity
   changes. The isolated restore and ten capture scenarios passed. See the
   [current release checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md).
