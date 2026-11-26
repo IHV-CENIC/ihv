@@ -428,6 +428,7 @@ def archive_alert(
     with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
         root = Path(directory)
         labels = alert["labels"]
+        expected_uid = labels.get("job_uid")
         no_pod = labels["alertname"] == "IHVBatchJobNoPod"
         (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
         status = "resources_captured"
@@ -447,26 +448,25 @@ def archive_alert(
                     job, uid = snapshot
                     (root / "job.json").write_text(json.dumps(job) + "\n")
                     selectors.append(f"involvedObject.kind=Job,involvedObject.uid={uid}")
-            else:
-                capture_workload_bundle(
-                    client,
-                    root,
-                    namespace,
-                    resource_type="job",
-                    resource_name=name,
-                    tail_lines=2000,
-                )
+            elif not capture_workload_bundle(
+                client,
+                root,
+                namespace,
+                resource_type="job",
+                resource_name=name,
+                tail_lines=2000,
+                expected_job_uid=expected_uid,
+            ):
+                status = "resource_missing_outcome_unknown"
         except KubernetesApiError as error:
             if error.status_code != 404:
                 raise
             status = "resource_missing_outcome_unknown"
         if not no_pod:
-            expected_uid = labels.get("job_uid")
             job_file = root / "job.json"
-            if expected_uid and job_file.exists():
-                captured_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
-                if captured_uid != expected_uid:
-                    raise ValueError("Captured Job UID differs from the confirmed failure")
+            job_uid = expected_uid
+            if job_file.exists():
+                job_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
             # Events are independent of log availability and explain scheduling and eviction.
             pods_file = root / "pods.json"
             pods = (
@@ -475,8 +475,12 @@ def archive_alert(
                 else []
             )
             selectors = [
-                f"involvedObject.name={identity}"
-                for identity in (name, *(pod["metadata"]["name"] for pod in pods))
+                f"involvedObject.kind={kind},involvedObject.uid={uid}"
+                for kind, uid in (
+                    ("Job", job_uid),
+                    *(("Pod", pod.get("metadata", {}).get("uid")) for pod in pods),
+                )
+                if isinstance(uid, str) and _UID.fullmatch(uid)
             ]
         _report_stage("event_read")
         for index, selector in enumerate(selectors):

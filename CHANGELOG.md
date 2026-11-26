@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Use the native Job and Pod UIDs to select Job diagnostics and Events. Keep collected logs
+  only when the Pod identity matches before and after the log reads. See the
+  [archive identity checks](tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md).
+
 - Release the raw shared-media receipt after parsing to reduce memory during destination-only
   readback. Keep the receipt digest and every file checksum check. See the
   [full-size readback checks](tmp/tasks/dev/east-readback-scale-1544-20261126-Hl2nWY/README.md).

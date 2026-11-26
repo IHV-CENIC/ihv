@@ -150,6 +150,11 @@ runs outside the failed worker, so an OOM kill does not kill its collector. Capt
 namespace read permissions and cannot change workloads or read Secrets. The immutable failure
 package supplies the bridge and capture code in the existing image.
 
+Job captures keep only Pods owned by the captured Job UID. Because Pod log requests use a name,
+the collector checks the Pod UID before and after each set of log reads. The Job and Pod Event
+queries also use UIDs. If a Job was deleted or its name was reused, the collector can still
+archive Events for the alert's confirmed UID.
+
 For the `ihv-cenic` scope, the bridge also reads native Job controller `FailedCreate` events.
 It queues the event even if a Pod later starts before the no-Pod warning fires. Native event
 capture continues through a Prometheus outage and stays outside the email transition state.

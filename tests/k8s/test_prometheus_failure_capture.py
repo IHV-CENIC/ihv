@@ -541,14 +541,21 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
     def native(client, root, namespace, **kwargs):
         assert namespace == "ihv-cenic"
         assert kwargs["resource_name"] == "video-splat-recovery-test"
+        assert kwargs["expected_job_uid"] == uid
         if missing:
             raise KubernetesApiError("GET", "/job", 404, "gone")
+        if uid == "uid-b":
+            return False
         (root / "job.json").write_text('{"metadata":{"uid":"uid-a"},"status":{"failed":1}}')
-        (root / "pods.json").write_text('{"items":[]}')
+        (root / "pods.json").write_text(
+            '{"items":[{"metadata":{"name":"pod-a","uid":"pod-uid-a"}}]}'
+        )
+        return True
 
     def upload_directory(self, directory, prefix):
         assert not (directory / "capture-complete.json").exists()
         assert json.loads((directory / "alert.json").read_text()) == candidate
+        assert (directory / "job.json").exists() == (not missing and uid != "uid-b")
         calls.append("artifacts")
 
     def upload_file(self, path, key):
@@ -562,14 +569,10 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
     candidate = alert()
     if uid is not None:
         candidate["labels"]["job_uid"] = uid
-    if uid == "uid-b" and not missing:
-        with pytest.raises(ValueError, match="UID"):
-            capture.archive_alert(candidate)
-        assert calls == []
-        return
     result = capture.archive_alert(candidate)
+    unavailable = missing or uid == "uid-b"
     assert result["status"] == (
-        "resource_missing_outcome_unknown" if missing else "resources_captured"
+        "resource_missing_outcome_unknown" if unavailable else "resources_captured"
     )
     assert calls == ["artifacts", "complete"]
     assert capsys.readouterr().err.splitlines() == (
@@ -580,9 +583,17 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
         "Capture stage: artifact_upload",
         "Capture stage: completion_upload",
     ]
-    assert client.request.call_args.kwargs["query"] == {
-        "fieldSelector": "involvedObject.name=video-splat-recovery-test"
-    }
+    selectors = (
+        [f"involvedObject.kind=Job,involvedObject.uid={uid}"] if unavailable and uid else []
+    )
+    if not unavailable:
+        selectors = [
+            "involvedObject.kind=Job,involvedObject.uid=uid-a",
+            "involvedObject.kind=Pod,involvedObject.uid=pod-uid-a",
+        ]
+    assert [
+        call.kwargs["query"]["fieldSelector"] for call in client.request.call_args_list
+    ] == (selectors)
 
 
 @pytest.mark.parametrize("outcome", ["matched", "replaced", "missing"])

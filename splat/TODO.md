@@ -387,8 +387,10 @@
 - [/] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
   `FailedCreate`, quota admission and bounded no-Pod waits. Distinguish intentional suspension.
   Preserve failed admission evidence with the existing archive owner. The candidate rule
-  detects started Jobs without an observed Pod. The shared archive reads events by Job UID. The
-  local submitter saves command evidence for a rejected apply and returns its original exit
+  detects started Jobs without an observed Pod. The shared archive reads events by Job and Pod
+  UID and excludes logs from same-name replacements. See the
+  [archive identity checks](../tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md).
+  The local submitter saves command evidence for a rejected apply and returns its original exit
   code. The delegated scene runner can stage the pinned archive package and preserve child
   apply rejections. The bridge queues brief `FailedCreate` events from the native Event API.
   Publish the runtime and qualify a scheduled bridge run and a native delegated run. See the
