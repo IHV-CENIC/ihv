@@ -681,6 +681,13 @@ retained the running Pod and volume. Verification passed after the new owner ado
 This establishes recovery, not the cause of the recreation. Track natural recurrence before
 changing reconciliation. No administrator action is part of the recovery path.
 
+On November 26, two monitoring replicas recorded 23 to 24 replacements per StatefulSet over 12
+hours. Each median interval was 30 minutes. A live comparison verified all three replacements.
+The specs, revisions, Pod UIDs, and PVC UIDs matched. PostgreSQL kept the same start times and
+one writer with two streaming standbys. The operator logs are needed to identify the comparison
+that triggers replacement. See the
+[replacement and database checks](../../../tmp/tasks/dev/timescale-controller-2144-20261126-sGbhQZ/README.md).
+
 ### TimescaleDB regional monitoring
 
 `timescaledb-monitoring.yaml` discovers the West, East, and Pacific Patroni `/metrics`

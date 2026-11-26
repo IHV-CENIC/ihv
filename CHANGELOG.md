@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify repeated TimescaleDB StatefulSet replacements on all three regional copies. The
+  sampled replacements retained the same database Pods, PVCs, and PostgreSQL start times. See
+  the
+  [controller cadence and SQL proof](tmp/tasks/dev/timescale-controller-2144-20261126-sGbhQZ/README.md).
+
 - Compare TimescaleDB memory by role with current bridge target watermarks. The West primary
   peaked at 7.39 GiB including cache. Each streaming standby peaked below 1 GiB. See the
   [per-Pod capacity and watermarks](tmp/tasks/dev/timescale-failover-capacity-2139-20261126-ihty68/README.md).
