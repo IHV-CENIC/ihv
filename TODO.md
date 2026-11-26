@@ -983,10 +983,12 @@
     [later failures](tmp/tasks/dev/memory-gap-watch-2305-20261126-HrrjiL/README.md).
   - The maintained rules reproduced a pending memory timer reset during exporter recovery. A
     local guard passed 13 cases and the existing behavior tests. It requires fresh memory for
-    every expected container under the same Pod UID. A bounded observer now checks both
-    replicas every 15 seconds. Five live reads failed on replica 0. Retained samples show that
-    both replicas kept all four timers at those timestamps. Use a real gap to verify input
-    visibility before a live change. See the
+    every expected container under the same Pod UID. A bounded observer checked both replicas
+    every 15 seconds. Five live reads failed on replica 0. Retained samples show that both
+    replicas kept all four timers at those timestamps. Use a real gap to verify input
+    visibility before a live change. The 30-minute capture observed no new recording gap. Both
+    replicas kept the same four pending timers. See the
+    [completed observation window](tmp/tasks/dev/urgent-2335-20261126-xphKK9/README.md#prometheus-observer),
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
     [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
     [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).

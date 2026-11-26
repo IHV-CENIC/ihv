@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the latest CVAT and direct ODM health checks. Complete the 30-minute Prometheus
+  capture with the same four pending memory timers on both replicas. See the
+  [health and observer results](tmp/tasks/dev/urgent-2335-20261126-xphKK9/README.md).
+
 - Verify the 23:31 UTC East backup by exact object version. Check the recorded success times of
   54 CronJobs for diagnostic ownership. See the
   [backup and owner audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md).
