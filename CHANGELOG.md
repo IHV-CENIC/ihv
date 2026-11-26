@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 21:11 UTC West alert-audit backup. Both private object versions passed independent
+  readback. The 46-second image pull accounted for most of the 62-second Job. See the
+  [native and storage checks](tmp/tasks/dev/west-audit-2111-20261126-8X1vss/README.md).
+
 - Keep firing CPU underuse warnings active for three minutes through brief telemetry gaps. The
   captured replay covered six false recoveries. Both Prometheus replicas loaded the rule and
   retained all seven pending alert start times. See the
