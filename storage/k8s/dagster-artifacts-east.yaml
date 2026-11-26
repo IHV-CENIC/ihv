@@ -91,18 +91,17 @@ spec:
                   fi
                   file_list=/tmp/dagster-source-files
                   survey_journal=map-ingestion-west/reports/survey-areas/state.json
-                  journal_selection=/tmp/dagster-survey-journal
+                  journal_source="${source_root}/${survey_journal}"
                   rclone lsf "${source_root}" --recursive --files-only \
                     --min-age 1h |
-                    awk -v journal="${survey_journal}" -v selection="${journal_selection}" '
-                      $0 == journal { print > selection; next }
-                      { print }
-                    ' > "${file_list}"
+                    awk -v journal="${survey_journal}" '$0 != journal' > "${file_list}"
                   bulk_count="$(wc -l < "${file_list}" | tr -d ' ')"
-                  source_files="${bulk_count}"
-                  if [ -s "${journal_selection}" ]; then
-                    source_files="$((bulk_count + 1))"
+                  # The atomically replaced journal can be copied before its mtime settles.
+                  journal_selected=0
+                  if [ -f "${journal_source}" ]; then
+                    journal_selected=1
                   fi
+                  source_files="$((bulk_count + journal_selected))"
                   [ "${source_files}" -ge 50000 ] || {
                     echo "Dagster source file count is below the checked recovery floor." >&2
                     exit 1
@@ -147,16 +146,16 @@ spec:
                     --checksum --backup-dir "${backup_root}/versions/${run_id}-receipt-reconcile" \
                     --files-from "${file_list}" \
                     --transfers 2 --checkers 4 --bwlimit 20M --stats 60s
-                  if [ -s "${journal_selection}" ]; then
+                  if [ "${journal_selected}" -eq 1 ]; then
                     # The writer replaces this journal atomically. A single open file
                     # supplies a stable version for both the copy and its receipt.
-                    test -f "${source_root}/${survey_journal}"
-                    test ! -L "${source_root}/${survey_journal}"
+                    test -f "${journal_source}"
+                    test ! -L "${journal_source}"
                     check_free_space
                     journal_snapshot="$(mktemp -d "${backup_root}/receipts/.incoming/journal-${run_id}.XXXXXX")"
                     trap 'rm -rf -- "${journal_snapshot}"' EXIT
                     mkdir -p "${journal_snapshot}/$(dirname "${survey_journal}")"
-                    cp -p "${source_root}/${survey_journal}" "${journal_snapshot}/${survey_journal}"
+                    cp -p "${journal_source}" "${journal_snapshot}/${survey_journal}"
                     rclone copy "${journal_snapshot}" "${backup_root}/current" \
                       --checksum --backup-dir "${backup_root}/versions/${run_id}" \
                       --transfers 2 --checkers 4 --bwlimit 20M --stats 60s

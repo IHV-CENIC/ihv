@@ -192,8 +192,13 @@
   receipt. It matched 134,537 files and found no missing files. The only difference is the
   newer East survey journal. The November 23 published receipt points to a retained zero-filled
   journal. The CronJob now copies and hashes one snapshot of the selected journal. The full
-  gate and an isolated rclone fixture passed. Watch the 20:13 Pacific copy and verify its exact
-  receipt with the East-only reader. Preserve existing receipts and versions. See the
+  gate and an isolated rclone fixture passed. The 20:13 Pacific writer omitted the live journal
+  because its mtime was less than one hour old. The candidate selects the journal regardless of
+  age and retains the bulk age filter. The isolated native check and server dry run passed.
+  Preserve the original writer, observer, receipts and versions. Verify that the corrected
+  receipt includes the journal before independent East readback. See the
+  [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md),
+  the
   [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup)
   and the
   [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).

@@ -2,6 +2,11 @@
 
 ## 2026-11-25
 
+- Select the live survey journal independently from the East Dagster backup's one-hour bulk age
+  filter. The native test verified the fresh journal, an older bulk file, and the previous East
+  version. See the
+  [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md).
+
 - Verify the eighth scheduled Central audit backup and independent readback. Both private
   object versions passed. The two Prometheus replicas recorded the same success time. See the
   [backup evidence](tmp/tasks/dev/central-audit-0421-20261125-JIATpT/README.md).
