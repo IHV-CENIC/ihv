@@ -78,14 +78,6 @@
   [CI reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md) and the
   [Dagster publication evidence](tmp/tasks/dev/gitlab-pipeline-recovery-20261125-sByL0Q/README.md).
 
-- [/] Reconcile the December 16 H4 direct ODM approval with its published raster. The 20 latest
-  direct ODM runs succeeded. The approval has 44 completed entries and one failed COG step. The
-  exact H4 item is published in STAC. Its old raster reads, and the newer plan URL returns
-  HTTP 403. The published overview is mostly zeros or 2³², with no declared nodata value. Keep
-  the failed state and retry history. Verify the native source, scale, valid-data coverage and
-  publication path before another attempt. See the
-  [live ODM and H4 checks](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md).
-
 - [/] SKIP: Hold the September 25 combined mission. The published Big 1 to Big 4 orthomosaics
   use all five approved captures. The combined approval is terminal and its dedicated launcher
   is suspended. Keep the approval and revisit it if a combined product is requested. See the
