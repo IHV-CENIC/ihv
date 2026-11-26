@@ -38,6 +38,10 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Verify the November 26 nightly reference-ingest run. The 12:00 UTC Job finished in 117
+        seconds, verified 777 documents and reported zero errors. Both Prometheus replicas
+        recorded its exact success time. See the
+        [native run and alert checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md).
   - [x] Audit terminal Job alerts at 09:34 UTC. Both replicas and the public endpoint agreed on
         83 native failures. All 26 retired Jobs were absent. The newly firing B-North mapping
         Job failed on the NumPy import. Its UID had one SMTP acceptance and a verified private

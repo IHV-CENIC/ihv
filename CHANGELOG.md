@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 12:00 UTC reference-ingest run. It checked 777 documents with zero errors. Both
+  Prometheus replicas recorded the same success time. See the
+  [native run and time checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md).
+
 - Verify the B-North Splat sky-color replay retry. It uses the same image, removes the NumPy
   import and checks the original PLY digest. Kubernetes records the retry as complete. See the
   [replay evidence](tmp/tasks/dev/urgent-reference-1158-20261126-lKA6To/README.md).
