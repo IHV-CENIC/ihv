@@ -133,6 +133,13 @@
   is live as a matched-camera experiment. Blue remains on some vegetation in the opposite
   pullback. See the
   [footprint comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/README.md).
+  Visual review found the change small. An overhead color trial edits four blue
+  coefficients for 12,400 Gaussians and preserves point positions, sizes, and opacity.
+  In four synthetic overhead evaluation views, excess blue falls 76–94 percent.
+  Foreground PSNR against the 19 held-out 640 px camera images stays at 18.25 dB.
+  The [overhead color cleanup](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskycolor2k)
+  is live. See the
+  [overhead comparison](../tmp/tasks/splat/ground-matching-20261120/sky-footprint/color-evidence/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
   and the [CPU preflight](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-alpha-preflight.json).

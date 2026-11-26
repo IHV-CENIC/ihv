@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360compactskycolor2k: {
+  "bytes": 57161873,
+  "label": "i360 · compact patch · overhead color cleanup",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "54.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-25",
+  "splatCreatedAt": "2026-11-26T04:48:56Z",
+  "file": "data/experiments/bnorthi360compactskycolor2k-cf4b942eaa274ee4512b3859df88e3bc9bbc1f097d30c667955596e2595fe93f.ply",
+  "parameters": "i360 · compact 2k · blue color corrected in overhead views",
+  "publication": "experiment",
+  "description": "Reduces the blue tint on 12,400 Gaussians as the view moves above the rows. The edit changes color only.",
+  "warning": "Compare from above the rows",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360compactskyfoot2k: {
   "bytes": 57161873,
   "label": "i360 · compact patch · targeted sky cleanup",
