@@ -11,6 +11,11 @@
   replacement completed on the same node. Preserve the observed startup and termination. See
   the [retry evidence](tmp/tasks/dev/cvat-autoscaler-recurrence-20261125-tGuIAn/README.md).
 
+- Verify alert handling after the 18:20 Pacific CVAT autoscaler retry. Both replicas recorded
+  completion without a failure alert. The delivery archive contains the terminal Splat control
+  and no alert for the retried Job. See the
+  [alert audit](tmp/tasks/dev/urgent-readiness-0239-20261125-d0d03Y/cvat-alert-audit.md).
+
 - Verify the sixth consecutive scheduled Central audit backup. A separate node verified the
   owner-only archive and receipt by exact version. See the
   [backup readback](tmp/tasks/dev/central-audit-0221-20261125-weNYAk/README.md).
