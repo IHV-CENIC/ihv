@@ -276,11 +276,14 @@
   UTC by 11:23:28. NRP denied the three reader Jobs at admission. Separate local reads verified
   both exact private versions and the archive hash for each run. The 13:21 UTC writer finished
   in 19 seconds. A separate local reader verified both exact private versions. Both replicas
-  and the public endpoint recorded the new success time. Unsigned HEAD requests reproduced
-  Central redirects from three clients. A matched-address check returned three Central
-  redirects and HTTP 200 for every West and East request. The gateway owner still needs to
-  identify which component generated the redirects. Preserve existing private versions and
+  and the public endpoint recorded the new success time. The 14:21 UTC writer finished in 25
+  seconds. A separate local reader verified both private versions and the archive hash. Both
+  replicas and the public endpoint recorded the exact success time. Unsigned HEAD requests
+  reproduced Central redirects from three clients. A matched-address check returned three
+  Central redirects and HTTP 200 for every West and East request. The gateway owner still needs
+  to identify which component generated the redirects. Preserve existing private versions and
   placement exclusions. See the
+  [14:21 writer and local readback](tmp/tasks/dev/central-audit-1421-20261126-BSJaUp/README.md),
   [13:21 writer and local readback](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#central-audit-backup),
   [11:21 writer and local readback](tmp/tasks/dev/central-audit-1121-20261126-ap1B47/README.md),
   [10:21 writer and local readback](tmp/tasks/dev/central-audit-1021-20261126-2a5mwru8/README.md),

@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 14:21 UTC Central audit backup. The writer completed in 25 seconds. A separate
+  local reader verified both private versions and the archive hash. Both Prometheus replicas
+  and the public endpoint recorded the exact success time. See the
+  [scheduled backup evidence](tmp/tasks/dev/central-audit-1421-20261126-BSJaUp/README.md).
+
 - Queue and archive brief Splat Job controller `FailedCreate` events by native Event UID.
   Preserve evidence across API expiry and retries. See the
   [capture checks](tmp/tasks/dev/splat-controller-events-1450-20261126-HydUiJ/README.md).
