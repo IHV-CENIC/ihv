@@ -286,8 +286,10 @@
   uses the corrected command. The original writer still runs under its original spec. A stable
   read found different journal hashes. The East journal is dated November 24, and the West
   journal is dated November 26. Both contain nonzero data. Separate observers track the old
-  writer and the next scheduled run. Verify that the corrected receipt includes the journal
-  before independent East readback. See the
+  writer and the next scheduled run. The original writer reached the final destination checksum
+  pass at 11:27 UTC. Its staged receipt has 136,064 entries and omits the journal. Verify that
+  the corrected receipt includes the journal before independent East readback. See the
+  [current writer check](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md#east-dagster-backup),
   [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md),
   the
   [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup)
@@ -615,6 +617,11 @@
   pending at 10:37 UTC on November 26. The pool still had five incomplete placement groups and
   slow metadata warnings. See the
   [latest Pacific comparison](tmp/tasks/dev/east-reader-stage-1035-20261126-enCs4R/README.md).
+  Both attachment alerts were firing at 11:25 UTC. Both replicas showed zero mounted-volume
+  capacity series for 67 Pacific claims. Three Pacific OSDs report down and out. Their
+  `activate` init containers report `CrashLoopBackOff`. Have the storage owner match the
+  affected OSDs to the five incomplete groups and check the init logs. See the
+  [Pacific OSD evidence](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md#pacific-cephfs).
   The two attachment nodes and their CephFS CSI Pods report Ready. Have the storage owner
   inspect the captured CSI Pod identities, mount attempt, and Pacific pool. CSI Pod logs and
   direct attachment and Ceph filesystem reads require platform access. Preserve the original

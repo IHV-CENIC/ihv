@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the final East Dagster checksum stage and the Pacific storage fault. The staged East
+  receipt has 136,064 entries and omits the survey journal. Both replicas reported three
+  Pacific OSDs down with their `activate` init containers in `CrashLoopBackOff`. See the
+  [regional storage checks](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md).
+
 - Verify the 11:21 UTC Central audit backup. It completed in 26 seconds. A local reader
   verified both private object versions and the archive hash after NRP denied Job admission.
   Both Prometheus replicas recorded the exact success time. See the
