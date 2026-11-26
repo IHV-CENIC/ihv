@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify native admission recovery, the Central backup's exact versions, and the East Dagster
+  bulk receipt. See the
+  [native and dry-run checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md).
+
 - Verify the Splat GPU hold after Xid 79 and node GPU faults on `ry-gpu-08`. See the
   [fault window and placement check](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/splat-gpu.md).
 

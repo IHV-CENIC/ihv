@@ -283,13 +283,12 @@
   and the
   [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
 
-- [/] Restore account admission for native verification Jobs. NRP denied the Central backup
-  reader dry run for account resource use. Match the Pods on the portal's violation list to
-  live requests and the full run before changing requests. The account portal requires sign-in.
-  The three-day sample shows a Kafka broker above one core and near its memory limit. Preserve
-  the active East seed and the qualified service resources. Verify recovery with the same
-  native reader dry run. See the
-  [current admission and resource checks](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
+- [x] Restore account admission for native verification Jobs. The exact Central reader passed
+      server dry run. Its native Job verified both private versions from the 16:21 UTC backup.
+      The East media reader passed dry run, and the Dagster runtime passed its native smoke
+      test. See the
+      [admission and native checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md)
+      and the [resource history](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
@@ -372,9 +371,10 @@
   full West read at 12:05 UTC parsed all 55 product records. The June 8 Big 2 product retains a
   metadata Job failure. All 20 sampled direct ODM batch runs succeeded. The original writer
   finished at 11:45 UTC after matching all 136,064 files in its bulk receipt. That receipt
-  omits the journal. NRP denied admission to the independent bulk readback Job. The November 27
-  scheduled writer still needs a journal-inclusive receipt and independent East readback. See
-  the
+  omits the journal. The independent East reader finished at 16:53 UTC. It matched all 136,064
+  files in that receipt with zero differences. The November 27 scheduled writer still needs a
+  journal-inclusive receipt and independent East readback. See the
+  [bulk readback](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md),
   [West journal and Dagster checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback),
   [original writer completion](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md#original-writer-completion),
   [current writer check](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md#east-dagster-backup),

@@ -47,6 +47,15 @@ Use the [NRP account portal](https://nrp.ai/userinfo/) to match the exact Pods b
 requests. Test any new worker sizing with the complete copy, proof merge, and independent
 readback. Repeat the exact native reader dry run to verify admission recovery.
 
+## Admission recovery
+
+At 17:46 UTC the original Central reader specification passed server dry run. Its native Job
+finished at 17:47:08 UTC and verified both private versions from the 16:21 UTC backup. The
+East-only shared-media reader also passed dry run. The Dagster smoke Job finished on the
+published image. Its two Deployment image changes and launcher ConfigMap passed server dry run.
+The cause of the earlier utilization denial remains open. See the
+[native and dry-run results](../../../tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md).
+
 - [Pod and replica comparison](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/comparison.json)
 - [Full seed sample and summary](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/summary.json)
 - [Three-day workload comparison](../../../tmp/tasks/dev/nrp-sizing-history-1541-20261126-CqjI2b/size-summary.json)
