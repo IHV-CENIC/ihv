@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify recovery checks for the CVAT TLS and CephFS deadlines. Confirm both failure messages
+  and the independent monitor's failure and recovery messages during the Kueue outage. See the
+  [native and delivery audit](tmp/tasks/dev/scheduled-deadlines-1900-20261126-LcTyij/README.md).
+
 - Trace the November 25 Job admission gap to Kueue webhook call errors. Both replicas report
   zero available Kueue managers and 15 restarts near failed liveness probes. See the
   [API server and Kueue comparison](tmp/tasks/dev/admission-webhook-recheck-20261126-wr86sS/README.md).
