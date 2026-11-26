@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify that the 20:50 UTC direct ODM schedule recovered. Kubernetes and Dagster recorded
+  success, and the latest 20 runs passed. Both monitoring replicas recorded a 25-minute runtime
+  pull that overlapped both Chico image waits. See the
+  [scheduled run and node timing](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md).
+
 - Verify recovery after two image pulls waited on Chico. The bridge resumed its scheduled Jobs.
   The Mac monitor recorded one SMTP acceptance each for failure and recovery. The original
   direct ODM run completed after three ticks skipped. See the
