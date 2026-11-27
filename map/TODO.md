@@ -37,9 +37,12 @@
   A calibrated NIR projection found 520 gap cells outside every tested footprint. Only 43 cells
   had at least two positive samples per exposure group on the saved mesh. The nearby surface
   gave the same count. The 12 omitted exposures were too far away under the tested ray bound.
-  Keep the candidate private and preserve the original product. Test visibility and multiband
-  alignment where the source overlaps. Measure the coverage with explicit no-data where the
-  source cannot reach. See the
+  Four-band projection and mesh visibility verified 43 gap cells with at least two clear views
+  per exposure group. A private preview marks the other 4,636 gap cells as no-data. Alpha
+  coverage fell from 97.78% to 96.80%. Keep the candidate private and preserve the original
+  product. Check spatial continuity in the masked preview and source support for the Block Q
+  defects before choosing a replacement. See the
+  [multiband controls and masked preview](../tmp/tasks/map/july24-multiband-jDHOYbJQ/README.md),
   [camera projection and geometry checks](../tmp/tasks/map/july24-source-geometry-mmHqMDNc/README.md),
   [texture gap and reselection evidence](../tmp/tasks/map/july24-seam-test-hLMzXQAZ/README.md),
   [tiled result and smaller trial](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md),

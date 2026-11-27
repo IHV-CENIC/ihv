@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify four-band source coverage in the July 24 Block P gaps. Exact mesh visibility retained
+  43 cells under the preview's overlap rule. The private preview marks the other 4,636 gap
+  cells as no-data. See the
+  [multiband checks](tmp/tasks/map/july24-multiband-jDHOYbJQ/README.md).
+
 - Verify 55 firing Job alerts and 13 retired UIDs. Each had one SMTP acceptance. The new Splat
   pose reader failed after its transfer-marker wait expired. See the
   [native and delivery audit](tmp/tasks/dev/urgent-recheck-1805-x7XmyAY4/README.md).
