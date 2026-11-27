@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Measure final July 24 private raster coverage against the published map. The Block P south
+  gap interrupts 23.1% of the sampled row segments. Keep the combined raster private. See the
+  [coverage and row support checks](tmp/tasks/map/july24-final-footprint-BSO3hP/README.md).
+
 - Verify both private versions from the scheduled 19:21 UTC Central audit backup. The reader
   ran on a separate node and made zero S3 writes. The PurpleAir retry reached both sinks and
   produced no terminal Job notification. See the

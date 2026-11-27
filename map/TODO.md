@@ -60,8 +60,11 @@
   controls. Nineteen adjoining-view samples passed without improving the outer join. A local
   same-view calibration lowered the north-south outer NIR jump from 1.61 to 1.17 times nearby
   controls. A standalone private COG passed full-grid readback. Coverage is 96.93% in P and
-  99.42% in Q. Remaining gaps stay transparent. Check the remaining source coverage before
-  publication. See the
+  99.42% in Q. On the frozen comparison grid the south Block P gap interrupts 2,509 of 10,861
+  reference-aligned segments that the published July 24 raster covered. Block Q adds 1,088
+  cells and loses 382 compared with the published raster. Keep the combined raster private.
+  Check source support in the remaining Block P gaps. See the
+  [coverage and row support comparison](../tmp/tasks/map/july24-final-footprint-BSO3hP/README.md),
   [Block Q seam calibration and private COG](../tmp/tasks/map/july24-q-join-view-3NnezI9v/README.md),
   [native-grid review and join checks](../tmp/tasks/map/july24-native-source-crops-KYMIAE4y/README.md),
   [P and Q source recovery previews](../tmp/tasks/map/july24-p-south-source-WN4UGZUg/README.md),
