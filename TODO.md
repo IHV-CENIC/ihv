@@ -19,9 +19,11 @@
   Central completion times after replica and bridge recovery. See the
   [replacement and observer checks](tmp/tasks/dev/priority-waits-0215-20261127-8gbxPE/README.md).
 
-- [/] Verify the 02:21 UTC Central backup after the PAS placement hold. A local observer checks
-  the native Job, actual node, both private versions, and three monitoring endpoints. See the
-  [scheduled observer](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/next-central-watch.log).
+- [/] Verify the 02:21 UTC Central backup after the PAS placement hold. The Job completed at
+  02:21:25 UTC on `hcc-nrp-shor-c5925.unl.edu`. A separate reader verified both private
+  versions. A local restore matched both table fingerprints. Replica 0 and the public endpoint
+  reported the exact completion time. Named replica 1 verification remains pending. See the
+  [native backup and restore checks](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 

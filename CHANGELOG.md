@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the scheduled Central backup off PAS and restore its exact private archive. Both table
+  fingerprints matched the receipt. See the
+  [backup and restore checks](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md).
+
 - Verify the Prometheus replica 1 Pod replacement and retain exact backup monitoring checks
   through the outage. See the
   [replacement and observer checks](tmp/tasks/dev/priority-waits-0215-20261127-8gbxPE/README.md).
