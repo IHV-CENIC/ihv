@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Compare the July 24 P + Q camera heights with bare-earth terrain. Bind all 380 exposures
+  and check the omitted shots in the Block P comparison window. See the
+  [terrain screen](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/terrain-screen.md).
+
 - Verify the July 24 P + Q native header evidence. Preserve its Big-route hold and prepare
   the separate field metadata preflight. See the
   [source and admission evidence](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md).

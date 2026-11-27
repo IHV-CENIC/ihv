@@ -18,10 +18,13 @@
   The live source report validates all 1,900 headers and holds the capture out of Big routes
   on height. Preserve that hold. The field preflight binds all 380 families and verified
   all 1,886 multipart layouts. NRP denied the exact metadata Job dry run on account
-  utilization. The local ODM 3.6.2 trial is staging the 1,520 spectral inputs. Verify the
+  utilization. The local ODM 3.6.2 trial is staging the 1,520 spectral inputs. The terrain
+  screen estimated 19.86 m median height above ground. All 225 camera centers in the Block P
+  comparison window exceeded 18.74 m. Keep the exact source selection. Verify the
   fresh metadata before a private reconstruction. Compare shot retention, coverage and
   row continuity at the saved extent before publication. Preserve the original product. See the
-  [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md)
+  [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md),
+  [terrain screen](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/terrain-screen.md),
   and [comparison and source checks](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md).
 
 - [/] Bind companion multispectral JPEGs to complete survey families. June 8 and June 17 Big 1
