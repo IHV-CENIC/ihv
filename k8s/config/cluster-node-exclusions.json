@@ -902,7 +902,7 @@
       "review_due": "2026-11-24"
     },
     "hcc-prp-c5038.unl.edu": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The deployed Dagster health check passed persisted run, repository, and active launcher reads. Bridge, archive heartbeat, and active CVAT import checks remain open.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -913,10 +913,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-prp-c5038.unl.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-prp-c5038.unl.edu.json",
+        "tmp/tasks/dev/engine-prp-placement-2156-SGMBvK/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "hcc-chase-shor-c4709.unl.edu": {
       "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -969,7 +970,7 @@
       "review_due": "2026-11-24"
     },
     "gp-engine.usd.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The deployed PostGIS TLS check passed on the live service. Sustained production storage and database recovery on this node remain unqualified.",
       "evidence": [
         "map/k8s/postgis-pgstac.yaml",
         "storage/map-postgis-regional-replication.md",
@@ -979,10 +980,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gp-engine.usd.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gp-engine.usd.edu.json",
+        "tmp/tasks/dev/engine-prp-placement-2156-SGMBvK/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "gpu-01.csusb.edu": {
       "reason": "Retain after November 17 review. Current node read shows Ready=True. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",

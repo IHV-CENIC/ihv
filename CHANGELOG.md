@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Review GP Engine and PRP with the deployed PostGIS TLS and Dagster health checks. PRP also
+  passed with an active direct ODM launcher. Retain both placement exclusions and review again
+  on December 4. See the
+  [native node checks](tmp/tasks/dev/engine-prp-placement-2156-SGMBvK/README.md).
+
 - Prepare the direct ODM Dagster resize on current GitLab main. All 174 Dagster tests passed,
   and the packaged candidate passed server admission at one CPU and 4 GiB. See the
   [release and admission checks](tmp/tasks/dev/dagster-resize-release-2148-RTg5PB/README.md).
