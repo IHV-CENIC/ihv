@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify another Xid 79 fault on the same Splat GPU. Keep the placement hold and the
+  platform review open. See the
+  [fault interval and live hold](tmp/tasks/dev/splat-gpu-recurrence-0408-20261127-eZNLu8/README.md).
+
 - Verify both Pacific attachment alerts after the exporter restarts. Both returned to firing
   and neither delivery history showed a new notice. See the
   [attachment recurrence check](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/pacific-attachment-recurrence.md).
