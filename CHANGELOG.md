@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Capture four memory warning timer resets after replica 1 restarted. Verify the startup
+  behavior in a local control. See the
+  [timer comparison](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/memory-restart.md).
+
 - Verify replica 1 recovery and one accepted bridge recovery email. All three monitoring
   endpoints matched the scheduled West and Central backup times. See the
   [recovery checks](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/README.md).

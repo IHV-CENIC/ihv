@@ -1068,6 +1068,12 @@
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
     [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
     [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
+  - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
+    Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
+    19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup
+    test restored the old timer with an available ratio and reset it when the ratio arrived
+    late. Keep the full replica restart distinct from a short exporter gap. See the
+    [startup and timer comparison](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/memory-restart.md).
   - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
     readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
     alert series. The bridge cleared its saved outage state. See the
