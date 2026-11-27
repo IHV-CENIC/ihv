@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Complete the private July 24 raster after per-tile filtering and a texturing retry. Block P
+  row directions improved in two central windows. See the
+  [P and Q comparisons](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md).
+
 - Qualify both Big 1 source inventories and replay same-day grouping. The added sources trigger
   a repeat-attempt hold on both Big 2 choices. See the
   [full source and grouping review](tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).

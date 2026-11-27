@@ -29,9 +29,10 @@
   private Field trial started with the verified RootDSP-SIFT solution and read-only source
   images. Both Block P comparison controls passed on the saved grid. The first private raster
   covers 33% of Block P. The original covers 98%. Keep the first raster private. The next trial
-  reused 360 verified depth maps and merged 26 smaller clouds. The merged filter hit the memory
-  limit. The largest tile passed the same filter on its own. Check the per-tile batch, then P
-  and Q coverage and row continuity before publication. Preserve the original product. See the
+  reused 360 verified depth maps. Per-tile filtering and a seven-GiB texturing retry produced a
+  private raster. It covers 97.78% of P and 99.80% of Q. Two central P windows show straighter
+  rows. Both blocks retain visible defects. Keep the candidate private and preserve the
+  original product. See the
   [tiled result and smaller trial](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md),
   [row-direction controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md),
   [private trial and comparison controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md),
