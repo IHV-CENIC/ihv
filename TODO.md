@@ -380,13 +380,13 @@
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
     [one-round reader validation](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md).
-  - [/] Replace the five active seed readers with one-CPU, 2 GiB readers. Keep the active
-    writer and its saved reports. The signed-in portal listed all five readers. Kubernetes
-    removed the two original Jobs and their five Pods by 07:44 UTC. The writer kept all five
-    reports and both claims remain Bound. The exact image passed an isolated two-round restart
-    at the smaller budget. Nautilus still denied both replacements. The restart observer checks
-    admission before creating either Job. See the
-    [cutover and fixture checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
+  - [x] Replace the five active seed readers with one-CPU, 2 GiB readers. Kubernetes removed
+        the five original Pods by 07:44 UTC and admitted both replacement Jobs at 07:51 UTC.
+        All five new Pods reached Ready with one effective CPU and a 2 GiB memory limit. The
+        writer kept its UID and the five saved reports. The original reviewer and
+        destination-only readback both passed server dry run. Continue monitoring the writer
+        and the independent readback. See the
+        [cutover and runtime checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero

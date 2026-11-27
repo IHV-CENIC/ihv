@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Restart the five East seed readers after Nautilus admission returned. All five Pods reached
+  Ready with one CPU and 2 GiB each. The original writer kept the five saved reports. See the
+  [cutover and runtime checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
+
 - Stop the five idle East seed readers and retain the active writer and saved reports. The
   pinned image passed a restart at one CPU per reader. Track admission for both replacement
   Jobs. See the [cutover checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
