@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the 11:11 UTC West alert-audit backup. An independent reader checked both private
+  object versions. Both monitoring replicas and the public endpoint matched Kubernetes'
+  completion time. See the
+  [readback and monitoring checks](tmp/tasks/dev/west-audit-1111-QqfVsVTj/README.md).
+
 - Isolate packaged failure-log helpers from application imports. The Linux fixture retained all
   four command artifacts and preserved the original application import and exit status. See the
   [package checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#failure-archives).
