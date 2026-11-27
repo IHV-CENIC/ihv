@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Match all 58 firing Splat Job alerts to native failures and one SMTP acceptance per Job UID.
+  Verify the new P-Headland Job's private archive and original error log. See the
+  [terminal alert audit](tmp/tasks/dev/terminal-alert-audit-2046-PgxDtx/README.md).
+
 - Close the September 25 combined mission hold check. The four published orthomosaics cover the
   five approved captures, and the suspended launcher has no active run. See the
   [live hold check](tmp/tasks/dev/sept25-hold-recheck-2046-rPob3n/README.md).
