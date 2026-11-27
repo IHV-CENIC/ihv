@@ -1120,6 +1120,13 @@
     and both replicas recorded Ceph slow operations. Replication returned HTTP 204 at recheck.
     The active observer captures writer stacks on the next increase. See the
     [timeout correlation and pinned replay](tmp/tasks/dev/influx-writer-recurrence-0411-20261127-Bmpwxj/README.md).
+  - [x] Verify InfluxDB recovery after the standby and primary Pod replacements. Both passed a
+        direct health check and a live sensor query on their original claims. Primary
+        replication returned HTTP 204 with 5,061 bytes queued. Both replicas recorded the
+        standby scrape alert. SMTP accepted one failure and one recovery email. The old writer
+        observer stopped on its counter reset. A new observer pins the replacement Pod and
+        container. See the
+        [recovery and observer checks](tmp/tasks/dev/influx-current-replacements-mzWpgRdF/README.md).
 
 - [x] Verify recovery after the November 25 InfluxDB metadata snapshot gap. Both writers'
       schedule timestamps jumped from 12:00 to 14:00 UTC. The late West and Central checks
