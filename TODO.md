@@ -300,14 +300,14 @@
     [local fixture and health checks](tmp/tasks/dev/mirror-one-round-proof-2200-20261126-KFj8sM/README.md)
     and the
     [reader reservations](tmp/tasks/dev/east-reader-reservations-2157-20261126-yjhpIX/README.md).
-  - [/] Reduce retained memory in the destination-only readback. The pinned reader verified
-    998,928 synthetic files at 2 GiB and reported memory limit events. The local worker passes
-    the authenticated bytes straight to the JSON decoder. The same full-size readback reduced
-    the Python peak by 312 MiB. The container still reached its 2 GiB limit. The full gate
-    passed. Publish the next image through GitLab CI and qualify the scheduled runtime. See the
-    [parser peak comparison](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md)
-    and the
-    [full-size readback checks](tmp/tasks/dev/east-readback-scale-1544-20261126-Hl2nWY/README.md).
+  - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
+    receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
+    fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero
+    memory limit events. Both reviews and the full gate passed. Publish the image through
+    GitLab CI and qualify the scheduled runtime at its existing limit. See the
+    [readback measurements](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) and
+    the
+    [parser peak comparison](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. Publish the image through GitLab CI and measure a full East run with independent

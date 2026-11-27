@@ -403,6 +403,28 @@ def test_readback_rejects_tampered_or_unsafe_receipt(source, tmp_path):
         mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
 
 
+def test_readback_rejects_changed_staged_paths(source, tmp_path, monkeypatch):
+    """A matching comparison report cannot authorize paths outside the receipt."""
+    destination = tmp_path / "east"
+    (source / "IHV_UPLOAD/café.txt").write_bytes(b"cafe")
+    result = copy(source, destination)
+    assert mirror.verify_media(destination)["verified_files"] == result["files"]
+
+    def change_staged_paths(command, *, lock_fd):
+        assert command[:2] == ["checksum", "SHA256"]
+        assert lock_fd >= 0
+        hashes = Path(command[2])
+        lines = hashes.read_text().splitlines()
+        lines[0] = lines[0][:66] + "IHV_UPLOAD/another-file"
+        hashes.write_text("\n".join(lines) + "\n")
+        report = Path(command[command.index("--combined") + 1])
+        report.write_text("".join("= " + line[66:] + "\n" for line in lines))
+
+    monkeypatch.setattr(mirror, "run_rclone", change_staged_paths)
+    with pytest.raises(RuntimeError, match="The destination comparison is incomplete"):
+        mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
+
+
 def test_deployed_copy_and_readback_keep_independent_mounts():
     docs = list(
         yaml.safe_load_all(Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text())

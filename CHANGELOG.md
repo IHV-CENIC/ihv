@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Release the East mirror receipt before rclone starts. Verify the staged checksum manifest
+  before checking report coverage. The 998,928-file fixture reduced container memory peak by
+  about 397 MiB and reported zero memory limit events. See the
+  [readback measurements](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md).
+
 - Verify the 00:31 UTC East alert-audit backup. Independent readback verified both private
   object versions. Both Prometheus replicas and the public endpoint matched the native
   completion time. See the

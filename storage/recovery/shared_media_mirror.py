@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Collection
 from contextlib import contextmanager
 from datetime import UTC, datetime
 import fcntl
@@ -15,7 +16,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
-from typing import TYPE_CHECKING, Any, Iterator, TextIO
+from typing import TYPE_CHECKING, Any, Iterator, NamedTuple, TextIO
 from uuid import uuid4
 
 
@@ -152,10 +153,43 @@ def _hashes(path: Path, files: dict[str, dict[str, int]]) -> dict[str, dict[str,
     return result
 
 
+class _StagedPaths(NamedTuple):
+    """Identity of the checksum manifest written from an authenticated receipt."""
+
+    file_count: int
+    digest: bytes
+
+
+def _checksum_lines(files: dict[str, Any]) -> Iterator[str]:
+    for name in sorted(files):
+        yield files[name]["sha256"] + "  " + name + "\n"
+
+
 def _write_hashes(path: Path, files: dict[str, Any]) -> None:
     with path.open("w") as output:
-        for name in sorted(files):
-            output.write(files[name]["sha256"] + "  " + name + "\n")
+        output.writelines(_checksum_lines(files))
+
+
+def _stage_readback_hashes(path: Path, files: dict[str, Any]) -> _StagedPaths:
+    checksum = hashlib.sha256()
+    with path.open("wb") as output:
+        for line in _checksum_lines(files):
+            encoded = line.encode("utf-8")
+            output.write(encoded)
+            checksum.update(encoded)
+    return _StagedPaths(len(files), checksum.digest())
+
+
+def _read_staged_paths(path: Path, staged: _StagedPaths) -> set[str]:
+    checksum = hashlib.sha256()
+    paths = set()
+    with path.open("rb") as stream:
+        for line in stream:
+            checksum.update(line)
+            paths.add(line[66:].removesuffix(b"\n").decode("utf-8"))
+    if len(paths) != staged.file_count or checksum.digest() != staged.digest:
+        raise RuntimeError("The destination comparison is incomplete.")
+    return paths
 
 
 def _capture_source_hashes(
@@ -196,7 +230,7 @@ def _unchanged(
 def _compare(
     current: Path,
     hashes: Path,
-    files: dict[str, Any],
+    expected_paths: Collection[str] | _StagedPaths,
     workspace: Path,
     lock_fd: int,
     *,
@@ -225,17 +259,21 @@ def _compare(
         failed = True
     if not report.is_file():
         raise RuntimeError("The destination comparison is incomplete.")
+    report_encoding = None
+    if isinstance(expected_paths, _StagedPaths):
+        expected_paths = _read_staged_paths(hashes, expected_paths)
+        report_encoding = "utf-8"
     seen = set()
     repairs = []
-    with report.open() as stream:
+    with report.open(encoding=report_encoding) as stream:
         for line in stream:
             status, name = line[:2], line[2:].removesuffix("\n")
-            if status not in {"= ", "* ", "+ "} or name not in files or name in seen:
+            if status not in {"= ", "* ", "+ "} or name not in expected_paths or name in seen:
                 raise RuntimeError("The destination comparison is incomplete.")
             seen.add(name)
             if status != "= ":
                 repairs.append(name)
-    if len(seen) != len(files):
+    if len(seen) != len(expected_paths):
         raise RuntimeError("The destination comparison is incomplete.")
     if (failed and not repairs) or (repairs and not allow_repair):
         raise RuntimeError("The destination comparison failed.")
@@ -540,11 +578,14 @@ def verify_media(
         with tempfile.TemporaryDirectory(prefix="ihv-media-readback-") as temporary:
             workspace = Path(temporary)
             hashes = workspace / "files.sha256"
-            _write_hashes(hashes, files)
-            _compare(destination, hashes, files, workspace, lock.fileno())
+            staged = _stage_readback_hashes(hashes, files)
+            verified_bytes = sum(row["size"] for row in files.values())
+            # Reload the authenticated paths after rclone releases its memory.
+            del files, receipt
+            _compare(destination, hashes, staged, workspace, lock.fileno())
         return {
-            "verified_files": len(files),
-            "verified_bytes": sum(row["size"] for row in files.values()),
+            "verified_files": staged.file_count,
+            "verified_bytes": verified_bytes,
             "receipt_sha256": digest,
             "source_access": False,
             "writes": 0,
