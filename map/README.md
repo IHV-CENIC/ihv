@@ -2464,8 +2464,11 @@ The original `map-dagster-data`, intermediate `map-dagster-data-v2`, and stale
 `map-dagster-data-v3` claims were removed from the live namespace on June 15, 2026 after
 important report and Dagster metadata paths were archived under
 `/var/lib/map-ingestion/_legacy-pvc-backup/20260615T221243Z/` on the retained recovery source
-`map-dagster-data-v5`. The run workers use v6. Retain v5 until a real post-cutover run and
-WebDAV report check have succeeded.
+`map-dagster-data-v5`. On November 27 a read-only check found nine archive files under the
+claim's `map-ingestion` subdirectory and hashed one complete file. A direct ODM batch passed on
+`map-dagster-data-west-v1`. The WebDAV copy of the current report matched the bytes on that
+West claim. See the
+[archive and West runtime checks](../tmp/tasks/dev/pacific-dagster-v5-readonly-2141-Wl9wWe/README.md).
 
 Use in-cluster run status, logs, and report artifacts for production Dagster operations. Do not
 restore a workstation supervisor or a detached port-forward.

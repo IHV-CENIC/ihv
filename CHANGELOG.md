@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the retained Pacific Dagster v5 archive and the current West direct ODM report. The
+  legacy claim mounted read-only, and the WebDAV report matched the West claim. See the
+  [archive and West runtime checks](tmp/tasks/dev/pacific-dagster-v5-readonly-2141-Wl9wWe/README.md).
+
 - Mount the original Pacific ODM scratch claim read-only and read a retained process log. Both
   monitoring replicas confirmed the attachment alert cleared. Preserve the claim and retained
   data. See the
