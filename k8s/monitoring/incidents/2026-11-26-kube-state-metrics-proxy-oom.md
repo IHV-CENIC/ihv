@@ -56,3 +56,17 @@ later, at 10:45:46 UTC.
 - [Raw proxy history](../../../tmp/tasks/dev/studio-deadman-skew-bWdki4r7/proxy-history.json)
   and
   [matched terminations and alert transitions](../../../tmp/tasks/dev/studio-deadman-skew-bWdki4r7/comparison.json)
+
+## November 27 East backup observation
+
+Both replicas reported three common proxy OOM kills between 13:25:15 and 13:30:15 UTC. Replica
+0 recorded another at 13:32:21 UTC. Peaks in the four recorded container lifetimes ranged from
+41.33 to 42.21 MiB. The fourth kill overlapped a failed scrape. The 13:31 East backup passed
+independent readback. Both replicas and the public route matched its native time by 13:35:12
+UTC.
+
+Both Pacific attachment timers reset three times in the sampled interval. The two attachments
+remained attached in all available samples. Both replicas still reported five incomplete
+placement groups.
+
+- [East backup and exporter checks](../../../tmp/tasks/dev/east-audit-1331-GRwwSAdY/README.md)

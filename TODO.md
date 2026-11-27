@@ -88,6 +88,11 @@
         private object versions. Both named replicas and the public endpoint matched the
         12:31:24 UTC completion. See the
         [East backup and monitoring proof](tmp/tasks/dev/east-audit-1231-2jUheX6h/README.md).
+  - [x] Verify the 13:31 UTC East alert-audit backup. An independent reader verified both
+        private object versions. Proxy OOM kills interrupted monitoring. All three routes
+        matched the native success by 13:35:12 UTC. Both Pacific attachment timers reset during
+        the same monitoring gaps. See the
+        [East backup and exporter checks](tmp/tasks/dev/east-audit-1331-GRwwSAdY/README.md).
   - [x] Verify the 13:21 UTC Central alert-audit backup. The scheduled Job completed at
         13:21:18 UTC. A reader on a different node verified both private object versions and
         the archive hash. Both named replicas and the public route matched the native
