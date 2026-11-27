@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 05:11 UTC West alert-audit backup and the next kube-state-metrics outage. Both
+  replicas kept all four memory warning timers. See the
+  [backup and outage evidence](tmp/tasks/dev/west-audit-0511-31x4Fppl/README.md).
+
 - Reject zero-filled survey journals in the East Dagster backup writer and independent reader.
   See the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md).
 

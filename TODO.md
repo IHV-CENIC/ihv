@@ -116,6 +116,11 @@
         three regional completion times. They showed 67 live batch alerts and two newly retired
         Jobs. Each of the 69 UIDs kept one accepted failure email. See the
         [regional backup and terminal audit](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md).
+  - [x] Verify the 05:11 UTC West backup and the next exporter outage. The independent reader
+        verified both private versions. The deployed fallback covered all 24 missing memory
+        evaluations. Both replicas kept all four warning timers. All three monitoring endpoints
+        then recorded the native backup completion time. See the
+        [backup and outage evidence](tmp/tasks/dev/west-audit-0511-31x4Fppl/README.md).
   - [x] Verify the November 27 01:31 UTC East alert-audit backup. The writer finished at
         01:31:44 UTC. A separate reader verified both private object versions. Both replicas
         and the public endpoint matched the native time. See the
