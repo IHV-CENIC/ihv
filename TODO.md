@@ -71,6 +71,12 @@
         success one evaluation later than replica 1. All three endpoints then reported the
         native time. See the
         [backup and scrape comparison](tmp/tasks/dev/west-audit-1011-Vwx9kQDc/README.md).
+  - [/] Restore command-only failure archives when the application supplies its own `common`
+    package. PurpleAir failed to archive diagnostics from its application directory. The local
+    fix saved all four artifacts and preserved the original child environment and exit. Publish
+    through GitLab CI and qualify the new digest before updating the deployed archive helper.
+    See the
+    [failure and package checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#failure-archives).
   - [x] Search West, Central, and East for the seven newly retired Splat Jobs' execution logs.
         All 21 prefix checks completed. West kept 75 object versions. Those versions and the 15
         saved event lists contained no matching Pod UID or execution log. Both replicas lacked

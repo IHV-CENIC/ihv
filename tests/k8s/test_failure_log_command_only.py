@@ -506,8 +506,8 @@ def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_p
     archive = tmp_path / "failure-logging.pyz"
     archive.write_bytes(build_runtime_archive())
     app = tmp_path / "app"
-    app.mkdir()
-    (app / "common.py").write_text("VALUE='original application'\n")
+    (app / "common").mkdir(parents=True)
+    (app / "common" / "__init__.py").write_text("VALUE='original application'\n")
     with _s3_uploads() as (endpoint, uploads):
         result = subprocess.run(
             [
@@ -530,7 +530,7 @@ def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_p
                 "POD_NAME": "zip-fixture",
                 "POD_NAMESPACE": "fixture-ns",
             },
-            cwd=tmp_path,
+            cwd=app,
             capture_output=True,
             text=True,
             timeout=15,

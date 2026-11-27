@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Isolate packaged failure-log helpers from application imports. The Linux fixture retained all
+  four command artifacts and preserved the original application import and exit status. See the
+  [package checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#failure-archives).
+
 - Complete the Studio nightly upload retry after a West S3 listing timeout. Verify that the
   retry released its ticket and the next scheduled archive dead-man passed. See the
   [recovery and terminal checks](tmp/tasks/dev/studio-nightly-1038-x3JyCA6f/README.md).
