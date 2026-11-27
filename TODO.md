@@ -923,6 +923,8 @@
   [active Dagster check](tmp/tasks/dev/cisco1-dagster-review-20261125-z6wQuq/README.md) and the
   [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md).
 
+<!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
+
 - [/] Diagnose the recurring InfluxDB standby writer timeouts. Three retained watchdog failures
   report HTTP 500 write timeouts. The primary logs 279 timeouts. In the worst overlapping
   minute, the standby data disk averaged 36.5 seconds per completed write. On November 25 the
@@ -951,6 +953,13 @@
   [November 25 comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing)
   and the
   [earlier comparison](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
+  - At 04:11 UTC on November 27, both replicas recorded eight writer timeouts and four
+    20-second HTTP 500 responses. The pinned wrapper can wait on a failed data write and a
+    second write to the error bucket before returning one HTTP error. The isolated replay
+    verifies that path. The standby disk completed one or two writes during the 04:11 minute,
+    and both replicas recorded Ceph slow operations. Replication returned HTTP 204 at recheck.
+    The active observer captures writer stacks on the next increase. See the
+    [timeout correlation and pinned replay](tmp/tasks/dev/influx-writer-recurrence-0411-20261127-Bmpwxj/README.md).
 
 - [x] Verify recovery after the November 25 InfluxDB metadata snapshot gap. Both writers'
       schedule timestamps jumped from 12:00 to 14:00 UTC. The late West and Central checks

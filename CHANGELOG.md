@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Explain how two InfluxDB writer timeouts can yield one HTTP error. Replay the pinned
+  logging writer and correlate the recurring standby failures with live storage samples.
+  See the [recurrence and next capture](tmp/tasks/dev/influx-writer-recurrence-0411-20261127-Bmpwxj/README.md).
+
 - Verify the original 04:13 UTC East Dagster schedule started with the repaired journal
   selection. See the
   [scheduled writer checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md).
