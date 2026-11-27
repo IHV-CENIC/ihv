@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the delayed 15:20 UTC PurpleAir run and stage its two affected observations. The
+  stored fields match the collector hashes. Both records passed the offline InfluxDB sink
+  check. See the
+  [catch-up run and recovery data](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#delayed-1520-utc-run-and-staged-observations).
+
 - Restore the exact 15:11 UTC West backup in an isolated local PostgreSQL instance. Both
   restored table fingerprints and row counts matched the receipt. See the
   [West restore proof](tmp/tasks/dev/west-audit-1511-RNorhiU5/west-restore.json).

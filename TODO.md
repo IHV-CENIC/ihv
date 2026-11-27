@@ -117,12 +117,11 @@
         fields in the receipt. Both named replicas and the public endpoint matched the native
         completion. See the
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
-  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Five consecutive
-    PurpleAir Jobs failed at InfluxDB through 15:00 UTC. Both 15:00 snapshot Pods reached the
-    standby and timed out at the primary. Both writer Jobs reached terminal failure. The
-    alternate placement passed server dry run and awaits approval. Keep the existing claim.
-    Verify new collector writes, both exact snapshot readbacks, and the nine affected
-    observations after recovery. See the
+  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Six PurpleAir Jobs
+    reached InfluxDB timeouts through 15:20 UTC. The 15:20 Job started 93 seconds late after
+    cleanup of the 15:10 Pod. The 15:15 snapshot writers failed. The alternate placement passed
+    server dry run and awaits approval. Keep the existing claim. Verify new collector writes,
+    both exact snapshot readbacks, and the eleven affected observations after recovery. See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -154,9 +153,13 @@
     - [x] Audit the two failed snapshot checks and collector scheduling at 15:20 UTC. Both
           readers rejected the retained snapshots as stale. SMTP accepted one email per firing
           alert across all ten identities. The 15:10 collector reached its deadline during the
-          initializer image pull. Its terminating Pod blocked the 15:20 start. Both 15:15
+          initializer image pull. Its terminating Pod delayed the 15:20 start. Both 15:15
           snapshot writers also failed. See the
           [native and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#snapshot-checks-and-collector-scheduling-at-1520-utc).
+    - [x] Verify the delayed 15:20 collector run and stage its two affected observations.
+          ThingsBoard retained all 25 fields with matching source hashes. Both public PM2.5
+          series lacked both timestamps. The offline sink check passed. See the
+          [catch-up run and payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#delayed-1520-utc-run-and-staged-observations).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the
