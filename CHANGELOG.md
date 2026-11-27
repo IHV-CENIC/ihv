@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Stop the B-North video-preparation Pod flagged by NRP. Its replacement requests four CPU
+  cores and 4 GiB of memory. Retain the five saved batches on the West claim. See the
+  [admission and batch checks](tmp/tasks/dev/nrp-bnorth-rightsize-z56plg/README.md).
+
 - Verify alert bridge recovery after its node became NotReady. The next two scheduled Jobs
   completed. See the
   [bridge events and monitoring checks](tmp/tasks/dev/urgent-recheck-1910-rUAQKMAb/README.md#alert-bridge-recovery).
