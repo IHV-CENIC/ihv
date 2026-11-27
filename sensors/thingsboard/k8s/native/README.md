@@ -110,18 +110,20 @@ exclusions remain enforced. Placement rules do not create independent regional d
 
 ### Kafka readiness client
 
-The tracked manifest sets a two-CPU request and limit for each Kafka broker. The live sizing
-trial requests one CPU and keeps the two-CPU limit on brokers 0 and 1. Each broker has 3 GiB of
-memory and a 1 GiB JVM heap. The readiness probe keeps the same broker API command, 10-second
-timeout, 15-second period and six-failure threshold. Its shell uses `exec` so the probe owns
-the client process. A timeout must stop that client without leaving an orphan process.
+The manifest and all three live Kafka brokers use a 1,330-millicore CPU request and a
+1,596-millicore limit. Each broker has 3 GiB of memory and a 1 GiB JVM heap. The readiness
+probe keeps the same broker API command, 10-second timeout, 15-second period and six-failure
+threshold. Its shell uses `exec` so the probe owns the client process. A timeout must stop that
+client without leaving an orphan process.
 
 On November 26, all 645 partitions had three replicas in sync. The two lower-CPU brokers led
 204 and 226 partitions. Broker 1 sent the most traffic. Both Prometheus replicas found 16
 failed readiness probes across the three brokers in 24 hours. Every sampled Pod stayed Ready,
-and restart counts stayed constant. Keep the two-core setting until a smaller budget passes
-startup and recovery checks on the same workload. See the
-[broker and probe comparison](../../../../tmp/tasks/dev/kafka-utilization-2215-20261126-3RQWjh/README.md).
+and restart counts stayed constant. The final CPU budget passed retained-volume startup and
+full partition recovery on November 27. See the
+[broker and probe comparison](../../../../tmp/tasks/dev/kafka-utilization-2215-20261126-3RQWjh/README.md)
+and the
+[final rollout](../../../../tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md#final-broker).
 
 Broker 1 began recovering 623 logs on its November 25 restart. Kubernetes marked it Ready after
 6 minutes 4 seconds. The first retained two-minute CPU rates start 90 to 120 seconds after

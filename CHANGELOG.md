@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Complete the Kafka CPU rollout. All three brokers kept their original claims and use 1,330
+  millicores requested and a 1,596-millicore limit. All 645 partitions regained three in-sync
+  replicas. See the
+  [controlled rollout and native checks](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md#final-broker).
+
 - Verify the 16:21 UTC Central alert-audit backup. The independent reader verified both private
   object versions. All three monitoring routes matched the native completion. See the
   [Central backup and independent checks](tmp/tasks/dev/central-audit-1621-jN8PfCIf/README.md).

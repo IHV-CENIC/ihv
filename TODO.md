@@ -800,16 +800,11 @@
       three updated brokers. See the
       [native verification](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/README.md).
 
-<!-- working-on: Reconcile the maintained Kafka CPU budget with the live requests. -->
-
-- [/] Reconcile the maintained Kafka CPU budget with the live requests. The repository hook
-  limits the CPU limit-to-request ratio to 1.2. The live 1-to-2 CPU budget exceeds that limit.
-  The archived patch records the trial. Both Prometheus replicas measured broker 2 above 1.2
-  CPU after the rollout. Qualify startup and native storage recovery before choosing a limit
-  for the shared template. See the
-  [post-rollout CPU sample](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/kafka-cpu-after-5m.json) and
-  the
-  [runtime checks and patch](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md#kafka-rollout).
+- [x] Reconcile the maintained Kafka CPU budget with the live requests. All three Ready brokers
+      request 1,330 millicores and use a 1,596-millicore limit. Each kept its original claim.
+      All 645 partitions have three in-sync replicas, and the native validator verified all 470
+      topics. See the
+      [controlled rollout and native checks](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md#final-broker).
   - The first isolated Ceph fixture acknowledged 41,999 of 42,000 seed records. The count gate
     stopped the test and cleanup removed all three claims. The second fixture acknowledged
     41,574 of 42,000 records. The third acknowledged 5,992 of the first 6,000. Both stopped
@@ -843,11 +838,10 @@
         The live read-only check verified 470 topics. The guarded OnDelete update passed its
         dry run and live readback. See the
         [Kafka template and controlled rollout](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md).
-  - [/] Restart the three Kafka brokers one at a time. Brokers 2 and 1 passed their original
-    claim and 1,596m quota checks. All 645 partitions regained three in-sync replicas. The
-    14:20 PurpleAir Job failed all three InfluxDB writes. Keep broker 0 up until the collector
-    writes to both sinks. See the
-    [collector and InfluxDB checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
+  - [x] Restart the three Kafka brokers one at a time. Broker 0 started after the 16:10
+        collector wrote to both sinks. All partitions kept a leader and two in-sync replicas in
+        the startup sample. The replacement passed the claim and quota checks. See the
+        [rollout and durability checks](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md#final-broker).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
