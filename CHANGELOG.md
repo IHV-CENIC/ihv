@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify alert bridge recovery after its node became NotReady. The next two scheduled Jobs
+  completed. See the
+  [bridge events and monitoring checks](tmp/tasks/dev/urgent-recheck-1910-rUAQKMAb/README.md#alert-bridge-recovery).
+
 - Calibrate the July 24 Block Q outer seam and verify the standalone private raster. The
   north-south NIR jump fell from 1.61 to 1.17 times nearby controls. See the
   [calibration and full-grid readback](tmp/tasks/map/july24-q-join-view-3NnezI9v/README.md).
