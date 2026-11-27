@@ -713,7 +713,10 @@
         [Kafka template and controlled rollout](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md).
   - [/] Restart the three Kafka brokers one at a time. Broker 2 passed its original claim,
     1,596m quota, and partition checks. The eviction API accepted the broker 1 request. Verify
-    broker 1 and all 645 partitions before evicting broker 0.
+    broker 1 and all 645 partitions before evicting broker 0. The 14:00 PurpleAir Job retried
+    after two ThingsBoard queue timeouts. The 14:10 Job wrote to both sinks on its first
+    attempt. The independent InfluxDB snapshot checks passed. See the
+    [retry and readback checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.

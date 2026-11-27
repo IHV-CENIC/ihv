@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Trace two ThingsBoard queue timeouts during the Kafka rollout. PurpleAir recovered on retry
+  and wrote to both sinks on the next scheduled run. Both new InfluxDB snapshots passed
+  independent readback. See the
+  [native checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md).
+
 - Set the maintained and live Kafka templates to 1,330m requested CPU and 1,596m CPU limit. The
   native validator verifies resources against owned revisions. Broker 2 passed recovery. Broker
   1 is under observation. See the
