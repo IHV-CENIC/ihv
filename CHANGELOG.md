@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Start the Pacific seed handoff. It waits for the original inventory and checks the reserve
+  and live admission before starting the writer. See the
+  [handoff and verification](tmp/tasks/dev/pacific-seed-handoff-2223-tgHawF/README.md).
+
 - Restore the 22:21 UTC Central audit backup from its exact private archive version. Both table
   fingerprints and all three monitoring routes matched. See the
   [restore and monitoring checks](tmp/tasks/dev/central-audit-2221-TebKcn/README.md).
