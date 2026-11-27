@@ -117,12 +117,12 @@
         fields in the receipt. Both named replicas and the public endpoint matched the native
         completion. See the
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
-  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Four consecutive
-    PurpleAir Jobs failed at InfluxDB through 14:50 UTC. The watchdog, standby reconciler, and
-    both 14:45 snapshot writers reached terminal failure. Both replicas reported Calico unready
-    on the primary node. The alternate placement passed server dry run and awaits approval.
-    Keep the existing claim and verify new collector writes and both exact snapshot readbacks
-    after recovery. See the
+  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Five consecutive
+    PurpleAir Jobs failed at InfluxDB through 15:00 UTC. Both 15:00 snapshot Pods reached the
+    standby and timed out at the primary. Both writer Jobs reached terminal failure. The
+    alternate placement passed server dry run and awaits approval. Keep the existing claim.
+    Verify new collector writes, both exact snapshot readbacks, and the nine affected
+    observations after recovery. See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -141,6 +141,11 @@
           the public endpoint agreed on eight firing alerts. SMTP accepted one email for each
           alert. See the
           [eight delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1453.json).
+    - [x] Verify the PurpleAir observation gap through 15:00 UTC. Both public PM2.5 series lack
+          nine timestamps. ThingsBoard retained eight observations with all 25 fields and
+          matching source hashes. The primary and both replicas lack the sensor identity point
+          at 14:18:15 UTC. See the
+          [collector, public, and stored-value checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1500-utc-client-paths-and-observation-gap).
   - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
         private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
         three routes matched the native time by 14:14:59 UTC. See the

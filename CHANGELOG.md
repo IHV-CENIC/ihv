@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the nine PurpleAir observations missing from the public PM2.5 series. Read-only
+  ThingsBoard checks matched the source hashes for eight observations. See the
+  [observation gap and stored-value checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1500-utc-client-paths-and-observation-gap).
+
 - Recheck retained script ConfigMaps with binary keys and ephemeral containers in scope. The
   readable workloads had zero active script mounts. Rollback references and incomplete Argo and
   PodTemplate access still hold cleanup. See the
