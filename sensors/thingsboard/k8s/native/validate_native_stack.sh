@@ -61,21 +61,21 @@ kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO- http://127.0.0.1:8080/g
 kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO /dev/null http://127.0.0.1:8080/
 
 pod_json=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/part-of=thingsboard-native -o json)
-jq -e '
-  all(
-    .items[];
-    if (.metadata.name | test("^thingsboard-native-(core|rule-engine)-")) then
-      .status.qosClass == "Burstable"
-    elif (.status.qosClass == "Burstable" and
-          (.metadata.name | test("^thingsboard-native-kafka-[0-2]$"))) then
-      ([.spec.containers[] | select(.name == "kafka") | .resources][0]) as $resources |
-      $resources.requests.cpu == "1" and $resources.limits.cpu == "2" and
-      $resources.requests.memory == "3Gi" and $resources.limits.memory == "3Gi"
-    else
-      .status.qosClass == "Guaranteed"
-    end
-  )
-' <<<"$pod_json" >/dev/null
+kafka_uid=$(jq -er '.metadata.uid' <<<"$kafka_json")
+kafka_revisions=$(
+  kubectl -n "$namespace" get controllerrevisions -l app=thingsboard-native-kafka -o json |
+    jq -c --arg uid "$kafka_uid" '
+      [ .items[]
+        | select(any(.metadata.ownerReferences[]?;
+                     .kind == "StatefulSet" and .controller == true and .uid == $uid))
+        | {key: .metadata.name,
+           value: ([.data.spec.template.spec.containers[]? | select(.name == "kafka")
+                    | .resources][0])}
+      ] | from_entries
+    '
+)
+jq -e --arg kafka_uid "$kafka_uid" --argjson kafka_revisions "$kafka_revisions" \
+  -f "$script_dir/pod_qos.jq" <<<"$pod_json" >/dev/null
 jq -e '
   all(
     .items[].status.containerStatuses[]?;

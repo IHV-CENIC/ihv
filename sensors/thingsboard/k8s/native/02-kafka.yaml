@@ -168,12 +168,12 @@ spec:
             failureThreshold: 3
           resources:
             requests:
-              cpu: "2000m"
+              cpu: "1330m"
               # Leave native and page-cache headroom above the fixed 1 GiB JVM heap.
               memory: 3Gi
               ephemeral-storage: 512Mi
             limits:
-              cpu: "2000m"
+              cpu: "1596m"
               memory: 3Gi
               ephemeral-storage: 2Gi
           volumeMounts:

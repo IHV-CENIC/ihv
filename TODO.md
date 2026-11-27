@@ -706,10 +706,14 @@
         replicas. Three probes passed and offsets matched 54,000 records. Cleanup removed all
         fixture resources. See the
         [Kafka recovery and production checks](tmp/tasks/dev/kafka-budget-1326-V2UNpt5W/README.md#retained-volume-result).
-  - The production read-only verifier checked 470 topics and all three brokers were Ready. The
-    native stack validator still checks the earlier 1-CPU request and 2-CPU limit. Update the
-    validator and the maintained manifest for the qualified budget before applying the
-    production template.
+  - [x] Apply the qualified CPU values to the maintained and live Kafka templates. The
+        validator checked each broker against its owned revision. All 38 focused tests passed.
+        The live read-only check verified 470 topics. The guarded OnDelete update passed its
+        dry run and live readback. See the
+        [Kafka template and controlled rollout](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md).
+  - [/] Restart the three Kafka brokers one at a time. Broker 2 passed its original claim,
+    1,596m quota, and partition checks. The eviction API accepted the broker 1 request. Verify
+    broker 1 and all 645 partitions before evicting broker 0.
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.

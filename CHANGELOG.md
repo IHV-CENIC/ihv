@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Set the maintained and live Kafka templates to 1,330m requested CPU and 1,596m CPU limit. The
+  native validator verifies resources against owned revisions. Broker 2 passed recovery. Broker
+  1 is under observation. See the
+  [Kafka template and controlled rollout](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md).
+
 - Verify the Kafka 1,596-millicore limit during retained-volume recovery. The fixture restored
   all 645 partitions to three in-sync replicas, passed three readiness probes, and matched
   54,000 records. See the
