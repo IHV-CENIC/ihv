@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Measure source support in the July 24 Block P texture gaps. Four surface trials left 520
+  cells outside all tested NIR camera footprints. The 12 omitted exposures did not reach the
+  gaps within the tested ray bound. See the
+  [camera and surface controls](tmp/tasks/map/july24-source-geometry-mmHqMDNc/README.md).
+
 - Trace the July 24 P + Q candidate's Block P smears to mesh faces with no assigned source
   view. A separate NIR view selection recovered none of the 4,679 affected cells. The candidate
   remains private. See the

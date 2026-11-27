@@ -34,8 +34,13 @@
   rows. Both blocks retain visible defects. A pinned NIR render exposed 4,679 Block P cells
   with zero signal after local seam blending was disabled. All fell in or beside faces with no
   assigned source view. Native view reselection on the same mesh recovered none of those cells.
-  Keep the candidate private and preserve the original product. Test source-supported geometry
-  in the affected windows before another full raster. See the
+  A calibrated NIR projection found 520 gap cells outside every tested footprint. Only 43 cells
+  had at least two positive samples per exposure group on the saved mesh. The nearby surface
+  gave the same count. The 12 omitted exposures were too far away under the tested ray bound.
+  Keep the candidate private and preserve the original product. Test visibility and multiband
+  alignment where the source overlaps. Measure the coverage with explicit no-data where the
+  source cannot reach. See the
+  [camera projection and geometry checks](../tmp/tasks/map/july24-source-geometry-mmHqMDNc/README.md),
   [texture gap and reselection evidence](../tmp/tasks/map/july24-seam-test-hLMzXQAZ/README.md),
   [tiled result and smaller trial](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md),
   [row-direction controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md),
