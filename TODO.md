@@ -1269,13 +1269,12 @@
         gate passed. Both replicas loaded the rule and kept all four original warning timers.
         See the
         [membership replay and live rollout](tmp/tasks/dev/memory-snapshot-membership-0506-VzjnXmGU/README.md).
-  - [/] Verify the new membership rule through a natural exporter outage. The live observer
-    checks both replicas. A direct read covered the 09:04 to 09:21 UTC observer disconnect.
-    Both replicas had 35 ordinary samples for each of the four Pods and zero ratio gaps. The
-    observer resumed with the same four timer start times. Keep the full replica restart and
-    exporter OOM reviews open. See the
-    [retained samples](tmp/tasks/dev/memory-retro-0921-Hcj1VkuT/continuity.json) and the
-    [resumed observer](tmp/tasks/dev/memory-membership-followup-fd5ZBe2M/watch-rollout-memory-resumed-control.json).
+  - [x] Verify the new membership rule through a natural exporter outage. The 09:43:16 UTC
+        proxy OOM kill interrupted both replicas. The fallback covered all 24 missing
+        evaluations. Both replicas kept all four warning timers at 03:48:07 UTC, and all four
+        warnings fired at 09:48:07 UTC. SMTP accepted one email per warning. Keep the full
+        replica restart and exporter OOM reviews open. See the
+        [complete gap and timer check](tmp/tasks/dev/memory-membership-followup-fd5ZBe2M/README.md).
   - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
     Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
     19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup
