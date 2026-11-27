@@ -569,10 +569,14 @@
   the
   [runtime checks and patch](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md#kafka-rollout).
   - The first isolated Ceph fixture acknowledged 41,999 of 42,000 seed records. The count gate
-    stopped the test and cleanup removed all three claims. The second fixture allows a longer
-    producer deadline and keeps the exact count. It has three Ready brokers and is filling the
-    645 synthetic partitions. See the
-    [native comparison](tmp/tasks/dev/kafka-native-cpu-akru2OQA/README.md).
+    stopped the test and cleanup removed all three claims. The second fixture acknowledged
+    41,574 of 42,000 records. The third acknowledged 5,992 of the first 6,000. Both stopped
+    before the CPU comparison and removed their claims. The fourth fixture has three Ready
+    brokers and fills 645 partitions in seven slower batches. It keeps the acknowledgment and
+    offset count gates. See the
+    [second fixture](tmp/tasks/dev/kafka-native-cpu-akru2OQA/README.md), the
+    [third fixture](tmp/tasks/dev/kafka-native-cpu-ht21pQeR/progress.json) and the
+    [current fixture](tmp/tasks/dev/kafka-native-cpu-XKUiVqdP/progress.json).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
@@ -1259,7 +1263,12 @@
         See the
         [membership replay and live rollout](tmp/tasks/dev/memory-snapshot-membership-0506-VzjnXmGU/README.md).
   - [/] Verify the new membership rule through a natural exporter outage. The live observer
-    checks both replicas. Keep the full replica restart and exporter OOM reviews open.
+    checks both replicas. A direct read covered the 09:04 to 09:21 UTC observer disconnect.
+    Both replicas had 35 ordinary samples for each of the four Pods and zero ratio gaps. The
+    observer resumed with the same four timer start times. Keep the full replica restart and
+    exporter OOM reviews open. See the
+    [retained samples](tmp/tasks/dev/memory-retro-0921-Hcj1VkuT/continuity.json) and the
+    [resumed observer](tmp/tasks/dev/memory-membership-followup-fd5ZBe2M/watch-rollout-memory-resumed-control.json).
   - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
     Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
     19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup
