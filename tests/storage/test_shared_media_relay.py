@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from threading import Barrier
+from threading import Barrier, Event
 
 import pytest
 
@@ -177,7 +177,11 @@ def test_east_reader_overlaps_metadata_checks_and_publishes_sorted_proof(
     ]
 
 
-def test_parallel_copy_rechecks_only_changed_paths(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("one_round", [False, True])
+def test_parallel_copy_rechecks_only_changed_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, one_round: bool
+) -> None:
+    """Verify West changes with persistent readers or fresh workers for each round."""
     source, destination = tmp_path / "source", tmp_path / "east"
     (source / "IHV").mkdir(parents=True)
     (source / "IHV_UPLOAD").mkdir()
@@ -193,24 +197,44 @@ def test_parallel_copy_rechecks_only_changed_paths(tmp_path: Path, monkeypatch) 
     relay = destination / mirror.CONTROL / "verification"
     relay.mkdir()
     original = proof.reconcile
+    consumed_first = Event()
+    released = Event()
 
     def refresh_after_first_proofs(active, plan, attempt, files, workspace):
         outcome = original(active, plan, attempt, files, workspace)
         if attempt == 1:
+            if one_round:
+                consumed_first.set()
+                assert released.wait(8), "Round-one readers did not exit."
             changed.write_bytes(b"new West version")
         return outcome
 
     monkeypatch.setattr(proof, "reconcile", refresh_after_first_proofs)
     config = proof.RelayConfig(session, "west-uid", "east-uid", 1, 1, timeout=10)
-    with ThreadPoolExecutor(max_workers=2) as workers:
-        readers = [
-            workers.submit(proof.read_shards, data, relay, session, role, claim, 0, timeout=15)
-            for data, role, claim in (
-                (source, "west", "west-uid"),
-                (destination, "east", "east-uid"),
-            )
-        ]
-        receipt = mirror.copy_media(
+    with ThreadPoolExecutor(max_workers=3) as workers:
+
+        def start_readers(**options):
+            return [
+                workers.submit(
+                    proof.read_shards,
+                    data,
+                    relay,
+                    session,
+                    role,
+                    claim,
+                    0,
+                    timeout=15,
+                    **options,
+                )
+                for data, role, claim in (
+                    (source, "west", "west-uid"),
+                    (destination, "east", "east-uid"),
+                )
+            ]
+
+        readers = start_readers(proof_round=1) if one_round else start_readers()
+        writer = workers.submit(
+            mirror.copy_media,
             source,
             destination,
             minimum_files=1,
@@ -219,6 +243,25 @@ def test_parallel_copy_rechecks_only_changed_paths(tmp_path: Path, monkeypatch) 
             bwlimit="off",
             verification_relay=config,
         )
+        if one_round:
+            for reader in readers:
+                reader.result(timeout=8)
+            assert consumed_first.wait(8)
+            assert not writer.done()
+            assert not (relay / session / "2" / "ready.json").exists()
+            old_report = relay / session / "1" / "west-0.report"
+            saved_report = old_report.read_bytes()
+            old_report.unlink()
+            try:
+                with pytest.raises(RuntimeError, match="earlier checksum report is missing"):
+                    proof.read_shards(
+                        source, relay, session, "west", "west-uid", 0, timeout=1, proof_round=2
+                    )
+            finally:
+                old_report.write_bytes(saved_report)
+            released.set()
+            readers = start_readers(proof_round=2)
+        receipt = writer.result(timeout=15)
         for reader in readers:
             reader.result(timeout=15)
 

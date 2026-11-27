@@ -88,6 +88,13 @@ UID with `--claim-uid`. Mount that claim read-only at `--source`. Mount the dest
 subdirectory `.ihv-mirror/verification` at `--relay-root`. Set up this control directory before
 starting the reader Pods.
 
+An external Job controller can pass `--proof-round` to limit a reader to one numbered round.
+Start later readers after the writer publishes the new assignments. The reader verifies its
+earlier reports and exits after it writes or verifies the requested proof. A missing earlier
+report stops the reader. After a successful writer close, retries can verify retained reports.
+They cannot produce a report for a missing assignment. The generated schedules use readers that
+stay until the writer closes.
+
 The writer publishes the exact assignments while it owns the existing destination lock. Each
 worker reads its assignment and publishes one receipt. The East worker reads a session marker
 on its data mount. The writer checks each East file identity against its own destination view.

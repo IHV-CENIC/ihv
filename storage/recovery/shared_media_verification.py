@@ -601,15 +601,24 @@ def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: flo
 
 
 def read_shards(
-    root: Path, relay: Path, run: str, role: str, claim: str, slot: int, *, timeout: float
+    root: Path,
+    relay: Path,
+    run: str,
+    role: str,
+    claim: str,
+    slot: int,
+    *,
+    timeout: float,
+    proof_round: int | None = None,
 ) -> None:
-    """Read and publish the selected claim's assigned proofs until the copy closes."""
+    """Publish assigned proofs until the copy closes or the requested round is ready."""
     if (
         not RUN_ID.fullmatch(run)
         or role not in {"west", "east"}
         or not claim
         or slot < 0
         or not 0 < timeout < float("inf")
+        or (proof_round is not None and (type(proof_round) is not int or proof_round < 1))
     ):
         raise ValueError("The reader identity is invalid.")
     root = root.resolve(strict=True)
@@ -620,16 +629,22 @@ def read_shards(
         if session.is_symlink():
             raise ValueError("The relay session must not be a symbolic link.")
         closed = session / "finished.json"
-        if closed.exists():
+        writer_closed = closed.exists()
+        if writer_closed:
             with _read(closed) as stream:
                 if json.load(stream) is not True:
                     raise RuntimeError(
                         "The mirror writer closed without completing verification."
                     )
-            return
+            if proof_round is None:
+                return
         directory = session / str(attempt)
         request = directory / "ready.json"
         if not request.exists():
+            if writer_closed:
+                raise RuntimeError(
+                    "The mirror writer closed before publishing this assignment."
+                )
             _wait(deadline, "The verification relay did not publish an assignment.")
             continue
         if directory.is_symlink():
@@ -650,9 +665,15 @@ def read_shards(
             raise ValueError("The reader claim or assignment digest differs.")
         shard = _partition(directory, role, slot, claim, pin)
         if not shard.report.exists():
+            if writer_closed:
+                raise RuntimeError("The closed relay is missing a checksum report.")
+            if proof_round is not None and attempt < proof_round:
+                raise RuntimeError("An earlier checksum report is missing.")
             _hash_report(root, run, attempt, shard, deadline)
         else:
             with _read(shard.plan) as manifest, _read(shard.report) as report:
                 for _ in _shard_rows(run, attempt, shard, manifest, report):
                     pass
+        if attempt == proof_round:
+            return
         attempt += 1

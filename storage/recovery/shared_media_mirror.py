@@ -613,9 +613,12 @@ def main() -> None:
     parser.add_argument("--verification-timeout", type=float, default=66_000)
     parser.add_argument("--relay-root", type=Path, default=Path("/verification"))
     parser.add_argument("--proof-role", choices=("west", "east"))
+    parser.add_argument("--proof-round", type=int)
     parser.add_argument("--reader-slot", type=int)
     parser.add_argument("--claim-uid")
     args = parser.parse_args()
+    if args.proof_round is not None and (args.action != "read-shards" or args.proof_round < 1):
+        parser.error("--proof-round requires read-shards and a positive round number.")
     session = args.verification_session
     slot = args.reader_slot if args.reader_slot is not None else 0
     if args.verification_cronjob is not None:
@@ -650,6 +653,7 @@ def main() -> None:
             args.claim_uid,
             slot,
             timeout=args.verification_timeout,
+            proof_round=args.proof_round,
         )
     elif args.action == "copy":
         config = None

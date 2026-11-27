@@ -291,13 +291,14 @@
     and checks for an existing readback Job before it retries. Keep the original writer, the
     independent readback gate, and both schedule holds. See the
     [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
-  - [/] Test releasing reader reservations after each checksum report. Three waiting Pods held
-    six CPUs and six GiB. The West 0 reader used nearly two cores before reporting. A local
-    fixture used fresh processes for a later round, rejected an invalid prior report, and
-    passed independent readback. The live East reader checked 354,944 prior proof rows in 11.76
-    seconds. NRP denied the isolated Job at admission. Qualify fresh Pod startup when admission
-    returns. Preserve active capacity, the 20-hour limit, and full East readback. See the
-    [local fixture and health checks](tmp/tasks/dev/mirror-one-round-proof-2200-20261126-KFj8sM/README.md)
+  - [/] Test releasing reader reservations after each checksum report. The worker can now exit
+    after its selected proof round and check retained reports before a later round. Fresh Linux
+    containers with read-only data mounts passed both rounds. A separate writer test reconciled
+    a changed West file and passed destination-only readback. Both reviews and the full gate
+    passed. NRP denied the isolated Job again. Qualify fresh native Pods and a controller that
+    starts each round after assignment. Preserve active capacity, the 20-hour limit, and full
+    East readback. See the
+    [reader and admission checks](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md)
     and the
     [reader reservations](tmp/tasks/dev/east-reader-reservations-2157-20261126-yjhpIX/README.md).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
