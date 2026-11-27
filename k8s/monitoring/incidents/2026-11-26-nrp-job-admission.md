@@ -81,6 +81,13 @@ read the manager logs or the endpoint history. The cause of the failed probes st
 platform records. See the
 [Kueue and API server timeline](../../../tmp/tasks/dev/admission-webhook-recheck-20261126-wr86sS/README.md).
 
+Both replicas show zero CPU throttling around all 15 terminations. The largest two-minute CPU
+sample was 0.307 cores against a six-core limit. Other Pods continued passing liveness probes
+on both nodes. The upstream liveness handler is a ping. Readiness checks the certificate setup
+and webhook listener. Confirm the deployment's effective probes and the kubelet HTTP results.
+See the
+[restart controls](../../../tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/kueue-pressure.md).
+
 - [Pod and replica comparison](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/comparison.json)
 - [Full seed sample and summary](../../../tmp/tasks/dev/nrp-admission-account-1533-20261126-cdH2f4/summary.json)
 - [Three-day workload comparison](../../../tmp/tasks/dev/nrp-sizing-history-1541-20261126-CqjI2b/size-summary.json)

@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Compare all 15 Kueue restarts with CPU throttling and the other Pod probes on both nodes. The
+  project account still needs the platform probe logs. See the
+  [restart controls](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/kueue-pressure.md).
+
 - Verify the 69 firing Splat alerts against native Job UIDs, bridge acknowledgments, and
   exactly one accepted failure email each. See the
   [02:04 UTC audit](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md).

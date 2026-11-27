@@ -935,6 +935,10 @@
   [Kueue and admission timeline](tmp/tasks/dev/admission-webhook-recheck-20261126-wr86sS/README.md)
   and the
   [admission comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#job-admission-during-the-snapshot-gap).
+  Both replicas show zero CPU throttling around all 15 restarts. Other Pods continued passing
+  probes on both nodes. Confirm the effective manager probes and get the kubelet HTTP results.
+  See the
+  [restart controls](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/kueue-pressure.md).
 
 - [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
   controls and two Pacific controls fail to mount `ihv-data-cephfs` before code starts. CSI
