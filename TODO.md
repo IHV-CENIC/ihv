@@ -121,6 +121,10 @@
         fields in the receipt. Both named replicas and the public endpoint matched the native
         completion. See the
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
+  - [x] Verify the 16:31 UTC East alert-audit backup. Both private object versions passed
+        independent readback with zero writes. All three monitoring routes matched the native
+        completion at 16:39:09 UTC. See the
+        [East backup and independent checks](tmp/tasks/dev/east-audit-1631-Ws5dlyhg/README.md).
   - [x] Restore InfluxDB access after the 14:15 UTC snapshot failures. The primary recovered on
         another node with its original claim. Both 16:15 snapshots passed exact readback. The
         16:10 and 16:20 collectors wrote to both sinks. Each of the last two snapshot failures

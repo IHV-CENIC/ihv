@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 16:31 UTC East alert-audit backup. The independent reader verified both private
+  object versions, and all three monitoring routes matched the native completion. See the
+  [East backup and independent checks](tmp/tasks/dev/east-audit-1631-Ws5dlyhg/README.md).
+
 - Recover thirteen PurpleAir observations missed during the InfluxDB outages. The primary
   readback matched all thirteen original hashes, and both public PM2.5 series returned the
   restored timestamps. Both scheduled readers verified the 16:30 snapshots. See the
