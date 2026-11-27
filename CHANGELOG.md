@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify that West checksum reads advance while the three East seed readers wait on Ceph
+  metadata. The original seed and its readback observer remain active. See the
+  [live reader and metadata checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#checksum-reader-progress).
+
 - Verify the 13:11 UTC West alert-audit backup and both private object versions. Both named
   replicas and the public endpoint matched the native completion. See the
   [West backup and scrape comparison](tmp/tasks/dev/west-audit-1311-GdYMqqQt/README.md).

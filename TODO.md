@@ -480,6 +480,11 @@
     for CephFS metadata. Both replicas reported no matching East Ceph health warning. The
     project account cannot read the East metadata service logs. See the
     [inventory wait checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#east-inventory-wait).
+  - At 13:11 UTC the three East readers were still in Ceph metadata checks. Both West readers
+    started checksums and their read counters increased. The relay had no completed reports.
+    The running image lacks bounded metadata reads. Both replicas showed East metadata lookup
+    completions. The project account cannot read the metadata server logs. See the
+    [live reader and metadata checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#checksum-reader-progress).
   - [x] Measure bounded concurrency for the East destination inventory. The local prototype
         matched 5,761 files and rejected three special-file controls. The read-only East Job
         matched 167 files across eight cohorts. Four workers cut the first-pass median from
