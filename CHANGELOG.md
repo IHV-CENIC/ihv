@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 21:11 UTC West alert-audit backup by exact private object version. Both monitoring
+  replicas and the public route matched the native completion. See the
+  [readback and scrape timing](tmp/tasks/dev/backup-observers-2106-lYhJMh/west/README.md).
+
 - Verify the P-Headland mapping retry. All three planned windows exited successfully and
   reported 128 registered views each. See the
   [native retry proof](tmp/tasks/dev/terminal-alert-audit-2046-PgxDtx/followup-2110/README.md).
