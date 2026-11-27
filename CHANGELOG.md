@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restore the 22:31 UTC East alert-audit backup from its exact private archive version. Both
+  table fingerprints and all three monitoring routes matched. See the
+  [restore and monitoring checks](tmp/tasks/dev/east-audit-2231-cPL28c/README.md).
+
 - Extend the Pacific read-only inventory deadline from 90 minutes to four hours. The original
   Pod kept scanning. Both observers track the same Job with its new deadline. See the
   [deadline and handoff checks](tmp/tasks/dev/pacific-inventory-deadline-2234-rUI75X/README.md).
