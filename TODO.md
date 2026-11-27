@@ -1090,6 +1090,11 @@
     test restored the old timer with an available ratio and reset it when the ratio arrived
     late. Keep the full replica restart distinct from a short exporter gap. See the
     [startup and timer comparison](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/memory-restart.md).
+  - Both Pacific attachment alerts returned to firing on replica 1 at 02:42:22 UTC.
+    Replica 0 kept both firing across the restart. Neither delivery history contains a
+    matching notice since 02:00 UTC. Both replicas still report five incomplete placement
+    groups and no mounted volume sample for either original claim. See the
+    [attachment and notification comparison](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
   - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
     readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
     alert series. The bridge cleared its saved outage state. See the

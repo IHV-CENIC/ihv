@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify both Pacific attachment alerts after the Prometheus replica restart. The other
+  replica kept the alerts firing, and neither delivery history recorded another notice.
+  See the [attachment and notification checks](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
+
 - Trace the omitted July 24 P + Q shots through the original OpenSfM track store and submit
   the local sparse baseline to run after metadata qualification. See the
   [reconstruction evidence](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/sparse-reconstruction.md).
