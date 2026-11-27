@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restore the 22:21 UTC Central audit backup from its exact private archive version. Both table
+  fingerprints and all three monitoring routes matched. See the
+  [restore and monitoring checks](tmp/tasks/dev/central-audit-2221-TebKcn/README.md).
+
 - Match the CVAT autoscaler deadline to a kubelet restart and two long image waits on SDSC node
   2-9. A later read-only check passed on the same node. See the
   [restart, pull and alert timeline](tmp/tasks/dev/cvat-node29-pull-timeline-2214-CgAV45/README.md).
