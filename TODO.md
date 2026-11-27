@@ -66,6 +66,11 @@
         fingerprints in the receipt. Both named replicas and the public endpoint matched the
         native time. See the
         [exact readback and monitoring](tmp/tasks/dev/east-audit-0931-VxmTH0cs/README.md).
+  - [x] Verify the 10:11 UTC West alert-audit backup. The Job completed at 10:11:41 UTC, and an
+        independent reader verified both private object versions. Replica 0 recorded the
+        success one evaluation later than replica 1. All three endpoints then reported the
+        native time. See the
+        [backup and scrape comparison](tmp/tasks/dev/west-audit-1011-Vwx9kQDc/README.md).
   - [x] Search West, Central, and East for the seven newly retired Splat Jobs' execution logs.
         All 21 prefix checks completed. West kept 75 object versions. Those versions and the 15
         saved event lists contained no matching Pod UID or execution log. Both replicas lacked
