@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Check GitLab write access with a push dry run in the HTTPS helper. Keep credentials out of
+  the temporary askpass file and keep local pre-push hooks on real pushes. See the
+  [transport and test results](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/README.md).
+
 - Verify the 00:21 UTC Central alert-audit backup by exact object version. Both Prometheus
   replicas and the public endpoint matched the native completion time. See the
   [Central backup checks](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/central/README.md).

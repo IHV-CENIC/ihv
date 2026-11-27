@@ -402,6 +402,11 @@
   [combined capture and restore checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
   and the
   [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
+  - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
+        proved that a public branch read can pass when the push endpoint denies access. The dry
+        run skips the local hook and sends no ref updates. The separate checkout write probe
+        still fails during Keychain retrieval. See the
+        [write probe and validation](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/README.md).
 
 - [x] Restore account admission for native verification Jobs. The exact Central reader passed
       server dry run. Its native Job verified both private versions from the 16:21 UTC backup.
