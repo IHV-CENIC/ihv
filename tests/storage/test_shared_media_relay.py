@@ -52,6 +52,7 @@ def test_copy_cli_uses_remote_proofs_and_verifies_its_repairs(tmp_path: Path) ->
         "0",
         "--bwlimit",
         "off",
+        "--parallel-destination-inventory",
         "--verification-session",
         SESSION,
         "--west-claim",

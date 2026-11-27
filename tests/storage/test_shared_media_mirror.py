@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from threading import Barrier
 
 import pytest
 import yaml
@@ -336,8 +338,6 @@ def test_missing_checksum_result_never_publishes_success(
 
 @pytest.mark.parametrize("kind", ["link", "newline", "fifo"])
 def test_unsupported_entries_fail_before_destination_writes(source, tmp_path, kind):
-    import os
-
     if kind == "link":
         (source / "link").symlink_to(source / "IHV")
     elif kind == "newline":
@@ -348,6 +348,81 @@ def test_unsupported_entries_fail_before_destination_writes(source, tmp_path, ki
     with pytest.raises(ValueError):
         copy(source, destination)
     assert not (destination / "IHV").exists()
+
+
+@pytest.mark.parametrize("kind", ["file link", "directory link", "newline", "fifo"])
+def test_parallel_destination_inventory_rejects_unsafe_paths(
+    source, tmp_path, monkeypatch, kind
+):
+    """Reject unsupported entries in retained directories before starting a transfer."""
+    destination = tmp_path / "east"
+    retained = destination / "retained" / mirror.CONTROL
+    retained.mkdir(parents=True)
+    entry = retained / "unsupported"
+    if kind == "file link":
+        entry.symlink_to(source / "IHV/SORTED/image.dat")
+    elif kind == "directory link":
+        entry.symlink_to(source / "IHV", target_is_directory=True)
+    elif kind == "newline":
+        (retained / "line\nbreak").touch()
+    else:
+        os.mkfifo(entry)
+
+    def unexpected_transfer(*_args, **_kwargs):
+        pytest.fail("Transfer started before destination validation completed.")
+
+    monkeypatch.setattr(mirror, "run_rclone", unexpected_transfer)
+    with pytest.raises(ValueError, match="unsafe|link or special file"):
+        mirror.copy_media(
+            source,
+            destination,
+            minimum_files=1,
+            minimum_bytes=1,
+            reserve_bytes=0,
+            bwlimit="off",
+            parallel_destination_inventory=True,
+        )
+    assert not (destination / mirror.CONTROL / "latest-success.json").exists()
+
+
+def test_parallel_destination_inventory_reads_under_writer_lock(source, tmp_path, monkeypatch):
+    """Read four destination directories concurrently while excluding other writers."""
+    destination = tmp_path.resolve() / "east"
+    for index in range(4):
+        (destination / f"part-{index}" / mirror.CONTROL).mkdir(parents=True)
+    barrier = Barrier(4, timeout=8)
+    open_dir = os.open
+
+    def inspect_open(path, flags, *args, **kwargs):
+        if (
+            isinstance(path, Path)
+            and path.parent == destination
+            and path.name.startswith("part-")
+        ):
+            with (
+                pytest.raises(BlockingIOError),
+                mirror.destination_lock(destination, shared=False),
+            ):
+                pytest.fail("Destination validation must hold the writer lock.")
+            barrier.wait()
+        return open_dir(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", inspect_open)
+    receipt = mirror.copy_media(
+        source,
+        destination,
+        minimum_files=1,
+        minimum_bytes=1,
+        reserve_bytes=0,
+        bwlimit="off",
+        parallel_destination_inventory=True,
+    )
+    assert (
+        mirror.verify_media(destination, expected_receipt_sha256=receipt["receipt_sha256"])[
+            "verified_files"
+        ]
+        == 5
+    )
 
 
 def test_source_floor_and_reserve_fail_before_copy(source, tmp_path):

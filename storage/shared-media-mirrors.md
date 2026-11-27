@@ -22,6 +22,10 @@ checksum format cannot represent. It requires the `IHV` and `IHV_UPLOAD` directo
 production source must contain at least seven TiB of regular files. An incomplete or unreadable
 inventory fails the run before transfer.
 
+The generated East writer uses four workers to check destination directories under the
+exclusive lock before transfer. It checks retained paths outside the current source inventory.
+An unreadable directory or unsupported entry stops the copy.
+
 The worker first copies new or changed files. It then captures the complete current source
 inventory and calculates every SHA-256 checksum. It reads every selected destination file and
 compares the checksum. It repairs missing or different files through a separate retained

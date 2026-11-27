@@ -436,9 +436,12 @@
         matched 167 files across eight cohorts. Four workers cut the first-pass median from
         1.34 seconds to 0.38 seconds. See the
         [inventory benchmark](tmp/tasks/dev/east-destination-scan-uKKV60hy/README.md).
-  - [ ] Apply bounded directory reads to the East destination inventory. Preserve path checks,
-        writer ownership, and the full validation pass before transfer. Qualify the pinned
-        worker and its independent readback before changing the live schedule.
+  - [/] Apply bounded directory reads to the East destination inventory. Preserve path checks,
+    writer ownership, and the full validation pass before transfer. The generated East writer
+    uses four workers. A Linux fixture verified the copy and destination readback. Publish the
+    updated image through GitLab CI after write access returns. Qualify the pinned worker and
+    its independent readback before changing the live schedule. See the
+    [implementation and validation](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero

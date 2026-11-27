@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from collections.abc import Collection
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from datetime import UTC, datetime
 import fcntl
@@ -30,6 +32,22 @@ RUN_ID = verification.RUN_ID
 SHA256 = verification.SHA256
 CONTROL = verification.CONTROL
 safe_path = verification.safe_path
+_DESTINATION_INVENTORY_WORKERS = 4
+
+
+def _inventory_directory(mode: int) -> bool:
+    if stat.S_ISDIR(mode):
+        return True
+    if stat.S_ISREG(mode):
+        return False
+    raise ValueError("The source contains a link or special file.")
+
+
+def _inventory_progress(files: int, directories: int) -> None:
+    print(
+        json.dumps({"stage": "inventory", "files": files, "directories": directories}),
+        flush=True,
+    )
 
 
 def scan_source(
@@ -51,9 +69,9 @@ def scan_source(
             path = Path(base) / name
             relative = safe_path(path.relative_to(root).as_posix())
             info = path.lstat()
-            if stat.S_ISDIR(info.st_mode):
+            if _inventory_directory(info.st_mode):
                 directories.append(relative)
-            elif stat.S_ISREG(info.st_mode):
+            else:
                 files[relative] = {
                     "size": info.st_size,
                     "mtime_ns": info.st_mtime_ns,
@@ -61,19 +79,49 @@ def scan_source(
                     "inode": info.st_ino,
                 }
                 if len(files) % 10000 == 0:
-                    print(
-                        json.dumps(
-                            {
-                                "stage": "inventory",
-                                "files": len(files),
-                                "directories": len(directories),
-                            }
-                        ),
-                        flush=True,
-                    )
-            else:
-                raise ValueError("The source contains a link or special file.")
+                    _inventory_progress(len(files), len(directories))
     return files, sorted(directories)
+
+
+def _read_destination_directory(root: Path, directory: Path) -> tuple[list[Path], int]:
+    directories: list[Path] = []
+    files = 0
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                if directory == root and entry.name == CONTROL:
+                    continue
+                path = directory / entry.name
+                safe_path(path.relative_to(root).as_posix())
+                if _inventory_directory(entry.stat(follow_symlinks=False).st_mode):
+                    directories.append(path)
+                else:
+                    files += 1
+    finally:
+        os.close(fd)
+    return directories, files
+
+
+def _validate_destination_inventory(root: Path) -> None:
+    """Check the entire destination with bounded reads while the caller owns the lock."""
+    pending = deque([root])
+    active: set[Future[tuple[list[Path], int]]] = set()
+    files = directories = 0
+    with ThreadPoolExecutor(max_workers=_DESTINATION_INVENTORY_WORKERS) as workers:
+        while pending or active:
+            while pending and len(active) < _DESTINATION_INVENTORY_WORKERS:
+                active.add(
+                    workers.submit(_read_destination_directory, root, pending.popleft())
+                )
+            done, active = wait(active, return_when=FIRST_COMPLETED)
+            for result in done:
+                children, count = result.result()
+                pending.extend(children)
+                directories += len(children)
+                if (files + count) // 10000 > files // 10000:
+                    _inventory_progress(files + count, directories)
+                files += count
 
 
 @contextmanager
@@ -301,6 +349,7 @@ def copy_media(
     reserve_bytes: int,
     bwlimit: str,
     verification_relay: verification.RelayConfig | None = None,
+    parallel_destination_inventory: bool = False,
 ) -> dict[str, Any]:
     """Publish a complete stable file cohort only after every destination hash passes."""
     if source.is_symlink() or destination.is_symlink():
@@ -336,7 +385,10 @@ def copy_media(
                 raise ValueError("Mirror directories must not be symbolic links.")
             path.mkdir(exist_ok=True)
         current = destination
-        scan_source(current, ignore_control=True)
+        if parallel_destination_inventory:
+            _validate_destination_inventory(current)
+        else:
+            scan_source(current, ignore_control=True)
         _space(destination, reserve_bytes)
         with tempfile.TemporaryDirectory(prefix="ihv-media-mirror-") as temporary:
             workspace = Path(temporary)
@@ -601,6 +653,7 @@ def main() -> None:
     parser.add_argument("--minimum-bytes", type=int, default=7 * 1024**4)
     parser.add_argument("--reserve-bytes", type=int, default=256 * 1024**3)
     parser.add_argument("--bwlimit", default="200M")
+    parser.add_argument("--parallel-destination-inventory", action="store_true")
     parser.add_argument("--expected-receipt-sha256")
     identity = parser.add_mutually_exclusive_group()
     identity.add_argument("--verification-session")
@@ -617,6 +670,8 @@ def main() -> None:
     parser.add_argument("--reader-slot", type=int)
     parser.add_argument("--claim-uid")
     args = parser.parse_args()
+    if args.parallel_destination_inventory and args.action != "copy":
+        parser.error("--parallel-destination-inventory requires copy.")
     if args.proof_round is not None and (args.action != "read-shards" or args.proof_round < 1):
         parser.error("--proof-round requires read-shards and a positive round number.")
     timeout = args.verification_timeout
@@ -686,6 +741,7 @@ def main() -> None:
             reserve_bytes=args.reserve_bytes,
             bwlimit=args.bwlimit,
             verification_relay=config,
+            parallel_destination_inventory=args.parallel_destination_inventory,
         )
     else:
         print(

@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Use four workers to check the East mirror destination before any transfer. The writer keeps
+  its exclusive lock and checks retained files as well as current files. See the
+  [validation and rollout status](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md).
+
 - Restart the flagged East seed writer with one CPU and 2 GiB requested. All six new Pods
   reached Ready, and the NRP portal reported zero utilization violations. See the
   [cutover checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md).

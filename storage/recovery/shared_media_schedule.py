@@ -92,9 +92,8 @@ def render_schedule(
     west = _claim_uid(
         claims, namespace, volumes["source"]["persistentVolumeClaim"]["claimName"]
     )
-    destination = _claim_uid(
-        claims, namespace, volumes["mirror"]["persistentVolumeClaim"]["claimName"]
-    )
+    destination_claim = volumes["mirror"]["persistentVolumeClaim"]["claimName"]
+    destination = _claim_uid(claims, namespace, destination_claim)
     if west == destination:
         raise ValueError("The West source and destination claim UIDs must differ.")
     (worker,) = pod["containers"]
@@ -189,6 +188,8 @@ def render_schedule(
         "--east-readers",
         str(len(mirror_nodes)),
     ]
+    if destination_claim == "ihv-data-cephfs-east-v1":
+        worker["args"].append("--parallel-destination-inventory")
     return {"apiVersion": "v1", "kind": "List", "items": [writer, *readers]}
 
 

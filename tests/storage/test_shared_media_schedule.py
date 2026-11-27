@@ -308,6 +308,7 @@ def test_render_preserves_writer_and_scopes_indexed_reader_mounts(
     writer_worker = writer["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
     assert writer_worker["resources"]["limits"]["memory"] == "4Gi"
     assert writer_worker["args"][:2] == original_worker["args"]
+    assert ("--parallel-destination-inventory" in writer_worker["args"]) == (region == "east")
     for cron, count, claim in ((west, 2, "source"), (destination_reader, 3, "mirror")):
         job = cron["spec"]["jobTemplate"]["spec"]
         assert job["completions"] == job["parallelism"] == count
@@ -320,6 +321,7 @@ def test_render_preserves_writer_and_scopes_indexed_reader_mounts(
         (term,) = affinity["requiredDuringSchedulingIgnoredDuringExecution"]
         assert term["matchLabelKeys"] == ["batch.kubernetes.io/job-name"]
         (worker,) = job["template"]["spec"]["containers"]
+        assert "--parallel-destination-inventory" not in worker["args"]
         mounts = {mount["mountPath"]: mount for mount in worker["volumeMounts"]}
         assert mounts["/source"] == {"name": claim, "mountPath": "/source", "readOnly": True}
         assert mounts["/verification"] == {
