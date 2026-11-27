@@ -45,9 +45,11 @@
   timestamps. Preserve all source objects and headers. Keep unmatched views and incomplete
   families held. Retain MRK, pose, clock, multipart and same-day checks. Verify full native
   reports before clearing either old hold. Both live checkpoints retain the old family-count
-  hold and have no header rows. The fresh June 8 scan matched the live inventory, read all
-  2,947 headers and bound both companion JPEGs. The deployed ExifTool release matched all four
-  paired headers. Finish multipart checks and the June 17 scan. See the
+  hold and have no header rows. The fresh native scans qualified 5,704 headers, 1,140
+  five-image families and 5,600 multipart layouts. The deployed ExifTool release matched all
+  eight sampled companion and RGB headers. The isolated preview selects 585 and 547 Big 1
+  families. It also suppresses both Big 2 choices under the overlap rule. Resolve the Big 2
+  contributions before clearing either source hold. See the
   [live holds and fresh scan](../tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
 
 - [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are

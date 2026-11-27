@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Qualify both Big 1 source inventories and replay same-day grouping. The added sources trigger
+  a repeat-attempt hold on both Big 2 choices. See the
+  [full source and grouping review](tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
+
 - Measure the first private July 24 orthomosaic at 33% Block P coverage. Start a smaller
   OpenMVS tile trial with the retained depth maps. See the
   [coverage and private trial](./tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md).
