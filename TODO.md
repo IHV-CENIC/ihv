@@ -55,6 +55,11 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Audit the 17:17 UTC terminal Job alerts and the 12 recently retired Jobs. Both replicas
+        and the public endpoint agreed on 55 firing Jobs. Each matched a native UID and one
+        accepted failure email. All 12 retired UIDs kept their acknowledgments and had no new
+        deliveries. See the
+        [alert and archive checks](tmp/tasks/dev/urgent-recheck-1715-0Lw0wuwc/README.md).
   - [x] Verify the first West alert-audit backup after the database resize. The natural Job
         completed at 17:11:29 UTC. A separate reader verified both exact private object
         versions. Both named replicas and the public endpoint matched the native time. See the
@@ -1700,7 +1705,12 @@
   streams and three gaps. The two known Pod UIDs had no regional log match. The Central stage
   Job's archived event identifies a Pod name. The first namespace monitoring sample available
   in the latest check comes more than three hours after the failure. Obtain a retained native
-  Pod record or execution log for the original UID. Preserve the records, claims and data. See
+  Pod record or execution log for the original UID. The November 27 17:17 UTC audit verified 28
+  private captures for 12 retired Jobs. Five have execution logs. Thanos recovered all seven
+  other Pod identities and recorded two OOM kills and two errors. Exact-version searches across
+  all three regions found no execution streams for those seven. Preserve the records, claims
+  and data. See the
+  [17:17 UTC archive and historical checks](tmp/tasks/dev/urgent-recheck-1715-0Lw0wuwc/README.md),
   the
   [two newly retired Job captures and historical Pod UIDs](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md),
   [monitoring coverage and archive checks](tmp/tasks/dev/stage-pod-uid-2125-20261126-v9RmnN/README.md),
