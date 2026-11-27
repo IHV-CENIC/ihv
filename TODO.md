@@ -581,12 +581,14 @@
   - The first isolated Ceph fixture acknowledged 41,999 of 42,000 seed records. The count gate
     stopped the test and cleanup removed all three claims. The second fixture acknowledged
     41,574 of 42,000 records. The third acknowledged 5,992 of the first 6,000. Both stopped
-    before the CPU comparison and removed their claims. The fourth fixture has three Ready
-    brokers and fills 645 partitions in seven slower batches. It keeps the acknowledgment and
-    offset count gates. See the
+    before the CPU comparison and removed their claims. The fourth fixture verified all 42,000
+    seed records and acknowledged 2,000 more with two brokers. The restored two-CPU broker was
+    still loading logs at the six-minute test limit. Cleanup removed its claims. The fifth
+    fixture allows 16 minutes for log recovery with the original Kubernetes probes and checks
+    that both tests reuse the same node and claim. See the
     [second fixture](tmp/tasks/dev/kafka-native-cpu-akru2OQA/README.md), the
     [third fixture](tmp/tasks/dev/kafka-native-cpu-ht21pQeR/progress.json) and the
-    [current fixture](tmp/tasks/dev/kafka-native-cpu-XKUiVqdP/progress.json).
+    [fourth fixture and current test](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
