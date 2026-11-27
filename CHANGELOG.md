@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Recover the 11:21 UTC Central alert-audit backup after DNS lookups failed. Verify both
+  private object versions from the manual Central catch-up and the scheduled East backup. See
+  the
+  [backup recovery and readback checks](tmp/tasks/dev/central-node-dns-1143-5iT3OqnB/README.md).
+
 - Verify the journal-inclusive East Dagster backup. The independent reader matched all 137,036
   files on the read-only destination and verified the survey journal. See the
   [native readback evidence](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md#november-27-native-readback).

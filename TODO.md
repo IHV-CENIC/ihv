@@ -66,6 +66,11 @@
         fingerprints in the receipt. Both named replicas and the public endpoint matched the
         native time. See the
         [exact readback and monitoring](tmp/tasks/dev/east-audit-0931-VxmTH0cs/README.md).
+  - [x] Recover the failed 11:21 UTC Central alert-audit backup and verify the 11:31 UTC East
+        backup. DNS lookups failed on one node. Fresh checks recovered, and the manual Central
+        Job passed at 11:45:30 UTC. Independent readers verified both private object versions
+        in each region. Follow the next scheduled Central Job. See the
+        [backup recovery and readback checks](tmp/tasks/dev/central-node-dns-1143-5iT3OqnB/README.md).
   - [x] Verify the 10:11 UTC West alert-audit backup. The Job completed at 10:11:41 UTC, and an
         independent reader verified both private object versions. Replica 0 recorded the
         success one evaluation later than replica 1. All three endpoints then reported the
