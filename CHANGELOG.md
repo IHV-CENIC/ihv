@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the 14:21 UTC Central alert-audit backup. A reader on a separate node verified both
+  private object versions. Both named replicas and the public endpoint reported the Job's
+  completion time. See the
+  [Central backup and monitoring checks](tmp/tasks/dev/central-audit-1421-tSZftupL/README.md).
+
 - Confirm the failure archive import error on both failed 14:00 UTC PurpleAir Pods. The exact
   West prefixes had zero stored versions. The native logs remain available. See the
   [archive and alert check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md#failure-archive-recheck).
