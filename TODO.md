@@ -1466,6 +1466,11 @@
   paths. Keep the hold and trace the Fullerton path with the platform owner. See the
   [paired TLS evidence](tmp/tasks/dev/fullerton-coordinated-capture-2304-XF52Bk/README.md).
 
+  The next paired test passed TLS on both Fullerton paths at an effective TCP MSS of 1,388
+  bytes. Both default paths timed out at 1,398 bytes in the last pair. The control host passed
+  at its default size. Keep the hold pending a platform trace. See the
+  [segment-size evidence](tmp/tasks/dev/fullerton-tls-packet-size-2310-6bUkP6/README.md).
+
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
 - [/] Diagnose the recurring InfluxDB standby writer timeouts. Three retained watchdog failures

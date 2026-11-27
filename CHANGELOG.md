@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Reproduce the Fullerton CVAT TLS failure at the default TCP segment size. Both PostgreSQL
+  paths passed at 1,388 bytes and timed out at 1,398 bytes in the last pair. See the
+  [paired segment-size checks](tmp/tasks/dev/fullerton-tls-packet-size-2310-6bUkP6/README.md).
+
 - Isolate the coordinated CVAT backup failure on Fullerton GPU 06 to PostgreSQL TLS
   negotiation. The service and primary Pod paths both passed on the last successful backup
   host. See the
