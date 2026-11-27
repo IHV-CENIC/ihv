@@ -738,16 +738,18 @@
   metadata Job failure. All 20 sampled direct ODM batch runs succeeded. The original writer
   finished at 11:45 UTC after matching all 136,064 files in its bulk receipt. That receipt
   omits the journal. The independent East reader finished at 16:53 UTC. It matched all 136,064
-  files in that receipt with zero differences. The November 27 scheduled writer still needs a
-  journal-inclusive receipt and independent East readback. The updated local watcher saves
-  admission evidence before creation. It can resume an existing reader after a lost response.
-  The original 04:13 UTC writer started with the reviewed journal-inclusive template and became
-  Ready on Fullerton. The watcher remains active for its exact receipt. The local writer and
-  reader reject a journal that lacks the opening JSON brace. The writer keeps the previous
-  journal, receipt and success marker on rejection. The independent reader plan includes the
-  guard. The original writer is active and has continued reading. The guarded reader passed
-  server dry run at 09:07 UTC on its original read-only East claim. Verify the writer's final
-  receipt and independent readback. Qualify the writer guard on a later scheduled run. See the
+  files in that receipt with zero differences. The updated local watcher saves admission
+  evidence before creation. It can resume an existing reader after a lost response. The
+  original November 27 04:13 UTC writer started with the reviewed journal-inclusive template
+  and became Ready on Fullerton. The local writer and reader reject a journal that lacks the
+  opening JSON brace. The writer keeps the previous journal, receipt and success marker on
+  rejection. The independent reader plan includes the guard. The original writer completed at
+  11:20:26 UTC and reported 137,036 matching files. The independent reader finished at 11:36:42
+  UTC with the East claim mounted read-only. It matched all 137,036 file checksums, verified
+  the single survey journal and its opening JSON brace, and reported zero differences. Qualify
+  the writer guard on a later scheduled run. See the
+  [qualified readback](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/qualified-1127.json),
+  the
   [reader admission](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/east-dagster-reader-admitted.json),
   the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md), the
   [native startup checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md),

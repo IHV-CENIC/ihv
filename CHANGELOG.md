@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the journal-inclusive East Dagster backup. The independent reader matched all 137,036
+  files on the read-only destination and verified the survey journal. See the
+  [native readback evidence](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md#november-27-native-readback).
+
 - Recheck five queued GitLab build plans. The backup, failure runtime, and mirror inputs
   changed. Replay the current release commit and verify the receipt checks. See the
   [release evidence](tmp/tasks/dev/release-context-1131-aVg7DK4Q/README.md).
