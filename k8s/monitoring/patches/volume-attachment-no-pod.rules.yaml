@@ -1,0 +1,38 @@
+# Candidate replacement for the shared custom-alert rule. The monitoring owner deploys it.
+groups:
+  - name: custom.rules
+    rules:
+      - record: ihv:volume_attachment_no_pod:observed
+        expr: |
+          (
+            (
+              kube_volumeattachment_spec_source_persistentvolume{job="kube-state-metrics",container="kube-rbac-proxy-main"}
+              and on (volumename) kube_persistentvolumeclaim_info{namespace="ihv-cenic",volumename!=""}
+            )
+            * on (volumeattachment) group_left (node) kube_volumeattachment_info
+            * on (volumename) group_left (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{namespace="ihv-cenic",volumename!=""}
+            unless on (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info)
+          )
+          and on (cluster, job, instance, container)
+          (up{job="kube-state-metrics",container="kube-rbac-proxy-main"} == 1)
+      - alert: VolumeAttachmentNoPod
+        expr: |
+          (
+            kube_volumeattachment_spec_source_persistentvolume
+            * on (volumeattachment) group_left (node) kube_volumeattachment_info
+            * on (volumename) group_left (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{volumename!=""}
+            unless on (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info)
+          )
+          or (
+            last_over_time(ihv:volume_attachment_no_pod:observed[3m])
+            and on (cluster, job, instance, container)
+            (up{job="kube-state-metrics",container="kube-rbac-proxy-main"} == 0)
+            unless on (cluster)
+            (max by (cluster) (up{job="kube-state-metrics",container="kube-rbac-proxy-main"}) == 1)
+          )
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          description: "{{ $labels.volumename }} remains attached to {{ $labels.node }} despite no pod existing"
+          summary: Volume Attachment still exists despite pod not existing

@@ -98,6 +98,11 @@
         the archive hash. Both named replicas and the public route matched the native
         completion by 13:23:47 UTC. See the
         [Central readback and monitoring](tmp/tasks/dev/central-audit-1321-Auo3yi5Y/README.md).
+  - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
+    replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
+    missing claim samples and resolved actual mounted or removed claims in tests. The
+    monitoring owner needs to apply and verify the shared rule. See the
+    [Pacific rule replay](tmp/tasks/dev/attachment-rule-1337-wQzy5keA/README.md).
   - [/] SKIP: Apply the terminal phase guard to the shared waiting rule. The 09:19 UTC bridge
     Job failed before the main container started. Both replicas still reported the retained Pod
     as waiting. The maintained rule guard removed that result in both live replays. Both

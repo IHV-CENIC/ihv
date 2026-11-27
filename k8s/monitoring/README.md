@@ -615,6 +615,26 @@ Replay the candidate with `promtool` on `PATH`:
 .venv/bin/python -m pytest -q tests/dev/test_container_waiting_alert.py
 ```
 
+## Attachment alert continuity
+
+The shared `VolumeAttachmentNoPod` rule lost its Pacific attachment timers during
+kube-state-metrics proxy OOM kills. The candidate records each `ihv-cenic` attachment condition
+from a healthy main proxy. It can use up to three minutes of observations when that proxy
+reports a failed scrape and its cluster has no healthy main proxy. A pending alert can fire
+during that interval when it reaches 15 minutes. See the
+[candidate replacement](patches/volume-attachment-no-pod.rules.yaml).
+
+The alert evaluates the original expression directly. A fresh mounted Pod or attachment removal
+clears the alert. The rule uses the original labels and 15-minute delay. The monitoring owner
+must replace the existing alert in `monitoring/custom-alert` and put its recording rule
+immediately before it in `custom.rules`.
+
+Run the candidate replay with `promtool` on `PATH`:
+
+```bash
+.venv/bin/python -m pytest -q tests/dev/test_volume_attachment_no_pod_alert.py
+```
+
 ## Durable diagnostics for direct monitoring commands
 
 The CVAT import autoscaler, CVAT TLS check, Weather.gov sync, backup deadman and email bridge

@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Add a candidate guard for Pacific attachment alert gaps. Replay retained both exact claim
+  identities across 36 missed samples. The monitoring owner retains deployment. See the
+  [Pacific rule replay](tmp/tasks/dev/attachment-rule-1337-wQzy5keA/README.md).
+
 - Verify the November 27 13:31 UTC East alert-audit backup. Independent readback passed. All
   three monitoring routes caught up after the shared exporter gaps. See the
   [East backup and exporter checks](tmp/tasks/dev/east-audit-1331-GRwwSAdY/README.md).
