@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify both West checksum reports for the current East seed. The pinned validator matched all
+  1,000,768 rows to the frozen plans. All three East readers are still processing. See the
+  [relay and reader checks](tmp/tasks/dev/urgent-recheck-1910-rUAQKMAb/README.md).
+
 - Verify 31,840 July 24 gap samples at native resolution. The private review covers 96.93% of
   Block P and 99.42% of Block Q on the comparison grid. See the
   [native review and seam measurements](tmp/tasks/map/july24-native-source-crops-KYMIAE4y/README.md).
