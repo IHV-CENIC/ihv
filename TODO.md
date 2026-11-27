@@ -1571,7 +1571,12 @@
   groups. A read-only inventory mounted West and Pacific and started the capacity comparison.
   Verify its transfer estimate and reserve before seeding. Keep Pacific suspended until a
   complete seed and independent readback pass. See the
-  [mount and inventory checks](tmp/tasks/dev/pacific-reattach-2128-vJ7aSP/README.md).
+  [mount and inventory checks](tmp/tasks/dev/pacific-reattach-2128-vJ7aSP/README.md). Two
+  additional West hosts passed read-only mounts of both claims. The published mirror image and
+  original claim UIDs are pinned in the seed plan. Server dry runs admitted the writer and both
+  indexed reader Jobs at one CPU and 2 GiB requested per Pod. Check the completed capacity
+  receipt before creating the seed. See the
+  [seed plan and admission](tmp/tasks/dev/pacific-seed-plan-2206-axlFhH/README.md).
 
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key

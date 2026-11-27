@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Prepare the in-place Pacific media seed. Two more hosts passed read-only mounts. Server dry
+  runs admitted the writer and both reader Jobs at one CPU and 2 GiB requested per Pod. See the
+  [pinned image and seed admission](tmp/tasks/dev/pacific-seed-plan-2206-axlFhH/README.md).
+
 - Trace the 22:02 UTC CVAT autoscaler deadline to the image pull window on SDSC node 2-9. Both
   replicas saw the Job failure, the next scheduled Job passed, and the API returned HTTP 200.
   See the
