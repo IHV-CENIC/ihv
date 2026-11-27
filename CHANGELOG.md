@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Match 11 standby HTTP errors to two InfluxDB replication timeout windows. The first window
+  captured writes in the WAL and waits on its mutex. The observer now keeps watching after each
+  capture. See the
+  [writer profiles and disk samples](tmp/tasks/dev/influx-wal-2133-2322-6AlYH4/README.md).
+
 - Push the verified Expat pin fix to GitLab main. The targeted pipeline runs only the
   alert-audit backup image build. See the
   [publication and receipt observer](tmp/tasks/dev/alert-audit-expat-ci-2333-lEHwYe/README.md).

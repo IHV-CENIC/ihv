@@ -1513,6 +1513,11 @@
     and both replicas recorded Ceph slow operations. Replication returned HTTP 204 at recheck.
     The active observer captures writer stacks on the next increase. See the
     [timeout correlation and pinned replay](tmp/tasks/dev/influx-writer-recurrence-0411-20261127-Bmpwxj/README.md).
+  - The 21:33 UTC observer captured WAL writes in three profiles. Two showed waits on the WAL
+    mutex. Both replicas recorded 21 writer timeouts and 11 HTTP 500 responses across two
+    windows. The primary logged 11 replication timeouts. The live stream returned HTTP 204. The
+    new observer stays active after a capture. See the
+    [writer profiles and disk comparison](tmp/tasks/dev/influx-wal-2133-2322-6AlYH4/README.md).
   - [x] Verify InfluxDB recovery after the standby and primary Pod replacements. Both passed a
         direct health check and a live sensor query on their original claims. Primary
         replication returned HTTP 204 with 5,061 bytes queued. Both replicas recorded the
