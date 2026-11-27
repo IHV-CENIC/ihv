@@ -527,9 +527,11 @@
     Repeat the original admission probe after rollout. See the
     [recovery checks and admission denials](tmp/tasks/dev/influx-sizing-bHBECgFg/README.md).
   - Both InfluxDB StatefulSet patches passed server dry run after the East reader resize. The
-    standalone node reviewer also completed. Verify standby reads after its rollout before
-    changing the primary. See the
-    [admission recovery checks](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/reviewer.md).
+    standalone node reviewer also completed. Both InfluxDB Pods now request 2 GiB and passed
+    direct reads on their original claims. Standby WAL replay delayed its readiness. Anonymous
+    readings returned HTTP 502 during that startup and then recovered. The primary rejoined
+    replication with zero pending bytes. The original 100-millicore Job passed server dry run
+    again. See the [live resize checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
   - A local three-broker Kafka fixture recovered all 645 partitions at a 1.2-CPU limit on
     broker 1. Its readiness probe stayed below six seconds after recovery. Qualify the busier
     broker and native storage before changing the shared StatefulSet. See the

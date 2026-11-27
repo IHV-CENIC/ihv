@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restart both InfluxDB Pods with 2 GiB requests. Verify reads on their original claims and
+  confirm replication and NRP admission. See the
+  [live resize checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
+
 - Verify both saved CASPAR models by file hash. The native image-name audit found 14 and 13
   exact matches against the shared 1,366-name manifest. Keep the four Jobs suspended. See the
   [input and registration checks](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/caspar.md).
