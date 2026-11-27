@@ -68,9 +68,33 @@ The native readback matches the reviewed candidate. Both Prometheus
 replicas evaluated all seven changed or new rules by 04:00:07 UTC.
 Each retained all four warning timers from 03:48:07.417 UTC.
 The full rule group ran in 1.70 seconds on replica 0 and 0.56 seconds
-on replica 1. The observer is sampling both replicas for the first
+on replica 1. The observer sampled both replicas through the first
 natural exporter gap after rollout.
 
 - [Native readback](native-readback-v5.json) and
   [both replicas' live evaluation and timers](verified-loaded-v5.json)
 - [Two-hour observer](watch-rollout-memory.jsonl)
+
+## First natural exporter gap
+
+The main kube-state-metrics proxy was OOMKilled at 04:39:19 UTC on
+November 27. Its restart count increased from 70 to 71. Both
+Prometheus processes stayed up. The live rule still matched the
+deployed candidate.
+
+Both replicas recorded their last ordinary ratios before the gap at
+04:39:07.417 UTC. Replica 0 used the fallback for three evaluations
+per Pod and recovered at 04:41:07.417. Replica 1 used it for two and
+recovered at 04:40:37.417. Across all 20 fallback evaluations the
+ratios ranged from 4.198 to 17.714 percent. All four Pod UIDs and
+requests matched through recovery.
+
+Both replicas recorded each warning at every rule evaluation. All
+four timers kept their 03:48:07.417 UTC start through the gap and
+recovery. This completes the live short-gap check. The proxy OOM
+investigation and full replica restart qualification remain open.
+
+- [Exact evaluations, UIDs, and timers](first-natural-gap-0441.json)
+  and [exporter restart history](post-rollout-0441-history.json)
+- [Live production rule](native-v5-during-first-gap.json) and
+  [native evaluation check](qualify-native-gap.py)

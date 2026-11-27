@@ -1115,10 +1115,12 @@
     missing Pod evaluations in read-only replays. Both replicas loaded it by 04:00 UTC and
     kept all four current timers. Both reviews and the full gate passed. See the
     [gap, replay, and live rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).
-  - [/] WAIT: Verify warning continuity through the next natural exporter outage with the
-    revised rule loaded. The two-hour observer checks both replicas. Keep full replica
-    restarts and the proxy OOM investigation open. See the
-    [live observer](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/watch-rollout-memory.jsonl).
+  - [x] Verify warning continuity through the next natural exporter outage with the revised
+        rule loaded. The 04:39:19 UTC proxy OOM kill interrupted both replicas. The fallback
+        covered all 20 missing Pod evaluations and preserved all four timer start times
+        through recovery. Keep full replica restarts and the proxy OOM investigation open.
+        See the
+        [first natural gap after rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md#first-natural-exporter-gap).
   - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
     Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
     19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup

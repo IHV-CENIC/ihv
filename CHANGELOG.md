@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify memory warning continuity through the first exporter OOM kill after rollout.
+  Both Prometheus replicas preserved the four original warning timers. See the
+  [live evaluation check](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md#first-natural-exporter-gap).
+
 - Verify the 04:31 UTC East backup and audit 67 firing and two retired Job UIDs.
   Both retired Jobs retain private captures and one accepted failure email. See the
   [regional backup and terminal audit](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md).
