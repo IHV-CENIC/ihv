@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from hashlib import sha256
 from heapq import merge
 import json
@@ -22,6 +24,7 @@ from uuid import uuid4
 RUN_ID = re.compile(r"\d{8}T\d{6}Z-[a-f0-9]{32}\Z")
 SHA256 = re.compile(r"[a-f0-9]{64}\Z")
 CONTROL = ".ihv-mirror"
+MAX_VERIFICATION_PASSES = 3
 
 
 def scheduled_session(job_name: str, cronjob: str, namespace: str, east_claim: str) -> str:
@@ -61,9 +64,11 @@ def safe_path(name: str) -> str:
 type Fingerprint = tuple[int, int, int, int]
 type InventoryRow = tuple[str, Fingerprint]
 type ProofRow = tuple[str, Fingerprint, str, str | None, Fingerprint | None]
+type PairedProof = tuple[InventoryRow, ProofRow, ProofRow]
 
 # A supported filesystem path is bounded. This leaves room for JSON escapes.
 _MAX_RECORD_BYTES = 65536
+_EAST_METADATA_WORKERS = 8
 
 
 @dataclass(frozen=True)
@@ -178,24 +183,25 @@ def _roles(shards: Sequence[Shard], role: str) -> str:
     return claim
 
 
+def _check_destination(destination_root: Path, paired: PairedProof) -> PairedProof:
+    (name, expected), source, destination = paired
+    if source[:2] != (name, expected) or destination[:2] != (name, expected):
+        raise ValueError("The shard reports do not cover the exact planned inventory.")
+    if source[2] == "hashed" and source[4] != expected:
+        raise ValueError("The source hash describes a different file identity.")
+    if destination[2] == "changed":
+        raise ValueError("The destination changed during verification.")
+    if _identity(destination_root, name) != destination[4]:
+        raise ValueError("The destination proof differs from the writer's file identity.")
+    return paired
+
+
 def _actions(
-    planned: Iterator[InventoryRow],
+    proofs: Iterator[PairedProof],
     current: Iterator[InventoryRow],
-    west: Iterator[ProofRow],
-    east: Iterator[ProofRow],
-    destination_root: Path,
 ) -> Iterator[tuple[str, str, int | None, str | None]]:
     latest = next(current, None)
-    for (name, expected), source, destination in zip(planned, west, east, strict=True):
-        if source[:2] != (name, expected) or destination[:2] != (name, expected):
-            raise ValueError("The shard reports do not cover the exact planned inventory.")
-        if source[2] == "hashed" and source[4] != expected:
-            raise ValueError("The source hash describes a different file identity.")
-        if destination[2] == "changed":
-            raise ValueError("The destination changed during verification.")
-        if _identity(destination_root, name) != destination[4]:
-            raise ValueError("The destination proof differs from the writer's file identity.")
-
+    for (name, expected), source, destination in proofs:
         while latest is not None and latest[0] < name:
             yield latest[0], "recheck", None, None
             latest = next(current, None)
@@ -259,6 +265,7 @@ def merge_proofs(
     try:
         with (
             ExitStack() as stack,
+            ThreadPoolExecutor(max_workers=_EAST_METADATA_WORKERS) as workers,
             NamedTemporaryFile(
                 mode="w",
                 encoding="utf-8",
@@ -285,13 +292,19 @@ def merge_proofs(
                     key=lambda row: row[0],
                 )
 
-            for row in _actions(
+            paired = zip(
                 _inventory(_lines(stack.enter_context(_read(planned)))),
-                _inventory(_lines(stack.enter_context(_read(current)))),
                 source_rows(west),
                 source_rows(east),
-                destination_root,
-            ):
+                strict=True,
+            )
+            checked = workers.map(
+                partial(_check_destination, destination_root),
+                paired,
+                buffersize=_EAST_METADATA_WORKERS,
+            )
+            current_rows = _inventory(_lines(stack.enter_context(_read(current))))
+            for row in _actions(checked, current_rows):
                 totals[row[1]] += 1
                 stream.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
             stream.flush()
@@ -314,6 +327,7 @@ class RelayConfig:
     west_readers: int
     east_readers: int
     timeout: float
+    writer_uid: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -388,9 +402,10 @@ class VerificationRelay:
             raise ValueError("The verification relay must be a directory.")
         directory.mkdir(exist_ok=True)
         self.directory.mkdir()
-        _publish(
-            self.directory / "binding.json", ((config.run, config.east_claim, uuid4().hex),)
-        )
+        binding: tuple[str, ...] = (config.run, config.east_claim, uuid4().hex)
+        if config.writer_uid is not None:
+            binding += (config.writer_uid,)
+        _publish(self.directory / "binding.json", (binding,))
 
     def collect(
         self, pending: Mapping[str, Mapping[str, int]], attempt: int, available_bytes: int
@@ -513,15 +528,30 @@ def _identity(root: Path, name: str) -> Fingerprint | None:
     return info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino
 
 
+def _reader_fingerprints(
+    root: Path, expected: Mapping[str, Fingerprint], role: str
+) -> Iterator[tuple[str, Fingerprint | None]]:
+    """Read in plan order with limited concurrent East metadata requests."""
+    if role != "east":
+        for name in expected:
+            yield name, _identity(root, name)
+        return
+
+    with ThreadPoolExecutor(max_workers=_EAST_METADATA_WORKERS) as workers:
+        checks = workers.map(
+            partial(_identity, root), expected, buffersize=_EAST_METADATA_WORKERS
+        )
+        yield from zip(expected, checks, strict=True)
+
+
 def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: float) -> None:
     if _digest(shard.plan) != shard.plan_sha256:
         raise ValueError("The reader's assignment digest differs.")
     with _read(shard.plan) as plan_stream:
         expected = dict(_inventory(_lines(plan_stream)))
     fingerprints = {}
-    for name, planned in expected.items():
-        actual = _identity(root, name)
-        if actual is not None and (shard.role == "east" or actual == planned):
+    for name, actual in _reader_fingerprints(root, expected, shard.role):
+        if actual is not None and (shard.role == "east" or actual == expected[name]):
             fingerprints[name] = actual
 
     observed: dict[str, str] = {}
@@ -569,8 +599,7 @@ def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: flo
 
     def proofs() -> Iterator[object]:
         yield [1, run, attempt, shard.role, shard.slot, shard.claim, shard.plan_sha256]
-        for name in expected:
-            actual = _identity(root, name)
+        for name, actual in _reader_fingerprints(root, expected, shard.role):
             if name not in fingerprints:
                 yield [name, "missing" if actual is None else "changed", None, None]
             elif actual != fingerprints[name]:
@@ -584,15 +613,24 @@ def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: flo
 
 
 def read_shards(
-    root: Path, relay: Path, run: str, role: str, claim: str, slot: int, *, timeout: float
+    root: Path,
+    relay: Path,
+    run: str,
+    role: str,
+    claim: str,
+    slot: int,
+    *,
+    timeout: float,
+    proof_round: int | None = None,
 ) -> None:
-    """Read and publish the selected claim's assigned proofs until the copy closes."""
+    """Publish assigned proofs until the copy closes or the requested round is ready."""
     if (
         not RUN_ID.fullmatch(run)
         or role not in {"west", "east"}
         or not claim
         or slot < 0
         or not 0 < timeout < float("inf")
+        or (proof_round is not None and (type(proof_round) is not int or proof_round < 1))
     ):
         raise ValueError("The reader identity is invalid.")
     root = root.resolve(strict=True)
@@ -603,16 +641,22 @@ def read_shards(
         if session.is_symlink():
             raise ValueError("The relay session must not be a symbolic link.")
         closed = session / "finished.json"
-        if closed.exists():
+        writer_closed = closed.exists()
+        if writer_closed:
             with _read(closed) as stream:
                 if json.load(stream) is not True:
                     raise RuntimeError(
                         "The mirror writer closed without completing verification."
                     )
-            return
+            if proof_round is None:
+                return
         directory = session / str(attempt)
         request = directory / "ready.json"
         if not request.exists():
+            if writer_closed:
+                raise RuntimeError(
+                    "The mirror writer closed before publishing this assignment."
+                )
             _wait(deadline, "The verification relay did not publish an assignment.")
             continue
         if directory.is_symlink():
@@ -633,9 +677,15 @@ def read_shards(
             raise ValueError("The reader claim or assignment digest differs.")
         shard = _partition(directory, role, slot, claim, pin)
         if not shard.report.exists():
+            if writer_closed:
+                raise RuntimeError("The closed relay is missing a checksum report.")
+            if proof_round is not None and attempt < proof_round:
+                raise RuntimeError("An earlier checksum report is missing.")
             _hash_report(root, run, attempt, shard, deadline)
         else:
             with _read(shard.plan) as manifest, _read(shard.report) as report:
                 for _ in _shard_rows(run, attempt, shard, manifest, report):
                     pass
+        if attempt == proof_round:
+            return
         attempt += 1

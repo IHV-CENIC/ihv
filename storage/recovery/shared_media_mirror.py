@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
+from collections.abc import Collection
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from datetime import UTC, datetime
 import fcntl
@@ -15,7 +18,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
-from typing import TYPE_CHECKING, Any, Iterator, TextIO
+from typing import TYPE_CHECKING, Any, Iterator, NamedTuple, TextIO
 from uuid import uuid4
 
 
@@ -29,7 +32,22 @@ RUN_ID = verification.RUN_ID
 SHA256 = verification.SHA256
 CONTROL = verification.CONTROL
 safe_path = verification.safe_path
-_MAX_VERIFICATION_PASSES = 3
+_DESTINATION_INVENTORY_WORKERS = 4
+
+
+def _inventory_directory(mode: int) -> bool:
+    if stat.S_ISDIR(mode):
+        return True
+    if stat.S_ISREG(mode):
+        return False
+    raise ValueError("The source contains a link or special file.")
+
+
+def _inventory_progress(files: int, directories: int) -> None:
+    print(
+        json.dumps({"stage": "inventory", "files": files, "directories": directories}),
+        flush=True,
+    )
 
 
 def scan_source(
@@ -51,9 +69,9 @@ def scan_source(
             path = Path(base) / name
             relative = safe_path(path.relative_to(root).as_posix())
             info = path.lstat()
-            if stat.S_ISDIR(info.st_mode):
+            if _inventory_directory(info.st_mode):
                 directories.append(relative)
-            elif stat.S_ISREG(info.st_mode):
+            else:
                 files[relative] = {
                     "size": info.st_size,
                     "mtime_ns": info.st_mtime_ns,
@@ -61,19 +79,49 @@ def scan_source(
                     "inode": info.st_ino,
                 }
                 if len(files) % 10000 == 0:
-                    print(
-                        json.dumps(
-                            {
-                                "stage": "inventory",
-                                "files": len(files),
-                                "directories": len(directories),
-                            }
-                        ),
-                        flush=True,
-                    )
-            else:
-                raise ValueError("The source contains a link or special file.")
+                    _inventory_progress(len(files), len(directories))
     return files, sorted(directories)
+
+
+def _read_destination_directory(root: Path, directory: Path) -> tuple[list[Path], int]:
+    directories: list[Path] = []
+    files = 0
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                if directory == root and entry.name == CONTROL:
+                    continue
+                path = directory / entry.name
+                safe_path(path.relative_to(root).as_posix())
+                if _inventory_directory(entry.stat(follow_symlinks=False).st_mode):
+                    directories.append(path)
+                else:
+                    files += 1
+    finally:
+        os.close(fd)
+    return directories, files
+
+
+def _validate_destination_inventory(root: Path) -> None:
+    """Check the entire destination with bounded reads while the caller owns the lock."""
+    pending = deque([root])
+    active: set[Future[tuple[list[Path], int]]] = set()
+    files = directories = 0
+    with ThreadPoolExecutor(max_workers=_DESTINATION_INVENTORY_WORKERS) as workers:
+        while pending or active:
+            while pending and len(active) < _DESTINATION_INVENTORY_WORKERS:
+                active.add(
+                    workers.submit(_read_destination_directory, root, pending.popleft())
+                )
+            done, active = wait(active, return_when=FIRST_COMPLETED)
+            for result in done:
+                children, count = result.result()
+                pending.extend(children)
+                directories += len(children)
+                if (files + count) // 10000 > files // 10000:
+                    _inventory_progress(files + count, directories)
+                files += count
 
 
 @contextmanager
@@ -152,10 +200,43 @@ def _hashes(path: Path, files: dict[str, dict[str, int]]) -> dict[str, dict[str,
     return result
 
 
+class _StagedPaths(NamedTuple):
+    """Identity of the checksum manifest written from an authenticated receipt."""
+
+    file_count: int
+    digest: bytes
+
+
+def _checksum_lines(files: dict[str, Any]) -> Iterator[str]:
+    for name in sorted(files):
+        yield files[name]["sha256"] + "  " + name + "\n"
+
+
 def _write_hashes(path: Path, files: dict[str, Any]) -> None:
     with path.open("w") as output:
-        for name in sorted(files):
-            output.write(files[name]["sha256"] + "  " + name + "\n")
+        output.writelines(_checksum_lines(files))
+
+
+def _stage_readback_hashes(path: Path, files: dict[str, Any]) -> _StagedPaths:
+    checksum = hashlib.sha256()
+    with path.open("wb") as output:
+        for line in _checksum_lines(files):
+            encoded = line.encode("utf-8")
+            output.write(encoded)
+            checksum.update(encoded)
+    return _StagedPaths(len(files), checksum.digest())
+
+
+def _read_staged_paths(path: Path, staged: _StagedPaths) -> set[str]:
+    checksum = hashlib.sha256()
+    paths = set()
+    with path.open("rb") as stream:
+        for line in stream:
+            checksum.update(line)
+            paths.add(line[66:].removesuffix(b"\n").decode("utf-8"))
+    if len(paths) != staged.file_count or checksum.digest() != staged.digest:
+        raise RuntimeError("The destination comparison is incomplete.")
+    return paths
 
 
 def _capture_source_hashes(
@@ -196,7 +277,7 @@ def _unchanged(
 def _compare(
     current: Path,
     hashes: Path,
-    files: dict[str, Any],
+    expected_paths: Collection[str] | _StagedPaths,
     workspace: Path,
     lock_fd: int,
     *,
@@ -225,17 +306,21 @@ def _compare(
         failed = True
     if not report.is_file():
         raise RuntimeError("The destination comparison is incomplete.")
+    report_encoding = None
+    if isinstance(expected_paths, _StagedPaths):
+        expected_paths = _read_staged_paths(hashes, expected_paths)
+        report_encoding = "utf-8"
     seen = set()
     repairs = []
-    with report.open() as stream:
+    with report.open(encoding=report_encoding) as stream:
         for line in stream:
             status, name = line[:2], line[2:].removesuffix("\n")
-            if status not in {"= ", "* ", "+ "} or name not in files or name in seen:
+            if status not in {"= ", "* ", "+ "} or name not in expected_paths or name in seen:
                 raise RuntimeError("The destination comparison is incomplete.")
             seen.add(name)
             if status != "= ":
                 repairs.append(name)
-    if len(seen) != len(files):
+    if len(seen) != len(expected_paths):
         raise RuntimeError("The destination comparison is incomplete.")
     if (failed and not repairs) or (repairs and not allow_repair):
         raise RuntimeError("The destination comparison failed.")
@@ -264,6 +349,7 @@ def copy_media(
     reserve_bytes: int,
     bwlimit: str,
     verification_relay: verification.RelayConfig | None = None,
+    parallel_destination_inventory: bool = False,
 ) -> dict[str, Any]:
     """Publish a complete stable file cohort only after every destination hash passes."""
     if source.is_symlink() or destination.is_symlink():
@@ -299,7 +385,10 @@ def copy_media(
                 raise ValueError("Mirror directories must not be symbolic links.")
             path.mkdir(exist_ok=True)
         current = destination
-        scan_source(current, ignore_control=True)
+        if parallel_destination_inventory:
+            _validate_destination_inventory(current)
+        else:
+            scan_source(current, ignore_control=True)
         _space(destination, reserve_bytes)
         with tempfile.TemporaryDirectory(prefix="ihv-media-mirror-") as temporary:
             workspace = Path(temporary)
@@ -347,7 +436,7 @@ def copy_media(
             # arrivals during seeding join this receipt rather than being silently omitted.
             files, directories = inventory()
             contents: dict[str, dict[str, Any]] = {}
-            for attempt in range(1, _MAX_VERIFICATION_PASSES + 1):
+            for attempt in range(1, verification.MAX_VERIFICATION_PASSES + 1):
                 pending = {name: row for name, row in files.items() if name not in contents}
                 repairs: list[str] = []
                 checked: dict[str, dict[str, Any]]
@@ -494,6 +583,15 @@ def copy_media(
             return result
 
 
+def _verified_receipt_bytes(path: Path, digest: str, expected: str | None) -> bytes:
+    """Read the exact bytes covered by both receipt checksums."""
+    encoded = path.read_bytes()
+    actual = hashlib.sha256(encoded).hexdigest()
+    if actual != digest or (expected is not None and actual != expected):
+        raise ValueError("The receipt checksum differs.")
+    return encoded
+
+
 def verify_media(
     destination: Path, *, expected_receipt_sha256: str | None = None
 ) -> dict[str, Any]:
@@ -512,13 +610,8 @@ def verify_media(
         path = destination / pointer["receipt"]
         if path.is_symlink():
             raise ValueError("The receipt must not be a symbolic link.")
-        encoded = path.read_bytes()
-        digest = hashlib.sha256(encoded).hexdigest()
-        if digest != pointer["receipt_sha256"] or (
-            expected_receipt_sha256 is not None and digest != expected_receipt_sha256
-        ):
-            raise ValueError("The receipt checksum differs.")
-        receipt = json.loads(encoded)
+        digest = pointer["receipt_sha256"]
+        receipt = json.loads(_verified_receipt_bytes(path, digest, expected_receipt_sha256))
         if receipt["schema"] != 1 or receipt["run_id"] != run_id or not receipt["files"]:
             raise ValueError("The receipt is invalid.")
         files = receipt["files"]
@@ -536,11 +629,14 @@ def verify_media(
         with tempfile.TemporaryDirectory(prefix="ihv-media-readback-") as temporary:
             workspace = Path(temporary)
             hashes = workspace / "files.sha256"
-            _write_hashes(hashes, files)
-            _compare(destination, hashes, files, workspace, lock.fileno())
+            staged = _stage_readback_hashes(hashes, files)
+            verified_bytes = sum(row["size"] for row in files.values())
+            # Reload the authenticated paths after rclone releases its memory.
+            del files, receipt
+            _compare(destination, hashes, staged, workspace, lock.fileno())
         return {
-            "verified_files": len(files),
-            "verified_bytes": sum(row["size"] for row in files.values()),
+            "verified_files": staged.file_count,
+            "verified_bytes": verified_bytes,
             "receipt_sha256": digest,
             "source_access": False,
             "writes": 0,
@@ -557,6 +653,7 @@ def main() -> None:
     parser.add_argument("--minimum-bytes", type=int, default=7 * 1024**4)
     parser.add_argument("--reserve-bytes", type=int, default=256 * 1024**3)
     parser.add_argument("--bwlimit", default="200M")
+    parser.add_argument("--parallel-destination-inventory", action="store_true")
     parser.add_argument("--expected-receipt-sha256")
     identity = parser.add_mutually_exclusive_group()
     identity.add_argument("--verification-session")
@@ -568,9 +665,22 @@ def main() -> None:
     parser.add_argument("--verification-timeout", type=float, default=66_000)
     parser.add_argument("--relay-root", type=Path, default=Path("/verification"))
     parser.add_argument("--proof-role", choices=("west", "east"))
+    parser.add_argument("--proof-round", type=int)
+    parser.add_argument("--proof-deadline", type=datetime.fromisoformat)
     parser.add_argument("--reader-slot", type=int)
     parser.add_argument("--claim-uid")
     args = parser.parse_args()
+    if args.parallel_destination_inventory and args.action != "copy":
+        parser.error("--parallel-destination-inventory requires copy.")
+    if args.proof_round is not None and (args.action != "read-shards" or args.proof_round < 1):
+        parser.error("--proof-round requires read-shards and a positive round number.")
+    timeout = args.verification_timeout
+    if args.proof_deadline is not None:
+        if args.proof_round is None or args.proof_deadline.tzinfo is None:
+            parser.error("--proof-deadline requires a proof round and a time zone.")
+        timeout = min(timeout, (args.proof_deadline - datetime.now(UTC)).total_seconds())
+        if timeout <= 0:
+            parser.error("The proof deadline has expired.")
     session = args.verification_session
     slot = args.reader_slot if args.reader_slot is not None else 0
     if args.verification_cronjob is not None:
@@ -604,7 +714,8 @@ def main() -> None:
             args.proof_role,
             args.claim_uid,
             slot,
-            timeout=args.verification_timeout,
+            timeout=timeout,
+            proof_round=args.proof_round,
         )
     elif args.action == "copy":
         config = None
@@ -618,6 +729,9 @@ def main() -> None:
                 args.west_readers,
                 args.east_readers,
                 args.verification_timeout,
+                writer_uid=(os.environ.get("IHV_MIRROR_JOB_UID") or None)
+                if args.verification_cronjob is not None
+                else None,
             )
         copy_media(
             args.source,
@@ -627,6 +741,7 @@ def main() -> None:
             reserve_bytes=args.reserve_bytes,
             bwlimit=args.bwlimit,
             verification_relay=config,
+            parallel_destination_inventory=args.parallel_destination_inventory,
         )
     else:
         print(
