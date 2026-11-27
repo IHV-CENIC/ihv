@@ -336,8 +336,13 @@
     indexed Jobs for a published round after earlier Jobs complete. It binds the relay to the
     exact writer UID and limits reader time to the writer's remaining budget. Both reviews and
     the full gate passed. NRP denied the native test Job again. Publish the worker through
-    GitLab CI. Qualify native startup, grouped reservations, and full destination readback. See
+    GitLab CI. At 02:40 UTC, the five original readers still requested 10 CPU cores, 10 GiB
+    of memory, and 10 GiB of ephemeral storage after publishing their first reports. Each
+    peaked below 1 millicore and 48 MiB in the prior 30 minutes. Keep those readers available
+    for later assignments until the writer closes.
+    Qualify native startup, grouped reservations, and full destination readback. See
     the
+    [live reservation and merge checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md),
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
     [one-round reader validation](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md).
@@ -736,8 +741,11 @@
 
   The November 27 01:21 UTC Central backup hit the same registry address and port on PAS.
   Kubernetes marked the original Job failed at 01:36:08 UTC. Both Prometheus replicas and the
-  public endpoint saw the terminal failure. The 02:21 UTC placement check remains pending. See
-  the
+  public endpoint saw the terminal failure. The 02:21 UTC backup passed off PAS with
+  independent readback. Keep the PAS hold until both original workloads pass their node
+  checks. See the
+  [02:21 placement and readback](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md)
+  and the
   [terminal result](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/original-central/README.md).
 
 - [x] Verify the CVAT autoscaler after excluding `gp-argo.usd.edu`. The 14:31 Pacific Job
@@ -995,6 +1003,10 @@
   [attachment evidence](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#pacific-attachment)
   and the
   [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
+  At 02:40 UTC both replicas still saw five incomplete groups. The provisioner logged 2,547
+  failures for an old replacement claim that the native API could no longer find. Both replicas
+  still saw the original volume and attachment. The storage owner can trace the old operation
+  by its UID. See the [exact claims and CSI events](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md#pacific-storage).
 
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key

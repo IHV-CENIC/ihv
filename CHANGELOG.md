@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Measure the East seed reader reservations after their first-round reports and verify the
+  Pacific CSI warnings against the exact claim identity. See the
+  [live reservation and storage checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md).
+
 - Verify the scheduled 02:31 UTC East backup after Prometheus recovery. Both private object
   versions passed independent readback. See the
   [backup evidence](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/east-0231/README.md).
