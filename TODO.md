@@ -103,6 +103,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the 02:31 UTC East backup after Prometheus recovery. The Job completed at
+        02:31:19 UTC. A separate reader verified both exact private versions. Both named
+        replicas and the public endpoint matched the native time. See the
+        [scheduled East readback](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/east-0231/README.md).
   - [x] Verify the 02:04 UTC Splat failure alerts. Both replicas and the public endpoint
         reported the same 69 Jobs. Each matched a native failure, a saved acknowledgment, and
         one SMTP acceptance. The bridge had zero pending terminal deliveries. See the

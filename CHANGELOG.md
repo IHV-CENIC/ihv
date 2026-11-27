@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the scheduled 02:31 UTC East backup after Prometheus recovery. Both private object
+  versions passed independent readback. See the
+  [backup evidence](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/east-0231/README.md).
+
 - Capture four memory warning timer resets after replica 1 restarted. Verify the startup
   behavior in a local control. See the
   [timer comparison](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/memory-restart.md).
