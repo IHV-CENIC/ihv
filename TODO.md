@@ -1078,8 +1078,12 @@
   native GPU execution, and both dataset paths before switching any retained Job reference. The
   November 26 read matches all four frozen specs and both approved image lists. No Pod mounts
   the original claim. The read-only check passed on two synthetic model roots. NRP denied the
-  unchanged live plan again at 02:03 UTC. The original claim remains Bound. See the
-  [latest admission check](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md#waiting-work),
+  unchanged live plan at 02:03 UTC. The November 27 17:28 UTC server dry run admitted the same
+  diagnostic with a fresh name. The four held Job UIDs and specifications still match. Release
+  still requires the approved input binding, the CI solver image, and native GPU qualification.
+  The original claim remains Bound. See the
+  [current admission and held Job checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/caspar.md),
+  [02:03 UTC admission denial](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md#waiting-work),
   [readback plan and fixture](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md),
   [live input bindings and holds](tmp/tasks/dev/urgent-2233-20261126-j1j1WZ/README.md),
   [CASPAR entry point and build checks](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md),
