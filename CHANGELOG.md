@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Isolate the coordinated CVAT backup failure on Fullerton GPU 06 to PostgreSQL TLS
+  negotiation. The service and primary Pod paths both passed on the last successful backup
+  host. See the
+  [capture and paired TLS checks](tmp/tasks/dev/fullerton-coordinated-capture-2304-XF52Bk/README.md).
+
 - Verify read-only CVAT capture and encryption on Fullerton GPU 06. Update the CSU hold record
   with its successful retry. See the
   [workload and held-node checks](tmp/tasks/dev/held-node-recheck-2259-wuNhL2/README.md).

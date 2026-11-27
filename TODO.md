@@ -1460,6 +1460,12 @@
   and coordinated cloud capture on the node still need qualification. See the
   [CVAT workload and held-node checks](tmp/tasks/dev/held-node-recheck-2259-wuNhL2/README.md).
 
+  The 23:05 UTC coordinated capture failed before its cloud inventory. Fullerton opened TCP
+  connections and received the PostgreSQL SSL reply from the service and primary Pod. Both
+  connections timed out during TLS negotiation. The last successful backup host passed both
+  paths. Keep the hold and trace the Fullerton path with the platform owner. See the
+  [paired TLS evidence](tmp/tasks/dev/fullerton-coordinated-capture-2304-XF52Bk/README.md).
+
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
 - [/] Diagnose the recurring InfluxDB standby writer timeouts. Three retained watchdog failures
