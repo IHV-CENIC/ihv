@@ -50,8 +50,11 @@
   125 faces touching raised vertices. The four-band test kept positive values in 12,224 cells,
   50 fewer than the saved mesh. Keep the result private and preserve the original product. The
   full NIR render improved core alignment from 78.4% to 97.1% on 2,131 common cells. Block P
-  kept its positive coverage. The northeast Q gap still contains 2,819 zero cells. Render the
-  remaining bands with the same view labels and check joint spectral coverage. See the
+  kept its positive coverage. The northeast Q gap still contains 2,819 zero cells. The
+  remaining bands use the same view labels, and the full readback matched the NIR pixels. The
+  private COG shows zero-signal cells as transparent. Visible coverage is 96.79% in P and
+  98.84% in Q. Check whether measured views can recover the remaining row breaks before
+  replacing the published product. See the
   [Block Q native correction and join](../tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md),
   [Block Q local surface trial](../tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md),
   [Block P continuity and Block Q source coverage](../tmp/tasks/map/july24-pq-continuity-h5ms2R8c/README.md),

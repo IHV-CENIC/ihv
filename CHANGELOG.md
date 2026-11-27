@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the full July 24 four-band private review raster. Empty source cells are transparent
+  and all four stored bands match the native render. See the
+  [private COG and coverage](tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md#four-band-private-review-raster).
+
 - Verify the July 24 Block Q correction in a full-scene native NIR render. Core alignment rose
   from 78.4% to 97.1%. Block P positive coverage stayed stable. See the
   [full-scene readback](tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md#full-scene-nir-readback).
