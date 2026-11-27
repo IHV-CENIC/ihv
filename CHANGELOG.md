@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the notification policy for the failed 19:09 UTC alert bridge Job. The three
+  monitoring routes stayed below the seven-minute freshness limit. See the
+  [freshness and delivery checks](tmp/tasks/dev/bridge-delivery-1909-T6Ei9N/README.md).
+
 - Verify the Cisco1 bridge retry and capture fixture at the deployed requests. Retain its four
   placement exclusions and review again on December 4. See the
   [Cisco1 review and native evidence](tmp/tasks/dev/cisco1-native-PcaMay/README.md).
