@@ -613,6 +613,12 @@
     accepted update restored the third replica and set its CPU limit to 1.2 at once. The
     candidate mounted the control's claim on the same node. See the
     [control and resumed candidate](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md#fifth-fixture).
+  - [x] Verify the 1.2-CPU candidate on the retained fixture volume. The broker reached Ready
+        in 179 seconds. All 645 partitions regained three in-sync replicas, the three probes
+        passed, and offsets matched 66,000 records. Cleanup removed all fixture claims. Live
+        broker 2 reached 1.40 CPU in the sampled window. Keep the shared template open for a
+        production load budget. See the
+        [qualified fixture and live load](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md#candidate-result).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
