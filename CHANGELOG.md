@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify all 777 reference sources and checkpoint entries with CPU-only reads while the
+  scheduled GPU Pod waits for placement. Confirm both Qdrant keyword indexes. See the
+  [native source and checkpoint checks](tmp/tasks/dev/reference-gpu-admission-1202-Lf5RGmXI/README.md).
+
 - Verify one SMTP acceptance for each of ten current PurpleAir and InfluxDB alerts. Match two
   Pacific attachment timer resets to the latest kube-state-metrics proxy OOM kill. See the
   [alert delivery and Pacific timer checks](tmp/tasks/dev/urgent-alert-delivery-1153-QiB96J14/README.md).

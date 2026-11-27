@@ -260,6 +260,13 @@
         archive hash. The receipt contains both table fingerprints. Both Prometheus replicas
         and the public endpoint report the exact native completion time. See the
         [scheduled backup evidence](tmp/tasks/dev/east-audit-1631-20261126-Re5zu2/README.md).
+  - [/] Qualify CPU-only verification for unchanged nightly reference ingestion. The November
+    27 Job waited for a GPU and other resources. A CPU dry run matched all 777 source objects.
+    A separate reader reused all 777 checkpoint entries and verified both Qdrant indexes. Keep
+    the original Job under observation. Separate the source and checkpoint checks from GPU
+    indexing. Preserve one writer, unchanged inputs, and the existing GPU path for changed
+    documents. See the
+    [native source and checkpoint checks](tmp/tasks/dev/reference-gpu-admission-1202-Lf5RGmXI/README.md).
   - [x] Verify the November 26 nightly reference-ingest run. The 12:00 UTC Job finished in 117
         seconds, verified 777 documents and reported zero errors. Both Prometheus replicas
         recorded its exact success time. See the
