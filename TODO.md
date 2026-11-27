@@ -938,7 +938,10 @@
   Fresh clients in both namespaces reached the scoped test receiver on
   `node-2-11.sdsc.optiputer.net`. The candidate passed the primary's zone constraint. The
   placement-only change passed server dry run. Wait for approval to restart the primary on that
-  node and mount its 50 GiB block claim.
+  node and mount its 50 GiB block claim. A separate 1 GiB `rook-ceph-block` test claim mounted
+  on the candidate. The test wrote, flushed, and read its marker. The 11:30 collector and both
+  metadata snapshots failed. See the
+  [storage preflight](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#alternate-node-check).
 
 - [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
   Pacific CVAT autoscaler had 12 seconds left after startup. A later Central backup reader
