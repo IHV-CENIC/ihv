@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Confirm the failure archive import error on both failed 14:00 UTC PurpleAir Pods. The exact
+  West prefixes had zero stored versions. The native logs remain available. See the
+  [archive and alert check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md#failure-archive-recheck).
+
 - Verify the 14:11 UTC West alert-audit backup and both private object versions. Both replicas
   recovered from a proxy OOM scrape failure. See the
   [West backup and exporter checks](tmp/tasks/dev/west-audit-1411-66tN4XIa/README.md).
