@@ -1043,6 +1043,11 @@
   and the
   [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
 
+  An East-only Job matched the November 27 journal checksum and parsed the full JSON. The
+  journal contains 55 products, including one recorded failure. The November 28 observer is
+  active. See the
+  [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
+
 - [x] Recover the Central regional artifact copy after the November 23 signature failures. The
       scheduled writer used the published fallback, checked all 177 affected keys and restored
       two. It compared 83,349 compute logs and eight approval archives. A separate Central-only

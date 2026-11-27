@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the full East Dagster survey journal against its published checksum. The read-only Job
+  parsed all 55 product records. See the
+  [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
+
 - Restore the 23:11 UTC West audit backup from its exact private archive version. Both table
   fingerprints and all three monitoring routes matched. See the
   [restore and monitoring checks](tmp/tasks/dev/west-audit-2311-sFce2Y/README.md).
