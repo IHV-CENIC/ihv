@@ -69,7 +69,11 @@
   - [x] Recover the failed 11:21 UTC Central alert-audit backup and verify the 11:31 UTC East
         backup. DNS lookups failed on one node. Fresh checks recovered, and the manual Central
         Job passed at 11:45:30 UTC. Independent readers verified both private object versions
-        in each region. Follow the next scheduled Central Job. See the
+        in each region. The next Central Job completed on schedule at 12:21:19 UTC. An
+        independent reader verified both private versions. Both named replicas and the public
+        route matched the completion. See the
+        [scheduled Central backup and readback](tmp/tasks/dev/central-audit-1221-2hyvcZn8/README.md)
+        and the
         [backup recovery and readback checks](tmp/tasks/dev/central-node-dns-1143-5iT3OqnB/README.md).
   - [x] Audit the current PurpleAir and InfluxDB alert deliveries. All three monitoring
         endpoints showed the same ten firing alerts. Each current interval has one SMTP

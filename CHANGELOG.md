@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the next scheduled Central alert-audit backup after the DNS failure. Both exact
+  private object versions passed independent readback. All three monitoring routes matched the
+  native completion time. See the
+  [scheduled Central backup and readback](tmp/tasks/dev/central-audit-1221-2hyvcZn8/README.md).
+
 - Verify the 12:11 UTC West alert-audit backup. A separate reader verified both private object
   versions, and all three monitoring routes matched the native completion. See the
   [West backup and monitoring proof](tmp/tasks/dev/west-audit-1211-3KiBMqi4/README.md).
