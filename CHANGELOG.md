@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Recover thirteen PurpleAir observations missed during the InfluxDB outages. The primary
+  readback matched all thirteen original hashes, and both public PM2.5 series returned the
+  restored timestamps. Both scheduled readers verified the 16:30 snapshots. See the
+  [source, replay, and readback checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#exact-replay-of-all-thirteen-observations).
+
 - Complete the Kafka CPU rollout. All three brokers kept their original claims and use 1,330
   millicores requested and a 1,596-millicore limit. All 645 partitions regained three in-sync
   replicas. See the

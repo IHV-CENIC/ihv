@@ -201,14 +201,19 @@
           Central writer stamps and reported zero problems. See the
           [writer and independent reader checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1615-utc-fresh-snapshots).
     - [x] Compare all thirteen affected PurpleAir timestamps with the replacement primary. The
-          query returned three controls and none of the thirteen timestamps. Twelve missing
-          records match staged payloads, and one still needs its source. See the
+          query returned three controls and none of the thirteen timestamps before replay. See
+          the
           [primary and staged records comparison](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/primary-gap-staged-comparison-1615.json).
-  - [/] Recover the thirteen PurpleAir observations missed during the InfluxDB outages. The
-    primary lacks all thirteen points. Twelve records have verified staged payloads. Find the
-    source for the 14:18:15 UTC point and verify any historical replay against the primary. See
-    the
-    [gap and staged records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/primary-gap-staged-comparison-1615.json).
+    - [x] Verify both scheduled 16:37 UTC readers after the primary moved. The readers verified
+          the exact West and Central 16:30 stamps. The watchdog and standby reconciler also
+          completed. See the
+          [writer and scheduled reader checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/verified-1630-1637.json).
+  - [x] Recover the thirteen PurpleAir observations missed during the InfluxDB outages. The
+        retained Kafka messages supplied the 14:18:15 UTC point and matched its source hash.
+        InfluxDB accepted one replay for the thirteen absent timestamps. A separate primary
+        query matched all thirteen hashes, and both public PM2.5 series returned all thirteen
+        timestamps. See the
+        [source, replay, and readback checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#exact-replay-of-all-thirteen-observations).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the
