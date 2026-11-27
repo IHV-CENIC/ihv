@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Prevent zero-length Flux queries in the InfluxDB bridge's reverse history scan. The local
+  replay preserves all 28 weekly windows. See the
+  [failure and replay](tmp/tasks/dev/influx-reverse-0605-sfCu1lR8/README.md).
+
 - Recheck both held Big 1 companion sources. The June 8 scan matches all 2,947 native headers
   and both companion JPEGs. See the
   [live holds and fresh scan](tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).

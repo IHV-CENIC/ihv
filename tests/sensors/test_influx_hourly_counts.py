@@ -70,6 +70,28 @@ def test_weekly_counts_cover_every_point_once_across_partial_hours(monkeypatch):
     assert all(left[1] == right[0] for left, right in zip(client.windows, client.windows[1:]))
 
 
+def test_weekly_counts_skip_subsecond_tail_that_flux_cannot_query(monkeypatch):
+    class FractionalDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW.replace(microsecond=900_000).astimezone(tz)
+
+    monkeypatch.setattr(bridge, "datetime", FractionalDatetime)
+    week_start = NOW - timedelta(days=7)
+    client = BoundedCountsClient([week_start, NOW - timedelta(microseconds=1), NOW])
+
+    result = bridge.hourly_counts_influx(
+        client,
+        bridge_store.BucketTarget("org-a", 'bucket"quoted'),
+        week_start.replace(microsecond=200_000),
+    )
+
+    assert len(client.windows) == 28
+    assert client.windows[0][0] == week_start
+    assert client.windows[-1][1] == NOW
+    assert sum(result.values()) == 2
+
+
 def test_counts_do_not_return_a_partial_result_after_a_later_window_fails(monkeypatch):
     monkeypatch.setattr(bridge, "datetime", FrozenDatetime)
     client = BoundedCountsClient([NOW - timedelta(hours=8)])

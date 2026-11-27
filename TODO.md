@@ -912,6 +912,15 @@
 
 ### Priority
 
+<!-- working-on: Restore InfluxDB reverse reconciliation. -->
+
+- [/] Restore InfluxDB reverse reconciliation. The running bridge mirrors forward points, while
+  reverse history queries report HTTP 400. The local repair uses whole-second bounds before it
+  makes six-hour Flux windows. Both code reviews and the bounded native read passed. Publish
+  `influx-runtime` through GitLab CI when write access returns. Verify its image digest and
+  observe a complete reverse cycle after rollout. Preserve the forward watermark and repair
+  limits. See the [failure and replay](tmp/tasks/dev/influx-reverse-0605-sfCu1lR8/README.md).
+
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
   entries. A native Job using the weekly template returned the same list and the expected
