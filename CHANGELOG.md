@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Recover 686 cells in the July 24 Block P south gap and 1,437 in Block Q's northeast gap in
+  private previews. Each added value comes from a calibrated July 24 view. See the
+  [source and continuity checks](tmp/tasks/map/july24-p-south-source-WN4UGZUg/README.md).
+
 - Recover the B-North ground mask output after the staging and image-pull failures. A separate
   Pod verified the manifests and all 480 stored frames. See the
   [retry and checksum readback](tmp/tasks/dev/urgent-recheck-1840-7DOR22XW/README.md).

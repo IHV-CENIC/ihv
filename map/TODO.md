@@ -53,8 +53,11 @@
   kept its positive coverage. The northeast Q gap still contains 2,819 zero cells. The
   remaining bands use the same view labels, and the full readback matched the NIR pixels. The
   private COG shows zero-signal cells as transparent. Visible coverage is 96.79% in P and
-  98.84% in Q. Check whether measured views can recover the remaining row breaks before
-  replacing the published product. See the
+  98.84% in Q. Private source previews recovered 686 cells in the south P gap and 1,437 in the
+  northeast Q gap. The remaining 571 and 1,382 cells stay transparent. At 14 Q camera joins,
+  the NIR jump at the 90th percentile was 2.16 times nearby controls. Check those joins and
+  native-grid placement before merging these crops. See the
+  [P and Q source recovery previews](../tmp/tasks/map/july24-p-south-source-WN4UGZUg/README.md),
   [Block Q native correction and join](../tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md),
   [Block Q local surface trial](../tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md),
   [Block P continuity and Block Q source coverage](../tmp/tasks/map/july24-pq-continuity-h5ms2R8c/README.md),
