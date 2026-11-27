@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Recheck five queued GitLab build plans. The backup, failure runtime, and mirror inputs
+  changed. Replay the current release commit and verify the receipt checks. See the
+  [release evidence](tmp/tasks/dev/release-context-1131-aVg7DK4Q/README.md).
+
 - Qualify an alternate network path for the InfluxDB primary. Fresh Pods in both namespaces
   reached the test receiver, and the placement change passed server dry run. See the
   [network and placement checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#alternate-node-check).

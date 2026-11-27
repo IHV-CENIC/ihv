@@ -571,6 +571,11 @@
     anchor is still absent from main. The read-only observer is running again with the same
     anchor and receipt checks. See the
     [observer state](tmp/tasks/dev/release-context-0536-XrcVZZ1n/combined-release-status.json).
+  - The refreshed plans match local commit `8c20b16b`. The backup, failure runtime, and mirror
+    inputs changed. The CASPAR and operations inputs match their earlier plans. The new
+    observer verifies receipts against these inputs. GitLab main still lacks the refreshed
+    release commit. See the
+    [replayed build plans and receipt checks](tmp/tasks/dev/release-context-1131-aVg7DK4Q/README.md).
   - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
         proved that a public branch read can pass when the push endpoint denies access. The dry
         run skips the local hook and sends no ref updates. The separate checkout write probe
