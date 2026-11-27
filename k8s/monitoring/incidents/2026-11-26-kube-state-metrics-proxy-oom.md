@@ -35,3 +35,24 @@ Compare alert continuity across both replicas.
 - [Project access check](../../../tmp/tasks/dev/ksm-owner-handoff-1530-20261126-yz2o8Q/tenant-authorization.txt)
 - [Historical joins and memory samples](../../../tmp/tasks/dev/ksm-production-memory-1400-20261126-aZvi3W/kill-memory-comparison.json)
 - [Synthetic control](../../../tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#main-kube-state-metrics-proxy)
+
+## November 27 recurrence and archive alert timing
+
+Both replicas matched 15 additional failed main scrapes to 15 proxy OOM kills. The terminations
+span November 26 at 17:26:18 UTC to November 27 at 10:18:22 UTC. The same Pod advanced from
+restart 60 to 75. Each termination recorded exit 137. All 15 container lifetimes reached memory
+peaks between 40.89 and 42.87 MiB against the 40 MiB limit. The monitoring owner still needs
+the proxy and kubelet logs for these windows. The project account cannot read the monitoring
+Deployment or Pod logs.
+
+Later, the native ChirpStack archive dead-man Job completed at 10:44:09 UTC. Replica 1 started
+its scrape at 10:44:08.179 UTC and received the previous success time. Replica 0 started its
+scrape at 10:44:15.446 UTC and received the new success time. Replica 1 received the next Job's
+success on its following scrape. Both scrapes succeeded, and the proxy restart count stayed
+at 75. Replica 0 cleared the stale alert at 10:45:16 UTC. Replica 1 cleared it one evaluation
+later, at 10:45:46 UTC.
+
+- [Scrape and alert history](../../../tmp/tasks/dev/studio-deadman-skew-bWdki4r7/trace.json)
+- [Raw proxy history](../../../tmp/tasks/dev/studio-deadman-skew-bWdki4r7/proxy-history.json)
+  and
+  [matched terminations and alert transitions](../../../tmp/tasks/dev/studio-deadman-skew-bWdki4r7/comparison.json)

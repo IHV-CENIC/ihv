@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Match 15 more main kube-state-metrics scrape failures to proxy OOM kills. Confirm that scrape
+  timing accounts for the later one-evaluation difference in the ChirpStack alert clear. See
+  the
+  [termination and recovery audit](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md#november-27-recurrence-and-archive-alert-timing).
+
 - Use four workers to check the East mirror destination before any transfer. The writer keeps
   its exclusive lock and checks retained files as well as current files. See the
   [validation and rollout status](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md).
