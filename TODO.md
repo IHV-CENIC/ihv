@@ -970,11 +970,15 @@
   The 11:15 snapshots failed. The Central Pod reached the standby and timed out on the primary.
   Fresh clients in both namespaces reached the scoped test receiver on
   `node-2-11.sdsc.optiputer.net`. The candidate passed the primary's zone constraint. The
-  placement-only change passed server dry run. Wait for approval to restart the primary on that
-  node and mount its 50 GiB block claim. A separate 1 GiB `rook-ceph-block` test claim mounted
-  on the candidate. The test wrote, flushed, and read its marker. The 11:30 collector and both
-  metadata snapshots failed. See the
-  [storage preflight](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#alternate-node-check).
+  placement-only change and a separate Ceph mount passed. The scheduled collector and backup
+  runs recovered. Kubernetes then replaced the primary on its original node and claim. The
+  replacement took 61 seconds to become Ready. West failed during the 12:45 startup while
+  Central finished. The 12:50 collector wrote to both sinks. The restart request is withdrawn.
+  The 13:00 West and Central snapshots passed. Verify both exact snapshots with the independent
+  13:07 checks. See the
+  [recovery and replacement evidence](tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/README.md)
+  and the
+  [alternate placement preflight](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#alternate-node-check).
 
 - [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
   Pacific CVAT autoscaler had 12 seconds left after startup. A later Central backup reader

@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify PurpleAir and both InfluxDB metadata snapshot readbacks after network access returned.
+  Both 13:00 UTC snapshot Jobs passed after the primary Pod replacement. See the
+  [native recovery and alert evidence](tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/README.md).
+
 - Exclude one node from CVAT autoscaler placement after its runtime timed out during startup
   and cleanup. The next scheduled Job passed. See the
   [CVAT placement and next run](tmp/tasks/dev/cvat-deadline-1251-F1Q8lRpD/README.md).
