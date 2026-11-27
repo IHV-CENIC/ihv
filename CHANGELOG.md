@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify read-only CVAT capture and encryption on Fullerton GPU 06. Update the CSU hold record
+  with its successful retry. See the
+  [workload and held-node checks](tmp/tasks/dev/held-node-recheck-2259-wuNhL2/README.md).
+
 - Set the pending East readback to one CPU and 4 GiB. The new readback plan passed server dry
   run. The restarted observer tracks the original seed. See the
   [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).

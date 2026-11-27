@@ -1449,12 +1449,16 @@
   [active Dagster check](tmp/tasks/dev/cisco1-dagster-review-20261125-z6wQuq/README.md) and the
   [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md). The
   November 27 standalone CSU bridge check read 70 firing alerts and confirmed 60 Job UIDs. Both
-  named replicas answered. Delivery and capture still need qualification. See the
-  [native CSU bridge check](tmp/tasks/dev/csub-bridge-1200-3yN7NThI/README.md). The 13:18 UTC
-  fixture used the deployed images and resource requests. The node could not fit its one-CPU
-  request, and the fixture reached its deadline before startup. Keep the hold and qualify retry
-  and capture after capacity returns. See the
-  [CSU scheduling and capacity evidence](tmp/tasks/dev/urgent-1316-goBW1gBt/csub-placement.md).
+  named replicas answered. The 13:18 UTC fixture missed startup due to CPU capacity. The 19:38
+  UTC retry completed on the same node and passed simulated delivery retry and capture.
+  Production delivery and capture still need qualification. Review again on December 4. See the
+  [native CSU bridge check](tmp/tasks/dev/csub-bridge-1200-3yN7NThI/README.md) and
+  [successful fixture and registry review](tmp/tasks/dev/csub-retry-nPJEGi/README.md).
+
+  The 23:02 UTC control captured and encrypted 56 CVAT backend files on Fullerton GPU 06. The
+  source mount was read-only and the control made zero object storage writes. Scheduled backup
+  and coordinated cloud capture on the node still need qualification. See the
+  [CVAT workload and held-node checks](tmp/tasks/dev/held-node-recheck-2259-wuNhL2/README.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
