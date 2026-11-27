@@ -5,71 +5,72 @@
 - Reject zero-filled survey journals in the East Dagster backup writer and independent reader.
   See the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md).
 
-- Verify five fixed row-direction comparison windows for the July 24 P + Q private trial.
-  See the [Block P control results](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md).
+- Verify five fixed row-direction comparison windows for the July 24 P + Q private trial. See
+  the
+  [Block P control results](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md).
 
-- Verify memory warning continuity through the first exporter OOM kill after rollout.
-  Both Prometheus replicas preserved the four original warning timers. See the
+- Verify memory warning continuity through the first exporter OOM kill after rollout. Both
+  Prometheus replicas preserved the four original warning timers. See the
   [live evaluation check](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md#first-natural-exporter-gap).
 
-- Verify the 04:31 UTC East backup and audit 67 firing and two retired Job UIDs.
-  Both retired Jobs retain private captures and one accepted failure email. See the
+- Verify the 04:31 UTC East backup and audit 67 firing and two retired Job UIDs. Both retired
+  Jobs retain private captures and one accepted failure email. See the
   [regional backup and terminal audit](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md).
 
-- Explain how two InfluxDB writer timeouts can yield one HTTP error. Replay the pinned
-  logging writer and correlate the recurring standby failures with live storage samples.
-  See the [recurrence and next capture](tmp/tasks/dev/influx-writer-recurrence-0411-20261127-Bmpwxj/README.md).
+- Explain how two InfluxDB writer timeouts can yield one HTTP error. Replay the pinned logging
+  writer and correlate the recurring standby failures with live storage samples. See the
+  [recurrence and next capture](tmp/tasks/dev/influx-writer-recurrence-0411-20261127-Bmpwxj/README.md).
 
 - Verify the original 04:13 UTC East Dagster schedule started with the repaired journal
   selection. See the
   [scheduled writer checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md).
 
-- Refresh the GitLab CI input plans after the shared-media and node placement changes.
-  Verify that stale receipt hashes fail. See the
+- Refresh the GitLab CI input plans after the shared-media and node placement changes. Verify
+  that stale receipt hashes fail. See the
   [release context and write check](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).
 
-- Verify another Xid 79 fault on the same Splat GPU. Keep the placement hold and the
-  platform review open. See the
+- Verify another Xid 79 fault on the same Splat GPU. Keep the placement hold and the platform
+  review open. See the
   [fault interval and live hold](tmp/tasks/dev/splat-gpu-recurrence-0408-20261127-eZNLu8/README.md).
 
 - Verify both Pacific attachment alerts after the exporter restarts. Both returned to firing
   and neither delivery history showed a new notice. See the
   [attachment recurrence check](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/pacific-attachment-recurrence.md).
 
-- Start the private July 24 P + Q raster trial from the verified sparse solution. Qualify
-  both saved Block P comparison controls. See the
+- Start the private July 24 P + Q raster trial from the verified sparse solution. Qualify both
+  saved Block P comparison controls. See the
   [private trial and control checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md).
 
 - Preserve pending Pod memory warnings through brief main exporter outages. Both Prometheus
   replicas loaded the verified rule and kept their existing timers. See the
   [live gap replay and rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).
 
-- Verify the scheduled West refresh and measure all five East checksum reader reservations.
-  See the
+- Verify the scheduled West refresh and measure all five East checksum reader reservations. See
+  the
   [original Jobs and both replicas' metrics](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/west-refresh-and-east-reservations.md).
 
-- Compare both local July 24 P + Q sparse reconstructions. RootDSP-SIFT recovered all 225
-  Block P shots and kept their horizontal errors below 0.82 m. See the
+- Compare both local July 24 P + Q sparse reconstructions. RootDSP-SIFT recovered all 225 Block
+  P shots and kept their horizontal errors below 0.82 m. See the
   [matched descriptor and survey checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-sparse-comparison.md).
 
 - Qualify the local July 24 P + Q ODM metadata for all 380 families. Match the six camera
   records to the archive and run a sparse descriptor comparison. See the
   [metadata and camera checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md).
 
-- Verify both Pacific attachment alerts after the Prometheus replica restart. The other
-  replica kept the alerts firing, and neither delivery history recorded another notice.
-  See the [attachment and notification checks](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
+- Verify both Pacific attachment alerts after the Prometheus replica restart. The other replica
+  kept the alerts firing, and neither delivery history recorded another notice. See the
+  [attachment and notification checks](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
 
-- Trace the omitted July 24 P + Q shots through the original OpenSfM track store and submit
-  the local sparse baseline to run after metadata qualification. See the
+- Trace the omitted July 24 P + Q shots through the original OpenSfM track store and submit the
+  local sparse baseline to run after metadata qualification. See the
   [reconstruction evidence](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/sparse-reconstruction.md).
 
-- Compare the July 24 P + Q camera heights with bare-earth terrain. Bind all 380 exposures
-  and check the omitted shots in the Block P comparison window. See the
+- Compare the July 24 P + Q camera heights with bare-earth terrain. Bind all 380 exposures and
+  check the omitted shots in the Block P comparison window. See the
   [terrain screen](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/terrain-screen.md).
 
-- Verify the July 24 P + Q native header evidence. Preserve its Big-route hold and prepare
-  the separate field metadata preflight. See the
+- Verify the July 24 P + Q native header evidence. Preserve its Big-route hold and prepare the
+  separate field metadata preflight. See the
   [source and admission evidence](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md).
 
 - Record the July 24 P + Q regeneration baseline. Verify the Block P row defects at the same

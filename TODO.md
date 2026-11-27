@@ -112,9 +112,9 @@
         one SMTP acceptance. The bridge had zero pending terminal deliveries. See the
         [live alert audit](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md).
   - [x] Verify the 04:31 UTC East backup and terminal alert state. The independent reader
-        verified both exact private versions. Both replicas and the public endpoint matched
-        all three regional completion times. They showed 67 live batch alerts and two newly
-        retired Jobs. Each of the 69 UIDs kept one accepted failure email. See the
+        verified both exact private versions. Both replicas and the public endpoint matched all
+        three regional completion times. They showed 67 live batch alerts and two newly retired
+        Jobs. Each of the 69 UIDs kept one accepted failure email. See the
         [regional backup and terminal audit](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md).
   - [x] Verify the November 27 01:31 UTC East alert-audit backup. The writer finished at
         01:31:44 UTC. A separate reader verified both private object versions. Both replicas
@@ -331,10 +331,9 @@
     [proof merge](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/east-seed-progress.md)
     and
     [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
-  - The scheduled West refresh completed at 03:38 UTC. The original East writer still
-    advanced its proof at 03:50 UTC. All five readers still waited for another assignment
-    or the finish marker. Each peaked below 1 millicore and 48 MiB of working memory.
-    See the
+  - The scheduled West refresh completed at 03:38 UTC. The original East writer still advanced
+    its proof at 03:50 UTC. All five readers still waited for another assignment or the finish
+    marker. Each peaked below 1 millicore and 48 MiB of working memory. See the
     [West completion and East reservation checks](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/west-refresh-and-east-reservations.md).
   - [/] Shorten the East writer's destination metadata checks during proof merge. The local
     writer overlaps up to eight checks and preserves proof order and atomic output. Both
@@ -346,12 +345,11 @@
     indexed Jobs for a published round after earlier Jobs complete. It binds the relay to the
     exact writer UID and limits reader time to the writer's remaining budget. Both reviews and
     the full gate passed. NRP denied the native test Job again. Publish the worker through
-    GitLab CI. At 02:40 UTC, the five original readers still requested 10 CPU cores, 10 GiB
-    of memory, and 10 GiB of ephemeral storage after publishing their first reports. Each
-    peaked below 1 millicore and 48 MiB in the prior 30 minutes. Keep those readers available
-    for later assignments until the writer closes.
-    Qualify native startup, grouped reservations, and full destination readback. See
-    the
+    GitLab CI. At 02:40 UTC, the five original readers still requested 10 CPU cores, 10 GiB of
+    memory, and 10 GiB of ephemeral storage after publishing their first reports. Each peaked
+    below 1 millicore and 48 MiB in the prior 30 minutes. Keep those readers available for
+    later assignments until the writer closes. Qualify native startup, grouped reservations,
+    and full destination readback. See the
     [live reservation and merge checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md),
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
@@ -462,10 +460,10 @@
   [combined capture and restore checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
   and the
   [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
-  - The latest CI plans keep the backup and failure runtime input hashes. The mirror and
-    CASPAR hashes changed, and the receipt verifier uses the refreshed plans. GitLab still
-    lacks the release commit on main. The 04:18 UTC write probe failed in macOS Keychain.
-    See the [current release inputs](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).
+  - The latest CI plans keep the backup and failure runtime input hashes. The mirror and CASPAR
+    hashes changed, and the receipt verifier uses the refreshed plans. GitLab still lacks the
+    release commit on main. The 04:18 UTC write probe failed in macOS Keychain. See the
+    [current release inputs](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).
   - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
         proved that a public branch read can pass when the push endpoint denies access. The dry
         run skips the local hook and sends no ref updates. The separate checkout write probe
@@ -764,8 +762,8 @@
   The November 27 01:21 UTC Central backup hit the same registry address and port on PAS.
   Kubernetes marked the original Job failed at 01:36:08 UTC. Both Prometheus replicas and the
   public endpoint saw the terminal failure. The 02:21 UTC backup passed off PAS with
-  independent readback. Keep the PAS hold until both original workloads pass their node
-  checks. See the
+  independent readback. Keep the PAS hold until both original workloads pass their node checks.
+  See the
   [02:21 placement and readback](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md)
   and the
   [terminal result](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/original-central/README.md).
@@ -1033,11 +1031,12 @@
   the
   [attachment evidence](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#pacific-attachment)
   and the
-  [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
-  At 02:40 UTC both replicas still saw five incomplete groups. The provisioner logged 2,547
+  [native evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media). At
+  02:40 UTC both replicas still saw five incomplete groups. The provisioner logged 2,547
   failures for an old replacement claim that the native API could no longer find. Both replicas
   still saw the original volume and attachment. The storage owner can trace the old operation
-  by its UID. See the [exact claims and CSI events](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md#pacific-storage).
+  by its UID. See the
+  [exact claims and CSI events](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md#pacific-storage).
 
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
@@ -1106,25 +1105,24 @@
     every expected container under the same Pod UID. A bounded observer checked both replicas
     every 15 seconds. Five live reads failed on replica 0. Retained samples show that both
     replicas kept all four timers at those timestamps. The 30-minute capture observed no new
-    recording gap. Both replicas kept the same four pending timers. Two local Prometheus processes
-    then reproduced
-    the reset and verified the candidate through exporter recovery with a shorter timer. See
-    the [live gap capture](tmp/tasks/dev/memory-triggered-2350-20261126-vj7l2T/README.md), the
+    recording gap. Both replicas kept the same four pending timers. Two local Prometheus
+    processes then reproduced the reset and verified the candidate through exporter recovery
+    with a shorter timer. See the
+    [live gap capture](tmp/tasks/dev/memory-triggered-2350-20261126-vj7l2T/README.md), the
     [local Prometheus recovery test](tmp/tasks/dev/memory-native-replay-2340-20261126-XdmhhM/README.md),
     [completed observation window](tmp/tasks/dev/urgent-2335-20261126-xphKK9/README.md#prometheus-observer),
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
     [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
     [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
-  - [x] Keep pending memory warnings through a brief main exporter outage. Two natural
-    proxy OOM kills reset four timers on both replicas. The reviewed rule recovered all 44
-    missing Pod evaluations in read-only replays. Both replicas loaded it by 04:00 UTC and
-    kept all four current timers. Both reviews and the full gate passed. See the
-    [gap, replay, and live rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).
+  - [x] Keep pending memory warnings through a brief main exporter outage. Two natural proxy
+        OOM kills reset four timers on both replicas. The reviewed rule recovered all 44
+        missing Pod evaluations in read-only replays. Both replicas loaded it by 04:00 UTC and
+        kept all four current timers. Both reviews and the full gate passed. See the
+        [gap, replay, and live rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).
   - [x] Verify warning continuity through the next natural exporter outage with the revised
         rule loaded. The 04:39:19 UTC proxy OOM kill interrupted both replicas. The fallback
-        covered all 20 missing Pod evaluations and preserved all four timer start times
-        through recovery. Keep full replica restarts and the proxy OOM investigation open.
-        See the
+        covered all 20 missing Pod evaluations and preserved all four timer start times through
+        recovery. Keep full replica restarts and the proxy OOM investigation open. See the
         [first natural gap after rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md#first-natural-exporter-gap).
   - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
     Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
@@ -1132,15 +1130,15 @@
     test restored the old timer with an available ratio and reset it when the ratio arrived
     late. Keep the full replica restart distinct from a short exporter gap. See the
     [startup and timer comparison](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/memory-restart.md).
-  - Both Pacific attachment alerts returned to firing on replica 1 at 02:42:22 UTC.
-    Replica 0 kept both firing across the restart. Neither delivery history contains a
-    matching notice since 02:00 UTC. Both replicas still report five incomplete placement
-    groups and no mounted volume sample for either original claim. See the
+  - Both Pacific attachment alerts returned to firing on replica 1 at 02:42:22 UTC. Replica 0
+    kept both firing across the restart. Neither delivery history contains a matching notice
+    since 02:00 UTC. Both replicas still report five incomplete placement groups and no mounted
+    volume sample for either original claim. See the
     [attachment and notification comparison](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
-  - After the later exporter OOM kills, both Pacific attachment alerts returned to firing
-    on both replicas by 04:03:22 UTC. Both delivery histories recorded zero new notices.
-    The original attachments remained present and no project Pod used either claim. See
-    the [exporter-gap and delivery checks](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/pacific-attachment-recurrence.md).
+  - After the later exporter OOM kills, both Pacific attachment alerts returned to firing on
+    both replicas by 04:03:22 UTC. Both delivery histories recorded zero new notices. The
+    original attachments remained present and no project Pod used either claim. See the
+    [exporter-gap and delivery checks](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/pacific-attachment-recurrence.md).
   - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
     readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
     alert series. The bridge cleared its saved outage state. See the
@@ -1222,11 +1220,11 @@
   devices. The NVLink bandwidth samples remained zero. Active Pods request all eight GPUs. On
   November 26 replica 0 recorded 52 Xid 79 samples for GPU 4 from 07:00 to 07:31 UTC.
   `GPUFailed` and `NVRMRPCFailed` were true in the same window. Replica 1 had no matching
-  coverage then. Both replicas recorded another Xid 79 interval on the same GPU 4 from 18:03
-  to 18:10 UTC on November 26. Both fault conditions persisted through 18:15 UTC. Current
-  samples show Ready and Xid zero. Keep the hold. Require a platform
-  review and native checks of both affected GPUs and their NVLink topology before release.
-  Direct node access remains unavailable. See the
+  coverage then. Both replicas recorded another Xid 79 interval on the same GPU 4 from 18:03 to
+  18:10 UTC on November 26. Both fault conditions persisted through 18:15 UTC. Current samples
+  show Ready and Xid zero. Keep the hold. Require a platform review and native checks of both
+  affected GPUs and their NVLink topology before release. Direct node access remains
+  unavailable. See the
   [recurring GPU fault](tmp/tasks/dev/splat-gpu-recurrence-0408-20261127-eZNLu8/README.md),
   [November 26 fault window and live hold](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/splat-gpu.md),
   [current device comparison](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/ry-gpu08-current-xid-comparison.json),
