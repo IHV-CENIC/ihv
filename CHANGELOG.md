@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the replica 1 outage from two nodes and the accepted bridge notification. The
+  scheduled West backup passed exact-version readback. See the
+  [outage evidence](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/prom-replica1-outage.md).
+
 - Compare all 15 Kueue restarts with CPU throttling and the other Pod probes on both nodes. The
   project account still needs the platform probe logs. See the
   [restart controls](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/kueue-pressure.md).
