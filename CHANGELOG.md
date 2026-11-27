@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Overlap up to eight destination metadata checks when merging shared-media mirror proofs. Keep
+  proof order and atomic result publication. See the
+  [writer regression and Linux benchmark](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md).
+
 - Verify the 01:21 UTC Central alert-audit backup reached its scheduled deadline on PAS. Both
   Prometheus replicas and the public endpoint reported the terminal condition. See the
   [terminal result](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/original-central/README.md).

@@ -64,6 +64,7 @@ def safe_path(name: str) -> str:
 type Fingerprint = tuple[int, int, int, int]
 type InventoryRow = tuple[str, Fingerprint]
 type ProofRow = tuple[str, Fingerprint, str, str | None, Fingerprint | None]
+type PairedProof = tuple[InventoryRow, ProofRow, ProofRow]
 
 # A supported filesystem path is bounded. This leaves room for JSON escapes.
 _MAX_RECORD_BYTES = 65536
@@ -182,24 +183,25 @@ def _roles(shards: Sequence[Shard], role: str) -> str:
     return claim
 
 
+def _check_destination(destination_root: Path, paired: PairedProof) -> PairedProof:
+    (name, expected), source, destination = paired
+    if source[:2] != (name, expected) or destination[:2] != (name, expected):
+        raise ValueError("The shard reports do not cover the exact planned inventory.")
+    if source[2] == "hashed" and source[4] != expected:
+        raise ValueError("The source hash describes a different file identity.")
+    if destination[2] == "changed":
+        raise ValueError("The destination changed during verification.")
+    if _identity(destination_root, name) != destination[4]:
+        raise ValueError("The destination proof differs from the writer's file identity.")
+    return paired
+
+
 def _actions(
-    planned: Iterator[InventoryRow],
+    proofs: Iterator[PairedProof],
     current: Iterator[InventoryRow],
-    west: Iterator[ProofRow],
-    east: Iterator[ProofRow],
-    destination_root: Path,
 ) -> Iterator[tuple[str, str, int | None, str | None]]:
     latest = next(current, None)
-    for (name, expected), source, destination in zip(planned, west, east, strict=True):
-        if source[:2] != (name, expected) or destination[:2] != (name, expected):
-            raise ValueError("The shard reports do not cover the exact planned inventory.")
-        if source[2] == "hashed" and source[4] != expected:
-            raise ValueError("The source hash describes a different file identity.")
-        if destination[2] == "changed":
-            raise ValueError("The destination changed during verification.")
-        if _identity(destination_root, name) != destination[4]:
-            raise ValueError("The destination proof differs from the writer's file identity.")
-
+    for (name, expected), source, destination in proofs:
         while latest is not None and latest[0] < name:
             yield latest[0], "recheck", None, None
             latest = next(current, None)
@@ -263,6 +265,7 @@ def merge_proofs(
     try:
         with (
             ExitStack() as stack,
+            ThreadPoolExecutor(max_workers=_EAST_METADATA_WORKERS) as workers,
             NamedTemporaryFile(
                 mode="w",
                 encoding="utf-8",
@@ -289,13 +292,19 @@ def merge_proofs(
                     key=lambda row: row[0],
                 )
 
-            for row in _actions(
+            paired = zip(
                 _inventory(_lines(stack.enter_context(_read(planned)))),
-                _inventory(_lines(stack.enter_context(_read(current)))),
                 source_rows(west),
                 source_rows(east),
-                destination_root,
-            ):
+                strict=True,
+            )
+            checked = workers.map(
+                partial(_check_destination, destination_root),
+                paired,
+                buffersize=_EAST_METADATA_WORKERS,
+            )
+            current_rows = _inventory(_lines(stack.enter_context(_read(current))))
+            for row in _actions(checked, current_rows):
                 totals[row[1]] += 1
                 stream.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
             stream.flush()

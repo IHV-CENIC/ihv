@@ -309,6 +309,12 @@
     [proof merge](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/east-seed-progress.md)
     and
     [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
+  - [/] Shorten the East writer's destination metadata checks during proof merge. The local
+    writer overlaps up to eight checks and preserves proof order and atomic output. Both
+    reviews and the full gate passed. A Linux fixture produced identical output for 2,048 paths
+    with a modeled metadata delay. Publish through GitLab CI after write access returns.
+    Measure a native run and qualify its independent readback. See the
+    [writer wait and validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md).
   - [/] Test releasing reader reservations after each checksum report. The operator tool starts
     indexed Jobs for a published round after earlier Jobs complete. It binds the relay to the
     exact writer UID and limits reader time to the writer's remaining budget. Both reviews and

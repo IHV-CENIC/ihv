@@ -111,8 +111,9 @@ def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None
     assert pointer.read_bytes() == original
 
 
-def test_east_reader_overlaps_metadata_checks_and_publishes_sorted_proof(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("during_merge", [False, True], ids=["reader", "writer"])
+def test_east_metadata_checks_overlap_and_keep_proof_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, during_merge: bool
 ) -> None:
     source = tmp_path / "west"
     destination = tmp_path / "east"
@@ -136,9 +137,10 @@ def test_east_reader_overlaps_metadata_checks_and_publishes_sorted_proof(
     east = destination.resolve()
     simultaneous_stats = Barrier(2)
     original_identity = proof._identity
+    merging = False
 
     def check_identity(root: Path, name: str) -> proof.Fingerprint | None:
-        if root == east:
+        if root == east and merging == during_merge:
             # Model two slow metadata reads without relying on wall-clock speed.
             simultaneous_stats.wait(timeout=6)
         return original_identity(root, name)
@@ -157,6 +159,7 @@ def test_east_reader_overlaps_metadata_checks_and_publishes_sorted_proof(
                 claim,
                 0,
                 timeout=15,
+                proof_round=1,
             )
             for root, role, claim in (
                 (source, "west", "west-uid"),
@@ -164,7 +167,22 @@ def test_east_reader_overlaps_metadata_checks_and_publishes_sorted_proof(
             )
         ]
         try:
-            _, _, east_shards = relay.collect(pending, 1, 10_000)
+            plan = relay.collect(pending, 1, 10_000)
+            _, _, east_shards = plan
+            if during_merge:
+                merging = True
+                checked, repairs = proof.reconcile(relay, plan, 1, pending, tmp_path)
+                assert list(checked) == list(files)
+                assert not repairs
+                assert [row["sha256"] for row in checked.values()] == [
+                    sha256(content).hexdigest() for content in files.values()
+                ]
+
+                original_actions = (tmp_path / "actions.jsonl").read_bytes()
+                (destination / "IHV" / "z.dat").write_bytes(b"changed")
+                with pytest.raises(ValueError, match="writer's file identity"):
+                    proof.reconcile(relay, plan, 1, pending, tmp_path)
+                assert (tmp_path / "actions.jsonl").read_bytes() == original_actions
             relay.finish()
         finally:
             for reader in reversed(readers):
