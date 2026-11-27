@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the November 27 13:21 UTC Central alert-audit backup. An independent reader verified
+  both private object versions. All three monitoring routes matched the native time. See the
+  [Central readback and monitoring](tmp/tasks/dev/central-audit-1321-Auo3yi5Y/README.md).
+
 - Replay the terminal Pod waiting guard on both live Prometheus replicas. The guard removed the
   stale bridge Pod waiting alert from the replay. The actual Job failure stayed visible. See
   the [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
