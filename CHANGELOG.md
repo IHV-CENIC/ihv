@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Reduce the East mirror readback's Python peak by about 312 MiB. The worker passes the exact
+  authenticated bytes to the standard JSON decoder and verifies the same 998,928-file fixture.
+  See the
+  [benchmark and validation](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md).
+
 - Start a bounded capture for the next live memory recording gap. The retained outage tests
   triggered both replicas. Healthy inputs stayed on the shorter query. See the
   [gap capture](tmp/tasks/dev/memory-triggered-2350-20261126-vj7l2T/README.md).

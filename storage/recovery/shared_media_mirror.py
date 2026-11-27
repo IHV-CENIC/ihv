@@ -494,6 +494,15 @@ def copy_media(
             return result
 
 
+def _verified_receipt_bytes(path: Path, digest: str, expected: str | None) -> bytes:
+    """Read the exact bytes covered by both receipt checksums."""
+    encoded = path.read_bytes()
+    actual = hashlib.sha256(encoded).hexdigest()
+    if actual != digest or (expected is not None and actual != expected):
+        raise ValueError("The receipt checksum differs.")
+    return encoded
+
+
 def verify_media(
     destination: Path, *, expected_receipt_sha256: str | None = None
 ) -> dict[str, Any]:
@@ -512,15 +521,8 @@ def verify_media(
         path = destination / pointer["receipt"]
         if path.is_symlink():
             raise ValueError("The receipt must not be a symbolic link.")
-        encoded = path.read_bytes()
-        digest = hashlib.sha256(encoded).hexdigest()
-        if digest != pointer["receipt_sha256"] or (
-            expected_receipt_sha256 is not None and digest != expected_receipt_sha256
-        ):
-            raise ValueError("The receipt checksum differs.")
-        receipt = json.loads(encoded)
-        # Release the raw receipt before the full file and checksum passes.
-        del encoded
+        digest = pointer["receipt_sha256"]
+        receipt = json.loads(_verified_receipt_bytes(path, digest, expected_receipt_sha256))
         if receipt["schema"] != 1 or receipt["run_id"] != run_id or not receipt["files"]:
             raise ValueError("The receipt is invalid.")
         files = receipt["files"]

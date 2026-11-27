@@ -289,10 +289,12 @@
     and the
     [reader reservations](tmp/tasks/dev/east-reader-reservations-2157-20261126-yjhpIX/README.md).
   - [/] Reduce retained memory in the destination-only readback. The pinned reader verified
-    998,928 synthetic files at 2 GiB and reported memory limit events. The local worker
-    releases the raw receipt after parsing. The full gate passed. GitLab main still predates
-    that commit. Publish the next image through GitLab CI and qualify the scheduled runtime.
-    See the
+    998,928 synthetic files at 2 GiB and reported memory limit events. The local worker passes
+    the authenticated bytes straight to the JSON decoder. The same full-size readback reduced
+    the Python peak by 312 MiB. The container still reached its 2 GiB limit. The full gate
+    passed. Publish the next image through GitLab CI and qualify the scheduled runtime. See the
+    [parser peak comparison](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md)
+    and the
     [full-size readback checks](tmp/tasks/dev/east-readback-scale-1544-20261126-Hl2nWY/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
