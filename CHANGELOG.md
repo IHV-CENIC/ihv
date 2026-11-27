@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Publish the reviewed failure archive and Central backup fixes to GitLab main. Both contexts
+  match their tested input hashes. Retry the Dagster build after its runner timed out during
+  setup. See the
+  [GitLab jobs and receipt observers](tmp/tasks/dev/backup-failure-ci-replay-2344-KcOZC5/README.md).
+
 - Publish the verified direct ODM worker resize to GitLab main. All 174 Dagster tests and both
   server dry runs passed. The Dagster image build is running. See the
   [publication and admission checks](tmp/tasks/dev/dagster-resize-after-expat-2337-Z9J31Z/README.md).

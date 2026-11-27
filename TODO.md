@@ -779,9 +779,11 @@
   fingerprints. The full gate passed. The GitLab push dry run failed during Keychain retrieval.
   The current CI context also contains the two archive identity fixes. The complete local image
   passed the isolated database restore and all ten capture scenarios. The latest backup context
-  adds Central redirect diagnostics and passed the packaged redirect and restore checks.
-  Publish the backup, bridge, and mirror through GitLab CI after write access returns. Verify
-  the immutable digest and qualify a scheduled backup with exact-version readback. See the
+  adds Central redirect diagnostics and passed the packaged redirect and restore checks. GitLab
+  builds 199704 and 199705 publish the failure runtime and backup. Their input hashes match the
+  reviewed local package. Verify both digests, qualify the scheduled backup with exact-version
+  readback, and publish the mirror separately. See the
+  [current GitLab jobs and observers](tmp/tasks/dev/backup-failure-ci-replay-2344-KcOZC5/README.md),
   [current backup context and release checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md),
   [combined capture and restore checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
   and the
@@ -857,9 +859,10 @@
   peaks below 580 millicores. The 17:10 UTC worker's cgroup peak reached 3.39 GiB and the Job
   succeeded. The job-specific override requests one CPU and 4 GiB. The Dagster suite, both
   reviews, and server dry run passed. Commit `0614a2d5` reached GitLab main after 174 Dagster
-  tests and both server dry runs passed. GitLab job 199703 builds the Dagster image. Pin the
-  verified digest and check the next scheduled run's resources and completion. Keep the
-  separate ODM worker budgets. See the
+  tests and both server dry runs passed. Job 199703 timed out before the build script started.
+  GitLab queued retry 199707 on the same commit. Pin the verified digest and check the next
+  scheduled run's resources and completion. Keep the separate ODM worker budgets. See the
+  [runner evidence and retry observer](tmp/tasks/dev/backup-failure-ci-replay-2344-KcOZC5/README.md),
   [live peak and candidate checks](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md) and
   [publication and admission checks](tmp/tasks/dev/dagster-resize-after-expat-2337-Z9J31Z/README.md).
 
