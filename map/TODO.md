@@ -55,8 +55,11 @@
   private COG shows zero-signal cells as transparent. Visible coverage is 96.79% in P and
   98.84% in Q. Private source previews recovered 686 cells in the south P gap and 1,437 in the
   northeast Q gap. The remaining 571 and 1,382 cells stay transparent. At 14 Q camera joins,
-  the NIR jump at the 90th percentile was 2.16 times nearby controls. Check those joins and
-  native-grid placement before merging these crops. See the
+  the 20 cm NIR jump at the 90th percentile was 2.16 times nearby controls. The native review
+  adds 31,840 checked samples. At native resolution the Q camera join reads 1.21 times the
+  controls. The outer Q join stays at 1.61 after the local calibration trial. Test whether the
+  adjoining assigned view can cover that join before publication. See the
+  [native-grid review and join checks](../tmp/tasks/map/july24-native-source-crops-KYMIAE4y/README.md),
   [P and Q source recovery previews](../tmp/tasks/map/july24-p-south-source-WN4UGZUg/README.md),
   [Block Q native correction and join](../tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md),
   [Block Q local surface trial](../tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md),
