@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Recheck all five image input hashes and their receipt guards for the queued GitLab CI
+  release. See the
+  [release plan checks](tmp/tasks/dev/release-context-0536-XrcVZZ1n/README.md).
+
 - Verify a restore of the 05:31 UTC East alert-audit backup. Both restored table fingerprints
   matched the receipt. See the
   [readback and isolated restore](tmp/tasks/dev/east-audit-0531-nmIok5PB/README.md).

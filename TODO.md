@@ -478,6 +478,9 @@
     hashes changed, and the receipt verifier uses the refreshed plans. GitLab still lacks the
     release commit on main. The 04:18 UTC write probe failed in macOS Keychain. See the
     [current release inputs](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).
+  - All five input hashes match the queued plans at local commit `42e3d8a3`. The original
+    release anchor still has the correct inputs. GitLab main still lacks that commit. See the
+    [current plan and receipt checks](tmp/tasks/dev/release-context-0536-XrcVZZ1n/README.md).
   - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
         proved that a public branch read can pass when the push endpoint denies access. The dry
         run skips the local hook and sends no ref updates. The separate checkout write probe
