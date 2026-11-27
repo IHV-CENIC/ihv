@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-27
+
+- Save i360 extraction in resumable batches. A retry validates each completed
+  view against its saved hash. Start the first full B North video on CPU scratch.
+  See the [run record](tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md).
+
 ## 2026-11-26
 
 - Trace the East seed delay to the destination inventory. The writer reached 390,000 East files
