@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the first checksum report from the current East seed. The other four readers added
+  checksum output on their original Pods. See the
+  [relay and reader checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/east-seed.md).
+
 - Verify the first Central alert-audit backup after the database resize. A reader on a separate
   node verified both private object versions. All three monitoring routes matched the native
   completion. See the

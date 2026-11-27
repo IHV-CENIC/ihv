@@ -655,6 +655,11 @@
         the original writer was active. The writer's receipt and independent readback remain
         pending. See the
         [reader and writer checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#1446-utc-checksum-progress).
+  - [x] Verify the first checksum report from the current East seed. The writer's relay
+        received the West slot 1 report at 16:49:51 UTC. Its header matches the current
+        session, claim, and plan digest. The other four readers added checksum output without a
+        Pod replacement. The full receipt and independent readback remain pending. See the
+        [relay and reader checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/east-seed.md).
   - [x] Measure bounded concurrency for the East destination inventory. The local prototype
         matched 5,761 files and rejected three special-file controls. The read-only East Job
         matched 167 files across eight cohorts. Four workers cut the first-pass median from
