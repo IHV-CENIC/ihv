@@ -170,10 +170,14 @@
           readers verified the exact new snapshot stamps. The primary returned two control
           observations and lacked all eleven timestamps in the gap. See the
           [snapshot readback and primary query](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1537-utc-readback-and-primary-gap).
-    - [/] Verify alert email recovery after the 15:26 UTC Job reached its deadline. Its
-      terminating Pod holds the schedule. The runtime reported FailedKillPod. The 15:45 UTC
-      audit found no recovery email for any of the ten cleared alerts. Verify terminal Pod
-      cleanup and scheduled delivery. See the
+    - [x] Keep future alert email Jobs off the node with runtime cleanup timeouts. The live
+          registry and CronJob match the maintained placement. The original Job kept its UID
+          and spec. Review the hold on December 2 UTC. See the
+          [placement and native checks](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md).
+    - [/] Verify alert email recovery after the 15:26 UTC Job reached its deadline. Its main
+      container exited zero, but the runtime failed to clean up the Pod. The terminating Pod
+      holds the schedule. The 15:45 UTC audit found no recovery email for any of the ten
+      cleared alerts. Verify terminal Pod cleanup and scheduled delivery. See the
       [bridge and delivery checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#alert-email-bridge).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native

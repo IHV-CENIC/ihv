@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Keep future alert email Jobs off the node where runtime cleanup held the schedule. The live
+  registry and CronJob match the maintained hold. See the
+  [placement and native checks](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md).
+
 - Verify NRP admission and resize the retained ThingsBoard East expired-WAL drill. The
   replacement released 500 millicores and 8 GiB of requested capacity. It kept both claims and
   resumed WAL streaming. See the

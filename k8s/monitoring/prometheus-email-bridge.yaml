@@ -116,6 +116,7 @@ spec:
                           - nrp-01.laccd.edu
                           - k8s-haosu-21.sdsc.optiputer.net
                           - k8s-chase-ci-07.calit2.optiputer.net
+                          - node-2-6.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532
