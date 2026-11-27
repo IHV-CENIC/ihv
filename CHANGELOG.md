@@ -2,6 +2,20 @@
 
 ## 2026-11-27
 
+- Check NRP account utilization and admit Pod and Job dry runs in IHV and ThingsBoard. The
+  portal lists only the Kafka memory flag. All six East seed Pods already request one CPU and 2
+  GiB. See the
+  [utilization and admission checks](tmp/tasks/dev/nrp-account-2022-DAFCzt/README.md).
+
+- Verify that both monitoring replicas stopped reporting the old Pacific attachments. Replay
+  the candidate rule against the observed disappearance. Pacific still has five incomplete
+  placement groups. See the
+  [Pacific hold review](tmp/tasks/dev/pacific-held-check-6Xb6o2/README.md).
+
+- Verify both private object versions for the scheduled 20:21 UTC Central alert-audit backup.
+  Both monitoring replicas and the public route matched the completion time. See the
+  [Central backup checks](tmp/tasks/dev/central-audit-2021-8Utyp9/README.md).
+
 - Restore the scheduled 20:11 UTC West audit backup from its exact private version. Both table
   fingerprints matched the receipt. The East seed reader passed a fresh dry run and still needs
   the final seed receipt. See the
