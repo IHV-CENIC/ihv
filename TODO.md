@@ -151,6 +151,12 @@
           rendered eight lines with the exact timestamps in an offline check. The 14:18:15 UTC
           observation still needs its original source. See the
           [staged payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/purpleair-staged-proof-1513.json).
+    - [x] Audit the two failed snapshot checks and collector scheduling at 15:20 UTC. Both
+          readers rejected the retained snapshots as stale. SMTP accepted one email per firing
+          alert across all ten identities. The 15:10 collector reached its deadline during the
+          initializer image pull. Its terminating Pod blocked the 15:20 start. Both 15:15
+          snapshot writers also failed. See the
+          [native and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#snapshot-checks-and-collector-scheduling-at-1520-utc).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the

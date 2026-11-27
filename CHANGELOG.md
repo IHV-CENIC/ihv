@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the stale InfluxDB readback failures and the blocked 15:20 PurpleAir start. SMTP
+  accepted one email per firing alert across all ten identities. See the
+  [native and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#snapshot-checks-and-collector-scheduling-at-1520-utc).
+
 - Stage the eight verified PurpleAir observations for recovery. The maintained InfluxDB sink
   rendered the exact timestamps in an offline check. See the
   [staged payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/purpleair-staged-proof-1513.json).
