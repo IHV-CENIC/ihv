@@ -295,16 +295,15 @@
     and checks for an existing readback Job before it retries. Keep the original writer, the
     independent readback gate, and both schedule holds. See the
     [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
-  - [/] Test releasing reader reservations after each checksum report. The worker can now exit
-    after its selected proof round and check retained reports before a later round. Fresh Linux
-    containers with read-only data mounts passed both rounds. A separate writer test reconciled
-    a changed West file and passed destination-only readback. Both reviews and the full gate
-    passed. NRP denied the isolated Job again. Qualify fresh native Pods and a controller that
-    starts each round after assignment. Preserve active capacity, the 20-hour limit, and full
-    East readback. See the
-    [reader and admission checks](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md)
-    and the
-    [reader reservations](tmp/tasks/dev/east-reader-reservations-2157-20261126-yjhpIX/README.md).
+  - [/] Test releasing reader reservations after each checksum report. The operator tool starts
+    indexed Jobs for a published round after earlier Jobs complete. It binds the relay to the
+    exact writer UID and limits reader time to the writer's remaining budget. Both reviews and
+    the full gate passed. NRP denied the native test Job again. Publish the worker through
+    GitLab CI. Qualify native startup, grouped reservations, and full destination readback. See
+    the
+    [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
+    and
+    [one-round reader validation](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero

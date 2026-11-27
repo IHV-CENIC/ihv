@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Plan and launch indexed mirror readers after the writer publishes each proof round. Bind the
+  launch to the writer UID, claims, previous Jobs, and remaining deadline. See the
+  [launcher checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md).
+
 - Verify clearance for four retired Splat Job alerts after their 30-minute sample window. The
   delivery audit matched the earlier acceptances. See the
   [clearance and delivery checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/retired-alerts/README.md).

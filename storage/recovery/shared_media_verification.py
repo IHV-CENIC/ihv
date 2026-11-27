@@ -24,6 +24,7 @@ from uuid import uuid4
 RUN_ID = re.compile(r"\d{8}T\d{6}Z-[a-f0-9]{32}\Z")
 SHA256 = re.compile(r"[a-f0-9]{64}\Z")
 CONTROL = ".ihv-mirror"
+MAX_VERIFICATION_PASSES = 3
 
 
 def scheduled_session(job_name: str, cronjob: str, namespace: str, east_claim: str) -> str:
@@ -317,6 +318,7 @@ class RelayConfig:
     west_readers: int
     east_readers: int
     timeout: float
+    writer_uid: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -391,9 +393,10 @@ class VerificationRelay:
             raise ValueError("The verification relay must be a directory.")
         directory.mkdir(exist_ok=True)
         self.directory.mkdir()
-        _publish(
-            self.directory / "binding.json", ((config.run, config.east_claim, uuid4().hex),)
-        )
+        binding: tuple[str, ...] = (config.run, config.east_claim, uuid4().hex)
+        if config.writer_uid is not None:
+            binding += (config.writer_uid,)
+        _publish(self.directory / "binding.json", (binding,))
 
     def collect(
         self, pending: Mapping[str, Mapping[str, int]], attempt: int, available_bytes: int

@@ -17,6 +17,7 @@ from storage.recovery.shared_media_verification import CONTROL, SHA256
 
 ROOT = Path(__file__).resolve().parents[2]
 _JOB_NAME_LABEL = "batch.kubernetes.io/job-name"
+_JOB_UID_FIELD = "metadata.labels['batch.kubernetes.io/controller-uid']"
 _READER_INDEX_FIELD = "metadata.labels['batch.kubernetes.io/job-completion-index']"
 
 
@@ -102,6 +103,7 @@ def render_schedule(
         resources["ephemeral-storage"] = "2Gi"
     volumes["temporary"]["emptyDir"]["sizeLimit"] = "2Gi"
     _expose_field(worker, "IHV_MIRROR_JOB_NAME", f"metadata.labels['{_JOB_NAME_LABEL}']")
+    _expose_field(worker, "IHV_MIRROR_JOB_UID", _JOB_UID_FIELD)
     _expose_field(worker, "IHV_MIRROR_NAMESPACE", "metadata.namespace")
 
     readers = []

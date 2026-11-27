@@ -30,7 +30,6 @@ RUN_ID = verification.RUN_ID
 SHA256 = verification.SHA256
 CONTROL = verification.CONTROL
 safe_path = verification.safe_path
-_MAX_VERIFICATION_PASSES = 3
 
 
 def scan_source(
@@ -385,7 +384,7 @@ def copy_media(
             # arrivals during seeding join this receipt rather than being silently omitted.
             files, directories = inventory()
             contents: dict[str, dict[str, Any]] = {}
-            for attempt in range(1, _MAX_VERIFICATION_PASSES + 1):
+            for attempt in range(1, verification.MAX_VERIFICATION_PASSES + 1):
                 pending = {name: row for name, row in files.items() if name not in contents}
                 repairs: list[str] = []
                 checked: dict[str, dict[str, Any]]
@@ -614,11 +613,19 @@ def main() -> None:
     parser.add_argument("--relay-root", type=Path, default=Path("/verification"))
     parser.add_argument("--proof-role", choices=("west", "east"))
     parser.add_argument("--proof-round", type=int)
+    parser.add_argument("--proof-deadline", type=datetime.fromisoformat)
     parser.add_argument("--reader-slot", type=int)
     parser.add_argument("--claim-uid")
     args = parser.parse_args()
     if args.proof_round is not None and (args.action != "read-shards" or args.proof_round < 1):
         parser.error("--proof-round requires read-shards and a positive round number.")
+    timeout = args.verification_timeout
+    if args.proof_deadline is not None:
+        if args.proof_round is None or args.proof_deadline.tzinfo is None:
+            parser.error("--proof-deadline requires a proof round and a time zone.")
+        timeout = min(timeout, (args.proof_deadline - datetime.now(UTC)).total_seconds())
+        if timeout <= 0:
+            parser.error("The proof deadline has expired.")
     session = args.verification_session
     slot = args.reader_slot if args.reader_slot is not None else 0
     if args.verification_cronjob is not None:
@@ -652,7 +659,7 @@ def main() -> None:
             args.proof_role,
             args.claim_uid,
             slot,
-            timeout=args.verification_timeout,
+            timeout=timeout,
             proof_round=args.proof_round,
         )
     elif args.action == "copy":
@@ -667,6 +674,9 @@ def main() -> None:
                 args.west_readers,
                 args.east_readers,
                 args.verification_timeout,
+                writer_uid=(os.environ.get("IHV_MIRROR_JOB_UID") or None)
+                if args.verification_cronjob is not None
+                else None,
             )
         copy_media(
             args.source,

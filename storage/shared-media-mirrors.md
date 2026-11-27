@@ -131,6 +131,25 @@ it. Use an explicit session ID for manually created Jobs.
 Check the live claim UIDs and review the rendered plan before applying it. Qualify the writer,
 both reader Jobs, and the independent destination readback before daily activation.
 
+### Launch one proof round at a time
+
+Use this opt-in operator command from a host that mounts the destination relay. Keep the
+persistent-reader schedules suspended during this test. Start the reviewed writer by its
+CronJob schedule. Use the same rendered plan and exact native writer Job UID on each call.
+
+```sh
+.venv/bin/python -m storage.recovery.shared_media_rounds \
+  --context nautilus --schedule mirror-schedule.json \
+  --writer-job "$writer_job" --writer-uid "$writer_uid" --relay-root "$relay_mount"
+```
+
+The command prints the indexed reader Jobs for the newest published assignment. Add `--launch`
+to create those Jobs. Repeat after each new assignment. The relay binding must contain the
+current writer UID. Existing Jobs must match the reviewed image, mounts, owner and arguments.
+Launch waits for earlier reader Jobs to complete. The writer's remaining time limits both the
+reader Job and its proof deadline. The writer's terminal receipt and an independent
+destination-only readback still qualify the mirror.
+
 ## Independent readback
 
 Use the matching [East](k8s/ihv-data-cephfs-east-readback.job.yaml) or
