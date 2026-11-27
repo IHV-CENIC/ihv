@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Preserve pending Pod memory warnings through brief main exporter outages. Both Prometheus
+  replicas loaded the verified rule and kept their existing timers. See the
+  [live gap replay and rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).
+
 - Verify the scheduled West refresh and measure all five East checksum reader reservations.
   See the
   [original Jobs and both replicas' metrics](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/west-refresh-and-east-reservations.md).

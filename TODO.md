@@ -1079,9 +1079,9 @@
     local guard passed 13 cases and the existing behavior tests. It requires fresh memory for
     every expected container under the same Pod UID. A bounded observer checked both replicas
     every 15 seconds. Five live reads failed on replica 0. Retained samples show that both
-    replicas kept all four timers at those timestamps. Use a real gap to verify input
-    visibility before a live change. The 30-minute capture observed no new recording gap. Both
-    replicas kept the same four pending timers. Two local Prometheus processes then reproduced
+    replicas kept all four timers at those timestamps. The 30-minute capture observed no new
+    recording gap. Both replicas kept the same four pending timers. Two local Prometheus processes
+    then reproduced
     the reset and verified the candidate through exporter recovery with a shorter timer. See
     the [live gap capture](tmp/tasks/dev/memory-triggered-2350-20261126-vj7l2T/README.md), the
     [local Prometheus recovery test](tmp/tasks/dev/memory-native-replay-2340-20261126-XdmhhM/README.md),
@@ -1089,6 +1089,15 @@
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
     [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
     [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
+  - [x] Keep pending memory warnings through a brief main exporter outage. Two natural
+    proxy OOM kills reset four timers on both replicas. The reviewed rule recovered all 44
+    missing Pod evaluations in read-only replays. Both replicas loaded it by 04:00 UTC and
+    kept all four current timers. Both reviews and the full gate passed. See the
+    [gap, replay, and live rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).
+  - [/] WAIT: Verify warning continuity through the next natural exporter outage with the
+    revised rule loaded. The two-hour observer checks both replicas. Keep full replica
+    restarts and the proxy OOM investigation open. See the
+    [live observer](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/watch-rollout-memory.jsonl).
   - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
     Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
     19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup

@@ -128,6 +128,87 @@ spec:
           expr: >-
             (ihv:pod_cpu_usage:cores / (ihv:pod_cpu_limit:cores > 0)) and on (namespace, pod)
             ihv:pod_cpu_eligible:cores
+        - record: ihv:pod_memory_unique_uid:info
+          expr: >-
+            max by (namespace, pod, uid) (kube_pod_info{namespace=~"ihv-cenic|nrp-thingsboard",uid!=""})
+            and on (namespace, pod) (
+              count by (namespace, pod) (
+                max by (namespace, pod, uid) (kube_pod_info{namespace=~"ihv-cenic|nrp-thingsboard",uid!=""})
+              ) == 1
+            )
+        # Update the snapshot only after the ordinary rule can evaluate all inputs.
+        - record: ihv:pod_memory_snapshot_request:bytes
+          expr: >-
+            (ihv:pod_memory_eligible:bytes and on (namespace, pod) ihv:pod_memory_request_use:ratio)
+            * on (namespace, pod) group_left (uid) ihv:pod_memory_unique_uid:info
+        - record: ihv:pod_memory_snapshot_container:info
+          expr: >-
+            (
+              max by (namespace, pod, container) (
+                kube_pod_container_info{namespace=~"ihv-cenic|nrp-thingsboard"} or ihv:pod_init_sidecars:bool
+              ) and on (namespace, pod) ihv:pod_memory_snapshot_request:bytes
+            ) * on (namespace, pod) group_left (uid) ihv:pod_memory_unique_uid:info
+        - record: ihv:pod_memory_fresh_container:bytes
+          expr: >-
+            max by (namespace, pod, uid, container) (
+              label_replace(
+                container_memory_usage_bytes{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""}
+                and (
+                  time() - timestamp(
+                    container_memory_usage_bytes{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""}
+                  ) < 75
+                ),
+                "uid", "$1-$2-$3-$4-$5", "id",
+                ".*pod([[:xdigit:]]{8})[-_]([[:xdigit:]]{4})[-_]([[:xdigit:]]{4})[-_]([[:xdigit:]]{4})[-_]([[:xdigit:]]{12})([.]slice)?/.*"
+              )
+            )
+        - record: ihv:pod_memory_snapshot_use:ratio
+          expr: >-
+            (
+              sum by (namespace, pod, uid) (ihv:pod_memory_fresh_container:bytes)
+              / on (namespace, pod, uid) last_over_time(ihv:pod_memory_snapshot_request:bytes[2m])
+            )
+            and on (namespace, pod, uid) (
+              count by (namespace, pod, uid) (
+                ihv:pod_memory_fresh_container:bytes
+                and on (namespace, pod, uid, container) last_over_time(ihv:pod_memory_snapshot_container:info[2m])
+              ) == on (namespace, pod, uid) count by (namespace, pod, uid) (
+                last_over_time(ihv:pod_memory_snapshot_container:info[2m])
+              )
+            )
+            and on (namespace, pod, uid) (
+              count by (namespace, pod, uid) (ihv:pod_memory_fresh_container:bytes)
+              == on (namespace, pod, uid) count by (namespace, pod, uid) (
+                last_over_time(ihv:pod_memory_snapshot_container:info[2m])
+              )
+            )
+            and on (namespace, pod) (
+              count by (namespace, pod) (count by (namespace, pod, uid) (ihv:pod_memory_fresh_container:bytes)) == 1
+            )
+            and on (namespace, pod, uid) (
+              last_over_time(ihv:pod_memory_snapshot_request:bytes[2m])
+              unless on (namespace, pod) kube_pod_info{namespace=~"ihv-cenic|nrp-thingsboard",uid!=""}
+              or on (namespace, pod, uid) ihv:pod_memory_unique_uid:info
+            )
+            and on (namespace, pod, uid) (
+              last_over_time(ihv:pod_memory_snapshot_request:bytes[2m])
+              unless on (namespace, pod) ihv:pod_memory_request:bytes
+              or on (namespace, pod, uid) (
+                last_over_time(ihv:pod_memory_snapshot_request:bytes[2m])
+                == on (namespace, pod) group_left ihv:pod_memory_request:bytes
+              )
+            )
+            unless on (namespace, pod) (
+              kube_pod_deletion_timestamp{namespace=~"ihv-cenic|nrp-thingsboard"}
+              or on (namespace, pod) (
+                kube_pod_status_phase{namespace=~"ihv-cenic|nrp-thingsboard",phase=~"Pending|Succeeded|Failed|Unknown"} == 1
+              )
+            )
+        - record: ihv:pod_memory_exporter_gap_use:ratio
+          expr: >-
+            ihv:pod_memory_snapshot_use:ratio
+            and on () (min_over_time(up{job="kube-state-metrics",instance=~".*:8443"}[2m]) == 0)
+            unless on (namespace, pod) ihv:pod_memory_request_use:ratio
         - alert: IHVPodCPUUnderutilized
           expr: >-
             ihv:pod_cpu_request_use:ratio <= 0.20
@@ -141,8 +222,26 @@ spec:
             summary: IHV pod CPU use is persistently low
             description: "{{ $labels.namespace }}/{{ $labels.pod }} has used {{ humanizePercentage $value }} of its requested CPU for 1h. Review sizing and workload demand before reducing resources."
         - alert: IHVPodMemoryUnderutilized
+          # After an exporter gap, continue the timer only for the same Pod and request.
           expr: >-
-            ihv:pod_memory_request_use:ratio <= 0.20
+            (
+              (
+                ihv:pod_memory_request_use:ratio
+                unless on (namespace, pod) (ihv:pod_memory_exporter_gap_use:ratio offset 30s <= 0.20)
+              )
+              or on (namespace, pod) (
+                ihv:pod_memory_request_use:ratio
+                and on (namespace, pod) (
+                  (
+                    ihv:pod_memory_snapshot_request:bytes
+                    == on (namespace, pod, uid) last_over_time(ihv:pod_memory_snapshot_request:bytes[2m] offset 30s)
+                  )
+                  and on (namespace, pod, uid) (ihv:pod_memory_exporter_gap_use:ratio offset 30s <= 0.20)
+                  and on (namespace, pod, uid) (ihv:pod_memory_snapshot_use:ratio <= 0.20)
+                )
+              )
+              or on (namespace, pod) max by (namespace, pod) (ihv:pod_memory_exporter_gap_use:ratio)
+            ) <= 0.20
           for: 6h
           labels:
             runbook: ihv-monitoring
