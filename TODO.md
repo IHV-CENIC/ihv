@@ -1033,6 +1033,10 @@
     unavailable. The archive records one accepted outage email. All 106 terminal Job alerts on
     replica 0 match native failures and saved acknowledgments. See the
     [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
+  - Four more retired Splat Job alerts cleared by 01:15:26 UTC. Both replicas and the public
+    endpoint agree. Kubernetes still has no Job under those names. All four have seven-day TTLs
+    in the private archives, and the delivery audit found no new notices. See the
+    [retirement and delivery checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/retired-alerts/README.md).
   - Seven retired Splat Job alerts cleared across both replicas and the public endpoint by
     08:53 UTC. The saved failure acknowledgments remain. The delivery archive records no new
     notices for those UIDs. See the

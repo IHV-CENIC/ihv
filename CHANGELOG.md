@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify clearance for four retired Splat Job alerts after their 30-minute sample window. The
+  delivery audit matched the earlier acceptances. See the
+  [clearance and delivery checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/retired-alerts/README.md).
+
 - Verify the 01:11 UTC West alert-audit backup by exact object version. Both Prometheus
   replicas and the public endpoint matched the native completion time. See the
   [West backup checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/west/README.md).
