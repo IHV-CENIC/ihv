@@ -2,6 +2,14 @@
 
 ## 2026-11-27
 
+- Reproduce the NRP Kafka memory flag across five container instances. The live broker had zero
+  memory-limit events and all 645 partitions had three in-sync replicas. See the
+  [broker and admission checks](tmp/tasks/dev/kafka-memory-2036-Z9QRZz/README.md).
+
+- Restore the scheduled 20:31 UTC East audit backup from its exact private version. Both table
+  fingerprints matched the receipt in temporary PostgreSQL. See the
+  [East restore and monitoring checks](tmp/tasks/dev/east-audit-2031-GLjyd7/README.md).
+
 - Review Cisco2 and CSU2 placement exclusions with the deployed bridge images. Cisco2 passed
   active Dagster health, and CSU2 passed the archive heartbeat read. Retain both exclusions and
   review again on December 4. See the
