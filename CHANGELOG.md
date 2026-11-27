@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the first Central alert-audit backup after the database resize. A reader on a separate
+  node verified both private object versions. All three monitoring routes matched the native
+  completion. See the
+  [Central backup evidence](tmp/tasks/dev/urgent-recheck-1715-0Lw0wuwc/central-1721/README.md).
+
 - Verify 55 firing Job alerts and retain evidence for 12 retired Jobs. The delivery audit found
   one acceptance per UID. Thanos recovered seven historical Pod identities and showed two OOM
   kills. See the

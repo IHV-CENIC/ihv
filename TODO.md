@@ -64,6 +64,10 @@
         completed at 17:11:29 UTC. A separate reader verified both exact private object
         versions. Both named replicas and the public endpoint matched the native time. See the
         [scheduled backup and readback](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/west-1711/README.md).
+  - [x] Verify the first Central alert-audit backup after the database resize. The natural Job
+        completed at 17:21:16 UTC. A reader on a separate node verified both private object
+        versions. All three monitoring routes matched the native time. See the
+        [Central backup and readback](tmp/tasks/dev/urgent-recheck-1715-0Lw0wuwc/central-1721/README.md).
   - [x] Audit the 09:17 UTC terminal Job alerts and the 09:21 UTC Central backup. Both named
         replicas and the public endpoint agreed on 60 firing Jobs. Each had one accepted email,
         as did seven retired Jobs. The bridge had zero pending UID deliveries. The scheduled
