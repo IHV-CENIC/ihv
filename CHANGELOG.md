@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the East CephFS proof fixture after correcting its node selector. The read-only reader
+  on a separate node verified all 500,000 proof rows. See the
+  [native fixture and held-task checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
+
 - Apply the reviewed survey journal guard to the idle East Dagster CronJob. The live command
   matches the maintained manifest. The observer follows the next natural writer and its
   read-only reader. See the

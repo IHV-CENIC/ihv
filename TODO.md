@@ -601,12 +601,15 @@
   - [/] Test releasing reader reservations after each checksum report. The operator tool starts
     indexed Jobs for a published round after earlier Jobs complete. It binds the relay to the
     exact writer UID and limits reader time to the writer's remaining budget. Both reviews and
-    the full gate passed. NRP denied the native test Job again. Publish the worker through
-    GitLab CI. At 02:40 UTC, the five original readers still requested 10 CPU cores, 10 GiB of
-    memory, and 10 GiB of ephemeral storage after publishing their first reports. Each peaked
-    below 1 millicore and 48 MiB in the prior 30 minutes. Keep those readers available for
-    later assignments until the writer closes. Qualify native startup, grouped reservations,
-    and full destination readback. See the
+    the full gate passed. The current admission check passed after the scratch fixture used
+    separate node selector terms. A fresh reader verified all 500,000 proof rows on a second
+    node. Publish the worker through GitLab CI and qualify the new grouped Jobs. See the
+    [current fixture and admission checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
+    At 02:40 UTC, the five original readers requested 10 CPU cores, 10 GiB of memory, and 10
+    GiB of ephemeral storage after publishing their first reports. Each peaked below 1
+    millicore and 48 MiB in the prior 30 minutes. Keep those readers available for later
+    assignments until the writer closes. Qualify native startup, grouped reservations, and full
+    destination readback. See the
     [live reservation and merge checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md),
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
@@ -772,6 +775,10 @@
     observer verifies receipts against these inputs. GitLab main still lacks the refreshed
     release commit. See the
     [replayed build plans and receipt checks](tmp/tasks/dev/release-context-1131-aVg7DK4Q/README.md).
+  - GitLab main still lacks the release commit. The SSH endpoint published by the project
+    passed host-key verification and rejected the local public key. The connected GitLab app
+    returned project not found. See the
+    [current GitLab connection checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
   - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
         proved that a public branch read can pass when the push endpoint denies access. The dry
         run skips the local hook and sends no ref updates. The separate checkout write probe
@@ -1506,9 +1513,12 @@
 
 - [/] Qualify consistent alert state across both public Prometheus replicas. The email bridge
   now reads both named replicas and combines firing alerts by logical identity. Recovery
-  requires readable rule state from both replicas. A separate 21-sample public Thanos window
-  fails consistency qualification, so it is not selected. Shared monitoring workload reads and
-  deployment writes remain denied. The November 22 named-replica check found four
+  requires readable rule state from both replicas. From 16:33 to 16:43 UTC, the public route
+  and both named replicas agreed at all 21 sample times. The project account cannot patch the
+  shared rules. See the
+  [current three-route comparison](tmp/tasks/dev/continued-waits-1643-igcjLfYc/compared-live-range.json).
+  An earlier public Thanos window failed consistency checks. Shared monitoring workload reads
+  and deployment writes remain denied. The November 22 named-replica check found four
   `KubeJobFailed` identities seen on only one replica. Repair the shared service through its
   monitoring owner. The November 24 fixed-time check matched 133 identities across both
   replicas and the public endpoint. The November 23 check passed 16 of 21 samples. Five sample
