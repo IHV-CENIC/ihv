@@ -1593,6 +1593,10 @@
   the
   [deadline and handoff checks](tmp/tasks/dev/pacific-inventory-deadline-2234-rUI75X/README.md).
 
+  The checksum reader handoff waits for all five assignments and the same running writer
+  container. Keep the schedule suspended until the seed and destination-only readback pass. See
+  the [reader handoff and tests](tmp/tasks/dev/pacific-reader-handoff-2240-hfvKXG/README.md).
+
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
       index. All 12 exact-key checks passed. If the original timeout recurs, capture the exact

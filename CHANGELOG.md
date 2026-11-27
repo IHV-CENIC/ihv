@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Start the Pacific checksum reader handoff. It waits for the same running writer container and
+  all five assignments before starting the two indexed Jobs. See the
+  [reader handoff and tests](tmp/tasks/dev/pacific-reader-handoff-2240-hfvKXG/README.md).
+
 - Restore the 22:31 UTC East alert-audit backup from its exact private archive version. Both
   table fingerprints and all three monitoring routes matched. See the
   [restore and monitoring checks](tmp/tasks/dev/east-audit-2231-cPL28c/README.md).
