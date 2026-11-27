@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Use the last complete container set in the memory warning fallback. Both Prometheus replicas
+  loaded the rule and preserved the four pending timers. See the
+  [membership checks and rollout](tmp/tasks/dev/memory-snapshot-membership-0506-VzjnXmGU/README.md).
+
 - Verify the 05:11 UTC West alert-audit backup and the next kube-state-metrics outage. Both
   replicas kept all four memory warning timers. See the
   [backup and outage evidence](tmp/tasks/dev/west-audit-0511-31x4Fppl/README.md).

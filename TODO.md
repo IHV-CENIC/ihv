@@ -1129,6 +1129,13 @@
         covered all 20 missing Pod evaluations and preserved all four timer start times through
         recovery. Keep full replica restarts and the proxy OOM investigation open. See the
         [first natural gap after rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md#first-natural-exporter-gap).
+  - [x] Use the last complete container set for each memory warning. A confirmed init sidecar
+        stop no longer leaves an old sidecar in the fallback set. Both reviews and the full
+        gate passed. Both replicas loaded the rule and kept all four original warning timers.
+        See the
+        [membership replay and live rollout](tmp/tasks/dev/memory-snapshot-membership-0506-VzjnXmGU/README.md).
+  - [/] Verify the new membership rule through a natural exporter outage. The live observer
+    checks both replicas. Keep the full replica restart and exporter OOM reviews open.
   - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
     Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
     19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup

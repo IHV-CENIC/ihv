@@ -201,11 +201,23 @@ def _memory_exporter_gap_case(
         )
     for container in ("main", "sidecar"):
         labels = f'{pod},container="{container}"'
-        add(f"kube_pod_container_info{{{labels}}}", 1, missing)
+        stopped_init = container == "sidecar" and changed_input.startswith("stopped-init-")
+        stop_before_gap = stopped_init and changed_input == "stopped-init-before-gap"
+        kind = "init_container" if stopped_init else "container"
+        policy = ',restart_policy="Always"' if stopped_init else ""
+        add(f"kube_pod_{kind}_info{{{labels}{policy}}}", 1, missing)
+        if stopped_init:
+            add(
+                f"kube_pod_init_container_status_running{{{labels}}}",
+                1,
+                missing,
+                0,
+                pre_gap=f"1+0x{gap_start - 2} 0" if stop_before_gap else None,
+            )
         request = 2**32
         resized = 2**33
         add(
-            f'kube_pod_container_resource_requests{{{labels},resource="memory"}}',
+            f'kube_pod_{kind}_resource_requests{{{labels},resource="memory"}}',
             request,
             f"stale stale {resized}" if partial_recovery else missing,
             resized if partial_recovery or changed_input == "recovery-resize" else request,
@@ -214,8 +226,10 @@ def _memory_exporter_gap_case(
         memory_gap = " ".join(
             [str(2**31 if changed_input == "high-memory" else low)] * gap_ticks
         )
-        if changed_input == "replacement" or (
-            changed_input == "missing-container" and container == "sidecar"
+        if (
+            stopped_init
+            or changed_input == "replacement"
+            or (changed_input == "missing-container" and container == "sidecar")
         ):
             memory_gap = missing
         elif changed_input == "old-memory":
@@ -224,16 +238,21 @@ def _memory_exporter_gap_case(
             memory_gap = f"{low} _ _"
         raw_metric = f'container_memory_usage_bytes{{{labels},image="test"'
         recovered_memory: int | str = low
-        if replace_raw_on_recovery:
+        if stopped_init or replace_raw_on_recovery:
             recovered_memory = "stale"
         elif stale_raw_on_recovery:
             recovered_memory = f"_ {low}+0x4"
+        pre_gap_memory = None
+        if stop_before_gap:
+            pre_gap_memory = f"{low}+0x{gap_start - 2} stale"
+        elif changed_input == "old-memory":
+            pre_gap_memory = f"{low}+0x715 _ _"
         add(
             raw_metric + f',id="/kubepods/burstable/pod{uid}/{container}"}}',
             low,
             memory_gap,
             recovered_memory,
-            pre_gap=f"{low}+0x715 _ _" if changed_input == "old-memory" else None,
+            pre_gap=pre_gap_memory,
         )
         if changed_input == "replacement" or replace_raw_on_recovery:
             input_series.append(
@@ -512,6 +531,16 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
         _memory_exporter_gap_case(
             "Missing container ends the warning",
             changed_input="missing-container",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "The last full snapshot drops an init sidecar stopped before the gap",
+            changed_input="stopped-init-before-gap",
+            expected_firing=1,
+        ),
+        _memory_exporter_gap_case(
+            "A gap cannot confirm the missing init sidecar stopped",
+            changed_input="stopped-init-during-gap",
             expected_firing=0,
         ),
         _memory_exporter_gap_case(

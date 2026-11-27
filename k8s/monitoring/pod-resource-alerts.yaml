@@ -141,13 +141,23 @@ spec:
           expr: >-
             (ihv:pod_memory_eligible:bytes and on (namespace, pod) ihv:pod_memory_request_use:ratio)
             * on (namespace, pod) group_left (uid) ihv:pod_memory_unique_uid:info
-        - record: ihv:pod_memory_snapshot_container:info
+        - record: ihv:pod_memory_snapshot_container:timestamp_seconds
           expr: >-
-            (
-              max by (namespace, pod, container) (
-                kube_pod_container_info{namespace=~"ihv-cenic|nrp-thingsboard"} or ihv:pod_init_sidecars:bool
-              ) and on (namespace, pod) ihv:pod_memory_snapshot_request:bytes
-            ) * on (namespace, pod) group_left (uid) ihv:pod_memory_unique_uid:info
+            (0 * max by (namespace, pod, container) (
+              kube_pod_container_info{namespace=~"ihv-cenic|nrp-thingsboard"} or ihv:pod_init_sidecars:bool
+            )) + on (namespace, pod) group_left (uid) timestamp(ihv:pod_memory_snapshot_request:bytes)
+        # Keep one complete container set per Pod UID. Read the old series until the first new snapshot.
+        - record: ihv:pod_memory_snapshot_expected_container:info
+          expr: >-
+            group by (namespace, pod, uid, container) (
+              (
+                last_over_time(ihv:pod_memory_snapshot_container:timestamp_seconds[2m])
+                == on (namespace, pod, uid) group_left
+                max by (namespace, pod, uid) (
+                  last_over_time(ihv:pod_memory_snapshot_container:timestamp_seconds[2m])
+                )
+              ) or on (namespace, pod, uid) last_over_time(ihv:pod_memory_snapshot_container:info[2m])
+            )
         - record: ihv:pod_memory_fresh_container:bytes
           expr: >-
             max by (namespace, pod, uid, container) (
@@ -171,15 +181,15 @@ spec:
             and on (namespace, pod, uid) (
               count by (namespace, pod, uid) (
                 ihv:pod_memory_fresh_container:bytes
-                and on (namespace, pod, uid, container) last_over_time(ihv:pod_memory_snapshot_container:info[2m])
+                and on (namespace, pod, uid, container) ihv:pod_memory_snapshot_expected_container:info
               ) == on (namespace, pod, uid) count by (namespace, pod, uid) (
-                last_over_time(ihv:pod_memory_snapshot_container:info[2m])
+                ihv:pod_memory_snapshot_expected_container:info
               )
             )
             and on (namespace, pod, uid) (
               count by (namespace, pod, uid) (ihv:pod_memory_fresh_container:bytes)
               == on (namespace, pod, uid) count by (namespace, pod, uid) (
-                last_over_time(ihv:pod_memory_snapshot_container:info[2m])
+                ihv:pod_memory_snapshot_expected_container:info
               )
             )
             and on (namespace, pod) (
