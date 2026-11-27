@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Exclude PAS from future Central alert-audit backups after its registry timeout recurred.
+  Retain the December 2 review. See the
+  [placement and live verification](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/README.md).
+
 - Plan and launch indexed mirror readers after the writer publishes each proof round. Bind the
   launch to the writer UID, claims, previous Jobs, and remaining deadline. See the
   [launcher checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md).

@@ -245,6 +245,7 @@ spec:
                         values: # node-exclusions: audit-backup-central
                           - gp-argo.usd.edu
                           - oru.gp-argo.greatplains.net
+                          - pas.minn.net.internet2.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 70

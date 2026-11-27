@@ -4,6 +4,14 @@
 
 ### Urgent
 
+- [x] Keep the Central backup off `pas.minn.net.internet2.edu` while the registry timeout is
+      investigated. The live Central schedule and review registry carry the scoped hold. Retain
+      the December 2 review. See the
+      [placement checks](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/README.md).
+- [/] Verify the 02:21 UTC Central backup after the PAS placement hold. A local observer checks
+  the native Job, actual node, both private versions, and three monitoring endpoints. See the
+  [scheduled observer](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/next-central-watch.log).
+
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
 - [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
