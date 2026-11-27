@@ -33,10 +33,14 @@ June 17 Big 1 families. It also suppressed the existing Big 2 choices on both
 dates. The overlap rule flagged nearly all of each smaller Big 2 contribution
 as a possible repeated attempt. In each Big 1 flight, only exposure families
 1 through 3 have camera centers inside the Big 2 boundary. Families 1 and 2
-are at takeoff height. Family 3 is the first programmed point, about 50 m
-above takeoff. Family 4 begins the Big 1 run about 840 m away. Keep the
-production holds until source selection can admit Big 1 and preserve both
-Big 2 choices.
+are at takeoff height. Family 3 has the `point0` filename marker and is about
+50 m above takeoff. Family 4 begins the Big 1 run about 840 m away.
+
+A second isolated replay omitted those six families from area discovery.
+Both Big 1 selections kept the same members and family counts. All six
+existing Big 2–4 selections kept identical SHA-256 hashes. The full native
+reports retain all families. Both production holds remain in place until
+the maintained admission path can apply and verify the reviewed exclusion.
 
 - [Live journal records](source-records.json)
 - [June 8 native hold](DJI_202606081054_001-native.json) and [June 17 native hold](DJI_202606171216_001-native.json)
@@ -47,4 +51,5 @@ Big 2 choices.
 - [Post-scan journal read](post-scan/source-records.json)
 - [Same-day selection preview](post-scan/same-day-preview.json)
 - [Adjacent-area camera centers](post-scan/adjacent-area-families.json)
+- [Exact selection comparison](post-scan/same-day-launch-trim-exact.json)
 - [Focused workflow checks](post-scan/workflow-tests.log)

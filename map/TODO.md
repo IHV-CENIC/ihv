@@ -49,8 +49,10 @@
   hold and have no header rows. The fresh native scans qualified 5,704 headers, 1,140
   five-image families and 5,600 multipart layouts. The deployed ExifTool release matched all
   eight sampled companion and RGB headers. The isolated preview selects 585 and 547 Big 1
-  families. It also suppresses both Big 2 choices under the overlap rule. Resolve the Big 2
-  contributions before clearing either source hold. See the
+  families. It also suppresses both Big 2 choices under the overlap rule. An isolated replay
+  excludes each flight's first three families from area discovery and preserves all six Big 2–4
+  selection hashes. Qualify that exclusion in the maintained admission path before clearing
+  either source hold. See the
   [live holds and fresh scan](../tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
 
 - [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are
