@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the saved July 24 headland model after a report script failed. A separate Pod read all
+  256 registered images and the accepted checkpoint. See the
+  [checkpoint and alert checks](tmp/tasks/dev/urgent-recheck-1855-emLZYTQD/README.md).
+
 - Recover 686 cells in the July 24 Block P south gap and 1,437 in Block Q's northeast gap in
   private previews. Each added value comes from a calibrated July 24 view. See the
   [source and continuity checks](tmp/tasks/map/july24-p-south-source-WN4UGZUg/README.md).
