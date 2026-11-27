@@ -146,6 +146,11 @@
           matching source hashes. The primary and both replicas lack the sensor identity point
           at 14:18:15 UTC. See the
           [collector, public, and stored-value checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1500-utc-client-paths-and-observation-gap).
+    - [x] Stage the eight PurpleAir observations that match their source hashes. A read-only
+          ThingsBoard query supplied all 25 fields for each observation. The maintained sink
+          rendered eight lines with the exact timestamps in an offline check. The 14:18:15 UTC
+          observation still needs its original source. See the
+          [staged payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/purpleair-staged-proof-1513.json).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the

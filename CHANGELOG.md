@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Stage the eight verified PurpleAir observations for recovery. The maintained InfluxDB sink
+  rendered the exact timestamps in an offline check. See the
+  [staged payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/purpleair-staged-proof-1513.json).
+
 - Verify the 15:11 UTC West alert-audit backup. Both private object versions passed readback.
   All three monitoring routes reported the native completion by 15:13:39 UTC. See the
   [West backup and monitoring checks](tmp/tasks/dev/west-audit-1511-RNorhiU5/README.md).
