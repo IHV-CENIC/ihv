@@ -915,6 +915,24 @@
       See the
       [native attempts and recovery checks](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).
 
+<!-- working-on: Restore PurpleAir access to the primary InfluxDB Service. -->
+
+- [/] Restore PurpleAir access to the primary InfluxDB Service. The 10:40, 10:50, and 11:00 UTC
+  Jobs failed. Both replicas report failed-run and stale-success alerts. Fresh Pods time out at
+  TCP connect to both the Service and primary Pod addresses. An existing MCP Pod reaches both
+  addresses. The primary Pod stays Ready. A probe on the primary node could not start because
+  the Multus socket refused its request. The 11:10 collector failed. The InfluxDB watchdog also
+  timed out from within the InfluxDB namespace. Both replicas report the primary node's Calico
+  Pod unready since 10:28 UTC. Use the captured Pod UIDs and times to check the network
+  datapath. Verify both sinks and the metadata snapshots on natural runs after recovery. See
+  the
+  [failed attempts and connection tests](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md).
+  The 11:15 snapshots failed. The Central Pod reached the standby and timed out on the primary.
+  Fresh clients in both namespaces reached the scoped test receiver on
+  `node-2-11.sdsc.optiputer.net`. The candidate passed the primary's zone constraint. The
+  placement-only change passed server dry run. Wait for approval to restart the primary on that
+  node and mount its 50 GiB block claim.
+
 - [/] SKIP: The Haosu-07 image pull delays need platform runtime logs. The November 25 13:28
   Pacific CVAT autoscaler had 12 seconds left after startup. A later Central backup reader
   missed its deadline on the same node. Its image pull took 403 seconds including wait time.

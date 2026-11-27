@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Qualify an alternate network path for the InfluxDB primary. Fresh Pods in both namespaces
+  reached the test receiver, and the placement change passed server dry run. See the
+  [network and placement checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#alternate-node-check).
+
 - Verify the 11:11 UTC West alert-audit backup. An independent reader checked both private
   object versions. Both monitoring replicas and the public endpoint matched Kubernetes'
   completion time. See the
