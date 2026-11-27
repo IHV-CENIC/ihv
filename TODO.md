@@ -117,14 +117,11 @@
         fields in the receipt. Both named replicas and the public endpoint matched the native
         completion. See the
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
-  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Kubernetes replaced the
-    primary on the same node and original claim. The 15:30 collector wrote to both sinks. West
-    and Central passed independent readback of the new snapshots. The 15:40 collector also
-    wrote to both sinks. The primary lacks eleven observations. Ten have verified source data.
-    The node became unreachable again. Both 16:00 writers and the collector failed. The primary
-    recovered on another node with the original claim. The watchdog and retained snapshot
-    checks passed. The 16:10 collector wrote to both sinks. Twelve records now have staged
-    payloads. Verify the next snapshot writes and exact readback. See the
+  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. The primary recovered on
+    another node with the original claim. The 16:10 collector wrote to both sinks, and both
+    16:15 snapshots passed exact readback. The primary lacks thirteen observations. Twelve
+    records have staged payloads. Verify recovery delivery for the last two snapshot failures.
+    See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -197,6 +194,13 @@
           one observation to each sink. Both public PM2.5 series returned that observation. See
           the
           [collector and public checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1610-utc-collector-recovery).
+    - [x] Verify both fresh 16:15 UTC snapshots. Standalone readers verified the exact West and
+          Central writer stamps and reported zero problems. See the
+          [writer and independent reader checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1615-utc-fresh-snapshots).
+    - [x] Compare all thirteen affected PurpleAir timestamps with the replacement primary. The
+          query returned three controls and none of the thirteen timestamps. Twelve missing
+          records match staged payloads, and one still needs its source. See the
+          [primary and staged records comparison](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/primary-gap-staged-comparison-1615.json).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the

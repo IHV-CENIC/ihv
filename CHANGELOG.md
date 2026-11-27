@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify both fresh InfluxDB snapshots after the primary moved. Separate read-only Jobs
+  verified the exact West and Central stamps. The replacement primary returned three controls
+  and lacked all thirteen affected PurpleAir observations. See the
+  [fresh snapshot readback](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1615-utc-fresh-snapshots).
+
 - Verify the 16:10 UTC PurpleAir run after the InfluxDB primary moved. Both sinks accepted the
   observation, and both public PM2.5 series returned it. See the
   [collector and public checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1610-utc-collector-recovery).
