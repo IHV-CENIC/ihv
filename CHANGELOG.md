@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Qualify the local July 24 Block Q correction in the pinned ODM renderer. Core row alignment
+  rose from 79.5% to 97.6%. The native preview retains alpha across the central window. See the
+  [mesh, view, and coverage checks](tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md).
+
 - Test a local surface correction for July 24 Block Q. The same July 24 camera views agreed
   more closely in all four bands over the central break. The preview remains private. See the
   [surface checks](tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md).
