@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the scheduled East CVAT backup against its exact private versions. An independent
+  reader checked both receipts, the encrypted bundle, and all 337 cloud objects. See the
+  [scheduled backup readback](tmp/tasks/dev/east-cvat-natural-1127-0vEl55/README.md).
+
 - Review GP Engine and PRP with the deployed PostGIS TLS and Dagster health checks. PRP also
   passed with an active direct ODM launcher. Retain both placement exclusions and review again
   on December 4. See the
