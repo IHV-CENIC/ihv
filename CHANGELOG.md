@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify that the CSU bridge fixture cannot schedule at the deployed CPU request. The
+  production bridge kept its schedule and succeeded. See the
+  [CSU scheduling and capacity evidence](tmp/tasks/dev/urgent-1316-goBW1gBt/csub-placement.md).
+
 - Verify the November 27 13:21 UTC Central alert-audit backup. An independent reader verified
   both private object versions. All three monitoring routes matched the native time. See the
   [Central readback and monitoring](tmp/tasks/dev/central-audit-1321-Auo3yi5Y/README.md).

@@ -1209,7 +1209,11 @@
   [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md). The
   November 27 standalone CSU bridge check read 70 firing alerts and confirmed 60 Job UIDs. Both
   named replicas answered. Delivery and capture still need qualification. See the
-  [native CSU bridge check](tmp/tasks/dev/csub-bridge-1200-3yN7NThI/README.md).
+  [native CSU bridge check](tmp/tasks/dev/csub-bridge-1200-3yN7NThI/README.md). The 13:18 UTC
+  fixture used the deployed images and resource requests. The node could not fit its one-CPU
+  request, and the fixture reached its deadline before startup. Keep the hold and qualify retry
+  and capture after capacity returns. See the
+  [CSU scheduling and capacity evidence](tmp/tasks/dev/urgent-1316-goBW1gBt/csub-placement.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
