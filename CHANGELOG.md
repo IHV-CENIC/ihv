@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the native ThingsBoard stack during a phased Kafka rollout. The read-only check
+  inspected all three brokers, verified 470 topics, and reached a Ready gateway. Keep the
+  existing prerequisites for topic mutations. See the
+  [native and regression checks](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/README.md).
+
 - Restart the two flagged Kafka brokers with one CPU requested and a two-CPU limit. All 645
   partitions regained three in-sync replicas, and NRP still admitted new Jobs. See the
   [rollout and admission checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).

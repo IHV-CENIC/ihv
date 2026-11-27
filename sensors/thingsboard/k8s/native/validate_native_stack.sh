@@ -52,7 +52,11 @@ done
 PYTHONPATH="${repo_root}" "${python}" -m \
   sensors.thingsboard.kafka_topic_durability --verify
 
-gateway_pod=$(kubectl -n "$namespace" get pods -l app=thingsboard-native-gateway -o jsonpath='{.items[0].metadata.name}')
+gateway_pod=$(
+  kubectl -n "$namespace" get pods -l app=thingsboard-native-gateway -o json |
+    jq -er '[.items[] | select(.metadata.deletionTimestamp == null) |
+      select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))][0].metadata.name'
+)
 kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO- http://127.0.0.1:8080/gateway-health | grep -qx ok
 kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO /dev/null http://127.0.0.1:8080/
 
@@ -62,6 +66,11 @@ jq -e '
     .items[];
     if (.metadata.name | test("^thingsboard-native-(core|rule-engine)-")) then
       .status.qosClass == "Burstable"
+    elif (.status.qosClass == "Burstable" and
+          (.metadata.name | test("^thingsboard-native-kafka-[0-2]$"))) then
+      ([.spec.containers[] | select(.name == "kafka") | .resources][0]) as $resources |
+      $resources.requests.cpu == "1" and $resources.limits.cpu == "2" and
+      $resources.requests.memory == "3Gi" and $resources.limits.memory == "3Gi"
     else
       .status.qosClass == "Guaranteed"
     end

@@ -523,12 +523,20 @@
       reports. See the
       [rollout and admission checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
 
-- [ ] Reconcile the maintained Kafka CPU budget and its rollout checks. The repository hook
+- [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
+      `nautilus` with three Ready brokers and two updated brokers. It verified static settings
+      on all three brokers and durability for 470 topics. The gateway health check used a Ready
+      replica. Topic planning and mutations still require an approved operator context and
+      three updated brokers. See the
+      [native verification](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/README.md).
+
+- [ ] Reconcile the maintained Kafka CPU budget with the live requests. The repository hook
       limits the CPU limit-to-request ratio to 1.2. The live 1-to-2 CPU budget exceeds that
-      limit. The archived patch preserves the live settings. The stock validator also rejected
-      the local `nautilus` context and requires three updated replicas. The live capture
-      verified 470 topics, three in-sync replicas per partition, and minimum ISR 2. Keep the
-      strict prerequisites for topic mutations. See the
+      limit. The archived patch records the trial. Both Prometheus replicas measured broker 2
+      above 1.2 CPU after the rollout. Qualify startup and native storage recovery before
+      choosing a limit for the shared template. See the
+      [post-rollout CPU sample](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/kafka-cpu-after-5m.json)
+      and the
       [runtime checks and patch](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md#kafka-rollout).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.

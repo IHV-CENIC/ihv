@@ -110,11 +110,11 @@ exclusions remain enforced. Placement rules do not create independent regional d
 
 ### Kafka readiness client
 
-Each Kafka member reserves two CPUs for broker work and readiness client startup. CPU requests
-equal limits. The 3 GiB memory allocation and 1 GiB broker heap stay unchanged. The readiness
-probe keeps the same broker API command, 10-second timeout, 15-second period and six-failure
-threshold. Its shell uses `exec` so the probe owns the client process. A timeout must stop that
-client without leaving an orphan process.
+The tracked manifest sets a two-CPU request and limit for each Kafka broker. The live sizing
+trial requests one CPU and keeps the two-CPU limit on brokers 0 and 1. Each broker has 3 GiB of
+memory and a 1 GiB JVM heap. The readiness probe keeps the same broker API command, 10-second
+timeout, 15-second period and six-failure threshold. Its shell uses `exec` so the probe owns
+the client process. A timeout must stop that client without leaving an orphan process.
 
 On November 26, all 645 partitions had three replicas in sync. The two lower-CPU brokers led
 204 and 226 partitions. Broker 1 sent the most traffic. Both Prometheus replicas found 16
@@ -131,6 +131,11 @@ startup samples. See the
 
 Keep the guarded, one-member replacement procedure below when applying this template. Retain
 each claim and require complete topic replication before replacing another member.
+
+Run `make thingsboard-native-validate` after a broker recovers. The read-only check accepts
+mixed revisions during an `OnDelete` rollout when all three brokers are Ready. It checks quorum
+health, topic durability, static broker settings, and Pod QoS. Planning or changing topic
+settings requires an approved operator context and three updated brokers.
 
 For a placement rollout, capture controller UIDs, complete specifications, Pod ownership, and
 bound PVC identities before changes. Reject unexpected identity or specification drift. Record
