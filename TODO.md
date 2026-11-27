@@ -706,11 +706,11 @@
   and the
   [original failure](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
 
-  The November 27 01:21 UTC Central backup also reached the image pull timeout on this host.
-  The pinned registry HEAD used the same address and port. At 01:24 UTC its original Job stayed
-  active and the Pod waited in image pull backoff. A local observer follows its exact UID. See
+  The November 27 01:21 UTC Central backup hit the same registry address and port on PAS.
+  Kubernetes marked the original Job failed at 01:36:08 UTC. Both Prometheus replicas and the
+  public endpoint saw the terminal failure. The 02:21 UTC placement check remains pending. See
   the
-  [Central startup events](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/central/README.md).
+  [terminal result](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/original-central/README.md).
 
 - [x] Verify the CVAT autoscaler after excluding `gp-argo.usd.edu`. The 14:31 Pacific Job
       reached its deadline before sandbox readiness. Kubelet reported a reserved init name and
