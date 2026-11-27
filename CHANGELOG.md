@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Review GP-Argo and Chase CI 07 with the deployed CVAT images. Chase CI 07 also passed the
+  bridge fixture and archive heartbeat check. Keep both node holds and review again on
+  December 4. See the
+  [placement review](tmp/tasks/dev/haosu06-odm-review-2103-W3mfRU/README.md).
+
 - Record a CVAT autoscaler deadline after a refused containerd connection and a missing
   container task on Haosu-05. The next three scheduled Jobs completed. See the
   [runtime and recovery evidence](tmp/tasks/dev/cvat-sandbox-2052-PvoyGM/README.md).

@@ -1131,27 +1131,29 @@
       "review_due": "2026-11-24"
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
-      "reason": "Retain the Dagster hold. Dependency imports and database DNS passed. Full workload qualification remains open. On November 26 two monitoring containers failed because the NVIDIA runtime binary was missing. The same node later became unreachable. Kubernetes marked the running alert bridge Pod for eviction and the Job failed. Qualify bridge and archive watchdog startup and completion before releasing those holds. Two CVAT autoscaler Jobs reached their deadlines on this node. Hold the CVAT autoscaler until its normal startup and completion pass on this node.",
+      "reason": "Retain after November 27 review. The deployed CVAT idle queue check, bridge retry fixture, and authenticated archive heartbeat all passed. The November 26 evidence records runtime startup failures, an eviction, and two autoscaler deadlines. Production bridge delivery and capture, active CVAT import, and the East Dagster backup still need qualification.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md",
         "storage/k8s/dagster-artifacts-east.yaml",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-chase-ci-07.calit2.optiputer.net.json",
         "tmp/tasks/dev/bridge-1155-1205-20261126-WLc2d0/README.md",
-        "tmp/tasks/dev/cvat-chase07-1515-20261126-ZWptiI/README.md"
+        "tmp/tasks/dev/cvat-chase07-1515-20261126-ZWptiI/README.md",
+        "tmp/tasks/dev/haosu06-odm-review-2103-W3mfRU/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "gp-argo.usd.edu": {
-      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release. On November 25 the CVAT autoscaler Pod reached its deadline before the sandbox was ready. Kubelet reported a reserved init container name during cleanup. Require a normal autoscaler startup and completion before releasing its placement hold.",
+      "reason": "Retain after November 27 review. The deployed CVAT idle queue check passed within its original deadline. Prior Central backup cleanup blocked the hourly schedule, and a CVAT sandbox setup reached its deadline on November 25. Require a normal Central backup and runtime cleanup and qualify active CVAT import before release.",
       "evidence": [
         "k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md",
         "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json",
-        "tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/gp-events.json"
+        "tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/gp-events.json",
+        "tmp/tasks/dev/haosu06-odm-review-2103-W3mfRU/README.md"
       ],
-      "last_reviewed": "2026-11-11",
-      "review_due": "2026-11-18"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "k8s-haosu-06.sdsc.optiputer.net": {
       "reason": "The direct-ODM resubmitter and a separate startup check fail before Python starts with a truncated libpython shared library. The same immutable image passes its West control. Exclude only this resubmitter. Require original image startup and the original bounded workload on this node before release. The underlying node fault remains unknown.",
