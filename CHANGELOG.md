@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 16:11 UTC West alert-audit backup. Both private object versions passed independent
+  readback. All three monitoring routes matched the native completion. See the
+  [scheduled backup and independent checks](tmp/tasks/dev/west-audit-1611-rlaGHpXT/README.md).
+
 - Verify both fresh InfluxDB snapshots after the primary moved. Separate read-only Jobs
   verified the exact West and Central stamps. The replacement primary returned three controls
   and lacked all thirteen affected PurpleAir observations. See the

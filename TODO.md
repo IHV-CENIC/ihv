@@ -208,6 +208,10 @@
   - [x] Restore the exact 15:11 UTC West backup in an isolated local PostgreSQL instance. Both
         table fingerprints and row counts matched the receipt. See the
         [West restore proof](tmp/tasks/dev/west-audit-1511-RNorhiU5/west-restore.json).
+  - [x] Verify the 16:11 UTC West alert-audit backup. An independent reader verified both
+        private object versions with zero writes. Both named replicas and the public endpoint
+        matched the native completion. See the
+        [scheduled backup and independent checks](tmp/tasks/dev/west-audit-1611-rlaGHpXT/README.md).
   - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
         private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
         three routes matched the native time by 14:14:59 UTC. See the
