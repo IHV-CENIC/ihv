@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify NRP admission and resize the retained ThingsBoard East expired-WAL drill. The
+  replacement released 500 millicores and 8 GiB of requested capacity. It kept both claims and
+  resumed WAL streaming. See the
+  [portal, sizing, and restart checks](tmp/tasks/dev/nrp-live-policy-1544-jlPvC0vz/README.md).
+
 - Verify both exact 15:30 UTC InfluxDB snapshots and the PurpleAir gap on the primary.
   Independent readback passed for both regions. The primary returned two controls and lacked
   all eleven affected observations. See the

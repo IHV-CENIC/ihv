@@ -748,6 +748,13 @@
       reports. See the
       [rollout and admission checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
 
+- [x] Check NRP admission and resize the idle ThingsBoard East expired-WAL drill. The signed-in
+      page listed zero violations. The 100-millicore Job passed server dry run. The six East
+      seed Pods already request one CPU and 2 GiB. The drill restarted with 500 millicores and
+      4 GiB requested. Both claims kept their UIDs. The Ready replacement resumed read-only WAL
+      streaming. See the
+      [portal, sizing, and restart checks](tmp/tasks/dev/nrp-live-policy-1544-jlPvC0vz/README.md).
+
 - [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
       `nautilus` with three Ready brokers and two updated brokers. It verified static settings
       on all three brokers and durability for 470 topics. The gateway health check used a Ready
