@@ -122,6 +122,78 @@ def test_mixed_folders_produce_one_product_per_area_with_both_sources() -> None:
     assert sources == before
 
 
+def test_reviewed_launch_families_restore_independent_area_choices() -> None:
+    """Drop the reviewed lead-in only from discovery and preserve full native lineage."""
+    first = capture(1, (2, 1))
+    second = capture(2, (2,))
+    before = deepcopy(first)
+
+    def measure(*_):
+        return dict(ratio=0.99, boundary_area_m2=100, covered_area_m2=99)
+
+    (existing,) = discover_survey_area_candidates(
+        [dict(first, status="held"), second], boundaries(), measure=measure
+    )["candidates"]
+    unreviewed = discover_survey_area_candidates(
+        [first, second], boundaries(), measure=measure
+    )
+    assert any(hold["reason"] == "possible_repeated_attempt" for hold in unreviewed["held"])
+
+    exclusions = {
+        first["capture"]: dict(
+            prefix=first["prefix"],
+            inventory_sha256=first["inventory_sha256"],
+            capture_uuids=[family["capture_uuid"] for family in first["families"][:4]],
+        )
+    }
+    result = discover_survey_area_candidates(
+        [first, second], boundaries(), measure=measure, launch_exclusions=exclusions
+    )
+
+    big1, big2 = result["candidates"]
+    assert big1["selection"]["families"] == first["families"][4:]
+    assert big1["source_inputs"][0]["source_native_image_count"] == 40
+    assert big1["source_inputs"][0]["source_manifest_sha256"] == first["inventory_sha256"]
+    assert big2 == existing
+    assert result["reviewed_launch_exclusions"] == [
+        dict(exclusions[first["capture"]], capture=first["capture"])
+    ]
+    assert first == before
+
+
+@pytest.mark.parametrize("changed", ["inventory", "leading_family", "physical_copy"])
+def test_stale_launch_exclusion_holds_only_the_affected_source(changed: str) -> None:
+    """A changed binding must never silently admit an unreviewed launch sequence."""
+    first = capture(1, (2, 1))
+    second = capture(2, (2,))
+    exclusion = dict(
+        prefix=first["prefix"],
+        inventory_sha256=first["inventory_sha256"],
+        capture_uuids=[family["capture_uuid"] for family in first["families"][:4]],
+    )
+    if changed == "inventory":
+        first["inventory_sha256"] = "f" * 64
+    elif changed == "leading_family":
+        exclusion["capture_uuids"].reverse()
+    else:
+        exclusion["prefix"] = f"IHV/SORTED/UGCS/Big-1/2026-07-15/m3m/{first['capture']}/"
+
+    result = discover_survey_area_candidates(
+        [first, second],
+        boundaries(),
+        measure=lambda *_: dict(ratio=0.99, boundary_area_m2=100, covered_area_m2=99),
+        launch_exclusions={first["capture"]: exclusion},
+    )
+
+    (only,) = result["candidates"]
+    assert only["selection"]["members"][0]["source_id"] == second["capture"]
+    assert any(
+        hold.get("capture") == first["capture"]
+        and hold.get("detail") == "reviewed_launch_exclusion_mismatch"
+        for hold in result["held"]
+    )
+
+
 @pytest.mark.parametrize("union", [0.5, 0.95, 0.950001])
 def test_collective_union_threshold_does_not_add_overlapping_percentages(union: float) -> None:
     """Overlapping or exactly95 percent unions cannot admit a survey product."""

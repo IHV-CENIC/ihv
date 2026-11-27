@@ -88,6 +88,24 @@ def test_invalid_policy_fails_before_runtime(tmp_path, monkeypatch):
         pipeline.advance_survey_areas(context(tmp_path))
 
 
+def test_duplicate_reviewed_launch_bindings_fail_before_runtime(tmp_path, monkeypatch):
+    """One capture cannot receive two overlapping launch decisions."""
+    policy(tmp_path)
+    path = tmp_path / "survey-area-policy.json"
+    data = json.loads(path.read_text())
+    rule = {
+        "prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607151100_001/",
+        "inventory_sha256": "a" * 64,
+        "capture_uuids": ["b" * 32],
+    }
+    data["launch_exclusions"] = [rule, rule]
+    path.write_text(json.dumps(data))
+    monkeypatch.setattr(pipeline, "_runtime", lambda *_: pytest.fail("unexpected runtime"))
+
+    with pytest.raises(ValueError, match="launch exclusion"):
+        pipeline.advance_survey_areas(context(tmp_path))
+
+
 def _candidate_sources():
     """Provide one qualified planner contract and its corresponding physical source."""
     from test_survey_area_planning import _inputs

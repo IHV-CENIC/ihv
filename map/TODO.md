@@ -52,9 +52,12 @@
   eight sampled companion and RGB headers. The isolated preview selects 585 and 547 Big 1
   families. It also suppresses both Big 2 choices under the overlap rule. An isolated replay
   excludes each flight's first three families from area discovery and preserves all six Big 2–4
-  selection hashes. Qualify that exclusion in the maintained admission path before clearing
-  either source hold. See the
-  [live holds and fresh scan](../tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
+  selection hashes. The maintained Dagster tick froze both Big 1 plans in isolation and
+  preserved all six other plan versions. Publish the Dagster runtime through GitLab CI. Verify
+  the staged policy and source checkpoints on the exact live tick before clearing the source
+  holds. See the
+  [admission and release checks](../tmp/tasks/map/big1-admission-0631-XPJ568kf/README.md) and
+  the [live holds and fresh scan](../tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
 
 - [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are
   ready. The qualified worker and survey schedule are active. Verify full metadata results

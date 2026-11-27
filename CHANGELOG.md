@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Apply inventory-bound launch exclusions during survey discovery. The isolated Dagster tick
+  retained companion header proofs and froze both Big 1 plans. See the
+  [admission and checkpoint checks](tmp/tasks/map/big1-admission-0631-XPJ568kf/README.md).
+
 - Complete the private July 24 raster after per-tile filtering and a texturing retry. Block P
   row directions improved in two central windows. See the
   [P and Q comparisons](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md).

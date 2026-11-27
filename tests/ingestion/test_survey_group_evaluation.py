@@ -8,6 +8,42 @@ from ingestion.workflows.survey_area_discovery import discover_survey_area_candi
 from test_survey_area_discovery import boundaries, capture
 
 
+@pytest.mark.parametrize("count_matches", [True, False])
+def test_family_review_keeps_verified_companion_evidence(count_matches):
+    """Count the five-image families for approval and retain the extra header proof."""
+    source = capture(1)
+    first = source["families"][0]
+    companion = {
+        "key": source["prefix"] + "DJI_20260715110100_0001_F.JPG",
+        "capture_uuid": first["capture_uuid"],
+        "header_sha256": "c" * 64,
+        "exclusion_reason": "ms_camera_jpeg_view_of_complete_family",
+    }
+    source["excluded_auxiliary_images"] = [companion]
+    source["objects"] = [*source["source_objects"], companion]
+    source["summary"] = {"native_headers_checked": 21 if count_matches else 22}
+    before = deepcopy(source)
+    result = discover_survey_area_candidates(
+        [source], boundaries(), measure=lambda *_: {"ratio": 0.99}
+    )
+
+    assert source == before
+    if count_matches:
+        (candidate,) = result["candidates"]
+        assert candidate["header_sources"][source["capture"]] == {
+            "native_headers_checked": 20,
+            "total_native_headers_checked": 21,
+            "excluded_auxiliary_images": [companion],
+        }
+        assert candidate["source_inputs"][0]["source_native_image_count"] == 20
+        assert companion["key"] not in {
+            obj["key"] for obj in candidate["selection"]["source_objects"]
+        }
+    else:
+        assert result["candidates"] == []
+        assert any("header count differs" in hold.get("detail", "") for hold in result["held"])
+
+
 def test_complete_measurement_order_and_native_copy_boundaries():
     """Keep route, individual, pair and field order with evidence aliases."""
     sources = [capture(n, (1, 2)) for n in (1, 2, 3)]
