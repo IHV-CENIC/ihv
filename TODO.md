@@ -1280,6 +1280,12 @@
         warnings fired at 09:48:07 UTC. SMTP accepted one email per warning. Keep the full
         replica restart and exporter OOM reviews open. See the
         [complete gap and timer check](tmp/tasks/dev/memory-membership-followup-fd5ZBe2M/README.md).
+  - [x] Audit the four ThingsBoard memory warnings against their database roles. All four
+        warned Pods were streaming replicas. The same CloudNativePG resource template also
+        covers the primary, which reached 12.46 GiB of total memory in three days of samples.
+        Both regional TimescaleDB replicas have 3,276 MB of shared buffers. Qualify startup and
+        WAL replay before reducing those budgets. See the
+        [native memory and database checks](tmp/tasks/dev/thingsboard-memory-warning-S5AIKhoj/README.md).
   - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
     Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
     19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup
