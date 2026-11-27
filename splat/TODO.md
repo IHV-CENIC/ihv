@@ -168,8 +168,10 @@
   same amount of residual blue. Restore smaller Gaussians with repeated source
   leaf support, and fit their appearance to those RGB observations. Mean opacity
   in thinned source-green areas rises from 68.35 to 69.74 percent. Blue sky-gap
-  pixels fall from 54 to 52. The verified PLY remains local because Nautilus
-  rejects the release Job dry-run for account resource utilization. See the
+  pixels fall from 54 to 52. The release retry clears Nautilus admission and
+  verifies the PLY in the live viewer. See the
+  [foliage retention experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360foliage2k)
+  and the
   [foliage retention comparison](../tmp/tasks/splat/ground-matching-20261120/sky-foreground-restore/README.md).
   See the
   [depth audit](../tmp/tasks/splat/ground-matching-20261120/compact-sky-geometry/sky-occlusion-proof.json)
