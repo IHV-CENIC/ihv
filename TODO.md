@@ -1300,6 +1300,12 @@
   Pod removal. See the
   [new runtime and recovery evidence](tmp/tasks/dev/cvat-sandbox-2052-PvoyGM/README.md).
 
+  The 22:02 UTC failure on SDSC node 2-9 followed a kubelet restart. CVAT and GitLab runner
+  image pulls each waited about 314 seconds. A later same-node CVAT check passed with the
+  images cached. Obtain the platform kubelet and runtime logs from 21:53 to 22:08 UTC to
+  identify what held both pulls. See the
+  [restart and paired pull evidence](tmp/tasks/dev/cvat-node29-pull-timeline-2214-CgAV45/README.md).
+
 - [x] Capture the CVAT autoscaler's slow Pods and verify a placement hold. Three Jobs reached
       the five-minute deadline on `sdsmt.gp-argo.greatplains.net`. The two latest Jobs used
       cached images and started the main container with 12 and 38 seconds left. Exclude the

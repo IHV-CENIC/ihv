@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Match the CVAT autoscaler deadline to a kubelet restart and two long image waits on SDSC node
+  2-9. A later read-only check passed on the same node. See the
+  [restart, pull and alert timeline](tmp/tasks/dev/cvat-node29-pull-timeline-2214-CgAV45/README.md).
+
 - Restore the 22:11 UTC West audit backup from its exact private archive version. Both table
   fingerprints and all three monitoring routes matched. See the
   [restore and monitoring checks](tmp/tasks/dev/west-audit-2211-ZKCTYM/README.md).
