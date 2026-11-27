@@ -856,15 +856,12 @@
   requested four CPUs and 16 GiB. Both replicas sampled memory peaks below 2.7 GiB and CPU
   peaks below 580 millicores. The 17:10 UTC worker's cgroup peak reached 3.39 GiB and the Job
   succeeded. The job-specific override requests one CPU and 4 GiB. The Dagster suite, both
-  reviews, and server dry run passed. Publish the Dagster image through GitLab CI when write
-  access returns. Pin its digest and verify the next scheduled run's resources and completion.
-  Keep the separate ODM worker budgets. See the
+  reviews, and server dry run passed. Commit `0614a2d5` reached GitLab main after 174 Dagster
+  tests and both server dry runs passed. GitLab job 199703 builds the Dagster image. Pin the
+  verified digest and check the next scheduled run's resources and completion. Keep the
+  separate ODM worker budgets. See the
   [live peak and candidate checks](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md) and
-  [Dagster release observer](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/release-observers.md).
-  The release branch starts at current GitLab main. Local commit `b9fd6f85` passed the full
-  Dagster suite and live server dry runs from its exact CI package. GitLab write authentication
-  still blocks publication. See the
-  [release and admission checks](tmp/tasks/dev/dagster-resize-release-2148-RTg5PB/README.md).
+  [publication and admission checks](tmp/tasks/dev/dagster-resize-after-expat-2337-Z9J31Z/README.md).
 
 - [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
       `nautilus` with three Ready brokers and two updated brokers. It verified static settings

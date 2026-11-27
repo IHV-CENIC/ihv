@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Publish the verified direct ODM worker resize to GitLab main. All 174 Dagster tests and both
+  server dry runs passed. The Dagster image build is running. See the
+  [publication and admission checks](tmp/tasks/dev/dagster-resize-after-expat-2337-Z9J31Z/README.md).
+
 - Match 11 standby HTTP errors to two InfluxDB replication timeout windows. The first window
   captured writes in the WAL and waits on its mutex. The observer now keeps watching after each
   capture. See the
