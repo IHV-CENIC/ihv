@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Record a CVAT autoscaler deadline after a refused containerd connection and a missing
+  container task on Haosu-05. The next three scheduled Jobs completed. See the
+  [runtime and recovery evidence](tmp/tasks/dev/cvat-sandbox-2052-PvoyGM/README.md).
+
 - Match all 58 firing Splat Job alerts to native failures and one SMTP acceptance per Job UID.
   Verify the new P-Headland Job's private archive and original error log. See the
   [terminal alert audit](tmp/tasks/dev/terminal-alert-audit-2046-PgxDtx/README.md).

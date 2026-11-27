@@ -1285,6 +1285,11 @@
   [repeat failures](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#cvat-autoscaler),
   the [deadline evidence](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#cvat-autoscaler) and
   the [Redis checks](tmp/tasks/k8s/redis-resume-20261117/spot-check-20261123-nkwudF/README.md).
+  On November 27 Haosu-05 refused a containerd connection. A new autoscaler Job reached its
+  deadline after the worker logged an empty queue. The next three scheduled Jobs completed.
+  Obtain the platform logs from 20:51 to 20:59 UTC for the missing container task and delayed
+  Pod removal. See the
+  [new runtime and recovery evidence](tmp/tasks/dev/cvat-sandbox-2052-PvoyGM/README.md).
 
 - [x] Capture the CVAT autoscaler's slow Pods and verify a placement hold. Three Jobs reached
       the five-minute deadline on `sdsmt.gp-argo.greatplains.net`. The two latest Jobs used
