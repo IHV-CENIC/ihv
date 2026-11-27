@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 21:21 UTC Central alert-audit backup by exact private object version. Both
+  monitoring replicas and the public route matched the native completion. See the
+  [readback and monitoring checks](tmp/tasks/dev/backup-observers-2106-lYhJMh/central/README.md).
+
 - Reapply the Expat pin fix to current GitLab main in a local release branch. The Linux amd64
   build and two-table archive restore passed. See the
   [failed CI job and release checks](tmp/tasks/dev/gitlab-review-199661-2114-uoPLxu/README.md).
