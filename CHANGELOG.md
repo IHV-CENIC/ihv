@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Refresh the GitLab CI input plans after the shared-media and node placement changes.
+  Verify that stale receipt hashes fail. See the
+  [release context and write check](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).
+
 - Verify another Xid 79 fault on the same Splat GPU. Keep the placement hold and the
   platform review open. See the
   [fault interval and live hold](tmp/tasks/dev/splat-gpu-recurrence-0408-20261127-eZNLu8/README.md).

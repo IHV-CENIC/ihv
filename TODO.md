@@ -457,6 +457,10 @@
   [combined capture and restore checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
   and the
   [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
+  - The latest CI plans keep the backup and failure runtime input hashes. The mirror and
+    CASPAR hashes changed, and the receipt verifier uses the refreshed plans. GitLab still
+    lacks the release commit on main. The 04:18 UTC write probe failed in macOS Keychain.
+    See the [current release inputs](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).
   - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
         proved that a public branch read can pass when the push endpoint denies access. The dry
         run skips the local hook and sends no ref updates. The separate checkout write probe
