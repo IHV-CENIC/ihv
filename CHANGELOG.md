@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the temporal repair v4 model against the approved CASPAR list. Native COLMAP
+  reproduced the registration pass with 1,348 images. See the
+  [camera registration checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md#camera-registration).
+
 - Find the original CASPAR scene model. All 1,337 registered image names match the approved
   list. Both held model roots contain source 0006 only. See the
   [source and registration checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).

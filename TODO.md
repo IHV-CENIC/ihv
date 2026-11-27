@@ -750,8 +750,10 @@
     [native input and registration results](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/caspar.md).
   - The staged roots contain only source 0006. The approved list covers sources 0006, 0007
     and 0008. The original balanced scene contains the same list by hash. Its retained GPU
-    model registers 1,337 names, all in that list. Verify the full model and stage a new
-    qualification input for that scene before changing a held Job. See the
+    model registers 1,337 names and fails the 0006 evaluation coverage check. The temporal
+    repair v4 model registers 1,348 approved names and passes the native camera screen. It uses
+    OPENCV cameras. Prepare a new qualification input from that model before changing a held
+    Job. See the
     [original scene and model checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
