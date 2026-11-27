@@ -117,11 +117,11 @@
         fields in the receipt. Both named replicas and the public endpoint matched the native
         completion. See the
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
-  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Six PurpleAir Jobs
-    reached InfluxDB timeouts through 15:20 UTC. The 15:20 Job started 93 seconds late after
-    cleanup of the 15:10 Pod. The 15:15 snapshot writers failed. The alternate placement passed
-    server dry run and awaits approval. Keep the existing claim. Verify new collector writes,
-    both exact snapshot readbacks, and the eleven affected observations after recovery. See the
+  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Kubernetes replaced the
+    primary on the same node and original claim. The 15:30 collector wrote to both sinks. West
+    and Central stored new metadata snapshots. The public standby returned the new PurpleAir
+    observation. The move request is withdrawn. Verify both exact snapshot readbacks and the
+    eleven affected observations. See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -160,6 +160,11 @@
           ThingsBoard retained all 25 fields with matching source hashes. Both public PM2.5
           series lacked both timestamps. The offline sink check passed. See the
           [catch-up run and payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#delayed-1520-utc-run-and-staged-observations).
+    - [x] Verify collector and snapshot writer recovery after the primary Pod replacement. The
+          original 50 GiB claim remained Bound. The 15:30 collector wrote to both sinks, and
+          both snapshot writers completed. Both public PM2.5 series returned the new
+          observation. See the
+          [replacement and recovery evidence](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1530-utc-writer-and-collector-recovery).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the
