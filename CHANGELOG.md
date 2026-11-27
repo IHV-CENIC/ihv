@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Review Cisco2 and CSU2 placement exclusions with the deployed bridge images. Cisco2 passed
+  active Dagster health, and CSU2 passed the archive heartbeat read. Retain both exclusions and
+  review again on December 4. See the
+  [placement review](tmp/tasks/dev/placement-review-2028-bNqABH/README.md).
+
 - Check NRP account utilization and admit Pod and Job dry runs in IHV and ThingsBoard. The
   portal lists only the Kafka memory flag. All six East seed Pods already request one CPU and 2
   GiB. See the
