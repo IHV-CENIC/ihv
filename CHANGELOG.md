@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify both saved CASPAR models by file hash. The native image-name audit found 14 and 13
+  exact matches against the shared 1,366-name manifest. Keep the four Jobs suspended. See the
+  [input and registration checks](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/caspar.md).
+
 - Verify the standalone node reviewer and both prepared InfluxDB resize dry runs after Nautilus
   admission recovered. The reviewer matched the tracked registry and the local report. See the
   [native checks](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/reviewer.md).

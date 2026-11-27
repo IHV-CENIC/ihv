@@ -740,6 +740,12 @@
   [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers),
   [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the
   [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
+  - The read-only West check verified all five approved model files at each CASPAR root. Only
+    14 of 1,307 registered images in the performance model and 13 of 1,270 in the recovery
+    model match the shared 1,366-name list. Basename and case comparisons did not add matches.
+    Recover the correct approved model and image-list bindings before native GPU checks or
+    release of the four suspended Jobs. See the
+    [native input and registration results](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/caspar.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
