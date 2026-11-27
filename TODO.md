@@ -834,6 +834,11 @@
     memory and input. Its observer tracks scratch use and the final receipt. All four
     production Jobs retain their original specifications and remain suspended. See the
     [eviction and retry](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md#scratch-capacity-retry).
+  - [x] Verify the read-only PINHOLE conversion of the temporal CASPAR model. The 6 GiB
+        diagnostic completed at 10:19:31 UTC and verified all 1,348 registered images. The
+        camera screen passed and all five model files have SHA-256 receipts. The four
+        production Jobs remain suspended pending the solver image and native GPU check. See the
+        [independent receipt](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/caspar-pinhole-scratch6-independent.json).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
