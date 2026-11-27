@@ -748,6 +748,11 @@
     Recover the correct approved model and image-list bindings before native GPU checks or
     release of the four suspended Jobs. See the
     [native input and registration results](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/caspar.md).
+  - The staged roots contain only source 0006. The approved list covers sources 0006, 0007
+    and 0008. The original balanced scene contains the same list by hash. Its retained GPU
+    model registers 1,337 names, all in that list. Verify the full model and stage a new
+    qualification input for that scene before changing a held Job. See the
+    [original scene and model checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute

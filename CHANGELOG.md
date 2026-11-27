@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Find the original CASPAR scene model. All 1,337 registered image names match the approved
+  list. Both held model roots contain source 0006 only. See the
+  [source and registration checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
+
 - Restart both InfluxDB Pods with 2 GiB requests. Verify reads on their original claims and
   confirm replication and NRP admission. See the
   [live resize checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
