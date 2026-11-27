@@ -18,12 +18,14 @@
   The live source report validates all 1,900 headers and holds the capture out of Big routes
   on height. Preserve that hold. The field preflight binds all 380 families and verified
   all 1,886 multipart layouts. NRP denied the exact metadata Job dry run on account
-  utilization. The local ODM 3.6.2 metadata trial started with 1,520 verified spectral inputs.
+  utilization. The local ODM 3.6.2 metadata trial passed all 1,520 spectral inputs and
+  380 complete families. The local metadata matches the archived positions and orientation
+  of both omitted Block P shots and the four worst camera-position outliers.
   The terrain screen estimated 19.86 m median height above ground. All 225 camera centers in
   the Block P comparison window exceeded 18.74 m. The original track archive links both
   omitted Block P shots to the largest component. Their best logged resections reached seven
-  and nine inliers.
-  The local sparse baseline waits for the fresh metadata and verified spectral inputs.
+  and nine inliers. The local sparse run uses RootDSP-SIFT. The archive used RootSIFT. A
+  matched RootSIFT control waits for the current run.
   Keep the exact source selection. Compare component membership, shot retention, coverage and
   row continuity at the saved extent before publication. Preserve the original product. See the
   [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md),

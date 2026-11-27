@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Qualify the local July 24 P + Q ODM metadata for all 380 families. Match the six camera
+  records to the archive and run a sparse descriptor comparison. See the
+  [metadata and camera checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md).
+
 - Verify both Pacific attachment alerts after the Prometheus replica restart. The other
   replica kept the alerts firing, and neither delivery history recorded another notice.
   See the [attachment and notification checks](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
