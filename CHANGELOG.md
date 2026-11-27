@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Prepare the direct ODM Dagster resize on current GitLab main. All 174 Dagster tests passed,
+  and the packaged candidate passed server admission at one CPU and 4 GiB. See the
+  [release and admission checks](tmp/tasks/dev/dagster-resize-release-2148-RTg5PB/README.md).
+
 - Verify the retained Pacific Dagster v5 archive and the current West direct ODM report. The
   legacy claim mounted read-only, and the WebDAV report matched the West claim. See the
   [archive and West runtime checks](tmp/tasks/dev/pacific-dagster-v5-readonly-2141-Wl9wWe/README.md).

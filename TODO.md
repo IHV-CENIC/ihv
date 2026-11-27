@@ -858,6 +858,10 @@
   Keep the separate ODM worker budgets. See the
   [live peak and candidate checks](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md) and
   [Dagster release observer](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/release-observers.md).
+  The release branch starts at current GitLab main. Local commit `b9fd6f85` passed the full
+  Dagster suite and live server dry runs from its exact CI package. GitLab write authentication
+  still blocks publication. See the
+  [release and admission checks](tmp/tasks/dev/dagster-resize-release-2148-RTg5PB/README.md).
 
 - [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
       `nautilus` with three Ready brokers and two updated brokers. It verified static settings
