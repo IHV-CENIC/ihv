@@ -9,8 +9,8 @@ The surviving central-east rows follow the July 27 control more closely.
 Within that window, 96.7% of coherent valid samples match its row direction
 within 20 degrees. The original had 73.1%. Only 19.7% of the window has
 valid pixels in the private raster. The lower-middle control has no valid
-pixels. The private raster covers 237,450 of 244,002 Block Q cells. The
-separate Q control read must finish before a comparison to the original.
+pixels. Block Q coverage fell from 99.1% to 97.3%. The private raster lost
+5,241 cells covered by the original and added 807 cells.
 
 OpenMVS exhausted memory during full fusion. It retried with eight
 subscenes. Two subscenes failed in fusion and one produced no usable point
@@ -26,6 +26,6 @@ observers check the independent raster before any publication decision.
 - [Block P cover counts](private-block-p-tiled-comparison.json)
 - [Block P comparison image](private-block-p-tiled-comparison.png)
 - [Block P row measurements](private-block-p-tiled-row-direction.json)
-- [Block Q private raster coverage](private-block-q-tiled-candidate-only.json)
+- [Block Q comparison](block-q-private-comparison.json)
 - [Smaller trial status](field-small-tile-status.json)
 - [Smaller trial comparison status](small-tile-comparison-status.json)
