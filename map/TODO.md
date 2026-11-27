@@ -28,8 +28,10 @@
   registered 368 shots with a 0.81 m maximum horizontal error in Block P. RootSIFT registered
   366 shots with a 26.97 m maximum there. The private Field trial started with the verified
   RootDSP-SIFT solution and read-only source images. Both Block P comparison controls passed
-  on the saved grid. Compare the private raster's coverage and row continuity before
+  on the saved grid. Five fixed windows distinguish the three visible breaks from two
+  intact row areas in the saved controls. Compare coverage and row continuity before
   publication. Preserve the original product. See the
+  [row-direction controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md),
   [private trial and comparison controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md),
   [matched descriptor comparison](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-sparse-comparison.md),
   [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md),

@@ -2,6 +2,9 @@
 
 ## 2026-11-26
 
+- Verify five fixed row-direction comparison windows for the July 24 P + Q private trial.
+  See the [Block P control results](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md).
+
 - Verify memory warning continuity through the first exporter OOM kill after rollout.
   Both Prometheus replicas preserved the four original warning timers. See the
   [live evaluation check](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md#first-natural-exporter-gap).
