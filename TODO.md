@@ -814,11 +814,17 @@
       Both receiver replicas reported readiness. NRP listed zero violations and accepted the
       test Job in server dry run. The six East seed Pods kept their identities and requests.
       See the [sizing and restart checks](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md).
-- [ ] Measure and lower the direct ODM Dagster run worker requests. Eleven completed workers
-      requested four CPUs and 16 GiB. Both replicas sampled memory peaks below 2.7 GiB and CPU
-      peaks below 580 millicores. Capture startup peaks and qualify a job-specific budget
-      without lowering the separate ODM worker limits. See the
-      [run worker samples](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md#direct-odm-run-workers).
+
+<!-- working-on: Measure and lower the direct ODM Dagster run worker requests. -->
+
+- [/] Measure and lower the direct ODM Dagster run worker requests. Eleven completed workers
+  requested four CPUs and 16 GiB. Both replicas sampled memory peaks below 2.7 GiB and CPU
+  peaks below 580 millicores. The 17:10 UTC worker's cgroup peak reached 3.39 GiB and the Job
+  succeeded. The job-specific override requests one CPU and 4 GiB. The Dagster suite, both
+  reviews, and server dry run passed. Publish the Dagster image through GitLab CI when write
+  access returns. Pin its digest and verify the next scheduled run's resources and completion.
+  Keep the separate ODM worker budgets. See the
+  [live peak and candidate checks](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md).
 
 - [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
       `nautilus` with three Ready brokers and two updated brokers. It verified static settings

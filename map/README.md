@@ -1879,7 +1879,8 @@ The Dagster UI intentionally exposes a small operator surface:
   ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
 - `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, download
   each approved source set to shared scratch, and run the pinned ODM 3.6.2 dataset stage with 2
-  CPUs and 16 GiB before submitting full-resource processing. The metadata Job writes ODM's
+  CPUs and 16 GiB before submitting full-resource processing. The Dagster run worker requests
+  one CPU and 4 GiB to coordinate the separate Kubernetes Jobs. The metadata Job writes ODM's
   native `images.json` and a SHA-256 manifest for every source file. The processor checks the
   cache, source bytes, camera pitch, and complete multispectral input families before using the
   metadata. RGB images in a multispectral source hold the combined input; the unmatched images

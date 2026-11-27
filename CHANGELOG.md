@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Prepare the direct ODM Dagster run worker request of one CPU and 4 GiB. The scheduled
+  worker's observed peak was 3.39 GiB. The candidate passed the Dagster suite and server dry
+  run. GitLab publication and live qualification remain pending. See the
+  [sizing and validation](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md).
+
 - Reduce the West and East alert-audit database requests to 2 GiB per Pod. Both replacements
   kept their claims. WAL streaming and both audit receivers passed verification. See the
   [NRP and rollout checks](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md).
