@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Stop the five idle East seed readers and retain the active writer and saved reports. The
+  pinned image passed a restart at one CPU per reader. Track admission for both replacement
+  Jobs. See the [cutover checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
+
 - Verify the East backup restore and final retired Splat alert clearance. Test Kafka recovery
   at 1.2 CPUs and prepare one-CPU replacements for the active mirror readers. Nautilus denied
   both replacements and both suspensions. See the

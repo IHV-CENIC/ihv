@@ -381,10 +381,12 @@
     and
     [one-round reader validation](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md).
   - [/] Replace the five active seed readers with one-CPU, 2 GiB readers. Keep the active
-    writer and its saved reports. Nautilus denied both replacement Jobs and both suspension dry
-    runs. Pod resize permission is absent. Verify admission and replay the saved relay bindings
-    before handing off the readers. See the
-    [replacement plans and admission checks](tmp/tasks/dev/urgent-kafka-0728-zCcbpPwv/README.md#east-reader-resize).
+    writer and its saved reports. The signed-in portal listed all five readers. Kubernetes
+    removed the two original Jobs and their five Pods by 07:44 UTC. The writer kept all five
+    reports and both claims remain Bound. The exact image passed an isolated two-round restart
+    at the smaller budget. Nautilus still denied both replacements. The restart observer checks
+    admission before creating either Job. See the
+    [cutover and fixture checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero
