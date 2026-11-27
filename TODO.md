@@ -694,6 +694,12 @@
   and the
   [original failure](tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md).
 
+  The November 27 01:21 UTC Central backup also reached the image pull timeout on this host.
+  The pinned registry HEAD used the same address and port. At 01:24 UTC its original Job stayed
+  active and the Pod waited in image pull backoff. A local observer follows its exact UID. See
+  the
+  [Central startup events](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/central/README.md).
+
 - [x] Verify the CVAT autoscaler after excluding `gp-argo.usd.edu`. The 14:31 Pacific Job
       reached its deadline before sandbox readiness. Kubelet reported a reserved init name and
       a sandbox kill timeout. The Job took another 231 seconds to become terminal. The live and
