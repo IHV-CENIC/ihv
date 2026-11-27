@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the InfluxDB primary replacement off the node with recurring readiness failures. The
+  replacement kept its original claim. The watchdog and both retained snapshot readbacks
+  passed. Stage the two PurpleAir observations from the 16:00 UTC recurrence. See the
+  [native checks and observation proofs](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1600-utc-recurrence-and-replacement).
+
 - Restore the alert email schedule after cleaning up a Pod whose containers had exited. The
   scheduled Jobs resumed at 15:56 UTC. SMTP accepted one recovery email per cleared alert
   across ten InfluxDB and PurpleAir alerts. See the

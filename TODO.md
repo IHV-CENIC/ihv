@@ -121,8 +121,10 @@
     primary on the same node and original claim. The 15:30 collector wrote to both sinks. West
     and Central passed independent readback of the new snapshots. The 15:40 collector also
     wrote to both sinks. The primary lacks eleven observations. Ten have verified source data.
-    The replacement primary entered deletion at 15:46 UTC when the node became unreachable
-    again. Verify the next collector and snapshot runs. See the
+    The node became unreachable again. Both 16:00 writers and the collector failed. The primary
+    recovered on another node with the original claim. The watchdog and retained snapshot
+    checks passed. Twelve records now have staged payloads. Verify the next fresh writes and
+    exact snapshot readback. See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -181,6 +183,16 @@
     - [x] Verify recovery delivery for the ten InfluxDB and PurpleAir alerts. The 15:59 UTC
           audit confirmed one SMTP recovery acceptance for each alert. See the
           [delivery audit](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1559.json).
+    - [x] Keep the replacement primary off the node with repeated readiness failures.
+          Kubernetes finished its existing eviction. The replacement became Ready on node-2-11
+          with the original 50 GiB claim. The rolling update strategy returned to its original
+          setting. All eight watchdog checks passed, and both retained 15:45 UTC snapshots
+          passed independent readback. See the
+          [node change and native checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1600-utc-recurrence-and-replacement).
+    - [x] Stage the two observations that reached ThingsBoard during the 16:00 UTC recurrence.
+          Both public PM2.5 series lacked both timestamps. The stored fields matched the
+          collector hashes and the offline sink check passed. See the
+          [stored values and offline check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#two-more-observations-staged).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the
