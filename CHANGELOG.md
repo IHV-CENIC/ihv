@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 01:31 UTC East alert-audit backup. Independent readback verified both private
+  object versions. Both Prometheus replicas and the public endpoint matched the native
+  completion time. See the
+  [East backup checks](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/east/README.md).
+
 - Exclude PAS from future Central alert-audit backups after its registry timeout recurred.
   Retain the December 2 review. See the
   [placement and live verification](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/README.md).
