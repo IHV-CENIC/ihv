@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 00:21 UTC Central alert-audit backup by exact object version. Both Prometheus
+  replicas and the public endpoint matched the native completion time. See the
+  [Central backup checks](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/central/README.md).
+
 - Verify the 00:11 UTC West alert-audit backup. Independent readback verified both private
   object versions. Both Prometheus replicas and the public endpoint matched the native
   completion time. See the
