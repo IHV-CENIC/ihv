@@ -55,6 +55,11 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Verify the 09:11 UTC West alert-audit backup. The scheduled Job completed at 09:12:06
+        UTC. An independent reader verified both private object versions. Both named replicas
+        and the public endpoint matched its completion time. See the
+        [readback](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/west-0911/west-readback.json) and
+        [monitoring check](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/west-0911/monitoring-comparison.json).
   - [x] Keep firing CPU underuse warnings active through brief scrape gaps. Two proxy OOM kills
         led to six false recoveries. The three-minute grace passed the captured replay and the
         full suite. Both replicas loaded it and kept all seven pending alert start times. See
@@ -500,6 +505,10 @@
   - All five input hashes match the queued plans at local commit `42e3d8a3`. The original
     release anchor still has the correct inputs. GitLab main still lacks that commit. See the
     [current plan and receipt checks](tmp/tasks/dev/release-context-0536-XrcVZZ1n/README.md).
+  - The release observer reached its time limit. A fresh GitLab read confirmed the release
+    anchor is still absent from main. The read-only observer is running again with the same
+    anchor and receipt checks. See the
+    [observer state](tmp/tasks/dev/release-context-0536-XrcVZZ1n/combined-release-status.json).
   - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
         proved that a public branch read can pass when the push endpoint denies access. The dry
         run skips the local hook and sends no ref updates. The separate checkout write probe
@@ -530,14 +539,21 @@
       three updated brokers. See the
       [native verification](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/README.md).
 
-- [ ] Reconcile the maintained Kafka CPU budget with the live requests. The repository hook
-      limits the CPU limit-to-request ratio to 1.2. The live 1-to-2 CPU budget exceeds that
-      limit. The archived patch records the trial. Both Prometheus replicas measured broker 2
-      above 1.2 CPU after the rollout. Qualify startup and native storage recovery before
-      choosing a limit for the shared template. See the
-      [post-rollout CPU sample](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/kafka-cpu-after-5m.json)
-      and the
-      [runtime checks and patch](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md#kafka-rollout).
+<!-- working-on: Reconcile the maintained Kafka CPU budget with the live requests. -->
+
+- [/] Reconcile the maintained Kafka CPU budget with the live requests. The repository hook
+  limits the CPU limit-to-request ratio to 1.2. The live 1-to-2 CPU budget exceeds that limit.
+  The archived patch records the trial. Both Prometheus replicas measured broker 2 above 1.2
+  CPU after the rollout. Qualify startup and native storage recovery before choosing a limit
+  for the shared template. See the
+  [post-rollout CPU sample](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/kafka-cpu-after-5m.json) and
+  the
+  [runtime checks and patch](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md#kafka-rollout).
+  - The first isolated Ceph fixture acknowledged 41,999 of 42,000 seed records. The count gate
+    stopped the test and cleanup removed all three claims. The second fixture allows a longer
+    producer deadline and keeps the exact count. It has three Ready brokers and is filling the
+    645 synthetic partitions. See the
+    [native comparison](tmp/tasks/dev/kafka-native-cpu-akru2OQA/README.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
@@ -644,8 +660,10 @@
   Ready on Fullerton. The watcher remains active for its exact receipt. The local writer and
   reader reject a journal that lacks the opening JSON brace. The writer keeps the previous
   journal, receipt and success marker on rejection. The independent reader plan includes the
-  guard. NRP denied its server dry run on account utilization. Keep the current writer running.
-  Verify readback after admission and qualify the writer guard on a later scheduled run. See
+  guard. The original writer is active and has continued reading. The guarded reader passed
+  server dry run at 09:07 UTC on its original read-only East claim. Verify the writer's final
+  receipt and independent readback. Qualify the writer guard on a later scheduled run. See the
+  [reader admission](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/east-dagster-reader-admitted.json),
   the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md), the
   [native startup checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md),
   the
@@ -757,6 +775,10 @@
     OPENCV cameras. Prepare a new qualification input from that model before changing a held
     Job. See the
     [original scene and model checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
+  - The first isolated undistortion reached its 12-minute time limit. The full retry retains
+    one CPU, 2 GiB and the original read-only claim. It verified the five model hashes and
+    began writing temporary images. Keep the four production Jobs suspended. See the
+    [full read-only Job](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/caspar-pinhole-full-created.json).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
