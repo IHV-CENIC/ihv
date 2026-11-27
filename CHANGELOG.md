@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the 10:21 UTC Central alert-audit backup. An independent reader verified both private
+  object versions. Both named replicas and the public route matched the native completion time.
+  See the
+  [readback and monitoring checks](tmp/tasks/dev/central-audit-1021-YBjjJKHd/README.md).
+
 - Match 15 more main kube-state-metrics scrape failures to proxy OOM kills. Confirm that scrape
   timing accounts for the later one-evaluation difference in the ChirpStack alert clear. See
   the
