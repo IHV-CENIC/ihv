@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify all five East seed readers began checksums. The last reader cleared its Ceph metadata
+  wait on the same Pod. The original writer remains active. See the
+  [reader and writer checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#1446-utc-checksum-progress).
+
 - Verify both retained InfluxDB metadata snapshots after four writer failures. The 14:37 UTC
   readers verified the existing 14:00 UTC snapshots. See the
   [exact snapshot stamps and Job UIDs](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/verified-1437-prior-only.json).

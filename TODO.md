@@ -536,6 +536,11 @@
     The running image lacks bounded metadata reads. Both replicas showed East metadata lookup
     completions. The project account cannot read the metadata server logs. See the
     [live reader and metadata checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#checksum-reader-progress).
+  - [x] Verify all five seed readers began checksums. The last East reader cleared its metadata
+        wait on the same Pod. At 14:46 UTC, all five readers had written checksum output and
+        the original writer was active. The writer's receipt and independent readback remain
+        pending. See the
+        [reader and writer checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#1446-utc-checksum-progress).
   - [x] Measure bounded concurrency for the East destination inventory. The local prototype
         matched 5,761 files and rejected three special-file controls. The read-only East Job
         matched 167 files across eight cohorts. Four workers cut the first-pass median from
