@@ -12,20 +12,23 @@
 
 
 - [/] Build a full-video splat for B North July 13 i360 clip 001. The CPU job reads
-  26.7 GB once per attempt and exports 2,261 requested captures at 2 fps.
-  The resumed extraction passed ten batch checkpoints. The first batch passed
-  mask and rig preparation and started CPU feature extraction. Reuse the first
-  match database for the short-window test. Qualify the seams between extraction
-  batches and the full camera path before training. Use the compact foliage
-  experiment to check the full-video result on shared views. See the
+  26.7 GB once per attempt. All 19 extraction batches are complete with 2,260
+  captures and 9,040 views. MediaSDK skipped the one terminal frame. The exact
+  inventory gives 71 windows with at least 16 shared captures. The first
+  cross-batch window reuses 192 saved views and masks and passes feature
+  extraction. GPU matching waits for a compatible West node with headroom.
+  Qualify the seams and the full camera path before training. Use the compact
+  foliage experiment to check the same views. See the
   [full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md).
 
 - [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing.
   GPU matching and i360 registration passed. A CPU reader recovered the saved
   poses after the mapper's optional pose report failed. The pipe fit failed
   independent post validation with a minimum candidate residual of 0.42 m.
-  Reuse the matches for three shorter windows. Verify independent landmarks
-  before composition. See the
+  Three shorter windows and two lane-facing solves still fail. The direct
+  reprojection trials each leave a candidate post more than 1.5 m off.
+  Review the 608–624 second turn for shared landmarks before new mapping.
+  Verify independent landmarks before composition. See the
   [joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md).
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve reviewed
   source intervals and the published 1,366-frame reference. Extract 1,670 frames from the
