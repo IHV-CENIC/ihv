@@ -1509,18 +1509,18 @@
   See the
   [restart controls](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/kueue-pressure.md).
 
-- [/] Restore access to the existing Pacific shared-media claim for daily replication. Two West
-  controls and two Pacific controls fail to mount `ihv-data-cephfs` before code starts. CSI
-  reports `DeadlineExceeded` and an existing operation after successful attach. The November 23
-  probe confirms the original claim UID and spec. A November 24 read-only probe on the node
-  named in the attachment alert reproduced the existing-operation error. Both Prometheus
-  replicas previously reported the November 23 attachment as attached without a consumer Pod.
-  The November 25 history shows 470 attachment samples, all attached. Both alerts fired in the
-  14:23 Pacific check. Two later failed kube-state-metrics scrapes preceded alert resets. Both
-  alerts returned to firing by 19:53 Pacific. The original claims remain Bound and attached
-  with no live consumer. Both replicas saw the shared-media attachment present with the alert
-  pending at 10:37 UTC on November 26. The pool still had five incomplete placement groups and
-  slow metadata warnings. See the
+- [/] Qualify the existing Pacific shared-media claim for daily replication. Two West controls
+  and two Pacific controls previously failed to mount `ihv-data-cephfs` before code started.
+  CSI reports `DeadlineExceeded` and an existing operation after successful attach. The
+  November 23 probe confirms the original claim UID and spec. A November 24 read-only probe on
+  the node named in the attachment alert reproduced the existing-operation error. Both
+  Prometheus replicas previously reported the November 23 attachment as attached without a
+  consumer Pod. The November 25 history shows 470 attachment samples, all attached. Both alerts
+  fired in the 14:23 Pacific check. Two later failed kube-state-metrics scrapes preceded alert
+  resets. Both alerts returned to firing by 19:53 Pacific. The original claims remain Bound and
+  attached with no live consumer. Both replicas saw the shared-media attachment present with
+  the alert pending at 10:37 UTC on November 26. The pool still had five incomplete placement
+  groups and slow metadata warnings. See the
   [latest Pacific comparison](tmp/tasks/dev/east-reader-stage-1035-20261126-enCs4R/README.md).
   Both attachment alerts were firing at 11:25 UTC. Both replicas showed zero mounted-volume
   capacity series for 67 Pacific claims. Three Pacific OSDs report down and out. Their
@@ -1561,6 +1561,13 @@
   All 57 earlier samples still showed both attachments. Both claims remained Bound. The pool
   still had five incomplete groups. Keep the schedule suspended. See the
   [scrape and claim checks](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/pacific-recheck.md).
+
+  At 21:29 UTC two native Jobs mounted the original claim read-only. The second found
+  `IHV_UPLOAD` and no `IHV` or `.ihv-mirror`. Both replicas still reported five incomplete
+  groups. A read-only inventory mounted West and Pacific and started the capacity comparison.
+  Verify its transfer estimate and reserve before seeding. Keep Pacific suspended until a
+  complete seed and independent readback pass. See the
+  [mount and inventory checks](tmp/tasks/dev/pacific-reattach-2128-vJ7aSP/README.md).
 
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
