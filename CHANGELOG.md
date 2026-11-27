@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Trace the remaining July 24 private raster gaps to limited camera coverage. The 12 omitted
+  exposures fall outside the tested ray envelope for both windows. See the
+  [remaining source view checks](tmp/tasks/map/july24-residual-views-ELgNG3/README.md).
+
 - Verify the CSU alert bridge retry and capture fixture at the deployed requests. Retain both
   placement exclusions and review again on December 4. See the
   [CSU review and native result](tmp/tasks/dev/csub-retry-nPJEGi/README.md).

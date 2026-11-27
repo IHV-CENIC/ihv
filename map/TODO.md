@@ -62,8 +62,13 @@
   controls. A standalone private COG passed full-grid readback. Coverage is 96.93% in P and
   99.42% in Q. On the frozen comparison grid the south Block P gap interrupts 2,509 of 10,861
   reference-aligned segments that the published July 24 raster covered. Block Q adds 1,088
-  cells and loses 382 compared with the published raster. Keep the combined raster private.
-  Check source support in the remaining Block P gaps. See the
+  cells and loses 382 compared with the published raster. Keep the combined raster private. At
+  an eight-pixel inset, the registered views miss 566 of 579 transparent cells in the Block P
+  south window and 1,326 of 1,411 in the Block Q northeast window. Only eight and 29 cells have
+  clear calibrated views at that inset. None of the 12 omitted exposures reaches either window
+  within the conservative 60-degree ray envelope. Filling the larger gaps needs source coverage
+  beyond the verified views. See the
+  [remaining source view checks](../tmp/tasks/map/july24-residual-views-ELgNG3/README.md),
   [coverage and row support comparison](../tmp/tasks/map/july24-final-footprint-BSO3hP/README.md),
   [Block Q seam calibration and private COG](../tmp/tasks/map/july24-q-join-view-3NnezI9v/README.md),
   [native-grid review and join checks](../tmp/tasks/map/july24-native-source-crops-KYMIAE4y/README.md),
