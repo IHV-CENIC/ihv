@@ -1164,7 +1164,10 @@
   [live review and node comparison](tmp/tasks/dev/node-review-live-20261125-gzJm3j/README.md),
   [Cisco1 checks](tmp/tasks/dev/cisco1-cvat-review-20261125-fVkvVw/README.md), the
   [active Dagster check](tmp/tasks/dev/cisco1-dagster-review-20261125-z6wQuq/README.md) and the
-  [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md).
+  [CSU heartbeat check](tmp/tasks/dev/csub-heartbeat-review-20261125-tscxbm/README.md). The
+  November 27 standalone CSU bridge check read 70 firing alerts and confirmed 60 Job UIDs. Both
+  named replicas answered. Delivery and capture still need qualification. See the
+  [native CSU bridge check](tmp/tasks/dev/csub-bridge-1200-3yN7NThI/README.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
