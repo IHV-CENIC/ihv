@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 12:31 UTC East alert-audit backup. Both private object versions passed independent
+  readback. All three monitoring routes agreed. See the
+  [East backup and monitoring proof](tmp/tasks/dev/east-audit-1231-2jUheX6h/README.md).
+
 - Verify the next scheduled Central alert-audit backup after the DNS failure. Both exact
   private object versions passed independent readback. All three monitoring routes matched the
   native completion time. See the

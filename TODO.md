@@ -80,6 +80,10 @@
         acceptance. Both Pacific attachment timers restarted after a proxy OOM kill. The
         attached volumes and five incomplete placement groups persisted in the samples. See the
         [alert delivery and Pacific timer checks](tmp/tasks/dev/urgent-alert-delivery-1153-QiB96J14/README.md).
+  - [x] Verify the 12:31 UTC East alert-audit backup. An independent reader verified both
+        private object versions. Both named replicas and the public endpoint matched the
+        12:31:24 UTC completion. See the
+        [East backup and monitoring proof](tmp/tasks/dev/east-audit-1231-2jUheX6h/README.md).
   - [x] Verify the 12:11 UTC West alert-audit backup. It completed at 12:11:08 UTC. An
         independent read verified both private object versions. Both monitoring replicas and
         the public route matched the native completion. See the
