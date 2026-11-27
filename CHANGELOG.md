@@ -2,6 +2,14 @@
 
 ## 2026-11-27
 
+- Verify Kafka broker 0 recovery after a node outage. All 645 partitions regained three in-sync
+  replicas. The NRP memory flag combined four container lifetimes. See the
+  [Kafka and portal checks](tmp/tasks/dev/kafka-portal-restart-nAejpl/README.md).
+
+- Verify the scheduled 19:31 UTC East audit backup by exact private archive and receipt
+  versions. The independent reader made zero writes. See the
+  [East audit readback](tmp/tasks/dev/east-audit-1931-ixKgYA/README.md).
+
 - Trace the remaining July 24 private raster gaps to limited camera coverage. The 12 omitted
   exposures fall outside the tested ray envelope for both windows. See the
   [remaining source view checks](tmp/tasks/map/july24-residual-views-ELgNG3/README.md).
