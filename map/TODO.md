@@ -42,8 +42,11 @@
   each retain two extra `_F.JPG` views. Native headers match their RGB capture UUIDs and
   timestamps. Preserve all source objects and headers. Keep unmatched views and incomplete
   families held. Retain MRK, pose, clock, multipart and same-day checks. Verify full native
-  reports before clearing either old hold. See the
-  [task record](../tmp/tasks/map/survey-preflight-images-2026-11-01/intent.txt).
+  reports before clearing either old hold. Both live checkpoints retain the old family-count
+  hold and have no header rows. The fresh June 8 scan matched the live inventory, read all
+  2,947 headers and bound both companion JPEGs. The deployed ExifTool release matched all four
+  paired headers. Finish multipart checks and the June 17 scan. See the
+  [live holds and fresh scan](../tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
 
 - [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are
   ready. The qualified worker and survey schedule are active. Verify full metadata results

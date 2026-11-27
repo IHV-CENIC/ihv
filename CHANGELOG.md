@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Recheck both held Big 1 companion sources. The June 8 scan matches all 2,947 native headers
+  and both companion JPEGs. See the
+  [live holds and fresh scan](tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
+
 - Recheck all five image input hashes and their receipt guards for the queued GitLab CI
   release. See the
   [release plan checks](tmp/tasks/dev/release-context-0536-XrcVZZ1n/README.md).
