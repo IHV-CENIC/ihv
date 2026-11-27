@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
+import yaml
 
 from tests.support.map_ingestion_dagster_test_support import load_optional_dagster_definitions
 
@@ -57,6 +60,61 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
     assert cron_schedules["operator_review_table_schedule"] == "0 4 * * *"
     assert cron_schedules["standalone_sorted_media_metadata_schedule"] == "0 3 * * *"
     assert cron_schedules["map_direct_odm_batch_schedule"] == "*/10 * * * *"
+
+
+@pytest.mark.parametrize(
+    ("job_name", "requests", "limits"),
+    [
+        (
+            "map_direct_odm_batch_job",
+            {"cpu": "1", "memory": "4Gi"},
+            {"cpu": "1200m", "memory": "4608Mi"},
+        ),
+        (
+            "standalone_cluster_smoke_job",
+            {"cpu": "4", "memory": "16Gi"},
+            {"cpu": "4", "memory": "16Gi"},
+        ),
+    ],
+)
+def test_run_job_uses_its_own_resource_budget(
+    monkeypatch: pytest.MonkeyPatch,
+    job_name: str,
+    requests: dict[str, str],
+    limits: dict[str, str],
+) -> None:
+    """Apply the direct ODM resource override through the real Kubernetes launcher."""
+    pytest.importorskip("dagster_k8s")
+    from dagster._core.storage.dagster_run import DagsterRun
+    from dagster_k8s.job import construct_dagster_k8s_job
+    from dagster_k8s.launcher import K8sRunLauncher
+
+    definitions = load_optional_dagster_definitions()
+    assert definitions is not None
+    manifest = Path(__file__).resolve().parents[3] / "ingestion/dagster/k8s/dagster.yaml"
+    instance = next(
+        resource
+        for resource in yaml.safe_load_all(manifest.read_text())
+        if resource["metadata"]["name"] == "map-dagster-instance-west-v2"
+    )
+    config = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"]
+    monkeypatch.setattr("dagster_k8s.launcher.load_kubernetes_config", lambda **_: None)
+    launcher = K8sRunLauncher(**config)
+    job_def = definitions.resolve_job_def(job_name)
+    context = launcher.get_container_context_for_run(
+        DagsterRun(job_name=job_name, tags=job_def.run_tags)
+    )
+    job = construct_dagster_k8s_job(
+        job_config=context.get_k8s_job_config(job_image=None, run_launcher=launcher),
+        args=None,
+        job_name="run-resource-test",
+        user_defined_k8s_config=context.run_k8s_config,
+    )
+
+    assert job.spec.template.spec.containers[0].resources.requests == requests
+    assert job.spec.template.spec.containers[0].resources.limits == limits
+    assert job.spec.active_deadline_seconds == 43200
+    assert job.spec.template.spec.service_account_name == "map-dagster"
 
 
 def test_direct_odm_schedule_guard_queries_all_nonterminal_runs() -> None:
