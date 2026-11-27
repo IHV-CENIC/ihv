@@ -100,6 +100,13 @@
         Jobs passed. The backend and Redis each had a ready endpoint, and the public API
         returned HTTP 200. See the
         [native recovery and alert checks](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md).
+  - [x] Verify the November 27 CVAT autoscaler deadline and recovery. The 06:34 UTC Pod ran its
+        autoscaler for 12 seconds and exited zero. Kubernetes marked the Job failed nine
+        seconds later at its five-minute deadline. Both replicas recorded the next success at
+        06:39:17 UTC. Neither delivery history recorded an email for either deadline alert. The
+        09:35 UTC run finished in 213 seconds after two image pulls. The public API returned
+        HTTP 200. See the
+        [Job, pull, and alert checks](tmp/tasks/dev/cvat-deadline-0634-7m1Y3A68/README.md).
   - [x] Verify the four CVAT autoscaler archives from the Redis restart. West kept 16 private
         object versions. Each saved traceback matches its native Pod log. The failed-run alert
         stayed pending, and both history sources had zero delivery rows. See the
