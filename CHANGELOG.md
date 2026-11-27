@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restore the 21:31 UTC East audit backup from its exact private archive version. Both table
+  fingerprints and all three monitoring routes matched. See the
+  [East restore and monitoring checks](tmp/tasks/dev/east-audit-2131-tqFx14/README.md).
+
 - Verify read-only mounts of the original Pacific shared-media claim after the old attachment
   cleared. Start the West-to-Pacific capacity check before seeding. See the
   [mount and inventory checks](tmp/tasks/dev/pacific-reattach-2128-vJ7aSP/README.md).
