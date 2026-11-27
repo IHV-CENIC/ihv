@@ -126,6 +126,13 @@
         native completion time and agreed on 65 firing Jobs. The two newly retired UIDs kept
         their acknowledgments. Each of the 67 UIDs still has one accepted failure email. See
         the [backup and alert audit](tmp/tasks/dev/central-audit-0521-pl6yQUaQ/README.md).
+  - [x] Verify the 07:21 UTC Central backup and reconcile terminal delivery records. An
+        isolated restore from the two private versions matched both table fingerprints. Both
+        replicas and the public endpoint matched the native completion time. The 65 previously
+        audited Job UIDs kept one accepted failure email each. Five Jobs were gone. The bridge
+        kept their saved acknowledgments, and the three remaining alerts had raw samples in the
+        30-minute rule window. Keep the alert observer active until they clear. See the
+        [backup, delivery, and retention checks](tmp/tasks/dev/urgent-waits-0721-XiyoehN5/README.md).
   - [x] Restore the 05:31 UTC East backup from its exact private versions. The temporary
         database matched both table fingerprints and recovered 5,944 audit events. Both
         replicas and the public endpoint recorded the native completion time. See the

@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Restore the 07:21 UTC Central backup and verify 65 terminal Job delivery records. Five
+  removed Jobs kept their saved acknowledgments. See the
+  [backup, delivery, and retention checks](tmp/tasks/dev/urgent-waits-0721-XiyoehN5/README.md).
+
 - Set both maintained InfluxDB memory requests to 2 GiB. The pinned engine replayed a 107-shard
   recovery fixture under each workload's query settings. Nautilus denied the live dry runs. See
   the [sizing and admission checks](tmp/tasks/dev/influx-sizing-bHBECgFg/README.md).
