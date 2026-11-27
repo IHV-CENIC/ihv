@@ -302,10 +302,12 @@
     At 16:36 UTC all four readers had added checksums over a 47-minute sample. Both indexed
     Jobs and the writer kept their original UIDs. See the
     [reader progress and runtime check](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).
-  - The seed writer has four of five reports. NRP rejected the independent readback Job at
-    server dry run. A local supervisor can resume the original observer after that exact denial
-    and checks for an existing readback Job before it retries. Keep the original writer, the
-    independent readback gate, and both schedule holds. See the
+  - All five checksum reports were present by 01:33 UTC. The last East report matched all
+    295,905 assigned paths. The original writer opened the five reports and gained CPU time
+    between samples. Wait for its full receipt and independent readback. The original observer
+    and its admission supervisor remain live. Keep both schedule holds. See the
+    [proof merge](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/east-seed-progress.md)
+    and
     [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
   - [/] Test releasing reader reservations after each checksum report. The operator tool starts
     indexed Jobs for a published round after earlier Jobs complete. It binds the relay to the
