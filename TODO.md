@@ -513,29 +513,23 @@
       [admission and native checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md)
       and the [resource history](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
 
-<!-- working-on: Restore account admission after the recurring low-utilization denial. -->
+- [x] Restore account admission after the recurring low-utilization denial. The original
+      100-millicore Job passed server dry run again after the rollout. The five East seed
+      readers are Ready at one CPU and 2 GiB. Both InfluxDB Pods now request 2 GiB and passed
+      direct reads from their original claims. Anonymous reads recovered after standby WAL
+      replay. Primary replication reports zero pending bytes. Kafka brokers 0 and 1 are Ready
+      with one CPU requested and a two-CPU limit. All 645 partitions have three in-sync
+      replicas. The portal now lists only the East writer, which continues to merge the five
+      reports. See the
+      [rollout and admission checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
 
-- [/] Restore account admission after the recurring low-utilization denial. The same
-  100-millicore dry run still failed at 07:01 UTC on November 27. Match the exact account
-  violations and qualify request changes against startup and recovery. Keep the active East
-  seed and its assigned readers. See the
-  [current audit](tmp/tasks/dev/pod-utilization-HtYj66pF/README.md).
-  - The maintained InfluxDB patches now request 2 GiB per Pod. The pinned engine recovered
-    3,312,000 fixture points at that limit under each database's query settings. Nautilus
-    denied both StatefulSet dry runs on account utilization. The account lacks permission for
-    in-place resize. Obtain an authorized rollout and verify the standby before the primary.
-    Repeat the original admission probe after rollout. See the
-    [recovery checks and admission denials](tmp/tasks/dev/influx-sizing-bHBECgFg/README.md).
-  - Both InfluxDB StatefulSet patches passed server dry run after the East reader resize. The
-    standalone node reviewer also completed. Both InfluxDB Pods now request 2 GiB and passed
-    direct reads on their original claims. Standby WAL replay delayed its readiness. Anonymous
-    readings returned HTTP 502 during that startup and then recovered. The primary rejoined
-    replication with zero pending bytes. The original 100-millicore Job passed server dry run
-    again. See the [live resize checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
-  - A local three-broker Kafka fixture recovered all 645 partitions at a 1.2-CPU limit on
-    broker 1. Its readiness probe stayed below six seconds after recovery. Qualify the busier
-    broker and native storage before changing the shared StatefulSet. See the
-    [CPU recovery comparison](tmp/tasks/dev/urgent-kafka-0728-zCcbpPwv/README.md#kafka-cpu-recovery-comparison).
+- [ ] Reconcile the maintained Kafka CPU budget and its rollout checks. The repository hook
+      limits the CPU limit-to-request ratio to 1.2. The live 1-to-2 CPU budget exceeds that
+      limit. The archived patch preserves the live settings. The stock validator also rejected
+      the local `nautilus` context and requires three updated replicas. The live capture
+      verified 470 topics, three in-sync replicas per partition, and minimum ISR 2. Keep the
+      strict prerequisites for topic mutations. See the
+      [runtime checks and patch](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md#kafka-rollout).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.

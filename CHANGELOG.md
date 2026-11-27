@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restart the two flagged Kafka brokers with one CPU requested and a two-CPU limit. All 645
+  partitions regained three in-sync replicas, and NRP still admitted new Jobs. See the
+  [rollout and admission checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
+
 - Verify the temporal repair v4 model against the approved CASPAR list. Native COLMAP
   reproduced the registration pass with 1,348 images. See the
   [camera registration checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md#camera-registration).
