@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 05:21 UTC Central backup and terminal alert state for 65 firing and two retired
+  Job UIDs. See the
+  [backup and alert audit](tmp/tasks/dev/central-audit-0521-pl6yQUaQ/README.md).
+
 - Use the last complete container set in the memory warning fallback. Both Prometheus replicas
   loaded the rule and preserved the four pending timers. See the
   [membership checks and rollout](tmp/tasks/dev/memory-snapshot-membership-0506-VzjnXmGU/README.md).

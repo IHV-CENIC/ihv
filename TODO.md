@@ -121,6 +121,11 @@
         evaluations. Both replicas kept all four warning timers. All three monitoring endpoints
         then recorded the native backup completion time. See the
         [backup and outage evidence](tmp/tasks/dev/west-audit-0511-31x4Fppl/README.md).
+  - [x] Verify the 05:21 UTC Central backup and terminal delivery state. An independent reader
+        verified both private versions. Both replicas and the public endpoint matched the
+        native completion time and agreed on 65 firing Jobs. The two newly retired UIDs kept
+        their acknowledgments. Each of the 67 UIDs still has one accepted failure email. See
+        the [backup and alert audit](tmp/tasks/dev/central-audit-0521-pl6yQUaQ/README.md).
   - [x] Verify the November 27 01:31 UTC East alert-audit backup. The writer finished at
         01:31:44 UTC. A separate reader verified both private object versions. Both replicas
         and the public endpoint matched the native time. See the
