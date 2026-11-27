@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Recover the B-North ground mask output after the staging and image-pull failures. A separate
+  Pod verified the manifests and all 480 stored frames. See the
+  [retry and checksum readback](tmp/tasks/dev/urgent-recheck-1840-7DOR22XW/README.md).
+
 - Verify the full July 24 four-band private review raster. Empty source cells are transparent
   and all four stored bands match the native render. See the
   [private COG and coverage](tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md#four-band-private-review-raster).
