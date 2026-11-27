@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restore the exact 15:11 UTC West backup in an isolated local PostgreSQL instance. Both
+  restored table fingerprints and row counts matched the receipt. See the
+  [West restore proof](tmp/tasks/dev/west-audit-1511-RNorhiU5/west-restore.json).
+
 - Verify the stale InfluxDB readback failures and the blocked 15:20 PurpleAir start. SMTP
   accepted one email per firing alert across all ten identities. See the
   [native and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#snapshot-checks-and-collector-scheduling-at-1520-utc).

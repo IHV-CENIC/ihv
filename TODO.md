@@ -161,6 +161,9 @@
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the
         [West backup and monitoring checks](tmp/tasks/dev/west-audit-1511-RNorhiU5/README.md).
+  - [x] Restore the exact 15:11 UTC West backup in an isolated local PostgreSQL instance. Both
+        table fingerprints and row counts matched the receipt. See the
+        [West restore proof](tmp/tasks/dev/west-audit-1511-RNorhiU5/west-restore.json).
   - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
         private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
         three routes matched the native time by 14:14:59 UTC. See the
