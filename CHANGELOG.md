@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Calibrate the July 24 Block Q outer seam and verify the standalone private raster. The
+  north-south NIR jump fell from 1.61 to 1.17 times nearby controls. See the
+  [calibration and full-grid readback](tmp/tasks/map/july24-q-join-view-3NnezI9v/README.md).
+
 - Verify both West checksum reports for the current East seed. The pinned validator matched all
   1,000,768 rows to the frozen plans. All three East readers are still processing. See the
   [relay and reader checks](tmp/tasks/dev/urgent-recheck-1910-rUAQKMAb/README.md).

@@ -57,8 +57,12 @@
   northeast Q gap. The remaining 571 and 1,382 cells stay transparent. At 14 Q camera joins,
   the 20 cm NIR jump at the 90th percentile was 2.16 times nearby controls. The native review
   adds 31,840 checked samples. At native resolution the Q camera join reads 1.21 times the
-  controls. The outer Q join stays at 1.61 after the local calibration trial. Test whether the
-  adjoining assigned view can cover that join before publication. See the
+  controls. Nineteen adjoining-view samples passed without improving the outer join. A local
+  same-view calibration lowered the north-south outer NIR jump from 1.61 to 1.17 times nearby
+  controls. A standalone private COG passed full-grid readback. Coverage is 96.93% in P and
+  99.42% in Q. Remaining gaps stay transparent. Check the remaining source coverage before
+  publication. See the
+  [Block Q seam calibration and private COG](../tmp/tasks/map/july24-q-join-view-3NnezI9v/README.md),
   [native-grid review and join checks](../tmp/tasks/map/july24-native-source-crops-KYMIAE4y/README.md),
   [P and Q source recovery previews](../tmp/tasks/map/july24-p-south-source-WN4UGZUg/README.md),
   [Block Q native correction and join](../tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md),
