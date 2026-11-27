@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Set the pending East readback to one CPU and 4 GiB. The new readback plan passed server dry
+  run. The restarted observer tracks the original seed. See the
+  [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
+
 - Start the Pacific destination-only readback handoff. The pinned image verified 998,928
   fixture paths at one CPU and 4 GiB. The observer waits for all three seed Jobs to complete.
   See the

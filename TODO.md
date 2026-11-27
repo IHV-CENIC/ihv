@@ -685,6 +685,9 @@
     [readback measurements](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) and
     the
     [parser peak comparison](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md).
+  - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
+    observer and admission supervisor track the original seed and indexed Jobs. See the
+    [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. Publish the image through GitLab CI and measure a full East run with independent
