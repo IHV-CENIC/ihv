@@ -88,6 +88,11 @@
         private object versions. Both named replicas and the public endpoint matched the
         12:31:24 UTC completion. See the
         [East backup and monitoring proof](tmp/tasks/dev/east-audit-1231-2jUheX6h/README.md).
+  - [/] SKIP: Apply the terminal phase guard to the shared waiting rule. The 09:19 UTC bridge
+    Job failed before the main container started. Both replicas still reported the retained Pod
+    as waiting. The maintained rule guard removed that result in both live replays. Both
+    replicas kept the failed Job metric. The project account cannot patch the shared rule. See
+    the [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
   - [x] Verify the 13:11 UTC West alert-audit backup. The Job completed at 13:11:12 UTC. An
         independent reader verified both private object versions. The replicas first sampled
         the new success 53 seconds apart. All three routes matched at 13:12:57 UTC. See the

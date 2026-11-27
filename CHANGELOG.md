@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Replay the terminal Pod waiting guard on both live Prometheus replicas. The guard removed the
+  stale bridge Pod waiting alert from the replay. The actual Job failure stayed visible. See
+  the [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
+
 - Verify that West checksum reads advance while the three East seed readers wait on Ceph
   metadata. The original seed and its readback observer remain active. See the
   [live reader and metadata checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#checksum-reader-progress).
