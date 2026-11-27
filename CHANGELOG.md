@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-27
+
+- Verify the standalone node reviewer and both prepared InfluxDB resize dry runs after Nautilus
+  admission recovered. The reviewer matched the tracked registry and the local report. See the
+  [native checks](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/reviewer.md).
+
 ## 2026-11-26
 
 - Restart the five East seed readers after Nautilus admission returned. All five Pods reached

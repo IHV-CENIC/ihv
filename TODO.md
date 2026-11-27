@@ -526,6 +526,10 @@
     in-place resize. Obtain an authorized rollout and verify the standby before the primary.
     Repeat the original admission probe after rollout. See the
     [recovery checks and admission denials](tmp/tasks/dev/influx-sizing-bHBECgFg/README.md).
+  - Both InfluxDB StatefulSet patches passed server dry run after the East reader resize. The
+    standalone node reviewer also completed. Verify standby reads after its rollout before
+    changing the primary. See the
+    [admission recovery checks](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/reviewer.md).
   - A local three-broker Kafka fixture recovered all 645 partitions at a 1.2-CPU limit on
     broker 1. Its readiness probe stayed below six seconds after recovery. Qualify the busier
     broker and native storage before changing the shared StatefulSet. See the
@@ -979,6 +983,10 @@
   [schedule and alert audit](tmp/tasks/dev/node-review-2325-20261126-tJeMSA/README.md), the
   [native reviewer output](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/reviewer.md) and
   [current review and admission checks](tmp/tasks/dev/node-review-1629-20261126-GNePp2/README.md).
+  The standalone November 27 reviewer matched all 57 node entries and four process entries in
+  the local report. It had no CronJob owner. The weekly schedule retained its prior success
+  time. See the
+  [native reviewer result](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/reviewer.md).
   November 25 metrics showed 37 Ready hosts without a reported blocking condition, taint or
   scheduling flag. Sixteen other Ready hosts had a blocker. Six hosts lacked Ready
   confirmation. Cisco1 passed the idle CVAT autoscaler read in 187 seconds. Cisco1 and
