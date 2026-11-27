@@ -190,7 +190,8 @@
       "gp-argo.usd.edu",
       "sdsmt.gp-argo.greatplains.net",
       "pas.minn.net.internet2.edu",
-      "k8s-chase-ci-07.calit2.optiputer.net"
+      "k8s-chase-ci-07.calit2.optiputer.net",
+      "node-2-6.sdsc.optiputer.net"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
@@ -1028,6 +1029,16 @@
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
+    },
+    "node-2-6.sdsc.optiputer.net": {
+      "reason": "The scheduled CVAT autoscaler hit its deadline on a cached image. Container start and sandbox cleanup timed out on this node. Keep subsequent autoscaler Jobs elsewhere while the node is reviewed.",
+      "evidence": [
+        "tmp/tasks/dev/cvat-deadline-1251-F1Q8lRpD/pod-events.json",
+        "tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/primary-pod-events.json",
+        "tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/node-condition.json"
+      ],
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-02"
     },
     "nrp-01.laccd.edu": {
       "reason": "Retain after November 17 review. Current node read shows Ready=Unknown. The node is unschedulable. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",

@@ -80,6 +80,10 @@
         acceptance. Both Pacific attachment timers restarted after a proxy OOM kill. The
         attached volumes and five incomplete placement groups persisted in the samples. See the
         [alert delivery and Pacific timer checks](tmp/tasks/dev/urgent-alert-delivery-1153-QiB96J14/README.md).
+  - [x] Keep the CVAT autoscaler off the node with startup and sandbox cleanup timeouts. The
+        live registry and CronJob carry the scoped hold. The next scheduled Job completed at
+        12:56:16 UTC on another node. Review the hold on December 2. See the
+        [CVAT placement and next run](tmp/tasks/dev/cvat-deadline-1251-F1Q8lRpD/README.md).
   - [x] Verify the 12:31 UTC East alert-audit backup. An independent reader verified both
         private object versions. Both named replicas and the public endpoint matched the
         12:31:24 UTC completion. See the

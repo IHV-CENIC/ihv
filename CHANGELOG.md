@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Exclude one node from CVAT autoscaler placement after its runtime timed out during startup
+  and cleanup. The next scheduled Job passed. See the
+  [CVAT placement and next run](tmp/tasks/dev/cvat-deadline-1251-F1Q8lRpD/README.md).
+
 - Verify the 12:31 UTC East alert-audit backup. Both private object versions passed independent
   readback. All three monitoring routes agreed. See the
   [East backup and monitoring proof](tmp/tasks/dev/east-audit-1231-2jUheX6h/README.md).
