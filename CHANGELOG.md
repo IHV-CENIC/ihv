@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the first West alert-audit backup after the database resize. An independent reader
+  verified both private object versions. All three monitoring routes matched the native
+  completion. See the
+  [scheduled backup and readback](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/west-1711/README.md).
+
 - Prepare the direct ODM Dagster run worker request of one CPU and 4 GiB. The scheduled
   worker's observed peak was 3.39 GiB. The candidate passed the Dagster suite and server dry
   run. GitLab publication and live qualification remain pending. See the

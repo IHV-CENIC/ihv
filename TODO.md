@@ -55,6 +55,10 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Verify the first West alert-audit backup after the database resize. The natural Job
+        completed at 17:11:29 UTC. A separate reader verified both exact private object
+        versions. Both named replicas and the public endpoint matched the native time. See the
+        [scheduled backup and readback](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/west-1711/README.md).
   - [x] Audit the 09:17 UTC terminal Job alerts and the 09:21 UTC Central backup. Both named
         replicas and the public endpoint agreed on 60 firing Jobs. Each had one accepted email,
         as did seven retired Jobs. The bridge had zero pending UID deliveries. The scheduled
