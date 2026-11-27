@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify both Pacific attachment alerts after the exporter restarts. Both returned to firing
+  and neither delivery history showed a new notice. See the
+  [attachment recurrence check](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/pacific-attachment-recurrence.md).
+
 - Start the private July 24 P + Q raster trial from the verified sparse solution. Qualify
   both saved Block P comparison controls. See the
   [private trial and control checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md).

@@ -1109,6 +1109,10 @@
     matching notice since 02:00 UTC. Both replicas still report five incomplete placement
     groups and no mounted volume sample for either original claim. See the
     [attachment and notification comparison](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
+  - After the later exporter OOM kills, both Pacific attachment alerts returned to firing
+    on both replicas by 04:03:22 UTC. Both delivery histories recorded zero new notices.
+    The original attachments remained present and no project Pod used either claim. See
+    the [exporter-gap and delivery checks](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/pacific-attachment-recurrence.md).
   - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
     readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
     alert series. The bridge cleared its saved outage state. See the
