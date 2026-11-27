@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 01:11 UTC West alert-audit backup by exact object version. Both Prometheus
+  replicas and the public endpoint matched the native completion time. See the
+  [West backup checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/west/README.md).
+
 - Let an explicit shared-media reader exit after its selected checksum round. Validate retained
   reports before a later round. Fresh Linux containers passed the proof checks. See the
   [reader and admission results](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md).
