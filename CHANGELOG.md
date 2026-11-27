@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify 55 firing Job alerts and 13 retired UIDs. Each had one SMTP acceptance. The new Splat
+  pose reader failed after its transfer-marker wait expired. See the
+  [native and delivery audit](tmp/tasks/dev/urgent-recheck-1805-x7XmyAY4/README.md).
+
 - Measure source support in the July 24 Block P texture gaps. Four surface trials left 520
   cells outside all tested NIR camera footprints. The 12 omitted exposures did not reach the
   gaps within the tested ray bound. See the
