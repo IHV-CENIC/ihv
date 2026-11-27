@@ -320,6 +320,12 @@
       See the
       [timeout and retry evidence](tmp/tasks/dev/wait-skip-1103-20261126-06EMXk/README.md).
 
+- [x] Complete the November 27 Mac Studio nightly upload retry after a West S3 listing timeout.
+      The exact page passed on a fresh read. The standard LaunchAgent started after bisync
+      released the local lock. The upload finished at 11:00:23 UTC, and a signed West listing
+      confirmed its ticket was gone. The 11:01 UTC scheduled dead-man passed. See the
+      [recovery and terminal checks](tmp/tasks/dev/studio-nightly-1038-x3JyCA6f/README.md).
+
 - [x] Qualify the Dagster image from GitLab job 199093. Its digest passed two native import
       checks and GitLab job 199317 recorded a successful reuse receipt. Job 199345 published
       the newer merged inputs. Its native import check passed in 26 seconds, and its digest

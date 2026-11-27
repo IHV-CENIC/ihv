@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Complete the Studio nightly upload retry after a West S3 listing timeout. Verify that the
+  retry released its ticket and the next scheduled archive dead-man passed. See the
+  [recovery and terminal checks](tmp/tasks/dev/studio-nightly-1038-x3JyCA6f/README.md).
+
 - Verify the 10:21 UTC Central alert-audit backup. An independent reader verified both private
   object versions. Both named replicas and the public route matched the native completion time.
   See the
