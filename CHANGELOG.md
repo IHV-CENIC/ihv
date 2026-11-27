@@ -2,6 +2,9 @@
 
 ## 2026-11-26
 
+- Reject zero-filled survey journals in the East Dagster backup writer and independent reader.
+  See the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md).
+
 - Verify five fixed row-direction comparison windows for the July 24 P + Q private trial.
   See the [Block P control results](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md).
 

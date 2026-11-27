@@ -156,6 +156,11 @@ spec:
                     trap 'rm -rf -- "${journal_snapshot}"' EXIT
                     mkdir -p "${journal_snapshot}/$(dirname "${survey_journal}")"
                     cp -p "${journal_source}" "${journal_snapshot}/${survey_journal}"
+                    # The journal writer starts every JSON object with '{'.
+                    if ! head -c 1 "${journal_snapshot}/${survey_journal}" | grep -aFxq '{'; then
+                      echo "The survey journal does not start with a JSON object." >&2
+                      exit 1
+                    fi
                     rclone copy "${journal_snapshot}" "${backup_root}/current" \
                       --checksum --backup-dir "${backup_root}/versions/${run_id}" \
                       --transfers 2 --checkers 4 --bwlimit 20M --stats 60s

@@ -59,6 +59,12 @@ spec:
                 echo "Dagster East receipt is below the source recovery floor." >&2
                 exit 1
               }
+              survey_journal=map-ingestion-west/reports/survey-areas/state.json
+              if grep -Fxq "${survey_journal}" "${file_list}" &&
+                ! head -c 1 "/backup/current/${survey_journal}" | grep -aFxq '{'; then
+                echo "The survey journal does not start with a JSON object." >&2
+                exit 1
+              fi
               rclone md5sum /backup/current --files-from "${file_list}" \
                 --download --checkers=16 -C "${receipt}"
               echo "East-only Dagster readback verified receipt ${run_id}."

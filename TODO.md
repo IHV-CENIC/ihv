@@ -580,9 +580,14 @@
   files in that receipt with zero differences. The November 27 scheduled writer still needs a
   journal-inclusive receipt and independent East readback. The updated local watcher saves
   admission evidence before creation. It can resume an existing reader after a lost response.
-  The original 04:13 UTC writer started with the reviewed journal-inclusive template
-  and became Ready on Fullerton. The watcher remains active for its exact receipt.
-  See the [native startup checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md),
+  The original 04:13 UTC writer started with the reviewed journal-inclusive template and became
+  Ready on Fullerton. The watcher remains active for its exact receipt. The local writer and
+  reader reject a journal that lacks the opening JSON brace. The writer keeps the previous
+  journal, receipt and success marker on rejection. The independent reader plan includes the
+  guard. NRP denied its server dry run on account utilization. Keep the current writer running.
+  Verify readback after admission and qualify the writer guard on a later scheduled run. See
+  the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md), the
+  [native startup checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md),
   the
   [readback handoff tests](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md),
   [bulk readback](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md),
