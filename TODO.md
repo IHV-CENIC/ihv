@@ -804,9 +804,11 @@
     Job. See the
     [original scene and model checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
   - The first isolated undistortion reached its 12-minute time limit. The full retry retains
-    one CPU, 2 GiB and the original read-only claim. It verified the five model hashes and
-    began writing temporary images. Keep the four production Jobs suspended. See the
-    [full read-only Job](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/caspar-pinhole-full-created.json).
+    one CPU, 2 GiB and the original read-only claim. Kubernetes evicted it after its temporary
+    output exceeded 3 GiB. The new Job reached Ready with 6 GiB of scratch and the same CPU,
+    memory and input. Its observer tracks scratch use and the final receipt. All four
+    production Jobs retain their original specifications and remain suspended. See the
+    [eviction and retry](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md#scratch-capacity-retry).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
