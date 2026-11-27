@@ -133,6 +133,11 @@
         kept their saved acknowledgments, and the three remaining alerts had raw samples in the
         30-minute rule window. Keep the alert observer active until they clear. See the
         [backup, delivery, and retention checks](tmp/tasks/dev/urgent-waits-0721-XiyoehN5/README.md).
+  - [x] Restore the 07:31 UTC East backup and check the last retired Splat alert. The exact
+        backup versions restored 5,944 events and matched both table fingerprints. All three
+        monitoring endpoints matched the backup time and cleared the retired alert. The 65
+        failure delivery records retained one SMTP acceptance each. See the
+        [restore and delivery checks](tmp/tasks/dev/urgent-kafka-0728-zCcbpPwv/README.md).
   - [x] Restore the 05:31 UTC East backup from its exact private versions. The temporary
         database matched both table fingerprints and recovered 5,944 audit events. Both
         replicas and the public endpoint recorded the native completion time. See the
@@ -375,6 +380,11 @@
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
     [one-round reader validation](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md).
+  - [/] Replace the five active seed readers with one-CPU, 2 GiB readers. Keep the active
+    writer and its saved reports. Nautilus denied both replacement Jobs and both suspension dry
+    runs. Pod resize permission is absent. Verify admission and replay the saved relay bindings
+    before handing off the readers. See the
+    [replacement plans and admission checks](tmp/tasks/dev/urgent-kafka-0728-zCcbpPwv/README.md#east-reader-resize).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero
@@ -514,6 +524,10 @@
     in-place resize. Obtain an authorized rollout and verify the standby before the primary.
     Repeat the original admission probe after rollout. See the
     [recovery checks and admission denials](tmp/tasks/dev/influx-sizing-bHBECgFg/README.md).
+  - A local three-broker Kafka fixture recovered all 645 partitions at a 1.2-CPU limit on
+    broker 1. Its readiness probe stayed below six seconds after recovery. Qualify the busier
+    broker and native storage before changing the shared StatefulSet. See the
+    [CPU recovery comparison](tmp/tasks/dev/urgent-kafka-0728-zCcbpPwv/README.md#kafka-cpu-recovery-comparison).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.

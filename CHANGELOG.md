@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the East backup restore and final retired Splat alert clearance. Test Kafka recovery
+  at 1.2 CPUs and prepare one-CPU replacements for the active mirror readers. Nautilus denied
+  both replacements and both suspensions. See the
+  [restore, recovery and admission checks](tmp/tasks/dev/urgent-kafka-0728-zCcbpPwv/README.md).
+
 - Restore the 07:21 UTC Central backup and verify 65 terminal Job delivery records. Five
   removed Jobs kept their saved acknowledgments. See the
   [backup, delivery, and retention checks](tmp/tasks/dev/urgent-waits-0721-XiyoehN5/README.md).
