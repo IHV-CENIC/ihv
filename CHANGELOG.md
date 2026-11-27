@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 04:31 UTC East backup and audit 67 firing and two retired Job UIDs.
+  Both retired Jobs retain private captures and one accepted failure email. See the
+  [regional backup and terminal audit](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md).
+
 - Explain how two InfluxDB writer timeouts can yield one HTTP error. Replay the pinned
   logging writer and correlate the recurring standby failures with live storage samples.
   See the [recurrence and next capture](tmp/tasks/dev/influx-writer-recurrence-0411-20261127-Bmpwxj/README.md).

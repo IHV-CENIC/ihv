@@ -111,6 +111,11 @@
         reported the same 69 Jobs. Each matched a native failure, a saved acknowledgment, and
         one SMTP acceptance. The bridge had zero pending terminal deliveries. See the
         [live alert audit](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md).
+  - [x] Verify the 04:31 UTC East backup and terminal alert state. The independent reader
+        verified both exact private versions. Both replicas and the public endpoint matched
+        all three regional completion times. They showed 67 live batch alerts and two newly
+        retired Jobs. Each of the 69 UIDs kept one accepted failure email. See the
+        [regional backup and terminal audit](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md).
   - [x] Verify the November 27 01:31 UTC East alert-audit backup. The writer finished at
         01:31:44 UTC. A separate reader verified both private object versions. Both replicas
         and the public endpoint matched the native time. See the
@@ -1186,6 +1191,7 @@
   in the latest check comes more than three hours after the failure. Obtain a retained native
   Pod record or execution log for the original UID. Preserve the records, claims and data. See
   the
+  [two newly retired Job captures and historical Pod UIDs](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md),
   [monitoring coverage and archive checks](tmp/tasks/dev/stage-pod-uid-2125-20261126-v9RmnN/README.md),
   [retired Splat Job archives](tmp/tasks/dev/retired-splat-2003-20261126-YSEAzd/README.md),
   [three prefetch Pod checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md),
