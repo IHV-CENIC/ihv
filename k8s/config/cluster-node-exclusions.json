@@ -287,7 +287,7 @@
       "review_due": "2026-11-24"
     },
     "gpn-cisco1-nautilus.greatplains.net": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The native bridge fixture, live reads and active Dagster health passed. Production bridge delivery, production capture, and active CVAT import remain unqualified on this node.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -301,10 +301,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpn-cisco1-nautilus.greatplains.net.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpn-cisco1-nautilus.greatplains.net.json",
+        "tmp/tasks/dev/cisco1-native-PcaMay/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "gpn-cisco2-nautilus.greatplains.net": {
       "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",

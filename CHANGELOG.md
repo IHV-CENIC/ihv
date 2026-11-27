@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the Cisco1 bridge retry and capture fixture at the deployed requests. Retain its four
+  placement exclusions and review again on December 4. See the
+  [Cisco1 review and native evidence](tmp/tasks/dev/cisco1-native-PcaMay/README.md).
+
 - Verify Kafka broker 0 recovery after a node outage. All 645 partitions regained three in-sync
   replicas. The NRP memory flag combined four container lifetimes. See the
   [Kafka and portal checks](tmp/tasks/dev/kafka-portal-restart-nAejpl/README.md).
