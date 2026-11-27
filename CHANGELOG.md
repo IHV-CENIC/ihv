@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Start the private July 24 P + Q raster trial from the verified sparse solution. Qualify
+  both saved Block P comparison controls. See the
+  [private trial and control checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md).
+
 - Preserve pending Pod memory warnings through brief main exporter outages. Both Prometheus
   replicas loaded the verified rule and kept their existing timers. See the
   [live gap replay and rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).

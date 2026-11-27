@@ -26,9 +26,11 @@
   omitted Block P shots to the largest component. Their best logged resections reached seven
   and nine inliers. Both local sparse runs recovered all 225 Block P shots. RootDSP-SIFT
   registered 368 shots with a 0.81 m maximum horizontal error in Block P. RootSIFT registered
-  366 shots with a 26.97 m maximum there. Use RootDSP-SIFT for the next private Field trial
-  with the same source. Compare coverage and row continuity at the saved extent before
+  366 shots with a 26.97 m maximum there. The private Field trial started with the verified
+  RootDSP-SIFT solution and read-only source images. Both Block P comparison controls passed
+  on the saved grid. Compare the private raster's coverage and row continuity before
   publication. Preserve the original product. See the
+  [private trial and comparison controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md),
   [matched descriptor comparison](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-sparse-comparison.md),
   [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md),
   [sparse reconstruction evidence](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/sparse-reconstruction.md),
