@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restart the flagged East seed writer with one CPU and 2 GiB requested. All six new Pods
+  reached Ready, and the NRP portal reported zero utilization violations. See the
+  [cutover checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md).
+
 - Verify the native ThingsBoard stack during a phased Kafka rollout. The read-only check
   inspected all three brokers, verified 470 topics, and reached a Ready gateway. Keep the
   existing prerequisites for topic mutations. See the

@@ -392,6 +392,12 @@
         destination-only readback both passed server dry run. Continue monitoring the writer
         and the independent readback. See the
         [cutover and runtime checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
+  - [x] Restart the East seed writer with one CPU and 2 GiB requested. NRP listed only the
+        writer. Kubernetes stopped the old writer and its five readers. All six replacements
+        reached Ready on the original claims. The portal cleared, and a new Job passed server
+        dry run. The writer started a new verification session. Follow the full receipt and
+        independent readback before activating either schedule. See the
+        [cutover and monitoring checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero
