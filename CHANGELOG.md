@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Trace three retired Splat deadline Jobs to Pods that remained unscheduled in their retained
+  samples. Keep the execution log search open for the other four retired Jobs. See the
+  [scheduling and deadline evidence](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/retired-deadlines.md).
+
 - Verify the first checksum report from the current East seed. The other four readers added
   checksum output on their original Pods. See the
   [relay and reader checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/east-seed.md).

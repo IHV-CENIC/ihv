@@ -1718,7 +1718,11 @@
   private captures for 12 retired Jobs. Five have execution logs. Thanos recovered all seven
   other Pod identities and recorded two OOM kills and two errors. Exact-version searches across
   all three regions found no execution streams for those seven. Preserve the records, claims
-  and data. See the
+  and data. Every retained sample for three of the seven Pods showed Pending and unscheduled.
+  Their last samples fell 8 to 33 seconds before the Job deadlines. Reopen the log search for
+  those three if new records show a scheduled attempt. Continue the log search for the other
+  four. See the
+  [historical scheduling evidence](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/retired-deadlines.md),
   [17:17 UTC archive and historical checks](tmp/tasks/dev/urgent-recheck-1715-0Lw0wuwc/README.md),
   the
   [two newly retired Job captures and historical Pod UIDs](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md),
