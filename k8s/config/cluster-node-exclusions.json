@@ -229,7 +229,7 @@
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The native bridge fixture, live bridge read, and authenticated archive heartbeat passed. Production delivery and capture on this node remain unqualified.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -241,10 +241,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-bak-hpc1.csub.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-bak-hpc1.csub.edu.json",
+        "tmp/tasks/dev/csub-retry-nPJEGi/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "bak-hpc2.csub.edu": {
       "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",

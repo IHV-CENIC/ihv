@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the CSU alert bridge retry and capture fixture at the deployed requests. Retain both
+  placement exclusions and review again on December 4. See the
+  [CSU review and native result](tmp/tasks/dev/csub-retry-nPJEGi/README.md).
+
 - Measure final July 24 private raster coverage against the published map. The Block P south
   gap interrupts 23.1% of the sampled row segments. Keep the combined raster private. See the
   [coverage and row support checks](tmp/tasks/map/july24-final-footprint-BSO3hP/README.md).
