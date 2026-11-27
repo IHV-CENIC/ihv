@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Recheck retained script ConfigMaps with binary keys and ephemeral containers in scope. The
+  readable workloads had zero active script mounts. Rollback references and incomplete Argo and
+  PodTemplate access still hold cleanup. See the
+  [current reference audit](tmp/tasks/dev/configmap-waits-1457-QIIh9xke/README.md).
+
 - Verify both InfluxDB metadata snapshot stale-success notifications. All three monitoring
   routes agreed on eight firing alerts. SMTP accepted one email per alert. See the
   [delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1453.json).

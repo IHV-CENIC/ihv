@@ -1689,6 +1689,11 @@
       [November 26 comparison](tmp/tasks/dev/configmap-recheck-1114-20261126-5yO8jo/README.md)
       and the
       [migration checks](tmp/tasks/k8s/image-owned-remaining-20261119/active-closeout-dx3EQn/README.md).
+      The November 27 recheck included binary ConfigMap keys and ephemeral containers. It found
+      zero active script mounts in readable lists. Helm rollback records and held workload
+      references remain. The project account cannot list namespaced or cluster-wide Argo
+      templates or PodTemplates for the node-review cleanup. See the
+      [current references and access checks](tmp/tasks/dev/configmap-waits-1457-QIIh9xke/README.md).
 
 - [/] SKIP: Wait for a separately approved 2026 direct ODM recovery journal. The live queue
   contains only the completed September 25 journal. Its four plan hashes match, and all four
