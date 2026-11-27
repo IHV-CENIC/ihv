@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Measure July 24 row continuity and Block Q source support. The Block P mask interrupted 29.4%
+  of samples in the south row-break window. Block Q's northeast smear has sparse source
+  overlap. Its central row break kept positive NIR. See the
+  [row and source checks](tmp/tasks/map/july24-pq-continuity-h5ms2R8c/README.md).
+
 - Verify four-band source coverage in the July 24 Block P gaps. Exact mesh visibility retained
   43 cells under the preview's overlap rule. The private preview marks the other 4,636 gap
   cells as no-data. See the

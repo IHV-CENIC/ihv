@@ -39,9 +39,12 @@
   gave the same count. The 12 omitted exposures were too far away under the tested ray bound.
   Four-band projection and mesh visibility verified 43 gap cells with at least two clear views
   per exposure group. A private preview marks the other 4,636 gap cells as no-data. Alpha
-  coverage fell from 97.78% to 96.80%. Keep the candidate private and preserve the original
-  product. Check spatial continuity in the masked preview and source support for the Block Q
-  defects before choosing a replacement. See the
+  coverage fell from 97.78% to 96.80%. The mask interrupted 29.4% of the 6.4 m row samples in
+  the south window. Block Q's northeast smear contains 2,819 seam-filled cells. Only four had a
+  clear view from each exposure group. The central row break kept positive NIR in every sampled
+  cell. Keep the candidate private and preserve the original product. Test the separate central
+  break against a locally constrained surface and the saved cameras. See the
+  [Block P continuity and Block Q source coverage](../tmp/tasks/map/july24-pq-continuity-h5ms2R8c/README.md),
   [multiband controls and masked preview](../tmp/tasks/map/july24-multiband-jDHOYbJQ/README.md),
   [camera projection and geometry checks](../tmp/tasks/map/july24-source-geometry-mmHqMDNc/README.md),
   [texture gap and reselection evidence](../tmp/tasks/map/july24-seam-test-hLMzXQAZ/README.md),
