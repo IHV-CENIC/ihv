@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 15:11 UTC West alert-audit backup. Both private object versions passed readback.
+  All three monitoring routes reported the native completion by 15:13:39 UTC. See the
+  [West backup and monitoring checks](tmp/tasks/dev/west-audit-1511-RNorhiU5/README.md).
+
 - Verify the nine PurpleAir observations missing from the public PM2.5 series. Read-only
   ThingsBoard checks matched the source hashes for eight observations. See the
   [observation gap and stored-value checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1500-utc-client-paths-and-observation-gap).
