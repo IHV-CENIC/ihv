@@ -797,6 +797,9 @@
     passed host-key verification and rejected the local public key. The connected GitLab app
     returned project not found. See the
     [current GitLab connection checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
+  - The five-image observer expired. The renewed observer checked main at 17:32 UTC and found
+    the same anchor missing. A separate observer checks the direct ODM Dagster worker release.
+    See the [observer checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/release-observers.md).
   - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
         proved that a public branch read can pass when the push endpoint denies access. The dry
         run skips the local hook and sends no ref updates. The separate checkout write probe
@@ -842,7 +845,8 @@
   reviews, and server dry run passed. Publish the Dagster image through GitLab CI when write
   access returns. Pin its digest and verify the next scheduled run's resources and completion.
   Keep the separate ODM worker budgets. See the
-  [live peak and candidate checks](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md).
+  [live peak and candidate checks](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md) and
+  [Dagster release observer](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/release-observers.md).
 
 - [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
       `nautilus` with three Ready brokers and two updated brokers. It verified static settings
