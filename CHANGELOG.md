@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify both InfluxDB metadata snapshot stale-success notifications. All three monitoring
+  routes agreed on eight firing alerts. SMTP accepted one email per alert. See the
+  [delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1453.json).
+
 - Verify one SMTP acceptance per firing InfluxDB and PurpleAir alert. The watchdog, standby
   reconciler, and PurpleAir stale-success alerts added three new acceptances. See the
   [current alert delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1448.json).

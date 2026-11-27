@@ -117,12 +117,12 @@
         fields in the receipt. Both named replicas and the public endpoint matched the native
         completion. See the
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
-  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Three consecutive
-    PurpleAir Jobs failed at InfluxDB through 14:40 UTC. The standby reconciler and service
-    watchdog timed out at the primary. Both 14:45 snapshot writers timed out on the first
-    attempt. Both replicas reported Calico unready on the primary node. The alternate placement
-    passed server dry run. Keep the existing claim and verify new collector writes and both
-    exact snapshot readbacks after recovery. See the
+  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Four consecutive
+    PurpleAir Jobs failed at InfluxDB through 14:50 UTC. The watchdog, standby reconciler, and
+    both 14:45 snapshot writers reached terminal failure. Both replicas reported Calico unready
+    on the primary node. The alternate placement passed server dry run and awaits approval.
+    Keep the existing claim and verify new collector writes and both exact snapshot readbacks
+    after recovery. See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -137,6 +137,10 @@
           one email for each of the six firing alerts, including the three earlier failures.
           See the
           [current alert delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1448.json).
+    - [x] Verify delivery for both metadata snapshot stale-success alerts. Both replicas and
+          the public endpoint agreed on eight firing alerts. SMTP accepted one email for each
+          alert. See the
+          [eight delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1453.json).
   - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
         private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
         three routes matched the native time by 14:14:59 UTC. See the
