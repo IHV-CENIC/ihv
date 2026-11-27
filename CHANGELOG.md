@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the original 04:13 UTC East Dagster schedule started with the repaired journal
+  selection. See the
+  [scheduled writer checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md).
+
 - Refresh the GitLab CI input plans after the shared-media and node placement changes.
   Verify that stale receipt hashes fail. See the
   [release context and write check](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).

@@ -575,7 +575,10 @@
   files in that receipt with zero differences. The November 27 scheduled writer still needs a
   journal-inclusive receipt and independent East readback. The updated local watcher saves
   admission evidence before creation. It can resume an existing reader after a lost response.
-  The watcher is live for the 04:13 UTC schedule. See the
+  The original 04:13 UTC writer started with the reviewed journal-inclusive template
+  and became Ready on Fullerton. The watcher remains active for its exact receipt.
+  See the [native startup checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md),
+  the
   [readback handoff tests](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md),
   [bulk readback](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md),
   [West journal and Dagster checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback),
