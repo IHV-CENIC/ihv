@@ -955,28 +955,24 @@
       See the
       [native attempts and recovery checks](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).
 
-<!-- working-on: Restore PurpleAir access to the primary InfluxDB Service. -->
+- [x] Verify recovery of PurpleAir access to the primary InfluxDB Service. Fresh clients had
+      timed out at both the Service and Pod addresses. Kubernetes replaced the primary on its
+      original node and 50 GiB claim. The replacement became Ready in 61 seconds. West's 12:45
+      snapshot failed during startup. The 12:50 and 13:00 collectors wrote to both sinks. West
+      and Central stored new snapshots at 13:00 and verified both exact snapshots at 13:07. The
+      watchdog passed eight checks. SMTP accepted the West recovery at 13:05:14 UTC. The
+      earlier restart request is withdrawn. See the
+      [recovery and replacement evidence](tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/README.md)
+      and the
+      [failed attempts and connection tests](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md).
 
-- [/] Restore PurpleAir access to the primary InfluxDB Service. The 10:40, 10:50, and 11:00 UTC
-  Jobs failed. Both replicas report failed-run and stale-success alerts. Fresh Pods time out at
-  TCP connect to both the Service and primary Pod addresses. An existing MCP Pod reaches both
-  addresses. The primary Pod stays Ready. A probe on the primary node could not start because
-  the Multus socket refused its request. The 11:10 collector failed. The InfluxDB watchdog also
-  timed out from within the InfluxDB namespace. Both replicas report the primary node's Calico
-  Pod unready since 10:28 UTC. Use the captured Pod UIDs and times to check the network
-  datapath. Verify both sinks and the metadata snapshots on natural runs after recovery. See
-  the
-  [failed attempts and connection tests](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md).
-  The 11:15 snapshots failed. The Central Pod reached the standby and timed out on the primary.
-  Fresh clients in both namespaces reached the scoped test receiver on
-  `node-2-11.sdsc.optiputer.net`. The candidate passed the primary's zone constraint. The
-  placement-only change and a separate Ceph mount passed. The scheduled collector and backup
-  runs recovered. Kubernetes then replaced the primary on its original node and claim. The
-  replacement took 61 seconds to become Ready. West failed during the 12:45 startup while
-  Central finished. The 12:50 collector wrote to both sinks. The restart request is withdrawn.
-  The 13:00 West and Central snapshots passed. Verify both exact snapshots with the independent
-  13:07 checks. See the
-  [recovery and replacement evidence](tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/README.md)
+- [/] SKIP: Determine why fresh Pods lost access to the InfluxDB primary on
+  `node-2-6.sdsc.optiputer.net`. Both replicas saw the node and its Calico Pod alternate
+  readiness. Kubernetes recorded taint eviction events and replaced the primary on the same
+  node. Two Multus socket refusals delayed the new Pod. Compare the exact Pod UIDs and times
+  with the platform's kubelet, Calico and Multus logs. The alternate placement and a separate
+  Ceph mount passed preflight. See the
+  [network and replacement evidence](tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/README.md)
   and the
   [alternate placement preflight](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#alternate-node-check).
 
