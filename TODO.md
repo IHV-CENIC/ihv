@@ -701,11 +701,15 @@
         broker 2 reached 1.40 CPU in the sampled window. Keep the shared template open for a
         production load budget. See the
         [qualified fixture and live load](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md#candidate-result).
-  - Both replicas sampled the current broker UIDs. The three-minute peak was 1.46 CPU. The
-    1,330-millicore request and 1,596-millicore limit pass the repository ratio check and
-    server dry run. The total request is 3.99 CPU. Verify retained-volume recovery in the
-    isolated test before changing production. See the
-    [production load and isolated fixture](tmp/tasks/dev/kafka-budget-1326-V2UNpt5W/README.md).
+  - [x] Verify the 1,330-millicore request and 1,596-millicore limit on retained Ceph storage.
+        The broker reached Ready in 327 seconds. All 645 partitions regained three in-sync
+        replicas. Three probes passed and offsets matched 54,000 records. Cleanup removed all
+        fixture resources. See the
+        [Kafka recovery and production checks](tmp/tasks/dev/kafka-budget-1326-V2UNpt5W/README.md#retained-volume-result).
+  - The production read-only verifier checked 470 topics and all three brokers were Ready. The
+    native stack validator still checks the earlier 1-CPU request and 2-CPU limit. Update the
+    validator and the maintained manifest for the qualified budget before applying the
+    production template.
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.

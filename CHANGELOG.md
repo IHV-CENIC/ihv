@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the Kafka 1,596-millicore limit during retained-volume recovery. The fixture restored
+  all 645 partitions to three in-sync replicas, passed three readiness probes, and matched
+  54,000 records. See the
+  [Kafka recovery and production checks](tmp/tasks/dev/kafka-budget-1326-V2UNpt5W/README.md#retained-volume-result).
+
 - Add a candidate guard for Pacific attachment alert gaps. Replay retained both exact claim
   identities across 36 missed samples. The monitoring owner retains deployment. See the
   [Pacific rule replay](tmp/tasks/dev/attachment-rule-1337-wQzy5keA/README.md).
