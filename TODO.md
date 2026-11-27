@@ -55,6 +55,12 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Audit the 09:17 UTC terminal Job alerts and the 09:21 UTC Central backup. Both named
+        replicas and the public endpoint agreed on 60 firing Jobs. Each had one accepted email,
+        as did seven retired Jobs. The bridge had zero pending UID deliveries. The scheduled
+        backup completed at 09:21:20 UTC. An independent reader verified both private object
+        versions. See the
+        [alert and backup checks](tmp/tasks/dev/terminal-audit-native-0917-seLVVBMI/README.md).
   - [x] Verify the 09:11 UTC West alert-audit backup. The scheduled Job completed at 09:12:06
         UTC. An independent reader verified both private object versions. Both named replicas
         and the public endpoint matched its completion time. See the
