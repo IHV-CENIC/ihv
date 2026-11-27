@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Apply the reviewed survey journal guard to the idle East Dagster CronJob. The live command
+  matches the maintained manifest. The observer follows the next natural writer and its
+  read-only reader. See the
+  [live guard and observer](tmp/tasks/dev/continued-waits-1643-igcjLfYc/east-dagster-guard.md).
+
 - Verify the 16:31 UTC East alert-audit backup. The independent reader verified both private
   object versions, and all three monitoring routes matched the native completion. See the
   [East backup and independent checks](tmp/tasks/dev/east-audit-1631-Ws5dlyhg/README.md).

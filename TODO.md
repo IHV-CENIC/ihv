@@ -958,8 +958,10 @@
   rejection. The independent reader plan includes the guard. The original writer completed at
   11:20:26 UTC and reported 137,036 matching files. The independent reader finished at 11:36:42
   UTC with the East claim mounted read-only. It matched all 137,036 file checksums, verified
-  the single survey journal and its opening JSON brace, and reported zero differences. Qualify
-  the writer guard on a later scheduled run. See the
+  the single survey journal and its opening JSON brace, and reported zero differences. The
+  writer guard is live on the idle CronJob. Verify the November 28 04:13 UTC run and its
+  independent readback. See the
+  [live writer guard and observer](tmp/tasks/dev/continued-waits-1643-igcjLfYc/east-dagster-guard.md),
   [qualified readback](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/qualified-1127.json),
   the
   [reader admission](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/east-dagster-reader-admitted.json),
