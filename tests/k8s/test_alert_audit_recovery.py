@@ -60,7 +60,6 @@ def test_audit_database_has_fresh_claims_and_no_map_replication() -> None:
     assert spec["walStorage"] == {"storageClass": "rook-ceph-block", "size": "5Gi"}
     assert spec["affinity"]["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
     assert spec["certificates"]["serverTLSSecret"] == "ihv-alert-audit-postgres-server"
-    assert spec["resources"]["requests"] == {"cpu": "1", "memory": "4Gi"}
     assert spec["postgresql"]["parameters"]["wal_keep_size"] == "1GB"
     assert spec["postgresql"]["parameters"]["max_slot_wal_keep_size"] == "2GB"
 
@@ -94,6 +93,10 @@ def test_distributed_audit_handoff_preserves_replication_and_role_identity(
     """A return path needs both names and the same verified replication identity."""
     cluster = _documents(manifest)[1]
     spec = cluster["spec"]
+    assert spec["resources"] == {
+        "requests": {"cpu": "1", "memory": "2Gi"},
+        "limits": {"cpu": "1", "memory": "2400Mi"},
+    }
     primary = "ihv-alert-audit-postgres"
     assert spec["replica"]["primary"] == primary
     assert spec["replica"]["source"] != cluster["metadata"]["name"]

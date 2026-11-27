@@ -79,10 +79,10 @@ spec:
   resources:
     requests:
       cpu: "1"
-      memory: 4Gi
+      memory: 2Gi
     limits:
       cpu: "1"
-      memory: 4Gi
+      memory: 2400Mi
   storage:
     storageClass: rook-ceph-block
     size: 10Gi

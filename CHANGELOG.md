@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Reduce the West and East alert-audit database requests to 2 GiB per Pod. Both replacements
+  kept their claims. WAL streaming and both audit receivers passed verification. See the
+  [NRP and rollout checks](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md).
+
 - Verify the East CephFS proof fixture after correcting its node selector. The read-only reader
   on a separate node verified all 500,000 proof rows. See the
   [native fixture and held-task checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).

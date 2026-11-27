@@ -809,6 +809,17 @@
       streaming. See the
       [portal, sizing, and restart checks](tmp/tasks/dev/nrp-live-policy-1544-jlPvC0vz/README.md).
 
+- [x] Reduce the East and West alert-audit database requests from 4 GiB to 2 GiB per Pod. Both
+      replacements are Ready on their original claims. East replay reached the West WAL target.
+      Both receiver replicas reported readiness. NRP listed zero violations and accepted the
+      test Job in server dry run. The six East seed Pods kept their identities and requests.
+      See the [sizing and restart checks](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md).
+- [ ] Measure and lower the direct ODM Dagster run worker requests. Eleven completed workers
+      requested four CPUs and 16 GiB. Both replicas sampled memory peaks below 2.7 GiB and CPU
+      peaks below 580 millicores. Capture startup peaks and qualify a job-specific budget
+      without lowering the separate ODM worker limits. See the
+      [run worker samples](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md#direct-odm-run-workers).
+
 - [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
       `nautilus` with three Ready brokers and two updated brokers. It verified static settings
       on all three brokers and durability for 470 topics. The gateway health check used a Ready
