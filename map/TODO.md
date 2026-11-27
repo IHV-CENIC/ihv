@@ -15,10 +15,14 @@
   July 27 Big 3 raster shows continuous rows in the same area. The source listing contains
   all 380 five-image groups. The original run logged eight components before its merge and
   reconstructed 364 shots. The exact dataset is absent from the live failed-processor queue.
-  Prepare a fresh native metadata preflight for a separate private revision. Compare shot
-  retention, coverage and row continuity at the saved extent before publication. Preserve
-  the original product. See the
-  [comparison and source checks](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md).
+  The live source report validates all 1,900 headers and holds the capture out of Big routes
+  on height. Preserve that hold. The field preflight binds all 380 families and verified
+  all 1,886 multipart layouts. NRP denied the exact metadata Job dry run on account
+  utilization. The local ODM 3.6.2 trial is staging the 1,520 spectral inputs. Verify the
+  fresh metadata before a private reconstruction. Compare shot retention, coverage and
+  row continuity at the saved extent before publication. Preserve the original product. See the
+  [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md)
+  and [comparison and source checks](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md).
 
 - [/] Bind companion multispectral JPEGs to complete survey families. June 8 and June 17 Big 1
   each retain two extra `_F.JPG` views. Native headers match their RGB capture UUIDs and

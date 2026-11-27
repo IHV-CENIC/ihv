@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the July 24 P + Q native header evidence. Preserve its Big-route hold and prepare
+  the separate field metadata preflight. See the
+  [source and admission evidence](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md).
+
 - Record the July 24 P + Q regeneration baseline. Verify the Block P row defects at the same
   scale as July 27 Big 3 and compare the source and reconstructed shots. See the
   [comparison and archive checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md).
