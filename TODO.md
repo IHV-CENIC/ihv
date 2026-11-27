@@ -494,6 +494,12 @@
       [admission and native checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md)
       and the [resource history](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
 
+- [ ] Restore account admission after the recurring low-utilization denial. The same
+      100-millicore dry run still failed at 07:01 UTC on November 27. Match the exact account
+      violations and qualify request changes against startup and recovery. Keep the active East
+      seed and its assigned readers. See the
+      [current audit](tmp/tasks/dev/pod-utilization-HtYj66pF/README.md).
+
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
   Both prior writer nodes passed a private synthetic upload. Across 24 version checks, four

@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Audit Nautilus Pod utilization across three project namespaces. The account gate still
+  rejected the reviewer dry run. Identify the active East seed and the steady database
+  workloads with low use. See the
+  [Pod audit](tmp/tasks/dev/pod-utilization-HtYj66pF/README.md).
+
 - Apply inventory-bound launch exclusions during survey discovery. The isolated Dagster tick
   retained companion header proofs and froze both Big 1 plans. See the
   [admission and checkpoint checks](tmp/tasks/map/big1-admission-0631-XPJ568kf/README.md).

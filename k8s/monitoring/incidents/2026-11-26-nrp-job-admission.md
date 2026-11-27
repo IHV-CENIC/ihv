@@ -68,6 +68,19 @@ annotations. The portal uses a separate Job database to determine their account.
 list and live settings remain unverified. See the
 [paired samples and ownership checks](../../../tmp/tasks/dev/nrp-admission-2207-20261126-gLAfTn/README.md).
 
+## November 27 Pod audit
+
+The 100-millicore reviewer still failed server dry run at 07:01 UTC. The inventory showed 100
+running Pods across three project namespaces. All had controllers, and none requested a GPU.
+Both replicas provided complete samples for 97 active Pod UIDs.
+
+Kafka brokers 0 and 1 and both InfluxDB Pods again crossed the published thresholds. The East
+seed's five readers reserved 10 CPU and 10 GiB while they waited for possible follow-up
+assignments. The writer was still merging their first set of reports. The two ThingsBoard
+recovery copies also have low memory use and remain in streaming recovery. The account portal
+still requires sign-in to confirm the exact violations. See the
+[Pod audit](../../../tmp/tasks/dev/pod-utilization-HtYj66pF/README.md).
+
 ## November 25 Kueue outage
 
 Both Prometheus replicas recorded 11,912 Job CREATE errors. The raw counter totals match the
