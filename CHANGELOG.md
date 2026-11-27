@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 13:11 UTC West alert-audit backup and both private object versions. Both named
+  replicas and the public endpoint matched the native completion. See the
+  [West backup and scrape comparison](tmp/tasks/dev/west-audit-1311-GdYMqqQt/README.md).
+
 - Verify PurpleAir and both InfluxDB metadata snapshot readbacks after network access returned.
   Both 13:00 UTC snapshot Jobs and the independent 13:07 checks passed after the primary Pod
   replacement. The West recovery email was accepted. See the
