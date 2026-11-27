@@ -607,6 +607,12 @@
     [second fixture](tmp/tasks/dev/kafka-native-cpu-akru2OQA/README.md), the
     [third fixture](tmp/tasks/dev/kafka-native-cpu-ht21pQeR/progress.json) and the
     [fourth fixture and current test](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md).
+  - The fifth fixture's two-CPU control reached Ready in 311 seconds. All 645 partitions
+    regained three in-sync replicas. The probes and 54,000-record offset check passed.
+    Admission denied the template change with two replicas and a disruption budget of two. An
+    accepted update restored the third replica and set its CPU limit to 1.2 at once. The
+    candidate mounted the control's claim on the same node. See the
+    [control and resumed candidate](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md#fifth-fixture).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
