@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Compare live Kafka CPU use with a 1,330-millicore request and 1,596-millicore limit. The
+  server dry run passed. The retained-volume test is running. See the
+  [production load and isolated fixture](tmp/tasks/dev/kafka-budget-1326-V2UNpt5W/README.md).
+
 - Verify that the CSU bridge fixture cannot schedule at the deployed CPU request. The
   production bridge kept its schedule and succeeded. See the
   [CSU scheduling and capacity evidence](tmp/tasks/dev/urgent-1316-goBW1gBt/csub-placement.md).
