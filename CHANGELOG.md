@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 14:11 UTC West alert-audit backup and both private object versions. Both replicas
+  recovered from a proxy OOM scrape failure. See the
+  [West backup and exporter checks](tmp/tasks/dev/west-audit-1411-66tN4XIa/README.md).
+
 - Trace two ThingsBoard queue timeouts during the Kafka rollout. PurpleAir recovered on retry
   and wrote to both sinks on the next scheduled run. Both new InfluxDB snapshots passed
   independent readback. See the

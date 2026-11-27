@@ -108,6 +108,10 @@
     as waiting. The maintained rule guard removed that result in both live replays. Both
     replicas kept the failed Job metric. The project account cannot patch the shared rule. See
     the [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
+  - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
+        private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
+        three routes matched the native time by 14:14:59 UTC. See the
+        [West backup and exporter checks](tmp/tasks/dev/west-audit-1411-66tN4XIa/README.md).
   - [x] Verify the 13:11 UTC West alert-audit backup. The Job completed at 13:11:12 UTC. An
         independent reader verified both private object versions. The replicas first sampled
         the new success 53 seconds apart. All three routes matched at 13:12:57 UTC. See the
