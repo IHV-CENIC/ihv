@@ -61,6 +61,11 @@
         backup completed at 09:21:20 UTC. An independent reader verified both private object
         versions. See the
         [alert and backup checks](tmp/tasks/dev/terminal-audit-native-0917-seLVVBMI/README.md).
+  - [x] Verify the 09:31 UTC East alert-audit backup. The native Job completed at 09:31:23 UTC.
+        An independent reader verified both private object versions and the two table
+        fingerprints in the receipt. Both named replicas and the public endpoint matched the
+        native time. See the
+        [exact readback and monitoring](tmp/tasks/dev/east-audit-0931-VxmTH0cs/README.md).
   - [x] Search West, Central, and East for the seven newly retired Splat Jobs' execution logs.
         All 21 prefix checks completed. West kept 75 object versions. Those versions and the 15
         saved event lists contained no matching Pod UID or execution log. Both replicas lacked
