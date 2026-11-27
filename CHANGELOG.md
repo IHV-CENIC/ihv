@@ -2,6 +2,12 @@
 
 ## 2026-11-27
 
+- Restore the scheduled 20:11 UTC West audit backup from its exact private version. Both table
+  fingerprints matched the receipt. The East seed reader passed a fresh dry run and still needs
+  the final seed receipt. See the
+  [West restore](tmp/tasks/dev/west-audit-2011-PKv7dV/README.md) and
+  [East admission check](tmp/tasks/dev/east-readback-fresh-preflight-bgGJDW/README.md).
+
 - Verify the notification policy for the failed 19:09 UTC alert bridge Job. The three
   monitoring routes stayed below the seven-minute freshness limit. See the
   [freshness and delivery checks](tmp/tasks/dev/bridge-delivery-1909-T6Ei9N/README.md).
