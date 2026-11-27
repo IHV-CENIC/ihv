@@ -8,15 +8,17 @@
 
 ## Priority
 
-- [ ] Regenerate the July 24, 2026 P + Q orthomosaic from the original multispectral survey
-      `DJI_202607241228_015`. The current raster bends and breaks vine rows in Block P near the
-      two central splat repair patches. The July 27 Big 3 orthomosaic and the published drone
-      splat show continuous rows in that area. Compare the replacement at the same location and
-      scale before publishing a new version. Preserve the original product for comparison. See
-      the
-      [STAC item](https://map-ihv-cenic.nrp-nautilus.io/stac/collections/ihv-derived-rasters/items/derived-odm-202607241228-015)
-      and the
-      [three-way close-up](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/published-p-repair-closeup.png).
+<!-- working-on: Regenerate the July 24, 2026 P + Q orthomosaic. -->
+
+- [/] Regenerate the July 24, 2026 P + Q orthomosaic from the original multispectral survey
+  `DJI_202607241228_015`. A 20 cm comparison confirms broken and bent rows in Block P. The
+  July 27 Big 3 raster shows continuous rows in the same area. The source listing contains
+  all 380 five-image groups. The original run logged eight components before its merge and
+  reconstructed 364 shots. The exact dataset is absent from the live failed-processor queue.
+  Prepare a fresh native metadata preflight for a separate private revision. Compare shot
+  retention, coverage and row continuity at the saved extent before publication. Preserve
+  the original product. See the
+  [comparison and source checks](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md).
 
 - [/] Bind companion multispectral JPEGs to complete survey families. June 8 and June 17 Big 1
   each retain two extra `_F.JPG` views. Native headers match their RGB capture UUIDs and

@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Record the July 24 P + Q regeneration baseline. Verify the Block P row defects at the same
+  scale as July 27 Big 3 and compare the source and reconstructed shots. See the
+  [comparison and archive checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md).
+
 - Measure the East seed reader reservations after their first-round reports and verify the
   Pacific CSI warnings against the exact claim identity. See the
   [live reservation and storage checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md).
