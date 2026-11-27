@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the Prometheus replica 1 Pod replacement and retain exact backup monitoring checks
+  through the outage. See the
+  [replacement and observer checks](tmp/tasks/dev/priority-waits-0215-20261127-8gbxPE/README.md).
+
 - Verify the replica 1 outage from two nodes and the accepted bridge notification. The
   scheduled West backup passed exact-version readback. See the
   [outage evidence](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/prom-replica1-outage.md).

@@ -14,6 +14,10 @@
   scheduled reconciliation. The 02:11 UTC West backup and exact-version readback passed.
   Recheck its native completion on replica 1 after recovery. See the
   [outage and West backup evidence](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/prom-replica1-outage.md).
+  The replacement Pod started at 02:12:50 UTC on node-2-7 and still reported PodInitializing at
+  02:17 UTC. The data claim remains Bound. A separate observer checks the exact West and
+  Central completion times after replica and bridge recovery. See the
+  [replacement and observer checks](tmp/tasks/dev/priority-waits-0215-20261127-8gbxPE/README.md).
 
 - [/] Verify the 02:21 UTC Central backup after the PAS placement hold. A local observer checks
   the native Job, actual node, both private versions, and three monitoring endpoints. See the
