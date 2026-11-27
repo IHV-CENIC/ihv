@@ -1454,6 +1454,11 @@
   by its UID. See the
   [exact claims and CSI events](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md#pacific-storage).
 
+  At 15:55 UTC both replicas missed the current attachment samples while the exporter was down.
+  All 57 earlier samples still showed both attachments. Both claims remained Bound. The pool
+  still had five incomplete groups. Keep the schedule suspended. See the
+  [scrape and claim checks](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/pacific-recheck.md).
+
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
       index. All 12 exact-key checks passed. If the original timeout recurs, capture the exact
