@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Trace the 22:02 UTC CVAT autoscaler deadline to the image pull window on SDSC node 2-9. Both
+  replicas saw the Job failure, the next scheduled Job passed, and the API returned HTTP 200.
+  See the
+  [native events and alert samples](tmp/tasks/dev/cvat-cold-pull-2202-Bji3xM/README.md).
+
 - Verify the scheduled East CVAT backup against its exact private versions. An independent
   reader checked both receipts, the encrypted bundle, and all 337 cloud objects. See the
   [scheduled backup readback](tmp/tasks/dev/east-cvat-natural-1127-0vEl55/README.md).
