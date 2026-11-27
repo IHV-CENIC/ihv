@@ -112,6 +112,10 @@
         reader on a separate node verified both private object versions with zero writes. Both
         named replicas and the public endpoint matched the native completion. See the
         [Central backup and monitoring checks](tmp/tasks/dev/central-audit-1421-tSZftupL/README.md).
+  - [x] Verify the 16:21 UTC Central alert-audit backup. A reader on a separate node verified
+        both private object versions with zero writes. All three monitoring routes matched the
+        native completion at 16:25:17 UTC. See the
+        [Central backup and independent checks](tmp/tasks/dev/central-audit-1621-jN8PfCIf/README.md).
   - [x] Verify the 14:31 UTC East alert-audit backup. The Job completed at 14:31:28 UTC. An
         independent reader verified both private object versions and checked both fingerprint
         fields in the receipt. Both named replicas and the public endpoint matched the native

@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 16:21 UTC Central alert-audit backup. The independent reader verified both private
+  object versions. All three monitoring routes matched the native completion. See the
+  [Central backup and independent checks](tmp/tasks/dev/central-audit-1621-jN8PfCIf/README.md).
+
 - Verify recovery delivery for both 16:00 UTC InfluxDB snapshot failures. All three monitoring
   routes showed them clear, and each received one SMTP recovery acceptance. The 16:20 PurpleAir
   collector wrote to both sinks. See the
