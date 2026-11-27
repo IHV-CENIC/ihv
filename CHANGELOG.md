@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify a restore of the 05:31 UTC East alert-audit backup. Both restored table fingerprints
+  matched the receipt. See the
+  [readback and isolated restore](tmp/tasks/dev/east-audit-0531-nmIok5PB/README.md).
+
 - Verify the 05:21 UTC Central backup and terminal alert state for 65 firing and two retired
   Job UIDs. See the
   [backup and alert audit](tmp/tasks/dev/central-audit-0521-pl6yQUaQ/README.md).

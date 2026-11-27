@@ -126,6 +126,10 @@
         native completion time and agreed on 65 firing Jobs. The two newly retired UIDs kept
         their acknowledgments. Each of the 67 UIDs still has one accepted failure email. See
         the [backup and alert audit](tmp/tasks/dev/central-audit-0521-pl6yQUaQ/README.md).
+  - [x] Restore the 05:31 UTC East backup from its exact private versions. The temporary
+        database matched both table fingerprints and recovered 5,944 audit events. Both
+        replicas and the public endpoint recorded the native completion time. See the
+        [readback and isolated restore](tmp/tasks/dev/east-audit-0531-nmIok5PB/README.md).
   - [x] Verify the November 27 01:31 UTC East alert-audit backup. The writer finished at
         01:31:44 UTC. A separate reader verified both private object versions. Both replicas
         and the public endpoint matched the native time. See the
