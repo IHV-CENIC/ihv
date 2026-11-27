@@ -1820,20 +1820,12 @@
   after repair. See the
   [protocol and client controls](tmp/tasks/dev/scheduler-http2-2026-11-16/README.md).
 
-- [/] SKIP: The Pacific scratch filesystem fails to mount read-only. A fresh inspection Pod
-  attaches the volume, but CSI MountDevice returns DeadlineExceeded and an existing-operation
-  error. The inspection code never starts, so no fresh file inventory is available. The owned
-  Pod is removed and the claim UID, full spec and Bound state are preserved. Keep the retained
-  data and recovery hold. On November 24 Prometheus returned no firing claim alert or kubelet
-  volume metrics, and no active Pod used the claim. On November 25 the claim remains Bound and
-  its Pacific data pool reports five incomplete placement groups. Reconcile the filesystem
-  mount failure before another inspection. The prior three attachment warnings do not establish
-  file contents or active use. Reconcile the November 16 critical attachment alert for
-  `map-direct-odm-scratch` without deleting retained data. See the
-  [alert audit](tmp/ihv-health-evidence/health-alert-audit-20261116/audit-summary.json),
-  [Pacific pool check](tmp/tasks/dev/pacific-csi-20261125-EJZJOO/README.md),
-  [native mount attempt](tmp/tasks/storage/scratch-inspection-2026-11-15/README.md) and
-  [earlier warning recheck](tmp/tasks/dev/four-blockers-2026-11-15/scratch-report.md).
+- [x] Reconcile the November 16 Pacific ODM scratch attachment alert and verify the retained
+      claim. A November 27 Job mounted the original claim read-only, counted 48 root
+      directories and read one complete historical log. Both monitoring replicas confirmed the
+      attachment alert cleared. Keep the claim and its historical data under the recovery hold.
+      See the
+      [mount and alert verification](tmp/tasks/dev/pacific-scratch-readonly-2136-ibutco/README.md).
 
 ### Maintenance
 
