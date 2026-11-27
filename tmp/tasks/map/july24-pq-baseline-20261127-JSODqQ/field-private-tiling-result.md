@@ -20,8 +20,14 @@ The smaller trial began at 06:09 UTC. It reuses 360 depth maps whose
 SHA-256 values match the completed run. It uses a separate workspace,
 read-only source images, the same image digest and a six-GiB memory limit.
 The private stage reduces the OpenMVS tile area from 660,000 to 165,000.
-OpenMVS split the parent scene into 27 subscenes. The render and comparison
-observers check the independent raster before any publication decision.
+OpenMVS split the parent scene into 27 subscenes and merged 26 point clouds.
+The remaining scene produced zero points. Statistical filtering of the
+merged cloud exhausted the six-GiB limit. The run produced no raster.
+
+The same filter passed on the largest retained tile with a peak of about
+770 MiB. A private trial applies it to all 26 tiles and checks the merged
+vertex count. The source tiles are read-only. The next raster still needs
+the P and Q coverage and row checks.
 
 - [Block P cover counts](private-block-p-tiled-comparison.json)
 - [Block P comparison image](private-block-p-tiled-comparison.png)
@@ -29,3 +35,5 @@ observers check the independent raster before any publication decision.
 - [Block Q comparison](block-q-private-comparison.json)
 - [Smaller trial status](field-small-tile-status.json)
 - [Smaller trial comparison status](small-tile-comparison-status.json)
+- [Single-tile filter log](small-tile-plan/filter-pilot/container.log)
+- [Per-tile batch log](small-tile-plan/filter-all/container.log)
