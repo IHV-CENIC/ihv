@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Trace the omitted July 24 P + Q shots through the original OpenSfM track store and submit
+  the local sparse baseline to run after metadata qualification. See the
+  [reconstruction evidence](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/sparse-reconstruction.md).
+
 - Compare the July 24 P + Q camera heights with bare-earth terrain. Bind all 380 exposures
   and check the omitted shots in the Block P comparison window. See the
   [terrain screen](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/terrain-screen.md).
