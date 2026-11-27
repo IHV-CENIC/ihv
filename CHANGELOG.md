@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the 69 firing Splat alerts against native Job UIDs, bridge acknowledgments, and
+  exactly one accepted failure email each. See the
+  [02:04 UTC audit](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md).
+
 - Restore the partial 17:21 UTC Central audit archive twice from its exact private version. The
   table fingerprints matched across restores. The scheduled Job remains failed without a
   completion receipt. See the

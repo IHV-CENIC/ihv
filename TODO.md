@@ -94,6 +94,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the 02:04 UTC Splat failure alerts. Both replicas and the public endpoint
+        reported the same 69 Jobs. Each matched a native failure, a saved acknowledgment, and
+        one SMTP acceptance. The bridge had zero pending terminal deliveries. See the
+        [live alert audit](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md).
   - [x] Verify the November 27 01:31 UTC East alert-audit backup. The writer finished at
         01:31:44 UTC. A separate reader verified both private object versions. Both replicas
         and the public endpoint matched the native time. See the
@@ -613,8 +617,8 @@
   native GPU execution, and both dataset paths before switching any retained Job reference. The
   November 26 read matches all four frozen specs and both approved image lists. No Pod mounts
   the original claim. The read-only check passed on two synthetic model roots. NRP denied the
-  unchanged live plan again after 23:11 UTC. The original claim remains Bound. See the
-  [latest admission check](tmp/tasks/dev/west-audit-2311-20261126-FvXV3L/README.md#pending-checks),
+  unchanged live plan again at 02:03 UTC. The original claim remains Bound. See the
+  [latest admission check](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md#waiting-work),
   [readback plan and fixture](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md),
   [live input bindings and holds](tmp/tasks/dev/urgent-2233-20261126-j1j1WZ/README.md),
   [CASPAR entry point and build checks](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md),
