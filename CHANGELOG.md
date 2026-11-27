@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify one SMTP acceptance for each of ten current PurpleAir and InfluxDB alerts. Match two
+  Pacific attachment timer resets to the latest kube-state-metrics proxy OOM kill. See the
+  [alert delivery and Pacific timer checks](tmp/tasks/dev/urgent-alert-delivery-1153-QiB96J14/README.md).
+
 - Recover the 11:21 UTC Central alert-audit backup after DNS lookups failed. Verify both
   private object versions from the manual Central catch-up and the scheduled East backup. See
   the

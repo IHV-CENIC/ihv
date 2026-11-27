@@ -71,6 +71,11 @@
         Job passed at 11:45:30 UTC. Independent readers verified both private object versions
         in each region. Follow the next scheduled Central Job. See the
         [backup recovery and readback checks](tmp/tasks/dev/central-node-dns-1143-5iT3OqnB/README.md).
+  - [x] Audit the current PurpleAir and InfluxDB alert deliveries. All three monitoring
+        endpoints showed the same ten firing alerts. Each current interval has one SMTP
+        acceptance. Both Pacific attachment timers restarted after a proxy OOM kill. The
+        attached volumes and five incomplete placement groups persisted in the samples. See the
+        [alert delivery and Pacific timer checks](tmp/tasks/dev/urgent-alert-delivery-1153-QiB96J14/README.md).
   - [x] Verify the 10:11 UTC West alert-audit backup. The Job completed at 10:11:41 UTC, and an
         independent reader verified both private object versions. Replica 0 recorded the
         success one evaluation later than replica 1. All three endpoints then reported the
