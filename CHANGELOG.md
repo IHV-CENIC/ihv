@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify both retained InfluxDB metadata snapshots after four writer failures. The 14:37 UTC
+  readers verified the existing 14:00 UTC snapshots. See the
+  [exact snapshot stamps and Job UIDs](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/verified-1437-prior-only.json).
+
 - Verify the 14:31 UTC East alert-audit backup. An independent reader verified both private
   object versions. Both named replicas and the public endpoint reported the Job's completion
   time. See the

@@ -128,6 +128,10 @@
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
           acceptance per alert. See the
           [scheduled failure deliveries](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1434.json).
+    - [x] Verify the newest retained snapshots after both failed schedule pairs. The 14:37 UTC
+          West and Central readers passed. Both read the same 14:00 UTC snapshots. The four
+          later writer Jobs failed. See the
+          [exact snapshot stamps and Job UIDs](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/verified-1437-prior-only.json).
   - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
         private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
         three routes matched the native time by 14:14:59 UTC. See the
