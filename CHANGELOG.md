@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Test a local surface correction for July 24 Block Q. The same July 24 camera views agreed
+  more closely in all four bands over the central break. The preview remains private. See the
+  [surface checks](tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md).
+
 - Measure July 24 row continuity and Block Q source support. The Block P mask interrupted 29.4%
   of samples in the south row-break window. Block Q's northeast smear has sparse source
   overlap. Its central row break kept positive NIR. See the

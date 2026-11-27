@@ -42,8 +42,12 @@
   coverage fell from 97.78% to 96.80%. The mask interrupted 29.4% of the 6.4 m row samples in
   the south window. Block Q's northeast smear contains 2,819 seam-filled cells. Only four had a
   clear view from each exposure group. The central row break kept positive NIR in every sampled
-  cell. Keep the candidate private and preserve the original product. Test the separate central
-  break against a locally constrained surface and the saved cameras. See the
+  cell. A local surface correction improved the central-core NIR correlation from 0.225 to
+  0.380 on identical views. Row alignment improved from 91.0% to 98.1% on 743 fixed samples.
+  The western control stayed near 0.655. The four-band preview covers 11,470 of 12,376 cells in
+  the central window. Keep it private and preserve the original product. Qualify native
+  visibility, coverage, and the mesh join before another full raster. See the
+  [Block Q local surface trial](../tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md),
   [Block P continuity and Block Q source coverage](../tmp/tasks/map/july24-pq-continuity-h5ms2R8c/README.md),
   [multiband controls and masked preview](../tmp/tasks/map/july24-multiband-jDHOYbJQ/README.md),
   [camera projection and geometry checks](../tmp/tasks/map/july24-source-geometry-mmHqMDNc/README.md),
