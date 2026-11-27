@@ -431,6 +431,14 @@
     for CephFS metadata. Both replicas reported no matching East Ceph health warning. The
     project account cannot read the East metadata service logs. See the
     [inventory wait checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#east-inventory-wait).
+  - [x] Measure bounded concurrency for the East destination inventory. The local prototype
+        matched 5,761 files and rejected three special-file controls. The read-only East Job
+        matched 167 files across eight cohorts. Four workers cut the first-pass median from
+        1.34 seconds to 0.38 seconds. See the
+        [inventory benchmark](tmp/tasks/dev/east-destination-scan-uKKV60hy/README.md).
+  - [ ] Apply bounded directory reads to the East destination inventory. Preserve path checks,
+        writer ownership, and the full validation pass before transfer. Qualify the pinned
+        worker and its independent readback before changing the live schedule.
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero
