@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Start the Pacific destination-only readback handoff. The pinned image verified 998,928
+  fixture paths at one CPU and 4 GiB. The observer waits for all three seed Jobs to complete.
+  See the
+  [readback handoff and fixture](tmp/tasks/dev/pacific-readback-handoff-2247-hsHywr/README.md).
+
 - Start the Pacific checksum reader handoff. It waits for the same running writer container and
   all five assignments before starting the two indexed Jobs. See the
   [reader handoff and tests](tmp/tasks/dev/pacific-reader-handoff-2240-hfvKXG/README.md).

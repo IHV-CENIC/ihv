@@ -1597,6 +1597,10 @@
   container. Keep the schedule suspended until the seed and destination-only readback pass. See
   the [reader handoff and tests](tmp/tasks/dev/pacific-reader-handoff-2240-hfvKXG/README.md).
 
+  The independent readback observer waits for the writer and both checksum Jobs to complete. It
+  checks the exact receipt from the original Pacific claim on a separate host. See the
+  [destination-only readback handoff](tmp/tasks/dev/pacific-readback-handoff-2247-hsHywr/README.md).
+
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
       index. All 12 exact-key checks passed. If the original timeout recurs, capture the exact
