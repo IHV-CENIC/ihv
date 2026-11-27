@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 16:10 UTC PurpleAir run after the InfluxDB primary moved. Both sinks accepted the
+  observation, and both public PM2.5 series returned it. See the
+  [collector and public checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1610-utc-collector-recovery).
+
 - Verify the InfluxDB primary replacement off the node with recurring readiness failures. The
   replacement kept its original claim. The watchdog and both retained snapshot readbacks
   passed. Stage the two PurpleAir observations from the 16:00 UTC recurrence. See the

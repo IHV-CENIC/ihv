@@ -123,8 +123,8 @@
     wrote to both sinks. The primary lacks eleven observations. Ten have verified source data.
     The node became unreachable again. Both 16:00 writers and the collector failed. The primary
     recovered on another node with the original claim. The watchdog and retained snapshot
-    checks passed. Twelve records now have staged payloads. Verify the next fresh writes and
-    exact snapshot readback. See the
+    checks passed. The 16:10 collector wrote to both sinks. Twelve records now have staged
+    payloads. Verify the next snapshot writes and exact readback. See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -193,6 +193,10 @@
           Both public PM2.5 series lacked both timestamps. The stored fields matched the
           collector hashes and the offline sink check passed. See the
           [stored values and offline check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#two-more-observations-staged).
+    - [x] Verify PurpleAir after the primary moved to another node. The 16:10 collector wrote
+          one observation to each sink. Both public PM2.5 series returned that observation. See
+          the
+          [collector and public checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1610-utc-collector-recovery).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the
