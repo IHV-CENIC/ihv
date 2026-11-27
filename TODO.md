@@ -814,11 +814,11 @@
         run skips the local hook and sends no ref updates. The separate checkout write probe
         still fails during Keychain retrieval. See the
         [write probe and validation](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/README.md).
-  - GitLab job 199661 at `dfa8c6a6` failed on the old Expat pin. Local release commit
-    `15cb8e2a` applies the one-line fix to that GitLab main commit. The Linux amd64 build and
-    two-table archive restore passed. GitLab write authentication still blocks publication. See
-    the
-    [release candidate and build checks](tmp/tasks/dev/gitlab-review-199661-2114-uoPLxu/README.md).
+  - GitLab job 199661 at `dfa8c6a6` failed on the old Expat pin. Release commit `15cb8e2a`
+    passed the Linux amd64 build and two-table archive restore. GitLab main now includes that
+    commit. Pipeline 94963 runs only the alert-audit backup image job. Verify the pinned
+    receipt before deploying the image. See the
+    [targeted publication and receipt observer](tmp/tasks/dev/alert-audit-expat-ci-2333-lEHwYe/README.md).
 
 - [x] Restore account admission for native verification Jobs. The exact Central reader passed
       server dry run. Its native Job verified both private versions from the 16:21 UTC backup.

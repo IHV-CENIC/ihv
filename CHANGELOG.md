@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Push the verified Expat pin fix to GitLab main. The targeted pipeline runs only the
+  alert-audit backup image build. See the
+  [publication and receipt observer](tmp/tasks/dev/alert-audit-expat-ci-2333-lEHwYe/README.md).
+
 - Restore the 23:21 UTC Central audit backup from its exact private archive version. Both table
   fingerprints and all three monitoring routes matched. See the
   [restore and monitoring checks](tmp/tasks/dev/central-audit-2321-K6Kwqo/README.md).
