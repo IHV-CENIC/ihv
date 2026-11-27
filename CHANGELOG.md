@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the July 24 Block Q correction in a full-scene native NIR render. Core alignment rose
+  from 78.4% to 97.1%. Block P positive coverage stayed stable. See the
+  [full-scene readback](tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md#full-scene-nir-readback).
+
 - Qualify the local July 24 Block Q correction in the pinned ODM renderer. Core row alignment
   rose from 79.5% to 97.6%. The native preview retains alpha across the central window. See the
   [mesh, view, and coverage checks](tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md).

@@ -48,8 +48,10 @@
   the central window. The pinned native test kept alpha on all 12,376 central cells. Core row
   alignment rose from 79.5% to 97.6% on 2,134 common samples. The corrected mesh lost views on
   125 faces touching raised vertices. The four-band test kept positive values in 12,224 cells,
-  50 fewer than the saved mesh. Keep the result private and preserve the original product.
-  Render the full corrected mesh and check coverage for the other defects. See the
+  50 fewer than the saved mesh. Keep the result private and preserve the original product. The
+  full NIR render improved core alignment from 78.4% to 97.1% on 2,131 common cells. Block P
+  kept its positive coverage. The northeast Q gap still contains 2,819 zero cells. Render the
+  remaining bands with the same view labels and check joint spectral coverage. See the
   [Block Q native correction and join](../tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md),
   [Block Q local surface trial](../tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md),
   [Block P continuity and Block Q source coverage](../tmp/tasks/map/july24-pq-continuity-h5ms2R8c/README.md),
