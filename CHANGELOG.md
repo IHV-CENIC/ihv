@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Restore the 22:11 UTC West audit backup from its exact private archive version. Both table
+  fingerprints and all three monitoring routes matched. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-2211-ZKCTYM/README.md).
+
 - Prepare the in-place Pacific media seed. Two more hosts passed read-only mounts. Server dry
   runs admitted the writer and both reader Jobs at one CPU and 2 GiB requested per Pod. See the
   [pinned image and seed admission](tmp/tasks/dev/pacific-seed-plan-2206-axlFhH/README.md).
