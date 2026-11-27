@@ -19,9 +19,9 @@ spec:
           resources:
             requests:
               cpu: "1"
-              memory: 3500Mi
+              memory: 2Gi
               ephemeral-storage: "0"
             limits:
               cpu: "1"
-              memory: 4Gi
+              memory: 2400Mi
               ephemeral-storage: 10Gi

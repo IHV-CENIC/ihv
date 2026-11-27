@@ -494,11 +494,19 @@
       [admission and native checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md)
       and the [resource history](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
 
-- [ ] Restore account admission after the recurring low-utilization denial. The same
-      100-millicore dry run still failed at 07:01 UTC on November 27. Match the exact account
-      violations and qualify request changes against startup and recovery. Keep the active East
-      seed and its assigned readers. See the
-      [current audit](tmp/tasks/dev/pod-utilization-HtYj66pF/README.md).
+<!-- working-on: Restore account admission after the recurring low-utilization denial. -->
+
+- [/] Restore account admission after the recurring low-utilization denial. The same
+  100-millicore dry run still failed at 07:01 UTC on November 27. Match the exact account
+  violations and qualify request changes against startup and recovery. Keep the active East
+  seed and its assigned readers. See the
+  [current audit](tmp/tasks/dev/pod-utilization-HtYj66pF/README.md).
+  - The maintained InfluxDB patches now request 2 GiB per Pod. The pinned engine recovered
+    3,312,000 fixture points at that limit under each database's query settings. Nautilus
+    denied both StatefulSet dry runs on account utilization. The account lacks permission for
+    in-place resize. Obtain an authorized rollout and verify the standby before the primary.
+    Repeat the original admission probe after rollout. See the
+    [recovery checks and admission denials](tmp/tasks/dev/influx-sizing-bHBECgFg/README.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.

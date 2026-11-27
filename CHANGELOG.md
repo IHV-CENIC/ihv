@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Set both maintained InfluxDB memory requests to 2 GiB. The pinned engine replayed a 107-shard
+  recovery fixture under each workload's query settings. Nautilus denied the live dry runs. See
+  the [sizing and admission checks](tmp/tasks/dev/influx-sizing-bHBECgFg/README.md).
+
 - Audit Nautilus Pod utilization across three project namespaces. The account gate still
   rejected the reviewer dry run. Identify the active East seed and the steady database
   workloads with low use. See the
