@@ -1589,6 +1589,10 @@
   pinned writer. Start the reader Jobs after the writer publishes its checksum assignments. See
   the [writer handoff and tests](tmp/tasks/dev/pacific-seed-handoff-2223-tgHawF/README.md).
 
+  Extend the original inventory deadline to four hours. Both observers follow the same Job. See
+  the
+  [deadline and handoff checks](tmp/tasks/dev/pacific-inventory-deadline-2234-rUI75X/README.md).
+
 - [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
       November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
       index. All 12 exact-key checks passed. If the original timeout recurs, capture the exact

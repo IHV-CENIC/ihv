@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Extend the Pacific read-only inventory deadline from 90 minutes to four hours. The original
+  Pod kept scanning. Both observers track the same Job with its new deadline. See the
+  [deadline and handoff checks](tmp/tasks/dev/pacific-inventory-deadline-2234-rUI75X/README.md).
+
 - Start the Pacific seed handoff. It waits for the original inventory and checks the reserve
   and live admission before starting the writer. See the
   [handoff and verification](tmp/tasks/dev/pacific-seed-handoff-2223-tgHawF/README.md).
