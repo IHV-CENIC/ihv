@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify recovery delivery for both 16:00 UTC InfluxDB snapshot failures. All three monitoring
+  routes showed them clear, and each received one SMTP recovery acceptance. The 16:20 PurpleAir
+  collector wrote to both sinks. See the
+  [alert and collector checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1620-utc-alert-recovery).
+
 - Verify the 16:11 UTC West alert-audit backup. Both private object versions passed independent
   readback. All three monitoring routes matched the native completion. See the
   [scheduled backup and independent checks](tmp/tasks/dev/west-audit-1611-rlaGHpXT/README.md).

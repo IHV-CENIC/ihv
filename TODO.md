@@ -117,12 +117,11 @@
         fields in the receipt. Both named replicas and the public endpoint matched the native
         completion. See the
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
-  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. The primary recovered on
-    another node with the original claim. The 16:10 collector wrote to both sinks, and both
-    16:15 snapshots passed exact readback. The primary lacks thirteen observations. Twelve
-    records have staged payloads. Verify recovery delivery for the last two snapshot failures.
-    See the
-    [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
+  - [x] Restore InfluxDB access after the 14:15 UTC snapshot failures. The primary recovered on
+        another node with its original claim. Both 16:15 snapshots passed exact readback. The
+        16:10 and 16:20 collectors wrote to both sinks. Each of the last two snapshot failures
+        received one failure and one recovery SMTP acceptance. See the
+        [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
           acceptance per alert. See the
@@ -201,6 +200,11 @@
           query returned three controls and none of the thirteen timestamps. Twelve missing
           records match staged payloads, and one still needs its source. See the
           [primary and staged records comparison](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/primary-gap-staged-comparison-1615.json).
+  - [/] Recover the thirteen PurpleAir observations missed during the InfluxDB outages. The
+    primary lacks all thirteen points. Twelve records have verified staged payloads. Find the
+    source for the 14:18:15 UTC point and verify any historical replay against the primary. See
+    the
+    [gap and staged records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/primary-gap-staged-comparison-1615.json).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the
