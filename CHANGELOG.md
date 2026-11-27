@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the first East alert-audit backup after the database resize. All three regions have
+  verified scheduled backups and independent exact-version readback. See the
+  [three-region verification](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/east-1731/README.md).
+
 - Trace three retired Splat deadline Jobs to Pods that remained unscheduled in their retained
   samples. Keep the execution log search open for the other four retired Jobs. See the
   [scheduling and deadline evidence](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/retired-deadlines.md).
