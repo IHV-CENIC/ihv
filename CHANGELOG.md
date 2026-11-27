@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the P-Headland mapping retry. All three planned windows exited successfully and
+  reported 128 registered views each. See the
+  [native retry proof](tmp/tasks/dev/terminal-alert-audit-2046-PgxDtx/followup-2110/README.md).
+
 - Review GP-Argo and Chase CI 07 with the deployed CVAT images. Chase CI 07 also passed the
   bridge fixture and archive heartbeat check. Keep both node holds and review again on
   December 4. See the
