@@ -86,6 +86,10 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Verify the November 27 00:11 UTC West alert-audit backup. The writer finished at
+        00:12:23 UTC. A separate reader verified both private object versions. Both Prometheus
+        replicas and the public endpoint matched the native completion time. See the
+        [writer and readback checks](tmp/tasks/dev/priority-waits-0010-20261127-lii3Ih/west/README.md).
   - [x] Verify the November 26 23:31 UTC East alert-audit backup. The writer finished in 57
         seconds. A separate reader verified both private object versions. Both replicas and the
         public endpoint matched the native completion time by 23:33:43 UTC. See the

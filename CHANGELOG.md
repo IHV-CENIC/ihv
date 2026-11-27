@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 00:11 UTC West alert-audit backup. Independent readback verified both private
+  object versions. Both Prometheus replicas and the public endpoint matched the native
+  completion time. See the
+  [West backup checks](tmp/tasks/dev/priority-waits-0010-20261127-lii3Ih/west/README.md).
+
 - Reduce the East mirror readback's Python peak by about 312 MiB. The worker passes the exact
   authenticated bytes to the standard JSON decoder and verifies the same 998,928-file fixture.
   See the
