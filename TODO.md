@@ -174,11 +174,13 @@
           registry and CronJob match the maintained placement. The original Job kept its UID
           and spec. Review the hold on December 2 UTC. See the
           [placement and native checks](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md).
-    - [/] Verify alert email recovery after the 15:26 UTC Job reached its deadline. Its main
-      container exited zero, but the runtime failed to clean up the Pod. The terminating Pod
-      holds the schedule. The 15:45 UTC audit found no recovery email for any of the ten
-      cleared alerts. Verify terminal Pod cleanup and scheduled delivery. See the
-      [bridge and delivery checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#alert-email-bridge).
+    - [x] Restore the alert email schedule after the 15:26 UTC Job reached its deadline. Both
+          containers exited zero before the deadline. Removing the stuck Pod record let the
+          original Job reach terminal failure. The scheduled Jobs resumed at 15:56 UTC. See the
+          [scheduled recovery](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md#scheduled-recovery).
+    - [x] Verify recovery delivery for the ten InfluxDB and PurpleAir alerts. The 15:59 UTC
+          audit confirmed one SMTP recovery acceptance for each alert. See the
+          [delivery audit](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1559.json).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the

@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Restore the alert email schedule after cleaning up a Pod whose containers had exited. The
+  scheduled Jobs resumed at 15:56 UTC. SMTP accepted one recovery email per cleared alert
+  across ten InfluxDB and PurpleAir alerts. See the
+  [scheduled recovery](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md#scheduled-recovery).
+
 - Keep future alert email Jobs off the node where runtime cleanup held the schedule. The live
   registry and CronJob match the maintained hold. See the
   [placement and native checks](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md).
