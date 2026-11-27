@@ -17,12 +17,12 @@
   reconstructed 364 shots. The exact dataset is absent from the live failed-processor queue.
   The live source report validates all 1,900 headers and holds the capture out of Big routes on
   height. Preserve that hold. The field preflight binds all 380 families and verified all 1,886
-  multipart layouts. NRP denied the exact metadata Job dry run on account utilization. The
-  local ODM 3.6.2 metadata trial passed all 1,520 spectral inputs and 380 complete families.
-  The local metadata matches the archived positions and orientation of both omitted Block P
-  shots and the four worst camera-position outliers. The terrain screen estimated 19.86 m
-  median height above ground. All 225 camera centers in the Block P comparison window exceeded
-  18.74 m. The original track archive links both omitted Block P shots to the largest
+  multipart layouts. The field metadata Job now passes server dry run with a fresh Job name.
+  The local ODM 3.6.2 metadata trial passed all 1,520 spectral inputs and 380 complete
+  families. The local metadata matches the archived positions and orientation of both omitted
+  Block P shots and the four worst camera-position outliers. The terrain screen estimated 19.86
+  m median height above ground. All 225 camera centers in the Block P comparison window
+  exceeded 18.74 m. The original track archive links both omitted Block P shots to the largest
   component. Their best logged resections reached seven and nine inliers. Both local sparse
   runs recovered all 225 Block P shots. RootDSP-SIFT registered 368 shots with a 0.81 m maximum
   horizontal error in Block P. RootSIFT registered 366 shots with a 26.97 m maximum there. The
@@ -31,8 +31,12 @@
   covers 33% of Block P. The original covers 98%. Keep the first raster private. The next trial
   reused 360 verified depth maps. Per-tile filtering and a seven-GiB texturing retry produced a
   private raster. It covers 97.78% of P and 99.80% of Q. Two central P windows show straighter
-  rows. Both blocks retain visible defects. Keep the candidate private and preserve the
-  original product. See the
+  rows. Both blocks retain visible defects. A pinned NIR render exposed 4,679 Block P cells
+  with zero signal after local seam blending was disabled. All fell in or beside faces with no
+  assigned source view. Native view reselection on the same mesh recovered none of those cells.
+  Keep the candidate private and preserve the original product. Test source-supported geometry
+  in the affected windows before another full raster. See the
+  [texture gap and reselection evidence](../tmp/tasks/map/july24-seam-test-hLMzXQAZ/README.md),
   [tiled result and smaller trial](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md),
   [row-direction controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md),
   [private trial and comparison controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md),

@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Trace the July 24 P + Q candidate's Block P smears to mesh faces with no assigned source
+  view. A separate NIR view selection recovered none of the 4,679 affected cells. The candidate
+  remains private. See the
+  [read-only render and mesh comparison](tmp/tasks/map/july24-seam-test-hLMzXQAZ/README.md).
+
 - Verify the first East alert-audit backup after the database resize. All three regions have
   verified scheduled backups and independent exact-version readback. See the
   [three-region verification](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/east-1731/README.md).
