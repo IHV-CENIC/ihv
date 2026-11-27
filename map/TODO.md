@@ -24,10 +24,12 @@
   The terrain screen estimated 19.86 m median height above ground. All 225 camera centers in
   the Block P comparison window exceeded 18.74 m. The original track archive links both
   omitted Block P shots to the largest component. Their best logged resections reached seven
-  and nine inliers. The local sparse run uses RootDSP-SIFT. The archive used RootSIFT. A
-  matched RootSIFT control waits for the current run.
-  Keep the exact source selection. Compare component membership, shot retention, coverage and
-  row continuity at the saved extent before publication. Preserve the original product. See the
+  and nine inliers. Both local sparse runs recovered all 225 Block P shots. RootDSP-SIFT
+  registered 368 shots with a 0.81 m maximum horizontal error in Block P. RootSIFT registered
+  366 shots with a 26.97 m maximum there. Use RootDSP-SIFT for the next private Field trial
+  with the same source. Compare coverage and row continuity at the saved extent before
+  publication. Preserve the original product. See the
+  [matched descriptor comparison](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-sparse-comparison.md),
   [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md),
   [sparse reconstruction evidence](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/sparse-reconstruction.md),
   [terrain screen](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/terrain-screen.md),
