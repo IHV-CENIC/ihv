@@ -326,6 +326,11 @@
     [proof merge](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/east-seed-progress.md)
     and
     [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
+  - The scheduled West refresh completed at 03:38 UTC. The original East writer still
+    advanced its proof at 03:50 UTC. All five readers still waited for another assignment
+    or the finish marker. Each peaked below 1 millicore and 48 MiB of working memory.
+    See the
+    [West completion and East reservation checks](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/west-refresh-and-east-reservations.md).
   - [/] Shorten the East writer's destination metadata checks during proof merge. The local
     writer overlaps up to eight checks and preserves proof order and atomic output. Both
     reviews and the full gate passed. A Linux fixture produced identical output for 2,048 paths

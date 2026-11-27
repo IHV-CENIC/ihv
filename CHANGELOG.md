@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify the scheduled West refresh and measure all five East checksum reader reservations.
+  See the
+  [original Jobs and both replicas' metrics](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/west-refresh-and-east-reservations.md).
+
 - Compare both local July 24 P + Q sparse reconstructions. RootDSP-SIFT recovered all 225
   Block P shots and kept their horizontal errors below 0.82 m. See the
   [matched descriptor and survey checks](tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-sparse-comparison.md).
