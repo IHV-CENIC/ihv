@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify one SMTP acceptance per firing InfluxDB and PurpleAir alert. The watchdog, standby
+  reconciler, and PurpleAir stale-success alerts added three new acceptances. See the
+  [current alert delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1448.json).
+
 - Verify all five East seed readers began checksums. The last reader cleared its Ceph metadata
   wait on the same Pod. The original writer remains active. See the
   [reader and writer checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#1446-utc-checksum-progress).
