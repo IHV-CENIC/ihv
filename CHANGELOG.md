@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Restore the partial 17:21 UTC Central audit archive twice from its exact private version. The
+  table fingerprints matched across restores. The scheduled Job remains failed without a
+  completion receipt. See the
+  [restore check](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/README.md).
+
 - Overlap up to eight destination metadata checks when merging shared-media mirror proofs. Keep
   proof order and atomic result publication. See the
   [writer regression and Linux benchmark](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md).

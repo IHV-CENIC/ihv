@@ -479,9 +479,12 @@
   encrypted archive version and zero receipt versions. Preserve the archive and verify the next
   scheduled run. See the
   [17:21 receipt failure](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md).
-  The 18:21 UTC writer succeeded. A native reader on a separate node verified both private
-  object versions. Both Prometheus replicas and the public endpoint report the same success
-  time. The 17:21 archive keeps its original version and hash. See the
+  Two local restores matched both table fingerprints for the exact private archive version. The
+  original Job remains failed without a receipt. See the
+  [restore check](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/README.md). The 18:21 UTC
+  writer succeeded. A native reader on a separate node verified both private object versions.
+  Both Prometheus replicas and the public endpoint report the same success time. The 17:21
+  archive keeps its original version and hash. See the
   [18:21 writer and reader](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/central-1821.md).
   The 19:21 UTC writer and its independent reader also passed. All three monitoring endpoints
   report the native success time. See the
