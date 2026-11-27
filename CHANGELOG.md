@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Close the September 25 combined mission hold check. The four published orthomosaics cover the
+  five approved captures, and the suspended launcher has no active run. See the
+  [live hold check](tmp/tasks/dev/sept25-hold-recheck-2046-rPob3n/README.md).
+
 - Reproduce the NRP Kafka memory flag across five container instances. The live broker had zero
   memory-limit events and all 645 partitions had three in-sync replicas. See the
   [broker and admission checks](tmp/tasks/dev/kafka-memory-2036-Z9QRZz/README.md).

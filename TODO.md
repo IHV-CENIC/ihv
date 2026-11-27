@@ -543,10 +543,11 @@
       [CI reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md) and the
       [newer publication and native check](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md#dagster-ci-receipt).
 
-- [/] SKIP: Hold the September 25 combined mission. The published Big 1 to Big 4 orthomosaics
-  use all five approved captures. The combined approval is terminal and its dedicated launcher
-  is suspended. Keep the approval and revisit it if a combined product is requested. See the
-  [source and launcher checks](tmp/tasks/dev/sept25-combined-hold-20261125-Blv0Gg/README.md).
+- [x] Verify the September 25 combined mission hold. The four published orthomosaics use all
+      five approved captures. The approval remains terminal, the launcher is suspended, and
+      Dagster has no active run for the batch. Keep the approval and reopen this task if a
+      combined product is requested. See the
+      [live hold check](tmp/tasks/dev/sept25-hold-recheck-2046-rPob3n/README.md).
 
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
 
