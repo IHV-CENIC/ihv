@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify the 12:11 UTC West alert-audit backup. A separate reader verified both private object
+  versions, and all three monitoring routes matched the native completion. See the
+  [West backup and monitoring proof](tmp/tasks/dev/west-audit-1211-3KiBMqi4/README.md).
+
 - Verify all 777 reference sources and checkpoint entries with CPU-only reads while the
   scheduled GPU Pod waits for placement. Confirm both Qdrant keyword indexes. See the
   [native source and checkpoint checks](tmp/tasks/dev/reference-gpu-admission-1202-Lf5RGmXI/README.md).
