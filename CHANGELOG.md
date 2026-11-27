@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify alert delivery for both InfluxDB snapshot failures and the PurpleAir failure. Both
+  replicas and the public endpoint agreed on all three alerts. SMTP accepted one email for each
+  alert. See the
+  [failure and delivery checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
+
 - Verify the 14:21 UTC Central alert-audit backup. A reader on a separate node verified both
   private object versions. Both named replicas and the public endpoint reported the Job's
   completion time. See the

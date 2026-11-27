@@ -112,6 +112,17 @@
         reader on a separate node verified both private object versions with zero writes. Both
         named replicas and the public endpoint matched the native completion. See the
         [Central backup and monitoring checks](tmp/tasks/dev/central-audit-1421-tSZftupL/README.md).
+  - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Both 14:20 and 14:30
+    PurpleAir Jobs failed at InfluxDB. Both 14:30 snapshot Pods timed out fetching metadata.
+    The West snapshot Pod reached the standby but timed out at the primary Pod and Service.
+    Both replicas reported Calico unready on the primary node. The alternate placement passed
+    server dry run. Keep the existing claim and verify new collector writes and both exact
+    snapshot readbacks after recovery. See the
+    [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
+    - [x] Audit delivery for the two snapshot failures and the collector failure. The three
+          monitoring routes agreed on all three alerts. The delivery history shows one SMTP
+          acceptance per alert. See the
+          [scheduled failure deliveries](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1434.json).
   - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
         private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
         three routes matched the native time by 14:14:59 UTC. See the
@@ -722,12 +733,11 @@
         The live read-only check verified 470 topics. The guarded OnDelete update passed its
         dry run and live readback. See the
         [Kafka template and controlled rollout](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md).
-  - [/] Restart the three Kafka brokers one at a time. Broker 2 passed its original claim,
-    1,596m quota, and partition checks. The eviction API accepted the broker 1 request. Verify
-    broker 1 and all 645 partitions before evicting broker 0. The 14:00 PurpleAir Job retried
-    after two ThingsBoard queue timeouts. The 14:10 Job wrote to both sinks on its first
-    attempt. The independent InfluxDB snapshot checks passed. See the
-    [retry and readback checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md).
+  - [/] Restart the three Kafka brokers one at a time. Brokers 2 and 1 passed their original
+    claim and 1,596m quota checks. All 645 partitions regained three in-sync replicas. The
+    14:20 PurpleAir Job failed all three InfluxDB writes. Keep broker 0 up until the collector
+    writes to both sinks. See the
+    [collector and InfluxDB checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
