@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify both private versions from the scheduled 19:21 UTC Central audit backup. The reader
+  ran on a separate node and made zero S3 writes. The PurpleAir retry reached both sinks and
+  produced no terminal Job notification. See the
+  [readback and delivery audit](tmp/tasks/dev/central-audit-1921-qG68Re/README.md).
+
 - Stop the B-North video-preparation Pod flagged by NRP. Its replacement requests four CPU
   cores and 4 GiB of memory. Retain the five saved batches on the West claim. See the
   [admission and batch checks](tmp/tasks/dev/nrp-bnorth-rightsize-z56plg/README.md).
