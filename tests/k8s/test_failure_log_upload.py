@@ -10,6 +10,7 @@ import sys
 import urllib.error
 import urllib.parse
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,6 +19,59 @@ from k8s.failure_logging import failure_log_upload_settings
 from k8s.failure_logging import k8s_failure_bundle_artifacts
 from k8s.failure_logging import k8s_failure_capture
 from k8s.runtime import k8s_service_account
+
+
+def test_archive_object_size_rejection_does_not_abort_other_candidates(monkeypatch):
+    """Reject oversized objects without treating an incomplete prefix listing as empty."""
+
+    def open_request(request, *, timeout):
+        size = 2 * 1024**2 + 1 if "list-type=2" in request.full_url else 64
+        return io.BytesIO(b"x" * size)
+
+    monkeypatch.setattr(
+        failure_log_upload.urllib.request,
+        "build_opener",
+        lambda *_: SimpleNamespace(open=open_request),
+    )
+    store = failure_log_upload.S3Uploader("https://s3.example.test", "bucket", "key", "secret")
+
+    assert store.read_object("folder/capture-complete.json", maximum=16) is None
+    with pytest.raises(ValueError, match="exceeds the read limit"):
+        list(store.list_prefixes("folder/"))
+
+
+def test_archive_listing_signs_the_exact_prefix_and_cursor(monkeypatch):
+    """Follow S3 pagination without dropping or changing the signed request scope."""
+    responses = iter(
+        [
+            b'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+            b"<IsTruncated>true</IsTruncated><NextContinuationToken>A+/=</NextContinuationToken>"
+            b"<CommonPrefixes><Prefix>a/first/</Prefix></CommonPrefixes></ListBucketResult>",
+            b"<ListBucketResult><IsTruncated>false</IsTruncated>"
+            b"<CommonPrefixes><Prefix>a/second/</Prefix></CommonPrefixes></ListBucketResult>",
+        ]
+    )
+    requests = []
+
+    def read(request, maximum):
+        requests.append(request)
+        assert maximum == 2 * 1024**2
+        return next(responses)
+
+    monkeypatch.setattr(failure_log_upload.S3Uploader, "_read", staticmethod(read))
+    store = failure_log_upload.S3Uploader("https://s3.example.test", "bucket", "key", "secret")
+
+    assert list(store.list_prefixes("a/", after="a/previous/")) == ["a/first/", "a/second/"]
+    first, second = requests
+    assert (
+        first.full_url
+        == "https://s3.example.test/bucket?delimiter=%2F&list-type=2&prefix=a%2F&start-after=a%2Fprevious%2F"
+    )
+    assert second.full_url.removeprefix("https://s3.example.test/bucket?") == (
+        "continuation-token=A%2B%2F%3D&delimiter=%2F&list-type=2&prefix=a%2F"
+    )
+    assert first.get_method() == second.get_method() == "GET"
+    assert first.get_header("Authorization") != second.get_header("Authorization")
 
 
 def test_rejected_put_reports_safe_request_identity_without_reading_body(
@@ -290,7 +344,7 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
 @pytest.mark.parametrize(
     ("resource_type", "api_version", "related_path", "related_output", "selector"),
     [
-        ("job", "batch/v1", None, None, "job-name=demo"),
+        ("job", "batch/v1", None, None, "batch.kubernetes.io/controller-uid=demo-uid"),
         ("deployment", "apps/v1", "replicasets", "replicasets.json", "app=demo"),
         (
             "statefulset",
@@ -320,6 +374,15 @@ def test_workload_capture_selects_exact_resource_dependents_and_pods(
         "spec": {"selector": {"matchLabels": {"app": "demo"}}},
     }
     pod_payload = {"metadata": {"name": "demo-0"}, "spec": {"containers": []}}
+    if resource_type == "job":
+        workload_payload["metadata"] = {"uid": "demo-uid"}
+        workload_payload["spec"]["selector"]["matchLabels"] = {
+            "batch.kubernetes.io/controller-uid": "demo-uid"
+        }
+        pod_payload["metadata"].update(
+            uid="pod-uid",
+            ownerReferences=[{"kind": "Job", "uid": "demo-uid", "controller": True}],
+        )
     responses = {
         workload_path: workload_payload,
         pods_path: {"items": [pod_payload]},
@@ -374,6 +437,8 @@ def test_workload_capture_selects_exact_resource_dependents_and_pods(
             (pod_path, None),
         ]
     )
+    if resource_type == "job":
+        expected_calls.append((pod_path, None))
     assert client.calls == expected_calls
     assert json.loads((tmp_path / f"{resource_type}.json").read_text(encoding="utf-8")) == (
         workload_payload
@@ -382,6 +447,108 @@ def test_workload_capture_selects_exact_resource_dependents_and_pods(
         "items": [pod_payload]
     }
     assert captured_pods == [("demo-ns", pod_payload, 27)]
+
+
+def test_job_capture_keeps_owned_pods_and_skips_unavailable_logs(tmp_path, monkeypatch):
+    """A shared label and a reused Pod name cannot change the captured owners."""
+
+    def pod(name, uid, owner):
+        return {
+            "metadata": {
+                "name": name,
+                "uid": uid,
+                "ownerReferences": [{"kind": "Job", "uid": owner, "controller": True}],
+            }
+        }
+
+    current = pod("current", "pod-current", "job-new")
+    old = pod("old", "pod-old", "job-old")
+    replaced = pod("replaced", "pod-previous", "job-new")
+    changed_during_logs = pod("changed-during-logs", "pod-during-logs", "job-new")
+    gone = pod("gone", "pod-gone", "job-new")
+    pod_path = "/api/v1/namespaces/demo-ns/pods"
+    workload_path = "/apis/batch/v1/namespaces/demo-ns/jobs/demo"
+    requests = []
+
+    class RecordingClient:
+        def request(self, path, *, query=None):
+            requests.append((path, query))
+            if path == pod_path + "/gone":
+                raise k8s_service_account.KubernetesApiError("GET", path, 404, "gone")
+            if path == pod_path + "/changed-during-logs":
+                if requests.count((path, None)) == 1:
+                    return changed_during_logs
+                return pod("changed-during-logs", "pod-now-replaced", "job-new")
+            return {
+                workload_path: {
+                    "metadata": {"uid": "job-new"},
+                    "spec": {
+                        "selector": {
+                            "matchExpressions": [
+                                {
+                                    "key": "custom",
+                                    "operator": "In",
+                                    "values": ["demo", "other"],
+                                },
+                                {"key": "ready", "operator": "Exists"},
+                                {"key": "suspend", "operator": "DoesNotExist"},
+                                {"key": "hold", "operator": "NotIn", "values": ["active"]},
+                            ]
+                        }
+                    },
+                },
+                pod_path: {"items": [current, old, replaced, changed_during_logs, gone]},
+                pod_path + "/current": current,
+                pod_path + "/replaced": pod("replaced", "pod-replacement", "job-new"),
+            }[path]
+
+    def record_log(_client, root, _namespace, payload, _tail):
+        (root / f"{payload['metadata']['name']}-logs.txt").write_text("captured\n")
+
+    monkeypatch.setattr(k8s_failure_capture, "_capture_pod_logs", record_log)
+    k8s_failure_capture.capture_workload_bundle(
+        RecordingClient(),
+        tmp_path,
+        "demo-ns",
+        resource_type="job",
+        resource_name="demo",
+        tail_lines=27,
+    )
+
+    assert requests[1] == (
+        pod_path,
+        {"labelSelector": "custom in (demo,other),ready,!suspend,hold notin (active)"},
+    )
+    assert (pod_path + "/old", None) not in requests
+    assert json.loads((tmp_path / "pods.json").read_text()) == {
+        "items": [current, replaced, changed_during_logs, gone]
+    }
+    assert [path.name for path in tmp_path.glob("*-logs.txt")] == ["current-logs.txt"]
+
+
+def test_reused_job_name_does_not_open_replacement_pods(tmp_path):
+    """Reject a replacement at the primary Job read before traversing its dependents."""
+    calls = []
+
+    class RecordingClient:
+        def request(self, path):
+            calls.append(path)
+            return {"metadata": {"uid": "job-new"}}
+
+    assert (
+        k8s_failure_capture.capture_workload_bundle(
+            RecordingClient(),
+            tmp_path,
+            "demo-ns",
+            resource_type="job",
+            resource_name="demo",
+            tail_lines=27,
+            expected_job_uid="job-old",
+        )
+        is False
+    )
+    assert calls == ["/apis/batch/v1/namespaces/demo-ns/jobs/demo"]
+    assert not list(tmp_path.iterdir())
 
 
 def test_workload_capture_fails_closed_without_a_controller_selector(tmp_path) -> None:

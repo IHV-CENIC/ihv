@@ -25,6 +25,8 @@ from k8s.monitoring import prometheus_alert_query
 from k8s.monitoring import prometheus_terminal_job_alerts
 from k8s.monitoring.prometheus_failure_capture import (
     capture_job_failure_alerts,
+    controller_event_cursor,
+    controller_failure_alerts,
     failure_target,
 )
 from k8s.failure_logging.send_k8s_failure_alert import (
@@ -435,15 +437,32 @@ def run_bridge() -> int:
     if _pending_terminal_alerts(current, state):
         store.write(state)
     outage_result = 0
+    capture_enabled = text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1"
     if outage is not None:
         outage_result = _record_query_outage(store, state, outage)
-        if not current:
+        if not current and not capture_enabled:
             return outage_result
         state = store.load()
 
     capture_failed = False
-    if text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1":
-        _, capture_failed = capture_job_failure_alerts(current, state, persist=store.write)
+    if capture_enabled:
+        controller_events = None
+        if "ihv-cenic" in namespaces and _team() == DEFAULT_TEAM:
+            try:
+                controller_events = controller_failure_alerts(
+                    cursor=controller_event_cursor(state)
+                )
+            except Exception as error:
+                print(
+                    "WARNING: Native Job controller events unavailable: "
+                    f"{type(error).__name__}",
+                    file=sys.stderr,
+                )
+        _, capture_failed = capture_job_failure_alerts(
+            current, state, controller_events=controller_events, persist=store.write
+        )
+    if outage is not None and not current:
+        return outage_result or int(capture_failed)
     previous = prometheus_alert_contract.previous_firing_alerts(
         state,
         namespaces=namespaces,

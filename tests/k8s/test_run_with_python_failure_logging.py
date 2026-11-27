@@ -44,6 +44,7 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
         str(tmp_path),
     ]
     expected_environment = dict(os.environ)
+    expected_environment["PYTHONSAFEPATH"] = "1"
     expected_environment["PYTHONPATH"] = (
         f"{Path(failure_commands.__file__).resolve().parents[2]}:external/package"
     )
@@ -87,6 +88,7 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
         str(tmp_path / "stderr.log"),
     ]
     expected_environment = dict(os.environ)
+    expected_environment["PYTHONSAFEPATH"] = "1"
     expected_environment["PYTHONPATH"] = str(
         Path(failure_commands.__file__).resolve().parents[2]
     )

@@ -15,9 +15,22 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from xml.etree import ElementTree
+
+
+class _ArchiveReadLimit(ValueError):
+    """A stored response exceeds the supported archive size."""
+
+
+class _NoReadRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep signed archive reads on the configured endpoint."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 @dataclass(frozen=True)
@@ -67,23 +80,93 @@ class S3Uploader:
             urllib.error.HTTPError: If the endpoint rejects the upload request.
         """
 
-        payload = path.read_bytes()
+        request = self._signed_request("PUT", object_key, payload=path.read_bytes())
+        try:
+            with urllib.request.urlopen(request, timeout=60):
+                return
+        except urllib.error.HTTPError as error:
+            self._report_http_failure(error)
+            raise
+
+    def read_object(self, object_key: str, *, maximum: int) -> bytes | None:
+        """Read a bounded archive object. Missing and oversized objects have no usable data."""
+        try:
+            return self._read(self._signed_request("GET", object_key), maximum)
+        except _ArchiveReadLimit:
+            return None
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+            error.close()
+            return None
+
+    def list_prefixes(self, prefix: str, *, after: str | None = None) -> Iterator[str]:
+        """Read direct children of one archive prefix through S3 pagination."""
+        params = {"delimiter": "/", "list-type": "2", "prefix": prefix}
+        if after is not None:
+            params["start-after"] = after
+        seen: set[str] = set()
+        while True:
+            request = self._signed_request("GET", "", params=params)
+            raw = self._read(request, 2 * 1024**2)
+            try:
+                page = ElementTree.fromstring(raw)
+            except ElementTree.ParseError as error:
+                raise ValueError("The S3 prefix listing is invalid.") from error
+            if page.tag.rsplit("}", 1)[-1] != "ListBucketResult":
+                raise ValueError("The S3 prefix listing is invalid.")
+            for entry in page.findall("{*}CommonPrefixes/{*}Prefix"):
+                if entry.text is not None:
+                    yield entry.text
+            truncated = page.findtext("{*}IsTruncated")
+            if truncated == "false":
+                return
+            token = page.findtext("{*}NextContinuationToken")
+            if truncated != "true" or not token or token in seen:
+                raise ValueError("The S3 prefix listing has an invalid continuation token.")
+            params.pop("start-after", None)
+            params["continuation-token"] = token
+            seen.add(token)
+
+    @staticmethod
+    def _read(request: urllib.request.Request, maximum: int) -> bytes:
+        opener = urllib.request.build_opener(_NoReadRedirect())
+        with opener.open(request, timeout=5) as response:
+            content = response.read(maximum + 1)
+        if len(content) > maximum:
+            raise _ArchiveReadLimit("The S3 archive response exceeds the read limit.")
+        return content
+
+    def _signed_request(
+        self,
+        method: str,
+        object_key: str,
+        *,
+        payload: bytes | None = None,
+        params: dict[str, str] | None = None,
+    ) -> urllib.request.Request:
+        """Sign the exact path and canonical query used on the wire."""
         parsed = urllib.parse.urlparse(self.endpoint_url)
         host = parsed.netloc
-        canonical_uri = f"/{self.bucket}/{urllib.parse.quote(object_key, safe='/')}"
+        canonical_uri = f"/{self.bucket}"
+        if object_key or method == "PUT":
+            canonical_uri += f"/{urllib.parse.quote(object_key, safe='/')}"
+        query = urllib.parse.urlencode(
+            sorted((params or {}).items()), quote_via=urllib.parse.quote
+        )
         timestamp = datetime.now(timezone.utc)
         amz_date = timestamp.strftime("%Y%m%dT%H%M%SZ")
         date_stamp = timestamp.strftime("%Y%m%d")
-        payload_hash = hashlib.sha256(payload).hexdigest()
+        payload_hash = hashlib.sha256(payload or b"").hexdigest()
         canonical_headers = (
             f"host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"
         )
         signed_headers = "host;x-amz-content-sha256;x-amz-date"
         canonical_request = "\n".join(
             [
-                "PUT",
+                method,
                 canonical_uri,
-                "",
+                query,
                 canonical_headers,
                 signed_headers,
                 payload_hash,
@@ -109,10 +192,13 @@ class S3Uploader:
             f"SignedHeaders={signed_headers}, "
             f"Signature={signature}"
         )
-        request = urllib.request.Request(
-            url=f"{self.endpoint_url.rstrip('/')}{canonical_uri}",
+        url = f"{self.endpoint_url.rstrip('/')}{canonical_uri}"
+        if query:
+            url += "?" + query
+        return urllib.request.Request(
+            url=url,
             data=payload,
-            method="PUT",
+            method=method,
             headers={
                 "Authorization": authorization,
                 "Host": host,
@@ -120,12 +206,6 @@ class S3Uploader:
                 "x-amz-date": amz_date,
             },
         )
-        try:
-            with urllib.request.urlopen(request, timeout=60):
-                return
-        except urllib.error.HTTPError as error:
-            self._report_http_failure(error)
-            raise
 
     def _report_http_failure(self, error: urllib.error.HTTPError) -> None:
         """Report safe response fields without reading the body or replacing the error."""
