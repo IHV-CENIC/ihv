@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify the 14:31 UTC East alert-audit backup. An independent reader verified both private
+  object versions. Both named replicas and the public endpoint reported the Job's completion
+  time. See the
+  [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
+
 - Verify alert delivery for both InfluxDB snapshot failures and the PurpleAir failure. Both
   replicas and the public endpoint agreed on all three alerts. SMTP accepted one email for each
   alert. See the

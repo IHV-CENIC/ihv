@@ -112,6 +112,11 @@
         reader on a separate node verified both private object versions with zero writes. Both
         named replicas and the public endpoint matched the native completion. See the
         [Central backup and monitoring checks](tmp/tasks/dev/central-audit-1421-tSZftupL/README.md).
+  - [x] Verify the 14:31 UTC East alert-audit backup. The Job completed at 14:31:28 UTC. An
+        independent reader verified both private object versions and checked both fingerprint
+        fields in the receipt. Both named replicas and the public endpoint matched the native
+        completion. See the
+        [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
   - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Both 14:20 and 14:30
     PurpleAir Jobs failed at InfluxDB. Both 14:30 snapshot Pods timed out fetching metadata.
     The West snapshot Pod reached the standby but timed out at the primary Pod and Service.
