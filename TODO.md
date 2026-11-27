@@ -8,22 +8,18 @@
       investigated. The live Central schedule and review registry carry the scoped hold. Retain
       the December 2 review. See the
       [placement checks](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/README.md).
-- [/] Verify Prometheus replica 1 recovery after its November 27 02:10 UTC outage. Two nodes
-  could not resolve its name. The Pod IP returned HTTP 503 for queries and readiness. The
-  bridge received one SMTP acceptance for the outage. Verify both named replicas and a later
-  scheduled reconciliation. The 02:11 UTC West backup and exact-version readback passed.
-  Recheck its native completion on replica 1 after recovery. See the
-  [outage and West backup evidence](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/prom-replica1-outage.md).
-  The replacement Pod started at 02:12:50 UTC on node-2-7 and still reported PodInitializing at
-  02:17 UTC. The data claim remains Bound. A separate observer checks the exact West and
-  Central completion times after replica and bridge recovery. See the
-  [replacement and observer checks](tmp/tasks/dev/priority-waits-0215-20261127-8gbxPE/README.md).
+- [x] Verify Prometheus replica 1 recovery after its November 27 02:10 UTC outage. Both named
+      replicas answered from two nodes. A later scheduled bridge Job cleared the outage state.
+      SMTP accepted one outage and one recovery email. Both replicas and the public endpoint
+      matched the 02:11 UTC West backup. See the
+      [recovery and monitoring checks](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/README.md).
 
-- [/] Verify the 02:21 UTC Central backup after the PAS placement hold. The Job completed at
-  02:21:25 UTC on `hcc-nrp-shor-c5925.unl.edu`. A separate reader verified both private
-  versions. A local restore matched both table fingerprints. Replica 0 and the public endpoint
-  reported the exact completion time. Named replica 1 verification remains pending. See the
-  [native backup and restore checks](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md).
+- [x] Verify the 02:21 UTC Central backup after the PAS placement hold. The Job completed at
+      02:21:25 UTC on `hcc-nrp-shor-c5925.unl.edu`. A separate reader verified both private
+      versions. A local restore matched both table fingerprints. Both named replicas and the
+      public endpoint matched the native time. See the
+      [native backup and restore checks](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md)
+      and [recovered monitoring](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/README.md).
 
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 

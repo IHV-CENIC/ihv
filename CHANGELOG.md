@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Verify replica 1 recovery and one accepted bridge recovery email. All three monitoring
+  endpoints matched the scheduled West and Central backup times. See the
+  [recovery checks](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/README.md).
+
 - Verify the scheduled Central backup off PAS and restore its exact private archive. Both table
   fingerprints matched the receipt. See the
   [backup and restore checks](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md).
