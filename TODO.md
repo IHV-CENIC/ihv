@@ -119,9 +119,10 @@
         [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
   - [/] Restore InfluxDB access after the 14:15 UTC snapshot failures. Kubernetes replaced the
     primary on the same node and original claim. The 15:30 collector wrote to both sinks. West
-    and Central stored new metadata snapshots. The public standby returned the new PurpleAir
-    observation. The move request is withdrawn. Verify both exact snapshot readbacks and the
-    eleven affected observations. See the
+    and Central passed independent readback of the new snapshots. The 15:40 collector also
+    wrote to both sinks. The primary lacks eleven observations. Ten have verified source data.
+    The replacement primary entered deletion at 15:46 UTC when the node became unreachable
+    again. Verify the next collector and snapshot runs. See the
     [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
     - [x] Audit delivery for the two snapshot failures and the collector failure. The three
           monitoring routes agreed on all three alerts. The delivery history shows one SMTP
@@ -165,6 +166,15 @@
           both snapshot writers completed. Both public PM2.5 series returned the new
           observation. See the
           [replacement and recovery evidence](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1530-utc-writer-and-collector-recovery).
+    - [x] Verify the 15:30 UTC snapshots and the observation gap on the primary. Both 15:37 UTC
+          readers verified the exact new snapshot stamps. The primary returned two control
+          observations and lacked all eleven timestamps in the gap. See the
+          [snapshot readback and primary query](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1537-utc-readback-and-primary-gap).
+    - [/] Verify alert email recovery after the 15:26 UTC Job reached its deadline. Its
+      terminating Pod holds the schedule. The runtime reported FailedKillPod. The 15:45 UTC
+      audit found no recovery email for any of the ten cleared alerts. Verify terminal Pod
+      cleanup and scheduled delivery. See the
+      [bridge and delivery checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#alert-email-bridge).
   - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
         private versions and the archive hash. All three monitoring routes matched the native
         completion by 15:13:39 UTC. See the

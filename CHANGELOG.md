@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Verify both exact 15:30 UTC InfluxDB snapshots and the PurpleAir gap on the primary.
+  Independent readback passed for both regions. The primary returned two controls and lacked
+  all eleven affected observations. See the
+  [snapshot readback and primary query](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1537-utc-readback-and-primary-gap).
+
 - Verify InfluxDB collector and snapshot writer recovery after Kubernetes replaced the primary
   Pod on its original claim. The public standby returned the new PurpleAir observation. See the
   [replacement and recovery evidence](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1530-utc-writer-and-collector-recovery).
