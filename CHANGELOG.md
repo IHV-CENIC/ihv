@@ -2,6 +2,10 @@
 
 ## 2026-11-26
 
+- Measure the first private July 24 orthomosaic at 33% Block P coverage. Start a smaller
+  OpenMVS tile trial with the retained depth maps. See the
+  [coverage and private trial](./tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md).
+
 - Prevent zero-length Flux queries in the InfluxDB bridge's reverse history scan. The local
   replay preserves all 28 weekly windows. See the
   [failure and replay](tmp/tasks/dev/influx-reverse-0605-sfCu1lR8/README.md).
