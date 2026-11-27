@@ -421,6 +421,11 @@
         dry run. The writer started a new verification session. Follow the full receipt and
         independent readback before activating either schedule. See the
         [cutover and monitoring checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md).
+  - At 10:01 UTC the writer was still active. Its last progress log reported 380,000
+    destination files. Two samples found the same East directory open while the process waited
+    for CephFS metadata. Both replicas reported no matching East Ceph health warning. The
+    project account cannot read the East metadata service logs. See the
+    [inventory wait checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#east-inventory-wait).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero
