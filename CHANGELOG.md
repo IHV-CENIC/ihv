@@ -2,6 +2,11 @@
 
 ## 2026-11-26
 
+- Verify the 00:31 UTC East alert-audit backup. Independent readback verified both private
+  object versions. Both Prometheus replicas and the public endpoint matched the native
+  completion time. See the
+  [East backup checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/east/README.md).
+
 - Check GitLab write access with a push dry run in the HTTPS helper. Keep credentials out of
   the temporary askpass file and keep local pre-push hooks on real pushes. See the
   [transport and test results](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/README.md).
