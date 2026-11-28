@@ -16,7 +16,9 @@
   captures and 9,040 views. MediaSDK skipped the one terminal frame. The exact
   inventory gives 71 windows with at least 16 shared captures. The first
   cross-batch window reuses 192 saved views and masks and passes feature
-  extraction. GPU matching waits for a compatible West node with headroom.
+  extraction. Batch 14 passed after its retry used a cached worker image.
+  All 19 mask jobs are submitted. GPU matching waits for a compatible West
+  node with headroom.
   Qualify the seams and the full camera path before training. Use the compact
   foliage experiment to check the same views. See the
   [full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md).
@@ -27,8 +29,10 @@
   independent post validation with a minimum candidate residual of 0.42 m.
   Three shorter windows and two lane-facing solves still fail. The direct
   reprojection trials each leave a candidate post more than 1.5 m off.
-  Review the 608–624 second turn for shared landmarks before new mapping.
-  Verify independent landmarks before composition. See the
+  The 608–624 second scout revisits the same crossing. It gives 33 verified
+  image pairs with the first pass, but only one tentative camera pose with
+  narrow support. A denser export preserves the eight scout frames. Use
+  the two passes to test camera geometry before composition. See the
   [joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md).
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve reviewed
   source intervals and the published 1,366-frame reference. Extract 1,670 frames from the
