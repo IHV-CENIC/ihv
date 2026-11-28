@@ -1469,6 +1469,10 @@
     windows. The primary logged 11 replication timeouts. The live stream returned HTTP 204. The
     new observer stays active after a capture. See the
     [writer profiles and disk comparison](tmp/tasks/dev/influx-wal-2133-2322-6AlYH4/README.md).
+  - From 00:56 to 00:59 UTC on November 28, both replicas recorded 16 writer timeouts and eight
+    HTTP 500 responses. Eleven profiles showed writers waiting on the WAL mutex. The changed
+    reverse bridge started after the last timeout. Replication later returned HTTP 204. See the
+    [new profiles and disk comparison](tmp/tasks/dev/influx-wal-0056-aob5x3/README.md).
   - [x] Verify InfluxDB recovery after the standby and primary Pod replacements. Both passed a
         direct health check and a live sensor query on their original claims. Primary
         replication returned HTTP 204 with 5,061 bytes queued. Both replicas recorded the
