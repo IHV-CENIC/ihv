@@ -613,15 +613,18 @@
   - [/] Shorten the East writer's destination metadata checks during proof merge. The local
     writer overlaps up to eight checks and preserves proof order and atomic output. Both
     reviews and the full gate passed. A Linux fixture produced identical output for 2,048 paths
-    with a modeled metadata delay. Publish through GitLab CI after write access returns.
-    Measure a native run and qualify its independent readback. See the
+    with a modeled metadata delay. GitLab job 199708 published the change. Measure proof merge
+    on a full native run and qualify its independent readback. See the
     [writer wait and validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md).
   - [/] Test releasing reader reservations after each checksum report. The operator tool starts
     indexed Jobs for a published round after earlier Jobs complete. It binds the relay to the
     exact writer UID and limits reader time to the writer's remaining budget. Both reviews and
     the full gate passed. The current admission check passed after the scratch fixture used
     separate node selector terms. A fresh reader verified all 500,000 proof rows on a second
-    node. Publish the worker through GitLab CI and qualify the new grouped Jobs. See the
+    node. GitLab job 199708 published the one-round worker. The native runtime passed two
+    rounds with fresh reader processes. Qualify separate indexed Jobs and measure released
+    reservations. See the
+    [published one-round check](tmp/tasks/dev/mirror-one-round-0138-XciJir/README.md) and the
     [current fixture and admission checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
     At 02:40 UTC, the five original readers requested 10 CPU cores, 10 GiB of memory, and 10
     GiB of ephemeral storage after publishing their first reports. Each peaked below 1
@@ -672,15 +675,15 @@
         [inventory benchmark](tmp/tasks/dev/east-destination-scan-uKKV60hy/README.md).
   - [/] Apply bounded directory reads to the East destination inventory. Preserve path checks,
     writer ownership, and the full validation pass before transfer. The generated East writer
-    uses four workers. A Linux fixture verified the copy and destination readback. Publish the
-    updated image through GitLab CI after write access returns. Qualify the pinned worker and
-    its independent readback before changing the live schedule. See the
+    uses four workers. GitLab job 199708 published the change. A native fixture on that digest
+    verified the copy and destination readback. Qualify the full dataset and its independent
+    readback before changing the live schedule. See the
     [implementation and validation](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md).
   - [/] Reduce retained memory in the destination-only readback. The worker releases the parsed
     receipt before rclone and reloads the path set from a verified checksum manifest. A Linux
     fixture verified all 998,928 files. Container peak fell from 2,048 to 1,651 MiB with zero
-    memory limit events. Both reviews and the full gate passed. Publish the image through
-    GitLab CI and qualify the scheduled runtime at its existing limit. See the
+    memory limit events. Both reviews and the full gate passed. GitLab job 199708 published the
+    change. Qualify the full scheduled readback at its existing limit. See the
     [readback measurements](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) and
     the
     [parser peak comparison](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md).
@@ -694,7 +697,7 @@
     [writer and publication checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
-    passed. Publish the image through GitLab CI and measure a full East run with independent
+    passed. GitLab job 199708 published the change. Measure a full East run with independent
     readback. The active seed continues on its pinned image. See the
     [metadata samples and verification](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md).
   - The November 25 West refresh replaced four sampled files in the active East selection after
