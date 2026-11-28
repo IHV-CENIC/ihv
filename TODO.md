@@ -621,16 +621,17 @@
     exact writer UID and limits reader time to the writer's remaining budget. Both reviews and
     the full gate passed. The current admission check passed after the scratch fixture used
     separate node selector terms. A fresh reader verified all 500,000 proof rows on a second
-    node. GitLab job 199708 published the one-round worker. The native runtime passed two
-    rounds with fresh reader processes. Qualify separate indexed Jobs and measure released
-    reservations. See the
-    [published one-round check](tmp/tasks/dev/mirror-one-round-0138-XciJir/README.md) and the
+    node. GitLab job 199708 published the one-round worker. Native indexed Jobs on two scratch
+    claims released four reader Pods before round two started. The new readers verified the
+    retained proofs and the independent readback checked all eight files. See the
+    [indexed reader and readback check](tmp/tasks/dev/mirror-indexed-0143-xwXVym/README.md) and
+    the
     [current fixture and admission checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
     At 02:40 UTC, the five original readers requested 10 CPU cores, 10 GiB of memory, and 10
     GiB of ephemeral storage after publishing their first reports. Each peaked below 1
     millicore and 48 MiB in the prior 30 minutes. Keep those readers available for later
-    assignments until the writer closes. Qualify native startup, grouped reservations, and full
-    destination readback. See the
+    assignments until the writer closes. Qualify the maintained launcher and full destination
+    readback in a scheduled run. See the
     [live reservation and merge checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md),
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
