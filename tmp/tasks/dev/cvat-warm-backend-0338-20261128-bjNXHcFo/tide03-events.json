@@ -1,0 +1,38 @@
+[
+  {
+    "at": "2026-11-28T03:46:09.198361Z",
+    "podUid": "2d861c9a-ade5-4324-a6ce-54b6d63d8e4a",
+    "reason": "Scheduled",
+    "message": "Successfully assigned ihv-cenic/cvat-backend-readonly-tide03-1128-0346-8bcqm to rci-tide-cpu-03.sdsu.edu"
+  },
+  {
+    "at": "2026-11-28T03:46:09Z",
+    "podUid": "2d861c9a-ade5-4324-a6ce-54b6d63d8e4a",
+    "reason": "SuccessfulAttachVolume",
+    "message": "AttachVolume.Attach succeeded for volume \"pvc-6cbe0c17-f03c-49fb-a5dd-699b3b641fe1\" "
+  },
+  {
+    "at": "2026-11-28T03:48:09Z",
+    "podUid": "2d861c9a-ade5-4324-a6ce-54b6d63d8e4a",
+    "reason": "FailedMount",
+    "message": "MountVolume.SetUp failed for volume \"pvc-9cf390ae-7661-4ad2-88d9-732193c9c76a\" : rpc error: code = DeadlineExceeded desc = context deadline exceeded"
+  },
+  {
+    "at": "2026-11-28T03:48:41Z",
+    "podUid": "2d861c9a-ade5-4324-a6ce-54b6d63d8e4a",
+    "reason": "FailedMount",
+    "message": "MountVolume.SetUp failed for volume \"pvc-9cf390ae-7661-4ad2-88d9-732193c9c76a\" : rpc error: code = Aborted desc = an operation with the given target path /var/lib/kubelet/pods/2d861c9a-ade5-4324-a6ce-54b6d63d8e4a/volumes/kubernetes.io~csi/pvc-9cf390ae-7661-4ad2-88d9-732193c9c76a/mount already exists"
+  },
+  {
+    "at": "2026-11-28T03:48:17Z",
+    "podUid": "2d861c9a-ade5-4324-a6ce-54b6d63d8e4a",
+    "reason": "FailedMount",
+    "message": "MountVolume.MountDevice failed for volume \"pvc-6cbe0c17-f03c-49fb-a5dd-699b3b641fe1\" : rpc error: code = DeadlineExceeded desc = context deadline exceeded"
+  },
+  {
+    "at": "2026-11-28T03:49:21Z",
+    "podUid": "2d861c9a-ade5-4324-a6ce-54b6d63d8e4a",
+    "reason": "FailedMount",
+    "message": "MountVolume.MountDevice failed for volume \"pvc-6cbe0c17-f03c-49fb-a5dd-699b3b641fe1\" : rpc error: code = Aborted desc = an operation with the given Volume ID 0001-0004-rook-0000000000000001-3d712154-edf2-42d4-be6e-6aa3f97d95e4 already exists"
+  }
+]

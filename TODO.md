@@ -369,6 +369,15 @@
     Fullerton check attached both original claims and reached its deadline during CSI mounts.
     Keep the original Pod until both mounts pass on a candidate host. See the
     [backend and mount evidence](tmp/tasks/dev/kafka-rook-0327-20261128-ll8LUZPJ/README.md#cvat-backend).
+    Both claims also timed out on the original node and on Tide-03 after Kafka regained minimum
+    ISR. See the
+    [warm and replacement mount checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#cvat).
+  - [/] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
+    remain in ContainerCreating on separate nodes and recorded timeouts on the same claim. The
+    scheduled checker detected both runs. Its failure-log upload timed out. The free-space Job
+    reached its deadline, and a separate read found 2.07 TB available on the original West
+    claim. See the
+    [Pod and capacity checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#dagster-and-west-capacity).
   - [x] Verify the 02:31 UTC East backup after Prometheus recovery. The Job completed at
         02:31:19 UTC. A separate reader verified both exact private versions. Both named
         replicas and the public endpoint matched the native time. See the
