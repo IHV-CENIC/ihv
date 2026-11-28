@@ -1373,6 +1373,11 @@
       watermarks advanced and the repair limits matched. See the
       [release and live checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).
 
+- [x] Explain the 245% Kafka memory value in the NRP portal. The portal query adds the RSS
+      medians for six container lifetimes. The active container's median is 41% of its request.
+      Its cgroup recorded zero OOM events. See the
+      [portal replay](tmp/tasks/dev/kafka-policy-0147-YwHxQO/README.md).
+
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
       caught up over TLS on their original claims and matched the same warm read. See the
