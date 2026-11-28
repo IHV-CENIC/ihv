@@ -980,6 +980,10 @@
   both exact private versions and restored both tables. Both monitoring replicas and the public
   route matched the native completion by 01:23:18 UTC. See the
   [scheduled restore and scrape timing](tmp/tasks/dev/central-audit-0121-20261128-iRUXzy/README.md).
+  The 03:21 UTC backup also passed. An independent reader verified both private object versions
+  and restored both tables. Both named replicas and the public route recorded the native
+  03:22:04 UTC completion by 03:23:39 UTC. See the
+  [exact object, restore, and monitoring checks](tmp/tasks/dev/central-audit-0321-20261128-278vZocW/README.md).
 
 <!-- working-on: Reconcile the failed East Dagster artifact backup. -->
 
