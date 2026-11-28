@@ -950,6 +950,10 @@
   [second scheduled run](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/README.md) and
   the
   [redirect and recovery checks](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
+  The November 28 01:21 UTC backup completed on the reviewed image. A separate reader verified
+  both exact private versions and restored both tables. Both monitoring replicas and the public
+  route matched the native completion by 01:23:18 UTC. See the
+  [scheduled restore and scrape timing](tmp/tasks/dev/central-audit-0121-20261128-iRUXzy/README.md).
 
 <!-- working-on: Reconcile the failed East Dagster artifact backup. -->
 
