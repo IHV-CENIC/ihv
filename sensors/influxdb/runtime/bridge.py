@@ -187,8 +187,9 @@ def hourly_counts_influx(client, target: bridge_store.BucketTarget, since):
     """Count all retained hours with bounded native queries and complete coverage."""
     org, bucket = target
     out: dict[datetime, int] = {}
-    end = datetime.now(timezone.utc)
-    start = since
+    # Flux bounds serialize to whole seconds. Use the same precision for the loop.
+    end = datetime.now(timezone.utc).replace(microsecond=0)
+    start = since.replace(microsecond=0)
     while start < end:
         stop = min(start + timedelta(hours=6), end)
         q = f"""
