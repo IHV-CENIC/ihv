@@ -1143,6 +1143,12 @@
         production Jobs remain suspended pending approval and verification of their input
         bindings. See the
         [independent receipt](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/caspar-pinhole-scratch6-independent.json).
+  - [x] Qualify the published CASPAR solver on the retained temporal repair candidate. A
+        separate reader checked the five input hashes. Native GPU adjustment preserved all
+        1,348 image bindings and fixed calibration. Mean reprojection error fell from 0.825623
+        to 0.813154 pixels. The four held Jobs still need their approved input bindings. See
+        the
+        [full model verification](tmp/tasks/dev/caspar-retained-solve-0246-20261128-HfvOX45s/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
