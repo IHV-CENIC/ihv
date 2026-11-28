@@ -1054,11 +1054,12 @@
   CephFS paths, including byte-exact result receipts, retry and conflict checks. Preserve the
   suspended Jobs and their original inputs. Their CASPAR command needs solver options that the
   published CPU restore image rejects. A local build on the retained solver base kept the same
-  executable SHA-256, staged all nine released sources, and parsed the CASPAR command. The
-  `colmap-runner-caspar` GitLab target selects that solver base. Verify its CI receipt and
-  native GPU execution, and both dataset paths before switching any retained Job reference. The
-  November 26 read matches all four frozen specs and both approved image lists. No Pod mounts
-  the original claim. The read-only check passed on two synthetic model roots. NRP denied the
+  executable SHA-256, staged all nine released sources, and parsed the CASPAR command. GitLab
+  job 199717 builds the dedicated CASPAR image. Verify its receipt, native GPU execution and
+  both dataset paths before switching any retained Job reference. See the
+  [CI and placement checks](tmp/tasks/dev/caspar-ci-replay-0100-anpbux/README.md). The November
+  26 read matches all four frozen specs and both approved image lists. No Pod mounts the
+  original claim. The read-only check passed on two synthetic model roots. NRP denied the
   unchanged live plan at 02:03 UTC. The November 27 17:28 UTC server dry run admitted the same
   diagnostic with a fresh name. The four held Job UIDs and specifications still match. Release
   still requires the approved input binding, the CI solver image, and native GPU qualification.
