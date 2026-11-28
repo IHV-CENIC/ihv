@@ -4,23 +4,6 @@
 
 ### Urgent
 
-- [x] Keep the Central backup off `pas.minn.net.internet2.edu` while the registry timeout is
-      investigated. The live Central schedule and review registry carry the scoped hold. Retain
-      the December 2 review. See the
-      [placement checks](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/README.md).
-- [x] Verify Prometheus replica 1 recovery after its November 27 02:10 UTC outage. Both named
-      replicas answered from two nodes. A later scheduled bridge Job cleared the outage state.
-      SMTP accepted one outage and one recovery email. Both replicas and the public endpoint
-      matched the 02:11 UTC West backup. See the
-      [recovery and monitoring checks](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/README.md).
-
-- [x] Verify the 02:21 UTC Central backup after the PAS placement hold. The Job completed at
-      02:21:25 UTC on `hcc-nrp-shor-c5925.unl.edu`. A separate reader verified both private
-      versions. A local restore matched both table fingerprints. Both named replicas and the
-      public endpoint matched the native time. See the
-      [native backup and restore checks](tmp/tasks/dev/priority-waits-0221-20261127-2jMXYX/README.md)
-      and [recovered monitoring](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/README.md).
-
 <!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
 
 - [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
@@ -55,67 +38,6 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
-  - [x] Audit the 17:17 UTC terminal Job alerts and the 12 recently retired Jobs. Both replicas
-        and the public endpoint agreed on 55 firing Jobs. Each matched a native UID and one
-        accepted failure email. All 12 retired UIDs kept their acknowledgments and had no new
-        deliveries. See the
-        [alert and archive checks](tmp/tasks/dev/urgent-recheck-1715-0Lw0wuwc/README.md).
-  - [x] Verify the first West alert-audit backup after the database resize. The natural Job
-        completed at 17:11:29 UTC. A separate reader verified both exact private object
-        versions. Both named replicas and the public endpoint matched the native time. See the
-        [scheduled backup and readback](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/west-1711/README.md).
-  - [x] Verify the first Central alert-audit backup after the database resize. The natural Job
-        completed at 17:21:16 UTC. A reader on a separate node verified both private object
-        versions. All three monitoring routes matched the native time. See the
-        [Central backup and readback](tmp/tasks/dev/urgent-recheck-1715-0Lw0wuwc/central-1721/README.md).
-  - [x] Verify the first East alert-audit backup after the database resize. The natural Job
-        completed at 17:31:19 UTC. A separate reader verified both exact private object
-        versions. All three monitoring routes matched the native time. West, Central, and East
-        now have verified post-resize backups. See the
-        [three-region verification](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/east-1731/README.md).
-  - [x] Audit the 09:17 UTC terminal Job alerts and the 09:21 UTC Central backup. Both named
-        replicas and the public endpoint agreed on 60 firing Jobs. Each had one accepted email,
-        as did seven retired Jobs. The bridge had zero pending UID deliveries. The scheduled
-        backup completed at 09:21:20 UTC. An independent reader verified both private object
-        versions. See the
-        [alert and backup checks](tmp/tasks/dev/terminal-audit-native-0917-seLVVBMI/README.md).
-  - [x] Verify the 09:31 UTC East alert-audit backup. The native Job completed at 09:31:23 UTC.
-        An independent reader verified both private object versions and the two table
-        fingerprints in the receipt. Both named replicas and the public endpoint matched the
-        native time. See the
-        [exact readback and monitoring](tmp/tasks/dev/east-audit-0931-VxmTH0cs/README.md).
-  - [x] Recover the failed 11:21 UTC Central alert-audit backup and verify the 11:31 UTC East
-        backup. DNS lookups failed on one node. Fresh checks recovered, and the manual Central
-        Job passed at 11:45:30 UTC. Independent readers verified both private object versions
-        in each region. The next Central Job completed on schedule at 12:21:19 UTC. An
-        independent reader verified both private versions. Both named replicas and the public
-        route matched the completion. See the
-        [scheduled Central backup and readback](tmp/tasks/dev/central-audit-1221-2hyvcZn8/README.md)
-        and the
-        [backup recovery and readback checks](tmp/tasks/dev/central-node-dns-1143-5iT3OqnB/README.md).
-  - [x] Audit the current PurpleAir and InfluxDB alert deliveries. All three monitoring
-        endpoints showed the same ten firing alerts. Each current interval has one SMTP
-        acceptance. Both Pacific attachment timers restarted after a proxy OOM kill. The
-        attached volumes and five incomplete placement groups persisted in the samples. See the
-        [alert delivery and Pacific timer checks](tmp/tasks/dev/urgent-alert-delivery-1153-QiB96J14/README.md).
-  - [x] Keep the CVAT autoscaler off the node with startup and sandbox cleanup timeouts. The
-        live registry and CronJob carry the scoped hold. The next scheduled Job completed at
-        12:56:16 UTC on another node. Review the hold on December 2. See the
-        [CVAT placement and next run](tmp/tasks/dev/cvat-deadline-1251-F1Q8lRpD/README.md).
-  - [x] Verify the 12:31 UTC East alert-audit backup. An independent reader verified both
-        private object versions. Both named replicas and the public endpoint matched the
-        12:31:24 UTC completion. See the
-        [East backup and monitoring proof](tmp/tasks/dev/east-audit-1231-2jUheX6h/README.md).
-  - [x] Verify the 13:31 UTC East alert-audit backup. An independent reader verified both
-        private object versions. Proxy OOM kills interrupted monitoring. All three routes
-        matched the native success by 13:35:12 UTC. Both Pacific attachment timers reset during
-        the same monitoring gaps. See the
-        [East backup and exporter checks](tmp/tasks/dev/east-audit-1331-GRwwSAdY/README.md).
-  - [x] Verify the 13:21 UTC Central alert-audit backup. The scheduled Job completed at
-        13:21:18 UTC. A reader on a different node verified both private object versions and
-        the archive hash. Both named replicas and the public route matched the native
-        completion by 13:23:47 UTC. See the
-        [Central readback and monitoring](tmp/tasks/dev/central-audit-1321-Auo3yi5Y/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
         recorded backup time persisted. Native and raw monitoring results matched again by
@@ -144,144 +66,6 @@
     [current replay](tmp/tasks/dev/replacement-proxy-0210-20261128-Izk9w6T3/proof.json). The
     project account cannot patch the shared rule. See the
     [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
-  - [x] Verify the 14:21 UTC Central alert-audit backup. The Job completed at 14:21:19 UTC. A
-        reader on a separate node verified both private object versions with zero writes. Both
-        named replicas and the public endpoint matched the native completion. See the
-        [Central backup and monitoring checks](tmp/tasks/dev/central-audit-1421-tSZftupL/README.md).
-  - [x] Verify the 16:21 UTC Central alert-audit backup. A reader on a separate node verified
-        both private object versions with zero writes. All three monitoring routes matched the
-        native completion at 16:25:17 UTC. See the
-        [Central backup and independent checks](tmp/tasks/dev/central-audit-1621-jN8PfCIf/README.md).
-  - [x] Verify the 14:31 UTC East alert-audit backup. The Job completed at 14:31:28 UTC. An
-        independent reader verified both private object versions and checked both fingerprint
-        fields in the receipt. Both named replicas and the public endpoint matched the native
-        completion. See the
-        [East backup and monitoring checks](tmp/tasks/dev/east-audit-1431-v8zlUYQP/README.md).
-  - [x] Verify the 16:31 UTC East alert-audit backup. Both private object versions passed
-        independent readback with zero writes. All three monitoring routes matched the native
-        completion at 16:39:09 UTC. See the
-        [East backup and independent checks](tmp/tasks/dev/east-audit-1631-Ws5dlyhg/README.md).
-  - [x] Restore InfluxDB access after the 14:15 UTC snapshot failures. The primary recovered on
-        another node with its original claim. Both 16:15 snapshots passed exact readback. The
-        16:10 and 16:20 collectors wrote to both sinks. Each of the last two snapshot failures
-        received one failure and one recovery SMTP acceptance. See the
-        [native, node, and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md).
-    - [x] Audit delivery for the two snapshot failures and the collector failure. The three
-          monitoring routes agreed on all three alerts. The delivery history shows one SMTP
-          acceptance per alert. See the
-          [scheduled failure deliveries](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1434.json).
-    - [x] Verify the newest retained snapshots after both failed schedule pairs. The 14:37 UTC
-          West and Central readers passed. Both read the same 14:00 UTC snapshots. The four
-          later writer Jobs failed. See the
-          [exact snapshot stamps and Job UIDs](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/verified-1437-prior-only.json).
-    - [x] Audit the three new alerts for the InfluxDB watchdog, standby reconciler, and
-          PurpleAir stale success. Both replicas and the public endpoint agreed. SMTP accepted
-          one email for each of the six firing alerts, including the three earlier failures.
-          See the
-          [current alert delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1448.json).
-    - [x] Verify delivery for both metadata snapshot stale-success alerts. Both replicas and
-          the public endpoint agreed on eight firing alerts. SMTP accepted one email for each
-          alert. See the
-          [eight delivery records](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1453.json).
-    - [x] Verify the PurpleAir observation gap through 15:00 UTC. Both public PM2.5 series lack
-          nine timestamps. ThingsBoard retained eight observations with all 25 fields and
-          matching source hashes. The primary and both replicas lack the sensor identity point
-          at 14:18:15 UTC. See the
-          [collector, public, and stored-value checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1500-utc-client-paths-and-observation-gap).
-    - [x] Stage the eight PurpleAir observations that match their source hashes. A read-only
-          ThingsBoard query supplied all 25 fields for each observation. The maintained sink
-          rendered eight lines with the exact timestamps in an offline check. The 14:18:15 UTC
-          observation still needs its original source. See the
-          [staged payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/purpleair-staged-proof-1513.json).
-    - [x] Audit the two failed snapshot checks and collector scheduling at 15:20 UTC. Both
-          readers rejected the retained snapshots as stale. SMTP accepted one email per firing
-          alert across all ten identities. The 15:10 collector reached its deadline during the
-          initializer image pull. Its terminating Pod delayed the 15:20 start. Both 15:15
-          snapshot writers also failed. See the
-          [native and alert checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#snapshot-checks-and-collector-scheduling-at-1520-utc).
-    - [x] Verify the delayed 15:20 collector run and stage its two affected observations.
-          ThingsBoard retained all 25 fields with matching source hashes. Both public PM2.5
-          series lacked both timestamps. The offline sink check passed. See the
-          [catch-up run and payload proof](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#delayed-1520-utc-run-and-staged-observations).
-    - [x] Verify collector and snapshot writer recovery after the primary Pod replacement. The
-          original 50 GiB claim remained Bound. The 15:30 collector wrote to both sinks, and
-          both snapshot writers completed. Both public PM2.5 series returned the new
-          observation. See the
-          [replacement and recovery evidence](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1530-utc-writer-and-collector-recovery).
-    - [x] Verify the 15:30 UTC snapshots and the observation gap on the primary. Both 15:37 UTC
-          readers verified the exact new snapshot stamps. The primary returned two control
-          observations and lacked all eleven timestamps in the gap. See the
-          [snapshot readback and primary query](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1537-utc-readback-and-primary-gap).
-    - [x] Keep future alert email Jobs off the node with runtime cleanup timeouts. The live
-          registry and CronJob match the maintained placement. The original Job kept its UID
-          and spec. Review the hold on December 2 UTC. See the
-          [placement and native checks](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md).
-    - [x] Restore the alert email schedule after the 15:26 UTC Job reached its deadline. Both
-          containers exited zero before the deadline. Removing the stuck Pod record let the
-          original Job reach terminal failure. The scheduled Jobs resumed at 15:56 UTC. See the
-          [scheduled recovery](tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/README.md#scheduled-recovery).
-    - [x] Verify recovery delivery for the ten InfluxDB and PurpleAir alerts. The 15:59 UTC
-          audit confirmed one SMTP recovery acceptance for each alert. See the
-          [delivery audit](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/scheduled-delivery-1559.json).
-    - [x] Keep the replacement primary off the node with repeated readiness failures.
-          Kubernetes finished its existing eviction. The replacement became Ready on node-2-11
-          with the original 50 GiB claim. The rolling update strategy returned to its original
-          setting. All eight watchdog checks passed, and both retained 15:45 UTC snapshots
-          passed independent readback. See the
-          [node change and native checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1600-utc-recurrence-and-replacement).
-    - [x] Stage the two observations that reached ThingsBoard during the 16:00 UTC recurrence.
-          Both public PM2.5 series lacked both timestamps. The stored fields matched the
-          collector hashes and the offline sink check passed. See the
-          [stored values and offline check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#two-more-observations-staged).
-    - [x] Verify PurpleAir after the primary moved to another node. The 16:10 collector wrote
-          one observation to each sink. Both public PM2.5 series returned that observation. See
-          the
-          [collector and public checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1610-utc-collector-recovery).
-    - [x] Verify both fresh 16:15 UTC snapshots. Standalone readers verified the exact West and
-          Central writer stamps and reported zero problems. See the
-          [writer and independent reader checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#1615-utc-fresh-snapshots).
-    - [x] Compare all thirteen affected PurpleAir timestamps with the replacement primary. The
-          query returned three controls and none of the thirteen timestamps before replay. See
-          the
-          [primary and staged records comparison](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/primary-gap-staged-comparison-1615.json).
-    - [x] Verify both scheduled 16:37 UTC readers after the primary moved. The readers verified
-          the exact West and Central 16:30 stamps. The watchdog and standby reconciler also
-          completed. See the
-          [writer and scheduled reader checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/verified-1630-1637.json).
-  - [x] Recover the thirteen PurpleAir observations missed during the InfluxDB outages. The
-        retained Kafka messages supplied the 14:18:15 UTC point and matched its source hash.
-        InfluxDB accepted one replay for the thirteen absent timestamps. A separate primary
-        query matched all thirteen hashes, and both public PM2.5 series returned all thirteen
-        timestamps. See the
-        [source, replay, and readback checks](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/recurrence-1420.md#exact-replay-of-all-thirteen-observations).
-  - [x] Verify the 15:11 UTC West alert-audit backup. The independent reader verified both
-        private versions and the archive hash. All three monitoring routes matched the native
-        completion by 15:13:39 UTC. See the
-        [West backup and monitoring checks](tmp/tasks/dev/west-audit-1511-RNorhiU5/README.md).
-  - [x] Restore the exact 15:11 UTC West backup in an isolated local PostgreSQL instance. Both
-        table fingerprints and row counts matched the receipt. See the
-        [West restore proof](tmp/tasks/dev/west-audit-1511-RNorhiU5/west-restore.json).
-  - [x] Verify the 16:11 UTC West alert-audit backup. An independent reader verified both
-        private object versions with zero writes. Both named replicas and the public endpoint
-        matched the native completion. See the
-        [scheduled backup and independent checks](tmp/tasks/dev/west-audit-1611-rlaGHpXT/README.md).
-  - [x] Verify the 14:11 UTC West alert-audit backup. Independent readback verified both
-        private versions. A proxy OOM kill interrupted the raw scrape on both replicas. All
-        three routes matched the native time by 14:14:59 UTC. See the
-        [West backup and exporter checks](tmp/tasks/dev/west-audit-1411-66tN4XIa/README.md).
-  - [x] Verify the 13:11 UTC West alert-audit backup. The Job completed at 13:11:12 UTC. An
-        independent reader verified both private object versions. The replicas first sampled
-        the new success 53 seconds apart. All three routes matched at 13:12:57 UTC. See the
-        [West backup and scrape comparison](tmp/tasks/dev/west-audit-1311-GdYMqqQt/README.md).
-  - [x] Verify the 12:11 UTC West alert-audit backup. It completed at 12:11:08 UTC. An
-        independent read verified both private object versions. Both monitoring replicas and
-        the public route matched the native completion. See the
-        [West backup and monitoring proof](tmp/tasks/dev/west-audit-1211-3KiBMqi4/README.md).
-  - [x] Verify the 10:11 UTC West alert-audit backup. The Job completed at 10:11:41 UTC, and an
-        independent reader verified both private object versions. Replica 0 recorded the
-        success one evaluation later than replica 1. All three endpoints then reported the
-        native time. See the
-        [backup and scrape comparison](tmp/tasks/dev/west-audit-1011-Vwx9kQDc/README.md).
   - [x] Restore command-only failure archives when the application supplies its own `common`
         package. PurpleAir failed to archive diagnostics from its application directory. The
         local fix saved all four artifacts and preserved the original child environment and
@@ -295,60 +79,11 @@
         object versions under either Pod or the owning Job. Each native log remains available.
         See the
         [fresh archive and delivery check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md#failure-archive-recheck).
-  - [x] Search West, Central, and East for the seven newly retired Splat Jobs' execution logs.
-        All 21 prefix checks completed. West kept 75 object versions. Those versions and the 15
-        saved event lists contained no matching Pod UID or execution log. Both replicas lacked
-        namespace coverage during the original windows. See the
-        [archive and monitoring scope](tmp/tasks/dev/retired-splat-0917-UNOqEA2k/README.md).
-  - [x] Verify the 09:11 UTC West alert-audit backup. The scheduled Job completed at 09:12:06
-        UTC. An independent reader verified both private object versions. Both named replicas
-        and the public endpoint matched its completion time. See the
-        [readback](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/west-0911/west-readback.json) and
-        [monitoring check](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/west-0911/monitoring-comparison.json).
-  - [x] Keep firing CPU underuse warnings active through brief scrape gaps. Two proxy OOM kills
-        led to six false recoveries. The three-minute grace passed the captured replay and the
-        full suite. Both replicas loaded it and kept all seven pending alert start times. See
-        the
-        [CPU, delivery, and rollout checks](tmp/tasks/dev/urgent-health-2056-20261126-OWH0Oo/README.md).
-  - [x] Protect the CVAT TLS and CephFS free-space schedules after the 19:00 UTC deadlines.
-        Both checks now exclude `prp-gpu-2.t2.ucsd.edu`. The 19:30 and 19:45 TLS Jobs passed.
-        The 20:00 CephFS Job passed in 23 seconds and reported 2,068.11 GB available on the
-        original West claim. The alert bridge recorded one acceptance for each failed schedule.
-        Review the hold on December 2. See the
-        [live placement and scheduled checks](tmp/tasks/dev/health-placement-20261126-RhuCa1/README.md).
-  - [x] Verify direct ODM schedule recovery after the 20:10 UTC launcher delay. Three ticks
-        skipped while the original launcher waited on Chico. The original run and the 20:50
-        scheduled run both passed in Kubernetes and Dagster. The latest 20 application runs
-        passed. Both Prometheus replicas recorded a separate 25-minute runtime image pull
-        during the wait. See the
-        [terminal and schedule checks](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md#direct-odm)
-        and [journal verification](tmp/tasks/dev/odm-liveness-2010-20261126-jNDqrW/README.md).
-  - [x] Verify bridge recovery after the 20:12 UTC Job reached its deadline on Chico. The
-        initializer image waited until 20:38. The next two scheduled Jobs passed. Both replicas
-        and the public endpoint matched the 20:41 Job's success. The Mac monitor recorded one
-        accepted failure and one accepted recovery. See the
-        [image events and SMTP audit](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md#alert-bridge).
   - [x] Report assigned Dagster run Pods that stay Pending past the 900-second grace period.
         GitLab job 199712 published the image. The native fixture verified assigned Pods at 899
         and 900 seconds and an unassigned Pod at 900 seconds. The 00:40 UTC health Job
         completed on the released digest. See the
         [runtime and scheduled verification](tmp/tasks/dev/operations-health-ci-replay-0026-JZqFRI/README.md).
-  - [x] Verify CVAT recovery after the November 26 18:25 UTC Redis liveness restart. Two
-        autoscaler Jobs failed while Redis replayed its append-only file for 92 seconds. Later
-        Jobs passed. The backend and Redis each had a ready endpoint, and the public API
-        returned HTTP 200. See the
-        [native recovery and alert checks](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md).
-  - [x] Verify the November 27 CVAT autoscaler deadline and recovery. The 06:34 UTC Pod ran its
-        autoscaler for 12 seconds and exited zero. Kubernetes marked the Job failed nine
-        seconds later at its five-minute deadline. Both replicas recorded the next success at
-        06:39:17 UTC. Neither delivery history recorded an email for either deadline alert. The
-        09:35 UTC run finished in 213 seconds after two image pulls. The public API returned
-        HTTP 200. See the
-        [Job, pull, and alert checks](tmp/tasks/dev/cvat-deadline-0634-7m1Y3A68/README.md).
-  - [x] Verify the four CVAT autoscaler archives from the Redis restart. West kept 16 private
-        object versions. Each saved traceback matches its native Pod log. The failed-run alert
-        stayed pending, and both history sources had zero delivery rows. See the
-        [archive and alert audit](tmp/tasks/dev/cvat-autoscaler-archive-20261126-QEaazP/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
@@ -378,114 +113,6 @@
     reached its deadline, and a separate read found 2.07 TB available on the original West
     claim. See the
     [Pod and capacity checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#dagster-and-west-capacity).
-  - [x] Verify the 02:31 UTC East backup after Prometheus recovery. The Job completed at
-        02:31:19 UTC. A separate reader verified both exact private versions. Both named
-        replicas and the public endpoint matched the native time. See the
-        [scheduled East readback](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/east-0231/README.md).
-  - [x] Verify the 02:04 UTC Splat failure alerts. Both replicas and the public endpoint
-        reported the same 69 Jobs. Each matched a native failure, a saved acknowledgment, and
-        one SMTP acceptance. The bridge had zero pending terminal deliveries. See the
-        [live alert audit](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md).
-  - [x] Verify the 04:31 UTC East backup and terminal alert state. The independent reader
-        verified both exact private versions. Both replicas and the public endpoint matched all
-        three regional completion times. They showed 67 live batch alerts and two newly retired
-        Jobs. Each of the 69 UIDs kept one accepted failure email. See the
-        [regional backup and terminal audit](tmp/tasks/dev/terminal-audit-0430-20261127-bs0dMW/README.md).
-  - [x] Verify the 05:11 UTC West backup and the next exporter outage. The independent reader
-        verified both private versions. The deployed fallback covered all 24 missing memory
-        evaluations. Both replicas kept all four warning timers. All three monitoring endpoints
-        then recorded the native backup completion time. See the
-        [backup and outage evidence](tmp/tasks/dev/west-audit-0511-31x4Fppl/README.md).
-  - [x] Verify the 05:21 UTC Central backup and terminal delivery state. An independent reader
-        verified both private versions. Both replicas and the public endpoint matched the
-        native completion time and agreed on 65 firing Jobs. The two newly retired UIDs kept
-        their acknowledgments. Each of the 67 UIDs still has one accepted failure email. See
-        the [backup and alert audit](tmp/tasks/dev/central-audit-0521-pl6yQUaQ/README.md).
-  - [x] Verify the 07:21 UTC Central backup and reconcile terminal delivery records. An
-        isolated restore from the two private versions matched both table fingerprints. Both
-        replicas and the public endpoint matched the native completion time. The 65 previously
-        audited Job UIDs kept one accepted failure email each. Five Jobs were gone. The bridge
-        kept their saved acknowledgments, and the three remaining alerts had raw samples in the
-        30-minute rule window. Keep the alert observer active until they clear. See the
-        [backup, delivery, and retention checks](tmp/tasks/dev/urgent-waits-0721-XiyoehN5/README.md).
-  - [x] Restore the 07:31 UTC East backup and check the last retired Splat alert. The exact
-        backup versions restored 5,944 events and matched both table fingerprints. All three
-        monitoring endpoints matched the backup time and cleared the retired alert. The 65
-        failure delivery records retained one SMTP acceptance each. See the
-        [restore and delivery checks](tmp/tasks/dev/urgent-kafka-0728-zCcbpPwv/README.md).
-  - [x] Restore the 05:31 UTC East backup from its exact private versions. The temporary
-        database matched both table fingerprints and recovered 5,944 audit events. Both
-        replicas and the public endpoint recorded the native completion time. See the
-        [readback and isolated restore](tmp/tasks/dev/east-audit-0531-nmIok5PB/README.md).
-  - [x] Verify the November 27 01:31 UTC East alert-audit backup. The writer finished at
-        01:31:44 UTC. A separate reader verified both private object versions. Both replicas
-        and the public endpoint matched the native time. See the
-        [scheduled East readback](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/east/README.md).
-  - [x] Verify the November 27 01:11 UTC West alert-audit backup. The Job finished at 01:11:08
-        UTC. A separate reader verified both private object versions. Both replicas and the
-        public endpoint matched the native time. See the
-        [scheduled West readback](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/west/README.md).
-  - [x] Verify the November 27 00:31 UTC East alert-audit backup. The writer finished at
-        00:31:20 UTC. A separate reader verified both private object versions. Both Prometheus
-        replicas and the public endpoint matched the native completion time. See the
-        [East backup checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/east/README.md).
-  - [x] Verify the November 27 00:21 UTC Central alert-audit backup. The writer finished at
-        00:21:21 UTC. A separate reader verified both private object versions. Both Prometheus
-        replicas and the public endpoint matched the native completion time. See the
-        [Central backup checks](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/central/README.md).
-  - [x] Verify the November 27 00:11 UTC West alert-audit backup. The writer finished at
-        00:12:23 UTC. A separate reader verified both private object versions. Both Prometheus
-        replicas and the public endpoint matched the native completion time. See the
-        [writer and readback checks](tmp/tasks/dev/priority-waits-0010-20261127-lii3Ih/west/README.md).
-  - [x] Verify the November 26 23:31 UTC East alert-audit backup. The writer finished in 57
-        seconds. A separate reader verified both private object versions. Both replicas and the
-        public endpoint matched the native completion time by 23:33:43 UTC. See the
-        [East backup and CronJob ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md).
-  - [x] Verify the November 26 23:21 UTC Central alert-audit backup. The writer finished in 20
-        seconds. A separate reader verified both private object versions. Both replicas and the
-        public endpoint matched the native completion time at 23:22:51 UTC. See the
-        [Central backup and alert checks](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md).
-  - [x] Verify the November 26 23:11 UTC West alert-audit backup. The writer finished in 17
-        seconds. An independent reader verified both private object versions. Both replicas and
-        the public endpoint matched the native time by 23:13:25 UTC. See the
-        [scheduled backup and monitoring comparison](tmp/tasks/dev/west-audit-2311-20261126-FvXV3L/README.md).
-  - [x] Verify the November 26 22:11 UTC West and 22:31 UTC East alert-audit backups. Both
-        scheduled writers passed. Separate readers verified both exact private object versions
-        for each backup. Both replicas and the public endpoint matched the native times for
-        West, Central, and East. See the
-        [regional backup audit](tmp/tasks/dev/regional-audit-2302-20261126-xomKLj/README.md).
-  - [x] Verify the November 26 21:31 UTC East alert-audit backup. The scheduled Job completed
-        in 21 seconds. Both private object versions passed independent readback. Both replicas
-        and the public endpoint matched the native time. See the
-        [writer and readback evidence](tmp/tasks/dev/east-audit-2131-20261126-Yfj9pD/README.md).
-  - [x] Verify the November 26 21:21 UTC Central alert-audit backup. The scheduled Job finished
-        in 50 seconds. Both private object versions passed independent readback. Both replicas
-        and the public endpoint matched the native completion by 21:23:05 UTC. See the
-        [scheduled writer and storage checks](tmp/tasks/dev/central-2121-20261126-lDOn6y/README.md).
-  - [x] Verify the November 26 21:11 UTC West alert-audit backup. The scheduled Job completed
-        in 62 seconds, including a 46-second image pull. Both private object versions passed
-        independent readback. Both replicas and the public endpoint matched the native time.
-        See the
-        [writer, storage, and monitoring checks](tmp/tasks/dev/west-audit-2111-20261126-8X1vss/README.md).
-  - [x] Verify the November 26 20:31 UTC East alert-audit backup. The scheduled Job completed
-        in 26 seconds. Independent readback verified both private object versions. Both
-        Prometheus replicas and the public endpoint matched the native completion time. See the
-        [scheduled Job, readback, and metrics](tmp/tasks/dev/east-audit-2031-20261126-RSZN4j/README.md).
-  - [x] Restore the November 26 18:21 UTC Central and 18:31 UTC East alert-audit backups. Both
-        archived snapshots restored in separate temporary databases. Each table's row count and
-        fingerprint matched its receipt. Both replicas and the public endpoint report the exact
-        completion times. See the
-        [exact-version restore and alert checks](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/README.md).
-  - [x] Verify the November 26 17:11 UTC West and 17:31 UTC East alert-audit backups. Exact
-        readback passed for both private archive and receipt pairs. Both Prometheus replicas
-        and the public endpoint report both completion times and Central's prior success.
-        Central remained below the stale alert threshold. See the
-        [regional backup and alert checks](tmp/tasks/dev/regional-audit-1737-20261126-G8OyK3/README.md).
-  - [x] Verify the November 26 16:31 UTC East alert-audit backup. The writer completed in 23
-        seconds. An independent reader verified both private object versions and the encrypted
-        archive hash. The receipt contains both table fingerprints. Both Prometheus replicas
-        and the public endpoint report the exact native completion time. See the
-        [scheduled backup evidence](tmp/tasks/dev/east-audit-1631-20261126-Re5zu2/README.md).
   - [/] Qualify CPU-only verification for unchanged nightly reference ingestion. The original
     GPU Job completed at 12:13:09 UTC and reused all 777 PDFs. Separate CPU checks matched all
     source objects, the checkpoint, and both Qdrant indexes. MCP commit `a29edfa` adds the
@@ -495,89 +122,11 @@
     binding for the restricted launcher. Keep the GPU schedule active. See the
     [native checks](tmp/tasks/dev/reference-gpu-admission-1202-Lf5RGmXI/README.md) and
     [build and access checks](tmp/tasks/dev/reference-cpu-ci-0044-CYqbZf/README.md).
-  - [x] Verify the November 26 nightly reference-ingest run. The 12:00 UTC Job finished in 117
-        seconds, verified 777 documents and reported zero errors. Both Prometheus replicas
-        recorded its exact success time. See the
-        [native run and alert checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md).
-  - [x] Audit terminal Job alerts at 09:34 UTC. Both replicas and the public endpoint agreed on
-        83 native failures. All 26 retired Jobs were absent. The newly firing B-North mapping
-        Job failed on the NumPy import. Its UID had one SMTP acceptance and a verified private
-        capture. See the
-        [terminal Job audit](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md).
-  - [x] Audit terminal Job alerts at 19:45 UTC. Both replicas and the public endpoint agreed on
-        73 native failed Jobs. Each UID had one bridge acknowledgment and one SMTP acceptance.
-        Ten Jobs from the earlier firing set were absent. See the
-        [native and delivery comparison](tmp/tasks/dev/terminal-job-recheck-1945-20261126-LVt3zh/README.md).
-  - [x] Verify retained records for seven retired Splat Jobs. West has 22 private captures for
-        the seven UIDs. Each UID has one SMTP acceptance. Four Jobs have execution logs. See
-        the
-        [archive and delivery check](tmp/tasks/dev/retired-splat-2003-20261126-YSEAzd/README.md).
-  - [x] Verify recovery of the B-North Splat sky-color replay. The second Job drops the NumPy
-        import and completes on the same image. It checks the original expected PLY digest and
-        compares the saved output byte for byte. Preserve the first Job's audit evidence. See
-        the [retry comparison](tmp/tasks/dev/urgent-reference-1158-20261126-lKA6To/README.md).
   - [x] Reconcile existing archive receipts before retrying a lost capture. The live bridge
         image recovered all three B-North capture receipts for the exact Job UID. The check
         used no writes and started no capture. The delivery audit still has one SMTP acceptance
         for that UID. See the
         [native readback and delivery audit](tmp/tasks/dev/bridge-capture-reuse-live-0031-GZqFXF/README.md).
-  - [x] Verify bridge schedule recovery after the 09:33 UTC Job reached its deadline. Both
-        images were cached on Haosu-09. The worker reconciled 89 alerts and exited zero at
-        09:37:41. Kubernetes recorded terminal failure at 09:39:26. The 09:41 UTC Job completed
-        on the pinned image in 25 seconds and reconciled 85 alerts. See the
-        [startup and cleanup timeline](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#bridge-schedule).
-  - [x] Keep Chase CI-07 off the alert bridge and both ChirpStack archive watchdogs. The 11:55
-        UTC failures included a missing NVIDIA runtime binary. Kubernetes marked the 12:05
-        bridge Pod for eviction after startup. Each 12:59 scheduled Job passed on another node.
-        Preserve the separate overdue Dagster review. See the
-        [failure events and scheduled readback](tmp/tasks/dev/bridge-1155-1205-20261126-WLc2d0/README.md).
-  - [x] Keep the CPU pressure warning active through brief telemetry gaps. Two false recoveries
-        matched gaps on both replicas while raw use stayed above the threshold. Both replicas
-        loaded the three-minute recovery grace and preserved the pending alert's start time.
-        The captured trace passed replay. See the
-        [CPU audit and reload check](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#cpu-pressure-warning).
-  - [x] Qualify UID-based terminal diagnostic capture reuse. The published image reuses the
-        same capture through a missed poll or changed activation time. A replacement UID starts
-        a new capture. The 08:45 UTC scheduled Job completed on the verified digest. See the
-        [capture identity check](tmp/tasks/dev/terminal-capture-identity-20261125-2L4wyk/README.md)
-        and
-        [published-image checks](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/README.md).
-  - [x] Verify both Prometheus replica reads after the outage. The replacement replica finished
-        replay at 06:36 UTC. Both named queries passed. The 06:37 bridge Job reconciled 115
-        firing alerts and the stored outage state cleared. Both replicas agreed on 106 terminal
-        Job alerts at 06:38 UTC. Preserve the Pod and Service evidence for the monitoring
-        owner. See the
-        [outage and recovery evidence](tmp/tasks/dev/prometheus-replica0-dns-20261125-b5f8PE/README.md).
-  - [x] Preserve terminal Job delivery during a replica outage. The exact CI image kept pending
-        delivery after a simulated rejection and accepted it once on retry. Full replica reads
-        still govern generic alerts and recovery. The live CronJob installs the same digest and
-        reconciled 85 firing alert series at 08:45 UTC. See the
-        [published-image and scheduled checks](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/README.md).
-  - [x] Recheck bridge startup on `ry-gpu-08.sdsc.optiputer.net`. The 07:48 UTC Pod failed
-        before Python started. Two credential-free checks then started Python on the same host.
-        The second check imported the bridge module and passed on both test nodes. Retain the
-        separate Splat GPU hold. See the
-        [native startup checks](tmp/tasks/dev/bridge-gpu08-0802-20261126-KqG3Zk/README.md).
-
-- [x] Complete the Mac Studio nightly upload retry after a West S3 read timeout. The standard
-      LaunchAgent started the retry at 11:08 UTC and finished at 11:44 UTC. The uploader exited
-      and a signed West listing confirmed its ticket was absent. Both Prometheus replicas
-      cleared the freshness and Job failure alerts. The 11:48 UTC archive dead-man Job passed.
-      See the
-      [timeout and retry evidence](tmp/tasks/dev/wait-skip-1103-20261126-06EMXk/README.md).
-
-- [x] Complete the November 27 Mac Studio nightly upload retry after a West S3 listing timeout.
-      The exact page passed on a fresh read. The standard LaunchAgent started after bisync
-      released the local lock. The upload finished at 11:00:23 UTC, and a signed West listing
-      confirmed its ticket was gone. The 11:01 UTC scheduled dead-man passed. See the
-      [recovery and terminal checks](tmp/tasks/dev/studio-nightly-1038-x3JyCA6f/README.md).
-
-- [x] Qualify the Dagster image from GitLab job 199093. Its digest passed two native import
-      checks and GitLab job 199317 recorded a successful reuse receipt. Job 199345 published
-      the newer merged inputs. Its native import check passed in 26 seconds, and its digest
-      matches the exact GitLab receipt. See the
-      [CI reuse verification](tmp/tasks/dev/dagster-ci-reuse-20261125-yzt1Gt/README.md) and the
-      [newer publication and native check](tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md#dagster-ci-receipt).
 
 - [x] Verify the September 25 combined mission hold. The four published orthomosaics use all
       five approved captures. The approval remains terminal, the launcher is suspended, and
@@ -676,44 +225,6 @@
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
     [one-round reader validation](tmp/tasks/dev/priority-waits-0050-20261127-98zJh7/README.md).
-  - [x] Replace the five active seed readers with one-CPU, 2 GiB readers. Kubernetes removed
-        the five original Pods by 07:44 UTC and admitted both replacement Jobs at 07:51 UTC.
-        All five new Pods reached Ready with one effective CPU and a 2 GiB memory limit. The
-        writer kept its UID and the five saved reports. The original reviewer and
-        destination-only readback both passed server dry run. Continue monitoring the writer
-        and the independent readback. See the
-        [cutover and runtime checks](tmp/tasks/dev/east-reader-cutover-cFSJazST/README.md).
-  - [x] Restart the East seed writer with one CPU and 2 GiB requested. NRP listed only the
-        writer. Kubernetes stopped the old writer and its five readers. All six replacements
-        reached Ready on the original claims. The portal cleared, and a new Job passed server
-        dry run. The writer started a new verification session. Follow the full receipt and
-        independent readback before activating either schedule. See the
-        [cutover and monitoring checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md).
-  - At 10:01 UTC the writer was still active. Its last progress log reported 380,000
-    destination files. Two samples found the same East directory open while the process waited
-    for CephFS metadata. Both replicas reported no matching East Ceph health warning. The
-    project account cannot read the East metadata service logs. See the
-    [inventory wait checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#east-inventory-wait).
-  - At 13:11 UTC the three East readers were still in Ceph metadata checks. Both West readers
-    started checksums and their read counters increased. The relay had no completed reports.
-    The running image lacks bounded metadata reads. Both replicas showed East metadata lookup
-    completions. The project account cannot read the metadata server logs. See the
-    [live reader and metadata checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#checksum-reader-progress).
-  - [x] Verify all five seed readers began checksums. The last East reader cleared its metadata
-        wait on the same Pod. At 14:46 UTC, all five readers had written checksum output and
-        the original writer was active. The writer's receipt and independent readback remain
-        pending. See the
-        [reader and writer checks](tmp/tasks/dev/east-writer-rightsize-Yv45qLyw/README.md#1446-utc-checksum-progress).
-  - [x] Verify the first checksum report from the current East seed. The writer's relay
-        received the West slot 1 report at 16:49:51 UTC. Its header matches the current
-        session, claim, and plan digest. The other four readers added checksum output without a
-        Pod replacement. The full receipt and independent readback remain pending. See the
-        [relay and reader checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/east-seed.md).
-  - [x] Measure bounded concurrency for the East destination inventory. The local prototype
-        matched 5,761 files and rejected three special-file controls. The read-only East Job
-        matched 167 files across eight cohorts. Four workers cut the first-pass median from
-        1.34 seconds to 0.38 seconds. See the
-        [inventory benchmark](tmp/tasks/dev/east-destination-scan-uKKV60hy/README.md).
   - [/] Apply bounded directory reads to the East destination inventory. Preserve path checks,
     writer ownership, and the full validation pass before transfer. The generated East writer
     uses four workers. GitLab job 199708 published the change. A native fixture on that digest
@@ -801,24 +312,6 @@
     See the
     [maintained schedule checks](tmp/tasks/dev/mirror-scheduled-plan-20261125-tvJmBS/README.md).
 
-- [x] Diagnose recurring East coordinated CVAT backup deadline failures and verify scheduled
-      recovery. Parallel version pinning reduced capture time. The previous scheduled run
-      reached its deadline after a 15-minute image pull. On November 25 the scheduled Job
-      started its container in 24 seconds and finished in 485 seconds. A separate East reader
-      verified the exact receipts, encrypted bundle and 337 private object versions with zero
-      writes. See the
-      [scheduled recovery evidence](tmp/tasks/dev/urgent-backup-readback-0657-20261125-tmH7qa/README.md#east-cvat)
-      and the
-      [previous catch-up](tmp/tasks/dev/urgent-readback-20261125-CxMh6I/README.md#east-cvat).
-
-- [x] Restore Central hourly alert-audit backup completion after a sandbox timeout. The 10:21
-      Pacific Job reached its deadline during cleanup on `oru.gp-argo.greatplains.net`. After
-      the exclusion, the 11:21 Job completed in 28 seconds on `moff.sdstate.edu`. An
-      independent reader verified both private object versions and the full archive. Kubernetes
-      and Prometheus recorded the same success time. Keep the exclusion and the December 2
-      review date. See the
-      [scheduled backup and readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
-
 - [x] Restore the alert-audit backup image publication. GitLab retry 199709 published the
       verified backup digest with the updated Expat pin and Central redirect diagnostics. The
       00:21 UTC Central Job completed on the new image. The reader verified both private object
@@ -828,91 +321,11 @@
       the [archive runtime rollout](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md),
       and the [published mirror fixture](tmp/tasks/dev/mirror-ci-replay-2357-hKscvf/README.md).
 
-- [x] Restore account admission for native verification Jobs. The exact Central reader passed
-      server dry run. Its native Job verified both private versions from the 16:21 UTC backup.
-      The East media reader passed dry run, and the Dagster runtime passed its native smoke
-      test. See the
-      [admission and native checks](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md)
-      and the [resource history](k8s/monitoring/incidents/2026-11-26-nrp-job-admission.md).
-
-- [x] Restore account admission after the recurring low-utilization denial. The original
-      100-millicore Job passed server dry run again after the rollout. The five East seed
-      readers are Ready at one CPU and 2 GiB. Both InfluxDB Pods now request 2 GiB and passed
-      direct reads from their original claims. Anonymous reads recovered after standby WAL
-      replay. Primary replication reports zero pending bytes. Kafka brokers 0 and 1 are Ready
-      with one CPU requested and a two-CPU limit. All 645 partitions have three in-sync
-      replicas. The portal now lists only the East writer, which continues to merge the five
-      reports. See the
-      [rollout and admission checks](tmp/tasks/dev/nrp-policy-recheck-PQ3IBD6g/README.md).
-
-- [x] Check NRP admission and resize the idle ThingsBoard East expired-WAL drill. The signed-in
-      page listed zero violations. The 100-millicore Job passed server dry run. The six East
-      seed Pods already request one CPU and 2 GiB. The drill restarted with 500 millicores and
-      4 GiB requested. Both claims kept their UIDs. The Ready replacement resumed read-only WAL
-      streaming. See the
-      [portal, sizing, and restart checks](tmp/tasks/dev/nrp-live-policy-1544-jlPvC0vz/README.md).
-
-- [x] Reduce the East and West alert-audit database requests from 4 GiB to 2 GiB per Pod. Both
-      replacements are Ready on their original claims. East replay reached the West WAL target.
-      Both receiver replicas reported readiness. NRP listed zero violations and accepted the
-      test Job in server dry run. The six East seed Pods kept their identities and requests.
-      See the [sizing and restart checks](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md).
-
 - [x] Measure and lower the direct ODM Dagster run worker requests. GitLab retry 199707
       published the verified digest. The launcher, daemon, and webserver use it. The 00:20 UTC
       worker completed at 00:22:34 UTC with requests of one CPU and 4 GiB. The standalone ODM
       control kept four CPUs and 16 GiB. See the
       [rollout and scheduled worker checks](tmp/tasks/dev/dagster-resize-deploy-0009-jKuVAm/README.md).
-
-- [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
-      `nautilus` with three Ready brokers and two updated brokers. It verified static settings
-      on all three brokers and durability for 470 topics. The gateway health check used a Ready
-      replica. Topic planning and mutations still require an approved operator context and
-      three updated brokers. See the
-      [native verification](tmp/tasks/dev/kafka-read-only-hBW6G8Zv/README.md).
-
-- [x] Reconcile the maintained Kafka CPU budget with the live requests. All three Ready brokers
-      request 1,330 millicores and use a 1,596-millicore limit. Each kept its original claim.
-      All 645 partitions have three in-sync replicas, and the native validator verified all 470
-      topics. See the
-      [controlled rollout and native checks](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md#final-broker).
-  - The first isolated Ceph fixture acknowledged 41,999 of 42,000 seed records. The count gate
-    stopped the test and cleanup removed all three claims. The second fixture acknowledged
-    41,574 of 42,000 records. The third acknowledged 5,992 of the first 6,000. Both stopped
-    before the CPU comparison and removed their claims. The fourth fixture verified all 42,000
-    seed records and acknowledged 2,000 more with two brokers. The restored two-CPU broker was
-    still loading logs at the six-minute test limit. Cleanup removed its claims. The fifth
-    fixture allows 16 minutes for log recovery with the original Kubernetes probes and checks
-    that both tests reuse the same node and claim. See the
-    [second fixture](tmp/tasks/dev/kafka-native-cpu-akru2OQA/README.md), the
-    [third fixture](tmp/tasks/dev/kafka-native-cpu-ht21pQeR/progress.json) and the
-    [fourth fixture and current test](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md).
-  - The fifth fixture's two-CPU control reached Ready in 311 seconds. All 645 partitions
-    regained three in-sync replicas. The probes and 54,000-record offset check passed.
-    Admission denied the template change with two replicas and a disruption budget of two. An
-    accepted update restored the third replica and set its CPU limit to 1.2 at once. The
-    candidate mounted the control's claim on the same node. See the
-    [control and resumed candidate](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md#fifth-fixture).
-  - [x] Verify the 1.2-CPU candidate on the retained fixture volume. The broker reached Ready
-        in 179 seconds. All 645 partitions regained three in-sync replicas, the three probes
-        passed, and offsets matched 66,000 records. Cleanup removed all fixture claims. Live
-        broker 2 reached 1.40 CPU in the sampled window. Keep the shared template open for a
-        production load budget. See the
-        [qualified fixture and live load](tmp/tasks/dev/kafka-native-cpu-MTbMGUKq/README.md#candidate-result).
-  - [x] Verify the 1,330-millicore request and 1,596-millicore limit on retained Ceph storage.
-        The broker reached Ready in 327 seconds. All 645 partitions regained three in-sync
-        replicas. Three probes passed and offsets matched 54,000 records. Cleanup removed all
-        fixture resources. See the
-        [Kafka recovery and production checks](tmp/tasks/dev/kafka-budget-1326-V2UNpt5W/README.md#retained-volume-result).
-  - [x] Apply the qualified CPU values to the maintained and live Kafka templates. The
-        validator checked each broker against its owned revision. All 38 focused tests passed.
-        The live read-only check verified 470 topics. The guarded OnDelete update passed its
-        dry run and live readback. See the
-        [Kafka template and controlled rollout](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md).
-  - [x] Restart the three Kafka brokers one at a time. Broker 0 started after the 16:10
-        collector wrote to both sinks. All partitions kept a leader and two in-sync replicas in
-        the startup sample. The replacement passed the claim and quota checks. See the
-        [rollout and durability checks](tmp/tasks/dev/kafka-rollout-1352-gRg0Ea5p/README.md#final-broker).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
   Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
@@ -1054,15 +467,6 @@
   active. See the
   [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
-- [x] Recover the Central regional artifact copy after the November 23 signature failures. The
-      scheduled writer used the published fallback, checked all 177 affected keys and restored
-      two. It compared 83,349 compute logs and eight approval archives. A separate Central-only
-      Job read all 83,349 logs and verified all eight archive hashes. The two restored versions
-      also passed an exact private read. See the
-      [scheduled recovery and full readback](tmp/tasks/dev/central-artifacts-finished-0728-20261125-qptwHz/README.md)
-      and the
-      [fallback verification](tmp/tasks/dev/urgent-central-copy-20261125-uvo9J2/README.md#central-copy).
-
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
   `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
@@ -1185,32 +589,6 @@
   application omissions remain preserved without backfill. See the
   [timing and limits](tmp/tasks/sensors/atmos-gap-fix-20261117/README.md).
 
-- [x] Verify CVAT autoscaler recovery after the 16:00 UTC Redis replacement. Both Job attempts
-      received connection refusals. The new Redis Pod became Ready at 16:01:23 UTC. The next
-      Job completed at 16:01:42 UTC and the public API returned HTTP 200. The old Redis host
-      rebooted shortly afterward. The available records do not identify what stopped the old
-      Pod. See the
-      [Job, Redis, and host checks](tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/cvat/README.md).
-
-- [x] Keep CVAT autoscaler off Chase CI-07 after two deadline failures. The next three
-      scheduled Jobs completed on other nodes in 23, 26 and 33 seconds. The existing bridge,
-      watchdog and Dagster holds remain. Review the CVAT hold by December 2 and require a
-      normal autoscaler Job on the node before release. See the
-      [deadline and scheduled checks](tmp/tasks/dev/cvat-chase07-1515-20261126-ZWptiI/README.md).
-
-- [x] Qualify CVAT import-worker autoscaler recovery after the November 25 node failures. Three
-      Jobs failed on `oru.gp-argo.greatplains.net` before the exclusion. The latest three
-      scheduled Jobs passed on eligible nodes under the same 300-second deadline. Prometheus
-      recorded 170 success-time updates in three hours. Redis and Kvrocks were ready with zero
-      restarts. Retain the exclusion and its December 2 review date. See the
-      [recovery check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#cvat-autoscaler-recovery).
-
-- [x] Protect both ChirpStack dead-man schedules after three deadlines on
-      `prp-gpu-2.t2.ucsd.edu`. The shared placement profile now excludes the node. The first
-      three scheduled Jobs for each CronJob passed in 4 to 13 seconds. Review the hold on
-      December 2. See the
-      [placement and native Job checks](tmp/tasks/dev/deadman-placement-0725-20261125-rUj3eh/README.md).
-
 - [/] SKIP: Diagnose four November 26 scheduled Job deadlines from platform logs. Three 07:05
   UTC Jobs ran on Haosu-09 with cached images. Their Pods share a taint eviction cancellation
   at 07:10:09. The 07:00 bridge Job on `k8s-gpu-1.ucsc.edu` spent nearly its entire deadline
@@ -1218,23 +596,6 @@
   both nodes from 06:59 to 07:12 UTC. The outage and bridge freshness notification records are
   available. See the
   [deadline and delivery audit](tmp/tasks/dev/replica1-replay-0711-20261125-MxMMaO/README.md).
-
-- [x] Verify PurpleAir delivery recovery after its 08:50 UTC Job reached the deadline. The
-      delayed 09:00 UTC Job started one second after the earlier Job reached terminal failure.
-      It completed in nine seconds and recorded accepted writes to InfluxDB and ThingsBoard.
-      See the
-      [native attempts and recovery checks](tmp/tasks/dev/deadline-pair-0859-20261126-8FTdxQ/README.md).
-
-- [x] Verify recovery of PurpleAir access to the primary InfluxDB Service. Fresh clients had
-      timed out at both the Service and Pod addresses. Kubernetes replaced the primary on its
-      original node and 50 GiB claim. The replacement became Ready in 61 seconds. West's 12:45
-      snapshot failed during startup. The 12:50 and 13:00 collectors wrote to both sinks. West
-      and Central stored new snapshots at 13:00 and verified both exact snapshots at 13:07. The
-      watchdog passed eight checks. SMTP accepted the West recovery at 13:05:14 UTC. The
-      earlier restart request is withdrawn. See the
-      [recovery and replacement evidence](tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/README.md)
-      and the
-      [failed attempts and connection tests](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md).
 
 - [/] SKIP: Determine why fresh Pods lost access to the InfluxDB primary on
   `node-2-6.sdsc.optiputer.net`. Both replicas saw the node and its Calico Pod alternate
@@ -1283,14 +644,6 @@
   and the
   [terminal result](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/original-central/README.md).
 
-- [x] Verify the CVAT autoscaler after excluding `gp-argo.usd.edu`. The 14:31 Pacific Job
-      reached its deadline before sandbox readiness. Kubelet reported a reserved init name and
-      a sandbox kill timeout. The Job took another 231 seconds to become terminal. The live and
-      maintained placement now exclude this host from future autoscaler Jobs. Three scheduled
-      Jobs completed on eligible hosts in 19 to 28 seconds. Both autoscaler alerts cleared on
-      each Prometheus replica and the public endpoint. See the
-      [placement and recovery evidence](tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/README.md).
-
 - [/] SKIP: Explain the 18:20 Pacific CVAT autoscaler Pod exit from kubelet and runtime logs.
   The main container ran for 15 seconds and exited 255 with reason `Unknown`. Both image pulls
   passed. The observer captured empty logs. Both Prometheus replicas recorded the replacement
@@ -1329,14 +682,6 @@
   images cached. Obtain the platform kubelet and runtime logs from 21:53 to 22:08 UTC to
   identify what held both pulls. See the
   [restart and paired pull evidence](tmp/tasks/dev/cvat-node29-pull-timeline-2214-CgAV45/README.md).
-
-- [x] Capture the CVAT autoscaler's slow Pods and verify a placement hold. Three Jobs reached
-      the five-minute deadline on `sdsmt.gp-argo.greatplains.net`. The two latest Jobs used
-      cached images and started the main container with 12 and 38 seconds left. Exclude the
-      node from this autoscaler and review on December 2. The next three scheduled Jobs
-      finished in 17 to 25 seconds. The public API returned HTTP 200. See the
-      [placement check](tmp/tasks/dev/cvat-sdsmt-placement-20261125-tKlrUC/README.md) and the
-      [original deadline and alert audit](tmp/tasks/dev/wait-skip-live-20261125-5F6kQL/README.md).
 
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
@@ -1576,19 +921,6 @@
     HTTP 500 responses. Eleven profiles showed writers waiting on the WAL mutex. The changed
     reverse bridge started after the last timeout. Replication later returned HTTP 204. See the
     [new profiles and disk comparison](tmp/tasks/dev/influx-wal-0056-aob5x3/README.md).
-  - [x] Verify InfluxDB recovery after the standby and primary Pod replacements. Both passed a
-        direct health check and a live sensor query on their original claims. Primary
-        replication returned HTTP 204 with 5,061 bytes queued. Both replicas recorded the
-        standby scrape alert. SMTP accepted one failure and one recovery email. The old writer
-        observer stopped on its counter reset. A new observer pins the replacement Pod and
-        container. See the
-        [recovery and observer checks](tmp/tasks/dev/influx-current-replacements-mzWpgRdF/README.md).
-
-- [x] Verify recovery after the November 25 InfluxDB metadata snapshot gap. Both writers'
-      schedule timestamps jumped from 12:00 to 14:00 UTC. The late West and Central checks
-      found 107- and 108-minute-old backups. Both 19:37 UTC checks verified fresh backups, and
-      the main watchdog passed. See the
-      [native recovery evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#influx-replication-and-snapshot-timing).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
@@ -1687,12 +1019,6 @@
   checks the exact receipt from the original Pacific claim on a separate host. See the
   [destination-only readback handoff](tmp/tasks/dev/pacific-readback-handoff-2247-hsHywr/README.md).
 
-- [x] Recheck the historical Timescale range read against its five-second SQL deadline. On
-      November 24 the read returned 3,837 rows in 6.3 milliseconds through the primary-key
-      index. All 12 exact-key checks passed. If the original timeout recurs, capture the exact
-      SQL before choosing a query or index change. See the
-      [read comparison](tmp/tasks/dev/wait-skip-review-20261124-2I2uxF/timescale-range.json).
-
 <!-- working-on: Qualify consistent alert state across both public Prometheus replicas. -->
 
 - [/] Qualify consistent alert state across both public Prometheus replicas. The email bridge
@@ -1766,79 +1092,6 @@
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
     [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
     [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
-  - [x] Keep pending memory warnings through a brief main exporter outage. Two natural proxy
-        OOM kills reset four timers on both replicas. The reviewed rule recovered all 44
-        missing Pod evaluations in read-only replays. Both replicas loaded it by 04:00 UTC and
-        kept all four current timers. Both reviews and the full gate passed. See the
-        [gap, replay, and live rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md).
-  - [x] Verify warning continuity through the next natural exporter outage with the revised
-        rule loaded. The 04:39:19 UTC proxy OOM kill interrupted both replicas. The fallback
-        covered all 20 missing Pod evaluations and preserved all four timer start times through
-        recovery. Keep full replica restarts and the proxy OOM investigation open. See the
-        [first natural gap after rollout](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/README.md#first-natural-exporter-gap).
-  - [x] Use the last complete container set for each memory warning. A confirmed init sidecar
-        stop no longer leaves an old sidecar in the fallback set. Both reviews and the full
-        gate passed. Both replicas loaded the rule and kept all four original warning timers.
-        See the
-        [membership replay and live rollout](tmp/tasks/dev/memory-snapshot-membership-0506-VzjnXmGU/README.md).
-  - [x] Verify the new membership rule through a natural exporter outage. The 09:43:16 UTC
-        proxy OOM kill interrupted both replicas. The fallback covered all 24 missing
-        evaluations. Both replicas kept all four warning timers at 03:48:07 UTC, and all four
-        warnings fired at 09:48:07 UTC. SMTP accepted one email per warning. Keep the full
-        replica restart and exporter OOM reviews open. See the
-        [complete gap and timer check](tmp/tasks/dev/memory-membership-followup-fd5ZBe2M/README.md).
-  - [x] Audit the four ThingsBoard memory warnings against their database roles. All four
-        warned Pods were streaming replicas. The same CloudNativePG resource template also
-        covers the primary, which reached 12.46 GiB of total memory in three days of samples.
-        Both regional TimescaleDB replicas have 3,276 MB of shared buffers. Qualify startup and
-        WAL replay before reducing those budgets. See the
-        [native memory and database checks](tmp/tasks/dev/thingsboard-memory-warning-S5AIKhoj/README.md).
-  - During replica 1 recovery, all four memory warning timers restarted at 02:27:07 UTC.
-    Replica 0 kept 21:38:07 UTC. Replica 1 had raw memory before the recorded ratios. Its
-    19-minute sample gap exceeds the proposed two-minute snapshot. A separate local startup
-    test restored the old timer with an available ratio and reset it when the ratio arrived
-    late. Keep the full replica restart distinct from a short exporter gap. See the
-    [startup and timer comparison](tmp/tasks/dev/priority-waits-0225-20261127-sjNxJ6/memory-restart.md).
-  - Both Pacific attachment alerts returned to firing on replica 1 at 02:42:22 UTC. Replica 0
-    kept both firing across the restart. Neither delivery history contains a matching notice
-    since 02:00 UTC. Both replicas still report five incomplete placement groups and no mounted
-    volume sample for either original claim. See the
-    [attachment and notification comparison](tmp/tasks/dev/pacific-alert-restart-0325-20261127-hDZ2bn/README.md).
-  - After the later exporter OOM kills, both Pacific attachment alerts returned to firing on
-    both replicas by 04:03:22 UTC. Both delivery histories recorded zero new notices. The
-    original attachments remained present and no project Pod used either claim. See the
-    [exporter-gap and delivery checks](tmp/tasks/dev/memory-warm-0328-20261127-I8t24K/pacific-attachment-recurrence.md).
-  - Replica 1 failed DNS from two nodes after replica 0 recovered. Both named replicas passed
-    readiness and query checks at 07:56 UTC. The 07:57 UTC bridge Job reconciled 95 firing
-    alert series. The bridge cleared its saved outage state. See the
-    [replica 1 outage evidence](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/README.md#prometheus-and-alert-bridge)
-    and the
-    [scheduled reconciliation](tmp/tasks/dev/urgent-followup-0645-20261125-fgnZzr/bridge-after-replica-recovery.json).
-  - The replica 1 worker rebooted at 06:52 UTC and returned to Ready. Replica 1 was still
-    unavailable. The archive records one accepted outage email. All 106 terminal Job alerts on
-    replica 0 match native failures and saved acknowledgments. See the
-    [outage delivery audit](tmp/tasks/dev/alert-outage-impact-0651-20261125-r0biub/README.md).
-  - Four more retired Splat Job alerts cleared by 01:15:26 UTC. Both replicas and the public
-    endpoint agree. Kubernetes still has no Job under those names. All four have seven-day TTLs
-    in the private archives, and the delivery audit found no new notices. See the
-    [retirement and delivery checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/retired-alerts/README.md).
-  - Seven retired Splat Job alerts cleared across both replicas and the public endpoint by
-    08:53 UTC. The saved failure acknowledgments remain. The delivery archive records no new
-    notices for those UIDs. See the
-    [expiry and delivery checks](tmp/tasks/dev/terminal-retired-check-0826-20261126-PqN0mb/README.md).
-  - Three retired Central prefetch Jobs each have one accepted failure email and no recovery
-    email. Each UID has three capture folders from before the 08:45 UTC rollout. All three
-    alerts cleared by 16:50 UTC on both named replicas and the public endpoint. The bridge kept
-    the three failure acknowledgments and created no further deliveries or captures. See the
-    [exact UID, delivery, and archive checks](tmp/tasks/dev/prefetch-retirement-1643-20261126-8IbydM/README.md).
-  - The 08:52 UTC 21-sample check matched 18 samples. The differences came from one retired
-    Splat alert and two near-deadline warnings. The scrape timing shows why the CVAT and
-    PurpleAir warnings cleared on different rule evaluations. See the
-    [replica timing evidence](tmp/tasks/dev/replica-window-0852-20261126-wh4SJA/README.md).
-  - The 16:54 to 17:04 UTC window matched 20 of 21 samples. The sole difference came from a
-    real CPU drop in West checksum reader 0. Both replicas cleared its alert after their
-    recovery period, 30 seconds apart. The bridge recorded one accepted recovery. See the
-    [CPU and delivery comparison](tmp/tasks/dev/active-waits-1656-20261126-DgOcXO/replica-analysis.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
@@ -1912,13 +1165,6 @@
   [GPU smoke evidence](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-gpu-smoke)
   and
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
-
-- [x] Confirm the Central alert-audit backup still excludes `gp-argo.usd.edu`. Node runtime
-      qualification belongs to cluster support. Preserve the exclusion and its review date. See
-      the
-      [tenant scope decision](k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md#tenant-scope-and-support-escalation)
-      and
-      [live CronJob readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/central-audit-cron-gate.json).
 
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The
