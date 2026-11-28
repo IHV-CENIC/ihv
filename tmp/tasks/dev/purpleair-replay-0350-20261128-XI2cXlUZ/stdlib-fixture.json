@@ -1,0 +1,11 @@
+{
+  "batchSha256": "f0d538ff0516830312fdba2e2f9a9e827ddbf4f4069aae26a0d41d5244937aca",
+  "fixtureRecords": 13,
+  "fixturePosts": 1,
+  "receipt": "HTTP 204",
+  "badOriginRejected": true,
+  "truncatedStdinRejected": true,
+  "oversizeStdinRejected": true,
+  "redirectRejected": true,
+  "productionWrites": 0
+}

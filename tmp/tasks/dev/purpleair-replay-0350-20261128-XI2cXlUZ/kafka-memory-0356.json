@@ -1,0 +1,18 @@
+{
+  "observedAt": "2026-11-28T03:56:54.578253+00:00",
+  "pod": "thingsboard-native-kafka-0",
+  "requestGiB": 3,
+  "portalPercent": 323.57,
+  "portalTotalGiB": 9.707,
+  "currentContainerMedianPercent": 37.66,
+  "currentContainerMedianRssGiB": 1.13,
+  "currentCgroupBytes": 1390972928,
+  "currentCgroupLimitBytes": 3221225472,
+  "currentCgroupOomEvents": 0,
+  "series": 8,
+  "retiredSeries": 7,
+  "immediatelyPriorContainerPercent": 42.13,
+  "restartCount": 5,
+  "currentStart": "2026-11-28T03:40:54Z",
+  "kubeletRestartReason": "failed liveness probe"
+}

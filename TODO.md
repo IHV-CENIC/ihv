@@ -1436,6 +1436,10 @@
   live Kafka StatefulSet excludes the affected node for future replacements. All three broker
   identities stayed the same. See the
   [patch and rollout evidence](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md).
+  The next liveness restart added another container history. The portal calculates 323.57% from
+  eight container lifetimes. The current container alone gives 37.66% median RSS and recorded
+  zero OOM events. See the
+  [03:56 UTC sample](tmp/tasks/dev/purpleair-replay-0350-20261128-XI2cXlUZ/kafka-memory-0356.json).
 
 - [/] Restore stable ThingsBoard Kafka replication during Ceph I/O stalls. On November 28 all
   three brokers stayed Ready while 653 partitions lost replicas and up to 622 fell below
@@ -1449,11 +1453,13 @@
     Kafka mounts match their exact CSI handles. Broker 0 lost readiness, and the 03:33 UTC
     check found 653 partitions below minimum ISR. See the
     [RBD and host evidence](tmp/tasks/dev/kafka-rook-0327-20261128-ll8LUZPJ/README.md).
-  - The primary InfluxDB read matched the original hashes for 11 PurpleAir records from 02:50
-    through 03:30 UTC. The ThingsBoard primary and replica returned zero fields for all 11.
-    Replay after scheduled delivery recovers, then confirm both ThingsBoard database copies.
-    The 02:40 UTC archive list timed out on the external and internal West S3 routes. See the
-    [gap check and replay proof](tmp/tasks/dev/purpleair-next-0330-20261128-L6UZqQN0/README.md).
+  - [x] Restore 13 exact PurpleAir records from the 02:50 through 03:40 UTC Jobs. The 03:50
+        scheduled job delivered to both stores. One guarded replay restored all 13 records.
+        Both ThingsBoard database copies and the InfluxDB primary match the original hashes.
+        See the
+        [scheduled and replay evidence](tmp/tasks/dev/purpleair-replay-0350-20261128-XI2cXlUZ/README.md).
+  - [/] Reconcile the earlier 02:40 UTC PurpleAir run. The original failure archives are
+    readable again. Verify their source hashes and both datastores before any replay.
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
