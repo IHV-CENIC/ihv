@@ -1,0 +1,30 @@
+{
+  "sameBrokerPodsAndContainers": {
+    "thingsboard-native-kafka-0": {
+      "uid": "e4876f49-7366-4fbc-9014-561b653f5762",
+      "node": "prp-gpu-2.t2.ucsd.edu",
+      "containerID": "containerd://29dd78400d2231511717804c8cf376dce27b051344d6e8489cbbbf8a73a92cb5",
+      "restarts": 4
+    },
+    "thingsboard-native-kafka-1": {
+      "uid": "e9bce84c-73e0-4fe0-9c61-0011035eca46",
+      "node": "rci-tide-cpu-05.sdsu.edu",
+      "containerID": "containerd://a9266d84a3b809d7e159ef7f27c8066d051f1aaa419d507bd2e06d2695ec94a8",
+      "restarts": 0
+    },
+    "thingsboard-native-kafka-2": {
+      "uid": "7f9f7383-ecc6-4bc1-9baa-d02ef2d649e4",
+      "node": "k8s-haosu-24.sdsc.optiputer.net",
+      "containerID": "containerd://7f4ab6aede2329ac4524ee376eb12b2a19a3da5a09d445789efe136c17458833",
+      "restarts": 0
+    }
+  },
+  "readyReplicas": 3,
+  "updateStrategy": "OnDelete",
+  "registryMatches": true,
+  "statefulsetUid": "d72ff040-114c-4d09-aaa7-cbded0c8cb1e",
+  "excludedHosts": [
+    "nautilus-it-gpu06.fullerton.edu",
+    "prp-gpu-2.t2.ucsd.edu"
+  ]
+}

@@ -1397,6 +1397,12 @@
       medians for six container lifetimes. The active container's median is 41% of its request.
       Its cgroup recorded zero OOM events. See the
       [portal replay](tmp/tasks/dev/kafka-policy-0147-YwHxQO/README.md).
+- [/] Correct Kafka memory accounting in the NRP portal. The new container raised the reported
+  value to 284%. The current-container query gives 41% across all three monitoring routes. The
+  correction passed the regression and full upstream test suite. NRP needs to deploy it. The
+  live Kafka StatefulSet excludes the affected node for future replacements. All three broker
+  identities stayed the same. See the
+  [patch and rollout evidence](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
