@@ -68,11 +68,10 @@ custom command, and finalizes outputs. An optional CPU upload Job transfers arti
 training so GPU work and final transfer can have separate lifetimes. Profiles and manifests own
 the actual resource quantities and stage controls.
 
-Full i360 preparation can publish batches from one native source read. Set
-`--batch-size` to enable batches and `--scratch-dir` to select local scratch.
-Each published batch contains a complete view inventory and its own
-`prepared-source.json`. The root `prepared-batches.json` records the full
-capture inventory after all batches pass. A retry verifies the media identity
+Full i360 preparation can publish batches from one native source read. Set `--batch-size` to
+enable batches and `--scratch-dir` to select local scratch. Each published batch contains a
+complete view inventory and its own `prepared-source.json`. The root `prepared-batches.json`
+records the full capture inventory after all batches pass. A retry verifies the media identity
 and saved image digests before it reuses a batch.
 
 ## Workspace and dataset boundaries

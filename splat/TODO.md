@@ -10,21 +10,18 @@
 
 ## Priority Tasks
 
-
-- [/] Build a full-video splat for B North July 13 i360 clip 001. The CPU job reads
-  26.7 GB once per attempt and exports 2,261 requested captures at 2 fps.
-  The resumed extraction passed ten batch checkpoints. The first batch passed
-  mask and rig preparation and started CPU feature extraction. Reuse the first
-  match database for the short-window test. Qualify the seams between extraction
-  batches and the full camera path before training. Use the compact foliage
-  experiment to check the full-video result on shared views. See the
+- [/] Build a full-video splat for B North July 13 i360 clip 001. The CPU job reads 26.7 GB
+  once per attempt and exports 2,261 requested captures at 2 fps. The resumed extraction passed
+  ten batch checkpoints. The first batch passed mask and rig preparation and started CPU
+  feature extraction. Reuse the first match database for the short-window test. Qualify the
+  seams between extraction batches and the full camera path before training. Use the compact
+  foliage experiment to check the full-video result on shared views. See the
   [full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md).
 
-- [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing.
-  GPU matching and i360 registration passed. A CPU reader recovered the saved
-  poses after the mapper's optional pose report failed. The pipe fit failed
-  independent post validation with a minimum candidate residual of 0.42 m.
-  Reuse the matches for three shorter windows. Verify independent landmarks
+- [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. GPU matching and
+  i360 registration passed. A CPU reader recovered the saved poses after the mapper's optional
+  pose report failed. The pipe fit failed independent post validation with a minimum candidate
+  residual of 0.42 m. Reuse the matches for three shorter windows. Verify independent landmarks
   before composition. See the
   [joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md).
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve reviewed
@@ -181,12 +178,11 @@
   [canopy sky gaps experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360canopysky2k)
   is live in the compact camera frame. See the
   [canopy gap comparison](../tmp/tasks/splat/ground-matching-20261120/sky-canopy-gaps/README.md).
-  User review favors the canopy-gap result and requests more foreground at the
-  same amount of residual blue. Restore smaller Gaussians with repeated source
-  leaf support, and fit their appearance to those RGB observations. Mean opacity
-  in thinned source-green areas rises from 68.35 to 69.74 percent. Blue sky-gap
-  pixels fall from 54 to 52. The release retry clears Nautilus admission and
-  verifies the PLY in the live viewer. See the
+  User review favors the canopy-gap result and requests more foreground at the same amount of
+  residual blue. Restore smaller Gaussians with repeated source leaf support, and fit their
+  appearance to those RGB observations. Mean opacity in thinned source-green areas rises from
+  68.35 to 69.74 percent. Blue sky-gap pixels fall from 54 to 52. The release retry clears
+  Nautilus admission and verifies the PLY in the live viewer. See the
   [foliage retention experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360foliage2k)
   and the
   [foliage retention comparison](../tmp/tasks/splat/ground-matching-20261120/sky-foreground-restore/README.md).

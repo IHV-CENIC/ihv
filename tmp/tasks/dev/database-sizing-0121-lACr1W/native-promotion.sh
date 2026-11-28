@@ -84,7 +84,7 @@ fi
 grep -qi 'read-only transaction' "$root/rejected.log"
 sql source "$source_port" -c "INSERT INTO telemetry VALUES ('2026-02-01',0,'wal canary')"
 source_lsn=$(sql source "$source_port" -c 'SELECT pg_current_wal_flush_lsn()')
-for attempt in $(seq 1 30); do
+for _ in $(seq 1 30); do
     ready=$(sql replica "$replica_port" -c "SELECT pg_last_wal_replay_lsn() >= '$source_lsn'::pg_lsn")
     test "$ready" != t || break
     sleep 1
