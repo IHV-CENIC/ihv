@@ -1,0 +1,29 @@
+{
+  "uid": "27e719bf-389e-466e-a495-9b94020d3211",
+  "name": "cvat-backend-readonly-fullerton06-1128-0331",
+  "status": {
+    "conditions": [
+      {
+        "lastProbeTime": "2026-11-28T03:34:10Z",
+        "lastTransitionTime": "2026-11-28T03:34:10Z",
+        "message": "Job was active longer than specified deadline",
+        "reason": "DeadlineExceeded",
+        "status": "True",
+        "type": "FailureTarget"
+      },
+      {
+        "lastProbeTime": "2026-11-28T03:34:12Z",
+        "lastTransitionTime": "2026-11-28T03:34:12Z",
+        "message": "Job was active longer than specified deadline",
+        "reason": "DeadlineExceeded",
+        "status": "True",
+        "type": "Failed"
+      }
+    ],
+    "failed": 1,
+    "ready": 0,
+    "startTime": "2026-11-28T03:31:15Z",
+    "terminating": 0,
+    "uncountedTerminatedPods": {}
+  }
+}

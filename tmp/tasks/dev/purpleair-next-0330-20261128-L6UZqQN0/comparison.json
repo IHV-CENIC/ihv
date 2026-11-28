@@ -1,0 +1,125 @@
+{
+  "compared": [
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "1bedabdfd2f2e885e9fe016883255ebb1288dedcf7db2cf10b68c9e7d98945f1",
+      "thingsboardAccepted": 1,
+      "thingsboardExact": true,
+      "thingsboardFieldCount": 25,
+      "ts": 1795832901000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "57501196e0ddca0478a024ab1f1f5eabedbacd61fd0729fc45d9abf308879c68",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795834102000
+    },
+    {
+      "attemptCount": 2,
+      "influxAccepted": 2,
+      "influxExact": true,
+      "sourceHash": "541e0e2e8480b89477cc628e96fa998f09cb39426eea52b1623241dd924798bc",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795834222000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "40e310849447973ab36a8054e521c9bb1b13a9359cd022c3620607cfa44c694b",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795834702000
+    },
+    {
+      "attemptCount": 2,
+      "influxAccepted": 2,
+      "influxExact": true,
+      "sourceHash": "08e0dac65ded45d9974554f5e9bb5cf5daaefd0e394b1e4fa458e5df616f64d3",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795834822000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "f232b5dad5552a1b4e53877383b16e5ab682695ca368594aaefaf152cdd95060",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795835302000
+    },
+    {
+      "attemptCount": 2,
+      "influxAccepted": 2,
+      "influxExact": true,
+      "sourceHash": "5bfd131e032f7eafc513e6f836f8da25073a7030ca7cbe9e026eb99bdcfa8224",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795835422000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "69468ad8e87f4a5e41b4e36ecd6a8a3f8d3b034418cccd1552c8eaf03e022bd6",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795835902000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "1d6ea96e7acc831cba8624aa554127638a6e7c06693d554d7255b091b6deafb4",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795836022000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "a199d061d03fd40ac2a8ba292c3a2affac41069436e40bdf43c5031f0d8b5112",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795836142000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 0,
+      "influxExact": true,
+      "sourceHash": "bc5f54f2bb4f02d7a40a8c4d86c78c6cd54bd6b03930cb9bbd53adf11354c32a",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795836502000
+    },
+    {
+      "attemptCount": 2,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "0995661128c56705a607d3536d99b722bdc8ecf42cfb59fd59ed8a74c1e13cdf",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795836622000
+    }
+  ],
+  "errors": {}
+}

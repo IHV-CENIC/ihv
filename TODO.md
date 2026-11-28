@@ -360,6 +360,11 @@
         HTTP 200. Scheduled autoscalers completed after recovery. The storage owner still needs
         to trace the earlier disk stall. See the
         [recovery and CSI evidence](tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md).
+  - [/] Restore CVAT nginx after the second November 28 Redis restart. The backend socket
+    returns HTTP 200. The public route returns HTTP 503 with zero ready endpoints. The
+    Fullerton check attached both original claims and reached its deadline during CSI mounts.
+    Keep the original Pod until both mounts pass on a candidate host. See the
+    [backend and mount evidence](tmp/tasks/dev/kafka-rook-0327-20261128-ll8LUZPJ/README.md#cvat-backend).
   - [x] Verify the 02:31 UTC East backup after Prometheus recovery. The Job completed at
         02:31:19 UTC. A separate reader verified both exact private versions. Both named
         replicas and the public endpoint matched the native time. See the
@@ -1427,11 +1432,15 @@
   PurpleAir delivery afterward. See the
   [live checks](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md#live-recheck).
 
-  - Nine PurpleAir records from the 02:50 through 03:20 UTC Jobs match their original hashes in
-    InfluxDB. Both ThingsBoard database reads confirm that all six are missing. The maintained
-    writer prepared one exact request offline. Replay after scheduled delivery recovers, then
-    confirm both ThingsBoard database copies. The 02:40 UTC archive read timed out. See the
-    [gap check and replay proof](tmp/tasks/dev/purpleair-next-0320-20261128-i9JrkVba/README.md).
+  - Both monitoring replicas identified four down OSDs on two NotReady UCR hosts. All three
+    Kafka mounts match their exact CSI handles. Broker 0 lost readiness, and the 03:33 UTC
+    check found 653 partitions below minimum ISR. See the
+    [RBD and host evidence](tmp/tasks/dev/kafka-rook-0327-20261128-ll8LUZPJ/README.md).
+  - The primary InfluxDB read matched the original hashes for 11 PurpleAir records from 02:50
+    through 03:30 UTC. The ThingsBoard primary and replica returned zero fields for all 11.
+    Replay after scheduled delivery recovers, then confirm both ThingsBoard database copies.
+    The 02:40 UTC archive list timed out on the external and internal West S3 routes. See the
+    [gap check and replay proof](tmp/tasks/dev/purpleair-next-0330-20261128-L6UZqQN0/README.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
