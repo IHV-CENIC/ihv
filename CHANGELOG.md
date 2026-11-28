@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Match five midnight deadline failures to the same SDSC node. PurpleAir completed at 00:10 UTC
+  on the new archive image. See the
+  [platform events and recovery](tmp/tasks/dev/midnight-deadline-0000-Fn8EUv/README.md).
+
 - Deploy the GitLab failure runtime to the alert bridge and PurpleAir. The scheduled bridge Job
   reconciled 62 firing alert series. Both native command fixtures saved all four artifacts. The
   Pacific seed writer also started after the reserve check. See the

@@ -264,18 +264,19 @@
         success one evaluation later than replica 1. All three endpoints then reported the
         native time. See the
         [backup and scrape comparison](tmp/tasks/dev/west-audit-1011-Vwx9kQDc/README.md).
-  - [/] Restore command-only failure archives when the application supplies its own `common`
-    package. PurpleAir failed to archive diagnostics from its application directory. The local
-    fix saved all four artifacts and preserved the original child environment and exit. GitLab
-    job 199704 published the image. Both native fixtures passed. The bridge's 00:02 UTC Job
-    reconciled 62 firing alert series on the new digest. The PurpleAir schedule uses the same
-    digest. Verify its 00:10 UTC Job. See the
-    [rollout and scheduled checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md) and
-    the
-    [failure and package checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#failure-archives).
-    Both 14:00 UTC failed attempts reproduced the import error. The West reader found no object
-    versions under either Pod or the owning Job. Each native log remains available. See the
-    [fresh archive and delivery check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md#failure-archive-recheck).
+  - [x] Restore command-only failure archives when the application supplies its own `common`
+        package. PurpleAir failed to archive diagnostics from its application directory. The
+        local fix saved all four artifacts and preserved the original child environment and
+        exit. GitLab job 199704 published the image. Both native fixtures passed. The bridge's
+        00:02 UTC Job reconciled 62 firing alert series on the new digest. The PurpleAir
+        schedule uses the same digest. Its 00:10 UTC Job completed on that digest. See the
+        [rollout and scheduled checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md)
+        and the
+        [failure and package checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#failure-archives).
+        Both 14:00 UTC failed attempts reproduced the import error. The West reader found no
+        object versions under either Pod or the owning Job. Each native log remains available.
+        See the
+        [fresh archive and delivery check](tmp/tasks/dev/influx-snapshot-1400-hcZhbHaK/README.md#failure-archive-recheck).
   - [x] Search West, Central, and East for the seven newly retired Splat Jobs' execution logs.
         All 21 prefix checks completed. West kept 75 object versions. Those versions and the 15
         saved event lists contained no matching Pod UID or execution log. Both replicas lacked
