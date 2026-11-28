@@ -666,6 +666,10 @@
   admission recovered. The reviewer matched the tracked registry and the local report. See the
   [native checks](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/reviewer.md).
 
+- Save i360 extraction in resumable batches. A retry validates each completed view against its
+  saved hash. Start the first full B North video on CPU scratch. See the
+  [run record](tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md).
+
 ## 2026-11-26
 
 - Restart the five East seed readers after Nautilus admission returned. All five Pods reached

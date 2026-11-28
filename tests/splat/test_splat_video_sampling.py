@@ -111,3 +111,79 @@ def test_cached_panorama_finalization_records_terminal_omission_without_restitch
     assert len(result["frames"]) == 2 * len(expected_yaws)
     assert result["source_identity"]["source_version"] == "current"
     assert result["original_source_identity"]["source_version"] == "original"
+
+
+def test_i360_batches_reuse_completed_native_samples_after_failure(tmp_path, monkeypatch):
+    """Keep exact source coverage and resubmit only an unpublished batch."""
+    import json
+
+    from ingestion.workflows import splat_video_frames as frames
+
+    source = tmp_path / "source.insv"
+    source.write_bytes(b"native source")
+    destination = tmp_path / "prepared"
+    calls = []
+    monkeypatch.setattr(
+        frames.subprocess,
+        "check_output",
+        lambda *args, **kwargs: json.dumps(
+            {"streams": [{"r_frame_rate": "30/1", "nb_frames": "90"}]}
+        ),
+    )
+
+    def export(args):
+        indices = args[args.index("--frame-indices") + 1]
+        calls.append(indices)
+        if len(calls) == 2:
+            raise RuntimeError("interrupted native export")
+
+    def finalize(path, **kwargs):
+        selection = json.loads((path / "sampling.json").read_text())
+        rows = []
+        cameras = [{"folder": f"perspective/images/view-{i:02d}"} for i in range(4)]
+        for camera in cameras:
+            folder = path / camera["folder"]
+            folder.mkdir(parents=True)
+            for index in selection["frame_indices"]:
+                file = folder / f"{index}.jpg"
+                file.write_bytes(b"frame")
+                rows.append(
+                    {
+                        "image_path": str(file.relative_to(path)),
+                        "source_frame_index": index,
+                        "sha256": frames.sha256_file(file),
+                    }
+                )
+        return {
+            **selection,
+            "status": "prepared_images",
+            "requested_frame_indices": selection["frame_indices"],
+            "omitted_terminal_frame_indices": [],
+            "frames": rows,
+            "cameras": cameras,
+        }
+
+    monkeypatch.setattr(frames, "run_adapter", export)
+    monkeypatch.setattr(frames, "finalize_i360_source", finalize)
+    with pytest.raises(RuntimeError, match="interrupted native export"):
+        frames.prepare_i360_source([source], destination, batch_size=3, scratch_dir=tmp_path)
+
+    result = frames.prepare_i360_source(
+        [source], destination, batch_size=3, scratch_dir=tmp_path
+    )
+    assert calls == ["0,18,36", "53,71,89", "53,71,89"]
+    assert result["status"] == "prepared_image_batches"
+    assert result["frame_indices"] == [0, 18, 36, 53, 71, 89]
+    assert len(result["batches"]) == 2
+    retained_view = destination / "batch-0000" / "perspective/images/view-00/0.jpg"
+    assert retained_view.is_file()
+
+    with pytest.raises(ValueError, match="differs"):
+        frames.prepare_i360_source(
+            [source], destination, batch_size=3, scratch_dir=tmp_path, perspective_size=640
+        )
+    assert len(calls) == 3
+    retained_view.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="invalid view"):
+        frames.prepare_i360_source([source], destination, batch_size=3, scratch_dir=tmp_path)
+    assert len(calls) == 3

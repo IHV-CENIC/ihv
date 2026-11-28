@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import argparse
+from errno import EEXIST, ENOTEMPTY
 from collections.abc import Sequence
 from fractions import Fraction
+import os
 import json
 import math
 from pathlib import Path
+import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from common.io.file_hashes import sha256_file
+from common.io.json_helpers import write_json_object_atomically
 from ingestion.media.i360_media_sdk_adapter import run_adapter, validate_mediasdk_frame_export
 from ingestion.workflows.splat_video_projection import (
     DEFAULT_PANORAMA_YAWS,
@@ -70,6 +75,8 @@ def prepare_i360_source(
     stitch_type: str = "optflow",
     image_processing_accel: str = "cpu",
     source_identity: dict[str, Any] | None = None,
+    batch_size: int | None = None,
+    scratch_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Verify source bytes, sample stabilized panoramas, and project calibrated camera views.
 
@@ -77,6 +84,10 @@ def prepare_i360_source(
     separate calls. S3 object identity is checked by the upstream transfer stage; this stage
     records full local SHA-256 digests and every exported image digest for provenance.
     """
+    if batch_size is not None and (type(batch_size) is not int or batch_size <= 0):
+        raise ValueError("batch size must be positive")
+    if scratch_dir is not None and batch_size is None:
+        raise ValueError("scratch directory requires batched preparation")
     if len(inputs) not in (1, 2) or any(not path.is_file() for path in inputs):
         raise ValueError("one logical Insta360 clip with one or two source files is required")
     if (
@@ -117,7 +128,8 @@ def prepare_i360_source(
         start_seconds=start_seconds,
         end_seconds=end_seconds,
     )
-    output.mkdir(parents=True, exist_ok=False)
+    if batch_size is None and output.exists():
+        raise FileExistsError(output)
     print("Hashing native source files", flush=True)
     source_files = [
         {"name": path.name, "size": path.stat().st_size, "sha256": sha256_file(path)}
@@ -140,6 +152,22 @@ def prepare_i360_source(
         "panorama_size": panorama_size,
         "image_processing_accel": image_processing_accel,
     }
+    projection = {
+        "perspective_size": perspective_size,
+        "fov_degrees": fov_degrees,
+        "pitch_degrees": pitch_degrees,
+    }
+    if batch_size is not None:
+        return _prepare_batches(inputs, output, selection, projection, batch_size, scratch_dir)
+    return _export_selection(inputs, output, selection, projection)
+
+
+def _export_selection(
+    inputs: list[Path], output: Path, selection: dict[str, Any], projection: dict[str, Any]
+) -> dict[str, Any]:
+    output.mkdir(parents=True, exist_ok=False)
+    indices = selection["frame_indices"]
+    frame_count = int(selection["source_probe"]["streams"][0]["nb_frames"])
     (output / "sampling.json").write_text(json.dumps(selection, indent=2) + "\n")
     args = [item for path in inputs for item in ["--input", str(path)]]
     args += [
@@ -148,25 +176,142 @@ def prepare_i360_source(
         "--frame-indices",
         ",".join(str(index) for index in indices),
         "--output-size",
-        panorama_size,
+        selection["panorama_size"],
         "--stitch-type",
-        stitch_type,
+        selection["stitch_type"],
         "--enable-flowstate",
         "--software-decode",
         "--image-processing-accel",
-        image_processing_accel,
+        selection["image_processing_accel"],
     ]
     args += ["--source-frame-count", str(frame_count)]
     if indices[-1] == frame_count - 1:
         args.append("--allow-terminal-frame-missing")
     print(f"Exporting {len(indices)} stabilized panoramas", flush=True)
     run_adapter(args)
-    return finalize_i360_source(
-        output,
-        perspective_size=perspective_size,
-        fov_degrees=fov_degrees,
-        pitch_degrees=pitch_degrees,
-    )
+    return finalize_i360_source(output, **projection)
+
+
+def _prepare_batches(
+    inputs: list[Path],
+    output: Path,
+    selection: dict[str, Any],
+    projection: dict[str, Any],
+    batch_size: int,
+    scratch_dir: Path | None,
+) -> dict[str, Any]:
+    """Publish one verified batch at a time on the durable filesystem."""
+    if scratch_dir is not None:
+        scratch_dir.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
+    plan = {**selection, "batch_size": batch_size, "projection": projection}
+    plan_path = output / "batch-plan.json"
+    # The probe includes the local filename. Identical source bytes may be restaged elsewhere.
+    binding = {key: value for key, value in plan.items() if key != "source_probe"}
+    if not plan_path.exists():
+        with TemporaryDirectory(prefix=".i360-plan-", dir=output) as temporary:
+            staged_plan = Path(temporary) / "plan.json"
+            write_json_object_atomically(staged_plan, plan)
+            try:
+                os.link(staged_plan, plan_path)
+            except FileExistsError:
+                pass
+    saved = json.loads(plan_path.read_text())
+    saved.pop("source_probe")
+    if saved != binding:
+        raise ValueError("existing batch plan differs from the requested inputs or settings")
+
+    indices = selection["frame_indices"]
+    batches = []
+    retained = []
+    omitted = []
+    for start in range(0, len(indices), batch_size):
+        name = f"batch-{start // batch_size:04d}"
+        destination = output / name
+        requested = indices[start : start + batch_size]
+        expected = {**selection, "frame_indices": requested, "batch_index": len(batches)}
+        reused = destination.exists()
+        if not reused:
+            with TemporaryDirectory(prefix="i360-sample-", dir=scratch_dir) as local:
+                built = Path(local) / name
+                exported = _export_selection(inputs, built, expected, projection)
+                sequence = built / "perspective/panorama-sequence"
+                if sequence.is_dir():
+                    shutil.rmtree(sequence)
+                write_json_object_atomically(built / "prepared-source.json", exported)
+                with TemporaryDirectory(prefix=".i360-publish-", dir=output) as persistent:
+                    staged = Path(persistent) / name
+                    shutil.copytree(built, staged)
+                    try:
+                        staged.rename(destination)
+                    except OSError as error:
+                        if error.errno not in (EEXIST, ENOTEMPTY):
+                            raise
+                        reused = True
+        receipt = json.loads((destination / "prepared-source.json").read_text())
+        actual = receipt["frame_indices"]
+        missing = receipt["omitted_terminal_frame_indices"]
+        allowed = [int(selection["source_probe"]["streams"][0]["nb_frames"]) - 1]
+        if (
+            receipt.get("status") != "prepared_images"
+            or receipt.get("source_files") != selection["source_files"]
+            or receipt.get("source_identity") != selection["source_identity"]
+            or receipt.get("requested_frame_indices") != requested
+            or missing not in ([], allowed)
+            or sorted(actual + missing) != requested
+        ):
+            raise ValueError(f"completed batch differs from the source plan: {name}")
+        _verify_batch_views(destination, receipt, actual, check_digests=reused)
+        retained.extend(actual)
+        omitted.extend(missing)
+        batches.append(
+            {"batch": name, "captures": len(actual), "views": len(receipt["frames"])}
+        )
+        print(f"I360_BATCH_READY {name}: {len(actual)} captures", flush=True)
+
+    result = {
+        **plan,
+        "status": "prepared_image_batches",
+        "requested_frame_indices": indices,
+        "frame_indices": retained,
+        "omitted_terminal_frame_indices": omitted,
+        "batches": batches,
+    }
+    write_json_object_atomically(output / "prepared-batches.json", result)
+    return result
+
+
+def _verify_batch_views(
+    destination: Path, receipt: dict[str, Any], indices: list[int], *, check_digests: bool
+) -> None:
+    """Reject incomplete frame inventories and verify the bytes of resumed views."""
+    expected_folders = {
+        f"perspective/images/view-{index:02d}" for index in range(len(DEFAULT_PANORAMA_YAWS))
+    }
+    frames = receipt["frames"]
+    cameras = receipt["cameras"]
+    paths = [Path(row["image_path"]) for row in frames]
+    expected = {(frame, folder) for frame in indices for folder in expected_folders}
+    actual = {
+        (row["source_frame_index"], str(path.parent)) for row, path in zip(frames, paths)
+    }
+    if (
+        {row["folder"] for row in cameras} != expected_folders
+        or len(cameras) != len(expected_folders)
+        or expected != actual
+        or len(set(paths)) != len(frames)
+        or len(frames) != len(expected)
+    ):
+        raise ValueError(f"completed batch has incomplete projected views: {destination.name}")
+    root = destination.resolve()
+    for row, path in zip(frames, paths):
+        file = (destination / path).resolve()
+        if (
+            not file.is_relative_to(root)
+            or not file.is_file()
+            or (check_digests and sha256_file(file) != row["sha256"])
+        ):
+            raise ValueError(f"completed batch has a missing or invalid view: {file}")
 
 
 def finalize_i360_source(
@@ -246,9 +391,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--image-processing-accel", choices=("auto", "cpu"), default="cpu")
     parser.add_argument("--source-identity")
+    parser.add_argument("--batch-size", type=int, help="Publish a checkpoint per sample batch")
+    parser.add_argument(
+        "--scratch-dir", type=Path, help="Use this workspace before batch publication"
+    )
     parser.add_argument("--finalize-existing", action="store_true")
     args = parser.parse_args(argv)
     if args.finalize_existing:
+        if args.batch_size is not None or args.scratch_dir is not None:
+            parser.error("cached projection finalization does not accept batch options")
         finalize_i360_source(
             Path(args.output),
             perspective_size=args.perspective_size,
@@ -272,6 +423,8 @@ def main(argv: list[str] | None = None) -> int:
         pitch_degrees=args.pitch_degrees,
         stitch_type=args.stitch_type,
         image_processing_accel=args.image_processing_accel,
+        batch_size=args.batch_size,
+        scratch_dir=args.scratch_dir,
         source_identity=json.loads(Path(args.source_identity).read_text())
         if args.source_identity
         else None,

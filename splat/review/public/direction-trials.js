@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360foliage2k: {
+  "bytes": 59221017,
+  "label": "i360 · compact patch · foliage retained",
+  "steps": "2,000",
+  "psnr": "",
+  "ssim": "",
+  "size": "56.5",
+  "block": "B North",
+  "captureDate": "2026-07-13",
+  "splatDate": "2026-11-27",
+  "splatCreatedAt": "2026-11-27T17:41:30Z",
+  "file": "data/experiments/bnorthi360foliage2k-71b02989d7a8d2527fcd116191609eeb2a76804c99e116ca61154cc74c4f89f4.ply",
+  "parameters": "i360 · compact 2k · source-supported foliage restoration",
+  "publication": "experiment",
+  "description": "Restores and tightens 1,584 Gaussians supported by green leaf observations in several source views.",
+  "warning": "Subtle foliage recovery at the same sky-cleanup level.",
+  "cameraFrame": "bnorthi360compactboth2k",
+  "overview": {
+    "p": [
+      1.6833293259143831,
+      -1.7259734908118842,
+      1.1534321692585947
+    ],
+    "target": [
+      0.2261679470539093,
+      0.004405646584928036,
+      -0.08515500277280807
+    ]
+  }
+},
   bnorthi360canopysky2k: {
     bytes: 59221017,
     label: "i360 · compact patch · canopy sky gaps",
