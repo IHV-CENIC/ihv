@@ -121,6 +121,10 @@
         recorded backup time persisted. Native and raw monitoring results matched again by
         01:59 UTC. See the
         [restore and scrape checks](tmp/tasks/dev/east-audit-0131-20261128-iLuy3Ecb/README.md).
+  - [x] Verify the 03:31 UTC East audit backup. The original Job completed at 03:31:29 UTC. A
+        separate reader verified both private versions and restored both tables. Both named
+        replicas and the public endpoint matched the native completion. See the
+        [restore and monitoring evidence](tmp/tasks/dev/east-audit-0331-20261128-RXKRlBtc/README.md).
   - [x] Restore the November 28 02:11 UTC West audit backup. The native Job completed at
         02:12:01 UTC. The isolated restore matched both tables and recovered 6,073 audit
         events. Both named replicas and the public route matched the native completion at 02:13

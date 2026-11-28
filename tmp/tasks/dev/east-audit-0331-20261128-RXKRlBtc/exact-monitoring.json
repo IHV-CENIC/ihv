@@ -1,0 +1,22 @@
+{
+  "observedAt": "2026-11-28T03:40:22.835863+00:00",
+  "job": "ihv-alert-audit-backup-east-29930611",
+  "nativeCompletion": "2026-11-28T03:31:29Z",
+  "routes": {
+    "replica0": {
+      "raw": 1795836689,
+      "recorded": 1795836689,
+      "complete": 1
+    },
+    "replica1": {
+      "raw": 1795836689,
+      "recorded": 1795836689,
+      "complete": 1
+    },
+    "public": {
+      "raw": 1795836689,
+      "recorded": 1795836689,
+      "complete": 1
+    }
+  }
+}
