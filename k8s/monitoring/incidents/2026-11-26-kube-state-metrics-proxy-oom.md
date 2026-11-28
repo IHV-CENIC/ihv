@@ -70,3 +70,21 @@ remained attached in all available samples. Both replicas still reported five in
 placement groups.
 
 - [East backup and exporter checks](../../../tmp/tasks/dev/east-audit-1331-GRwwSAdY/README.md)
+
+## November 28 replacement proxy
+
+Both named replicas identified the replacement proxy on `pas.loui.net.internet2.edu`. It kept
+the 20 MiB request and 40 MiB limit. Both replicas matched three failed scrapes between 01:45
+and 01:56 UTC to proxy OOM kills with exit 137. Two failed container lifetimes had sampled
+memory peaks above 40 MiB. Successful scrapes carried about 2.86 million samples. The response
+size in bytes was unavailable.
+
+Both replicas still loaded the original waiting and attachment rules. At 02:13 UTC the waiting
+rule showed two failed CI Pods as pending. A replay of the candidate removed both waiting
+results and kept the native Job failure in both replicas. At 02:12 UTC the Pacific seed Pod was
+running with the original shared-media claim. The Dagster claim was Bound without an attachment
+sample. Neither claim had an attachment alert. The monitoring owner still needs to apply and
+verify the shared rule changes.
+
+- [Replacement proxy, rule and claim evidence](../../../tmp/tasks/dev/replacement-proxy-0210-20261128-Izk9w6T3/proof.json)
+- [West backup and monitoring recovery](../../../tmp/tasks/dev/west-audit-0211-20261128-uXpCbLgn/README.md)

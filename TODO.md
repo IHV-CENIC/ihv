@@ -121,6 +121,11 @@
         recorded backup time persisted. Native and raw monitoring results matched again by
         01:59 UTC. See the
         [restore and scrape checks](tmp/tasks/dev/east-audit-0131-20261128-iLuy3Ecb/README.md).
+  - [x] Restore the November 28 02:11 UTC West audit backup. The native Job completed at
+        02:12:01 UTC. The isolated restore matched both tables and recovered 6,073 audit
+        events. Both named replicas and the public route matched the native completion at 02:13
+        UTC. See the
+        [exact restore and monitoring checks](tmp/tasks/dev/west-audit-0211-20261128-uXpCbLgn/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
     replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
     missing claim samples and resolved actual mounted or removed claims in tests. The
@@ -129,8 +134,12 @@
   - [/] SKIP: Apply the terminal phase guard to the shared waiting rule. The 09:19 UTC bridge
     Job failed before the main container started. Both replicas still reported the retained Pod
     as waiting. The maintained rule guard removed that result in both live replays. Both
-    replicas kept the failed Job metric. The project account cannot patch the shared rule. See
-    the [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
+    replicas kept the failed Job metric. On November 28 both replicas still loaded the original
+    rule and marked two failed CI Pods as pending. The candidate removed both waiting results
+    and kept the Job failure. See the
+    [current replay](tmp/tasks/dev/replacement-proxy-0210-20261128-Izk9w6T3/proof.json). The
+    project account cannot patch the shared rule. See the
+    [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
   - [x] Verify the 14:21 UTC Central alert-audit backup. The Job completed at 14:21:19 UTC. A
         reader on a separate node verified both private object versions with zero writes. Both
         named replicas and the public endpoint matched the native completion. See the
