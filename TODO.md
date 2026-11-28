@@ -355,6 +355,11 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
+  - [x] Recover CVAT after repeated November 28 Redis restarts. The same RBD claim mounted on a
+        tested host, and Redis replayed its append-only file. Three public requests returned
+        HTTP 200. Scheduled autoscalers completed after recovery. The storage owner still needs
+        to trace the earlier disk stall. See the
+        [recovery and CSI evidence](tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md).
   - [x] Verify the 02:31 UTC East backup after Prometheus recovery. The Job completed at
         02:31:19 UTC. A separate reader verified both exact private versions. Both named
         replicas and the public endpoint matched the native time. See the

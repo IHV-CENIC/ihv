@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-28T03:00:34.240953+00:00",
+  "queries": {
+    "attached": "kube_volumeattachment_spec_source_persistentvolume{volumename=\"pvc-788d56dd-7b42-47bf-b0d1-46622de960cf\"} * on(volumeattachment) group_left(node,attacher) kube_volumeattachment_info * on(volumeattachment) group_left() kube_volumeattachment_status_attached",
+    "csi": "kube_pod_info{namespace=\"rook-system\",pod=~\"csi-rbdplugin-.*\",node=\"rci-tide-cpu-05.sdsu.edu\"} and on(namespace,pod,uid) (kube_pod_status_ready{namespace=\"rook-system\",pod=~\"csi-rbdplugin-.*\",condition=\"true\"} == 1)"
+  },
+  "rows": {
+    "attached": [
+      {
+        "metric": {
+          "attacher": "rook-system.rbd.csi.ceph.com",
+          "container": "kube-rbac-proxy-main",
+          "instance": "10.244.238.193:8443",
+          "job": "kube-state-metrics",
+          "node": "rci-tide-cpu-05.sdsu.edu",
+          "volumeattachment": "csi-e3bbd7056d5405f24983a75acb9e1c54e105d3959a926055be5b25ef7a7d1d67",
+          "volumename": "pvc-788d56dd-7b42-47bf-b0d1-46622de960cf"
+        },
+        "value": [
+          1795834834.241,
+          "1"
+        ]
+      }
+    ],
+    "csi": [
+      {
+        "metric": {
+          "__name__": "kube_pod_info",
+          "container": "kube-rbac-proxy-main",
+          "created_by_kind": "DaemonSet",
+          "created_by_name": "csi-rbdplugin",
+          "host_ip": "146.244.204.22",
+          "host_network": "true",
+          "instance": "10.244.238.193:8443",
+          "job": "kube-state-metrics",
+          "namespace": "rook-system",
+          "node": "rci-tide-cpu-05.sdsu.edu",
+          "pod": "csi-rbdplugin-c7n4m",
+          "pod_ip": "146.244.204.22",
+          "uid": "ec9c5abe-4d69-4c5f-8043-7787f61ce533"
+        },
+        "value": [
+          1795834834.241,
+          "1"
+        ]
+      }
+    ]
+  }
+}
