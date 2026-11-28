@@ -116,6 +116,11 @@
         the archive hash. Both named replicas and the public route matched the native
         completion by 13:23:47 UTC. See the
         [Central readback and monitoring](tmp/tasks/dev/central-audit-1321-Auo3yi5Y/README.md).
+  - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
+        tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
+        recorded backup time persisted. Native and raw monitoring results matched again by
+        01:59 UTC. See the
+        [restore and scrape checks](tmp/tasks/dev/east-audit-0131-20261128-iLuy3Ecb/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
     replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
     missing claim samples and resolved actual mounted or removed claims in tests. The
