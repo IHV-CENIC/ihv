@@ -1,0 +1,76 @@
+{
+  "spec": {
+    "additionalVolumes": [],
+    "dockerImage": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:24357db5c7dc897112174f9d5c8bac4db14c4d16dba9db73ecb33e6d5dbd8648",
+    "env": [
+      {
+        "name": "STANDBY_PRIMARY_SLOT_NAME",
+        "value": "ihv_timescaledb_pacific"
+      },
+      {
+        "name": "PATRONI_REPLICATION_SSLMODE",
+        "value": "verify-full"
+      },
+      {
+        "name": "PATRONI_REPLICATION_SSLROOTCERT",
+        "value": "/tls/ca.crt"
+      }
+    ],
+    "nodeAffinity": {
+      "requiredDuringSchedulingIgnoredDuringExecution": {
+        "nodeSelectorTerms": [
+          {
+            "matchExpressions": [
+              {
+                "key": "topology.kubernetes.io/region",
+                "operator": "In",
+                "values": [
+                  "pacific"
+                ]
+              },
+              {
+                "key": "kubernetes.io/hostname",
+                "operator": "In",
+                "values": [
+                  "fiona.its.hawaii.edu"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "numberOfInstances": 1,
+    "postgresql": {
+      "parameters": {
+        "max_slot_wal_keep_size": "4096"
+      },
+      "version": "16"
+    },
+    "resources": {
+      "limits": {
+        "cpu": "1",
+        "memory": "12Gi"
+      },
+      "requests": {
+        "cpu": "1",
+        "memory": "12Gi"
+      }
+    },
+    "spiloFSGroup": 103,
+    "standby": {
+      "standby_host": "thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local",
+      "standby_port": "5432"
+    },
+    "teamId": "thingsboard",
+    "tls": {
+      "caFile": "ca.crt",
+      "secretName": "thingsboard-timescaledb-pacific-server"
+    },
+    "volume": {
+      "size": "100Gi",
+      "storageClass": "rook-ceph-block-pacific"
+    }
+  },
+  "uid": "7172fd6e-42b5-4528-be12-7d035d7810ae"
+}

@@ -1369,6 +1369,13 @@
       watermarks advanced and the repair limits matched. See the
       [release and live checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).
 
+- [/] Qualify a 12 GiB budget for the East and Pacific TimescaleDB standbys. Both operator
+  specs passed memory-only server dry run. Both original Pods matched a bounded warm read while
+  caught up. Use an isolated promotion check before rollout. The project account cannot create
+  volume snapshots. Keep the CloudNativePG budget because its single resource setting also
+  applies to the primary, which peaked at 12.47 GiB. See the
+  [memory, admission and SQL checks](tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
+
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
   entries. A native Job using the weekly template returned the same list and the expected

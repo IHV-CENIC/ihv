@@ -1,0 +1,84 @@
+{
+  "spec": {
+    "additionalVolumes": [],
+    "dockerImage": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:24357db5c7dc897112174f9d5c8bac4db14c4d16dba9db73ecb33e6d5dbd8648",
+    "env": [
+      {
+        "name": "STANDBY_PRIMARY_SLOT_NAME",
+        "value": "ihv_timescaledb_east"
+      },
+      {
+        "name": "PATRONI_REPLICATION_SSLMODE",
+        "value": "verify-full"
+      },
+      {
+        "name": "PATRONI_REPLICATION_SSLROOTCERT",
+        "value": "/tls/ca.crt"
+      }
+    ],
+    "nodeAffinity": {
+      "requiredDuringSchedulingIgnoredDuringExecution": {
+        "nodeSelectorTerms": [
+          {
+            "matchExpressions": [
+              {
+                "key": "topology.kubernetes.io/region",
+                "operator": "In",
+                "values": [
+                  "us-east"
+                ]
+              },
+              {
+                "key": "topology.kubernetes.io/zone",
+                "operator": "In",
+                "values": [
+                  "mghpcc"
+                ]
+              },
+              {
+                "key": "kubernetes.io/hostname",
+                "operator": "In",
+                "values": [
+                  "service-01.nrp.mghpcc.org",
+                  "service-02.nrp.mghpcc.org"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "numberOfInstances": 1,
+    "postgresql": {
+      "parameters": {
+        "max_slot_wal_keep_size": "4096"
+      },
+      "version": "16"
+    },
+    "resources": {
+      "limits": {
+        "cpu": "1",
+        "memory": "12Gi"
+      },
+      "requests": {
+        "cpu": "1",
+        "memory": "12Gi"
+      }
+    },
+    "spiloFSGroup": 103,
+    "standby": {
+      "standby_host": "thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local",
+      "standby_port": "5432"
+    },
+    "teamId": "thingsboard",
+    "tls": {
+      "caFile": "ca.crt",
+      "secretName": "thingsboard-timescaledb-east-server"
+    },
+    "volume": {
+      "size": "100Gi",
+      "storageClass": "rook-ceph-block-east"
+    }
+  },
+  "uid": "080230fd-2314-40a0-9a38-9e29f9a81148"
+}
