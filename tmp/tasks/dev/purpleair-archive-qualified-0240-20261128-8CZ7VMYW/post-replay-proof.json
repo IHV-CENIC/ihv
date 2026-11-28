@@ -1,0 +1,22 @@
+{
+  "verifiedAt": "2026-11-28T04:02:23.610441+00:00",
+  "podUid": "d37fcb44-b80b-4adb-af18-9110d9337834",
+  "batchSha256": "e15ac3bbbc3ee14fb89b08b2f3c0f95a7d4599a82e8c825e3e562ef7f8ad5c00",
+  "postRequests": 1,
+  "records": [
+    {
+      "timestampMs": 1795833501000,
+      "sourceHash": "8479214ae763e3fa0bcb06788b01be6813842ada6bd3c3b6bfaba036e575179e",
+      "fields": 25
+    },
+    {
+      "timestampMs": 1795833621000,
+      "sourceHash": "aaae0c9ae2cb95d6d0662f9cf51b2cfe1b03bcd6799e19628fa8457eee7af691",
+      "fields": 25
+    }
+  ],
+  "thingsboardNativeReads": [
+    "thingsboard-native-postgres-5",
+    "thingsboard-native-postgres-1"
+  ]
+}

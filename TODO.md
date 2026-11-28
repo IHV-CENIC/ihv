@@ -1458,8 +1458,10 @@
         Both ThingsBoard database copies and the InfluxDB primary match the original hashes.
         See the
         [scheduled and replay evidence](tmp/tasks/dev/purpleair-replay-0350-20261128-XI2cXlUZ/README.md).
-  - [/] Reconcile the earlier 02:40 UTC PurpleAir run. The original failure archives are
-    readable again. Verify their source hashes and both datastores before any replay.
+  - [x] Restore both exact observations from the 02:40 UTC PurpleAir run. Three archived Pod
+        reports matched their original UIDs. One guarded request restored both observations.
+        Both ThingsBoard database copies match the original hashes. See the
+        [archive and replay evidence](tmp/tasks/dev/purpleair-archive-qualified-0240-20261128-8CZ7VMYW/README.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
