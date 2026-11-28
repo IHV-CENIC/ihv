@@ -266,9 +266,12 @@
         [backup and scrape comparison](tmp/tasks/dev/west-audit-1011-Vwx9kQDc/README.md).
   - [/] Restore command-only failure archives when the application supplies its own `common`
     package. PurpleAir failed to archive diagnostics from its application directory. The local
-    fix saved all four artifacts and preserved the original child environment and exit. Publish
-    through GitLab CI and qualify the new digest before updating the deployed archive helper.
-    See the
+    fix saved all four artifacts and preserved the original child environment and exit. GitLab
+    job 199704 published the image. Both native fixtures passed. The bridge's 00:02 UTC Job
+    reconciled 62 firing alert series on the new digest. The PurpleAir schedule uses the same
+    digest. Verify its 00:10 UTC Job. See the
+    [rollout and scheduled checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md) and
+    the
     [failure and package checks](tmp/tasks/dev/purpleair-recurrence-1050-Zshj7DUp/README.md#failure-archives).
     Both 14:00 UTC failed attempts reproduced the import error. The West reader found no object
     versions under either Pod or the owning Job. Each native log remains available. See the
@@ -688,6 +691,11 @@
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
+  - Pacific's read-only inventory checked 1,000,768 paths and cleared the reserve check. Its
+    writer now runs on the original claims at one CPU and 2 GiB requested. The checksum and
+    destination readback handoffs are active. GitLab job 199708 builds the reviewed mirror
+    worker. See the
+    [writer and publication checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. Publish the image through GitLab CI and measure a full East run with independent
@@ -780,9 +788,10 @@
   The current CI context also contains the two archive identity fixes. The complete local image
   passed the isolated database restore and all ten capture scenarios. The latest backup context
   adds Central redirect diagnostics and passed the packaged redirect and restore checks. GitLab
-  builds 199704 and 199705 publish the failure runtime and backup. Their input hashes match the
-  reviewed local package. Verify both digests, qualify the scheduled backup with exact-version
-  readback, and publish the mirror separately. See the
+  job 199704 published the failure runtime. Its digest passed native tests and the scheduled
+  bridge run. GitLab canceled backup job 199705 before startup and accepted retry 199709.
+  Verify the backup digest and qualify a scheduled backup with exact-version readback. See the
+  [rollout and current build checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md),
   [current GitLab jobs and observers](tmp/tasks/dev/backup-failure-ci-replay-2344-KcOZC5/README.md),
   [current backup context and release checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md),
   [combined capture and restore checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)

@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Deploy the GitLab failure runtime to the alert bridge and PurpleAir. The scheduled bridge Job
+  reconciled 62 firing alert series. Both native command fixtures saved all four artifacts. The
+  Pacific seed writer also started after the reserve check. See the
+  [rollout and mirror evidence](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md).
+
 - Publish the reviewed failure archive and Central backup fixes to GitLab main. Both contexts
   match their tested input hashes. Retry the Dagster build after its runner timed out during
   setup. See the
