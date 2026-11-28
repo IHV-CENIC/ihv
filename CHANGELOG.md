@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Verify all three retained B-North capture receipts on the deployed bridge image. The probe
+  made no S3 writes and the audit still has one SMTP acceptance. See the
+  [native receipt and delivery checks](tmp/tasks/dev/bridge-capture-reuse-live-0031-GZqFXF/README.md).
+
 - Qualify the Central audit backup image on its 00:21 UTC scheduled run. Exact-version readback
   restored both tables. The published mirror also passed its native fixture. See the
   [Central restore](tmp/tasks/dev/central-audit-candidate-0014-xXsBPm/README.md) and

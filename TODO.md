@@ -479,16 +479,11 @@
         import and completes on the same image. It checks the original expected PLY digest and
         compares the saved output byte for byte. Preserve the first Job's audit evidence. See
         the [retry comparison](tmp/tasks/dev/urgent-reference-1158-20261126-lKA6To/README.md).
-  - [/] Reconcile existing archive receipts before retrying a lost capture. The B-North mapping
-    UID has three West completion markers. At rollout the saved state had a pending entry for
-    that exact UID and no completed receipt. The local fix looks up the archived Job UID and
-    completion marker and resumes an interrupted scan. The code passed the full gate and the
-    packaged command recovered both earlier receipts with zero S3 writes. Publish it through
-    GitLab CI, verify the immutable image and qualify a scheduled bridge run. Preserve the
-    three captures and one SMTP acceptance. See the
-    [verified change](tmp/tasks/dev/capture-receipt-reuse-0942-20261126-zbiYJN/README.md) and
-    the
-    [capture history](tmp/tasks/dev/terminal-alert-audit-0934-20261126-GuqGhN/README.md#capture-history).
+  - [x] Reconcile existing archive receipts before retrying a lost capture. The live bridge
+        image recovered all three B-North capture receipts for the exact Job UID. The check
+        used no writes and started no capture. The delivery audit still has one SMTP acceptance
+        for that UID. See the
+        [native readback and delivery audit](tmp/tasks/dev/bridge-capture-reuse-live-0031-GZqFXF/README.md).
   - [x] Verify bridge schedule recovery after the 09:33 UTC Job reached its deadline. Both
         images were cached on Haosu-09. The worker reconciled 89 alerts and exited zero at
         09:37:41. Kubernetes recorded terminal failure at 09:39:26. The 09:41 UTC Job completed
