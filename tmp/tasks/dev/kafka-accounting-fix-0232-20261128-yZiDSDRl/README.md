@@ -33,3 +33,8 @@ The production deployment is `kube-system/nautilus-portal`. The current cluster
 account cannot read or patch it. The correction applies to portal revision
 `6cd0c29a10ccd00cb508c65bcd2462806bee6012` and needs deployment by NRP.
 See the [upstream patch](nrp-portal-current-container-memory.patch).
+
+The first data replication check found 647 under-replicated partitions. The next
+check found six, with zero unavailable partitions and zero below minimum ISR.
+The final check found zero under-replicated partitions. Broker 0 retained the
+same Pod UID, container ID, and restart count during catch-up.
