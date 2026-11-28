@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Deploy the verified Dagster startup health image. The first scheduled Job completed on the
+  digest. The native fixture verified the 900-second threshold. See the
+  [image and scheduled observer](tmp/tasks/dev/operations-health-ci-replay-0026-JZqFRI/README.md).
+
 - Verify all three retained B-North capture receipts on the deployed bridge image. The probe
   made no S3 writes and the audit still has one SMTP acceptance. See the
   [native receipt and delivery checks](tmp/tasks/dev/bridge-capture-reuse-live-0031-GZqFXF/README.md).

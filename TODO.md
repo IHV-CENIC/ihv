@@ -310,12 +310,11 @@
         and the public endpoint matched the 20:41 Job's success. The Mac monitor recorded one
         accepted failure and one accepted recovery. See the
         [image events and SMTP audit](tmp/tasks/dev/chico-image-wait-2038-20261126-uFDTmu/README.md#alert-bridge).
-  - [/] Report assigned Dagster run Pods that stay Pending past the 900-second grace period.
-    The 20:30 health Job passed while the launcher remained Pending without a Warning event.
-    The local fix, exact packaged replay, both reviews, and full suite passed. Publish the
-    operations image through GitLab CI after write access returns. Verify the digest on a
-    scheduled health Job. See the
-    [regression and package checks](tmp/tasks/dev/odm-pending-health-20261126-7YUipP/README.md).
+  - [x] Report assigned Dagster run Pods that stay Pending past the 900-second grace period.
+        GitLab job 199712 published the image. The native fixture verified assigned Pods at 899
+        and 900 seconds and an unassigned Pod at 900 seconds. The 00:40 UTC health Job
+        completed on the released digest. See the
+        [runtime and scheduled verification](tmp/tasks/dev/operations-health-ci-replay-0026-JZqFRI/README.md).
   - [x] Verify CVAT recovery after the November 26 18:25 UTC Redis liveness restart. Two
         autoscaler Jobs failed while Redis replayed its append-only file for 92 seconds. Later
         Jobs passed. The backend and Redis each had a ready endpoint, and the public API
