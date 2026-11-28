@@ -1427,11 +1427,11 @@
   PurpleAir delivery afterward. See the
   [live checks](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md#live-recheck).
 
-  - Six PurpleAir records from the 02:50 through 03:10 UTC Jobs match their original hashes in
+  - Nine PurpleAir records from the 02:50 through 03:20 UTC Jobs match their original hashes in
     InfluxDB. Both ThingsBoard database reads confirm that all six are missing. The maintained
     writer prepared one exact request offline. Replay after scheduled delivery recovers, then
     confirm both ThingsBoard database copies. The 02:40 UTC archive read timed out. See the
-    [gap check and replay proof](tmp/tasks/dev/purpleair-kafka-0315-20261128-rkQLMU7C/README.md).
+    [gap check and replay proof](tmp/tasks/dev/purpleair-next-0320-20261128-i9JrkVba/README.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
