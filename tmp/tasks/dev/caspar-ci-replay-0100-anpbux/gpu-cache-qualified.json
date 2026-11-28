@@ -1,0 +1,7 @@
+{
+  "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner-caspar@sha256:07331bc589eb173f9e4b91b4781cbdaf2f6a4f498d1c41a7b77a2bc1c506525f",
+  "jobUid": "6b61cde8-2cf4-4f2e-a605-9f12b983f779",
+  "podUid": "fc8cb192-0803-41e4-8a3b-26bd6892f744",
+  "node": "k8s-chase-ci-10.calit2.optiputer.net",
+  "solverSha256": "4917eae794f0d16d828801fa0101cb6f501c711de6386e42a6fd1f0da2d654b5"
+}

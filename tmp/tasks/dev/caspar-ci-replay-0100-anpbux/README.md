@@ -8,9 +8,10 @@ files in the build context. The input hash differs because it includes the node 
 registry. All three registries render the same build placement.
 
 GitLab job 199717 completed and published the dedicated image. Its receipt matches the exact
-release commit and build inputs. The CPU cache Job started with the immutable digest at the
-reviewed node. Native GPU qualification and verification of both approved dataset bindings
-remain required for the four held Jobs. See the [publication and cache proof](publication-proof.json).
+release commit and build inputs. The CPU cache Job verified the solver executable and package
+import with the immutable digest. The four held Jobs still require verification of their
+approved dataset bindings. See the [publication proof](publication-proof.json) and
+[cache proof](gpu-cache-qualified.json).
 
 - [GitLab build job](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199717)
 - [Expected image inputs](expected-plan.json)
@@ -30,3 +31,9 @@ again before submission.
 - [GPU fixture](native-caspar-fixture.py) and [Job renderer](render-gpu-fixture.py)
 - [Native model control](native-model-control.json)
 - [Server admission results](gpu-host-admission.jsonl)
+
+The pinned image completed the synthetic fixture at 02:05:37 UTC on November 28 with one
+RTX 2080 Ti. With CUDA enabled, CASPAR reduced reprojection RMS from 2.0293 pixels to
+0.0000374 pixels. Hiding CUDA caused the control to fail before it wrote a model. The
+qualification observer confirmed that all four held Job specifications still match the
+originals. See the [native GPU proof](gpu-native-qualified.json).

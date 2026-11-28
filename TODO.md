@@ -1072,15 +1072,16 @@
   published CPU restore image rejects. A local build on the retained solver base kept the same
   executable SHA-256, staged all nine released sources, and parsed the CASPAR command. GitLab
   job 199717 published the dedicated CASPAR image. The receipt matches the release commit and
-  build inputs. The CPU cache Job started with the immutable digest. Qualify native GPU
-  execution and both dataset paths before switching any retained Job reference. See the
+  build inputs. The pinned solver passed a native GPU check on a synthetic PINHOLE model. The
+  CUDA-disabled control failed before model creation. Qualify both approved dataset bindings
+  before switching any retained Job reference. See the
   [CI and placement checks](tmp/tasks/dev/caspar-ci-replay-0100-anpbux/README.md). The November
   26 read matches all four frozen specs and both approved image lists. No Pod mounts the
   original claim. The read-only check passed on two synthetic model roots. NRP denied the
   unchanged live plan at 02:03 UTC. The November 27 17:28 UTC server dry run admitted the same
   diagnostic with a fresh name. The four held Job UIDs and specifications still match. Release
-  still requires the approved input binding and native GPU qualification. The original claim
-  remains Bound. See the
+  still requires approved input bindings and native checks on those datasets. The original
+  claim remains Bound. See the
   [current admission and held Job checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/caspar.md),
   [02:03 UTC admission denial](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md#waiting-work),
   [readback plan and fixture](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md),
@@ -1111,7 +1112,7 @@
   - The read-only West check verified all five approved model files at each CASPAR root. Only
     14 of 1,307 registered images in the performance model and 13 of 1,270 in the recovery
     model match the shared 1,366-name list. Basename and case comparisons did not add matches.
-    Recover the correct approved model and image-list bindings before native GPU checks or
+    Recover the correct approved model and image-list bindings before testing those datasets or
     release of the four suspended Jobs. See the
     [native input and registration results](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/caspar.md).
   - The staged roots contain only source 0006. The approved list covers sources 0006, 0007
@@ -1130,7 +1131,8 @@
   - [x] Verify the read-only PINHOLE conversion of the temporal CASPAR model. The 6 GiB
         diagnostic completed at 10:19:31 UTC and verified all 1,348 registered images. The
         camera screen passed and all five model files have SHA-256 receipts. The four
-        production Jobs remain suspended pending the solver image and native GPU check. See the
+        production Jobs remain suspended pending approval and verification of their input
+        bindings. See the
         [independent receipt](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/caspar-pinhole-scratch6-independent.json).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
