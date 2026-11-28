@@ -163,6 +163,12 @@ set. The East and Pacific standbys each peaked below 1 GiB with cache. Qualify p
 warm-cache behavior before changing the standby memory budget. See the
 [role, watermarks, and raw memory comparison](../../../tmp/tasks/dev/timescale-failover-capacity-2139-20261126-ihty68/README.md).
 
+The November 28 rollout set the East and Pacific standby requests and limits to 12 GiB. A
+native fixture on the deployed image verified WAL replay, promotion, and warm reads at the new
+limit. Both regional Pods recovered on their original claims. Their effective shared buffers
+are 2,457 MiB. The West writer reports two streaming receivers. See the
+[qualification and rollout](../../../tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
+
 ### Target discovery
 
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations

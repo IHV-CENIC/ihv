@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Resize the East and Pacific TimescaleDB standbys from 16 GiB to 12 GiB. Both replacements
+  resumed verified TLS streaming and matched the bounded warm read on their original claims.
+  See the [native promotion and rollout](tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
+
 - Deploy the verified InfluxDB reverse reconciliation fix. Two live scans passed and both
   forward watermarks advanced. The repair limits matched their prior values. See the
   [native rollout checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).

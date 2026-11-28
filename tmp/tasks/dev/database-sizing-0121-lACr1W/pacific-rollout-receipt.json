@@ -1,0 +1,19 @@
+{
+  "state": "verified",
+  "name": "thingsboard-timescaledb-pacific",
+  "podUid": "e4ccf304-5f7f-45e4-addd-4c86104fb796",
+  "oldPodUid": "bce61f0f-87e2-4ce3-9b8f-1d6a65f299f6",
+  "node": "fiona.its.hawaii.edu",
+  "pvcUid": "340007a7-914f-47c8-8628-072d58cd1d2d",
+  "memoryLimitBytes": 12884901888,
+  "memoryPeakBytes": 178147328,
+  "oomEvents": 0,
+  "role": {
+    "inRecovery": true,
+    "databaseId": 7597982483823112243,
+    "walReplay": "37/240946B8",
+    "caughtUp": true,
+    "tls": true,
+    "sharedBuffers": "2457MB"
+  }
+}
