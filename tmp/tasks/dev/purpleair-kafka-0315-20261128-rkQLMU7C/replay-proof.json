@@ -1,0 +1,28 @@
+{
+  "destinationReadback": [
+    "thingsboard-native-postgres-5",
+    "thingsboard-native-postgres-1"
+  ],
+  "healthyControlTimestampMs": 1795832901000,
+  "normalizedBatchSha256": "1c3567804c614fcb050724c1c0b0951591b18aa350557a6597e931bf6b114b6d",
+  "normalizedRecordSha256": {
+    "1795834102000": "57501196e0ddca0478a024ab1f1f5eabedbacd61fd0729fc45d9abf308879c68",
+    "1795834222000": "541e0e2e8480b89477cc628e96fa998f09cb39426eea52b1623241dd924798bc",
+    "1795834702000": "40e310849447973ab36a8054e521c9bb1b13a9359cd022c3620607cfa44c694b",
+    "1795834822000": "08e0dac65ded45d9974554f5e9bb5cf5daaefd0e394b1e4fa458e5df616f64d3",
+    "1795835302000": "f232b5dad5552a1b4e53877383b16e5ab682695ca368594aaefaf152cdd95060",
+    "1795835422000": "5bfd131e032f7eafc513e6f836f8da25073a7030ca7cbe9e026eb99bdcfa8224"
+  },
+  "observedAt": "2026-11-28T03:19:37.154010+00:00",
+  "preparedRequests": 1,
+  "productionWrites": 0,
+  "sourceReadback": "InfluxDB primary",
+  "timestampsMs": [
+    1795834102000,
+    1795834222000,
+    1795834702000,
+    1795834822000,
+    1795835302000,
+    1795835422000
+  ]
+}
