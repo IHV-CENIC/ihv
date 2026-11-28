@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Deploy and qualify the Dagster worker resize. The 00:20 UTC worker completed with requests of
+  one CPU and 4 GiB. See the
+  [rollout and scheduled worker](tmp/tasks/dev/dagster-resize-deploy-0009-jKuVAm/README.md).
+
 - Match five midnight deadline failures to the same SDSC node. PurpleAir completed at 00:10 UTC
   on the new archive image. See the
   [platform events and recovery](tmp/tasks/dev/midnight-deadline-0000-Fn8EUv/README.md).

@@ -862,19 +862,11 @@
       test Job in server dry run. The six East seed Pods kept their identities and requests.
       See the [sizing and restart checks](tmp/tasks/dev/nrp-util-live-BQDYjXFK/README.md).
 
-<!-- working-on: Measure and lower the direct ODM Dagster run worker requests. -->
-
-- [/] Measure and lower the direct ODM Dagster run worker requests. Eleven completed workers
-  requested four CPUs and 16 GiB. Both replicas sampled memory peaks below 2.7 GiB and CPU
-  peaks below 580 millicores. The 17:10 UTC worker's cgroup peak reached 3.39 GiB and the Job
-  succeeded. The job-specific override requests one CPU and 4 GiB. The Dagster suite, both
-  reviews, and server dry run passed. Commit `0614a2d5` reached GitLab main after 174 Dagster
-  tests and both server dry runs passed. Job 199703 timed out before the build script started.
-  GitLab queued retry 199707 on the same commit. Pin the verified digest and check the next
-  scheduled run's resources and completion. Keep the separate ODM worker budgets. See the
-  [runner evidence and retry observer](tmp/tasks/dev/backup-failure-ci-replay-2344-KcOZC5/README.md),
-  [live peak and candidate checks](tmp/tasks/dev/urgent-recheck-1706-8kB0PZw7/README.md) and
-  [publication and admission checks](tmp/tasks/dev/dagster-resize-after-expat-2337-Z9J31Z/README.md).
+- [x] Measure and lower the direct ODM Dagster run worker requests. GitLab retry 199707
+      published the verified digest. The launcher, daemon, and webserver use it. The 00:20 UTC
+      worker completed at 00:22:34 UTC with requests of one CPU and 4 GiB. The standalone ODM
+      control kept four CPUs and 16 GiB. See the
+      [rollout and scheduled worker checks](tmp/tasks/dev/dagster-resize-deploy-0009-jKuVAm/README.md).
 
 - [x] Verify ThingsBoard during the phased Kafka rollout. The native validator passed from
       `nautilus` with three Ready brokers and two updated brokers. It verified static settings
