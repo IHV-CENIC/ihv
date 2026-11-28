@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Retain Northwestern's monitoring placement hold. Three native rounds reproduced loss to a
+  current CoreDNS endpoint while the control passed. Review again on December 5. See the
+  [paired resolver checks](tmp/tasks/dev/northwestern-dns-0218-20261128-VJUc2WbF/README.md).
+
 - Resize the East and Pacific TimescaleDB standbys from 16 GiB to 12 GiB. Both replacements
   resumed verified TLS streaming and matched the bounded warm read on their original claims.
   See the [native promotion and rollout](tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
