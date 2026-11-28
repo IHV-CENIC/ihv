@@ -47,12 +47,24 @@ def test_colmap_plan_archives_the_reviewed_geometry_worker(tmp_path, monkeypatch
         assert b"ingestion.workflows.splat_geometry --help" in dockerfile.read()
 
 
+@pytest.mark.parametrize(
+    "key, base",
+    [
+        ("colmap-runner", ""),
+        (
+            "colmap-runner-caspar",
+            "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:"
+            "472bfc27e343105da8d3aa8fa9a527464c1e23c15e19aff34aca7e431761249c",
+        ),
+    ],
+)
 def test_colmap_builder_uploads_the_ci_archive_and_uses_the_review_job_name(
-    tmp_path, colmap_prepare_commands
+    tmp_path, colmap_prepare_commands, monkeypatch, key, base
 ):
     """Run the publish-side builder with the same archive and a single captured Job."""
     path = tmp_path / "prepared.tgz"
-    image = pipeline.IMAGES["colmap-runner"]
+    monkeypatch.setenv("COLMAP_BASE_IMAGE", "unreviewed:latest")
+    image = pipeline.IMAGES[key]
     prepared = pipeline.prepare(ROOT, image, path)
     commands = colmap_prepare_commands
     write_executable(
@@ -100,20 +112,21 @@ def test_colmap_builder_uploads_the_ci_archive_and_uses_the_review_job_name(
     )
     assert run.returncode == 0, run.stderr
     assert uploaded.read_bytes() == prepared.archive.read_bytes()
-    key = f"buildctx/colmap-runner-{tag}.tgz"
-    assert destination.read_text().strip() == f"s3://test-contexts/{key}"
+    context_key = f"buildctx/{key}-{tag}.tgz"
+    assert destination.read_text().strip() == f"s3://test-contexts/{context_key}"
     job = yaml.safe_load(manifest.read_text())
     assert job["metadata"]["name"] == job_name
     pod = job["spec"]["template"]["spec"]
     init = {entry["name"]: entry for entry in pod["initContainers"]}
     context = {item["name"]: item.get("value") for item in init["fetch-context"]["env"]}
-    assert context["S3_CONTEXT_KEY"] == key
+    assert context["S3_CONTEXT_KEY"] == context_key
     clone = {item["name"]: item.get("value") for item in init["git-clone"]["env"]}
     assert clone["GIT_CLONE_URL"] == ""
-    assert "--dockerfile=Dockerfile" in init["kaniko-build"]["args"]
-    assert (
-        f"--destination={environment['REGISTRY_REPO']}/colmap-runner:{tag}"
-        in (init["kaniko-build"]["args"])
+    args = init["kaniko-build"]["args"]
+    assert "--dockerfile=Dockerfile" in args
+    assert f"--destination={environment['REGISTRY_REPO']}/{key}:{tag}" in args
+    assert [arg for arg in args if arg.startswith("--build-arg=COLMAP_BASE_IMAGE=")] == (
+        [f"--build-arg=COLMAP_BASE_IMAGE={base}"] if base else []
     )
 
 
