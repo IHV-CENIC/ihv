@@ -38,3 +38,32 @@ The first data replication check found 647 under-replicated partitions. The next
 check found six, with zero unavailable partitions and zero below minimum ISR.
 The final check found zero under-replicated partitions. Broker 0 retained the
 same Pod UID, container ID, and restart count during catch-up.
+
+## Live recheck
+
+At 03:08:57 UTC on November 28, the portal formula gave 286.95% for broker 0.
+The same sample gave 41.94% when filtered to its current container ID. The portal
+formula included seven container lifetimes. The broker had a 3 GiB request and
+limit. The live cgroup used 2.62 GiB, including 1.26 GiB of inactive file cache.
+It recorded zero memory limit or OOM events. Since the 02:04 UTC container start,
+broker 0 had no new restart. The account still had no permission to patch the
+portal deployment.
+
+Between 03:09 and 03:11 UTC, all three brokers stayed Ready. Three native topic
+checks returned 653 under-replicated partitions and up to 622 below minimum ISR.
+No partition had lost all available replicas during these checks. Broker 1 was
+the KRaft controller and timed out on heartbeats from its own broker and broker 0.
+The three KRaft metadata voters caught up to the same log offset at 03:10:47 UTC.
+Data replication still failed to meet minimum ISR on hundreds of partitions.
+
+All three Kafka volumes use the `rbd` pool in the `rook` Ceph cluster. The cluster
+reported `SLOW_OPS` during the Kafka errors. The mounted devices reported mean
+completed write latency of 0.92 to 1.36 seconds in a two-minute sample.
+The controller cgroup reported 84.89% full I/O pressure over ten seconds and 0.00%
+memory pressure. These samples identify a storage stall during the failure.
+The account cannot read the Rook Pod logs or change the Ceph cluster.
+
+The 03:00 UTC PurpleAir run recorded one accepted InfluxDB write and an HTTP 500
+from ThingsBoard on the sampled attempt. The 03:10 UTC run had already retried
+at the time of the Kafka checks. Verify delivery from the scheduled writer after
+the Ceph slow operations clear and Kafka replication remains stable.

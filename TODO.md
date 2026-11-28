@@ -1415,6 +1415,14 @@
   identities stayed the same. See the
   [patch and rollout evidence](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md).
 
+- [/] Restore stable ThingsBoard Kafka replication during Ceph I/O stalls. On November 28 all
+  three brokers stayed Ready while 653 partitions lost replicas and up to 622 fell below
+  minimum ISR. The controller timed out on broker heartbeats. All three broker volumes use the
+  `rook` RBD pool, and that Ceph cluster reported slow operations. NRP storage operators need
+  to check the slow operations. Verify stable Kafka replication and a successful scheduled
+  PurpleAir delivery afterward. See the
+  [live checks](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md#live-recheck).
+
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
       caught up over TLS on their original claims and matched the same warm read. See the
