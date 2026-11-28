@@ -1071,15 +1071,16 @@
   suspended Jobs and their original inputs. Their CASPAR command needs solver options that the
   published CPU restore image rejects. A local build on the retained solver base kept the same
   executable SHA-256, staged all nine released sources, and parsed the CASPAR command. GitLab
-  job 199717 builds the dedicated CASPAR image. Verify its receipt, native GPU execution and
-  both dataset paths before switching any retained Job reference. See the
+  job 199717 published the dedicated CASPAR image. The receipt matches the release commit and
+  build inputs. The CPU cache Job started with the immutable digest. Qualify native GPU
+  execution and both dataset paths before switching any retained Job reference. See the
   [CI and placement checks](tmp/tasks/dev/caspar-ci-replay-0100-anpbux/README.md). The November
   26 read matches all four frozen specs and both approved image lists. No Pod mounts the
   original claim. The read-only check passed on two synthetic model roots. NRP denied the
   unchanged live plan at 02:03 UTC. The November 27 17:28 UTC server dry run admitted the same
   diagnostic with a fresh name. The four held Job UIDs and specifications still match. Release
-  still requires the approved input binding, the CI solver image, and native GPU qualification.
-  The original claim remains Bound. See the
+  still requires the approved input binding and native GPU qualification. The original claim
+  remains Bound. See the
   [current admission and held Job checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/caspar.md),
   [02:03 UTC admission denial](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md#waiting-work),
   [readback plan and fixture](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md),

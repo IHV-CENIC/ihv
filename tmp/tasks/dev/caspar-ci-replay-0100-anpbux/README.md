@@ -7,8 +7,10 @@ The replay uses the previously reviewed CI patch, the same pinned solver base, a
 files in the build context. The input hash differs because it includes the node exclusions
 registry. All three registries render the same build placement.
 
-Verify the GitLab receipt and use its digest for native GPU qualification. The four held Jobs
-still require verification of the approved dataset bindings before release.
+GitLab job 199717 completed and published the dedicated image. Its receipt matches the exact
+release commit and build inputs. The CPU cache Job started with the immutable digest at the
+reviewed node. Native GPU qualification and verification of both approved dataset bindings
+remain required for the four held Jobs. See the [publication and cache proof](publication-proof.json).
 
 - [GitLab build job](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199717)
 - [Expected image inputs](expected-plan.json)
