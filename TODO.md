@@ -635,8 +635,11 @@
     At 02:40 UTC, the five original readers requested 10 CPU cores, 10 GiB of memory, and 10
     GiB of ephemeral storage after publishing their first reports. Each peaked below 1
     millicore and 48 MiB in the prior 30 minutes. Keep those readers available for later
-    assignments until the writer closes. Qualify the maintained launcher and full destination
-    readback in a scheduled run. See the
+    assignments until the writer closes. The maintained launcher created both indexed readers
+    for a native scheduled writer on disposable claims. The writer and a separate readback
+    verified all eight files. Qualify the launcher and full readback on the production data.
+    See the
+    [scheduled launcher and readback test](tmp/tasks/dev/mirror-scheduled-1128-y7AsdxG9/README.md),
     [live reservation and merge checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md),
     [launcher and native admission checks](tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/README.md)
     and
