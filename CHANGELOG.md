@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Deploy the verified InfluxDB reverse reconciliation fix. Two live scans passed and both
+  forward watermarks advanced. The repair limits matched their prior values. See the
+  [native rollout checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).
+
 - Submit the reviewed InfluxDB reverse reconciliation fix through GitLab CI. The image input
   hash and three focused tests match the validated fix. See the
   [release checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).

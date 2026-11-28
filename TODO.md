@@ -1359,15 +1359,10 @@
 
 ### Priority
 
-<!-- working-on: Restore InfluxDB reverse reconciliation. -->
-
-- [/] Restore InfluxDB reverse reconciliation. The running bridge mirrors forward points, while
-  reverse history queries report HTTP 400. The local repair uses whole-second bounds before it
-  makes six-hour Flux windows. Both code reviews and the bounded native read passed. GitLab job
-  199714 builds the reviewed `influx-runtime` context. Verify the digest and both forward
-  watermarks. Observe a complete reverse cycle after rollout. Preserve the repair limits. See
-  the
-  [release and deployment checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).
+- [x] Restore InfluxDB reverse reconciliation. The Deployment uses the verified image from
+      GitLab job 199714. Two live reverse scans completed without errors. Both forward
+      watermarks advanced and the repair limits matched. See the
+      [release and live checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).
 
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process

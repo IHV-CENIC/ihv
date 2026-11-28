@@ -1,16 +1,18 @@
 # InfluxDB reverse reconciliation release
 
-The replay of the reviewed fix changes `bridge.py` and its regression test. The image input
-SHA-256 matches the reviewed plan. Ruff and all three focused tests passed.
+The replay changes `bridge.py` and its regression test. The image input hash matches the
+reviewed plan. Ruff and all three focused tests passed. GitLab job 199714 published the digest
+from release commit `b7111e4c`.
 
-GitLab main accepted release commit `b7111e4c`. The pipeline contains one job,
-`publish-review-image: [influx-runtime]`. The receipt observer checks the commit, image name
-and input hash before it accepts a digest.
+The Deployment and its new Pod use the verified digest. The installed source hash matches the
+reviewed file. Both forward watermarks advanced after rollout. Two complete scans found no gaps
+across 168 hours in the `ihv` bucket. The `ihv-lsn50` bucket had no eligible reverse hours. The
+installed same-second check issued a bounded Flux read and returned no error.
 
-The current Deployment has one ready replica and uses the `Recreate` strategy. A read-only
-database check found two target watermarks and no repair checkpoints. The live logs still show
-intermittent reverse HTTP 400 errors. After rollout, verify both forward watermarks and the
-reverse cycle.
+The Deployment change replaced only the image pin. The repair window, attempt limit, hourly cap
+and point budget match the baseline. No repair checkpoints changed.
 
 - [GitLab build job](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/jobs/199714)
+- [Verified image receipt](validated-receipt.json)
+- [Live verification](live-qualification.json)
 - [Reviewed fix](../influx-reverse-0605-sfCu1lR8/README.md)
