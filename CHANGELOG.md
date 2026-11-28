@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- Qualify the Central audit backup image on its 00:21 UTC scheduled run. Exact-version readback
+  restored both tables. The published mirror also passed its native fixture. See the
+  [Central restore](tmp/tasks/dev/central-audit-candidate-0014-xXsBPm/README.md) and
+  [mirror fixture](tmp/tasks/dev/mirror-ci-replay-2357-hKscvf/README.md).
+
 - Deploy and qualify the Dagster worker resize. The 00:20 UTC worker completed with requests of
   one CPU and 4 GiB. See the
   [rollout and scheduled worker](tmp/tasks/dev/dagster-resize-deploy-0009-jKuVAm/README.md).

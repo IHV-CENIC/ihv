@@ -694,7 +694,7 @@
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - Pacific's read-only inventory checked 1,000,768 paths and cleared the reserve check. Its
     writer now runs on the original claims at one CPU and 2 GiB requested. The checksum and
-    destination readback handoffs are active. GitLab job 199708 builds the reviewed mirror
+    destination readback handoffs are active. GitLab job 199708 published the reviewed mirror
     worker. See the
     [writer and publication checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
@@ -780,57 +780,14 @@
       review date. See the
       [scheduled backup and readback](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#central-audit-backup-placement).
 
-<!-- working-on: Restore the alert-audit backup image publication. -->
-
-- [/] Restore the alert-audit backup image publication. GitLab job 199425 failed because Alpine
-  no longer offers the pinned `libexpat=2.10.0-r0` package. The updated pin built on the
-  original Linux amd64 base. An encrypted test snapshot restored both tables with the original
-  fingerprints. The full gate passed. The GitLab push dry run failed during Keychain retrieval.
-  The current CI context also contains the two archive identity fixes. The complete local image
-  passed the isolated database restore and all ten capture scenarios. The latest backup context
-  adds Central redirect diagnostics and passed the packaged redirect and restore checks. GitLab
-  job 199704 published the failure runtime. Its digest passed native tests and the scheduled
-  bridge run. GitLab canceled backup job 199705 before startup and accepted retry 199709.
-  Verify the backup digest and qualify a scheduled backup with exact-version readback. See the
-  [rollout and current build checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md),
-  [current GitLab jobs and observers](tmp/tasks/dev/backup-failure-ci-replay-2344-KcOZC5/README.md),
-  [current backup context and release checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md),
-  [combined capture and restore checks](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/README.md)
-  and the
-  [build and smoke checks](tmp/tasks/dev/audit-backup-ci-1040-20261126-Ud0yA2/README.md).
-  - The latest CI plans keep the backup and failure runtime input hashes. The mirror and CASPAR
-    hashes changed, and the receipt verifier uses the refreshed plans. GitLab still lacks the
-    release commit on main. The 04:18 UTC write probe failed in macOS Keychain. See the
-    [current release inputs](tmp/tasks/dev/release-context-0416-20261127-KssCYh/README.md).
-  - All five input hashes match the queued plans at local commit `42e3d8a3`. The original
-    release anchor still has the correct inputs. GitLab main still lacks that commit. See the
-    [current plan and receipt checks](tmp/tasks/dev/release-context-0536-XrcVZZ1n/README.md).
-  - The release observer reached its time limit. A fresh GitLab read confirmed the release
-    anchor is still absent from main. The read-only observer is running again with the same
-    anchor and receipt checks. See the
-    [observer state](tmp/tasks/dev/release-context-0536-XrcVZZ1n/combined-release-status.json).
-  - The refreshed plans match local commit `8c20b16b`. The backup, failure runtime, and mirror
-    inputs changed. The CASPAR and operations inputs match their earlier plans. The new
-    observer verifies receipts against these inputs. GitLab main still lacks the refreshed
-    release commit. See the
-    [replayed build plans and receipt checks](tmp/tasks/dev/release-context-1131-aVg7DK4Q/README.md).
-  - GitLab main still lacks the release commit. The SSH endpoint published by the project
-    passed host-key verification and rejected the local public key. The connected GitLab app
-    returned project not found. See the
-    [current GitLab connection checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
-  - The five-image observer expired. The renewed observer checked main at 17:32 UTC and found
-    the same anchor missing. A separate observer checks the direct ODM Dagster worker release.
-    See the [observer checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/release-observers.md).
-  - [x] Make the GitLab HTTPS helper verify write access with a push dry run. The local fixture
-        proved that a public branch read can pass when the push endpoint denies access. The dry
-        run skips the local hook and sends no ref updates. The separate checkout write probe
-        still fails during Keychain retrieval. See the
-        [write probe and validation](tmp/tasks/dev/gitlab-write-probe-20261127-rFONOw/README.md).
-  - GitLab job 199661 at `dfa8c6a6` failed on the old Expat pin. Release commit `15cb8e2a`
-    passed the Linux amd64 build and two-table archive restore. GitLab main now includes that
-    commit. Pipeline 94963 runs only the alert-audit backup image job. Verify the pinned
-    receipt before deploying the image. See the
-    [targeted publication and receipt observer](tmp/tasks/dev/alert-audit-expat-ci-2333-lEHwYe/README.md).
+- [x] Restore the alert-audit backup image publication. GitLab retry 199709 published the
+      verified backup digest with the updated Expat pin and Central redirect diagnostics. The
+      00:21 UTC Central Job completed on the new image. The reader verified both private object
+      versions and restored both PostgreSQL tables. Both fingerprints and all three monitoring
+      routes matched. See the
+      [Central release and restore](tmp/tasks/dev/central-audit-candidate-0014-xXsBPm/README.md),
+      the [archive runtime rollout](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md),
+      and the [published mirror fixture](tmp/tasks/dev/mirror-ci-replay-2357-hKscvf/README.md).
 
 - [x] Restore account admission for native verification Jobs. The exact Central reader passed
       server dry run. Its native Job verified both private versions from the 16:21 UTC backup.
