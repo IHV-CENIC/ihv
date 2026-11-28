@@ -2,6 +2,10 @@
 
 ## 2026-11-27
 
+- Submit the reviewed InfluxDB reverse reconciliation fix through GitLab CI. The image input
+  hash and three focused tests match the validated fix. See the
+  [release checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).
+
 - Deploy the verified Dagster startup health image. The first scheduled Job completed on the
   digest. The native fixture verified the 900-second threshold. See the
   [image and scheduled observer](tmp/tasks/dev/operations-health-ci-replay-0026-JZqFRI/README.md).

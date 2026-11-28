@@ -453,10 +453,11 @@
     GPU Job completed at 12:13:09 UTC and reused all 777 PDFs. Separate CPU checks matched all
     source objects, the checkpoint, and both Qdrant indexes. MCP commit `a29edfa` adds the
     suspended CPU-first schedule and preserves one GPU writer for changed inputs. The candidate
-    passed server dry run. Publish the CPU image and provision the restricted launcher account
-    before native qualification. The original GPU schedule remains active. See the
+    passed server dry run. The CPU image context matches the CI plan. The protected MCP branch
+    has no runner with the required tag. The project account cannot create the admission policy
+    binding for the restricted launcher. Keep the GPU schedule active. See the
     [native checks](tmp/tasks/dev/reference-gpu-admission-1202-Lf5RGmXI/README.md) and
-    [candidate and access checks](tmp/tasks/dev/reference-coordinator-1234-BaeYa1fT/README.md).
+    [build and access checks](tmp/tasks/dev/reference-cpu-ci-0044-CYqbZf/README.md).
   - [x] Verify the November 26 nightly reference-ingest run. The 12:00 UTC Job finished in 117
         seconds, verified 777 documents and reported zero errors. Both Prometheus replicas
         recorded its exact success time. See the
@@ -1362,10 +1363,11 @@
 
 - [/] Restore InfluxDB reverse reconciliation. The running bridge mirrors forward points, while
   reverse history queries report HTTP 400. The local repair uses whole-second bounds before it
-  makes six-hour Flux windows. Both code reviews and the bounded native read passed. Publish
-  `influx-runtime` through GitLab CI when write access returns. Verify its image digest and
-  observe a complete reverse cycle after rollout. Preserve the forward watermark and repair
-  limits. See the [failure and replay](tmp/tasks/dev/influx-reverse-0605-sfCu1lR8/README.md).
+  makes six-hour Flux windows. Both code reviews and the bounded native read passed. GitLab job
+  199714 builds the reviewed `influx-runtime` context. Verify the digest and both forward
+  watermarks. Observe a complete reverse cycle after rollout. Preserve the repair limits. See
+  the
+  [release and deployment checks](tmp/tasks/dev/influx-runtime-ci-replay-0046-0c2hfa/README.md).
 
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
