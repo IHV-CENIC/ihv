@@ -220,6 +220,7 @@
       "oru.gp-argo.greatplains.net",
       "pas.minn.net.internet2.edu"
     ],
+    "cvat-redis": ["fiona-dtn-1.calit2.uci.edu"],
     "cvat-backend-backup": ["nautilus-it-gpu06.fullerton.edu"],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -1200,6 +1201,12 @@
       "last_reviewed": "2026-11-25",
       "review_due": "2026-12-02"
     },
+    "fiona-dtn-1.calit2.uci.edu": {
+      "reason": "The CVAT Redis master restarted repeatedly during RBD I/O stalls. The original claim replayed its data on a qualified host. Require a native RBD check before lifting the Redis placement hold.",
+      "evidence": ["tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md"],
+      "last_reviewed": "2026-11-28",
+      "review_due": "2026-12-05"
+    },
     "prp-gpu-2.t2.ucsd.edu": {
       "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines; two recorded sandbox timeouts. CVAT TLS and CephFS checks also reached their deadlines. Kafka broker 0 then lost containerd and RBD CSI access before its sandbox restarted. Require native workload recovery for each hold.",
       "evidence": [
@@ -1251,6 +1258,7 @@
     "map/k8s/postgis-regional-recovery-20261012.yaml",
     "map/k8s/postgis-regional-recovery-20261116.yaml",
     "map/k8s/postgis-west-replica.yaml",
+    "yolo/k8s/cvat-values.yaml",
     "yolo/k8s/cvat-postgres-tls-health.yaml",
     "yolo/k8s/cvat-postgres-regional-replicas.yaml",
     "yolo/k8s/sam3-i360-p-20260724-dense.yaml",

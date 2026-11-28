@@ -340,7 +340,7 @@ redis:
             - matchExpressions:
                 - key: kubernetes.io/hostname
                   operator: NotIn
-                  values:
+                  values: # node-exclusions: cvat-redis
                     - fiona-dtn-1.calit2.uci.edu
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
