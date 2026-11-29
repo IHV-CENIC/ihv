@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the 18:21 UTC Central alert-audit backup. Both private versions and both table
+  fingerprints matched. All three monitoring routes matched the native completion. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-1821-20261129-q1auuqjq/README.md).
+
 - Trace the 17:24 UTC metrics proxy OOM kill. Both replicas reset 72 shared Job-failure timers.
   All 35 IHV terminal alerts kept their timers. See the
   [timer and delivery checks](tmp/tasks/dev/shared-job-timer-20261129-h8eASqyW/README.md).

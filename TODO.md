@@ -201,6 +201,10 @@
         matched both table fingerprints and recovered 6,225 events. All three monitoring routes
         matched the native completion. See the
         [scheduled restore](tmp/tasks/dev/central-audit-1621-20261129-7N0kYb/README.md).
+  - [x] Verify the November 29 18:21 UTC Central alert-audit backup. Both private versions and
+        both table fingerprints matched. The restore recovered 6,225 audit events. Both
+        replicas and the public route matched the native completion. See the
+        [scheduled restore](tmp/tasks/dev/central-audit-1821-20261129-q1auuqjq/README.md).
   - [x] Verify the November 29 17:21 UTC Central alert-audit backup. A separate reader verified
         both private versions. The isolated restore matched both table fingerprints and
         recovered 6,225 events. All three monitoring routes matched the native completion on
