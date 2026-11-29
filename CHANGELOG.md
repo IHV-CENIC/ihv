@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the 18:31 UTC East alert-audit backup. Both private versions and both table
+  fingerprints matched. All three monitoring routes matched the native completion. See the
+  [scheduled restore](tmp/tasks/dev/east-audit-1831-20261129-ow9_nx5c/README.md).
+
 - Verify the published Dagster image for the two held Big 1 surveys. The native Job matched all
   three workflow hashes. The deployment and run launcher dry runs passed. See the
   [release verification](tmp/tasks/dev/big1-ci-image-20261129-pmD4O1lo/README.md).
