@@ -1336,11 +1336,9 @@
     OPENCV cameras. Prepare a new qualification input from that model before changing a held
     Job. See the
     [original scene and model checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
-  - The first isolated undistortion reached its 12-minute time limit. The full retry retains
+  - The first isolated undistortion reached its 12-minute time limit. The full retry retained
     one CPU, 2 GiB and the original read-only claim. Kubernetes evicted it after its temporary
-    output exceeded 3 GiB. The new Job reached Ready with 6 GiB of scratch and the same CPU,
-    memory and input. Its observer tracks scratch use and the final receipt. All four
-    production Jobs retain their original specifications and remain suspended. See the
+    output exceeded 3 GiB. The next retry completed with a 6 GiB scratch budget. See the
     [eviction and retry](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md#scratch-capacity-retry).
   - [x] Verify the read-only PINHOLE conversion of the temporal CASPAR model. The 6 GiB
         diagnostic completed at 10:19:31 UTC and verified all 1,348 registered images. The
@@ -1359,6 +1357,9 @@
         dry run rejected changing the image on a suspended Job because its Pod template is
         immutable. A new Job needs the approved model and image-list binding. See the
         [live holds and dry run](tmp/tasks/dev/caspar-hold-recheck-20261129-0RPQck/README.md).
+        The 20:08 UTC check matched all four held specifications and both claim UIDs. Both
+        claims remain Bound, and the held Jobs own no Pods. See the
+        [native hold check](tmp/tasks/dev/caspar-stale-wait-2007-20261129-qU9CF8sV/verified.json).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
