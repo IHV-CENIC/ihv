@@ -388,6 +388,11 @@
     throughout the sampled window. The storage owner needs the pending request and client
     session for this writer. See the
     [writer, claim, and Ceph checks](tmp/tasks/dev/pacific-metadata-wait-0301-20261129-YuDbJq0P/README.md).
+    At 05:59 UTC the kernel showed the Pacific writer already held its exclusive lock. The East
+    reader held its shared lock. Both waited on CephFS metadata in both samples. The Pacific
+    writer's CPU and I/O counters stayed flat. Both monitoring replicas still reported Pacific
+    slow metadata requests and five incomplete data placement groups. See the
+    [kernel locks and storage evidence](tmp/tasks/dev/regional-metadata-wait-0558-20261129-9zTwsWdp/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent

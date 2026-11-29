@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the regional mirror locks during the CephFS metadata waits. The Pacific writer holds
+  the exclusive lock, and the East reader holds its shared lock. See the
+  [process and storage evidence](tmp/tasks/dev/regional-metadata-wait-0558-20261129-9zTwsWdp/README.md).
+
 - Trace the Weather.gov warning difference across Prometheus replicas. One replica cleared the
   warnings one evaluation later. The email audit has one failure and one recovery acceptance.
   See the
