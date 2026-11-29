@@ -107,12 +107,10 @@
     Both claims also timed out on the original node and on Tide-03 after Kafka regained minimum
     ISR. See the
     [warm and replacement mount checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#cvat).
-  - [/] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
-    remain in ContainerCreating on separate nodes and recorded timeouts on the same claim. The
-    scheduled checker detected both runs. Its failure-log upload timed out. The free-space Job
-    reached its deadline, and a separate read found 2.07 TB available on the original West
-    claim. See the
-    [Pod and capacity checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#dagster-and-west-capacity).
+  - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
+        passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
+        UTC. See the
+        [Pod, Job, and capacity checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#dagster-and-west-capacity).
   - [/] Qualify CPU-only verification for unchanged nightly reference ingestion. The original
     GPU Job completed at 12:13:09 UTC and reused all 777 PDFs. Separate CPU checks matched all
     source objects, the checkpoint, and both Qdrant indexes. MCP commit `a29edfa` adds the

@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify recovery of two Dagster runs delayed by West CephFS mounts. Both original Pods
+  succeeded. See the
+  [Pod and Job results](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#dagster-and-west-capacity).
+
 - Verify the scheduled East Dagster backup after enabling the journal guard. The independent
   East reader matched all 137,268 files and checked the survey journal. See the
   [scheduled writer and readback evidence](tmp/tasks/dev/east-dagster-qualified-1128-20261129-gO4ogJFL/README.md).
