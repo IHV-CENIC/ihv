@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 09:31 UTC East alert-audit backup. An independent reader verified both private
+  versions. The isolated restore matched both table fingerprints and recovered 6,220 events.
+  All three monitoring routes matched the native completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/east-audit-0931-20261129-OU345qC9/scheduled-0931/README.md).
+
 - Measure Kafka broker 1 memory warning traffic. SMTP accepted five warnings and six
   recoveries. The working set peaked at 80.02% of the limit. Excluding active file cache put
   all 438 comparable warning samples below the threshold. See the
