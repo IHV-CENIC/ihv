@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify a combined release branch for the bridge retry and mirror readback fix. All 60 focused
+  tests passed, and both CI image input hashes matched the individual releases. Publication
+  needs GitLab Maintainer access. See the
+  [combined release checks](tmp/tasks/dev/combined-release-auth-20261129-r4I4p2/README.md).
+
 - Verify the 15:21 UTC Central alert-audit backup and recheck the East CVAT image pull. The
   Central restore recovered 6,225 audit events and matched both table fingerprints. Fiona
   pulled the exact East CVAT backup image and passed its runtime checks. See the

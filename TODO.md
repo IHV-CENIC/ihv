@@ -116,6 +116,11 @@
     HTTP 401 for the current CLI identity. Publish with Maintainer access and verify a natural
     bridge run on the image digest from CI. See the
     [release and authentication checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md#release).
+  - [x] Verify a combined release for the bridge retry and mirror readback fix. The new release
+        branch contains both reviewed patches on the current protected main tip. All 60 focused
+        tests passed. Both image input hashes match their separate release branches.
+        Publication still needs GitLab Maintainer access. See the
+        [combined release checks](tmp/tasks/dev/combined-release-auth-20261129-r4I4p2/README.md).
   - [x] Diagnose CPU throttling alerts on the TimescaleDB SQL probe and GitLab runner manager.
         The probe's five-minute CPU rate peaked at 7.4 millicores. All five native SQL checks
         passed within 0.31 seconds. The manager peaked at 3.0 millicores. The latest CI
@@ -761,6 +766,8 @@
     main tip. All 35 focused tests passed, and the image inputs match the full-gate candidate.
     GitLab publication needs authenticated Maintainer access. See the
     [release and authentication checks](tmp/tasks/dev/mirror-readback-release-20261129-IwkgbNQT/README.md).
+    The [combined release](tmp/tasks/dev/combined-release-auth-20261129-r4I4p2/README.md)
+    retains the same mirror image input hash and includes the bridge retry.
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
