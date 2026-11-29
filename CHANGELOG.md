@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 20:21 UTC Central alert-audit backup. Both private versions matched, and the
+  isolated restore recovered 6,225 audit events. All three monitoring routes reported the
+  native completion. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-2021-20261129-Lpwlx2ag/README.md).
+
 - Reduce Map sensor ingestion requests by one CPU and 1 GiB across both replicas. The rollout
   kept at least two ready endpoints, and PostgreSQL confirmed live ChirpStack writes. See the
   [usage and rollout checks](tmp/tasks/dev/service-resource-review-2012-20261129-F87QkDGs/README.md).
