@@ -185,7 +185,10 @@
         [native parser comparison](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/README.md).
   - [/] Publish the bounded XMP reader through the Dagster CI image and qualify it on a later
     scheduled metadata Job. Match the CI receipt, verify the deployed module, and compare
-    metadata and I/O for the native Job.
+    metadata and I/O for the native Job. The isolated release passed 46 focused tests on the
+    protected main base. GitLab requires Maintainer access. The terminal API returned HTTP 401,
+    and the verified SSH endpoint rejected the local key. See the
+    [release preflight](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/release.md).
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
