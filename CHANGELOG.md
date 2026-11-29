@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 07:21 UTC Central alert-audit backup. The exact-version read and isolated restore
+  passed. Both table fingerprints matched, with 6,214 recovered audit events. See the
+  [restore and monitoring checks](tmp/tasks/dev/central-audit-0721-20261129-enxQKN9G/README.md).
+
 - Verify the East CVAT catch-up. The standalone Job completed, and a separate East reader
   checked both receipts, the encrypted bundle, and all 337 exact private object versions. See
   the
