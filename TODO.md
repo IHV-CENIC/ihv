@@ -240,11 +240,12 @@
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
-  - Pacific's read-only inventory checked 1,000,768 paths and cleared the reserve check. Its
-    writer now runs on the original claims at one CPU and 2 GiB requested. The checksum and
-    destination readback handoffs are active. GitLab job 199708 published the reviewed mirror
-    worker. See the
-    [writer and publication checks](tmp/tasks/dev/bridge-archive-read-2356-Vu0ISg/README.md).
+  - Pacific's read-only inventory checked 1,000,768 paths and cleared the reserve check. The
+    original writer was OOM-killed during the initial copy. The pinned retry requests one CPU
+    and 2 GiB on the original claims. Both volumes attached. The West claim reported a CSI
+    mount timeout, and the Pod is still pending. Both verification observers track the new
+    writer UID. Keep both schedules suspended through independent readback. See the
+    [retry and mount checks](tmp/tasks/dev/pacific-oom-0130-20261129-taRULWcT/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent
