@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 16:00 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
+  verified the exact snapshots and reported zero problems. See the
+  [writer and readback checks](tmp/tasks/dev/influx-metadata-1600-20261129-xV3Oxp/README.md).
+
 - Explain the shared 12-hour warnings for the East and Pacific mirror Jobs. East continued its
   checksum reads. Pacific still waits on CephFS metadata. See the
   [warning and worker checks](tmp/tasks/dev/mirror-age-warning-20261129-1tpyju/README.md).
