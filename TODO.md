@@ -816,6 +816,12 @@
     matched both packaged files and verified two destination files with zero writes or source
     access. It rejected a FIFO. The ongoing full readback keeps its existing digest. See the
     [published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
+  - [x] Check admission for the coordinated East schedule on the published mirror image. The
+        server admitted all three suspended schedules and their Job and Pod templates. Two West
+        and three destination readers each request one CPU and 2 GiB in the candidate. The
+        combined CPU request falls from 12 to seven. Both live holds and both active seed Jobs
+        remained intact. See the
+        [admission and hold checks](tmp/tasks/dev/east-mirror-ci-schedule-20261129-IdFSmA/README.md).
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).

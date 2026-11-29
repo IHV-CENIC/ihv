@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify server admission for the coordinated East mirror on the published image. The candidate
+  requests one CPU and 2 GiB per reader. Its combined CPU request is seven. Both live schedule
+  holds remain in place. See the
+  [admission and hold checks](tmp/tasks/dev/east-mirror-ci-schedule-20261129-IdFSmA/README.md).
+
 - Deploy the alert bridge state read retry. The 16:25 UTC scheduled Job ran on the GitLab CI
   digest and reconciled 41 firing alert series. See the
   [publication and rollout checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
