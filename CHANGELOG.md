@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Verify the West alert-audit backup after two scheduled failures. The 02:11 UTC archive
+  restored 6,172 events. The 03:11 UTC backup restored 6,184 events. Both restores matched the
+  table fingerprints. See the
+  [exact version and monitoring checks](tmp/tasks/dev/west-audit-0311-20261129-I3ITJhUX/README.md).
+
 - Register the active CVAT Redis placement hold in the live node reviewer. A standalone Job
   read the corrected registry and matched all 48 due node entries and four due process entries.
   See the

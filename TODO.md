@@ -57,6 +57,17 @@
         restore matched both table fingerprints and recovered 6,176 audit events. Both named
         replicas and the public endpoint matched the completion. See the
         [exact object and restore checks](tmp/tasks/dev/central-audit-0221-20261129-3gKN3gkw/README.md).
+  - [x] Verify West alert-audit backup recovery after the November 29 failures. The 01:11 UTC
+        Job failed at DNS resolution and left no object versions. The 02:11 Job published a
+        restorable archive before its retention scan timed out. Both private receipt versions
+        have identical bytes. The 03:11 Job passed, and the isolated restore matched both table
+        fingerprints. See the
+        [exact versions and recovery checks](tmp/tasks/dev/west-audit-0311-20261129-I3ITJhUX/README.md).
+  - [ ] Cover terminal failures of regional alert-audit backups. The live per-run rule omits
+        West, Central, and East. The separate three-hour stale alert did not fire before the
+        West 03:11 recovery. Verify the latest failed-run warning and recovery for all three
+        regions. See the
+        [notification coverage check](tmp/tasks/dev/west-audit-0311-20261129-I3ITJhUX/README.md#notification-coverage).
   - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
     replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
     missing claim samples and resolved actual mounted or removed claims in tests. The
