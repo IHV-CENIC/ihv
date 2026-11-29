@@ -142,6 +142,10 @@
         readers checked the exact snapshots with zero problems. By 20:09:05 UTC both monitoring
         replicas and the public route matched all four native completion times. See the
         [writer and readback checks](tmp/tasks/dev/influx-metadata-2000-20261129-ppvysIKI/README.md).
+  - [x] Verify the 21:30 UTC West and Central InfluxDB metadata snapshots. Both scheduled
+        readers verified the exact snapshots with zero problems. The three monitoring routes
+        matched all four native completion times at 21:40 UTC. See the
+        [writer and readback checks](tmp/tasks/dev/influx-metadata-2115-2130-20261129-bxDnBf57/README.md).
   - [x] Verify recovery of the November 29 08:01 UTC email-bridge failure. The original Pod
         stayed in initialization through the deadline. Its runtime reported sandbox and
         teardown errors. The Pod cleared on its own, and the 08:12 UTC scheduled Job reconciled
