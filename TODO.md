@@ -329,6 +329,11 @@
         recovered 6,225 audit events. All three monitoring routes matched the native completion
         by 13:33:10 UTC. See the
         [restore and monitoring checks](tmp/tasks/dev/east-audit-1331-20261129-lcC3kNqY/README.md).
+  - [x] Verify the November 29 14:31 UTC East alert-audit backup. The original Job completed at
+        14:31:24 UTC. A separate reader verified both private versions. The isolated restore
+        matched both table fingerprints and recovered 6,225 audit events. All three monitoring
+        routes matched the native completion. See the
+        [restore and monitoring checks](tmp/tasks/dev/east-audit-1431-20261129-o36UnY/README.md).
   - [x] Verify the November 28 coordinated East CVAT backup. A separate reader matched both
         receipts, the encrypted bundle, and all 337 private object versions. Application
         restore remains a separate check. See the
@@ -371,6 +376,10 @@
     the unused Tide-04 attachment. It kept the existing alert result in the other namespace.
     See the
     [full live comparison](tmp/tasks/dev/pacific-attachment-recheck-0713-20261129-2ZhCxRor/README.md).
+    Both replicas still used the old rule at 14:44 UTC. The candidate again added only the
+    unused Tide-04 attachment. The project account still lacks access to change the rule or
+    inspect the attachment directly. See the
+    [current rule recheck](tmp/tasks/dev/east-audit-1431-20261129-o36UnY/README.md#pacific-attachment-rule).
   - [x] Reproduce the Pacific attachment warning gap while the writer is active. Both replicas
         see Tide-02 and Tide-04 attached. The only consumer is on Tide-02. A match by claim
         hides both attachments. A match by claim and node returns Tide-04 on both replicas. The

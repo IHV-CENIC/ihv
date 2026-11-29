@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 14:31 UTC East alert-audit backup. An isolated restore matched both table
+  fingerprints and recovered 6,225 audit events. All three monitoring routes matched the
+  original Job completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/east-audit-1431-20261129-o36UnY/README.md).
+
 - Trace the legacy ThingsBoard MQTT hostname. Its ingress points to a retired Service. The
   production load balancer returned an MQTT CONNACK on port 1883. See the
   [live route comparison](tmp/tasks/dev/thingsboard-mqtt-route-20261129-POfsfn/README.md).
