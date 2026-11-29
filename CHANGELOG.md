@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 11:11 UTC West alert-audit backup. Independent reads checked both private object
+  versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
+  events. All three monitoring routes matched the native completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-1111-20261129-ZLgW09nk/README.md).
+
 - Prepare the mirror readback worker for GitLab release. The isolated commit has the verified
   image inputs and passes all 35 focused tests. Publication needs a GitLab maintainer. See the
   [release and authentication checks](tmp/tasks/dev/mirror-readback-release-20261129-IwkgbNQT/README.md).

@@ -170,6 +170,11 @@
         matched both table fingerprints and recovered 6,214 events. All three monitoring routes
         matched the completion. See the
         [scheduled restore and monitoring](tmp/tasks/dev/west-audit-0711-20261129-aieKECED/README.md).
+  - [x] Verify the November 29 11:11 UTC West backup. The scheduled Job completed at 11:11:14
+        UTC. A separate reader verified both private object versions. The isolated restore
+        matched both table fingerprints and recovered 6,220 audit events. All three monitoring
+        routes matched the native completion. See the
+        [restore and monitoring checks](tmp/tasks/dev/west-audit-1111-20261129-ZLgW09nk/README.md).
   - [x] Verify the November 29 08:11 UTC West audit backup. The scheduled Job completed at
         08:11:14 UTC. A separate reader verified both private versions. The isolated restore
         matched both table fingerprints and recovered 6,219 audit events. All three monitoring
