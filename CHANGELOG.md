@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the scheduled East Qdrant snapshot at the staged resource budget. The restore
+  recovered all 19,923 points, and peak memory was 576.5 MiB. See the
+  [East restore and query checks](tmp/tasks/dev/qdrant-east-budget-2056-20261129-nmvCWUUT/README.md).
+
 - Verify the 20:31 UTC East alert-audit backup and the 20:32 UTC metrics proxy OOM. The restore
   recovered 6,225 events. Both replicas reset 72 shared Job timers and kept the 39 checked IHV
   Job and standby timers. See the

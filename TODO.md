@@ -1516,6 +1516,9 @@
   the December 1 02:00 UTC restart, verifies both services, and restores the original update
   strategy after the replacement passes. See the
   [resource and restart checks](tmp/tasks/dev/resource-audit-2037-20261129-rPnoDkYx/README.md).
+  An East-only restore at the staged budget matched the exact snapshot checksum and all 19,923
+  points. Peak memory was 576.5 MiB, and two vector searches matched. See the
+  [data restore check](tmp/tasks/dev/qdrant-east-budget-2056-20261129-nmvCWUUT/README.md).
 
 - [x] Reduce anonymous readings API requests after measuring four days of use. Both replicas
       now request 850 millicores and 1,728 MiB each. The rollout preserved both limits, and the
