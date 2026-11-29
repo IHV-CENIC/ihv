@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Check East mirror readback progress against its deadline. The original reader averaged 56.78
+  MB/s over 39 minutes and recorded zero memory limit or OOM events. Pacific still waits on
+  CephFS metadata. See the
+  [deadline and resource check](tmp/tasks/dev/mirror-deadline-20261129-wDILOd/README.md).
+
 - Verify the 14:11 UTC West alert-audit backup. A separate read verified both private object
   versions. An isolated restore matched both table fingerprints and recovered 6,225 events. All
   three monitoring routes matched the original completion. See the

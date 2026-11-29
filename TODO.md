@@ -629,6 +629,11 @@
         writer still waits in CephFS metadata on its original claims. Both daily schedules
         remain suspended. See the
         [regional process and Job checks](tmp/tasks/dev/monitoring-rule-drift-1144-20261129-wK9AaGYT/regional-progress.md).
+  - [x] Check the November 29 East readback deadline and memory use. The original reader
+        averaged 56.78 MB/s over 39 minutes. It needs about 37 MB/s for its current deadline.
+        The cgroup reported zero memory limit or OOM events. The Pacific writer still waits on
+        CephFS metadata. Both mirror schedules remain suspended. See the
+        [deadline and resource check](tmp/tasks/dev/mirror-deadline-20261129-wDILOd/README.md).
   - GitLab job 199336 published the verified mirror image. An earlier seed ran on the original
     claims. The initial copy finished, and the writer published two West and three East
     checksum assignments for 998,928 files at 10:08 UTC. All five readers reached Ready. The
