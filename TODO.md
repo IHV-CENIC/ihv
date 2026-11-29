@@ -834,6 +834,10 @@
         first bulk copy and source checksum pass. Its second copy was running. The original Job
         still needs to publish its receipt before independent readback. See the
         [native Job and copy stage](tmp/tasks/dev/east-dagster-reconcile-20261129-YJfBXeQs/README.md).
+  - [x] Verify that the original East writer began the destination checksum pass. The rclone
+        read counter increased by 2.60 GB in 79 seconds. The original Job and its observer
+        remain active. See the
+        [destination checksum check](tmp/tasks/dev/central-redirect-recheck-20261129-uzrGVv8Q/east-writer.md).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a

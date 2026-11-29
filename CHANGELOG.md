@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify that the original East Dagster artifact writer entered the destination checksum pass.
+  Its rclone read counter increased by 2.60 GB in 79 seconds. The receipt and independent
+  readback remain pending. See the
+  [destination checksum check](tmp/tasks/dev/central-redirect-recheck-20261129-uzrGVv8Q/east-writer.md).
+
 - Verify the 10:21 UTC Central alert-audit backup and recheck the redirect path. The isolated
   restore matched both table fingerprints and recovered 6,220 audit events. All 12 matched
   requests passed on the current shared address. See the
