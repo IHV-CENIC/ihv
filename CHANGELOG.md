@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore the November 29 East CVAT catch-up on disposable storage. All 69 logical table
+  hashes, 64 sequences, four roles, and 56 backend files matched. See the
+  [isolated restore](tmp/tasks/dev/east-cvat-bundle-restore-0731-20261129-X3MtxRLm/README.md).
+
 - Verify the 07:15 UTC Weather.gov sync. Both ThingsBoard database copies match all 234 fields
   for 117 KSTS observations. All three monitoring routes match the native completion. See the
   [source and database checks](tmp/tasks/dev/weather-watch-0715-20261129-JNWJyyia/scheduled-0715/README.md).

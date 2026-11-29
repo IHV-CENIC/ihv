@@ -142,6 +142,11 @@
         private object versions. The next scheduled backup and the full application drill
         remain open. See the
         [native completion and exact readback](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback-readback/README.md).
+  - [x] Restore the November 29 East CVAT catch-up on disposable storage. Match all 69 logical
+        table hashes, 64 sequences, four roles, and 56 backend files. An alternate TLS peer
+        also returned the exact live backend image manifest. Application login, frame reads,
+        and export still need a separate drill. See the
+        [isolated restore and image check](tmp/tasks/dev/east-cvat-bundle-restore-0731-20261129-X3MtxRLm/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the
