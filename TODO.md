@@ -91,6 +91,11 @@
     HTTP 401 for the current CLI identity. Publish with Maintainer access and verify a natural
     bridge run on the image digest from CI. See the
     [release and authentication checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md#release).
+  - [x] Diagnose CPU throttling alerts on the TimescaleDB SQL probe and GitLab runner manager.
+        The probe's five-minute CPU rate peaked at 7.4 millicores. All five native SQL checks
+        passed within 0.31 seconds. The manager peaked at 3.0 millicores. The latest CI
+        pipeline finished before its alert started. Both CPU budgets stay in place. See the
+        [alert and workload checks](tmp/tasks/dev/cpu-throttling-20261129-J9IBWbWE/README.md).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16

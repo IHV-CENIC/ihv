@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Trace the CPU throttling alerts to the TimescaleDB SQL readiness probe and GitLab runner
+  manager. Both used less than 8 millicores in the highest five-minute sample. Five native SQL
+  checks passed. The latest CI pipeline finished before the runner alert started. See the
+  [alert and workload checks](tmp/tasks/dev/cpu-throttling-20261129-J9IBWbWE/README.md).
+
 - Prepare one retry for a Kubernetes timeout while the bridge reads saved alert state. A state
   write gets one attempt. The package recovered the saved state on Linux after a real socket
   timeout. GitLab publication remains open. See the
