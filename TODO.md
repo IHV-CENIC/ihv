@@ -326,6 +326,12 @@
         fixture was removed. Production controllers, ingress, claims, and all 337 source object
         versions passed postflight. See the
         [full offline restore](tmp/tasks/dev/east-cvat-full-drill-20261129-M6pe2qqo/README.md).
+  - [x] Verify the East CVAT backup warnings and preflight the next scheduled image. Both
+        monitoring replicas and the public route matched the native last success. SMTP accepted
+        one email for the failed run and one for stale success. The pinned image passed on the
+        original and catch-up hosts. The older registry peer still timed out from the original
+        host. Verify the November 30 natural backup separately. See the
+        [warning and image checks](tmp/tasks/dev/east-cvat-preflight-20261129-2SPxQCfV/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the

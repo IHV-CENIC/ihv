@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the East CVAT schedule warnings and pinned image. SMTP accepted one email for each
+  warning. The backup image and tools ran on both tested hosts. An older registry peer still
+  timed out from the original host. See the
+  [warning and image checks](tmp/tasks/dev/east-cvat-preflight-20261129-2SPxQCfV/README.md).
+
 - Restore Central audit backup coverage through a standalone catch-up. An independent restore
   recovered 6,224 events and matched both table fingerprints. Both failed upload prefixes had
   zero versions. The 13:21 UTC scheduled run remains open. See the
