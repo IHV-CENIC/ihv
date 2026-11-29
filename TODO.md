@@ -81,6 +81,16 @@
         succeeded. Three read-only API requests passed on each of two nodes, including the
         incident node. No terminal notifications or captures were pending at 11:50 UTC. See the
         [failure and recovery checks](tmp/tasks/dev/bridge-failure-1145-20261129-6qFhducF/README.md).
+  - [x] Prepare one retry for a Kubernetes timeout when the email bridge reads saved state. The
+        timeout shares the existing two-retry budget. State writes get one attempt. The full
+        repository checks passed. The package recovered from a real socket timeout and returned
+        the original saved state under the bridge's pinned Linux Python image. See the
+        [state read retry checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md).
+  - [/] Publish the bridge state read retry through GitLab CI. Local release commit `b8478d65`
+    contains the code and focused tests on the protected main tip. The NRP GitLab API returned
+    HTTP 401 for the current CLI identity. Publish with Maintainer access and verify a natural
+    bridge run on the image digest from CI. See the
+    [release and authentication checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md#release).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16

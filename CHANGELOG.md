@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Prepare one retry for a Kubernetes timeout while the bridge reads saved alert state. A state
+  write gets one attempt. The package recovered the saved state on Linux after a real socket
+  timeout. GitLab publication remains open. See the
+  [state read retry checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md).
+
 - Trace the 11:45 UTC bridge failure to the Kubernetes API connection during state load. The
   next scheduled run succeeded. Read-only probes passed on the incident and recovery nodes. See
   the

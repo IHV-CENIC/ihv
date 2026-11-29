@@ -17,6 +17,7 @@ import sys
 import time
 import zlib
 from typing import Any
+from urllib.error import URLError
 
 from k8s.failure_logging.k8s_failure_alert_state import empty_state
 from k8s.runtime.k8s_service_account import (
@@ -112,7 +113,7 @@ class KubernetesAnnotationStateStore:
         *,
         payload: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Read with bounded throttling retries or perform one authenticated state write.
+        """Retry a throttled or timed-out read or perform one authenticated state write.
 
         Args:
             method: HTTP method, either ``GET`` or ``PATCH``.
@@ -123,11 +124,12 @@ class KubernetesAnnotationStateStore:
 
         Raises:
             RuntimeError: If Kubernetes rejects the request.
-            urllib.error.URLError: If the API server cannot be reached.
+            TimeoutError, urllib.error.URLError: If the API cannot complete the request.
             json.JSONDecodeError: If the response body is malformed.
         """
 
         retries = 0
+        timeout_retried = False
         while True:
             try:
                 return self.client.request(
@@ -139,14 +141,23 @@ class KubernetesAnnotationStateStore:
                     else None,
                 )
             except KubernetesApiError as exc:
-                if method == "GET" and exc.status_code == 429 and retries < 2:
-                    retries += 1
-                    time.sleep(retries)
-                    continue
-                raise RuntimeError(
-                    f"Kubernetes alert-state {method} failed with HTTP "
-                    f"{exc.status_code}: {exc.detail}"
-                ) from exc
+                if method != "GET" or exc.status_code != 429 or retries >= 2:
+                    raise RuntimeError(
+                        f"Kubernetes alert-state {method} failed with HTTP "
+                        f"{exc.status_code}: {exc.detail}"
+                    ) from exc
+            except (TimeoutError, URLError) as exc:
+                reason = exc.reason if isinstance(exc, URLError) else exc
+                if (
+                    method != "GET"
+                    or retries >= 2
+                    or timeout_retried
+                    or not isinstance(reason, TimeoutError)
+                ):
+                    raise
+                timeout_retried = True
+            retries += 1
+            time.sleep(retries)
 
     def load(self) -> dict[str, Any]:
         """Load versioned transition state from the CronJob annotation.
