@@ -46,6 +46,12 @@
         evaluations after rollout. The public route matched the updated expressions. The
         delivery audit found zero new rows for the four identities. See the
         [trace, regression, and live rollout](tmp/tasks/dev/memory-snapshot-boundary-20261129-xFFmy8da/README.md).
+  - [x] Match four more proxy OOM kills to both monitoring replicas on November 29. Each kill
+        interrupted both scrapes. Replica 1 reset four timers after the final kill. The
+        boundary fix later held all four timers on both replicas through 120 successful scrapes
+        each. Both audit databases found zero accepted standby memory warnings in the incident
+        or post-rollout windows. See the
+        [scrape and delivery comparison](tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).
   - [x] Deploy the Kafka memory warning correction. Both named replicas and the public route
         verified the updated warning and both ratios for all three brokers. The replay put 438
         of 441 old warning samples below 70% on each replica. The warning keeps its original

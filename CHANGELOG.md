@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Match four more shared metrics proxy OOM kills to scrape failures on both replicas. Both
+  replicas kept all four standby warning timers through 120 scrapes after the boundary fix. See
+  the [scrape and delivery comparison](tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).
+
 - Trace three ChirpStack archive monitor deadlines after the Haosu-09 reboot. Both 08:03 UTC
   schedules passed. Neither replica recorded a firing archive stale alert. See the
   [monitor and host timeline](tmp/tasks/dev/chirpstack-deadman-0801-20261129-WHFHBr/README.md).

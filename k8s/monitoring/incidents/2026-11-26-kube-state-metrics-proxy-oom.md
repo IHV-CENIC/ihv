@@ -105,3 +105,16 @@ scrapes. The next scrapes published the completion about 80 to 87 seconds after 
 finished. Both replicas and the public route matched the native completion at 10:33:23 UTC.
 
 - [Scrape timing and alert continuity](../../../tmp/tasks/dev/east-backup-scrape-1047-20261129-jQeq0pne/README.md)
+
+## November 29 afternoon recurrence
+
+Four more main-proxy OOM kills interrupted both replicas at 12:56:23, 13:07:22, 13:09:22, and
+13:11:22 UTC. The restart count rose from 17 to 21. The proxy kept its 40 MiB limit. Paired
+failure windows overlapped by 5.33 to 6.12 seconds. In the same six hours, 359 pairs of
+successful scrapes overlapped, with a maximum overlap of 26.67 seconds.
+
+Replica 1 reset four database memory timers after the last kill. The boundary fix qualified by
+13:55:22 UTC. Both replicas kept all four timers through 120 later successful scrapes each. The
+West and East audit copies recorded zero SMTP acceptances for those warnings in the incident
+and post-rollout windows. The project account still cannot patch the shared Deployment. See the
+[paired scrape and delivery checks](../../../tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).
