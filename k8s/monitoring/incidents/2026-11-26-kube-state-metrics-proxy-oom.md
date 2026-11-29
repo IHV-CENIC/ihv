@@ -118,3 +118,16 @@ Replica 1 reset four database memory timers after the last kill. The boundary fi
 West and East audit copies recorded zero SMTP acceptances for those warnings in the incident
 and post-rollout windows. The project account still cannot patch the shared Deployment. See the
 [paired scrape and delivery checks](../../../tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).
+
+## November 29 late recurrence
+
+Both replicas matched the 17:24:25, 20:10:22, and 20:32:24 UTC failed scrapes to main-proxy OOM
+kills. The Pod stayed the same, and the restart count rose from 21 to 24. The three container
+lifetimes reached sampled peaks of 40.20 to 40.90 MiB against the 40 MiB limit. Around the
+latest kill, successful scrapes carried about 2.97 million samples. The earlier 64 MiB fixture
+used the same image and a similar sample count.
+
+The owner still needs the deployed configuration and the proxy and kubelet records to check an
+increased memory limit in production. The project account cannot patch the shared Deployment.
+See the
+[exact memory and scrape comparison](../../../tmp/tasks/dev/ksm-memory-handoff-2101-20261129-F21McOCH/README.md).
