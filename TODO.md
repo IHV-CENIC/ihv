@@ -1534,6 +1534,11 @@
         writes. Replication returned HTTP 204. The observer still samples the same standby. See
         the
         [replica and primary checks](tmp/tasks/dev/influx-stability-1053-20261129-5tCag9xK/README.md).
+  - [x] Check standby recovery from 10:58 to 14:25 UTC on November 29. Both replicas recorded
+        zero new writer timeouts or HTTP 500 writes and counted 3,111 completed RBD writes.
+        Replication returned HTTP 204. The storage owner still needs the earlier RBD client and
+        OSD operation records. See the
+        [extended standby check](tmp/tasks/dev/influx-stability-1425-20261129-IorsDoa8/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15

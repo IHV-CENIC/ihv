@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify InfluxDB standby recovery through 14:25 UTC. Both replicas recorded zero new writer
+  timeouts or HTTP 500 writes after 10:58 UTC. The standby completed 3,111 more RBD writes, and
+  the primary reported HTTP 204. See the
+  [extended standby check](tmp/tasks/dev/influx-stability-1425-20261129-IorsDoa8/README.md).
+
 - Verify the 14:21 UTC Central alert-audit backup. A separate reader verified both private
   object versions, and an isolated restore matched both table fingerprints and recovered 6,225
   audit events. All three monitoring routes matched the native completion. See the
