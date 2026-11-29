@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Reproduce NRP ingress peer timeouts from the workstation and two cluster Pods. The alternate
+  address returned HTTP on all 30 requests. See the
+  [three-source recheck](tmp/tasks/dev/ingress-peer-recheck-0625-20261129-TzgXC8YD/README.md).
+
 - Verify the 06:21 UTC Central alert-audit backup. A separate reader verified both private
   versions. The isolated restore matched both table fingerprints and recovered 6,211 events.
   See the

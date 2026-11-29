@@ -179,9 +179,12 @@
         [step, run, and health checks](tmp/tasks/dev/dagster-health-0510-20261129-hFMdlMMx/README.md).
   - [/] SKIP: Trace the intermittent NRP ingress peer `137.164.28.180`. A check from the
     workstation and a cluster Pod timed out on 17 of 20 requests to that peer. The same five
-    hostnames answered all 20 requests through `67.58.51.132`. The platform owner needs to
-    check the ingress and the Fullerton kubelet pull logs. See the
-    [paired peer checks](tmp/tasks/dev/ingress-peers-0527-20261129-pRrDD5ZD/README.md).
+    hostnames answered all 20 requests through `67.58.51.132`. At 06:25 UTC the workstation and
+    two cluster Pods timed out on 21 of 30 requests to the first peer. All 30 requests to the
+    second peer returned HTTP. The platform owner needs ingress and Fullerton kubelet pull
+    logs. See the
+    [first observation](tmp/tasks/dev/ingress-peers-0527-20261129-pRrDD5ZD/README.md) and the
+    [three-source recheck](tmp/tasks/dev/ingress-peer-recheck-0625-20261129-TzgXC8YD/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
