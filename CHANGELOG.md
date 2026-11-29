@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the 17:21 UTC Central alert-audit backup. Both private versions and both table
+  fingerprints matched. The restore recovered 6,225 events. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-1721-20261129-aaK3P5/README.md).
+
 - Restore the current ChirpStack core database from the East archive. The disposable restore
   recovered 25 table data entries, including 11 applications and 27 devices. See the
   [core restore](tmp/tasks/dev/chirpstack-east-core-restore-20261129-z5gtgu/README.md).
