@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Trace the 12:21 UTC Central alert-audit backup and its catch-up to two upload failures. The
+  signed read checks also timed out. SMTP accepted one failure notification. See the
+  [backup and transport checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/README.md).
+
 - Trace the CPU throttling alerts to the TimescaleDB SQL readiness probe and GitLab runner
   manager. Both used less than 8 millicores in the highest five-minute sample. Five native SQL
   checks passed. The latest CI pipeline finished before the runner alert started. See the
