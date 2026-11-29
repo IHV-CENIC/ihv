@@ -732,10 +732,13 @@
       standard strict verification and matched their UIDs. See the
       [live certificate and SDK checks](../tmp/tasks/map/local-kubernetes-tls-20261129-KfWjA6OO/README.md).
 
-- [ ] Retire the old Kubernetes TLS compatibility hook from Dagster. The webserver and daemon
-      passed authenticated SDK reads with isolated Python and strict defaults. Qualify the
-      rebuilt image and a scheduled run. Check the other service-account clients before
-      changing their settings.
+- [/] Retire the old Kubernetes TLS compatibility hook from Dagster. The webserver and daemon
+  passed authenticated SDK reads with isolated Python and strict defaults. Both build paths now
+  omit the hook. The full repository gate and protected-main CI input checks passed. Restore
+  GitLab write access, publish the scoped image, and qualify both services and a scheduled run
+  on the immutable digest. Check the other service-account clients before changing their
+  settings. See the
+  [source and release checks](../tmp/tasks/map/dagster-strict-tls-20261129-Vmr7xmQ7/README.md).
 
 - [x] Bind cached ODM report inputs to canonical catalog source IDs before registration.
   - The registration owner resolves physical URI and asset class before writes. It reuses

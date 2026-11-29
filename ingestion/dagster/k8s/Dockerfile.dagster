@@ -104,7 +104,6 @@ COPY storage/s3/s3_copy_receipt.py /workspace/storage/s3/s3_copy_receipt.py
 COPY storage/s3/s3_cli.py /workspace/storage/s3/s3_cli.py
 COPY storage/s3/s3_object_metadata.py /workspace/storage/s3/s3_object_metadata.py
 COPY storage/s3/s3_uri.py /workspace/storage/s3/s3_uri.py
-COPY ingestion/dagster/k8s/sitecustomize.py /workspace/sitecustomize.py
 COPY ingestion/sorter/ /workspace/ingestion/sorter/
 COPY storage/s3/__init__.py /workspace/storage/s3/__init__.py
 COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py storage/scripts/s3_operation_lock_stores.py /workspace/storage/scripts/

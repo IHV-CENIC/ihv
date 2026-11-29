@@ -200,7 +200,6 @@ else
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/summary_values.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/text_values.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/time_helpers.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "ingestion/dagster/k8s/sitecustomize.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/__init__.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/__init__.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/s3_operation_lock.py"

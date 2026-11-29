@@ -77,6 +77,16 @@ def test_map_envrc_activates_the_isolated_dagster_environment() -> None:
     assert "':(glob)**/.envrc'" in makefile
 
 
+def test_dagster_image_omits_tls_startup_hook() -> None:
+    """Keep the old Kubernetes TLS override out of the Dagster image."""
+    dagster = Path("ingestion/dagster")
+    dockerfile = (dagster / "k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = (dagster / "build_dagster_image_in_k8s.sh").read_text(encoding="utf-8")
+    assert not (dagster / "k8s/sitecustomize.py").exists()
+    assert "sitecustomize.py" not in dockerfile
+    assert "sitecustomize.py" not in build_script
+
+
 def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:
     """Cluster Dagster pods must load every product package from one image revision."""
 
@@ -119,9 +129,6 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert "common/values/geographic_distance.py" in dockerfile
     assert "COPY k8s/runtime/k8s_service_account.py" in dockerfile
     assert (
-        "COPY ingestion/dagster/k8s/sitecustomize.py /workspace/sitecustomize.py" in dockerfile
-    )
-    assert (
         'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_cli.py"'
         in build_script
     )
@@ -148,10 +155,6 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert (
         'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/k8s_se'
         'rvice_account.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "ingestion/dagster/'
-        'k8s/sitecustomize.py"'
     ) in build_script
     assert (
         'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_uri.py"'

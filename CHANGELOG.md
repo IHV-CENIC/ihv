@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Remove the legacy Kubernetes TLS startup hook from both Dagster image recipes. The full
+  repository gate and CI input checks passed. Publishing and deployment remain pending. See the
+  [source and release checks](tmp/tasks/map/dagster-strict-tls-20261129-Vmr7xmQ7/README.md).
+
 - Verify strict Kubernetes API certificate validation after the chain changed. Both local
   Python SDKs and both Dagster services read the current Big 1 metadata Jobs with strict
   verification and matched their UIDs. See the
