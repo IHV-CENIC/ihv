@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 17:30 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
+  verified the exact writer snapshots. See the
+  [writer and readback checks](tmp/tasks/dev/influx-metadata-1730-20261129-ooYg9O/README.md).
+
 - Start ChirpStack from the restored November 29 database and state. Four Studio ciphertexts
   matched the verified East copies. The isolated API matched all 11 applications and 27
   devices. See the
