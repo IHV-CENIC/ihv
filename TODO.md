@@ -1433,6 +1433,13 @@
         matches Git. A standalone native reviewer matched the local report for all 48 due node
         entries and four due process entries. See the
         [registry and native checks](tmp/tasks/dev/node-registry-drift-0306-20261129-7kHkiPIE/README.md).
+  - [x] Audit live hostname exclusions before the November 30 review. The live registry matched
+        Git. All 46 checked workload definitions covered their source exclusions. The Dagster
+        launcher and CVAT Redis also matched their profiles. Both monitoring replicas agreed
+        that 29 of 51 distinct held hosts were Ready without a reported pressure, taint, or
+        scheduling block in the query. Hold release still needs the original workload checks.
+        See the
+        [live placement audit](tmp/tasks/dev/node-exclusion-recheck-1410-20261129-NmsgiI1h/README.md).
   - [x] Reconcile the November 29 CronJob success records after retention removed more Jobs.
         Native Jobs explain 46 successes. Both monitoring replicas verify the expired Direct
         ODM Job. The weekly review still reports the archived manual run. Three unverified

@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Audit live hostname exclusions before the November 30 review. The registry matched Git. All
+  46 checked workload definitions covered their source exclusions. The Dagster launcher and
+  CVAT Redis matched their profiles. See the
+  [live placement audit](tmp/tasks/dev/node-exclusion-recheck-1410-20261129-NmsgiI1h/README.md).
+
 - Verify the 14:00 UTC West and Central InfluxDB metadata snapshots. Both writers completed.
   The 14:07 scheduled readers opened the latest Bolt files from read-only destination claims
   and reported zero problems. See the
