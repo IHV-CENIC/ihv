@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 10:40, 10:50, and 11:00 UTC PurpleAir deliveries. Independent reads matched all
+  three observations in InfluxDB and both ThingsBoard copies. Kafka had no unavailable or
+  under-replicated partitions. See the
+  [independent reads and Kafka checks](tmp/tasks/dev/purpleair-delivery-1100-20261129-8KVtO4jB/README.md).
+
 - Recheck both NRP ingress peers from the workstation and two cluster Pods. One peer timed out
   on 26 of 30 matched requests. The other returned HTTP for all 30. See the
   [11:01 peer comparison](tmp/tasks/dev/ingress-peer-recheck-1102-20261129-je2YqpZm/README.md).

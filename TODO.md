@@ -1236,6 +1236,11 @@
         unavailable, under-replicated, or below-minimum-ISR partitions. Both monitoring
         replicas still saw four down Ceph OSDs and slow operations. See the
         [native checks and standby measurements](tmp/tasks/dev/chirpstack-east-1030-20261129-0Jy0JBGE/kafka-and-sizing.md).
+  - [x] Verify the 10:40, 10:50, and 11:00 UTC PurpleAir deliveries on November 29. InfluxDB
+        and both ThingsBoard database copies matched all three source hashes. Kafka had zero
+        unavailable, under-replicated, or below-minimum-ISR partitions. Both monitors still
+        reported four down OSDs and slow operations. See the
+        [independent reads and Kafka checks](tmp/tasks/dev/purpleair-delivery-1100-20261129-8KVtO4jB/README.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
