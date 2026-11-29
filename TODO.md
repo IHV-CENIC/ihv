@@ -1141,6 +1141,13 @@
   broker cgroups recorded zero memory limit hits and OOM events. See the
   [current RSS and broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
 
+- [x] Measure Kafka broker 1 memory during the November 29 warning window. Five warnings and
+      six recoveries reached SMTP. The working set peaked at 80.02% of its 3 GiB limit.
+      Excluding active file cache put 438 of 441 warning samples below 70% on each replica.
+      Three samples lacked cache data. The broker recorded zero limit hits, OOMs, or restarts.
+      See the
+      [delivery audit and memory breakdown](tmp/tasks/dev/terminal-delivery-0917-20261129-D5OjpQsI/README.md).
+
 - [/] Restore stable ThingsBoard Kafka replication during Ceph I/O stalls. On November 28 all
   three brokers stayed Ready while 653 partitions lost replicas and up to 622 fell below
   minimum ISR. The controller timed out on broker heartbeats. All three broker volumes use the

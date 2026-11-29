@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Measure Kafka broker 1 memory warning traffic. SMTP accepted five warnings and six
+  recoveries. The working set peaked at 80.02% of the limit. Excluding active file cache put
+  all 438 comparable warning samples below the threshold. See the
+  [delivery audit and memory breakdown](tmp/tasks/dev/terminal-delivery-0917-20261129-D5OjpQsI/README.md).
+
 - Verify the 09:21 UTC Central alert-audit backup. The independent reader verified both private
   versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
   events. See the
