@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Reproduce the Fullerton CVAT backup TLS timeout. All ten default attempts failed, and all ten
+  smaller-segment attempts passed. The backup placement hold remains active. See the
+  [paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md).
+
 - Verify the 20:21 UTC Central alert-audit backup. Both private versions matched, and the
   isolated restore recovered 6,225 audit events. All three monitoring routes reported the
   native completion. See the

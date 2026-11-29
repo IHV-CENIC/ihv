@@ -1761,6 +1761,11 @@
   at its default size. Keep the hold pending a platform trace. See the
   [segment-size evidence](tmp/tasks/dev/fullerton-tls-packet-size-2310-6bUkP6/README.md).
 
+  On November 29 all ten Fullerton default TLS attempts timed out. All ten smaller-segment
+  attempts passed. Four traces received the PostgreSQL SSL response but zero TLS bytes. The
+  control host passed all 20 attempts. Keep the backup hold pending a platform trace. See the
+  [paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md).
+
   - [x] Reconcile the CVAT Redis hold in the live node review registry. The ConfigMap now
         matches Git. A standalone native reviewer matched the local report for all 48 due node
         entries and four due process entries. See the
