@@ -404,7 +404,11 @@
     and kept the Job failure. See the
     [current replay](tmp/tasks/dev/replacement-proxy-0210-20261128-Izk9w6T3/proof.json). The
     project account cannot patch the shared rule. See the
-    [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md).
+    [live replay and native failure](tmp/tasks/dev/urgent-1316-goBW1gBt/waiting-alert.md). The
+    November 29 replay found 112 firing samples for each failed Pod on each replica. The
+    candidate removed every false waiting result and kept the native Job failure signal. No
+    terminal waiting alert was firing at the current check. See the
+    [24-hour replay](tmp/tasks/dev/terminal-waiting-recheck-20261129-mtpgjn/README.md).
   - [x] Restore command-only failure archives when the application supplies its own `common`
         package. PurpleAir failed to archive diagnostics from its application directory. The
         local fix saved all four artifacts and preserved the original child environment and

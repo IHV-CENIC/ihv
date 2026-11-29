@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Replay the shared waiting rule against two failed CI Pods. Both replicas reported 112 false
+  waiting samples for each Pod. The candidate removed those results while the Job failure
+  remained visible. See the
+  [24-hour replay](tmp/tasks/dev/terminal-waiting-recheck-20261129-mtpgjn/README.md).
+
 - Arm a readback fallback for the November 30 East CVAT backup. The fallback checks the
   original scheduled Job and its receipt before using the alternate East endpoint. Six fixture
   checks passed. See the
