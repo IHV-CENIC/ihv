@@ -169,6 +169,12 @@ limit. Both regional Pods recovered on their original claims. Their effective sh
 are 2,457 MiB. The West writer reports two streaming receivers. See the
 [qualification and rollout](../../../tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
 
+On November 29, the East and Pacific standby requests and limits fell to 10 GiB. The promotion
+fixture peaked at 5.73 GiB with zero OOM events. Both restarted on their original claims and
+resumed TLS replication. Their effective shared buffers are 2 GiB. The West writer kept its
+original Pod and reported two streaming receivers after the rollout. See the
+[10 GiB qualification and rollout](../../../tmp/tasks/dev/tb-database-sizing-20261129-noxSrr4K/README.md).
+
 ### Target discovery
 
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations

@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Reduce the East and Pacific TimescaleDB memory requests and limits from 12 GiB to 10 GiB.
+  Both standbys kept their original claims and resumed TLS replication. The qualified promotion
+  test peaked at 5.73 GiB. See the
+  [promotion and rollout checks](tmp/tasks/dev/tb-database-sizing-20261129-noxSrr4K/README.md).
+
 - Bound XMP reads in new ODM metadata Jobs when the full packet fits in the first 64 KiB. The
   native parser returned identical metadata for six Big 1 TIFFs. The full repository checks
   passed. See the

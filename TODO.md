@@ -1744,6 +1744,13 @@
         restart at 13:13 UTC. See the
         [memory and timer checks](tmp/tasks/dev/database-memory-7d-20261129-ub9rIh/README.md).
 
+- [x] Qualify and apply a 10 GiB memory budget to the East and Pacific TimescaleDB standbys.
+      The isolated promotion test peaked at 5.73 GiB with zero OOM events. Both replacements
+      kept their original claims, resumed TLS replication, and matched the warm read. West kept
+      both streaming receivers after the rollout. The standby requests fell by 4 GiB in total.
+      See the
+      [promotion and rollout checks](tmp/tasks/dev/tb-database-sizing-20261129-noxSrr4K/README.md).
+
 - [/] Reduce the extra West ThingsBoard recovery copy's memory after its RBD pool recovers. The
   six-day total memory peak across both monitoring replicas was 3.03 GiB. Kubernetes accepted 8
   GiB requests and limits in a server dry run. The exact pool has 211 degraded placement
