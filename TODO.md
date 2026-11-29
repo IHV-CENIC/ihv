@@ -606,6 +606,11 @@
     their default routes. The old address still timed out on all seven forced requests. The
     advertised IPv6 route worked from only one test Pod. See the
     [authoritative DNS and TLS comparison](tmp/tasks/dev/ingress-dns-convergence-20261129-wbN8R6/README.md).
+    At 17:41 and 17:44 UTC all six authoritative servers again returned `137.164.28.180`. The
+    workstation's default Prometheus and CVAT checks timed out. The alternate peer answered all
+    six pinned workstation checks. Both internal replicas were ready. The NRP owner needs the
+    DNS routing decision and ingress logs for this window. See the
+    [DNS recurrence and route checks](tmp/tasks/dev/ingress-peer-recurrence-1741-20261129-ajTfKf/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk

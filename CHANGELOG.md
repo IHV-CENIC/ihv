@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Reproduce NRP ingress timeouts on the published IPv4 peer. Six authoritative servers returned
+  the intermittent peer, and the alternate answered all six pinned workstation checks. Both
+  internal monitoring replicas were ready. See the
+  [DNS recurrence and route checks](tmp/tasks/dev/ingress-peer-recurrence-1741-20261129-ajTfKf/README.md).
+
 - Verify the 17:30 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
   verified the exact writer snapshots. See the
   [writer and readback checks](tmp/tasks/dev/influx-metadata-1730-20261129-ooYg9O/README.md).
