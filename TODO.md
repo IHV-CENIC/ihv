@@ -72,6 +72,10 @@
         restored all 158 files from the exact object version. Both replicas and the public
         route matched the completion. See the
         [native Job and isolated restore](tmp/tasks/dev/direct-odm-backup-0911-20261129-mxxMOJex/README.md).
+  - [x] Verify the November 29 09:15 UTC Weather.gov sync. The scheduled Job completed at
+        09:17:53 UTC. Both ThingsBoard copies matched 240 fields for 120 KSTS observations. The
+        three monitoring routes matched the completion after a brief scrape difference. See the
+        [source readback and scrape samples](tmp/tasks/dev/weather-0915-20261129-M0g5LV4l/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
         recorded backup time persisted. Native and raw monitoring results matched again by
