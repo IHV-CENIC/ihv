@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 14:00 UTC West and Central InfluxDB metadata snapshots. Both writers completed.
+  The 14:07 scheduled readers opened the latest Bolt files from read-only destination claims
+  and reported zero problems. See the
+  [scheduled writers and readback](tmp/tasks/dev/influx-metadata-1400-20261129-nfJh762M/README.md).
+
 - Audit terminal Job alerts after the memory rule rollout. All 35 firing alerts matched one
   native failed Job UID, one saved acknowledgment, one capture receipt, and one SMTP acceptance
   each. The nine-day audit found no duplicates across 65 terminal Job UIDs. See the
