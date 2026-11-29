@@ -619,12 +619,11 @@ def verify_media(
             safe_path(name)
             if not SHA256.fullmatch(row["sha256"]) or row["size"] < 0:
                 raise ValueError("The file receipt is invalid.")
-            path = destination / name
-            if path.is_symlink() or path.stat().st_size != row["size"]:
+            info = (destination / name).lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_size != row["size"]:
                 raise ValueError("The destination file identity differs.")
         for directory in receipt["directories"]:
-            path = destination / safe_path(directory)
-            if path.is_symlink() or not path.is_dir():
+            if not (destination / safe_path(directory)).is_dir(follow_symlinks=False):
                 raise ValueError("The destination directory differs.")
         with tempfile.TemporaryDirectory(prefix="ihv-media-readback-") as temporary:
             workspace = Path(temporary)

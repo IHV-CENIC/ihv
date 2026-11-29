@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Check each receipt path once during independent shared-media readback. Reject nonregular
+  files before the full SHA-256 comparison. See the
+  [readback verification](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
+
 - Verify the regional mirror locks during the CephFS metadata waits. The Pacific writer holds
   the exclusive lock, and the East reader holds its shared lock. See the
   [process and storage evidence](tmp/tasks/dev/regional-metadata-wait-0558-20261129-9zTwsWdp/README.md).

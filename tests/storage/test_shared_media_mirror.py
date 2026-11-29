@@ -478,6 +478,44 @@ def test_readback_rejects_tampered_or_unsafe_receipt(source, tmp_path):
         mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
 
 
+def test_readback_checks_receipt_paths_once_before_checksum(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    result = copy(source, destination)
+    receipt = json.loads((destination / result["receipt"]).read_text())
+    lookups = {
+        str(destination / name): 0 for name in (*receipt["files"], *receipt["directories"])
+    }
+
+    def count_lookup(operation):
+        def counted(path, *args, **kwargs):
+            if isinstance(path, (str, os.PathLike)) and os.fspath(path) in lookups:
+                lookups[os.fspath(path)] += 1
+            return operation(path, *args, **kwargs)
+
+        return counted
+
+    monkeypatch.setattr(os, "stat", count_lookup(os.stat))
+    monkeypatch.setattr(os, "lstat", count_lookup(os.lstat))
+
+    assert mirror.verify_media(destination)["verified_files"] == result["files"]
+    assert set(lookups.values()) == {1}
+
+
+def test_readback_rejects_fifo_before_checksum(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    result = copy(source, destination)
+    fifo = destination / "IHV_UPLOAD/zero"
+    fifo.unlink()
+    os.mkfifo(fifo)
+
+    def unexpected_checksum(*args, **kwargs):
+        pytest.fail("The readback must reject the FIFO before starting rclone.")
+
+    monkeypatch.setattr(mirror, "run_rclone", unexpected_checksum)
+    with pytest.raises(ValueError, match="The destination file identity differs"):
+        mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
+
+
 def test_readback_rejects_changed_staged_paths(source, tmp_path, monkeypatch):
     """A matching comparison report cannot authorize paths outside the receipt."""
     destination = tmp_path / "east"
