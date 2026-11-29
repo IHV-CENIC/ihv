@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Start ChirpStack from the restored November 29 database and state. Four Studio ciphertexts
+  matched the verified East copies. The isolated API matched all 11 applications and 27
+  devices. See the
+  [combined application restore](tmp/tasks/dev/chirpstack-east-app-drill-20261129-Bb9qg7/README.md).
+
 - Restore the 17:31 UTC East alert-audit backup. Both private versions and both table
   fingerprints matched. The restore recovered 6,225 events. See the
   [scheduled restore](tmp/tasks/dev/east-audit-1731-20261129-ZCVAHW/README.md).

@@ -387,6 +387,11 @@
         loaded 3,118 keys. The primary broker reported 1,304,961 stored messages, and the
         archive broker reported 51. Both passed a local QoS 1 delivery check. See the
         [state restore](tmp/tasks/dev/chirpstack-east-state-restore-20261129-l55cda/README.md).
+  - [x] Verify the restored November 29 ChirpStack application and state together. The four
+        Studio ciphertexts matched their verified East copies. The isolated production image
+        connected to the restored primary broker. Its authenticated API matched all 11
+        applications and 27 devices. See the
+        [combined application restore](tmp/tasks/dev/chirpstack-east-app-drill-20261129-Bb9qg7/README.md).
   - [x] Verify the November 29 08:31 UTC East alert-audit backup. The scheduled Job completed
         at 08:31:36 UTC. A separate reader verified both private versions, and the isolated
         restore matched both table fingerprints and recovered 6,220 audit events. Both named
