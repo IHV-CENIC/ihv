@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify recovery from the 15:17 UTC InfluxDB standby timeouts. Replication returned HTTP 204.
+  Both databases matched 463 typed rows across 33 measurements. See the
+  [replication and readback checks](tmp/tasks/dev/influx-standby-recurrence-1517-20261129-omqUCE/README.md).
+
 - Match four more shared metrics proxy OOM kills to scrape failures on both replicas. Both
   replicas kept all four standby warning timers through 120 scrapes after the boundary fix. See
   the [scrape and delivery comparison](tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).

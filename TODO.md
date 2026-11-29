@@ -1685,6 +1685,12 @@
         OSD operation records. See the
         [extended standby check](tmp/tasks/dev/influx-stability-1425-20261129-IorsDoa8/README.md).
 
+  - [x] Trace the November 29 15:17 UTC InfluxDB replication timeouts. Both replicas recorded
+        four writer timeouts and two HTTP 500 responses. Three profiles caught a writer in WAL
+        functions. The longest sampled gap between disk completions was 15 seconds. Replication
+        returned HTTP 204. Both copies matched all 463 rows in the incident window. See the
+        [writer, disk, and data checks](tmp/tasks/dev/influx-standby-recurrence-1517-20261129-omqUCE/README.md).
+
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
   exit-137 restarts near failed liveness probes. All 11,912 Job CREATE errors matched Kueue
