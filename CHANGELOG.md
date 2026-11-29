@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 09:11 UTC West alert-audit backup. A separate reader verified both private object
+  versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
+  events. See the
+  [restore and monitoring evidence](tmp/tasks/dev/west-audit-0911-20261129-rOkfuoOU/README.md).
+
 - Verify the 09:11 UTC direct ODM batch-state backup. An independent West S3 read matched the
   archive SHA-256 and restored all 158 files from the exact object version. See the
   [native Job and isolated restore](tmp/tasks/dev/direct-odm-backup-0911-20261129-mxxMOJex/README.md).
