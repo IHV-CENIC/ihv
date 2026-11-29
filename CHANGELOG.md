@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Measure mirror checksum throughput with one CPU per reader. Five Jobs on the published image
+  verified the 396-file sample in both regions. West read at 250.56 MB/s and East read at
+  146.07 MB/s. See the
+  [native read checks](tmp/tasks/dev/mirror-one-cpu-throughput-20261129-QlvhKF/README.md).
+
 - Restore the 16:31 UTC East alert-audit backup. The isolated restore matched both table
   fingerprints and recovered 6,225 events. See the
   [scheduled restore](tmp/tasks/dev/east-audit-1631-20261129-EMu0rm/README.md).

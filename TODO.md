@@ -826,6 +826,11 @@
         combined CPU request falls from 12 to seven. Both live holds and both active seed Jobs
         remained intact. See the
         [admission and hold checks](tmp/tasks/dev/east-mirror-ci-schedule-20261129-IdFSmA/README.md).
+  - [x] Measure West and East checksum throughput with one CPU per reader. All five Jobs on the
+        published digest matched their part of the 396-file sample. West read at 250.56 MB/s,
+        and East read at 146.07 MB/s. Both live holds and both active Jobs remained intact. The
+        full daily run still needs qualification. See the
+        [native read checks](tmp/tasks/dev/mirror-one-cpu-throughput-20261129-QlvhKF/README.md).
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
