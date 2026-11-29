@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 13:11 UTC West alert-audit backup. A separate reader matched both private object
+  versions. An isolated restore matched both table fingerprints and recovered 6,224 audit
+  events. All three monitoring routes matched the native completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-1311-20261129-jPtVk9O4/README.md).
+
 - Verify the East CVAT schedule warnings and pinned image. SMTP accepted one email for each
   warning. The backup image and tools ran on both tested hosts. An older registry peer still
   timed out from the original host. See the
