@@ -112,6 +112,9 @@
     [first three observations](tmp/tasks/dev/purpleair-delivery-0200-20261129-maUuhOUB/README.md)
     and the
     [next two observations](tmp/tasks/dev/purpleair-delivery-0210-20261129-OujOocTt/README.md).
+    The 02:20 UTC Job reported success. At 02:22 UTC both ThingsBoard database copies still had
+    zero fields for its accepted timestamp. See the
+    [scheduled delivery readback](tmp/tasks/dev/purpleair-recovery-0220-20261129-LVCFjb3y/README.md).
   - [/] Restore CVAT nginx after the second November 28 Redis restart. The backend socket
     returns HTTP 200. The public route returns HTTP 503 with zero ready endpoints. The
     Fullerton check attached both original claims and reached its deadline during CSI mounts.
