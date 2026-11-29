@@ -276,6 +276,11 @@
         timestamps in both ThingsBoard database copies. All three monitoring routes matched the
         completion. See the
         [scheduled checks](tmp/tasks/dev/weather-watch-0615-20261129-zIp52PU1/scheduled-0615/README.md).
+  - [x] Verify the November 29 07:15 UTC Weather.gov sync. The scheduled Job completed at
+        07:17:17 UTC. A separate read matched all 234 fields for 117 KSTS observations in both
+        ThingsBoard database copies. All three monitoring routes matched the completion. See
+        the
+        [source and database checks](tmp/tasks/dev/weather-watch-0715-20261129-JNWJyyia/scheduled-0715/README.md).
   - [x] Verify the ChirpStack archive backlog cleared after the ThingsBoard outage. The Studio
         watchdog found three pending deliveries, with the oldest about four seconds old. The
         02:39 scheduled check passed. Both named replicas and the public route cleared its

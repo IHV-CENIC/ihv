@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 07:15 UTC Weather.gov sync. Both ThingsBoard database copies match all 234 fields
+  for 117 KSTS observations. All three monitoring routes match the native completion. See the
+  [source and database checks](tmp/tasks/dev/weather-watch-0715-20261129-JNWJyyia/scheduled-0715/README.md).
+
 - Verify the 07:21 UTC Central alert-audit backup. The exact-version read and isolated restore
   passed. Both table fingerprints matched, with 6,214 recovered audit events. See the
   [restore and monitoring checks](tmp/tasks/dev/central-audit-0721-20261129-enxQKN9G/README.md).
