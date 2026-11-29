@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Match missing audit replica-lag data to its exact scrape target. An overlapping healthy Pod
+  cannot hide a missing or stale lag metric. The alert keeps one identity per region. See the
+  [overlap replay and rollout](tmp/tasks/dev/audit-lag-overlap-20261129-PBua953D/README.md).
+
 - Verify the 10:11 UTC West alert-audit backup. Independent reads verified both private
   versions. An isolated restore matched both table fingerprints and recovered 6,220 audit
   events. Both named replicas and the public route matched the native completion. See the

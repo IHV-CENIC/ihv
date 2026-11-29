@@ -455,6 +455,24 @@ def _replay_rule(
             True,
             id="same-region-sibling-cannot-vouch-for-lag-source",
         ),
+        pytest.param(
+            "west",
+            {"lag": None, "sibling_lag": "0+0x10", "sibling_role": "1+0x10"},
+            True,
+            id="same-region-sibling-cannot-hide-missing-mirror-lag",
+        ),
+        pytest.param(
+            "east",
+            {"lag": "0 0 stale _ _ _ _ _", "sibling_lag": "0+0x10", "sibling_role": "1+0x10"},
+            True,
+            id="same-region-sibling-cannot-hide-stale-mirror-lag",
+        ),
+        pytest.param(
+            "west",
+            {"lag": None, "sibling_role": "1+0x10"},
+            True,
+            id="two-missing-scrapes-still-use-one-regional-alert",
+        ),
     ],
 )
 def test_replica_lag_uses_current_primary_backlog(

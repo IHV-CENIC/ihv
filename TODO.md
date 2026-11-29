@@ -54,10 +54,11 @@
         and keeps the lag condition when evidence is missing. Both replicas and the public
         route verified the alert and its recordings. See the
         [rollout and replay checks](tmp/tasks/dev/east-audit-lag-rule-20261129-OPQ2Ymku/README.md).
-  - [ ] Check missing audit lag metrics when two Pods overlap in one region. The missing-data
-        branch matches by region. Verify that a valid scrape cannot hide a missing sibling
-        metric, and keep one alert identity per region. See the
-        [rule review](tmp/tasks/dev/east-audit-lag-rule-20261129-OPQ2Ymku/reviews.md).
+  - [x] Check missing audit lag metrics when two Pods overlap in one region. The live rule
+        matches each mirror to its own lag metric. Tests verify missing and stale data in both
+        directions and one regional identity for multiple missing metrics. Both replicas and
+        the public route evaluated the revised condition. See the
+        [overlap replay and rollout](tmp/tasks/dev/audit-lag-overlap-20261129-PBua953D/README.md).
   - [x] Audit terminal Job alert delivery on November 29 at 05:39 UTC. Both named replicas and
         the public route agreed on 35 firing alerts. All 35 matched native Job UIDs, one
         acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit

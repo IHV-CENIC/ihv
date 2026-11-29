@@ -196,7 +196,10 @@ spec:
                   )
                 )
               )
-              or ((cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1) unless on (namespace, ihv_audit_region) cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"})
+              or (
+                (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1)
+                unless cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"}
+              )
             )
           for: 5m
           labels:

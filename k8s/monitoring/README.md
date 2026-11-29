@@ -539,12 +539,13 @@ reconnection. Notification state and all other environment settings are retained
 
 The audit reliability rules in `alert-audit-monitoring.yaml` alert after two minutes of failed
 or missing scrapes or an unavailable WAL receiver. Replay lag above 60 seconds or missing lag
-data alerts after five minutes. A current primary scrape can clear the lag condition when the
-streaming client reports a replay position with zero pending bytes. The client address must
-match the mirror that reports lag. Missing or ambiguous samples leave the mirror's lag signal
-in effect. This check works with either region as the primary. WAL claims alert after five
-minutes below 30 percent free space or without capacity statistics. The existing bridge selects
-the IHV alert names and team labels.
+data alerts after five minutes. Each mirror target needs its own lag metric. The rule reports
+one alert per region. A current primary scrape can clear the lag condition when the streaming
+client reports a replay position with zero pending bytes. The client address must match the
+mirror that reports lag. Missing or ambiguous samples leave the mirror's lag signal in effect.
+This check works with either region as the primary. WAL claims alert after five minutes below
+30 percent free space or without capacity statistics. The existing bridge selects the IHV alert
+names and team labels.
 
 Apply the maintained monitoring resources and inspect the rule object. Both audit PostgreSQL
 Cluster manifests refer to the custom query ConfigMap in this file.
