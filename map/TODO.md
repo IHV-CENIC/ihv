@@ -99,10 +99,14 @@
   families. It also suppresses both Big 2 choices under the overlap rule. An isolated replay
   excludes each flight's first three families from area discovery and preserves all six Big 2–4
   selection hashes. The maintained Dagster tick froze both Big 1 plans in isolation and
-  preserved all six other plan versions. Publish the Dagster runtime through GitLab CI. Verify
-  the staged policy and source checkpoints on the exact live tick before clearing the source
-  holds. See the
-  [admission and release checks](../tmp/tasks/map/big1-admission-0631-XPJ568kf/README.md) and
+  preserved all six other plan versions. GitLab job 200071 supplied the Dagster image. A native
+  Job matched all three workflow hashes and verified both launch bindings. Kubernetes accepted
+  dry runs for the daemon, webserver, and run launcher. The staged policy preserves all 188
+  live seeds, and both held inventories match their reviewed hashes. Deploy the pinned runtime
+  and verify the staged policy and source checkpoints on the exact live tick before clearing
+  the source holds. See the
+  [image and live input checks](../tmp/tasks/dev/big1-ci-image-20261129-pmD4O1lo/README.md),
+  [admission and release checks](../tmp/tasks/map/big1-admission-0631-XPJ568kf/README.md), and
   the [live holds and fresh scan](../tmp/tasks/map/companion-native-0541-bH4g8ZX0/README.md).
 
 - [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are
