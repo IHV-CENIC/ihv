@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Deploy the published Big 1 Dagster runtime and launcher image. The Map code location loaded,
+  and scheduler and queue heartbeats passed. See the
+  [runtime rollout](tmp/tasks/dev/big1-dagster-rollout-20261129-ywJ9Ym4P/README.md).
+
 - Restore the 18:31 UTC East alert-audit backup. Both private versions and both table
   fingerprints matched. All three monitoring routes matched the native completion. See the
   [scheduled restore](tmp/tasks/dev/east-audit-1831-20261129-ow9_nx5c/README.md).
