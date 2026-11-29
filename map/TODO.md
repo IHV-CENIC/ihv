@@ -184,6 +184,14 @@
         2,340 nadir spectral images in 585 complete families. June 17 has 2,188 in 547 complete
         families. Every image has a fixed RTK solution. See the
         [metadata readback](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#metadata-report-readback).
+  - [x] Verify both scheduled Big 1 processor handoffs. Both natural Dagster runs completed.
+        The native Jobs matched the approved plan versions. The active count was two under the
+        limit of three. See the
+        [native handoffs](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-handoffs-2320.json).
+  - [/] Verify both Big 1 processor results. June 17 is running ODM. June 8 is staging inputs.
+    Follow the original Job UIDs through completion, then check the outputs before publication.
+    See the
+    [native handoffs](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-handoffs-2320.json).
   - [x] Reduce XMP reads in ODM metadata Jobs. The new command returned the same metadata after
         reading 384 KiB for six Big 1 TIFFs. The pinned parser read 60.5 MB. The full
         repository gate and both Kubernetes dry runs passed. See the

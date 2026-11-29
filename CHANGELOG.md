@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify both scheduled Big 1 processor handoffs. The native Jobs matched the reviewed plan
+  versions and used two of three slots. See the
+  [native handoffs](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-handoffs-2320.json).
+
 - Verify the June 8 and June 17 Big 1 metadata on the original scratch claim. The read-only
   reader verified six reports per date, with 585 and 547 complete spectral families. See the
   [metadata readback](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#metadata-report-readback).
