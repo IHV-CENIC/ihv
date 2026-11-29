@@ -567,6 +567,13 @@
       journal contains 55 products, including one recorded failure. See the
       [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
+- [/] Verify the November 29 East Dagster artifact backup. The original 04:13 UTC writer is
+  active. A bounded observer will verify the writer receipt, then start the independent
+  readback on the original East claim. Keep this item open until the reader passes. See the
+  [writer and handoff checks](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/README.md).
+  - [x] Verify the readback handoff and start the observer. The server dry run admitted the
+        read-only plan with one CPU and 2 GiB. It uses the prior verified reader digest.
+
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
   `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs

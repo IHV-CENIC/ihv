@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Start the November 29 East Dagster artifact readback observer. It tracks the original writer
+  and waits for its receipt before launching one read-only reader. See the
+  [handoff checks](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/README.md).
+
 - Verify the 04:50 UTC Dagster health recovery. Both original runs succeeded. The scheduled
   check passed, and all three monitoring routes cleared the stale alert. See the
   [run and monitoring checks](tmp/tasks/dev/dagster-health-0450-20261129-faVnfROp/README.md).
