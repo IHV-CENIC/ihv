@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Trace the 11:45 UTC bridge failure to the Kubernetes API connection during state load. The
+  next scheduled run succeeded. Read-only probes passed on the incident and recovery nodes. See
+  the
+  [failure and recovery checks](tmp/tasks/dev/bridge-failure-1145-20261129-6qFhducF/README.md).
+
 - Verify the original East shared-media reader resumed its checksum pass. The same process
   reached 163.15 GB of logical reads. The Pacific seed still waits on CephFS metadata. See the
   [regional process and Job checks](tmp/tasks/dev/monitoring-rule-drift-1144-20261129-wK9AaGYT/regional-progress.md).

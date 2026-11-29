@@ -76,6 +76,11 @@
         terminal Job alerts matched native UIDs, one acknowledgment, one capture, and one SMTP
         acceptance each. See the
         [native recovery and delivery audit](tmp/tasks/dev/terminal-delivery-0810-20261129-4b2zHL1k/README.md).
+  - [x] Trace the November 29 11:45 UTC email bridge failure. The bridge timed out opening a
+        TCP connection to load saved state after the worker rebooted. The next scheduled run
+        succeeded. Three read-only API requests passed on each of two nodes, including the
+        incident node. No terminal notifications or captures were pending at 11:50 UTC. See the
+        [failure and recovery checks](tmp/tasks/dev/bridge-failure-1145-20261129-6qFhducF/README.md).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16
