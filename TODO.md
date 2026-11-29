@@ -473,10 +473,9 @@
       and the
       [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
 
-  An East-only Job matched the November 27 journal checksum and parsed the full JSON. The
-  journal contains 55 products, including one recorded failure. The November 28 observer is
-  active. See the
-  [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
+      An East-only Job matched the November 27 journal checksum and parsed the full JSON.
+          The journal contains 55 products, including one recorded failure. See the
+          [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
