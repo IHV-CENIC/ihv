@@ -1800,6 +1800,10 @@
         older successes belong to suspended schedules. The next weekly review is November 30 at
         16:00 UTC. See the
         [current ownership audit](tmp/tasks/dev/cron-ownership-0542-20261129-RMmUnFMk/README.md).
+  - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 48 due
+    node entries and four due process entries. The active observer checks the exact scheduled
+    Job, reviewer log, and unchanged success timestamp. See the
+    [native observer](tmp/tasks/dev/weekly-node-review-20261130-XRSckxfQ/README.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
