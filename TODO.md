@@ -81,6 +81,11 @@
         acknowledgment, a capture receipt, and one SMTP acceptance. The nine-day audit found no
         duplicates across 65 terminal Job UIDs. See the
         [current reconciliation](tmp/tasks/dev/terminal-delivery-1400-20261129-U84zDYMx/README.md).
+  - [x] Verify terminal Job delivery against both audit database copies at 15:14 UTC. All three
+        monitoring routes matched 35 failed Job UIDs. Each had one acknowledgment, one capture
+        receipt, and one SMTP acceptance. The audit databases matched all 65 terminal UIDs in
+        the nine-day window with zero duplicates. See the
+        [regional delivery comparison](tmp/tasks/dev/terminal-delivery-1513-20261129-7qBz5h/README.md).
   - [x] Verify the November 29 14:00 UTC West and Central InfluxDB metadata snapshots. Both
         writers completed. The 14:07 scheduled readers opened the exact snapshots from
         read-only destination claims. Both verified the Bolt files with zero problems. See the

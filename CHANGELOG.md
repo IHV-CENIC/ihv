@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify terminal Job delivery against both audit database copies. All 35 firing alerts matched
+  their native UIDs and one SMTP acceptance each. Both database copies matched all 65 terminal
+  UIDs in the nine-day window. See the
+  [regional delivery comparison](tmp/tasks/dev/terminal-delivery-1513-20261129-7qBz5h/README.md).
+
 - Recheck the four held CASPAR Jobs and their approved image lists. The qualified candidate
   claim remains Bound. A server dry run rejected an image change in the original suspended
   Job's immutable template. See the
