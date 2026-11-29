@@ -199,6 +199,11 @@
     through the affected peer. The alternate peer returned the expected HTTP 401 both times.
     The original backup remains under observation. See the
     [native pull and same-node controls](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/ingress.md).
+    The same peer also blocked Kubernetes sign-in. A CLI-only route through a verified TLS peer
+    refreshed access, and the standard CLI passed again. A standalone East CVAT fallback passed
+    admission on the previous successful host. The handoff waits for the original deadline and
+    checks that the backup container never started. See the
+    [access recovery and fallback checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
