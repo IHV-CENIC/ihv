@@ -1141,6 +1141,12 @@
     the write HTTP 500 counters flat. A new 24-hour observer uses the same standby container.
     The idle profile had zero writer groups. See the
     [gap review and live observer](tmp/tasks/dev/influx-observer-rearm-0355-20261129-RxR9UzYs/README.md).
+  - At 06:07 UTC on November 29, six replication requests timed out. Both monitoring replicas
+    recorded six HTTP 500 responses and 12 standby writer timeouts. Both saw two disk requests
+    in flight and no completed writes across 90 seconds. Three writer profiles showed waits on
+    the WAL mutex. Replication returned HTTP 204 afterward. The storage owner needs the RBD
+    client and OSD records for that window. See the
+    [writer, disk, and response evidence](tmp/tasks/dev/influx-wal-0607-20261129/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15

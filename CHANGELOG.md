@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Trace six InfluxDB replication timeouts during a standby disk stall. Both replicas recorded
+  12 writer timeouts and no disk write completions across 90 seconds. Replication recovered.
+  See the [writer and disk evidence](tmp/tasks/dev/influx-wal-0607-20261129/README.md).
+
 - Verify the three PurpleAir deliveries through 06:20 UTC. InfluxDB and both ThingsBoard
   database copies matched all three source hashes. Kafka reported zero partitions below minimum
   ISR. See the
