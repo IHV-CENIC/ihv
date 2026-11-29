@@ -486,6 +486,11 @@
     HTTP 200 six times and answered a Prometheus API query. Both internal replicas answered
     directly. See the
     [current DNS and peer checks](tmp/tasks/dev/urgent-waits-1336-20261129-zCoPr3Qj/README.md).
+    At 15:03 UTC all six authoritative answers from the workstation and its default resolver
+    omitted the old IPv4 address. The workstation and both test Pods reached Prometheus through
+    their default routes. The old address still timed out on all seven forced requests. The
+    advertised IPv6 route worked from only one test Pod. See the
+    [authoritative DNS and TLS comparison](tmp/tasks/dev/ingress-dns-convergence-20261129-wbN8R6/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk

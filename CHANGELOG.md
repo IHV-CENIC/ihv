@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Recheck authoritative NRP DNS after the ingress timeouts. All six servers returned the
+  working IPv4 address to the workstation. Default routes worked from all three test sources.
+  Forced requests to the old IPv4 address still timed out. See the
+  [authoritative DNS and TLS comparison](tmp/tasks/dev/ingress-dns-convergence-20261129-wbN8R6/README.md).
+
 - Check East mirror readback progress against its deadline. The original reader averaged 56.78
   MB/s over 39 minutes and recorded zero memory limit or OOM events. Pacific still waits on
   CephFS metadata. See the
