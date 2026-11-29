@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 04:21 UTC Central alert-audit backup. Independent readback verified both private
+  versions, and an isolated restore matched both table fingerprints. See the
+  [backup and restore checks](tmp/tasks/dev/central-audit-0421-20261129-HyB3zk4Z/README.md).
+
 - Restore seven Weather.gov observations after ThingsBoard TLS timeouts. A separate read
   matched all 254 expected fields in both database copies. See the
   [failed run and replay checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/README.md).
