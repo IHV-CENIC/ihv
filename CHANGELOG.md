@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Explain the shared 12-hour warnings for the East and Pacific mirror Jobs. East continued its
+  checksum reads. Pacific still waits on CephFS metadata. See the
+  [warning and worker checks](tmp/tasks/dev/mirror-age-warning-20261129-1tpyju/README.md).
+
 - Test the pinned metrics proxy with two synthetic scrapes starting about 1.19 seconds apart.
   The proxy completed both at 40 MiB and 64 MiB. See the
   [isolated proxy checks](tmp/tasks/dev/ksm-aligned-scrapes-20261129-CDPk6S/README.md).

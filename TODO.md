@@ -840,6 +840,11 @@
         client metrics have no client host or mount label. The writer still has the same read
         counter. See the
         [session visibility check](tmp/tasks/dev/west-audit-1511-20261129-VOUnmK/README.md#pacific-client-visibility).
+  - [x] Explain the shared 12-hour warnings for the original East and Pacific Jobs. Both Jobs
+        have 72-hour deadlines. The East read advanced at 44.70 MB/s, above the 36.74 MB/s
+        needed by its deadline. Pacific still waits on CephFS metadata. Both audit copies found
+        zero IHV email acceptances. See the
+        [live warning checks](tmp/tasks/dev/mirror-age-warning-20261129-1tpyju/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent
