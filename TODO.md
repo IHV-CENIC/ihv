@@ -512,6 +512,10 @@
         [restore and alert checks](tmp/tasks/dev/east-audit-2031-20261129-UNYmdXfQ/README.md)
         and
         [delivery follow-up](tmp/tasks/dev/alert-delivery-after-gap-2109-20261129-AK4QEwRR/README.md).
+  - [x] Verify the November 29 22:31 UTC East alert-audit backup. The isolated restore matched
+        both private versions and both table fingerprints and recovered 6,225 events. All three
+        monitoring routes matched the native completion time of 22:31:38 UTC. See the
+        [scheduled restore](tmp/tasks/dev/east-audit-2231-20261129-IrbLGTnA/README.md).
   - [x] Verify the November 29 21:31 UTC East alert-audit backup. The restore matched both
         private versions and both table fingerprints and recovered 6,225 events. The two
         replicas first observed the new completion in successful scrapes that finished about
