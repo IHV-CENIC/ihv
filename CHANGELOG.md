@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 09:11 UTC direct ODM batch-state backup. An independent West S3 read matched the
+  archive SHA-256 and restored all 158 files from the exact object version. See the
+  [native Job and isolated restore](tmp/tasks/dev/direct-odm-backup-0911-20261129-mxxMOJex/README.md).
+
 - Match the stalled Pacific writer mount to the original CSI subvolume. Both replicas report
   two client IDs on `mds.pacific-b`. The storage owner still needs the Tide-02 session and
   pending request. See the

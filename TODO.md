@@ -67,6 +67,11 @@
         report versions. The sorter inventoried 84,000 files and reused 99 set results. All
         three monitoring routes matched the native completion. See the
         [native Job and exact report versions](tmp/tasks/dev/sorter-0900-20261129-xaYKDMQW/README.md).
+  - [x] Verify the November 29 09:11 UTC direct ODM batch-state backup. The scheduled Job
+        completed at 09:11:29 UTC. A separate West S3 read matched the archive SHA-256 and
+        restored all 158 files from the exact object version. Both replicas and the public
+        route matched the completion. See the
+        [native Job and isolated restore](tmp/tasks/dev/direct-odm-backup-0911-20261129-mxxMOJex/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
         recorded backup time persisted. Native and raw monitoring results matched again by
