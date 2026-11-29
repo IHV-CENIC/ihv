@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Reduce anonymous readings API requests by 300 millicores and 640 MiB across both replicas.
+  Both replacements passed direct probes and returned the same public data. See the
+  [usage and rollout checks](tmp/tasks/dev/readings-api-requests-1938-20261129/README.md).
+
 - Recheck the June 8 Big 2 processor approval. The live metadata UID and server dry run matched
   the reviewed plan. The scheduled handoff still needs approval. See the
   [approval preflight](tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md).

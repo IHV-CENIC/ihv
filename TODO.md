@@ -1487,6 +1487,11 @@
       analysis is unchanged. See the
       [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
 
+- [x] Reduce anonymous readings API requests after measuring four days of use. Both replicas
+      now request 850 millicores and 1,728 MiB each. The rollout preserved both limits, and the
+      public measurements and fixed temperature sample matched. See the
+      [usage and rollout checks](tmp/tasks/dev/readings-api-requests-1938-20261129/README.md).
+
 - [/] SKIP: Local logger command, cut and timing readbacks are needed. Diagnose incomplete
   matric-temperature responses and recover only supported values. Scheduled radio bodies remain
   limited to ten or eleven bytes. A nonpersistent LoRaWAN test identifies B North as TEROS22
