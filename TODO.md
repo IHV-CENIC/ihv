@@ -132,10 +132,11 @@
         both never-started Pods under their original Jobs. Both replacements started with the
         pinned image. The sorted metadata step completed at 04:44:18 UTC. See the
         [registry and replacement checks](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/dagster.md).
-  - [/] Verify the 04:50 UTC Dagster health check and both original runs. The three prior
-    health Jobs failed on the blocked step. A bounded observer tracks the next scheduled Job
-    and the original run UIDs. See the
-    [health observer](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/dagster-next-observer.log).
+  - [x] Verify the 04:50 UTC Dagster health check and both original runs. The sorted metadata
+        and direct ODM runs completed on their original Job UIDs. The natural check completed
+        at 04:50:30 UTC and reported four healthy run Pods. Both named replicas and the public
+        route reported the new success and cleared the stale alert. See the
+        [run and alert recovery](tmp/tasks/dev/dagster-health-0450-20261129-faVnfROp/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk

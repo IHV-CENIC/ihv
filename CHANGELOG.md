@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 04:50 UTC Dagster health recovery. Both original runs succeeded. The scheduled
+  check passed, and all three monitoring routes cleared the stale alert. See the
+  [run and monitoring checks](tmp/tasks/dev/dagster-health-0450-20261129-faVnfROp/README.md).
+
 - Restore startup for two Dagster Pods blocked on registry TLS timeouts. Both replacements used
   the original Jobs and pinned image. The sorted metadata step completed. See the
   [registry and restart checks](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/dagster.md).
