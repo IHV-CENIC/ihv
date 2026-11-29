@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Recheck the held Splat GPU host. Its two target GPUs reported Xid zero, and active Pods
+  requested all eight GPUs. Keep the placement hold pending device and NVLink checks. See the
+  [fault history and current capacity](tmp/tasks/dev/splat-gpu-recheck-0552-20261129-K8vUh803/README.md).
+
 - Verify the live West survey journal during the East Dagster backup. The full parse found 55
   product records and matched the native SHA-256. See the
   [journal and copy-stage checks](tmp/tasks/dev/east-artifact-stage-0548-20261129-3jJO7XzD/README.md).

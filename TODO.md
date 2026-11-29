@@ -1350,6 +1350,12 @@
   and
   [native review](tmp/tasks/k8s/health-recovery-2026-11-18/resume-2345-20261123-dQQT0n/README.md).
 
+  The November 29 check found no later nonzero Xid samples for either target GPU. Both replicas
+  reported the host Ready and all eight GPUs requested. The live registry still excludes this
+  host for Splat GPU work. Keep the hold pending native checks of both GPUs and their NVLink
+  topology. See the
+  [72-hour fault and current capacity checks](tmp/tasks/dev/splat-gpu-recheck-0552-20261129-K8vUh803/README.md).
+
 - [/] SKIP: Central deployment identity and escaped stored-value access remain unavailable.
   Match the actual backend, database and parser before activating the prepared CSV adapter. The
   pinned-source candidate passes all 54 upstream and regression tests plus the full race run. A
