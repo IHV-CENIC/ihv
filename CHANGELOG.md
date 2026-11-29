@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Preserve standby memory warning timers at the exact two-minute snapshot cutoff. The replay
+  passed at the boundary and after fresh data returned. Both Prometheus replicas and the public
+  route loaded the updated rules. Both replicas kept all four existing alert timers. See the
+  [trace, regression, and rollout](tmp/tasks/dev/memory-snapshot-boundary-20261129-xFFmy8da/README.md).
+
 - Reproduce the public Prometheus route timeout. The old ingress address failed five of six
   checks across the workstation and two Pods. The alternate passed all six. The workstation and
   a fresh DNS query returned different IPv4 addresses. See the

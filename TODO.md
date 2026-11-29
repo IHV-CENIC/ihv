@@ -39,6 +39,13 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Preserve memory warning timers at the exact two-minute snapshot cutoff. A late exporter
+        scrape had reset four timers on one replica. The rule now includes the sample at
+        exactly two minutes. The replay passed at the cutoff, after data resumed, and when the
+        gap exceeded the cutoff. Both replicas kept all four timers through two live
+        evaluations after rollout. The public route matched the updated expressions. The
+        delivery audit found zero new rows for the four identities. See the
+        [trace, regression, and live rollout](tmp/tasks/dev/memory-snapshot-boundary-20261129-xFFmy8da/README.md).
   - [x] Deploy the Kafka memory warning correction. Both named replicas and the public route
         verified the updated warning and both ratios for all three brokers. The replay put 438
         of 441 old warning samples below 70% on each replica. The warning keeps its original

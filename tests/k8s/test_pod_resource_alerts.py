@@ -150,6 +150,7 @@ def _memory_exporter_gap_case(
     main_scrape_fails: bool = True,
     changed_input: str = "",
     expected_firing: int,
+    check_times: tuple[str, ...] = ("6h30s",),
 ) -> dict:
     """Replay a warm exporter outage just before the six-hour warning."""
     pod = 'namespace="ihv-cenic",pod="workload"'
@@ -287,7 +288,7 @@ def _memory_exporter_gap_case(
         'up{job="kube-state-metrics",instance="exporter:9443"}', 1, " ".join(["0"] * gap_ticks)
     )
 
-    checks = [("6h30s", expected_firing)]
+    checks = [(when, expected_firing) for when in check_times]
     if replace_raw_on_recovery or stale_raw_on_recovery or changed_input == "recovery-resize":
         checks.insert(0, ("6h", 1))
     return {
@@ -526,7 +527,16 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
             "Pending warning survives metadata recovery", expected_firing=1
         ),
         _memory_exporter_gap_case(
-            "Two-minute request snapshot expires", gap_ticks=5, expected_firing=0
+            "Request snapshot still qualifies at exactly two minutes",
+            gap_ticks=4,
+            expected_firing=1,
+            check_times=("6h30s", "6h1m"),
+        ),
+        _memory_exporter_gap_case(
+            "Request snapshot expires after two minutes",
+            gap_ticks=5,
+            expected_firing=0,
+            check_times=("6h1m",),
         ),
         _memory_exporter_gap_case(
             "Missing container ends the warning",
