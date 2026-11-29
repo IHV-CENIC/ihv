@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the offline CVAT restore gateway with one exact East PNG. Complete and ranged reads
+  matched the stored bytes. The gateway rejected the write. See the
+  [gateway check](tmp/tasks/dev/east-cvat-app-drill-20261129-3ManRFT9/README.md).
+
 - Verify login and restored task access on the November 29 East CVAT catch-up. The exact live
   image ran on a private local network and listed 25 restored tasks. See the
   [application checks](tmp/tasks/dev/east-cvat-app-drill-20261129-3ManRFT9/README.md).

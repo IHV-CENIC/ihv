@@ -158,7 +158,9 @@
         [isolated application checks](tmp/tasks/dev/east-cvat-app-drill-20261129-3ManRFT9/README.md).
   - [/] Finish the isolated CVAT application drill. Check task and annotation parity, read
     complete frames from exact East versions, write annotations in the disposable database, and
-    verify a dataset export. Keep the fixture offline. See the
+    verify a dataset export. The offline gateway served one exact East PNG in full and by byte
+    range. It rejected a write. Keep the fixture offline. See the
+    [gateway check](tmp/tasks/dev/east-cvat-app-drill-20261129-3ManRFT9/README.md) and
     [recovery procedure](storage/recovery/cvat-cloud-recovery.md#retention-and-recovery).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
