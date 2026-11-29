@@ -56,6 +56,11 @@
         shared Job-failure timers. All 35 IHV terminal Job alerts kept their timers and one
         prior SMTP acceptance each. The audit found zero new acceptances. See the
         [timer and delivery checks](tmp/tasks/dev/shared-job-timer-20261129-h8eASqyW/README.md).
+  - [x] Audit all firing shared Job failures at 21:48 UTC. All three routes matched 72 native
+        failed Job UIDs. The 35 IHV terminal alerts point to the same UIDs in the shared set.
+        Both audit databases record one SMTP acceptance per IHV UID and zero for the shared
+        alert names. See the
+        [native Job and email audit](tmp/tasks/dev/native-job-alert-audit-2148-20261129-Jm4ioipB/README.md).
   - [x] Verify standby memory warning delivery during the replica timer split. Replica 0 kept
         four warnings firing. Replica 1 still had four pending from the 13:13 UTC reset. The
         bridge kept all four records failing, and both audit databases found zero new SMTP
