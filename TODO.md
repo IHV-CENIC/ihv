@@ -246,6 +246,12 @@
         copies. The native Kafka check found zero unavailable or under-replicated partitions
         and zero below minimum ISR. See the
         [scheduled readback and broker check](tmp/tasks/dev/purpleair-delivery-0530-20261129-WbWZ33St/README.md).
+  - [x] Verify the November 29 06:00, 06:10, and 06:20 UTC PurpleAir Jobs. InfluxDB and both
+        ThingsBoard database copies matched all three source hashes. Each ThingsBoard copy
+        matched 25 fields per observation. All three Kafka brokers kept their identities. Kafka
+        reported zero unavailable or under-replicated partitions and zero below minimum ISR.
+        See the
+        [scheduled readback and broker check](tmp/tasks/dev/purpleair-delivery-0620-20261129-3cvSGjCB/README.md).
   - [x] Restore CVAT nginx after the second November 28 Redis restart. The replacement uses TCP
         liveness and application HTTP readiness on the tested West host. Both original claims
         mounted and the replacement became the sole ready endpoint. Both public routes returned

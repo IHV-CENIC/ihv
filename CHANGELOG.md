@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Verify the three PurpleAir deliveries through 06:20 UTC. InfluxDB and both ThingsBoard
+  database copies matched all three source hashes. Kafka reported zero partitions below minimum
+  ISR. See the
+  [delivery and broker checks](tmp/tasks/dev/purpleair-delivery-0620-20261129-3cvSGjCB/README.md).
+
 - Reproduce NRP ingress peer timeouts from the workstation and two cluster Pods. The alternate
   address returned HTTP on all 30 requests. See the
   [three-source recheck](tmp/tasks/dev/ingress-peer-recheck-0625-20261129-TzgXC8YD/README.md).
