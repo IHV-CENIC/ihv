@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-29
+
+- Pass the offline CVAT application drill for the November 29 East catch-up. The restored API
+  matched 25 tasks and 4,498 shapes. Both East frames and the new test annotation passed the
+  dataset export check. See the
+  [full offline restore and production postflight](tmp/tasks/dev/east-cvat-full-drill-20261129-M6pe2qqo/README.md).
+
 ## 2026-11-28
 
 - Verify the offline CVAT restore gateway with one exact East PNG. Complete and ranged reads

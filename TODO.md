@@ -144,8 +144,7 @@
         [isolated database and backend checks](tmp/tasks/dev/east-cvat-bundle-restore-0700-20261129-dykESy5V/README.md).
   - [x] Verify the November 29 East CVAT catch-up. The standalone Job completed at 07:15:36
         UTC. A separate East reader verified both receipts, the encrypted bundle, and all 337
-        private object versions. The next scheduled backup and the full application drill
-        remain open. See the
+        private object versions. The next scheduled backup remains open. See the
         [native completion and exact readback](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback-readback/README.md).
   - [x] Restore the November 29 East CVAT catch-up on disposable storage. Match all 69 logical
         table hashes, 64 sequences, four roles, and 56 backend files. An alternate TLS peer
@@ -156,12 +155,12 @@
         task list. It listed 25 tasks. The local fixture used an internal network and removed
         all owned resources. See the
         [isolated application checks](tmp/tasks/dev/east-cvat-app-drill-20261129-3ManRFT9/README.md).
-  - [/] Finish the isolated CVAT application drill. Check task and annotation parity, read
-    complete frames from exact East versions, write annotations in the disposable database, and
-    verify a dataset export. The offline gateway served one exact East PNG in full and by byte
-    range. It rejected a write. Keep the fixture offline. See the
-    [gateway check](tmp/tasks/dev/east-cvat-app-drill-20261129-3ManRFT9/README.md) and
-    [recovery procedure](storage/recovery/cvat-cloud-recovery.md#retention-and-recovery).
+  - [x] Finish the isolated CVAT application drill for the November 29 East catch-up. The API
+        matched 25 task IDs and 4,498 shapes across 36 jobs. It returned both selected PNGs
+        byte for byte. The export ZIP contained both images and the new test annotation. The
+        fixture was removed. Production controllers, ingress, claims, and all 337 source object
+        versions passed postflight. See the
+        [full offline restore](tmp/tasks/dev/east-cvat-full-drill-20261129-M6pe2qqo/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the
