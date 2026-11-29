@@ -137,6 +137,10 @@
     monitoring owner needs to install and verify both recording rules and the alert. See the
     [exporter gap replay](tmp/tasks/dev/attachment-rule-1337-wQzy5keA/README.md) and the
     [node matching qualification](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/README.md).
+    At 07:14 UTC both replicas still loaded the old rule. The full candidate replay added only
+    the unused Tide-04 attachment. It kept the existing alert result in the other namespace.
+    See the
+    [full live comparison](tmp/tasks/dev/pacific-attachment-recheck-0713-20261129-2ZhCxRor/README.md).
   - [x] Reproduce the Pacific attachment warning gap while the writer is active. Both replicas
         see Tide-02 and Tide-04 attached. The only consumer is on Tide-02. A match by claim
         hides both attachments. A match by claim and node returns Tide-04 on both replicas. The

@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the Pacific attachment rule candidate against both live replicas. Its only new result
+  is the unused Tide-04 attachment. See the
+  [full rule comparison](tmp/tasks/dev/pacific-attachment-recheck-0713-20261129-2ZhCxRor/README.md).
+
 - Verify the 07:11 UTC West alert-audit backup. The exact-version read and isolated restore
   passed. Both table fingerprints matched, with 6,214 recovered events. See the
   [restore and monitoring checks](tmp/tasks/dev/west-audit-0711-20261129-aieKECED/README.md).
