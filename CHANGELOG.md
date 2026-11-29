@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 20:00 UTC West and Central InfluxDB metadata snapshots. Both readers verified the
+  exact snapshots, and all three monitoring routes matched the native completion times. See the
+  [writer and readback checks](tmp/tasks/dev/influx-metadata-2000-20261129-ppvysIKI/README.md).
+
 - Verify the published mirror image at one CPU and 2 GiB. A Kubernetes fixture checked 998,928
   empty files and peaked at 1,896 MiB with zero limit hits or OOM events. See the
   [native fixture result](tmp/tasks/dev/mirror-full-size-ci-1951-20261129/README.md).
