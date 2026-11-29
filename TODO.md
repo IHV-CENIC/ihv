@@ -1680,6 +1680,11 @@
   November 30. The permanent portal correction still needs NRP deployment. See the
   [current RSS and age-out check](tmp/tasks/dev/kafka-portal-1519-20261129-NRQW4D/README.md).
 
+  At 22:59 UTC the portal formula gave 82.21% to 82.31%. The active container gave 41.27%. The
+  reviewed patch applies byte for byte to the current upstream base. The isolated commit
+  `8277f68f781d` passed the full upstream Go suite. NRP deployment remains open. See the
+  [prepared commit and current replay](tmp/tasks/dev/purpleair-kafka-2250-20261129-xfjqNP2S/README.md).
+
 - [x] Measure Kafka broker 1 memory during the November 29 warning window. Five warnings and
       six recoveries reached SMTP. The working set peaked at 80.02% of its 3 GiB limit.
       Excluding active file cache put 438 of 441 warning samples below 70% on each replica.
@@ -1713,6 +1718,11 @@
         unavailable, under-replicated, or below-minimum-ISR partitions. Both replicas still saw
         12 slow Ceph operations and the same four down OSDs. See the
         [delivery and native broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
+  - [x] Verify the November 29 22:30 through 22:50 UTC PurpleAir writes. InfluxDB and both
+        ThingsBoard database copies matched all three source hashes and 25 fields per
+        observation. All three Kafka brokers stayed Ready with zero unavailable,
+        under-replicated, or below-minimum-ISR partitions. See the
+        [delivery and broker checks](tmp/tasks/dev/purpleair-kafka-2250-20261129-xfjqNP2S/README.md).
   - [x] Verify the November 29 20:40 through 21:00 UTC PurpleAir writes. InfluxDB and both
         ThingsBoard database copies matched all three source hashes. Kafka reported zero
         unavailable, under-replicated, or below-minimum-ISR partitions. See the
