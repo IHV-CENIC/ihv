@@ -1382,6 +1382,11 @@
         returned 509 rows across 46 measurements in `ihv` from 06:04 to 06:12 UTC. The
         timestamp, type, tag, field, and value checks matched. See the
         [native database comparison](tmp/tasks/dev/influx-standby-readback-0638-20261129-vXMRtHFK/README.md).
+  - [x] Check standby recovery from 06:59 to 10:58 UTC on November 29. Both replicas recorded
+        no new writer timeouts or write HTTP 500 responses and counted 3,516 completed disk
+        writes. Replication returned HTTP 204. The observer still samples the same standby. See
+        the
+        [replica and primary checks](tmp/tasks/dev/influx-stability-1053-20261129-5tCag9xK/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15

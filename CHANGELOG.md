@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify four hours of InfluxDB standby recovery. Both monitoring replicas recorded no new
+  writer timeouts or write HTTP 500 responses. The standby disk completed 3,516 writes, and
+  replication returned HTTP 204. See the
+  [replica and primary checks](tmp/tasks/dev/influx-stability-1053-20261129-5tCag9xK/README.md).
+
 - Trace the 10:31 UTC East backup visibility delay and two earlier proxy OOM kills. Both
   replicas picked up the backup on their next successful scrape. All four database memory alert
   timers survived the earlier scrape gaps. See the
