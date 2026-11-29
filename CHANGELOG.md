@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 15:11 UTC West alert-audit backup. A separate reader verified both private
+  versions. An isolated restore matched both table fingerprints and recovered 6,225 events. All
+  three monitoring routes matched the original completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-1511-20261129-VOUnmK/README.md).
+
 - Verify terminal Job delivery against both audit database copies. All 35 firing alerts matched
   their native UIDs and one SMTP acceptance each. Both database copies matched all 65 terminal
   UIDs in the nine-day window. See the

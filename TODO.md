@@ -261,6 +261,11 @@
         matched both table fingerprints and recovered 6,225 audit events. All three monitoring
         routes matched the original completion. See the
         [restore and monitoring checks](tmp/tasks/dev/west-audit-1411-20261129-nzQsqQ/README.md).
+  - [x] Verify the November 29 15:11 UTC West backup. The original Job completed at 15:11:09
+        UTC. A separate reader verified both private versions. The isolated restore matched
+        both table fingerprints and recovered 6,225 audit events. All three monitoring routes
+        matched the native completion. See the
+        [restore and monitoring checks](tmp/tasks/dev/west-audit-1511-20261129-VOUnmK/README.md).
   - [x] Trace the November 29 11:02 UTC public readings API restart. Three liveness timeouts
         triggered the restart on Fiona. Both monitors recorded high host I/O pressure and no
         container OOM events. The other API replica stayed up, and standby probe and timeout
@@ -771,6 +776,10 @@
         writer kept the same lock and counters through 09:08 UTC. The storage owner still needs
         to match the Tide-02 session to its pending request. See the
         [mount and metadata service evidence](tmp/tasks/dev/pacific-mds-route-0904-20261129-mtPFjst6/README.md).
+        At 15:17 UTC both replicas still reported the same two client IDs. The 21 sampled
+        client metrics have no client host or mount label. The writer still has the same read
+        counter. See the
+        [session visibility check](tmp/tasks/dev/west-audit-1511-20261129-VOUnmK/README.md#pacific-client-visibility).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent
