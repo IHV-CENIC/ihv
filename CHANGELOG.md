@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+- Verify the 08:31 UTC East alert-audit backup. A separate reader verified both private
+  versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
+  events. Both named Prometheus replicas and the public route matched the native completion.
+  See the
+  [restore and monitoring checks](tmp/tasks/dev/east-audit-0831-20261129-k86aN1g8/scheduled-0831/README.md).
+
 - Verify the 08:15 UTC Weather.gov sync. Both ThingsBoard database copies matched all 232
   fields for 116 KSTS observations. All three monitoring routes matched the completion. See the
   [source and database checks](tmp/tasks/dev/weather-0815-20261129-dJscmJWL/scheduled-0815/README.md).

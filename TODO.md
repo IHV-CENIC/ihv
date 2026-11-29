@@ -157,6 +157,11 @@
         matched both table fingerprints and recovered 6,214 audit events. Both replicas picked
         up the completion on their first scrapes after it. The public route matched. See the
         [restore and scrape timing](tmp/tasks/dev/east-audit-0731-20261129-CT6TjNEm/scheduled-0731/README.md).
+  - [x] Verify the November 29 08:31 UTC East alert-audit backup. The scheduled Job completed
+        at 08:31:36 UTC. A separate reader verified both private versions, and the isolated
+        restore matched both table fingerprints and recovered 6,220 audit events. Both named
+        replicas and the public route reported the native completion. See the
+        [restore and monitoring checks](tmp/tasks/dev/east-audit-0831-20261129-k86aN1g8/scheduled-0831/README.md).
   - [x] Verify the November 28 coordinated East CVAT backup. A separate reader matched both
         receipts, the encrypted bundle, and all 337 private object versions. Application
         restore remains a separate check. See the
