@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 23:10 through 23:30 UTC PurpleAir deliveries. InfluxDB and both ThingsBoard
+  database copies matched all three source hashes. The native Kafka partition checks returned
+  zero findings. See the
+  [delivery and broker checks](tmp/tasks/dev/purpleair-2330-20261129-PL2UF1iG/README.md).
+
 - Verify live Sage H02A delivery after the query timeouts. The maintained check validated 97
   recent records. Two machines then retrieved the same 79 records for one fixed window. See the
   [delivery check](tmp/tasks/dev/sage-delivery-2335-20261129-1qoHf2tS/README.md).
