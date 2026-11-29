@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Restore Central audit backup coverage through a standalone catch-up. An independent restore
+  recovered 6,224 events and matched both table fingerprints. Both failed upload prefixes had
+  zero versions. The 13:21 UTC scheduled run remains open. See the
+  [catch-up and restore proof](tmp/tasks/dev/central-audit-recovery-1301-20261129-8SQGUaz3/README.md).
+
 - Right-size both alert-audit API Pods to 500 millicores and 512 MiB each. The change freed one
   CPU and 3 GiB of requested memory. Both new replicas passed live readiness and database
   checks. See the

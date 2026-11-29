@@ -106,10 +106,14 @@
     100 Continue. Signed and unsigned HEAD requests to the same private object timed out after
     TLS. Both monitoring replicas identified the same HAProxy Pod with a counter increase in
     each upload window. Request logs remain with the gateway owner. SMTP accepted one failure
-    notification. Preserve both Job records and existing versions. Verify the two failed
-    prefixes and the next natural backup. See the
+    notification. Both failed prefixes later returned zero versions and delete markers. A new
+    catch-up completed at 13:02:38 UTC and removed zero versions. Independent restore matched
+    both table fingerprints and recovered 6,224 events. Verify the next natural backup and
+    scheduled warning recovery. See the
     [backup checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/README.md) and
-    [matched requests and gateway counters](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/followup-1237.md).
+    [matched requests and gateway counters](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/followup-1237.md)
+    and the
+    [catch-up and restore proof](tmp/tasks/dev/central-audit-recovery-1301-20261129-8SQGUaz3/README.md).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16
