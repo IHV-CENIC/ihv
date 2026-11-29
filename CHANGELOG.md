@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore five PurpleAir observations to ThingsBoard. One replay wrote the batch, and both
+  database copies matched the original hashes. See the
+  [scheduled recovery and replay proof](tmp/tasks/dev/purpleair-recovery-0230-20261129-vAoWzM98/README.md).
+
 - Verify the November 29 02:21 UTC Central audit backup by exact object version. The isolated
   restore recovered 6,176 audit events. See the
   [restore and monitoring checks](tmp/tasks/dev/central-audit-0221-20261129-3gKN3gkw/README.md).

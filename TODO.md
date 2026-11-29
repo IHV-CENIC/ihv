@@ -111,15 +111,15 @@
     and 12 below minimum ISR. Broker 0 recorded high I/O pressure and zero memory pressure.
     Verify broker catch-up, backlog drain, and the next scheduled weather sync. See the
     [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
-  - [/] Restore five missing PurpleAir observations from the November 29 02:00 and 02:10 UTC
-    Jobs. InfluxDB matches the original hashes. Both ThingsBoard database copies had zero
-    fields at those timestamps. Verify scheduled delivery recovery before replay. See the
-    [first three observations](tmp/tasks/dev/purpleair-delivery-0200-20261129-maUuhOUB/README.md)
-    and the
-    [next two observations](tmp/tasks/dev/purpleair-delivery-0210-20261129-OujOocTt/README.md).
-    The 02:20 UTC Job reported success. At 02:22 UTC both ThingsBoard database copies still had
-    zero fields for its accepted timestamp. See the
-    [scheduled delivery readback](tmp/tasks/dev/purpleair-recovery-0220-20261129-LVCFjb3y/README.md).
+  - [x] Restore five missing PurpleAir observations from the November 29 02:00 and 02:10 UTC
+        Jobs. The 02:30 scheduled observation matched both stores. One guarded replay restored
+        all five earlier records. Independent readback matched the original hashes in InfluxDB
+        and both ThingsBoard database copies. See the
+        [exact replay and readback](tmp/tasks/dev/purpleair-recovery-0230-20261129-vAoWzM98/README.md).
+  - [/] Verify the November 29 02:20 PurpleAir acknowledgement in ThingsBoard. Both database
+    copies still had zero fields for its accepted timestamp after the five-record replay. See
+    the
+    [scheduled delivery check](tmp/tasks/dev/purpleair-recovery-0220-20261129-LVCFjb3y/README.md).
   - [x] Restore CVAT nginx after the second November 28 Redis restart. The replacement uses TCP
         liveness and application HTTP readiness on the tested West host. Both original claims
         mounted and the replacement became the sole ready endpoint. Both public routes returned
