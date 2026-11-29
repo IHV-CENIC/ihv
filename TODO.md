@@ -280,6 +280,12 @@
     inventory at 01:46 UTC. Both verification observers track the new writer UID. Keep both
     schedules suspended through independent readback. See the
     [retry and mount checks](tmp/tasks/dev/pacific-oom-0130-20261129-taRULWcT/README.md).
+  - The Pacific retry opened its destination lock file and waited on CephFS metadata before the
+    initial transfer. Its CPU counters stayed flat through 03:04 UTC. The cgroup had zero limit
+    hits or OOM events. Both monitoring replicas saw slow Pacific metadata I/O and requests
+    throughout the sampled window. The storage owner needs the pending request and client
+    session for this writer. See the
+    [writer, claim, and Ceph checks](tmp/tasks/dev/pacific-metadata-wait-0301-20261129-YuDbJq0P/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent
