@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Reproduce intermittent NRP ingress timeouts from a workstation and a cluster Pod. The
+  alternate address returned HTTP on all 20 requests. See the
+  [paired peer checks](tmp/tasks/dev/ingress-peers-0527-20261129-pRrDD5ZD/README.md).
+
 - Verify the 05:21 UTC Central alert-audit backup. An independent read verified both private
   versions. The isolated restore matched both table fingerprints. See the
   [restore and monitoring checks](tmp/tasks/dev/central-audit-0521-20261129-dvVRaChD/README.md).
