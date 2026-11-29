@@ -378,6 +378,11 @@
         restored 25 table data entries and returned 11 applications and 27 devices. The
         disposable Pod was removed. See the
         [core restore](tmp/tasks/dev/chirpstack-east-core-restore-20261129-z5gtgu/README.md).
+  - [x] Restore the November 29 ChirpStack integration archive from the same East copy. The
+        stream matched the ciphertext checksum and restored 772,700 application events and
+        965,547 gateway frames. Both raw tables had zero empty payloads. The disposable Pod was
+        removed. See the
+        [integration restore](tmp/tasks/dev/chirpstack-east-integration-restore-20261129-B3ypKZ/README.md).
   - [x] Verify the November 29 08:31 UTC East alert-audit backup. The scheduled Job completed
         at 08:31:36 UTC. A separate reader verified both private versions, and the isolated
         restore matched both table fingerprints and recovered 6,220 audit events. Both named

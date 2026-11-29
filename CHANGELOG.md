@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the current East ChirpStack integration archive. The isolated PostgreSQL restore
+  recovered 772,700 application events and 965,547 gateway frames. See the
+  [integration restore](tmp/tasks/dev/chirpstack-east-integration-restore-20261129-B3ypKZ/README.md).
+
 - Restore the 17:21 UTC Central alert-audit backup. Both private versions and both table
   fingerprints matched. The restore recovered 6,225 events. See the
   [scheduled restore](tmp/tasks/dev/central-audit-1721-20261129-aaK3P5/README.md).
