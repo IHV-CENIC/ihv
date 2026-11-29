@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 11:31 UTC East alert-audit backup. A separate restore matched both table
+  fingerprints and recovered 6,220 audit events. Both monitoring replicas recorded the new
+  result on successful scrapes, and all three routes matched by 11:32:41 UTC. See the
+  [restore and scrape checks](tmp/tasks/dev/east-audit-1131-20261129-4ybFnVSL/scheduled-1131/README.md).
+
 - Verify the 11:15 UTC Weather.gov sync. Independent reads matched 238 fields across 119 KSTS
   observations in both ThingsBoard copies. All three monitoring routes matched the scheduled
   completion. See the
