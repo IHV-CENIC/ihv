@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the published mirror image at one CPU and 2 GiB. A Kubernetes fixture checked 998,928
+  empty files and peaked at 1,896 MiB with zero limit hits or OOM events. See the
+  [native fixture result](tmp/tasks/dev/mirror-full-size-ci-1951-20261129/README.md).
+
 - Qualify an 8 GiB dry run for the extra West ThingsBoard recovery copy. The live budget
   remains 12 GiB while its RBD pool has degraded placement groups. See the
   [memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md).

@@ -919,6 +919,10 @@
     matched both packaged files and verified two destination files with zero writes or source
     access. It rejected a FIFO. The ongoing full readback keeps its existing digest. See the
     [published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
+    A Kubernetes fixture on the published digest verified 998,928 empty files. It ran at one
+    CPU with a 2 GiB limit and peaked at 1,896 MiB. It recorded zero limit hits or OOM events.
+    The full production readback remains open. See the
+    [native fixture result](tmp/tasks/dev/mirror-full-size-ci-1951-20261129/README.md).
   - [x] Check admission for the coordinated East schedule on the published mirror image. The
         server admitted all three suspended schedules and their Job and Pod templates. Two West
         and three destination readers each request one CPU and 2 GiB in the candidate. The
