@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify three consecutive scheduled PurpleAir deliveries against InfluxDB and both ThingsBoard
+  database copies. Two native Kafka checks found full partition replication. See the
+  [delivery and broker proof](tmp/tasks/dev/purpleair-sustained-0250-20261129-OqQSv8W8/README.md).
+
 - Restore 14 missing Weather.gov KSTS observations to ThingsBoard. The native readback matched
   all 28 measurement fields in both database copies. See the
   [exact source and recovery checks](tmp/tasks/dev/weather-gov-readback-0241-20261129-yR2npfui/README.md).

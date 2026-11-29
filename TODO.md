@@ -106,8 +106,12 @@
         [recovery and CSI evidence](tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md).
   - [/] Restore ThingsBoard telemetry delivery after the November 29 queue timeouts. Three
     hourly weather syncs failed at the ThingsBoard upload. The Studio backlog recovered, recent
-    PurpleAir runs passed both stores, and the missing KSTS records were restored. Verify
-    sustained broker catch-up and the next scheduled weather sync. See the
+    PurpleAir runs passed both stores, and the missing KSTS records were restored. The 02:30,
+    02:40, and 02:50 UTC PurpleAir observations matched InfluxDB and both ThingsBoard copies.
+    Two native Kafka checks through 02:56 UTC found zero unavailable or under-replicated
+    partitions and zero below minimum ISR. Verify the next scheduled weather sync. See the
+    [scheduled delivery and broker checks](tmp/tasks/dev/purpleair-sustained-0250-20261129-OqQSv8W8/README.md)
+    and the
     [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
   - [x] Restore 14 missing Weather.gov KSTS observations to ThingsBoard. One replay restored
         both measurement fields at each original timestamp. A separate read matched all 28
