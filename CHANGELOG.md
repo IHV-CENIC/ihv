@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the live West survey journal during the East Dagster backup. The full parse found 55
+  product records and matched the native SHA-256. See the
+  [journal and copy-stage checks](tmp/tasks/dev/east-artifact-stage-0548-20261129-3jJO7XzD/README.md).
+
 - Reconcile the current CronJob success records after more Jobs expired. Retained metrics
   confirm the Direct ODM completion. The weekly node-review status still points to a manual
   run. See the

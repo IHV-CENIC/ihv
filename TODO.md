@@ -617,6 +617,11 @@
   [writer and handoff checks](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/README.md).
   - [x] Verify the readback handoff and start the observer. The server dry run admitted the
         read-only plan with one CPU and 2 GiB. It uses the prior verified reader digest.
+  - [x] Verify the live West survey journal during the November 29 East backup. Two reads
+        matched the same SHA-256. A full parse found 55 products, including one recorded
+        failure. The writer was still copying its first set of 138,063 bulk files. Keep the
+        separate East readback open. See the
+        [journal parse and copy stage](tmp/tasks/dev/east-artifact-stage-0548-20261129-3jJO7XzD/README.md).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
