@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the East shared-media seed and all five checksum readers finished. The writer receipt
+  records 1,003,258 files. A separate readback uses the original East claim. See the
+  [completion and handoff](tmp/tasks/dev/east-seed-completion-0401-20261129-dRdR3SOs/README.md).
+
 - Restart the standby writer observer on the same InfluxDB container. Three monitoring routes
   kept the timeout counter at 118 through the gap. See the
   [baseline and observer checks](tmp/tasks/dev/influx-observer-rearm-0355-20261129-RxR9UzYs/README.md).

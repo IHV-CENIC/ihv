@@ -11,22 +11,23 @@
   consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
   East shared-media seed. Central backups, the East artifact copy and reference ingestion pass
   native verification for the original failures. The later Central artifact copy also passed
-  independent readback. The East shared-media seed still needs its full receipt and readback.
-  The alert bridge now uses 256 MiB after three recent OOM kills. The next three scheduled Jobs
-  passed. The November 24 audit found 159 SMTP acceptances. Each of the 20 terminal Job UIDs
-  received one alert. The Mac monitor sent eight bridge freshness failure and recovery pairs.
-  Two retained bridge Pods logged diagnostic capture timeouts during the last failure period.
-  The latest bridge run passed and the capture queue was empty. The packaged collector now
-  reports the last known stage after a timeout. GitLab job 198644 published the image. The
-  published image passed a Kubernetes smoke test at the existing 45-second deadline. The live
-  bridge and its manifest use the new digest. The 21:40 Pacific scheduled Job completed on that
-  digest and reconciled 135 firing alert series. The November 25 audit matched all 109 firing
-  Job alerts to native failures, saved acknowledgments, capture receipts and one SMTP
-  acceptance each. All 160 saved UID acknowledgments match that audit snapshot. The 15:57
-  Pacific comparison added one Splat preflight failure. Its UID has one acknowledgment, one
-  capture receipt and one SMTP acceptance. A corrected fixture passed on the same image. Shared
-  Prometheus repair and the East seed remain open. Preserve failed evidence, stored versions
-  and storage holds. See the
+  independent readback. The East shared-media seed and five checksum Pods finished. Its
+  destination-only readback is running. The alert bridge now uses 256 MiB after three recent
+  OOM kills. The next three scheduled Jobs passed. The November 24 audit found 159 SMTP
+  acceptances. Each of the 20 terminal Job UIDs received one alert. The Mac monitor sent eight
+  bridge freshness failure and recovery pairs. Two retained bridge Pods logged diagnostic
+  capture timeouts during the last failure period. The latest bridge run passed and the capture
+  queue was empty. The packaged collector now reports the last known stage after a timeout.
+  GitLab job 198644 published the image. The published image passed a Kubernetes smoke test at
+  the existing 45-second deadline. The live bridge and its manifest use the new digest. The
+  21:40 Pacific scheduled Job completed on that digest and reconciled 135 firing alert series.
+  The November 25 audit matched all 109 firing Job alerts to native failures, saved
+  acknowledgments, capture receipts and one SMTP acceptance each. All 160 saved UID
+  acknowledgments match that audit snapshot. The 15:57 Pacific comparison added one Splat
+  preflight failure. Its UID has one acknowledgment, one capture receipt and one SMTP
+  acceptance. A corrected fixture passed on the same image. Shared Prometheus repair and the
+  East readback remain open. Preserve failed evidence, stored versions and storage holds. See
+  the
   [04:44 UTC alert recheck](tmp/tasks/dev/terminal-alert-recheck-20261125-A6NCKY/README.md),
   the [new terminal Job check](tmp/tasks/dev/urgent-alert-drift-20261125-UW8qyb/README.md), the
   [UID and delivery audit](tmp/tasks/dev/urgent-delivery-20261125-XQgHq7/README.md), the
@@ -203,14 +204,19 @@
   [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and the
   [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
   [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
-  - GitLab job 199336 published the verified mirror image. A new seed now runs on the original
+  - [x] Verify the November 27 East seed finished on its original claims. The writer completed
+        at 03:52:25 UTC on November 29. Its receipt records 1,003,258 files and
+        8,928,888,048,882 bytes. Both checksum Jobs completed all five Pods. The independent
+        readback is running on the original East claim. Both daily schedules remain suspended.
+        See the
+        [writer receipt and readback handoff](tmp/tasks/dev/east-seed-completion-0401-20261129-dRdR3SOs/README.md).
+  - GitLab job 199336 published the verified mirror image. An earlier seed ran on the original
     claims. The initial copy finished, and the writer published two West and three East
-    checksum assignments for 998,928 files at 10:08 UTC. All five readers now report Ready. The
+    checksum assignments for 998,928 files at 10:08 UTC. All five readers reached Ready. The
     fifth became Ready at 10:53 UTC on its original Pod and the pinned image. Its pull event
     records 4.962 seconds and nearly two hours including waiting. Both Prometheus replicas
-    recorded a failed runtime pull of more than three hours on the same node. The writer still
-    has no shard reports. An observer checks the exact Job UIDs and starts the East-only reader
-    after complete receipts. See the
+    recorded a failed runtime pull of more than three hours on the same node. The writer had no
+    shard reports at this check. An observer checked the exact Job UIDs. See the
     [reader startup and pull timing](tmp/tasks/dev/east-reader-start-1053-20261126-8acigQ/README.md)
     and the
     [coordinated seed launch](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md).
