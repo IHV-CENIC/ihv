@@ -940,6 +940,11 @@
     The next 16 writes averaged 10.53 seconds. Replication returned HTTP 204, and the two
     databases matched 311 rows across the incident window. See the
     [recurrence and data comparison](tmp/tasks/dev/influx-standby-recurrence-0646-20261129-DqaK3ufQ/README.md).
+  - [/] Verify the next InfluxDB standby observer window. The successor waits on the original
+    observer's lock and copies its final counter on normal expiry near 03:57 UTC on
+    November 30. Verify the same standby identity and the successor's first fresh sample. See
+    the
+    [handoff and rehearsal](tmp/tasks/dev/influx-observer-handoff-20261130-Z6rsmx7h/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15

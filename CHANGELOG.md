@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Arm the next InfluxDB standby timeout observer. Both monitoring replicas saw no new writer
+  timeouts or HTTP 500 writes from 15:20 through 23:43 UTC. The successor waits for the
+  original observer to finish and uses its final counter. See the
+  [rollover and standby checks](tmp/tasks/dev/influx-observer-handoff-20261130-Z6rsmx7h/README.md).
+
 - Verify the 23:10 through 23:30 UTC PurpleAir deliveries. InfluxDB and both ThingsBoard
   database copies matched all three source hashes. The native Kafka partition checks returned
   zero findings. See the
