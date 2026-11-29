@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 10:31 UTC East alert-audit backup. The isolated restore matched both table
+  fingerprints and recovered 6,220 audit events from the verified private versions. All three
+  monitoring routes matched the native completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/east-audit-1031-20261129-Afci2XeT/scheduled-1031/README.md).
+
 - Verify that the original East Dagster artifact writer entered the destination checksum pass.
   Its rclone read counter increased by 2.60 GB in 79 seconds. The receipt and independent
   readback remain pending. See the
