@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 09:21 UTC Central alert-audit backup. The independent reader verified both private
+  versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
+  events. See the
+  [restore and monitoring evidence](tmp/tasks/dev/central-audit-0921-20261129-bVLx57GT/README.md).
+
 - Verify the 09:15 UTC Weather.gov sync. Both ThingsBoard copies matched 240 fields for 120
   KSTS observations. All three monitoring routes matched the scheduled completion. See the
   [source readback and scrape samples](tmp/tasks/dev/weather-0915-20261129-M0g5LV4l/README.md).
