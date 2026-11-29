@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Restore the November 28 scheduled East CVAT backup through the application. The drill matched
+  25 tasks, 4,498 shapes, and two exact PNGs. It wrote and exported a test annotation within
+  the isolated fixture. See the
+  [application checks](tmp/tasks/dev/east-cvat-natural-app-20261128-76kZ4b/README.md).
+
 - Trace the 08:01 UTC CVAT autoscaler deadline to the same post-reboot host as the email bridge
   failure. The next scheduled autoscaler completed at 08:11:47 UTC. See the
   [host and recovery timeline](tmp/tasks/dev/cvat-autoscaler-0801-20261129-ajExWe/README.md).

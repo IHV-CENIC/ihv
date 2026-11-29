@@ -379,8 +379,13 @@
         [scheduled backup readback](tmp/tasks/dev/east-cvat-natural-1128-4hO0F1pq/README.md).
   - [x] Restore the November 28 East CVAT database and backend on disposable storage. Verify
         all six bundle member hashes, 69 logical table hashes, 64 sequences, four role names,
-        and 56 backend files. The full application drill remains open. See the
+        and 56 backend files. See the
         [isolated database and backend checks](tmp/tasks/dev/east-cvat-bundle-restore-0700-20261129-dykESy5V/README.md).
+  - [x] Finish the application restore of the November 28 scheduled East CVAT backup. CVAT
+        matched 25 task IDs and 4,498 shapes across 36 jobs. Both selected PNGs matched their
+        exact East versions. The export contained both images and the fixture annotation. The
+        isolated fixture was removed. The November 30 schedule remains open. See the
+        [scheduled backup application proof](tmp/tasks/dev/east-cvat-natural-app-20261128-76kZ4b/README.md).
   - [x] Verify the November 29 East CVAT catch-up. The standalone Job completed at 07:15:36
         UTC. A separate East reader verified both receipts, the encrypted bundle, and all 337
         private object versions. The next scheduled backup remains open. See the
