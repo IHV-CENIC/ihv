@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 10:11 UTC West alert-audit backup. Independent reads verified both private
+  versions. An isolated restore matched both table fingerprints and recovered 6,220 audit
+  events. Both named replicas and the public route matched the native completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-1011-20261129-95MnOYUs/README.md).
+
 - Correct the East audit replica-lag warning. The primary must report a valid replay position
   for the same mirror and zero pending bytes before the rule clears the lag condition. Both
   named replicas and the public route verified the updated alert and the two recording rules.
