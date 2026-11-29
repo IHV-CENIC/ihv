@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Verify the 06:31 UTC East alert-audit backup. A separate reader verified both private
+  versions. The isolated restore matched both table fingerprints and recovered 6,212 events.
+  See the
+  [backup and monitoring checks](tmp/tasks/dev/east-audit-0631-20261129-7pxx3hCq/scheduled-0631/README.md).
+
 - Trace six InfluxDB replication timeouts during a standby disk stall. Both replicas recorded
   12 writer timeouts and no disk write completions across 90 seconds. Replication recovered.
   See the [writer and disk evidence](tmp/tasks/dev/influx-wal-0607-20261129/README.md).
