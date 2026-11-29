@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Trace the 08:01 UTC CVAT autoscaler deadline to the same post-reboot host as the email bridge
+  failure. The next scheduled autoscaler completed at 08:11:47 UTC. See the
+  [host and recovery timeline](tmp/tasks/dev/cvat-autoscaler-0801-20261129-ajExWe/README.md).
+
 - Verify alternate West storage access for the CVAT backend. Both original claims mounted
   read-only on `rci-tide-cpu-03.sdsu.edu`. The placement patch passed server dry run. The live
   backend kept its ready endpoint. See the
