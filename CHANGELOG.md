@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Compare signed and unsigned HEAD requests to the same Central backup object. Both requests
+  completed TLS and timed out on both tested peers. Both monitoring replicas identified one
+  HAProxy Pod with counter increases in both failed upload windows. See the
+  [request and gateway checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/followup-1237.md).
+
 - Verify the 12:31 UTC East alert-audit backup. A separate reader matched both private object
   versions, and an isolated restore matched both table fingerprints. The restore recovered
   6,221 audit events. All three monitoring routes matched the native completion. See the

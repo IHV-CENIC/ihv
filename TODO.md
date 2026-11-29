@@ -98,10 +98,13 @@
         [alert and workload checks](tmp/tasks/dev/cpu-throttling-20261129-J9IBWbWE/README.md).
   - [/] Recover the November 29 12:21 UTC Central alert-audit backup. The scheduled upload
     failed before an HTTP response. A standalone catch-up timed out while it waited for HTTP
-    100 Continue. Signed reads timed out. SMTP accepted one failure notification. Preserve both
-    Job records and existing versions. Verify the two failed prefixes and the next natural
-    backup. See the
-    [backup and transport checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/README.md).
+    100 Continue. Signed and unsigned HEAD requests to the same private object timed out after
+    TLS. Both monitoring replicas identified the same HAProxy Pod with a counter increase in
+    each upload window. Request logs remain with the gateway owner. SMTP accepted one failure
+    notification. Preserve both Job records and existing versions. Verify the two failed
+    prefixes and the next natural backup. See the
+    [backup checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/README.md) and
+    [matched requests and gateway counters](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/followup-1237.md).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16
