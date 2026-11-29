@@ -801,6 +801,10 @@
         The cgroup reported zero memory limit or OOM events. The Pacific writer still waits on
         CephFS metadata. Both mirror schedules remain suspended. See the
         [deadline and resource check](tmp/tasks/dev/mirror-deadline-20261129-wDILOd/README.md).
+  - [x] Recheck both original media Jobs at 19:09 UTC. The East reader advanced 734.13 GB at
+        49.03 MB/s and needs 36.06 MB/s to meet its deadline. The Pacific writer still waits in
+        CephFS metadata. Both schedules remain suspended. See the
+        [live process and schedule checks](tmp/tasks/dev/regional-mirror-wait-1910-20261129/README.md).
   - GitLab job 199336 published the verified mirror image. An earlier seed ran on the original
     claims. The initial copy finished, and the writer published two West and three East
     checksum assignments for 998,928 files at 10:08 UTC. All five readers reached Ready. The

@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Recheck both regional media Jobs. The East reader advanced 734.13 GB at 49.03 MB/s. The
+  Pacific writer still waits on CephFS metadata. Both daily schedules remain suspended. See the
+  [live progress checks](tmp/tasks/dev/regional-mirror-wait-1910-20261129/README.md).
+
 - Deploy the published Big 1 Dagster runtime and launcher image. The Map code location loaded,
   and scheduler and queue heartbeats passed. See the
   [runtime rollout](tmp/tasks/dev/big1-dagster-rollout-20261129-ywJ9Ym4P/README.md).
