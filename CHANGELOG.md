@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify standby memory warning delivery through a Prometheus replica timer split. The bridge
+  kept all four warnings active, and both audit databases found zero new SMTP acceptances for
+  them. See the
+  [replica and delivery checks](tmp/tasks/dev/standby-warning-gap-1653-20261129-myOjhU/README.md).
+
 - Verify the 16:21 UTC Central alert-audit backup. A separate reader verified both private
   versions. The isolated restore matched both table fingerprints and recovered 6,225 events.
   See the [scheduled restore](tmp/tasks/dev/central-audit-1621-20261129-7N0kYb/README.md).

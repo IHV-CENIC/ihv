@@ -52,6 +52,11 @@
         each. Both audit databases found zero accepted standby memory warnings in the incident
         or post-rollout windows. See the
         [scrape and delivery comparison](tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).
+  - [x] Verify standby memory warning delivery during the replica timer split. Replica 0 kept
+        four warnings firing. Replica 1 still had four pending from the 13:13 UTC reset. The
+        bridge kept all four records failing, and both audit databases found zero new SMTP
+        acceptances for them. An observer checks both replicas after 19:13:55 UTC. See the
+        [replica and delivery checks](tmp/tasks/dev/standby-warning-gap-1653-20261129-myOjhU/README.md).
   - [x] Check near-simultaneous scrapes on the pinned metrics proxy image. Both HTTPS responses
         passed at 40 MiB and 64 MiB. The clients started about 1.19 seconds apart and matched
         all 2,968,621 samples per response. The production allocation at failure still needs
