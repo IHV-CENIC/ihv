@@ -309,6 +309,26 @@ def _memory_exporter_gap_case(
     }
 
 
+def _memory_replacement_case() -> dict:
+    """Replace a Pod with uninterrupted telemetry and the same Pod name."""
+    alert = "IHVPodMemoryUnderutilized"
+    case = _case(
+        "Pod replacement restarts a firing memory timer",
+        memory=0.5,
+        checks=[(alert, "6h5m", 1), (alert, "6h10m", 0), (alert, "6h11m", 0)],
+    )
+    pod = 'namespace="ihv-cenic",pod="workload"'
+    previous = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"
+    current = "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb"
+    case["input_series"].extend(
+        [
+            {"series": f'kube_pod_info{{{pod},uid="{previous}"}}', "values": "1+0x369 stale"},
+            {"series": f'kube_pod_info{{{pod},uid="{current}"}}', "values": "_x370 1+0x60"},
+        ]
+    )
+    return case
+
+
 def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
     """Check timing, equality boundaries, cache, completion, and metric coverage."""
     promtool = shutil.which("promtool")
@@ -448,6 +468,7 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
                 ("IHVPodMemoryUnderutilized", "6h5m", 1),
             ],
         ),
+        _memory_replacement_case(),
         _case(
             "Useful cache",
             memory=3,

@@ -39,6 +39,15 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Reset the memory underutilization timer when a replacement Pod takes the same name. The
+        regression reproduced the stale timer. Both replicas replayed the new rule at the East
+        and Pacific replacements. The full gate passed. All three monitoring routes loaded the
+        new rule. Both audit copies found zero new accepted notifications for the four checked
+        warnings. See the
+        [timer and rollout checks](tmp/tasks/dev/tb-database-sizing-20261129-noxSrr4K/timer.md).
+  - [/] Verify the inherited Pacific memory warning after the replacement has its own six-hour
+    window. Replica 1 still reports the old timer after the rule update. Compare both replicas
+    near 04:38 UTC on November 30 and check both audit copies for duplicate delivery.
   - [x] Preserve memory warning timers at the exact two-minute snapshot cutoff. A late exporter
         scrape had reset four timers on one replica. The rule now includes the sample at
         exactly two minutes. The replay passed at the cutoff, after data resumed, and when the

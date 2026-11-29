@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Restart memory underutilization timers when a replacement Pod takes the same name. Both
+  monitoring replicas replayed the East and Pacific replacements. The live rollout preserved
+  existing PostgreSQL timers. See the
+  [rule and delivery checks](tmp/tasks/dev/tb-database-sizing-20261129-noxSrr4K/timer.md).
+
 - Reduce the East and Pacific TimescaleDB memory requests and limits from 12 GiB to 10 GiB.
   Both standbys kept their original claims and resumed TLS replication. The qualified promotion
   test peaked at 5.73 GiB. See the
