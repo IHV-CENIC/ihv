@@ -478,8 +478,12 @@
         restore recovered 6,225 events. A 20:32:24 UTC metrics proxy OOM interrupted both
         replicas and reset 72 shared Job timers. The 35 IHV Job timers and four standby
         warnings kept their timers. All three routes matched the native completion by 20:34:01
-        UTC. See the
-        [restore and alert checks](tmp/tasks/dev/east-audit-2031-20261129-UNYmdXfQ/README.md).
+        UTC. After the shared alerts returned, both audit databases recorded zero new SMTP
+        acceptances in the three checked groups through 21:16 UTC. The bridge had no pending
+        terminal notifications at 21:17 UTC. See the
+        [restore and alert checks](tmp/tasks/dev/east-audit-2031-20261129-UNYmdXfQ/README.md)
+        and
+        [delivery follow-up](tmp/tasks/dev/alert-delivery-after-gap-2109-20261129-AK4QEwRR/README.md).
   - [x] Verify the November 29 17:31 UTC East alert-audit backup. Both private versions and
         both table fingerprints matched. The restore recovered 6,225 events. Both named
         replicas and the public route matched the native completion by 17:32:49 UTC. See the
