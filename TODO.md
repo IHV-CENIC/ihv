@@ -851,6 +851,10 @@
   The November 29 recheck gives 164.96% for four lifetimes and 40.69% for the current
   container. The project account still cannot patch the portal. See the
   [current RSS comparison](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/kafka-portal-summary.json).
+  The 03:53 UTC check on November 29 gave 122.35% for three lifetimes and 40.68% for the active
+  container. The sum is below the portal source's 150% limit. The permanent correction still
+  needs NRP deployment. See the
+  [RSS window and separate broker warning](tmp/tasks/dev/kafka-portal-window-0353-20261129-3m8YMTWl/README.md).
 
 - [/] Restore stable ThingsBoard Kafka replication during Ceph I/O stalls. On November 28 all
   three brokers stayed Ready while 653 partitions lost replicas and up to 622 fell below

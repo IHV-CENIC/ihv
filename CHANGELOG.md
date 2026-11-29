@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify Kafka broker 0's portal calculation fell to 122.35% as a retired container aged out of
+  the window. The active container measured 40.68% of its request. See the
+  [RSS and cgroup checks](tmp/tasks/dev/kafka-portal-window-0353-20261129-3m8YMTWl/README.md).
+
 - Alert on terminal West, Central, and East audit backup failures. All three monitoring routes
   reported the 03:31 UTC East failure, and SMTP accepted one warning. See the
   [rule and delivery checks](tmp/tasks/dev/audit-backup-run-alerts-0320-20261129-JADxtbPr/README.md).
