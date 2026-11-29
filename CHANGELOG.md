@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Start the standalone East CVAT catch-up after the original Job reached its deadline. The
+  backup container started on the pinned host with the reviewed image. See the
+  [native handoff checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/handoff.md).
+
 - Restore the November 28 East CVAT database and backend on disposable storage. All 69 logical
   table hashes, 64 sequences, and 56 backend files matched. See the
   [isolated restore checks](tmp/tasks/dev/east-cvat-bundle-restore-0700-20261129-dykESy5V/README.md).

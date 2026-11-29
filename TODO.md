@@ -208,6 +208,13 @@
     admission on the previous successful host. The handoff waits for the original deadline and
     checks that the backup container never started. See the
     [access recovery and fallback checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback.md).
+    The original Job reached `DeadlineExceeded` at 07:07:02 UTC without starting its backup
+    container. The standalone catch-up started its backup container at 07:07:22 UTC on the
+    admitted host. The observer follows that Job through independent East readback. The next
+    natural schedule still needs its own result. See the
+    [original failure and catch-up startup](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/handoff.md).
+    All three monitoring routes reported the original schedule failure at 07:10 UTC. The
+    delivery audit records one SMTP acceptance.
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
