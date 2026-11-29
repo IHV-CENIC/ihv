@@ -1,0 +1,23 @@
+{
+  "name": "ihv-purpleair-sync-29931960",
+  "uid": "fa449467-394c-4341-bfed-92422bd5add8",
+  "schedule": "2026-11-28T18:00:00-08:00",
+  "conditions": [
+    {
+      "lastProbeTime": "2026-11-29T02:03:37Z",
+      "lastTransitionTime": "2026-11-29T02:03:37Z",
+      "message": "Job has reached the specified backoff limit",
+      "reason": "BackoffLimitExceeded",
+      "status": "True",
+      "type": "FailureTarget"
+    },
+    {
+      "lastProbeTime": "2026-11-29T02:03:37Z",
+      "lastTransitionTime": "2026-11-29T02:03:37Z",
+      "message": "Job has reached the specified backoff limit",
+      "reason": "BackoffLimitExceeded",
+      "status": "True",
+      "type": "Failed"
+    }
+  ]
+}
