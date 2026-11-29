@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore the November 28 East CVAT database and backend on disposable storage. All 69 logical
+  table hashes, 64 sequences, and 56 backend files matched. See the
+  [isolated restore checks](tmp/tasks/dev/east-cvat-bundle-restore-0700-20261129-dykESy5V/README.md).
+
 - Restore Kubernetes CLI access after the issuer timeout. The East CVAT fallback passed server
   dry run. A handoff watches the original Job before any fallback starts. See the
   [access recovery and fallback checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback.md).

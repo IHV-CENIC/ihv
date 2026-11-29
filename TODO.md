@@ -123,6 +123,10 @@
         receipts, the encrypted bundle, and all 337 private object versions. Application
         restore remains a separate check. See the
         [scheduled backup readback](tmp/tasks/dev/east-cvat-natural-1128-4hO0F1pq/README.md).
+  - [x] Restore the November 28 East CVAT database and backend on disposable storage. Verify
+        all six bundle member hashes, 69 logical table hashes, 64 sequences, four role names,
+        and 56 backend files. The full application drill remains open. See the
+        [isolated database and backend checks](tmp/tasks/dev/east-cvat-bundle-restore-0700-20261129-dykESy5V/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the
