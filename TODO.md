@@ -383,6 +383,10 @@
         965,547 gateway frames. Both raw tables had zero empty payloads. The disposable Pod was
         removed. See the
         [integration restore](tmp/tasks/dev/chirpstack-east-integration-restore-20261129-B3ypKZ/README.md).
+  - [x] Restore the November 29 Redis and MQTT state files from the same East copy. Redis
+        loaded 3,118 keys. The primary broker reported 1,304,961 stored messages, and the
+        archive broker reported 51. Both passed a local QoS 1 delivery check. See the
+        [state restore](tmp/tasks/dev/chirpstack-east-state-restore-20261129-l55cda/README.md).
   - [x] Verify the November 29 08:31 UTC East alert-audit backup. The scheduled Job completed
         at 08:31:36 UTC. A separate reader verified both private versions, and the isolated
         restore matched both table fingerprints and recovered 6,220 audit events. Both named

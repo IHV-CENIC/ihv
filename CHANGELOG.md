@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the current East ChirpStack Redis and MQTT state files. Redis loaded 3,118 keys. Both
+  Mosquitto brokers passed a local QoS 1 delivery check. See the
+  [state restore](tmp/tasks/dev/chirpstack-east-state-restore-20261129-l55cda/README.md).
+
 - Restore the current East ChirpStack integration archive. The isolated PostgreSQL restore
   recovered 772,700 application events and 965,547 gateway frames. See the
   [integration restore](tmp/tasks/dev/chirpstack-east-integration-restore-20261129-B3ypKZ/README.md).
