@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the ChirpStack archive backlog recovered. The Studio check and scheduled deadman
+  passed. Both named Prometheus replicas and the public route cleared the alerts. See the
+  [watchdog proof](tmp/tasks/dev/chirpstack-deadman-recovery-0237-20261129-T49uJJv4/README.md).
+
 - Restore the acknowledged 02:20 PurpleAir observation. Both ThingsBoard copies matched all 25
   fields after one replay. See the
   [recovery proof](tmp/tasks/dev/purpleair-ack-0220-20261129-HSdukdC7/README.md).

@@ -1,0 +1,7 @@
+{
+  "name": "ihv-chirpstack-archive-deadman",
+  "uid": "99ac6dfe-65a1-4230-a592-709e6f28df8c",
+  "schedule": "* * * * *",
+  "last": "2026-11-29T02:38:00Z",
+  "success": "2026-11-29T02:38:04Z"
+}

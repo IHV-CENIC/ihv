@@ -111,6 +111,11 @@
     and 12 below minimum ISR. Broker 0 recorded high I/O pressure and zero memory pressure.
     Verify broker catch-up, backlog drain, and the next scheduled weather sync. See the
     [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
+  - [x] Verify the ChirpStack archive backlog cleared after the ThingsBoard outage. The Studio
+        watchdog found three pending deliveries, with the oldest about four seconds old. The
+        02:39 scheduled check passed. Both named replicas and the public route cleared its
+        alerts. See the
+        [watchdog and monitoring proof](tmp/tasks/dev/chirpstack-deadman-recovery-0237-20261129-T49uJJv4/README.md).
   - [x] Restore five missing PurpleAir observations from the November 29 02:00 and 02:10 UTC
         Jobs. The 02:30 scheduled observation matched both stores. One guarded replay restored
         all five earlier records. Independent readback matched the original hashes in InfluxDB
