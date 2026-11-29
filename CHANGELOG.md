@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Trace the ThingsBoard Kafka rollout warning to a node exclusion in an `OnDelete` template.
+  All three brokers ran on other hosts. Kafka reported zero unavailable, under-replicated, or
+  below-minimum-ISR partitions. See the
+  [native and rule checks](tmp/tasks/dev/kafka-rollout-alert-20261129-gWluDx/README.md).
+
 - Verify InfluxDB standby recovery through 14:25 UTC. Both replicas recorded zero new writer
   timeouts or HTTP 500 writes after 10:58 UTC. The standby completed 3,111 more RBD writes, and
   the primary reported HTTP 204. See the

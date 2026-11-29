@@ -1373,6 +1373,13 @@
         reported four down OSDs and slow operations. See the
         [independent reads and Kafka checks](tmp/tasks/dev/purpleair-delivery-1100-20261129-8KVtO4jB/README.md).
 
+  - [x] Check the live Kafka rollout warning. Two ready brokers still use the preceding
+        `OnDelete` template. The latest template adds one node exclusion. All three brokers run
+        on other hosts, and Kafka reported zero unavailable, under-replicated, or
+        below-minimum-ISR partitions. The shared monitoring owner can review alert handling for
+        deliberate `OnDelete` changes. See the
+        [native and rule checks](tmp/tasks/dev/kafka-rollout-alert-20261129-gWluDx/README.md).
+
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
       caught up over TLS on their original claims and matched the same warm read. See the
