@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore startup for two Dagster Pods blocked on registry TLS timeouts. Both replacements used
+  the original Jobs and pinned image. The sorted metadata step completed. See the
+  [registry and restart checks](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/dagster.md).
+
 - Qualify node-aware Pacific attachment alerts. The candidate matches consumers to their own
   node and preserves exporter-gap coverage. Both named replicas returned Tide-04 in a read-only
   replay. See the
