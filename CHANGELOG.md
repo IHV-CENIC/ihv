@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Recheck ConfigMap cleanup holds. The rollback revisions and held workloads still reference
+  their ConfigMaps. The project account still lacks access to complete the template search. See
+  the [live dependency recheck](tmp/tasks/dev/retained-configmaps-20261129-dDkRSY/README.md).
+
 - Verify the 14:31 UTC East alert-audit backup. An isolated restore matched both table
   fingerprints and recovered 6,225 audit events. All three monitoring routes matched the
   original Job completion. See the

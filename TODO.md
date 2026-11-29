@@ -1902,6 +1902,10 @@
       references remain. The project account cannot list namespaced or cluster-wide Argo
       templates or PodTemplates for the node-review cleanup. See the
       [current references and access checks](tmp/tasks/dev/configmap-waits-1457-QIIh9xke/README.md).
+      On November 29, Helm rollback revisions, TimescaleDB handoffs, a PostGIS revision, and a
+      suspended ODM schedule still held the cleanup. The legacy node-review ConfigMap still had
+      zero readable references. Argo and PodTemplate access remains incomplete. See the
+      [live dependency recheck](tmp/tasks/dev/retained-configmaps-20261129-dDkRSY/README.md).
 
 - [/] SKIP: Wait for a separately approved 2026 direct ODM recovery journal. The live queue
   contains only the completed September 25 journal. Its four plan hashes match, and all four
