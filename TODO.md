@@ -137,16 +137,16 @@
         repository checks passed. The package recovered from a real socket timeout and returned
         the original saved state under the bridge's pinned Linux Python image. See the
         [state read retry checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md).
-  - [/] Publish the bridge state read retry through GitLab CI. Local release commit `b8478d65`
-    contains the code and focused tests on the protected main tip. The NRP GitLab API returned
-    HTTP 401 for the current CLI identity. Publish with Maintainer access and verify a natural
-    bridge run on the image digest from CI. See the
-    [release and authentication checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md#release).
-  - [x] Verify a combined release for the bridge retry and mirror readback fix. The new release
-        branch contains both reviewed patches on the current protected main tip. All 60 focused
-        tests passed. Both image input hashes match their separate release branches.
-        Publication still needs GitLab Maintainer access. See the
-        [combined release checks](tmp/tasks/dev/combined-release-auth-20261129-r4I4p2/README.md).
+  - [/] Publish the bridge state read retry through GitLab CI. Protected main `f5a95d93`
+    contains the reviewed code and tests. GitLab job 200061 published the image. The receipt
+    matches the reviewed commit and input hash. The image passed its socket retry test. Verify
+    a natural bridge run on the new digest after deployment. See the
+    [pipeline and image checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
+  - [x] Verify a combined release for the bridge retry and mirror readback fix. All 60 focused
+        tests passed. Protected main matches all four reviewed files and both image input
+        hashes. See the
+        [combined release checks](tmp/tasks/dev/combined-release-auth-20261129-r4I4p2/README.md)
+        and [pipeline checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
   - [x] Diagnose CPU throttling alerts on the TimescaleDB SQL probe and GitLab runner manager.
         The probe's five-minute CPU rate peaked at 7.4 millicores. All five native SQL checks
         passed within 0.31 seconds. The manager peaked at 3.0 millicores. The latest CI
@@ -812,10 +812,10 @@
     [readback metadata checks](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
     Local release commit `40619e03` contains the worker and tests on the verified protected
     main tip. All 35 focused tests passed, and the image inputs match the full-gate candidate.
-    GitLab publication needs authenticated Maintainer access. See the
-    [release and authentication checks](tmp/tasks/dev/mirror-readback-release-20261129-IwkgbNQT/README.md).
-    The [combined release](tmp/tasks/dev/combined-release-auth-20261129-r4I4p2/README.md)
-    retains the same mirror image input hash and includes the bridge retry.
+    GitLab job 200062 published the image from protected main `f5a95d93`. The pinned image
+    matched both packaged files and verified two destination files with zero writes or source
+    access. It rejected a FIFO. The ongoing full readback keeps its existing digest. See the
+    [published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).

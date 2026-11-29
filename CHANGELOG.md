@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify GitLab CI publication of the bridge retry and mirror readback images. Both receipts
+  match protected main and the reviewed input hashes. The mirror image passed an isolated
+  destination readback. See the
+  [pipeline and image checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
+
 - Verify the 16:00 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
   verified the exact snapshots and reported zero problems. See the
   [writer and readback checks](tmp/tasks/dev/influx-metadata-1600-20261129-xV3Oxp/README.md).
