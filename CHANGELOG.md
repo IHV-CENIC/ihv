@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify alternate West storage access for the CVAT backend. Both original claims mounted
+  read-only on `rci-tide-cpu-03.sdsu.edu`. The placement patch passed server dry run. The live
+  backend kept its ready endpoint. See the
+  [mount and placement checks](tmp/tasks/dev/cvat-alternate-west-20261129-mctwLt/README.md).
+
 - Verify the 15:31 UTC East alert-audit restore and correlate two CVAT backend restarts with
   host reboots. The backup restore recovered 6,225 events. CVAT returned HTTP 200 on all six
   current API checks. See the

@@ -617,6 +617,12 @@
     all six public API checks returned HTTP 200. The platform owner needs host and kubelet logs
     for both boot windows. See the
     [node and container timeline](tmp/tasks/dev/east-audit-1531-20261129-cQk4Pm/README.md#cvat-backend-restarts).
+  - [x] Verify alternate West storage access for the CVAT backend. The production image mounted
+        both original claims read-only on `rci-tide-cpu-03.sdsu.edu` with one CPU and 2 GiB
+        requested. Server dry run accepted the host change. The live Pod kept its sole ready
+        endpoint, and six public requests returned HTTP 200. Application startup on the
+        candidate remains unverified. See the
+        [mount and placement checks](tmp/tasks/dev/cvat-alternate-west-20261129-mctwLt/README.md).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
         UTC. See the
