@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore 14 missing Weather.gov KSTS observations to ThingsBoard. The native readback matched
+  all 28 measurement fields in both database copies. See the
+  [exact source and recovery checks](tmp/tasks/dev/weather-gov-readback-0241-20261129-yR2npfui/README.md).
+
 - Verify the ChirpStack archive backlog recovered. The Studio check and scheduled deadman
   passed. Both named Prometheus replicas and the public route cleared the alerts. See the
   [watchdog proof](tmp/tasks/dev/chirpstack-deadman-recovery-0237-20261129-T49uJJv4/README.md).

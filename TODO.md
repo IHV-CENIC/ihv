@@ -104,13 +104,15 @@
         HTTP 200. Scheduled autoscalers completed after recovery. The storage owner still needs
         to trace the earlier disk stall. See the
         [recovery and CSI evidence](tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md).
-  - [/] Restore ThingsBoard telemetry delivery after the November 29 queue timeouts. Both
-    weather sync runs failed at the ThingsBoard upload, and the Studio replay has old pending
-    deliveries. All brokers are Ready. The 01:49 UTC check found 441 under-replicated
-    partitions that lacked broker 0. The next sample reached 654 under-replicated partitions
-    and 12 below minimum ISR. Broker 0 recorded high I/O pressure and zero memory pressure.
-    Verify broker catch-up, backlog drain, and the next scheduled weather sync. See the
+  - [/] Restore ThingsBoard telemetry delivery after the November 29 queue timeouts. Three
+    hourly weather syncs failed at the ThingsBoard upload. The Studio backlog recovered, recent
+    PurpleAir runs passed both stores, and the missing KSTS records were restored. Verify
+    sustained broker catch-up and the next scheduled weather sync. See the
     [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
+  - [x] Restore 14 missing Weather.gov KSTS observations to ThingsBoard. One replay restored
+        both measurement fields at each original timestamp. A separate read matched all 28
+        fields in both database copies. See the
+        [source comparison and recovery proof](tmp/tasks/dev/weather-gov-readback-0241-20261129-yR2npfui/README.md).
   - [x] Verify the ChirpStack archive backlog cleared after the ThingsBoard outage. The Studio
         watchdog found three pending deliveries, with the oldest about four seconds old. The
         02:39 scheduled check passed. Both named replicas and the public route cleared its
