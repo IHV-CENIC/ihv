@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 06:11 UTC West alert-audit backup. A separate reader verified both private
+  versions. The isolated restore matched both table fingerprints. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-0611-20261129-xD7Qm7L1/README.md).
+
 - Check each receipt path once during independent shared-media readback. Reject nonregular
   files before the full SHA-256 comparison. See the
   [readback verification](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).

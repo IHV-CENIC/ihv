@@ -88,6 +88,11 @@
         table fingerprints and recovered 6,207 audit events. All three monitoring routes
         matched the completion. See the
         [scheduled restore and monitoring](tmp/tasks/dev/west-audit-0511-20261129-RVeV1kUc/README.md).
+  - [x] Verify the November 29 06:11 UTC West backup. The scheduled Job completed at 06:11:14
+        UTC. A separate reader verified both private object versions. The isolated restore
+        matched both table fingerprints and recovered 6,211 events. All three monitoring routes
+        matched the completion. See the
+        [scheduled restore and monitoring](tmp/tasks/dev/west-audit-0611-20261129-xD7Qm7L1/README.md).
   - [x] Cover terminal failures of regional alert-audit backups. Both replicas reproduced each
         region's recorded failure and recovery. All three monitoring routes reported the 03:31
         East failure. SMTP accepted one warning. The full repository gate passed. See the
