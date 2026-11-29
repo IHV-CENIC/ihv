@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 20:31 UTC East alert-audit backup and the 20:32 UTC metrics proxy OOM. The restore
+  recovered 6,225 events. Both replicas reset 72 shared Job timers and kept the 39 checked IHV
+  Job and standby timers. See the
+  [restore and alert checks](tmp/tasks/dev/east-audit-2031-20261129-UNYmdXfQ/README.md).
+
 - Verify TCP acknowledgments in the Fullerton CVAT TLS timeout. All four default attempts had
   acknowledgments for the full ClientHello and received zero TLS bytes. See the
   [socket counters](tmp/tasks/dev/fullerton-cvat-tcp-acks-2029-20261129-hGEH3gEF/README.md).
