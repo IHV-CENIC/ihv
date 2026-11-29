@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the live June 8 and June 17 Big 1 admissions. The scheduled run admitted 585 and 547
+  families. A separate read matched both new admission hashes and all six live neighboring
+  hashes. See the
+  [admission and readback checks](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md).
+
 - Verify the scheduled East Qdrant snapshot at the staged resource budget. The restore
   recovered all 19,923 points, and peak memory was 576.5 MiB. See the
   [East restore and query checks](tmp/tasks/dev/qdrant-east-budget-2056-20261129-nmvCWUUT/README.md).
