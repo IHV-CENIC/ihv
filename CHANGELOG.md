@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Verify the East CVAT catch-up. The standalone Job completed, and a separate East reader
+  checked both receipts, the encrypted bundle, and all 337 exact private object versions. See
+  the
+  [native completion and independent readback](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback-readback/README.md).
+
 - Verify the Pacific attachment rule candidate against both live replicas. Its only new result
   is the unused Tide-04 attachment. See the
   [full rule comparison](tmp/tasks/dev/pacific-attachment-recheck-0713-20261129-2ZhCxRor/README.md).

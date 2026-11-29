@@ -132,6 +132,11 @@
         all six bundle member hashes, 69 logical table hashes, 64 sequences, four role names,
         and 56 backend files. The full application drill remains open. See the
         [isolated database and backend checks](tmp/tasks/dev/east-cvat-bundle-restore-0700-20261129-dykESy5V/README.md).
+  - [x] Verify the November 29 East CVAT catch-up. The standalone Job completed at 07:15:36
+        UTC. A separate East reader verified both receipts, the encrypted bundle, and all 337
+        private object versions. The next scheduled backup and the full application drill
+        remain open. See the
+        [native completion and exact readback](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback-readback/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the
@@ -219,8 +224,8 @@
     [access recovery and fallback checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/fallback.md).
     The original Job reached `DeadlineExceeded` at 07:07:02 UTC without starting its backup
     container. The standalone catch-up started its backup container at 07:07:22 UTC on the
-    admitted host. The observer follows that Job through independent East readback. The next
-    natural schedule still needs its own result. See the
+    admitted host and passed independent East readback. The next natural schedule still needs
+    its own result. See the
     [original failure and catch-up startup](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/handoff.md).
     All three monitoring routes reported the original schedule failure at 07:10 UTC. The
     delivery audit records one SMTP acceptance.
