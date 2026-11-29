@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 05:21 UTC Central alert-audit backup. An independent read verified both private
+  versions. The isolated restore matched both table fingerprints. See the
+  [restore and monitoring checks](tmp/tasks/dev/central-audit-0521-20261129-dvVRaChD/README.md).
+
 - Verify the 05:15 UTC Weather.gov sync after its scheduled retry. Both ThingsBoard database
   copies match all 242 fields for 121 KSTS observations. See the
   [source and database checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/next-0515/scheduled-0515/README.md).

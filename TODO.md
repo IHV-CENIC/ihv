@@ -63,6 +63,11 @@
         restore matched both table fingerprints and recovered 6,196 events. Both named replicas
         and the public endpoint matched the native completion. See the
         [native completion and isolated restore](tmp/tasks/dev/central-audit-0421-20261129-HyB3zk4Z/README.md).
+  - [x] Verify the November 29 05:21 UTC Central alert-audit backup. The scheduled Job
+        completed at 05:21:25 UTC. An independent read verified both private versions after a
+        TLS timeout. The isolated restore matched both table fingerprints and recovered 6,208
+        events. All three monitoring routes matched the native completion. See the
+        [backup and isolated restore](tmp/tasks/dev/central-audit-0521-20261129-dvVRaChD/README.md).
   - [x] Verify West alert-audit backup recovery after the November 29 failures. The 01:11 UTC
         Job failed at DNS resolution and left no object versions. The 02:11 Job published a
         restorable archive before its retention scan timed out. Both private receipt versions
