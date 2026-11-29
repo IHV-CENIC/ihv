@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Enable the checked-in Splat no-Pod warning on the existing batch rule. Both replicas and the
+  public route evaluated the new rule. Isolated Kubernetes Jobs verified the live bridge
+  capture package and the delegated runner archive path. See the
+  [live rule and native checks](tmp/tasks/dev/splat-admission-live-20261129-RaJMiyEu/README.md).
+
 - Verify the 11:31 UTC East alert-audit backup. A separate restore matched both table
   fingerprints and recovered 6,220 audit events. Both monitoring replicas recorded the new
   result on successful scrapes, and all three routes matched by 11:32:41 UTC. See the

@@ -417,8 +417,12 @@
   [name-only alert checks](../tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/README.md).
   The local submitter saves command evidence for a rejected apply and returns its original exit
   code. The delegated scene runner can stage the pinned archive package and preserve child
-  apply rejections. The bridge queues brief `FailedCreate` events from the native Event API.
-  Publish the runtime and qualify a scheduled bridge run and a native delegated run. See the
+  apply rejections. The live bridge queues brief `FailedCreate` events from the native Event
+  API. The live no-Pod warning matches the maintained rule on both monitoring replicas. Two
+  isolated Kubernetes Jobs passed capture and delegated runner checks on the pinned images. The
+  original runner plan passed server dry run. Verify archival readback on a naturally rejected
+  Splat Job and a real delegated run. See the
+  [live rule and native checks](../tmp/tasks/dev/splat-admission-live-20261129-RaJMiyEu/README.md),
   [rule and archive checks](../tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md)
   and the
   [local submitter checks](../tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md)
