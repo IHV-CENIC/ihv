@@ -543,6 +543,11 @@
     writer's CPU and I/O counters stayed flat. Both monitoring replicas still reported Pacific
     slow metadata requests and five incomplete data placement groups. See the
     [kernel locks and storage evidence](tmp/tasks/dev/regional-metadata-wait-0558-20261129-9zTwsWdp/README.md).
+  - [x] Bind the stalled Pacific writer mount to its original CSI volume and metadata service.
+        Both replicas matched the subvolume and reported two client IDs on `mds.pacific-b`. The
+        writer kept the same lock and counters through 09:08 UTC. The storage owner still needs
+        to match the Tide-02 session to its pending request. See the
+        [mount and metadata service evidence](tmp/tasks/dev/pacific-mds-route-0904-20261129-mtPFjst6/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent
