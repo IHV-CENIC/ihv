@@ -819,6 +819,11 @@
 
 ### Priority
 
+- [x] Isolate sorted-ODM registration tests from live S3 raster reads. The affected tests now
+      supply an offline spatial resolver. All 44 focused cases pass with the production adapter
+      blocked. See the
+      [reproduction and validation](tmp/tasks/dev/sorted-odm-live-test-0343-20261129-GAEGZZgk/README.md).
+
 - [x] Restore InfluxDB reverse reconciliation. The Deployment uses the verified image from
       GitLab job 199714. Two live reverse scans completed without errors. Both forward
       watermarks advanced and the repair limits matched. See the

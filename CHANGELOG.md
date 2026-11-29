@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Keep sorted-ODM registration tests offline. Their fixtures now supply a spatial metadata
+  resolver alongside the asset availability check. All 44 focused tests pass with the
+  production GDAL adapter blocked. See the
+  [reproduction and validation](tmp/tasks/dev/sorted-odm-live-test-0343-20261129-GAEGZZgk/README.md).
+
 - Verify ThingsBoard telemetry recovery on the next scheduled Weather.gov run. Both database
   copies matched all 252 fields across 126 observations. All three monitoring routes cleared
   the schedule alerts. See the
