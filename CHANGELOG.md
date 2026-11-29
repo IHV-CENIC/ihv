@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify live Sage H02A delivery after the query timeouts. The maintained check validated 97
+  recent records. Two machines then retrieved the same 79 records for one fixed window. See the
+  [delivery check](tmp/tasks/dev/sage-delivery-2335-20261129-1qoHf2tS/README.md).
+
 - Verify the 23:31 UTC East alert-audit backup. The isolated restore recovered 6,225 audit
   events and matched both table fingerprints. All three monitoring routes matched the native
   completion time. See the
