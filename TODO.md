@@ -1766,6 +1766,11 @@
   control host passed all 20 attempts. Keep the backup hold pending a platform trace. See the
   [paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md).
 
+  In four more Fullerton traces, the client recorded TCP acknowledgments for all 1,536
+  ClientHello bytes and received zero TLS bytes. Both PostgreSQL routes had the same result.
+  The platform owner needs the server-side TLS and packet trace. See the
+  [socket counters](tmp/tasks/dev/fullerton-cvat-tcp-acks-2029-20261129-hGEH3gEF/README.md).
+
   - [x] Reconcile the CVAT Redis hold in the live node review registry. The ConfigMap now
         matches Git. A standalone native reviewer matched the local report for all 48 due node
         entries and four due process entries. See the

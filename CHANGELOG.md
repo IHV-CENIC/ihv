@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify TCP acknowledgments in the Fullerton CVAT TLS timeout. All four default attempts had
+  acknowledgments for the full ClientHello and received zero TLS bytes. See the
+  [socket counters](tmp/tasks/dev/fullerton-cvat-tcp-acks-2029-20261129-hGEH3gEF/README.md).
+
 - Reproduce the Fullerton CVAT backup TLS timeout. All ten default attempts failed, and all ten
   smaller-segment attempts passed. The backup placement hold remains active. See the
   [paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md).
