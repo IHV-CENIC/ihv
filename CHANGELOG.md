@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 18:00 and 19:00 UTC West and Central InfluxDB metadata snapshots. All four
+  read-only checks verified the exact snapshots. The three monitoring routes matched all eight
+  native completion times. See the
+  [snapshot and readback checks](tmp/tasks/dev/influx-metadata-1900-20261129/README.md).
+
 - Verify that both Prometheus replicas again report all four standby memory warnings. Neither
   audit database recorded a new SMTP acceptance for those warnings. See the
   [replica and delivery checks](tmp/tasks/dev/standby-warning-gap-1653-20261129-myOjhU/README.md).
