@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify all three PurpleAir observations from the 08:40 and 08:50 UTC Jobs. The first 08:50
+  Pod timed out on ThingsBoard, and its observation matched both telemetry stores. The retry
+  delivered a newer observation. See the
+  [native attempts and exact readback](tmp/tasks/dev/purpleair-delivery-0850-20261129-LvgRlFMI/README.md).
+
 - Verify the 08:30 UTC East ChirpStack archive copy. A separate read-only Job verified all five
   encrypted files in the latest set. Both monitoring replicas and the public route matched the
   scheduled completion. See the

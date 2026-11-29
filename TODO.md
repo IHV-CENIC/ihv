@@ -1134,6 +1134,12 @@
         unavailable, under-replicated, or below-minimum-ISR partitions. Both replicas still saw
         12 slow Ceph operations and the same four down OSDs. See the
         [delivery and native broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
+  - [x] Account for all observations from the November 29 08:40 and 08:50 UTC PurpleAir Jobs.
+        The first 08:50 Pod timed out on ThingsBoard. Its observation matched in InfluxDB and
+        both ThingsBoard database copies. The retry delivered a newer observation. All three
+        source hashes matched, and Kafka had zero partitions below minimum ISR at the
+        follow-up. See the
+        [native attempts and exact readback](tmp/tasks/dev/purpleair-delivery-0850-20261129-LvgRlFMI/README.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
