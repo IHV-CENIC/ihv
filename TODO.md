@@ -99,6 +99,12 @@
         HTTP 200. Scheduled autoscalers completed after recovery. The storage owner still needs
         to trace the earlier disk stall. See the
         [recovery and CSI evidence](tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md).
+  - [/] Restore ThingsBoard telemetry delivery after the November 29 queue timeouts. Both
+    weather sync runs failed at the ThingsBoard upload, and the Studio replay has old pending
+    deliveries. All brokers are Ready. The 01:49 UTC check found 441 under-replicated
+    partitions that lacked broker 0. Its RBD device recorded delayed writes. Verify broker
+    catch-up, the archive backlog drain, and the next scheduled weather sync. See the
+    [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
   - [/] Restore CVAT nginx after the second November 28 Redis restart. The backend socket
     returns HTTP 200. The public route returns HTTP 503 with zero ready endpoints. The
     Fullerton check attached both original claims and reached its deadline during CSI mounts.
