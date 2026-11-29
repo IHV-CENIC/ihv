@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the 17:31 UTC East alert-audit backup. Both private versions and both table
+  fingerprints matched. The restore recovered 6,225 events. See the
+  [scheduled restore](tmp/tasks/dev/east-audit-1731-20261129-ZCVAHW/README.md).
+
 - Restore the current East ChirpStack Redis and MQTT state files. Redis loaded 3,118 keys. Both
   Mosquitto brokers passed a local QoS 1 delivery check. See the
   [state restore](tmp/tasks/dev/chirpstack-east-state-restore-20261129-l55cda/README.md).
