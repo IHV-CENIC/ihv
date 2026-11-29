@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Arm a guarded standby backup for the November 30 East CVAT schedule. Kubernetes accepted the
+  dry run. Twelve handoff tests passed. See the
+  [observer and checks](tmp/tasks/dev/east-cvat-catchup-1130-va_ypiq4/README.md).
+
 - Verify the East CVAT backup image after the NRP ingress recurrence. Both prior hosts pulled
   the exact digest and passed the runtime checks. See the
   [image and DNS checks](tmp/tasks/dev/cvat-east-registry-1750-20261129-2WG8ZY/README.md).

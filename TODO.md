@@ -497,6 +497,11 @@
         observer to exit and checks the exact original Job and receipt before it reads the East
         versions. Six fixture checks passed. The scheduled run remains open. See the
         [timeout replay and fallback](tmp/tasks/dev/east-cvat-readback-fallback-20261129-HQXm7r/README.md).
+  - [x] Arm a standby backup for the November 30 East CVAT schedule. The observer requires
+        native deadline failure and evidence that the original backup container never started.
+        Kubernetes accepted the dry run on the alternate host. Twelve tests passed. The
+        scheduled backup and its readback remain pending. See the
+        [observer and handoff checks](tmp/tasks/dev/east-cvat-catchup-1130-va_ypiq4/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the
@@ -583,7 +588,7 @@
     The 06:47 UTC East CVAT backup hit the same address during its registry pull on
     `ucm-fiona01.ucmerced.edu`. A separate Pod on that node timed out on both registry requests
     through the affected peer. The alternate peer returned the expected HTTP 401 both times.
-    The original backup remains under observation. See the
+    See the
     [native pull and same-node controls](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/ingress.md).
     The same peer also blocked Kubernetes sign-in. A CLI-only route through a verified TLS peer
     refreshed access, and the standard CLI passed again. A standalone East CVAT fallback passed
