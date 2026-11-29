@@ -39,6 +39,11 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Audit terminal Job alert delivery on November 29 at 05:39 UTC. Both named replicas and
+        the public route agreed on 35 firing alerts. All 35 matched native Job UIDs, one
+        acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit
+        found zero duplicate failures across 70 terminal UIDs. See the
+        [alert and delivery audit](tmp/tasks/dev/terminal-delivery-0540-20261129-0J5MxlxK/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
         recorded backup time persisted. Native and raw monitoring results matched again by

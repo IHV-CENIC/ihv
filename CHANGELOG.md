@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Audit 35 firing terminal Job alerts on November 29. All matched native failures and had one
+  SMTP acceptance and one capture receipt each. See the
+  [delivery checks](tmp/tasks/dev/terminal-delivery-0540-20261129-0J5MxlxK/README.md).
+
 - Verify three scheduled PurpleAir deliveries in InfluxDB and both checked ThingsBoard database
   copies. All three source hashes matched. See the
   [readback and Kafka checks](tmp/tasks/dev/purpleair-delivery-0530-20261129-WbWZ33St/README.md).
