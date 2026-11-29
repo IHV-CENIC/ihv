@@ -2,6 +2,15 @@
 groups:
   - name: custom.rules
     rules:
+      - record: ihv:volume_attachment_pod:by_node
+        expr: |
+          max by (cluster, namespace, persistentvolumeclaim, node) (
+            kube_pod_spec_volumes_persistentvolumeclaims_info{namespace="ihv-cenic"}
+            * on (cluster, namespace, pod, uid) group_left (node)
+            max by (cluster, namespace, pod, uid, node) (kube_pod_info{namespace="ihv-cenic",node!=""})
+            and on (cluster, namespace, pod, uid)
+            (kube_pod_status_phase{namespace="ihv-cenic",phase=~"Pending|Running|Unknown"} == 1)
+          )
       - record: ihv:volume_attachment_no_pod:observed
         expr: |
           (
@@ -11,25 +20,28 @@ groups:
             )
             * on (volumeattachment) group_left (node) kube_volumeattachment_info
             * on (volumename) group_left (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{namespace="ihv-cenic",volumename!=""}
-            unless on (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info)
+            unless on (cluster, namespace, persistentvolumeclaim, node) ihv:volume_attachment_pod:by_node
           )
           and on (cluster, job, instance, container)
           (up{job="kube-state-metrics",container="kube-rbac-proxy-main"} == 1)
       - alert: VolumeAttachmentNoPod
         expr: |
           (
-            kube_volumeattachment_spec_source_persistentvolume
-            * on (volumeattachment) group_left (node) kube_volumeattachment_info
-            * on (volumename) group_left (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{volumename!=""}
-            unless on (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info)
+            (
+              kube_volumeattachment_spec_source_persistentvolume
+              * on (volumeattachment) group_left (node) kube_volumeattachment_info
+              * on (volumename) group_left (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{volumename!=""}
+              unless on (namespace, persistentvolumeclaim) kube_pod_spec_volumes_persistentvolumeclaims_info{namespace!="ihv-cenic"}
+            )
+            or (
+              last_over_time(ihv:volume_attachment_no_pod:observed[3m])
+              and on (cluster, job, instance, container)
+              (up{job="kube-state-metrics",container="kube-rbac-proxy-main"} == 0)
+              unless on (cluster)
+              (max by (cluster) (up{job="kube-state-metrics",container="kube-rbac-proxy-main"}) == 1)
+            )
           )
-          or (
-            last_over_time(ihv:volume_attachment_no_pod:observed[3m])
-            and on (cluster, job, instance, container)
-            (up{job="kube-state-metrics",container="kube-rbac-proxy-main"} == 0)
-            unless on (cluster)
-            (max by (cluster) (up{job="kube-state-metrics",container="kube-rbac-proxy-main"}) == 1)
-          )
+          unless on (cluster, namespace, persistentvolumeclaim, node) ihv:volume_attachment_pod:by_node
         for: 15m
         labels:
           severity: critical

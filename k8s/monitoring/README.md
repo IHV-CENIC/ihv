@@ -625,10 +625,10 @@ reports a failed scrape and its cluster has no healthy main proxy. A pending ale
 during that interval when it reaches 15 minutes. See the
 [candidate replacement](patches/volume-attachment-no-pod.rules.yaml).
 
-The alert evaluates the original expression directly. A fresh mounted Pod or attachment removal
-clears the alert. The rule uses the original labels and 15-minute delay. The monitoring owner
-must replace the existing alert in `monitoring/custom-alert` and put its recording rule
-immediately before it in `custom.rules`.
+In `ihv-cenic`, a scheduled Pod clears the alert for its own claim and node. Terminal Pods do
+not clear alerts. Other namespaces keep claim-wide matching. The candidate keeps the original
+alert labels and 15-minute delay. The monitoring owner must replace the existing alert in
+`monitoring/custom-alert` and add both recording rules before it in `custom.rules`.
 
 Run the candidate replay with `promtool` on `PATH`:
 

@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Qualify node-aware Pacific attachment alerts. The candidate matches consumers to their own
+  node and preserves exporter-gap coverage. Both named replicas returned Tide-04 in a read-only
+  replay. See the
+  [rule qualification](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/README.md).
+
 - Verify the 04:31 UTC East alert-audit backup and warning recovery. The isolated restore
   matched both table fingerprints. SMTP accepted one recovery message. See the
   [backup and delivery checks](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/scheduled-0431/README.md).

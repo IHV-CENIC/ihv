@@ -85,17 +85,22 @@
         at 04:36:09 UTC. See the
         [original failure](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/README.md) and the
         [scheduled restore and warning recovery](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/scheduled-0431/README.md).
-  - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
-    replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
-    missing claim samples and resolved actual mounted or removed claims in tests. The
-    monitoring owner needs to apply and verify the shared rule. See the
-    [Pacific rule replay](tmp/tasks/dev/attachment-rule-1337-wQzy5keA/README.md).
+  - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
+    covers exporter gaps and matches each IHV attachment to consumers on its node. The
+    monitoring owner needs to install and verify both recording rules and the alert. See the
+    [exporter gap replay](tmp/tasks/dev/attachment-rule-1337-wQzy5keA/README.md) and the
+    [node matching qualification](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/README.md).
   - [x] Reproduce the Pacific attachment warning gap while the writer is active. Both replicas
         see Tide-02 and Tide-04 attached. The only consumer is on Tide-02. A match by claim
         hides both attachments. A match by claim and node returns Tide-04 on both replicas. The
         monitoring owner still needs to qualify the rule and the storage owner needs to inspect
         the attachment. See the
         [native consumer and rule comparison](tmp/tasks/dev/pacific-attachment-node-0432-20261129-VIknsuLR/README.md).
+
+  - [x] Qualify node-aware Pacific attachment matching. Promtool and the full repository checks
+        passed. A read-only replay on both named replicas returned only Tide-04. Both reviews
+        found no blockers. See the
+        [regression and live replay](tmp/tasks/dev/pacific-attachment-rule-0437-20261129-Q18SdZon/README.md).
   - [/] SKIP: Apply the terminal phase guard to the shared waiting rule. The 09:19 UTC bridge
     Job failed before the main container started. Both replicas still reported the retained Pod
     as waiting. The maintained rule guard removed that result in both live replays. Both

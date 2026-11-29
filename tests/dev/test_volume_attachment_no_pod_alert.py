@@ -27,6 +27,8 @@ def _attachment_case(
     up: str | None = OUTAGE,
     namespace: str = "ihv-cenic",
     pod: str | None = None,
+    pod_node: str = "node",
+    pod_phase: str = "Running",
     replacement_up: str | None = None,
     checks: tuple[tuple[str, Literal["active", "firing"], int], ...],
 ) -> dict[str, object]:
@@ -46,10 +48,18 @@ def _attachment_case(
     if up is not None:
         series.append((f"up{{{TARGET}}}", up))
     if pod is not None:
-        mounted_claim = (
-            f"kube_pod_spec_volumes_persistentvolumeclaims_info{{{TARGET},{claim}}}"
+        pod_labels = f'{TARGET},namespace="{namespace}",pod="consumer",uid="pod-uid"'
+        series.extend(
+            (
+                (
+                    "kube_pod_spec_volumes_persistentvolumeclaims_info"
+                    f'{{{pod_labels},persistentvolumeclaim="claim"}}',
+                    pod,
+                ),
+                (f'kube_pod_info{{{pod_labels},node="{pod_node}"}}', pod),
+                (f'kube_pod_status_phase{{{pod_labels},phase="{pod_phase}"}}', pod),
+            )
         )
-        series.append((mounted_claim, pod))
     if replacement_up is not None:
         series.append((f"up{{{TARGET.replace('exporter', 'replacement')}}}", replacement_up))
     return {
@@ -95,6 +105,20 @@ def test_attachment_alert_through_main_exporter_restart(tmp_path: Path) -> None:
             "fresh mounted Pod clears", pod="_x15 1+0x10", checks=(("15m30s", "active", 0),)
         ),
         _attachment_case(
+            "a consumer on another node cannot clear the attachment",
+            pod=HEALTHY,
+            pod_node="different-node",
+            checks=(("14m", "active", 1), ("16m", "firing", 1)),
+        ),
+        _attachment_case(
+            "a terminal Pod cannot clear the attachment",
+            samples=HEALTHY,
+            up=HEALTHY,
+            pod=HEALTHY,
+            pod_phase="Succeeded",
+            checks=(("16m", "firing", 1),),
+        ),
+        _attachment_case(
             "fresh attachment removal clears",
             samples="1+0x12 stale",
             checks=(("16m", "active", 0),),
@@ -118,6 +142,15 @@ def test_attachment_alert_through_main_exporter_restart(tmp_path: Path) -> None:
             "other tenant preserves original timer",
             namespace="other-tenant",
             checks=(("14m", "active", 0), ("16m", "firing", 0)),
+        ),
+        _attachment_case(
+            "other tenant preserves claim-wide matching",
+            samples=HEALTHY,
+            up=HEALTHY,
+            namespace="other-tenant",
+            pod=HEALTHY,
+            pod_node="different-node",
+            checks=(("16m", "active", 0),),
         ),
         _attachment_case(
             "healthy replacement stops fallback",
