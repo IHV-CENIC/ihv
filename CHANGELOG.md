@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify InfluxDB data across the standby timeout window. The two databases match all 509 rows
+  from 46 measurements in the `ihv` bucket. See the
+  [native readback](tmp/tasks/dev/influx-standby-readback-0638-20261129-vXMRtHFK/README.md).
+
 - Verify the 06:31 UTC East alert-audit backup. A separate reader verified both private
   versions. The isolated restore matched both table fingerprints and recovered 6,212 events.
   See the

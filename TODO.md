@@ -1152,6 +1152,10 @@
     the WAL mutex. Replication returned HTTP 204 afterward. The storage owner needs the RBD
     client and OSD records for that window. See the
     [writer, disk, and response evidence](tmp/tasks/dev/influx-wal-0607-20261129/README.md).
+  - [x] Compare both InfluxDB copies across the November 29 standby timeout window. Both
+        returned 509 rows across 46 measurements in `ihv` from 06:04 to 06:12 UTC. The
+        timestamp, type, tag, field, and value checks matched. See the
+        [native database comparison](tmp/tasks/dev/influx-standby-readback-0638-20261129-vXMRtHFK/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
