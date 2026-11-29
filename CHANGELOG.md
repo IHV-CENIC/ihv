@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Pass the full repository checks for the mirror readback metadata candidate. The exact commit
+  passed 7,325 main tests and 174 Dagster tests, with nine skips. GitLab returned no pipeline
+  for the candidate. See the
+  [full gate and CI lookup](tmp/tasks/dev/mirror-metadata-full-gate-20261129-v5aJTDMN/README.md).
+
 - Verify all three PurpleAir observations from the 08:40 and 08:50 UTC Jobs. The first 08:50
   Pod timed out on ThingsBoard, and its observation matched both telemetry stores. The retry
   delivered a newer observation. See the

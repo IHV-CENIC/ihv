@@ -511,8 +511,12 @@
     receipt path with one metadata lookup. It rejects nonregular file entries before the full
     checksum pass. Both focused regressions and the independent reviews passed. An isolated
     Kubernetes Job verified both source hashes against the CI inputs. It checked two files with
-    the source absent and rejected a FIFO. Use the next CI image and keep the ongoing readback
-    on its pinned image. See the
+    the source absent and rejected a FIFO. The exact candidate passed `make all` with 7,325
+    main tests, 174 Dagster tests, and nine skips. GitLab returned no pipeline for that commit.
+    Verify the published image and the full destination readback. Keep the ongoing readback on
+    its pinned image. See the
+    [full gate and CI lookup](tmp/tasks/dev/mirror-metadata-full-gate-20261129-v5aJTDMN/README.md)
+    and the
     [readback metadata checks](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
