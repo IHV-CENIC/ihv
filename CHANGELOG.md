@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Reduce Map sensor ingestion requests by one CPU and 1 GiB across both replicas. The rollout
+  kept at least two ready endpoints, and PostgreSQL confirmed live ChirpStack writes. See the
+  [usage and rollout checks](tmp/tasks/dev/service-resource-review-2012-20261129-F87QkDGs/README.md).
+
 - Verify the 20:00 UTC West and Central InfluxDB metadata snapshots. Both readers verified the
   exact snapshots, and all three monitoring routes matched the native completion times. See the
   [writer and readback checks](tmp/tasks/dev/influx-metadata-2000-20261129-ppvysIKI/README.md).

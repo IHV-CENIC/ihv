@@ -98,11 +98,11 @@ spec:
               drop: [ALL]
           resources:
             requests:
-              cpu: 1
-              memory: 1Gi
+              cpu: 500m
+              memory: 512Mi
             limits:
-              cpu: 1
-              memory: 1Gi
+              cpu: 600m
+              memory: 576Mi
       containers:
         - name: api
           image: __MAP_SENSOR_INGESTION_IMAGE__
@@ -133,11 +133,11 @@ spec:
           securityContext: *container-security
           resources:
             requests:
-              cpu: 1
-              memory: 1Gi
+              cpu: 500m
+              memory: 512Mi
             limits:
-              cpu: 1
-              memory: 1Gi
+              cpu: 600m
+              memory: 576Mi
       imagePullSecrets:
         - name: gitlab-registry-push
 ---

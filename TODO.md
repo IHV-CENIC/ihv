@@ -1496,6 +1496,11 @@
       analysis is unchanged. See the
       [comparison](tmp/tasks/sensors/rain-recurrence-2026-11-12/README.md).
 
+- [x] Reduce Map sensor ingestion requests after measuring seven days of use. The two replicas
+      reserve one fewer CPU and 1 GiB less memory. All rollout samples had two ready endpoints
+      or more, and PostgreSQL confirmed live ChirpStack writes. See the
+      [usage and rollout checks](tmp/tasks/dev/service-resource-review-2012-20261129-F87QkDGs/README.md).
+
 - [x] Reduce anonymous readings API requests after measuring four days of use. Both replicas
       now request 850 millicores and 1,728 MiB each. The rollout preserved both limits, and the
       public measurements and fixed temperature sample matched. See the
