@@ -1,0 +1,17 @@
+{
+  "thingsboard-native-kafka-0": {
+    "portalRSSPercent": 164.96,
+    "currentRSSPercent": 40.69,
+    "containerLifetimes": 4
+  },
+  "thingsboard-native-kafka-1": {
+    "portalRSSPercent": 41.87,
+    "currentRSSPercent": 41.87,
+    "containerLifetimes": 1
+  },
+  "thingsboard-native-kafka-2": {
+    "portalRSSPercent": 41.8,
+    "currentRSSPercent": 41.8,
+    "containerLifetimes": 1
+  }
+}

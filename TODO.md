@@ -102,8 +102,9 @@
   - [/] Restore ThingsBoard telemetry delivery after the November 29 queue timeouts. Both
     weather sync runs failed at the ThingsBoard upload, and the Studio replay has old pending
     deliveries. All brokers are Ready. The 01:49 UTC check found 441 under-replicated
-    partitions that lacked broker 0. Its RBD device recorded delayed writes. Verify broker
-    catch-up, the archive backlog drain, and the next scheduled weather sync. See the
+    partitions that lacked broker 0. The next sample reached 654 under-replicated partitions
+    and 12 below minimum ISR. Broker 0 recorded high I/O pressure and zero memory pressure.
+    Verify broker catch-up, backlog drain, and the next scheduled weather sync. See the
     [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
   - [/] Restore CVAT nginx after the second November 28 Redis restart. The backend socket
     returns HTTP 200. The public route returns HTTP 503 with zero ready endpoints. The
@@ -474,8 +475,8 @@
       [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
 
       An East-only Job matched the November 27 journal checksum and parsed the full JSON.
-          The journal contains 55 products, including one recorded failure. See the
-          [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
+              The journal contains 55 products, including one recorded failure. See the
+              [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
@@ -795,6 +796,9 @@
   eight container lifetimes. The current container alone gives 37.66% median RSS and recorded
   zero OOM events. See the
   [03:56 UTC sample](tmp/tasks/dev/purpleair-replay-0350-20261128-XI2cXlUZ/kafka-memory-0356.json).
+  The November 29 recheck gives 164.96% for four lifetimes and 40.69% for the current
+  container. The project account still cannot patch the portal. See the
+  [current RSS comparison](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/kafka-portal-summary.json).
 
 - [/] Restore stable ThingsBoard Kafka replication during Ceph I/O stalls. On November 28 all
   three brokers stayed Ready while 653 partitions lost replicas and up to 622 fell below
