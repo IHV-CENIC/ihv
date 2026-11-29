@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify shared-media readback on Kubernetes with the exact reviewed sources. The isolated Job
+  checks both files, rejects a FIFO, and makes zero writes. See the
+  [native fixture checks](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
+
 - Verify the 06:15 UTC Weather.gov sync. Both ThingsBoard database copies match all 240 fields
   for 120 KSTS observations. All three monitoring routes match the native completion. See the
   [source and database checks](tmp/tasks/dev/weather-watch-0615-20261129-zIp52PU1/scheduled-0615/README.md).

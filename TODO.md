@@ -385,8 +385,10 @@
     [parser peak comparison](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md).
   - [/] Publish and qualify the readback metadata improvement. The local worker checks each
     receipt path with one metadata lookup. It rejects nonregular file entries before the full
-    checksum pass. Both focused regressions and the independent reviews passed. Use the next CI
-    image and keep the ongoing readback on its pinned image. See the
+    checksum pass. Both focused regressions and the independent reviews passed. An isolated
+    Kubernetes Job verified both source hashes against the CI inputs. It checked two files with
+    the source absent and rejected a FIFO. Use the next CI image and keep the ongoing readback
+    on its pinned image. See the
     [readback metadata checks](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
