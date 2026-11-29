@@ -116,10 +116,10 @@
         all five earlier records. Independent readback matched the original hashes in InfluxDB
         and both ThingsBoard database copies. See the
         [exact replay and readback](tmp/tasks/dev/purpleair-recovery-0230-20261129-vAoWzM98/README.md).
-  - [/] Verify the November 29 02:20 PurpleAir acknowledgement in ThingsBoard. Both database
-    copies still had zero fields for its accepted timestamp after the five-record replay. See
-    the
-    [scheduled delivery check](tmp/tasks/dev/purpleair-recovery-0220-20261129-LVCFjb3y/README.md).
+  - [x] Verify the November 29 02:20 PurpleAir acknowledgement in ThingsBoard. Both database
+        copies lacked all fields after several reads. A single replay restored the exact
+        observation. Independent readback matched all 25 fields in both copies. See the
+        [original acknowledgement and recovery proof](tmp/tasks/dev/purpleair-ack-0220-20261129-HSdukdC7/README.md).
   - [x] Restore CVAT nginx after the second November 28 Redis restart. The replacement uses TCP
         liveness and application HTTP readiness on the tested West host. Both original claims
         mounted and the replacement became the sole ready endpoint. Both public routes returned

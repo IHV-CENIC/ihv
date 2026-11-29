@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore the acknowledged 02:20 PurpleAir observation. Both ThingsBoard copies matched all 25
+  fields after one replay. See the
+  [recovery proof](tmp/tasks/dev/purpleair-ack-0220-20261129-HSdukdC7/README.md).
+
 - Restore five PurpleAir observations to ThingsBoard. One replay wrote the batch, and both
   database copies matched the original hashes. See the
   [scheduled recovery and replay proof](tmp/tasks/dev/purpleair-recovery-0230-20261129-vAoWzM98/README.md).
