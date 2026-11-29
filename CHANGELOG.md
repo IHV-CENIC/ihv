@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 19:21 UTC Central alert-audit backup. Both private versions and table fingerprints
+  matched. The restore recovered 6,225 audit events. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-1921-20261129/README.md).
+
 - Verify the 18:00 and 19:00 UTC West and Central InfluxDB metadata snapshots. All four
   read-only checks verified the exact snapshots. The three monitoring routes matched all eight
   native completion times. See the
