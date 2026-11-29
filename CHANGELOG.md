@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 14:21 UTC Central alert-audit backup. A separate reader verified both private
+  object versions, and an isolated restore matched both table fingerprints and recovered 6,225
+  audit events. All three monitoring routes matched the native completion. See the
+  [scheduled restore and monitoring checks](tmp/tasks/dev/central-audit-1421-20261129-0muJDHyX/README.md).
+
 - Verify the latest 20 direct ODM batch runs and the live West survey journal. All sampled runs
   succeeded. The stable journal parsed 55 products, including one recorded failure. Its SHA-256
   differs from a zero-filled file of the same size. See the
