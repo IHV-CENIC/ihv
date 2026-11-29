@@ -59,7 +59,9 @@
   - [x] Verify standby memory warning delivery during the replica timer split. Replica 0 kept
         four warnings firing. Replica 1 still had four pending from the 13:13 UTC reset. The
         bridge kept all four records failing, and both audit databases found zero new SMTP
-        acceptances for them. An observer checks both replicas after 19:13:55 UTC. See the
+        acceptances for them. At 19:13:56 UTC both replicas and the public route reported all
+        four warnings firing. Both audit databases confirmed zero new acceptances at 19:16 UTC.
+        See the
         [replica and delivery checks](tmp/tasks/dev/standby-warning-gap-1653-20261129-myOjhU/README.md).
   - [x] Check near-simultaneous scrapes on the pinned metrics proxy image. Both HTTPS responses
         passed at 40 MiB and 64 MiB. The clients started about 1.19 seconds apart and matched

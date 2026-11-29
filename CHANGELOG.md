@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify that both Prometheus replicas again report all four standby memory warnings. Neither
+  audit database recorded a new SMTP acceptance for those warnings. See the
+  [replica and delivery checks](tmp/tasks/dev/standby-warning-gap-1653-20261129-myOjhU/README.md).
+
 - Install the two reviewed Big 1 checkpoints and their bound policy. A separate Pod verified
   all new and original file hashes. The first scheduled worker passed. Both source reports
   remain held until their review turns. See the
