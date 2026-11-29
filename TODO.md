@@ -378,6 +378,11 @@
         matched both table fingerprints and recovered 6,225 audit events. All three monitoring
         routes matched the original completion. See the
         [restore and monitoring checks](tmp/tasks/dev/west-audit-1411-20261129-nzQsqQ/README.md).
+  - [x] Verify the November 29 23:11 UTC West alert-audit backup. The isolated restore matched
+        both private versions and both table fingerprints and recovered 6,225 events. Both
+        named replicas and the public route reported the native success by 23:13:14 UTC. See
+        the
+        [restore and monitoring checks](tmp/tasks/dev/west-audit-2311-20261129-3WgLTHwW/README.md).
   - [x] Verify the November 29 22:11 UTC West alert-audit backup. A separate West reader
         verified both private object versions. The isolated restore matched both table
         fingerprints and recovered 6,225 audit events. All three monitoring routes matched the
