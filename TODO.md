@@ -1655,6 +1655,10 @@
         unavailable, under-replicated, or below-minimum-ISR partitions. Both replicas still saw
         12 slow Ceph operations and the same four down OSDs. See the
         [delivery and native broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
+  - [x] Verify the November 29 20:40 through 21:00 UTC PurpleAir writes. InfluxDB and both
+        ThingsBoard database copies matched all three source hashes. Kafka reported zero
+        unavailable, under-replicated, or below-minimum-ISR partitions. See the
+        [delivery and broker checks](tmp/tasks/dev/purpleair-delivery-2100-20261129-mvhIBPWY/README.md).
   - [x] Account for all observations from the November 29 08:40 and 08:50 UTC PurpleAir Jobs.
         The first 08:50 Pod timed out on ThingsBoard. Its observation matched in InfluxDB and
         both ThingsBoard database copies. The retry delivered a newer observation. All three
