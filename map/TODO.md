@@ -175,6 +175,10 @@
     pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
     metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map
     checks stay open.
+  - [x] Verify the June 8 and June 17 Big 1 source downloads. Both scheduled Jobs passed with
+        2,340 and 2,188 spectral files. The native transfer lists and cache mappings matched
+        the reviewed admissions. See the
+        [download and handoff checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#source-download).
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
