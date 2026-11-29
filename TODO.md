@@ -119,6 +119,10 @@
         isolated restore matched both table fingerprints and recovered 6,212 events. All three
         monitoring routes matched the completion. See the
         [scheduled restore](tmp/tasks/dev/east-audit-0631-20261129-7pxx3hCq/scheduled-0631/README.md).
+  - [x] Verify the November 28 coordinated East CVAT backup. A separate reader matched both
+        receipts, the encrypted bundle, and all 337 private object versions. Application
+        restore remains a separate check. See the
+        [scheduled backup readback](tmp/tasks/dev/east-cvat-natural-1128-4hO0F1pq/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the

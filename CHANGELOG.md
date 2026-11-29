@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the November 28 scheduled East CVAT backup. A separate reader checked both receipts,
+  the encrypted bundle, and all 337 private object versions. See the
+  [scheduled backup readback](tmp/tasks/dev/east-cvat-natural-1128-4hO0F1pq/README.md).
+
 - Verify InfluxDB data across the standby timeout window. The two databases match all 509 rows
   from 46 measurements in the `ihv` bucket. See the
   [native readback](tmp/tasks/dev/influx-standby-readback-0638-20261129-vXMRtHFK/README.md).
