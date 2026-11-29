@@ -95,6 +95,10 @@
         at 04:36:09 UTC. See the
         [original failure](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/README.md) and the
         [scheduled restore and warning recovery](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/scheduled-0431/README.md).
+  - [x] Verify the November 29 05:31 UTC East alert-audit backup. The scheduled Job completed
+        at 05:31:21 UTC. An independent reader verified both private object versions. The
+        isolated restore matched both table fingerprints and recovered 6,210 events. See the
+        [scheduled restore](tmp/tasks/dev/east-audit-0531-20261129-W7OzS2vh/scheduled-0531/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the

@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 05:31 UTC East alert-audit backup. An independent reader verified both private
+  versions. The isolated restore matched both table fingerprints. See the
+  [scheduled restore](tmp/tasks/dev/east-audit-0531-20261129-W7OzS2vh/scheduled-0531/README.md).
+
 - Reproduce intermittent NRP ingress timeouts from a workstation and a cluster Pod. The
   alternate address returned HTTP on all 20 requests. See the
   [paired peer checks](tmp/tasks/dev/ingress-peers-0527-20261129-pRrDD5ZD/README.md).
