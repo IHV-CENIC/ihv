@@ -1510,6 +1510,9 @@
       reserve one fewer CPU and 1 GiB less memory. All rollout samples had two ready endpoints
       or more, and PostgreSQL confirmed live ChirpStack writes. See the
       [usage and rollout checks](tmp/tasks/dev/service-resource-review-2012-20261129-F87QkDGs/README.md).
+      The next 49 minutes had 262 accepted uplinks and the same PostgreSQL count. Both Pods
+      kept their identities and recorded no new CPU throttling after the initial check. See the
+      [traffic and counter follow-up](tmp/tasks/dev/sensor-ingestion-postrollout-2105-20261129-iDDhokjM/README.md).
 
 - [/] Reduce Qdrant requests on its next coordinated restart. The live template holds 800
   millicores and 1,280 MiB. The original Pod and Bound claim remain in use. The observer checks
