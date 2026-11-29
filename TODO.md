@@ -1689,7 +1689,11 @@
 - [/] Identify clients that still use the legacy ThingsBoard MQTT hostname. Confirm the
   hostname's intended routing with its owner before changing public DNS or removing the
   ingress. The production LoadBalancer answers MQTT on port 1883. See the
-  [live route comparison](tmp/tasks/dev/thingsboard-mqtt-route-20261129-POfsfn/README.md).
+  [live route comparison](tmp/tasks/dev/thingsboard-mqtt-route-20261129-POfsfn/README.md). No
+  project checkout, live Pod specification, controller, ConfigMap, or Studio container command
+  or environment referenced the legacy hostname. The hostname owner still needs to identify
+  independently configured clients. See the
+  [client inventory](tmp/tasks/dev/legacy-mqtt-inventory-2020-20261129-E10e7Ubk/README.md).
 
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
