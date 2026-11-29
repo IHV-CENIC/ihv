@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Verify ThingsBoard telemetry recovery on the next scheduled Weather.gov run. Both database
+  copies matched all 252 fields across 126 observations. All three monitoring routes cleared
+  the schedule alerts. See the
+  [scheduled readback and Kafka check](tmp/tasks/dev/weather-gov-readback-0241-20261129-yR2npfui/scheduled-0315/README.md).
+
 - Verify the West alert-audit backup after two scheduled failures. The 02:11 UTC archive
   restored 6,172 events. The 03:11 UTC backup restored 6,184 events. Both restores matched the
   table fingerprints. See the

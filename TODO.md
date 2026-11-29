@@ -115,15 +115,15 @@
         HTTP 200. Scheduled autoscalers completed after recovery. The storage owner still needs
         to trace the earlier disk stall. See the
         [recovery and CSI evidence](tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md).
-  - [/] Restore ThingsBoard telemetry delivery after the November 29 queue timeouts. Three
-    hourly weather syncs failed at the ThingsBoard upload. The Studio backlog recovered, recent
-    PurpleAir runs passed both stores, and the missing KSTS records were restored. The 02:30,
-    02:40, and 02:50 UTC PurpleAir observations matched InfluxDB and both ThingsBoard copies.
-    Two native Kafka checks through 02:56 UTC found zero unavailable or under-replicated
-    partitions and zero below minimum ISR. Verify the next scheduled weather sync. See the
-    [scheduled delivery and broker checks](tmp/tasks/dev/purpleair-sustained-0250-20261129-OqQSv8W8/README.md)
-    and the
-    [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
+  - [x] Restore ThingsBoard telemetry delivery after the November 29 queue timeouts. The Studio
+        backlog recovered, and five scheduled PurpleAir observations matched both stores. The
+        03:15 UTC Weather.gov Job delivered 126 observations. A separate read matched all 252
+        fields in both ThingsBoard database copies. All three monitoring routes cleared the
+        schedule alerts. Kafka had zero unavailable or under-replicated partitions and zero
+        below minimum ISR. See the
+        [scheduled weather readback](tmp/tasks/dev/weather-gov-readback-0241-20261129-yR2npfui/scheduled-0315/README.md)
+        and the
+        [earlier PurpleAir and broker checks](tmp/tasks/dev/purpleair-sustained-0250-20261129-OqQSv8W8/README.md).
   - [x] Restore 14 missing Weather.gov KSTS observations to ThingsBoard. One replay restored
         both measurement fields at each original timestamp. A separate read matched all 28
         fields in both database copies. See the
