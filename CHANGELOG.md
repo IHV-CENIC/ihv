@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restart the standby writer observer on the same InfluxDB container. Three monitoring routes
+  kept the timeout counter at 118 through the gap. See the
+  [baseline and observer checks](tmp/tasks/dev/influx-observer-rearm-0355-20261129-RxR9UzYs/README.md).
+
 - Verify Kafka broker 0's portal calculation fell to 122.35% as a retired container aged out of
   the window. The active container measured 40.68% of its request. See the
   [RSS and cgroup checks](tmp/tasks/dev/kafka-portal-window-0353-20261129-3m8YMTWl/README.md).

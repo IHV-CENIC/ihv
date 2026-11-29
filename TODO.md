@@ -996,6 +996,11 @@
     HTTP 500 responses. Eleven profiles showed writers waiting on the WAL mutex. The changed
     reverse bridge started after the last timeout. Replication later returned HTTP 204. See the
     [new profiles and disk comparison](tmp/tasks/dev/influx-wal-0056-aob5x3/README.md).
+  - The prior observer finished at 23:29 UTC on November 28. Both replicas and the public route
+    held the timeout counter at 118 through 03:55 UTC on November 29. Both replicas also kept
+    the write HTTP 500 counters flat. A new 24-hour observer uses the same standby container.
+    The idle profile had zero writer groups. See the
+    [gap review and live observer](tmp/tasks/dev/influx-observer-rearm-0355-20261129-RxR9UzYs/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
