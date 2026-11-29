@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Verify the 06:21 UTC Central alert-audit backup. A separate reader verified both private
+  versions. The isolated restore matched both table fingerprints and recovered 6,211 events.
+  See the
+  [backup and monitoring checks](tmp/tasks/dev/central-audit-0621-20261129-1iJ0pVIp/README.md).
+
 - Verify shared-media readback on Kubernetes with the exact reviewed sources. The isolated Job
   checks both files, rejects a FIFO, and makes zero writes. See the
   [native fixture checks](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
