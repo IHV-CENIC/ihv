@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 14:11 UTC West alert-audit backup. A separate read verified both private object
+  versions. An isolated restore matched both table fingerprints and recovered 6,225 events. All
+  three monitoring routes matched the original completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-1411-20261129-nzQsqQ/README.md).
+
 - Replay the shared waiting rule against two failed CI Pods. Both replicas reported 112 false
   waiting samples for each Pod. The candidate removed those results while the Job failure
   remained visible. See the

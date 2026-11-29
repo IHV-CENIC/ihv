@@ -247,6 +247,11 @@
         matched both table fingerprints and recovered 6,224 audit events. All three monitoring
         routes matched the native completion. See the
         [restore and monitoring checks](tmp/tasks/dev/west-audit-1311-20261129-jPtVk9O4/README.md).
+  - [x] Verify the November 29 14:11 UTC West backup. The scheduled Job completed at 14:11:11
+        UTC. A separate reader verified both private object versions. The isolated restore
+        matched both table fingerprints and recovered 6,225 audit events. All three monitoring
+        routes matched the original completion. See the
+        [restore and monitoring checks](tmp/tasks/dev/west-audit-1411-20261129-nzQsqQ/README.md).
   - [x] Trace the November 29 11:02 UTC public readings API restart. Three liveness timeouts
         triggered the restart on Fiona. Both monitors recorded high host I/O pressure and no
         container OOM events. The other API replica stayed up, and standby probe and timeout
@@ -1923,3 +1928,6 @@
   Qualify new recovery plans for native bytes, geometry, coverage and exclusive publication.
   See the [maintained recovery owner](ingestion/README.md#publish-verified-recovery-cogs) and
   [live queue and tile checks](tmp/tasks/dev/recovery-journal-audit-1340-20261126-RVK5LF/README.md).
+  The November 29 West claim check found the same journal hash and four completed products. See
+  the
+  [current queue check](tmp/tasks/dev/west-audit-1411-20261129-nzQsqQ/README.md#direct-odm-recovery-queue).
