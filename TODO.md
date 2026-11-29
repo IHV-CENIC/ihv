@@ -669,6 +669,10 @@
     six pinned workstation checks. Both internal replicas were ready. The NRP owner needs the
     DNS routing decision and ingress logs for this window. See the
     [DNS recurrence and route checks](tmp/tasks/dev/ingress-peer-recurrence-1741-20261129-ajTfKf/README.md).
+    At 21:28 UTC all six authoritative servers again returned the alternate IPv4 address. The
+    default Prometheus, registry, and CVAT requests reached that address. The affected peer
+    still timed out on 18 of 20 requests from the workstation and a cluster Pod. See the
+    [DNS and paired route checks](tmp/tasks/dev/ingress-peer-recheck-2128-20261129-cCbm3i1A/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
