@@ -96,6 +96,11 @@
         passed within 0.31 seconds. The manager peaked at 3.0 millicores. The latest CI
         pipeline finished before its alert started. Both CPU budgets stay in place. See the
         [alert and workload checks](tmp/tasks/dev/cpu-throttling-20261129-J9IBWbWE/README.md).
+  - [x] Right-size the two alert-audit API replicas. Each Pod now requests 500 millicores and
+        512 MiB through both its schema check and API container. The change freed one CPU and 3
+        GiB across both Pods. All 133 rollout samples showed two ready endpoints. Both new
+        replicas passed 38 live checks each. The scheduled email bridge also completed. See the
+        [resource and rollout checks](tmp/tasks/dev/alert-audit-sizing-20261129-7PW06ZZj/README.md).
   - [/] Recover the November 29 12:21 UTC Central alert-audit backup. The scheduled upload
     failed before an HTTP response. A standalone catch-up timed out while it waited for HTTP
     100 Continue. Signed and unsigned HEAD requests to the same private object timed out after

@@ -155,6 +155,7 @@ def test_audit_receiver_is_internal_and_uses_only_its_database_identity() -> Non
         for item in container["env"]
         if "secretKeyRef" in item.get("valueFrom", {})
     }
+    budget = {"cpu": "500m", "memory": "512Mi"}
     for container in pod["containers"] + pod["initContainers"]:
         environment = {entry["name"]: entry for entry in container["env"]}
         for variable, key in {
@@ -171,7 +172,7 @@ def test_audit_receiver_is_internal_and_uses_only_its_database_identity() -> Non
             "secretKeyRef"
         ] == {"name": "ihv-alert-audit-postgres-app", "key": "password"}
         assert "envFrom" not in container
-        assert container["resources"]["requests"] == {"cpu": "1", "memory": "2Gi"}
+        assert container["resources"] == {"requests": budget, "limits": budget}
         assert container["securityContext"]["readOnlyRootFilesystem"] is True
     assert pod["volumes"] == [
         {

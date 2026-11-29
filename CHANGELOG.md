@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Right-size both alert-audit API Pods to 500 millicores and 512 MiB each. The change freed one
+  CPU and 3 GiB of requested memory. Both new replicas passed live readiness and database
+  checks. See the
+  [resource and rollout checks](tmp/tasks/dev/alert-audit-sizing-20261129-7PW06ZZj/README.md).
+
 - Compare signed and unsigned HEAD requests to the same Central backup object. Both requests
   completed TLS and timed out on both tested peers. Both monitoring replicas identified one
   HAProxy Pod with counter increases in both failed upload windows. See the
