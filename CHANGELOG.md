@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28
+
+- Verify the scheduled East Dagster backup after enabling the journal guard. The independent
+  East reader matched all 137,268 files and checked the survey journal. See the
+  [scheduled writer and readback evidence](tmp/tasks/dev/east-dagster-qualified-1128-20261129-gO4ogJFL/README.md).
+
 ## 2026-11-27
 
 - Retain Northwestern's monitoring placement hold. Three native rounds reproduced loss to a

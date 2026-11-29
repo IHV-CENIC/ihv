@@ -416,51 +416,53 @@
   03:22:04 UTC completion by 03:23:39 UTC. See the
   [exact object, restore, and monitoring checks](tmp/tasks/dev/central-audit-0321-20261128-278vZocW/README.md).
 
-<!-- working-on: Reconcile the failed East Dagster artifact backup. -->
-
-- [/] Reconcile the failed East Dagster artifact backup. The November 24 catch-up matched
-  134,537 files and found one checksum difference. The next scheduled Job failed and its Pod is
-  absent. A read-only East Job completed a full comparison with the unpublished catch-up
-  receipt. It matched 134,537 files and found no missing files. The only difference is the
-  newer East survey journal. The November 23 published receipt points to a retained zero-filled
-  journal. The CronJob now copies and hashes one snapshot of the selected journal. The full
-  gate and an isolated rclone fixture passed. The 20:13 Pacific writer omitted the live journal
-  because its mtime was less than one hour old. The candidate selects the journal regardless of
-  age and retains the bulk age filter. The full gate and native test passed. The live CronJob
-  uses the corrected command. A stable read found different journal hashes. The East journal is
-  dated November 24, and the West journal is dated November 26. Both contain nonzero data. A
-  full West read at 12:05 UTC parsed all 55 product records. The June 8 Big 2 product retains a
-  metadata Job failure. All 20 sampled direct ODM batch runs succeeded. The original writer
-  finished at 11:45 UTC after matching all 136,064 files in its bulk receipt. That receipt
-  omits the journal. The independent East reader finished at 16:53 UTC. It matched all 136,064
-  files in that receipt with zero differences. The updated local watcher saves admission
-  evidence before creation. It can resume an existing reader after a lost response. The
-  original November 27 04:13 UTC writer started with the reviewed journal-inclusive template
-  and became Ready on Fullerton. The local writer and reader reject a journal that lacks the
-  opening JSON brace. The writer keeps the previous journal, receipt and success marker on
-  rejection. The independent reader plan includes the guard. The original writer completed at
-  11:20:26 UTC and reported 137,036 matching files. The independent reader finished at 11:36:42
-  UTC with the East claim mounted read-only. It matched all 137,036 file checksums, verified
-  the single survey journal and its opening JSON brace, and reported zero differences. The
-  writer guard is live on the idle CronJob. Verify the November 28 04:13 UTC run and its
-  independent readback. See the
-  [live writer guard and observer](tmp/tasks/dev/continued-waits-1643-igcjLfYc/east-dagster-guard.md),
-  [qualified readback](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/qualified-1127.json),
-  the
-  [reader admission](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/east-dagster-reader-admitted.json),
-  the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md), the
-  [native startup checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md),
-  the
-  [readback handoff tests](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md),
-  [bulk readback](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md),
-  [West journal and Dagster checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback),
-  [original writer completion](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md#original-writer-completion),
-  [current writer check](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md#east-dagster-backup),
-  [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md),
-  the
-  [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup)
-  and the
-  [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
+- [x] Reconcile the failed East Dagster artifact backup. The November 24 catch-up matched
+      134,537 files and found one checksum difference. The next scheduled Job failed and its
+      Pod is absent. A read-only East Job completed a full comparison with the unpublished
+      catch-up receipt. It matched 134,537 files and found no missing files. The only
+      difference is the newer East survey journal. The November 23 published receipt points to
+      a retained zero-filled journal. The CronJob now copies and hashes one snapshot of the
+      selected journal. The full gate and an isolated rclone fixture passed. The 20:13 Pacific
+      writer omitted the live journal because its mtime was less than one hour old. The
+      candidate selects the journal regardless of age and retains the bulk age filter. The full
+      gate and native test passed. The live CronJob uses the corrected command. A stable read
+      found different journal hashes. The East journal is dated November 24, and the West
+      journal is dated November 26. Both contain nonzero data. A full West read at 12:05 UTC
+      parsed all 55 product records. The June 8 Big 2 product retains a metadata Job failure.
+      All 20 sampled direct ODM batch runs succeeded. The original writer finished at 11:45 UTC
+      after matching all 136,064 files in its bulk receipt. That receipt omits the journal. The
+      independent East reader finished at 16:53 UTC. It matched all 136,064 files in that
+      receipt with zero differences. The updated local watcher saves admission evidence before
+      creation. It can resume an existing reader after a lost response. The original November
+      27 04:13 UTC writer started with the reviewed journal-inclusive template and became Ready
+      on Fullerton. The local writer and reader reject a journal that lacks the opening JSON
+      brace. The writer keeps the previous journal, receipt and success marker on rejection.
+      The independent reader plan includes the guard. The original writer completed at 11:20:26
+      UTC and reported 137,036 matching files. The independent reader finished at 11:36:42 UTC
+      with the East claim mounted read-only. It matched all 137,036 file checksums, verified
+      the single survey journal and its opening JSON brace, and reported zero differences. The
+      guarded November 28 04:13 UTC writer completed at 11:55:44 UTC. The East-only reader
+      completed at 12:28:00 UTC. It verified the same receipt and the survey journal. Both Jobs
+      matched 137,268 files with zero differences. See the
+      [scheduled writer and readback evidence](tmp/tasks/dev/east-dagster-qualified-1128-20261129-gO4ogJFL/README.md),
+      [live writer guard and observer](tmp/tasks/dev/continued-waits-1643-igcjLfYc/east-dagster-guard.md),
+      [qualified readback](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/qualified-1127.json),
+      the
+      [reader admission](tmp/tasks/dev/kafka-native-cpu-FJ0SzlrE/east-dagster-reader-admitted.json),
+      the [journal guard checks](tmp/tasks/dev/east-journal-header-0557-OZkpqDN8/README.md),
+      the
+      [native startup checks](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/scheduled-writer-start.md),
+      the
+      [readback handoff tests](tmp/tasks/dev/east-dagster-handoff-2344-20261126-S4guxB/README.md),
+      [bulk readback](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/README.md),
+      [West journal and Dagster checks](tmp/tasks/dev/reference-terminal-1202-20261126-15sHUA/README.md#west-survey-journal-and-east-readback),
+      [original writer completion](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md#original-writer-completion),
+      [current writer check](tmp/tasks/dev/urgent-recheck-1126-20261126-JgqNGb/README.md#east-dagster-backup),
+      [journal selection repair](tmp/tasks/dev/east-survey-selection-20261125-C3Wj2h/README.md),
+      the
+      [backup audit](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#east-dagster-artifact-backup)
+      and the
+      [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
 
   An East-only Job matched the November 27 journal checksum and parsed the full JSON. The
   journal contains 55 products, including one recorded failure. The November 28 observer is

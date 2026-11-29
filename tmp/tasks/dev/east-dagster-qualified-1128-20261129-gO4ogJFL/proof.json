@@ -1,0 +1,31 @@
+{
+  "cron": "map-dagster-artifacts-east",
+  "cronUID": "ebc4e8e3-f25f-46d6-9fde-dc6d237d25e4",
+  "scheduled": "2026-11-28T04:13:00Z",
+  "receipt": "20261128T042448Z-map-dagster-artifacts-east-29930653-8dlw8",
+  "receiptChecksum": "MD5",
+  "writer": {
+    "job": "map-dagster-artifacts-east-29930653",
+    "uid": "925ead62-75fa-46ee-b202-f98c111a34f0",
+    "complete": "2026-11-28T11:55:44Z",
+    "pod": "map-dagster-artifacts-east-29930653-8dlw8",
+    "podUID": "1389f82a-40e6-4794-8287-412c6c6946ed",
+    "node": "exp-19-09.sdsc.optiputer.net",
+    "matched": 137268,
+    "differences": 0,
+    "journalOpeningBraceVerified": true
+  },
+  "reader": {
+    "job": "map-dagster-artifacts-east-readback-1128",
+    "uid": "f9d58ba9-62db-4095-bf7e-b9c04aa84a03",
+    "complete": "2026-11-28T12:28:00Z",
+    "pod": "map-dagster-artifacts-east-readback-1128-8grb7",
+    "podUID": "319eefb2-ab05-4538-945f-99b9b0eff63c",
+    "node": "pas.char.net.internet2.edu",
+    "matched": 137268,
+    "differences": 0,
+    "journalOpeningBraceVerified": true,
+    "claim": "map-dagster-artifacts-east-v1",
+    "claimReadOnly": true
+  }
+}
