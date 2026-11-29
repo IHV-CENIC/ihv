@@ -179,6 +179,11 @@
         recovered 6,225 audit events. All three monitoring routes matched the original
         completion at 15:22:23 UTC. See the
         [scheduled restore and monitoring checks](tmp/tasks/dev/central-audit-1521-20261129-lEaZSt/README.md).
+  - [x] Verify the November 29 16:21 UTC Central alert-audit backup. The original Job completed
+        at 16:21:24 UTC. A separate reader verified both private versions. The isolated restore
+        matched both table fingerprints and recovered 6,225 events. All three monitoring routes
+        matched the native completion. See the
+        [scheduled restore](tmp/tasks/dev/central-audit-1621-20261129-7N0kYb/README.md).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16

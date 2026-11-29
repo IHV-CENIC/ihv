@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 16:21 UTC Central alert-audit backup. A separate reader verified both private
+  versions. The isolated restore matched both table fingerprints and recovered 6,225 events.
+  See the [scheduled restore](tmp/tasks/dev/central-audit-1621-20261129-7N0kYb/README.md).
+
 - Set the coordinated East and Pacific mirror reader budget to one CPU and 2 GiB per Pod.
   Server dry runs admitted both rendered plans. See the
   [render and admission checks](tmp/tasks/dev/mirror-reader-budget-20261129-FylR9E/README.md).
