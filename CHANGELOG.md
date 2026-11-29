@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Deploy independent nginx liveness for CVAT. The replacement mounted both original claims.
+  Both public routes passed, and the temporary host guard kept the replacement on the tested
+  node. See the
+  [native rollout](tmp/tasks/dev/cvat-nginx-rollout-0223-20261129-DjCuNR2V/README.md).
+
 - Qualify a CVAT nginx liveness probe that checks its listener. The native fixture kept nginx
   running through application errors while readiness continued to fail. See the
   [probe and mount qualification](tmp/tasks/dev/cvat-nginx-liveness-0207-20261129-UacCooGN/README.md).

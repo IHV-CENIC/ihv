@@ -115,23 +115,16 @@
     The 02:20 UTC Job reported success. At 02:22 UTC both ThingsBoard database copies still had
     zero fields for its accepted timestamp. See the
     [scheduled delivery readback](tmp/tasks/dev/purpleair-recovery-0220-20261129-LVCFjb3y/README.md).
-  - [/] Restore CVAT nginx after the second November 28 Redis restart. The backend socket
-    returns HTTP 200. The public route returns HTTP 503 with zero ready endpoints. The
-    Fullerton check attached both original claims and reached its deadline during CSI mounts.
-    Keep the original Pod until both mounts pass on a candidate host. See the
-    [backend and mount evidence](tmp/tasks/dev/kafka-rook-0327-20261128-ll8LUZPJ/README.md#cvat-backend).
-    Both claims also timed out on the original node and on Tide-03 after Kafka regained minimum
-    ISR. See the
-    [warm and replacement mount checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#cvat).
-    On November 29, Redis restarted four times after liveness failures and logged slow AOF
-    syncs on the same RBD image. CVAT logged refused Redis connections. The original nginx
-    endpoint became unready and both public routes returned HTTP 503 again. See the
-    [current Redis and disk evidence](tmp/tasks/dev/cvat-redis-0143-20261129-LZMC3SRR/README.md).
-    The nginx-only liveness candidate passed a native outage fixture. Readiness continued to
-    report HTTP 502 while nginx stayed up. Both original claims mounted read-only on the
-    current node. Rollout remains pending. The live Recreate Deployment allows other West
-    nodes, so verify both mounts on the selected replacement host. See the
-    [probe and mount qualification](tmp/tasks/dev/cvat-nginx-liveness-0207-20261129-UacCooGN/README.md).
+  - [x] Restore CVAT nginx after the second November 28 Redis restart. The replacement uses TCP
+        liveness and application HTTP readiness on the tested West host. Both original claims
+        mounted and the replacement became the sole ready endpoint. Both public routes returned
+        HTTP 200 three times. Release the temporary host guard during the next verified
+        placement rollout. See the
+        [rollout and mount proof](tmp/tasks/dev/cvat-nginx-rollout-0223-20261129-DjCuNR2V/README.md),
+        the
+        [probe qualification](tmp/tasks/dev/cvat-nginx-liveness-0207-20261129-UacCooGN/README.md),
+        and the
+        [unresolved Redis storage evidence](tmp/tasks/dev/cvat-redis-0143-20261129-LZMC3SRR/README.md).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
         UTC. See the
