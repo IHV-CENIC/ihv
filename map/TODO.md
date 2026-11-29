@@ -104,8 +104,12 @@
   dry runs for the daemon, webserver, and run launcher. The staged policy preserves all 188
   live seeds, and both held inventories match their reviewed hashes. The daemon, webserver, and
   run launcher now use the deployed digest. The code location and daemon heartbeats pass. The
-  18:50 UTC observer follows the first eligible scheduled worker. Verify the staged policy and
-  source checkpoints on the exact live tick before clearing the source holds. See the
+  18:50 UTC scheduled worker passed. The two reviewed checkpoints and bound policy are live. A
+  separate Pod verified the installed files and their backups. The 19:10 UTC worker passed. Its
+  review cursor stopped at 125 of 210, before it wrapped to the two held source reports. Their
+  holds and all five live neighboring admission hashes remained unchanged. Follow the natural
+  review rotation and verify both Big 1 admissions before closing this task. See the
+  [publication and review cursor](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md),
   [runtime rollout](../tmp/tasks/dev/big1-dagster-rollout-20261129-ywJ9Ym4P/README.md),
   [image and live input checks](../tmp/tasks/dev/big1-ci-image-20261129-pmD4O1lo/README.md),
   [admission and release checks](../tmp/tasks/map/big1-admission-0631-XPJ568kf/README.md), and

@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Install the two reviewed Big 1 checkpoints and their bound policy. A separate Pod verified
+  all new and original file hashes. The first scheduled worker passed. Both source reports
+  remain held until their review turns. See the
+  [live checkpoint handoff](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md).
+
 - Recheck both regional media Jobs. The East reader advanced 734.13 GB at 49.03 MB/s. The
   Pacific writer still waits on CephFS metadata. Both daily schedules remain suspended. See the
   [live progress checks](tmp/tasks/dev/regional-mirror-wait-1910-20261129/README.md).
