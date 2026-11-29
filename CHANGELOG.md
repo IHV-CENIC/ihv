@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the two Big 1 plan versions against the production catalog. June 8 Big 3 keeps the
+  same selection under its existing production dataset ID. See the
+  [catalog and plan checks](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md).
+
 - Verify the 19:21 UTC Central alert-audit backup. Both private versions and table fingerprints
   matched. The restore recovered 6,225 audit events. See the
   [scheduled restore](tmp/tasks/dev/central-audit-1921-20261129/README.md).

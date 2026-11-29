@@ -92,23 +92,25 @@
   each retain two extra `_F.JPG` views. Native headers match their RGB capture UUIDs and
   timestamps. Preserve all source objects and headers. Keep unmatched views and incomplete
   families held. Retain MRK, pose, clock, multipart and same-day checks. Verify full native
-  reports before clearing either old hold. Both live checkpoints retain the old family-count
-  hold and have no header rows. The fresh native scans qualified 5,704 headers, 1,140
-  five-image families and 5,600 multipart layouts. The deployed ExifTool release matched all
-  eight sampled companion and RGB headers. The isolated preview selects 585 and 547 Big 1
-  families. It also suppresses both Big 2 choices under the overlap rule. An isolated replay
-  excludes each flight's first three families from area discovery and preserves all six Big 2–4
-  selection hashes. The maintained Dagster tick froze both Big 1 plans in isolation and
-  preserved all six other plan versions. GitLab job 200071 supplied the Dagster image. A native
-  Job matched all three workflow hashes and verified both launch bindings. Kubernetes accepted
-  dry runs for the daemon, webserver, and run launcher. The staged policy preserves all 188
-  live seeds, and both held inventories match their reviewed hashes. The daemon, webserver, and
-  run launcher now use the deployed digest. The code location and daemon heartbeats pass. The
-  18:50 UTC scheduled worker passed. The two reviewed checkpoints and bound policy are live. A
-  separate Pod verified the installed files and their backups. The 19:10 UTC worker passed. Its
-  review cursor stopped at 125 of 210, before it wrapped to the two held source reports. Their
-  holds and all five live neighboring admission hashes remained unchanged. Follow the natural
-  review rotation and verify both Big 1 admissions before closing this task. See the
+  reports before clearing either old hold. The original checkpoints had a family-count hold and
+  no header rows. The fresh native scans qualified 5,704 headers, 1,140 five-image families and
+  5,600 multipart layouts. The deployed ExifTool release matched all eight sampled companion
+  and RGB headers. The isolated preview selects 585 and 547 Big 1 families. It also suppresses
+  both Big 2 choices under the overlap rule. An isolated replay excludes each flight's first
+  three families from area discovery and preserves all six Big 2–4 selection hashes. The
+  maintained Dagster tick froze both Big 1 plans in isolation and preserved all six other plan
+  versions. GitLab job 200071 supplied the Dagster image. A native Job matched all three
+  workflow hashes and verified both launch bindings. Kubernetes accepted dry runs for the
+  daemon, webserver, and run launcher. The staged policy preserves all 188 live seeds, and both
+  held inventories match their reviewed hashes. The daemon, webserver, and run launcher now use
+  the deployed digest. The code location and daemon heartbeats pass. The 18:50 UTC scheduled
+  worker passed. The two reviewed checkpoints and bound policy are live. A separate Pod
+  verified the installed files and their backups. The 19:10 UTC worker passed. Its review
+  cursor stopped at 125 of 210, before it wrapped to the two held source reports. Their holds
+  and five of the isolated plan versions remained unchanged. The 19:20 UTC worker also passed.
+  The two live Big 1 catalog identities reproduce their expected plan versions. June 8 Big 3
+  uses a different production dataset ID and keeps the same 511-family selection. Follow the
+  review rotation and verify both Big 1 admissions and all six live neighboring hashes. See the
   [publication and review cursor](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md),
   [runtime rollout](../tmp/tasks/dev/big1-dagster-rollout-20261129-ywJ9Ym4P/README.md),
   [image and live input checks](../tmp/tasks/dev/big1-ci-image-20261129-pmD4O1lo/README.md),
