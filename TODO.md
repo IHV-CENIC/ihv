@@ -137,11 +137,11 @@
         repository checks passed. The package recovered from a real socket timeout and returned
         the original saved state under the bridge's pinned Linux Python image. See the
         [state read retry checks](tmp/tasks/dev/bridge-state-get-retry-20261129-XKLWGnno/README.md).
-  - [/] Publish the bridge state read retry through GitLab CI. Protected main `f5a95d93`
-    contains the reviewed code and tests. GitLab job 200061 published the image. The receipt
-    matches the reviewed commit and input hash. The image passed its socket retry test. Verify
-    a natural bridge run on the new digest after deployment. See the
-    [pipeline and image checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
+  - [x] Publish and deploy the bridge state read retry. GitLab job 200061 published the
+        reviewed image from protected main. The live CronJob changed only the initializer
+        image. The 16:25 UTC scheduled Job used that digest and reconciled 41 firing alerts.
+        All 48 focused tests passed. See the
+        [publication and rollout checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
   - [x] Verify a combined release for the bridge retry and mirror readback fix. All 60 focused
         tests passed. Protected main matches all four reviewed files and both image input
         hashes. See the

@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Deploy the alert bridge state read retry. The 16:25 UTC scheduled Job ran on the GitLab CI
+  digest and reconciled 41 firing alert series. See the
+  [publication and rollout checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
+
 - Verify GitLab CI publication of the bridge retry and mirror readback images. Both receipts
   match protected main and the reviewed input hashes. The mirror image passed an isolated
   destination readback. See the
