@@ -73,6 +73,11 @@
         UTC. A separate read verified both private versions. The isolated restore matched both
         table fingerprints and recovered 6,194 audit events. See the
         [native completion and isolated restore](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/west/README.md).
+  - [x] Verify the November 29 05:11 UTC West backup. The natural Job completed at 05:11:10
+        UTC. A separate read verified both private versions. The isolated restore matched both
+        table fingerprints and recovered 6,207 audit events. All three monitoring routes
+        matched the completion. See the
+        [scheduled restore and monitoring](tmp/tasks/dev/west-audit-0511-20261129-RVeV1kUc/README.md).
   - [x] Cover terminal failures of regional alert-audit backups. Both replicas reproduced each
         region's recorded failure and recovery. All three monitoring routes reported the 03:31
         East failure. SMTP accepted one warning. The full repository gate passed. See the

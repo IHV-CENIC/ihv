@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 05:11 UTC West alert-audit backup. A separate reader verified both private
+  versions. The isolated restore matched both table fingerprints. See the
+  [backup, restore, and monitoring checks](tmp/tasks/dev/west-audit-0511-20261129-RVeV1kUc/README.md).
+
 - Restore the scheduled Dagster restart after the old webserver Pod record blocked its
   replacement. Both Dagster services and STAC passed their application checks. See the
   [rollout evidence](tmp/tasks/dev/map-restarts-0500-20261129-ocgeBjAT/README.md).
