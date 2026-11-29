@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the scheduled alert-email bridge recovery after the 08:01 UTC deadline. The native
+  08:12 Job reconciled 40 firing alert series. SMTP accepted one outage and one recovery email.
+  See the
+  [native timeline and delivery audit](tmp/tasks/dev/terminal-delivery-0810-20261129-4b2zHL1k/README.md).
+
 - Verify the 08:11 UTC West alert-audit backup. Both private versions passed readback. The
   isolated restore matched both table fingerprints and recovered 6,219 events. See the
   [restore and monitoring evidence](tmp/tasks/dev/west-audit-0811-20261129-6Oq3JOMn/README.md).

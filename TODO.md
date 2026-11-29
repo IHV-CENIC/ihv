@@ -44,6 +44,13 @@
         acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit
         found zero duplicate failures across 70 terminal UIDs. See the
         [alert and delivery audit](tmp/tasks/dev/terminal-delivery-0540-20261129-0J5MxlxK/README.md).
+  - [x] Verify recovery of the November 29 08:01 UTC email-bridge failure. The original Pod
+        stayed in initialization through the deadline. Its runtime reported sandbox and
+        teardown errors. The Pod cleared on its own, and the 08:12 UTC scheduled Job reconciled
+        40 alerts. SMTP accepted one independent outage email and one recovery email. All 35
+        terminal Job alerts matched native UIDs, one acknowledgment, one capture, and one SMTP
+        acceptance each. See the
+        [native recovery and delivery audit](tmp/tasks/dev/terminal-delivery-0810-20261129-4b2zHL1k/README.md).
   - [x] Verify the November 29 regional S3 artifact writers and start destination readback.
         Central compared 86,660 compute logs and East compared 86,663. Both compared eight
         approval archives. The two independent readers started on the pinned image. Their
