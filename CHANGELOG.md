@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Trace the 17:24 UTC metrics proxy OOM kill. Both replicas reset 72 shared Job-failure timers.
+  All 35 IHV terminal alerts kept their timers. See the
+  [timer and delivery checks](tmp/tasks/dev/shared-job-timer-20261129-h8eASqyW/README.md).
+
 - Locate the Pacific mirror stall after its verification binding and before initial transfer. A
   separate node confirmed the exclusive lock. See the
   [session and lock checks](tmp/tasks/dev/pacific-relay-stage-20261129-kvpg78xg/README.md).

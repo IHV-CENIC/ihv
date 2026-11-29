@@ -52,6 +52,10 @@
         each. Both audit databases found zero accepted standby memory warnings in the incident
         or post-rollout windows. See the
         [scrape and delivery comparison](tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).
+  - [x] Trace the November 29 17:24 UTC metrics proxy OOM kill. Both replicas reset all 72
+        shared Job-failure timers. All 35 IHV terminal Job alerts kept their timers and one
+        prior SMTP acceptance each. The audit found zero new acceptances. See the
+        [timer and delivery checks](tmp/tasks/dev/shared-job-timer-20261129-h8eASqyW/README.md).
   - [x] Verify standby memory warning delivery during the replica timer split. Replica 0 kept
         four warnings firing. Replica 1 still had four pending from the 13:13 UTC reset. The
         bridge kept all four records failing, and both audit databases found zero new SMTP
