@@ -179,10 +179,11 @@
         2,340 and 2,188 spectral files. The native transfer lists and cache mappings matched
         the reviewed admissions. See the
         [download and handoff checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#source-download).
-  - [/] Read both Big 1 metadata reports from the original scratch claim after the native Jobs
-    complete. The extended observer tracks both original Job UIDs through their deadlines and
-    admits one read-only reader. See the
-    [metadata readback handoff](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#metadata-report-readback).
+  - [x] Read both Big 1 metadata reports from the original scratch claim. Both original Jobs
+        completed. One read-only reader verified all six reports for each date. June 8 has
+        2,340 nadir spectral images in 585 complete families. June 17 has 2,188 in 547 complete
+        families. Every image has a fixed RTK solution. See the
+        [metadata readback](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#metadata-report-readback).
   - [x] Reduce XMP reads in ODM metadata Jobs. The new command returned the same metadata after
         reading 384 KiB for six Big 1 TIFFs. The pinned parser read 60.5 MB. The full
         repository gate and both Kubernetes dry runs passed. See the

@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the June 8 and June 17 Big 1 metadata on the original scratch claim. The read-only
+  reader verified six reports per date, with 585 and 547 complete spectral families. See the
+  [metadata readback](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#metadata-report-readback).
+
 - Remove the legacy Kubernetes TLS startup hook from both Dagster image recipes. The full
   repository gate and CI input checks passed. Publishing and deployment remain pending. See the
   [source and release checks](tmp/tasks/map/dagster-strict-tls-20261129-Vmr7xmQ7/README.md).
