@@ -1139,6 +1139,11 @@
         to 0.813154 pixels. The four held Jobs still need their approved input bindings. See
         the
         [full model verification](tmp/tasks/dev/caspar-retained-solve-0246-20261128-HfvOX45s/README.md).
+  - [x] Verify the held CASPAR Jobs and replacement boundary. All four original specs and both
+        approved image lists still match. The qualified candidate claim remains Bound. A server
+        dry run rejected changing the image on a suspended Job because its Pod template is
+        immutable. A new Job needs the approved model and image-list binding. See the
+        [live holds and dry run](tmp/tasks/dev/caspar-hold-recheck-20261129-0RPQck/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute

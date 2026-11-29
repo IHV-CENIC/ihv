@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Recheck the four held CASPAR Jobs and their approved image lists. The qualified candidate
+  claim remains Bound. A server dry run rejected an image change in the original suspended
+  Job's immutable template. See the
+  [live holds and dry run](tmp/tasks/dev/caspar-hold-recheck-20261129-0RPQck/README.md).
+
 - Verify the 15:00 UTC West and Central InfluxDB metadata snapshots. Both 15:07 readers
   verified the exact writer snapshot from its read-only destination claim. See the
   [scheduled writers and readback](tmp/tasks/dev/influx-metadata-1500-20261129-zlk9aJ/README.md).
