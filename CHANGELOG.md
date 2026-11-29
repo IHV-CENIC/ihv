@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify CVAT startup on the alternate West node. The isolated Job returned three HTTP 200
+  responses through nginx in 97 seconds. The production endpoint stayed on its original Pod.
+  See the
+  [startup and public checks](tmp/tasks/dev/cvat-alternate-startup-20261129-wv7oZ4/README.md).
+
 - Verify standby memory warning delivery through a Prometheus replica timer split. The bridge
   kept all four warnings active, and both audit databases found zero new SMTP acceptances for
   them. See the

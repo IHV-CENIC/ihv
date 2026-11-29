@@ -665,9 +665,13 @@
   - [x] Verify alternate West storage access for the CVAT backend. The production image mounted
         both original claims read-only on `rci-tide-cpu-03.sdsu.edu` with one CPU and 2 GiB
         requested. Server dry run accepted the host change. The live Pod kept its sole ready
-        endpoint, and six public requests returned HTTP 200. Application startup on the
-        candidate remains unverified. See the
+        endpoint, and six public requests returned HTTP 200. See the
         [mount and placement checks](tmp/tasks/dev/cvat-alternate-west-20261129-mctwLt/README.md).
+  - [x] Verify isolated CVAT startup on the same alternate West node. The pinned backend and
+        nginx returned three HTTP 200 responses with local dependencies and both original
+        claims mounted read-only. The live Deployment and endpoint stayed in place. A
+        production placement rollout with live dependencies remains open. See the
+        [startup and public checks](tmp/tasks/dev/cvat-alternate-startup-20261129-wv7oZ4/README.md).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
         UTC. See the
