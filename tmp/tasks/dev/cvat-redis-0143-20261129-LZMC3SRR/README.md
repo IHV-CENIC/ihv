@@ -12,5 +12,10 @@ The public server and auth routes alternated between HTTP 500 and 200 after the 
 original backend Pod stayed in place. Nginx restarted twice during the interval. The project
 account still cannot read the storage logs needed to identify the acting Ceph groups.
 
+By 01:57 UTC Kubernetes had restarted Redis four times on the same Pod for failed liveness
+checks. During the last restart, CVAT logged a refused connection to the Redis Service. Its
+backend endpoint then went unready and both public routes returned 503.
+
 - [Kubernetes Redis events](redis-events.json)
 - [RBD counter differences](rbd-deltas.json)
+- [Follow-up Redis events](redis-events-0158.json)

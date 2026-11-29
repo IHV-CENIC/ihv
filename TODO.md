@@ -114,9 +114,9 @@
     Both claims also timed out on the original node and on Tide-03 after Kafka regained minimum
     ISR. See the
     [warm and replacement mount checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#cvat).
-    On November 29 the original backend became Ready, but the public routes alternated between
-    HTTP 500 and 200. Redis restarted twice after liveness failures and logged slow AOF syncs
-    on the same RBD image. See the
+    On November 29, Redis restarted four times after liveness failures and logged slow AOF
+    syncs on the same RBD image. CVAT logged refused Redis connections. The original nginx
+    endpoint became unready and both public routes returned HTTP 503 again. See the
     [current Redis and disk evidence](tmp/tasks/dev/cvat-redis-0143-20261129-LZMC3SRR/README.md).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
@@ -475,8 +475,8 @@
       [completed comparison](tmp/tasks/dev/urgent-live-20261125-Q8yWGc/README.md#east-dagster-artifact-comparison).
 
       An East-only Job matched the November 27 journal checksum and parsed the full JSON.
-              The journal contains 55 products, including one recorded failure. See the
-              [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
+                  The journal contains 55 products, including one recorded failure. See the
+                  [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a
