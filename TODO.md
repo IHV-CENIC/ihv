@@ -77,12 +77,14 @@
         region's recorded failure and recovery. All three monitoring routes reported the 03:31
         East failure. SMTP accepted one warning. The full repository gate passed. See the
         [rule and delivery evidence](tmp/tasks/dev/audit-backup-run-alerts-0320-20261129-JADxtbPr/README.md).
-  - [/] Verify the next scheduled East alert-audit backup and warning recovery. The 03:31 UTC
-    Job failed at its anonymous S3 privacy check. An independent read verified the exact
-    private archive and restored 6,186 events. The failed run left no completion receipt. Both
-    nodes returned HTTP 403 on the default route. The original node reported no IPv6 route. The
-    observer tracks the 04:31 UTC schedule for exact readback and restore. See the
-    [original Job and archive](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/README.md).
+  - [x] Verify the next scheduled East alert-audit backup and warning recovery. The 03:31 UTC
+        Job failed at its anonymous S3 check. Its private archive restored 6,186 events. The
+        run left no completion receipt. The 04:31 UTC Job completed at 04:31:25 UTC. A separate
+        read verified both private versions and restored 6,199 events with both fingerprints
+        matching. All three monitoring routes cleared the warning. SMTP accepted one recovery
+        at 04:36:09 UTC. See the
+        [original failure](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/README.md) and the
+        [scheduled restore and warning recovery](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/scheduled-0431/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
     replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
     missing claim samples and resolved actual mounted or removed claims in tests. The

@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 04:31 UTC East alert-audit backup and warning recovery. The isolated restore
+  matched both table fingerprints. SMTP accepted one recovery message. See the
+  [backup and delivery checks](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/scheduled-0431/README.md).
+
 - Identify why the Pacific attachment alert clears while Tide-04 remains attached. Both
   replicas returned Tide-04 when the comparison matched the claim and node. See the
   [native consumer and rule comparison](tmp/tasks/dev/pacific-attachment-node-0432-20261129-VIknsuLR/README.md).
