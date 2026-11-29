@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 17:00 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
+  verified their exact snapshots with zero problems. See the
+  [writer and readback checks](tmp/tasks/dev/influx-metadata-1700-20261129-tcYtr3/README.md).
+
 - Check live CVAT dependencies from the alternate West node. PostgreSQL passed a read-only TLS
   query, Redis and Kvrocks answered PING, and the policy service returned HTTP 200. See the
   [native dependency checks](tmp/tasks/dev/cvat-tide-live-dependencies-20261129-Jy7gIs/README.md).
