@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify both scheduled regional artifact writers. Central matched 86,660 compute logs and East
+  matched 86,663. Both matched eight approval archives. Start two destination-only readers. See
+  the
+  [writer and readback evidence](tmp/tasks/dev/regional-artifact-recheck-20261129-EcExkfIL/README.md).
+
 - Pass the offline CVAT application drill for the November 29 East catch-up. The restored API
   matched 25 tasks and 4,498 shapes. Both East frames and the new test annotation passed the
   dataset export check. See the

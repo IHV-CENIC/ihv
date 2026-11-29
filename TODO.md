@@ -44,6 +44,11 @@
         acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit
         found zero duplicate failures across 70 terminal UIDs. See the
         [alert and delivery audit](tmp/tasks/dev/terminal-delivery-0540-20261129-0J5MxlxK/README.md).
+  - [x] Verify the November 29 regional S3 artifact writers and start destination readback.
+        Central compared 86,660 compute logs and East compared 86,663. Both compared eight
+        approval archives. The two independent readers started on the pinned image. Their
+        terminal receipts remain open. See the
+        [writer and readback evidence](tmp/tasks/dev/regional-artifact-recheck-20261129-EcExkfIL/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
         recorded backup time persisted. Native and raw monitoring results matched again by
