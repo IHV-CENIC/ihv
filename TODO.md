@@ -394,6 +394,10 @@
         recovered 6,225 audit events. All three monitoring routes matched the native
         completion. See the
         [scheduled restore](tmp/tasks/dev/east-audit-1531-20261129-cQk4Pm/README.md).
+  - [x] Verify the November 29 16:31 UTC East alert-audit backup. A separate restore verified
+        both private versions and both table fingerprints. It recovered 6,225 events with zero
+        S3 writes. All three monitoring routes matched the native success. See the
+        [scheduled restore](tmp/tasks/dev/east-audit-1631-20261129-EMu0rm/README.md).
   - [x] Verify the November 28 coordinated East CVAT backup. A separate reader matched both
         receipts, the encrypted bundle, and all 337 private object versions. Application
         restore remains a separate check. See the

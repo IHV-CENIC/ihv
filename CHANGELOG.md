@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the 16:31 UTC East alert-audit backup. The isolated restore matched both table
+  fingerprints and recovered 6,225 events. See the
+  [scheduled restore](tmp/tasks/dev/east-audit-1631-20261129-EMu0rm/README.md).
+
 - Verify server admission for the coordinated East mirror on the published image. The candidate
   requests one CPU and 2 GiB per reader. Its combined CPU request is seven. Both live schedule
   holds remain in place. See the
