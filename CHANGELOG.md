@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Identify why the Pacific attachment alert clears while Tide-04 remains attached. Both
+  replicas returned Tide-04 when the comparison matched the claim and node. See the
+  [native consumer and rule comparison](tmp/tasks/dev/pacific-attachment-node-0432-20261129-VIknsuLR/README.md).
+
 - Verify the 04:21 UTC Central alert-audit backup. Independent readback verified both private
   versions, and an isolated restore matched both table fingerprints. See the
   [backup and restore checks](tmp/tasks/dev/central-audit-0421-20261129-HyB3zk4Z/README.md).

@@ -88,6 +88,12 @@
     missing claim samples and resolved actual mounted or removed claims in tests. The
     monitoring owner needs to apply and verify the shared rule. See the
     [Pacific rule replay](tmp/tasks/dev/attachment-rule-1337-wQzy5keA/README.md).
+  - [x] Reproduce the Pacific attachment warning gap while the writer is active. Both replicas
+        see Tide-02 and Tide-04 attached. The only consumer is on Tide-02. A match by claim
+        hides both attachments. A match by claim and node returns Tide-04 on both replicas. The
+        monitoring owner still needs to qualify the rule and the storage owner needs to inspect
+        the attachment. See the
+        [native consumer and rule comparison](tmp/tasks/dev/pacific-attachment-node-0432-20261129-VIknsuLR/README.md).
   - [/] SKIP: Apply the terminal phase guard to the shared waiting rule. The 09:19 UTC bridge
     Job failed before the main container started. Both replicas still reported the retained Pod
     as waiting. The maintained rule guard removed that result in both live replays. Both
