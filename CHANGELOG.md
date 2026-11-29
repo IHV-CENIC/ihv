@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 15:31 UTC East alert-audit restore and correlate two CVAT backend restarts with
+  host reboots. The backup restore recovered 6,225 events. CVAT returned HTTP 200 on all six
+  current API checks. See the
+  [restore and node timeline](tmp/tasks/dev/east-audit-1531-20261129-cQk4Pm/README.md).
+
 - Reconstruct the manager Pod replacement before the November 25 Kueue outage. Both monitoring
   replicas recorded Deployment generation 10 throughout the window. See the
   [rollout and Pod history](tmp/tasks/dev/kueue-rollout-history-20261129-vYP176/README.md).

@@ -363,6 +363,11 @@
         matched both table fingerprints and recovered 6,225 audit events. All three monitoring
         routes matched the native completion. See the
         [restore and monitoring checks](tmp/tasks/dev/east-audit-1431-20261129-o36UnY/README.md).
+  - [x] Verify the November 29 15:31 UTC East alert-audit backup. A separate reader verified
+        both private versions. The isolated restore matched both table fingerprints and
+        recovered 6,225 audit events. All three monitoring routes matched the native
+        completion. See the
+        [scheduled restore](tmp/tasks/dev/east-audit-1531-20261129-cQk4Pm/README.md).
   - [x] Verify the November 28 coordinated East CVAT backup. A separate reader matched both
         receipts, the encrypted bundle, and all 337 private object versions. Application
         restore remains a separate check. See the
@@ -606,6 +611,12 @@
         [probe qualification](tmp/tasks/dev/cvat-nginx-liveness-0207-20261129-UacCooGN/README.md),
         and the
         [unresolved Redis storage evidence](tmp/tasks/dev/cvat-redis-0143-20261129-LZMC3SRR/README.md).
+  - [/] Trace the two November 29 reboots on the CVAT backend host. On both monitoring
+    replicas, the boots at 11:42:22 and 12:39:52 UTC preceded paired backend and nginx exit
+    records by 140 seconds. Both containers restarted on the same Pod. CVAT is now Ready, and
+    all six public API checks returned HTTP 200. The platform owner needs host and kubelet logs
+    for both boot windows. See the
+    [node and container timeline](tmp/tasks/dev/east-audit-1531-20261129-cQk4Pm/README.md#cvat-backend-restarts).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
         UTC. See the
