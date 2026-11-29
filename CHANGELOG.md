@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 23:31 UTC East alert-audit backup. The isolated restore recovered 6,225 audit
+  events and matched both table fingerprints. All three monitoring routes matched the native
+  completion time. See the
+  [scheduled restore](tmp/tasks/dev/east-audit-2331-20261129-yiWnbs8M/README.md).
+
 - Verify the 23:21 UTC Central alert-audit backup. The isolated restore recovered 6,225 audit
   events and matched both table fingerprints. All three monitoring routes matched the native
   completion time. See the
