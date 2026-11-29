@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Match five scheduled deadlines to Haosu-09 runtime errors. All four affected schedules
+  resumed. Both Prometheus replicas report the same container and sandbox error counts. See the
+  [native Job and kubelet comparison](tmp/tasks/dev/haosu09-bridge-controls-20261129-MpOPTo76/README.md).
+
 - Verify the scheduled alert-email bridge recovery after the 08:01 UTC deadline. The native
   08:12 Job reconciled 40 firing alert series. SMTP accepted one outage and one recovery email.
   See the
