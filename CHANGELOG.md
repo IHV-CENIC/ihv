@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Trace the legacy ThingsBoard MQTT hostname. Its ingress points to a retired Service. The
+  production load balancer returned an MQTT CONNACK on port 1883. See the
+  [live route comparison](tmp/tasks/dev/thingsboard-mqtt-route-20261129-POfsfn/README.md).
+
 - Verify the 14:10, 14:20, and 14:30 UTC PurpleAir deliveries. Independent reads matched all
   three source hashes in InfluxDB and both ThingsBoard database copies. See the
   [native Jobs and readback](tmp/tasks/dev/purpleair-delivery-1430-20261129-KVs8pM/README.md).

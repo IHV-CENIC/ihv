@@ -1391,6 +1391,17 @@
       caught up over TLS on their original claims and matched the same warm read. See the
       [promotion and rollout evidence](tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
 
+- [x] Trace the legacy ThingsBoard MQTT hostname and verify the active listener. The legacy
+      ingress points to the Service retired in September. The hostname timed out on TCP
+      port 1883. The production load balancer returned an MQTT CONNACK, and its gateway points
+      to two ready native MQTT endpoints. See the
+      [live route comparison](tmp/tasks/dev/thingsboard-mqtt-route-20261129-POfsfn/README.md).
+
+- [/] Identify clients that still use the legacy ThingsBoard MQTT hostname. Confirm the
+  hostname's intended routing with its owner before changing public DNS or removing the
+  ingress. The production LoadBalancer answers MQTT on port 1883. See the
+  [live route comparison](tmp/tasks/dev/thingsboard-mqtt-route-20261129-POfsfn/README.md).
+
 - [/] Review overdue node exclusions against their original workloads. The live registry
   matches Git. On November 25 the reviewer found 56 due node entries and three due process
   entries. A native Job using the weekly template returned the same list and the expected
