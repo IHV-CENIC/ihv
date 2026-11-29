@@ -1276,6 +1276,11 @@
     [missed read comparison](tmp/tasks/dev/central-audit-2321-20261126-NNVEWj/README.md#observer-reads),
     [full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) and the
     [retained gap inputs](tmp/tasks/dev/memory-pending-2250-20261126-Q6rF5O/README.md).
+  - [x] Explain the November 29 05:25 UTC alert difference. All three routes matched at 60 of
+        61 sample times. Replica 0 cleared two Weather.gov warnings one evaluation later than
+        replica 1. Both exporters stayed up. SMTP accepted one failure and one recovery for the
+        older failed Job and its scheduled recovery. See the
+        [scrape, rule, and delivery checks](tmp/tasks/dev/prometheus-continuity-0554-20261129-sL1kxUM4/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 

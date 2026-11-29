@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Trace the Weather.gov warning difference across Prometheus replicas. One replica cleared the
+  warnings one evaluation later. The email audit has one failure and one recovery acceptance.
+  See the
+  [monitoring and email evidence](tmp/tasks/dev/prometheus-continuity-0554-20261129-sL1kxUM4/README.md).
+
 - Recheck the held Splat GPU host. Its two target GPUs reported Xid zero, and active Pods
   requested all eight GPUs. Keep the placement hold pending device and NVLink checks. See the
   [fault history and current capacity](tmp/tasks/dev/splat-gpu-recheck-0552-20261129-K8vUh803/README.md).
