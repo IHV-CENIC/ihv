@@ -1380,6 +1380,12 @@
         deliberate `OnDelete` changes. See the
         [native and rule checks](tmp/tasks/dev/kafka-rollout-alert-20261129-gWluDx/README.md).
 
+  - [x] Verify the 14:10, 14:20, and 14:30 UTC PurpleAir deliveries on November 29. Each
+        original Job completed. Independent reads matched all three source hashes in InfluxDB
+        and both ThingsBoard database copies. All 25 ThingsBoard fields matched for each
+        observation. See the
+        [native Jobs and readback](tmp/tasks/dev/purpleair-delivery-1430-20261129-KVs8pM/README.md).
+
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
       caught up over TLS on their original claims and matched the same warm read. See the

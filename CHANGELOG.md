@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 14:10, 14:20, and 14:30 UTC PurpleAir deliveries. Independent reads matched all
+  three source hashes in InfluxDB and both ThingsBoard database copies. See the
+  [native Jobs and readback](tmp/tasks/dev/purpleair-delivery-1430-20261129-KVs8pM/README.md).
+
 - Trace the ThingsBoard Kafka rollout warning to a node exclusion in an `OnDelete` template.
   All three brokers ran on other hosts. Kafka reported zero unavailable, under-replicated, or
   below-minimum-ISR partitions. See the
