@@ -39,6 +39,11 @@
   [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
   the
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+  - [x] Deploy the Kafka memory warning correction. Both named replicas and the public route
+        verified the updated warning and both ratios for all three brokers. The replay put 438
+        of 441 old warning samples below 70% on each replica. The warning keeps its original
+        signal when cache evidence is incomplete. See the
+        [replay and live rule checks](tmp/tasks/dev/kafka-cache-warning-20261129-0t0FLi8L/README.md).
   - [x] Audit terminal Job alert delivery on November 29 at 05:39 UTC. Both named replicas and
         the public route agreed on 35 firing alerts. All 35 matched native Job UIDs, one
         acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit

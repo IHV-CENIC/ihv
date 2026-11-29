@@ -40,6 +40,12 @@ keeps PostgreSQL shared memory in the estimate. A missing active-file metric ret
 original warning. The 85% critical rule and OOM rules still use their original signals. See the
 [2026-09-09 incident](incidents/2026-09-09-memory-deadman.md) for the measured values.
 
+For the native ThingsBoard Kafka brokers, the warning checks the working set minus active file
+cache. It suppresses a warning below 70% only when one cgroup supplies matching samples from
+every working-set scrape source. Missing, stale, or inconsistent cache data and overlapping
+cgroups leave the original warning eligible. The critical and OOM rules keep their original
+signals.
+
 Run the memory regression with `promtool` on `PATH`:
 
 ```bash

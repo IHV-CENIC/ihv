@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Deploy the Kafka memory warning correction. It accounts for active file cache when scrape
+  samples match and retains the original warning signal when cache evidence is incomplete. Both
+  named replicas and the public route loaded the change. See the
+  [replay and live rule checks](tmp/tasks/dev/kafka-cache-warning-20261129-0t0FLi8L/README.md).
+
 - Verify the 09:31 UTC East alert-audit backup. An independent reader verified both private
   versions. The isolated restore matched both table fingerprints and recovered 6,220 events.
   All three monitoring routes matched the native completion. See the

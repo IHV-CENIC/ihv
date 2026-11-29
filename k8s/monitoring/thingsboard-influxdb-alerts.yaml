@@ -106,13 +106,53 @@ spec:
             /
             max by (namespace, pod, container)
             (kube_pod_container_resource_limits{namespace="nrp-thingsboard", pod="thingsboard-timescaledb-0", container="postgres", resource="memory", unit="byte"} > 0)
+        # Pair metrics before aggregating so one scraper cannot supply another's cache.
+        - record: ihv_nrp_thingsboard:kafka_memory_without_active_file:bytes
+          expr: >-
+            (
+              container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""}
+              -
+              container_memory_total_active_file_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""}
+            ) >= 0
+            and
+            (
+              timestamp(container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""})
+              ==
+              timestamp(container_memory_total_active_file_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""})
+            )
+        # Require one working-set cgroup and valid cache data for every scrape series.
+        - record: ihv_nrp_thingsboard:kafka_memory_without_active_file:ratio
+          expr: >-
+            (
+              max by (namespace, pod, container)
+              (ihv_nrp_thingsboard:kafka_memory_without_active_file:bytes)
+              /
+              max by (namespace, pod, container)
+              (kube_pod_container_resource_limits{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", resource="memory", unit="byte"} > 0)
+            )
+            and on (namespace, pod, container)
+            (
+              count by (namespace, pod, container)
+              (group by (namespace, pod, container, id)
+                (container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!=""})) == 1
+            )
+            unless on (namespace, pod, container)
+            (
+              container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!=""}
+              unless
+              ihv_nrp_thingsboard:kafka_memory_without_active_file:bytes
+            )
         - alert: IHVWorkloadMemoryWarning
           expr: >-
             ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.70
             and
             ihv_nrp_thingsboard:container_memory_limit_utilization:ratio < 0.85
             unless on (namespace, pod, container)
-            ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio < 0.70
+            (
+              ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio < 0.70
+              or
+              ihv_nrp_thingsboard:kafka_memory_without_active_file:ratio < 0.70
+            )
           for: 5m
           labels:
             runbook: ihv-monitoring
