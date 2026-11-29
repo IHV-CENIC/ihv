@@ -831,6 +831,9 @@
         and East read at 146.07 MB/s. Both live holds and both active Jobs remained intact. The
         full daily run still needs qualification. See the
         [native read checks](tmp/tasks/dev/mirror-one-cpu-throughput-20261129-QlvhKF/README.md).
+  - [x] Set the coordinated East and Pacific reader budget to one CPU and 2 GiB per Pod. Server
+        dry runs admitted both rendered plans. Both schedules remain suspended. See the
+        [render and admission checks](tmp/tasks/dev/mirror-reader-budget-20261129-FylR9E/README.md).
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).

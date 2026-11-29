@@ -126,9 +126,10 @@ kubectl -n ihv-cenic get pvc ihv-data-cephfs-west-v1 ihv-data-cephfs-east-v1 \
 ```
 
 The output contains the existing writer and two indexed reader CronJobs. All three are
-suspended. The writer uses 4 GiB of memory. The reader anti-affinity applies to Pods in the
-same Job. West readers use `us-west`. Destination readers use `us-east` for East and `us-west`
-for Pacific. The workers derive one session from the native scheduled Job name and destination
+suspended. Each reader Pod requests and limits one CPU and 2 GiB of memory. The writer requests
+and limits two CPUs and 4 GiB of memory. The reader anti-affinity applies to Pods in the same
+Job. West readers use `us-west`. Destination readers use `us-east` for East and `us-west` for
+Pacific. The workers derive one session from the native scheduled Job name and destination
 claim UID. Prepare `.ihv-mirror/verification` on the destination before the reader Pods mount
 it. Use an explicit session ID for manually created Jobs.
 

@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Set the coordinated East and Pacific mirror reader budget to one CPU and 2 GiB per Pod.
+  Server dry runs admitted both rendered plans. See the
+  [render and admission checks](tmp/tasks/dev/mirror-reader-budget-20261129-FylR9E/README.md).
+
 - Measure mirror checksum throughput with one CPU per reader. Five Jobs on the published image
   verified the 396-file sample in both regions. West read at 250.56 MB/s and East read at
   146.07 MB/s. See the

@@ -150,6 +150,8 @@ def render_schedule(
             if volume["name"] in {data_volume, "mirror", "temporary"}
         ]
         (reader_worker,) = reader_pod["containers"]
+        for resources in reader_worker["resources"].values():
+            resources["cpu"] = "1"
         reader_worker["command"][-1] = "read-shards"
         reader_worker["args"] = [
             "--verification-cronjob",
