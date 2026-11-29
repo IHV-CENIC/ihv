@@ -462,6 +462,10 @@
         both private versions and both table fingerprints. It recovered 6,225 audit events. All
         three monitoring routes matched the native completion. See the
         [scheduled restore](tmp/tasks/dev/east-audit-1831-20261129-ow9_nx5c/README.md).
+  - [x] Verify the November 29 19:31 UTC East alert-audit backup. The restore matched both
+        private versions and table fingerprints and recovered 6,225 events. All three
+        monitoring routes matched the native completion. See the
+        [scheduled restore](tmp/tasks/dev/east-audit-1931-20261129/README.md).
   - [x] Verify the November 29 17:31 UTC East alert-audit backup. Both private versions and
         both table fingerprints matched. The restore recovered 6,225 events. Both named
         replicas and the public route matched the native completion by 17:32:49 UTC. See the
