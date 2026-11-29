@@ -672,6 +672,10 @@
         claims mounted read-only. The live Deployment and endpoint stayed in place. A
         production placement rollout with live dependencies remains open. See the
         [startup and public checks](tmp/tasks/dev/cvat-alternate-startup-20261129-wv7oZ4/README.md).
+  - [x] Verify the alternate West node can reach the live CVAT dependencies. PostgreSQL
+        accepted a read-only TLS connection. Both cache services answered PING, and the policy
+        service returned HTTP 200. The current CVAT endpoint stayed ready. See the
+        [native dependency checks](tmp/tasks/dev/cvat-tide-live-dependencies-20261129-Jy7gIs/README.md).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
         UTC. See the

@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Check live CVAT dependencies from the alternate West node. PostgreSQL passed a read-only TLS
+  query, Redis and Kvrocks answered PING, and the policy service returned HTTP 200. See the
+  [native dependency checks](tmp/tasks/dev/cvat-tide-live-dependencies-20261129-Jy7gIs/README.md).
+
 - Verify CVAT startup on the alternate West node. The isolated Job returned three HTTP 200
   responses through nginx in 97 seconds. The production endpoint stayed on its original Pod.
   See the
