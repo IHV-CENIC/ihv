@@ -732,7 +732,11 @@
   check returned three Central redirects and HTTP 200 for every West and East request. The
   Central HAProxy backend and server counters rose in the receipt PUT and matched HEAD windows.
   The matched HEAD peer maps to an HAProxy Pod with one new 3xx from `srv002`. The gateway
-  owner needs request logs and the server slot mapping to identify the HTTP 302 responses.
+  owner needs request logs and the server slot mapping to identify the HTTP 302 responses. On
+  November 29, all 12 matched requests passed on the current shared address. All six requests
+  to the historical address timed out across the three regions. The 10:21 UTC backup
+  independently restored 6,220 audit events. See the
+  [paired route checks and restore](tmp/tasks/dev/central-redirect-recheck-20261129-uzrGVv8Q/README.md).
   Preserve existing private versions and placement exclusions. See the
   [ingress and response counter comparison](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md),
   [16:21 writer and exact-version readback](tmp/tasks/dev/node-review-1629-20261126-GNePp2/central-1621.md),
