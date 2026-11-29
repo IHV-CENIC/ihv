@@ -223,6 +223,10 @@
         both table fingerprints matched. The restore recovered 6,225 audit events. The first
         fresh scrapes finished an estimated 73 to 82 seconds after the Job. See the
         [scheduled restore and scrape timing](tmp/tasks/dev/central-audit-2021-20261129-Lpwlx2ag/README.md).
+  - [x] Verify the November 29 21:21 UTC Central alert-audit backup. The isolated restore
+        matched both table fingerprints and recovered 6,225 audit events. All three monitoring
+        routes matched the native completion by 21:23:25 UTC. See the
+        [scheduled restore](tmp/tasks/dev/central-audit-2121-20261129-p0k2FBy1/README.md).
   - [x] Verify the November 29 17:21 UTC Central alert-audit backup. A separate reader verified
         both private versions. The isolated restore matched both table fingerprints and
         recovered 6,225 events. All three monitoring routes matched the native completion on
