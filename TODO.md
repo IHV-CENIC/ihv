@@ -405,10 +405,13 @@
   The 20:21 UTC writer and exact-version reader passed. The replicas recorded the new
   completion one rule evaluation apart. The public endpoint briefly returned the earlier value
   and then agreed with both replicas. See the
-  [20:21 backup and scrape timing](tmp/tasks/dev/central-2021-20261126-K527ai/README.md). The
-  local image logs each Central HTTP 302 with its operation, attempt, Location class, and valid
-  request IDs. Publish it through GitLab CI and qualify the pinned image on a scheduled backup.
-  See the [redirect checks](tmp/tasks/dev/central-redirect-evidence-20261126-gwqyyA/README.md).
+  [20:21 backup and scrape timing](tmp/tasks/dev/central-2021-20261126-K527ai/README.md).
+  GitLab job 199709 published the redirect diagnostics. The live Central schedule uses its
+  digest. The November 29 02:21 UTC Job completed on that digest, and a separate restore
+  matched both table fingerprints. Use the diagnostics on the next HTTP 302 to correlate the
+  request with gateway logs. See the
+  [release and redirect fixture](tmp/tasks/dev/central-audit-candidate-0014-xXsBPm/README.md)
+  and the [scheduled restore](tmp/tasks/dev/central-audit-0221-20261129-3gKN3gkw/README.md).
   Unsigned HEAD requests reproduced Central redirects from three clients. A matched-address
   check returned three Central redirects and HTTP 200 for every West and East request. The
   Central HAProxy backend and server counters rose in the receipt PUT and matched HEAD windows.
