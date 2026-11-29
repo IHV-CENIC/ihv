@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Restore the current ChirpStack core database from the East archive. The disposable restore
+  recovered 25 table data entries, including 11 applications and 27 devices. See the
+  [core restore](tmp/tasks/dev/chirpstack-east-core-restore-20261129-z5gtgu/README.md).
+
 - Verify the 17:00 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
   verified their exact snapshots with zero problems. See the
   [writer and readback checks](tmp/tasks/dev/influx-metadata-1700-20261129-tcYtr3/README.md).

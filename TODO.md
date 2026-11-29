@@ -368,6 +368,11 @@
         read-only claim. Both replicas and the public route matched the native completion. See
         the
         [copy and independent readback](tmp/tasks/dev/chirpstack-east-1030-20261129-0Jy0JBGE/README.md).
+  - [x] Restore the November 29 ChirpStack core database from the 16:30 UTC East copy. The
+        read-only claim returned the exact ciphertext. A disposable PostgreSQL instance
+        restored 25 table data entries and returned 11 applications and 27 devices. The
+        disposable Pod was removed. See the
+        [core restore](tmp/tasks/dev/chirpstack-east-core-restore-20261129-z5gtgu/README.md).
   - [x] Verify the November 29 08:31 UTC East alert-audit backup. The scheduled Job completed
         at 08:31:36 UTC. A separate reader verified both private versions, and the isolated
         restore matched both table fingerprints and recovered 6,220 audit events. Both named
