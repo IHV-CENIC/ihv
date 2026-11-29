@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Compare four East alert-audit replica-lag alerts with the West primary's replay metrics. The
+  primary reported zero replay bytes and seconds at the matching sample times. Native SQL later
+  confirmed zero byte lag. See the
+  [exporter and database comparison](tmp/tasks/dev/east-audit-lag-0943-20261129-aQULLk9o/README.md).
+
 - Deploy the Kafka memory warning correction. It accounts for active file cache when scrape
   samples match and retains the original warning signal when cache evidence is incomplete. Both
   named replicas and the public route loaded the change. See the

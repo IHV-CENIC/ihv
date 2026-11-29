@@ -44,6 +44,13 @@
         of 441 old warning samples below 70% on each replica. The warning keeps its original
         signal when cache evidence is incomplete. See the
         [replay and live rule checks](tmp/tasks/dev/kafka-cache-warning-20261129-0t0FLi8L/README.md).
+  - [x] Compare the East audit replica-lag alerts with the primary's replay metrics. Both
+        replicas found four firing periods. The primary showed zero replay bytes and seconds at
+        the matching sample times. Native SQL confirmed streaming and zero byte lag at 09:46
+        UTC. See the
+        [exporter and database comparison](tmp/tasks/dev/east-audit-lag-0943-20261129-aQULLk9o/README.md).
+  - [ ] Qualify the East audit replica-lag warning against primary replay metrics. Keep alerts
+        for sustained replay stalls and unavailable data. Replay both replicas before rollout.
   - [x] Audit terminal Job alert delivery on November 29 at 05:39 UTC. Both named replicas and
         the public route agreed on 35 firing alerts. All 35 matched native Job UIDs, one
         acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit
