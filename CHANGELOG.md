@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 08:30 UTC East ChirpStack archive copy. A separate read-only Job verified all five
+  encrypted files in the latest set. Both monitoring replicas and the public route matched the
+  scheduled completion. See the
+  [copy and readback evidence](tmp/tasks/dev/chirpstack-east-0830-20261129-RwFocc67/README.md).
+
 - Verify the two independent regional S3 reads. Central downloaded 86,660 compute logs, and
   East downloaded 86,663. Both counts matched the scheduled writers. Each reader verified eight
   approval archive hashes. See the

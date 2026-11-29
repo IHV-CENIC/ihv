@@ -157,6 +157,11 @@
         matched both table fingerprints and recovered 6,214 audit events. Both replicas picked
         up the completion on their first scrapes after it. The public route matched. See the
         [restore and scrape timing](tmp/tasks/dev/east-audit-0731-20261129-CT6TjNEm/scheduled-0731/README.md).
+  - [x] Verify the November 29 08:30 UTC East ChirpStack archive copy. The scheduled Job
+        completed at 08:32:26 UTC. A separate read-only Job matched the SHA-256 sidecars for
+        all five encrypted files in the latest set. Both replicas and the public route matched
+        the native completion. See the
+        [copy and readback checks](tmp/tasks/dev/chirpstack-east-0830-20261129-RwFocc67/README.md).
   - [x] Verify the November 29 08:31 UTC East alert-audit backup. The scheduled Job completed
         at 08:31:36 UTC. A separate reader verified both private versions, and the isolated
         restore matched both table fingerprints and recovered 6,220 audit events. Both named
