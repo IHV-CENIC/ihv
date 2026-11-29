@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the second InfluxDB standby stall and recovery. The same RBD image paused again. Both
+  databases matched 311 rows across that interval after replication recovered. See the
+  [recurrence and readback](tmp/tasks/dev/influx-standby-recurrence-0646-20261129-DqaK3ufQ/README.md).
+
 - Match the East CVAT backup pull timeout to the affected NRP ingress peer on UC Merced. A
   second Pod on the same node reproduced the timeout. See the
   [native and same-node checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/ingress.md).

@@ -1166,6 +1166,11 @@
     three largest OSD write delays occurred on `sdmz-dtn.sox.net`. The storage owner still
     needs the acting placement groups and operation logs. See the
     [RBD client, image, and OSD evidence](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md).
+  - The same standby image stalled again at 06:46 UTC. Both replicas recorded five HTTP 500
+    writes and nine internal timeouts. They saw 75 seconds without an image write completion.
+    The next 16 writes averaged 10.53 seconds. Replication returned HTTP 204, and the two
+    databases matched 311 rows across the incident window. See the
+    [recurrence and data comparison](tmp/tasks/dev/influx-standby-recurrence-0646-20261129-DqaK3ufQ/README.md).
   - [x] Compare both InfluxDB copies across the November 29 standby timeout window. Both
         returned 509 rows across 46 measurements in `ihv` from 06:04 to 06:12 UTC. The
         timestamp, type, tag, field, and value checks matched. See the
