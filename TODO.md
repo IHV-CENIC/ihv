@@ -453,105 +453,28 @@
   03:22:04 UTC completion by 03:23:39 UTC. See the
   [exact object, restore, and monitoring checks](tmp/tasks/dev/central-audit-0321-20261128-278vZocW/README.md).
 
-- [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
-  archived `prepared_cache.py` behavior. The maintained feature checker matched a
-  `raw_database_binding.py` version on nine fixtures. A digest search of 16,139 script blobs
-  reachable from local Git refs found no further exact matches. Verified layers from two COLMAP
-  runner digests contain the known exact `pipeline_common.sh` match. A check of 39 layers that
-  copy Splat source and ten local candidate files found no additional matches. Nine retained
-  ConfigMaps contain 11 exact archived versions. Eight of the 11 need a tracked source match.
-  All 36 live entries still match their archived bytes. Exact blob checks across the three
-  local Git repositories found the same three matches. The maintained geometry worker matches
-  the archived scalar geometry and CLI outputs on 13 controls. The COLMAP build context now
-  stages that checker and runs its CLI during the image build. The archive test runs without
-  the checkout. The native build passed its CLI check and verified the geometry file in the
-  image archive. The COLMAP review job uses this context through GitLab CI. Obtain the CI
-  receipt and verify its exact image before replacing a runtime reference. Four suspended
-  bundle adjustment Jobs mount the checkpoint files. Fixture controls verify the archived
-  SQLite snapshot, input staging, and byte-exact model restore. The COLMAP context now stages a
-  maintained mapping-only database worker. The isolated CLI matched the archive receipt and
-  database bytes. The native build verified the packaged source hash and passed the Linux
-  SQLite fixture. The checkpoint command snapshots committed SQLite rows and verifies staged
-  bytes. The original bundle adjustment fixture produced the same receipt with the maintained
-  command. The native build verified the packaged checkpoint source and passed the Linux
-  committed-WAL and file-copy checks. Obtain the GitLab image and qualify its exact digest. The
-  maintained model-delta writer produces byte-identical patches and receipts. Both readers
-  restore the fixture from either package. The maintained input worker matches archived
-  receipts for all three profiles and moves the solver summary with its original bytes. The
-  complete native image passed staging and delta restore on the verifier that lacks the libc
-  rename wrapper. It also rejected invalid destinations before publishing priors. The
-  maintained CPU restore worker produced byte-identical archived outputs with native COLMAP and
-  rejected changed calibration. The native build verified all four packaged source hashes and
-  passed the exact archive comparison, retry, and calibration checks. Obtain and verify the
-  GitLab image. All 11 archived workers have tracked sources. The nine maps have 33 Job
-  references, including 23 suspended Jobs. Both retained inputs match the approved 1,366-image
-  list. The CPU-only West CephFS probe returned `EINVAL` when the helper tried to publish a
-  directory at an unused path. The CPU restore now links verified files without replacing
-  existing outputs. It publishes the result after it syncs the model and receipt. The exact
-  source and the no-push image passed archive and retry checks on both CephFS compute parents.
-  GitLab job 199346 published the reviewed inputs. Nine installed worker source files match the
-  release commit. An isolated run of the published image on ext4 matched all five model files
-  and both side receipts byte for byte. The result receipt differs only in the order of the
-  model keys on ext4. The exact published image later passed the strict comparison on both West
-  CephFS paths, including byte-exact result receipts, retry and conflict checks. Preserve the
-  suspended Jobs and their original inputs. Their CASPAR command needs solver options that the
-  published CPU restore image rejects. A local build on the retained solver base kept the same
-  executable SHA-256, staged all nine released sources, and parsed the CASPAR command. GitLab
-  job 199717 published the dedicated CASPAR image. The receipt matches the release commit and
-  build inputs. The pinned solver passed a native GPU check on a synthetic PINHOLE model. The
-  CUDA-disabled control failed before model creation. Qualify both approved dataset bindings
-  before switching any retained Job reference. See the
-  [CI and placement checks](tmp/tasks/dev/caspar-ci-replay-0100-anpbux/README.md). The November
-  26 read matches all four frozen specs and both approved image lists. No Pod mounts the
-  original claim. The read-only check passed on two synthetic model roots. NRP denied the
-  unchanged live plan at 02:03 UTC. The November 27 17:28 UTC server dry run admitted the same
-  diagnostic with a fresh name. The four held Job UIDs and specifications still match. Release
-  still requires approved input bindings and native checks on those datasets. The original
-  claim remains Bound. See the
-  [current admission and held Job checks](tmp/tasks/dev/urgent-recheck-1725-6ooLdzZe/caspar.md),
-  [02:03 UTC admission denial](tmp/tasks/dev/priority-waits-0203-20261127-nB94p4/README.md#waiting-work),
-  [readback plan and fixture](tmp/tasks/dev/caspar-readback-2240-20261126-U6n1iR/README.md),
-  [live input bindings and holds](tmp/tasks/dev/urgent-2233-20261126-j1j1WZ/README.md),
-  [CASPAR entry point and build checks](tmp/tasks/dev/caspar-entrypoint-1813-20261126-cHnyTb/README.md),
-  [native published-image verification](tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/colmap.md),
-  [published runtime and receipt comparison](tmp/tasks/dev/colmap-runtime-1303-20261126-lyG9vB/README.md),
-  [CI receipt and package check](tmp/tasks/dev/colmap-ci-0919-20261126-uQN7eT/README.md), the
-  [CephFS publication checks](tmp/tasks/dev/splat-ba-cephfs-20261125-kn36z9/README.md), the
-  [retained input and filesystem checks](tmp/tasks/dev/splat-ba-retained-20261125-65rsQY/README.md),
-  the [CPU restore checks](tmp/tasks/dev/splat-ba-restore-20261125-yxv9jh/README.md), the
-  [BA input checks](tmp/tasks/dev/splat-ba-input-20261125-2LQuJ7/README.md), the
-  [model delta verification](tmp/tasks/dev/splat-model-delta-20261125-1mMAAM/README.md), the
-  [checkpoint file verification](tmp/tasks/dev/splat-checkpoint-files-20261125-7Mq2i2/README.md),
-  the
-  [mapping worker verification](tmp/tasks/dev/splat-mapping-worker-20261125-ohF5lJ/README.md),
-  the
-  [geometry image context](tmp/tasks/dev/splat-colmap-geometry-package-20261125-0LStB5/README.md),
-  the
-  [geometry and checkpoint checks](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md),
-  the
-  [Git object check](tmp/tasks/dev/splat-git-object-audit-20261125-dSf8fY/git-object-audit.json),
-  [live provenance check](tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance),
-  [targeted layer check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#archived-splat-workers),
-  [image evidence](tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#archived-splat-workers),
-  [Git search results](tmp/tasks/dev/urgent-20261124-jIn6Jf/splat-history-scan.json) and the
-  [Splat source trace](tmp/tasks/k8s/cvat-scheduled-backups-20261120/source-trace-20261121-s0qlWu/README.md).
-  - The read-only West check verified all five approved model files at each CASPAR root. Only
-    14 of 1,307 registered images in the performance model and 13 of 1,270 in the recovery
-    model match the shared 1,366-name list. Basename and case comparisons did not add matches.
-    Recover the correct approved model and image-list bindings before testing those datasets or
-    release of the four suspended Jobs. See the
-    [native input and registration results](tmp/tasks/dev/admission-recovery-0756-Z6opRLfg/caspar.md).
-  - The staged roots contain only source 0006. The approved list covers sources 0006, 0007
-    and 0008. The original balanced scene contains the same list by hash. Its retained GPU
-    model registers 1,337 names and fails the 0006 evaluation coverage check. The temporal
-    repair v4 model registers 1,348 approved names and passes the native camera screen. It uses
-    OPENCV cameras. Prepare a new qualification input from that model before changing a held
-    Job. See the
-    [original scene and model checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
-  - The first isolated undistortion reached its 12-minute time limit. The full retry retained
-    one CPU, 2 GiB and the original read-only claim. Kubernetes evicted it after its temporary
-    output exceeded 3 GiB. The next retry completed with a 6 GiB scratch budget. See the
-    [eviction and retry](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md#scratch-capacity-retry).
+- [/] Recover and verify the approved model and image-list bindings for the four held CASPAR
+  Jobs. The current performance model matches 14 of 1,307 registered names. The recovery model
+  matches 13 of 1,270. Both roots contain only clip 0006. Their shared approved list covers
+  clips 0006, 0007, and 0008. Find the intended model for each path and match its registered
+  images before rendering a replacement. See the
+  [source and registration checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
+  - The separate temporal PINHOLE candidate passed native CASPAR on an RTX 2080 Ti. It kept all
+    1,348 image bindings and the fixed intrinsics. The independent CPU readback matched all
+    five model files. The candidate claim stays separate from the original scratch claim. See
+    the
+    [full candidate qualification](tmp/tasks/dev/caspar-retained-solve-0246-20261128-HfvOX45s/README.md).
+  - Keep the four original Jobs suspended and preserve their claims and ConfigMaps. The
+    November 29 live check matched all four UIDs and specifications, both image lists, and both
+    claim UIDs. A replacement needs a distinct Job because an existing Pod template cannot
+    change. Run only after its input binding passes. See the
+    [live hold check](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json) and
+    [template check](tmp/tasks/dev/caspar-hold-recheck-20261129-0RPQck/README.md).
+  - All 11 archived worker versions have tracked sources. Preserve the nine retained ConfigMaps
+    while Jobs still reference them. See the
+    [source provenance](tmp/tasks/dev/splat-worker-source-ownership-20261125-tGQ8zx/README.md),
+    [published runtime](tmp/tasks/dev/colmap-runtime-1303-20261126-lyG9vB/README.md), and
+    [dedicated CASPAR release](tmp/tasks/dev/caspar-ci-replay-0100-anpbux/README.md).
 
 - [/] SKIP: Further reception evidence is needed to assign the cause of 706 historical
   positions absent from searched gateway frames. The timing contains repeated five-minute
