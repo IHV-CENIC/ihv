@@ -246,9 +246,9 @@
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - Pacific's read-only inventory checked 1,000,768 paths and cleared the reserve check. The
     original writer was OOM-killed during the initial copy. The pinned retry requests one CPU
-    and 2 GiB on the original claims. Both volumes attached. The West claim reported a CSI
-    mount timeout, and the Pod is still pending. Both verification observers track the new
-    writer UID. Keep both schedules suspended through independent readback. See the
+    and 2 GiB on the original claims. It started after a West claim mount timeout and began
+    inventory at 01:46 UTC. Both verification observers track the new writer UID. Keep both
+    schedules suspended through independent readback. See the
     [retry and mount checks](tmp/tasks/dev/pacific-oom-0130-20261129-taRULWcT/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture

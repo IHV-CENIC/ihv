@@ -15,11 +15,12 @@ CPU and 2 GiB. It retains the 2 CPU and 4 GiB limits and uses the same image and
 uses 4 MiB rclone buffers, a 64 MiB buffer cap, one stream per file, and a 48 MiB/s transfer
 cap.
 
-The retry Pod is pending. Both claims attached, and the West claim then reported a mount
-timeout. Both local observers are tracking the new writer UID. The East and Pacific schedules
-are still suspended. The copy, checksum reports, and independent destination readback are
-pending.
+The West claim reported a mount timeout before the same Pod became Ready at 01:46:02 UTC. The
+writer reached 370,000 inventory paths by 01:47:03 UTC. It recorded 225 MiB of cgroup memory
+use and zero limit events during inventory. Both local observers track the new writer UID. Both
+schedules remain suspended. The copy, checksums, and independent readback are pending.
 
 - [Launch checks](launch-prerequisites.json)
 - [Frozen retry diff](retry-review.txt)
-- [Writer Job](writer/writer-created.json) and [Pod](writer/pod-start.json)
+- [Writer Job](writer/writer-created.json) and [initial Pod state](writer/pod-start.json)
+- [Ready Pod](writer/pod-ready.json)

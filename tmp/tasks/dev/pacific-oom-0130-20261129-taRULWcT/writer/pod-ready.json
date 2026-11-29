@@ -1,0 +1,20 @@
+{
+  "name": "ihv-pacific-seed-copy-20261129-b31405d2-l6mqk",
+  "uid": "d273aefd-8039-46e5-8e8c-b33b236545d7",
+  "node": "rci-tide-cpu-02.sdsu.edu",
+  "owner": "5781ff9f-9a25-4b40-b14e-2f1a43fb41f1",
+  "phase": "Running",
+  "containers": [
+    {
+      "name": "mirror",
+      "ready": true,
+      "restartCount": 0,
+      "state": {
+        "running": {
+          "startedAt": "2026-11-29T01:46:02Z"
+        }
+      },
+      "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:d63c60c65747fb119ec81e82b27f8ef9e0552140488831db16319a3f17d38988"
+    }
+  ]
+}
