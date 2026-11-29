@@ -214,6 +214,11 @@
         The same Job completed at 05:23:24 UTC on its second attempt. An independent read
         matched all 242 fields at 121 timestamps in both ThingsBoard database copies. See the
         [scheduled recovery and readback](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/next-0515/scheduled-0515/README.md).
+  - [x] Verify the November 29 06:15 UTC Weather.gov sync. The scheduled Job completed at
+        06:17:48 UTC on its first attempt. A separate read matched all 240 fields at 120
+        timestamps in both ThingsBoard database copies. All three monitoring routes matched the
+        completion. See the
+        [scheduled checks](tmp/tasks/dev/weather-watch-0615-20261129-zIp52PU1/scheduled-0615/README.md).
   - [x] Verify the ChirpStack archive backlog cleared after the ThingsBoard outage. The Studio
         watchdog found three pending deliveries, with the oldest about four seconds old. The
         02:39 scheduled check passed. Both named replicas and the public route cleared its
