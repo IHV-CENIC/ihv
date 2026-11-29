@@ -722,6 +722,10 @@
         failure. The writer was still copying its first set of 138,063 bulk files. Keep the
         separate East readback open. See the
         [journal parse and copy stage](tmp/tasks/dev/east-artifact-stage-0548-20261129-3jJO7XzD/README.md).
+  - [x] Verify that the original East writer reached receipt reconciliation. It finished the
+        first bulk copy and source checksum pass. Its second copy was running. The original Job
+        still needs to publish its receipt before independent readback. See the
+        [native Job and copy stage](tmp/tasks/dev/east-dagster-reconcile-20261129-YJfBXeQs/README.md).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
   archived `prepared_cache.py` behavior. The maintained feature checker matched a

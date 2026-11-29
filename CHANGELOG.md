@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify that the original East Dagster writer reached receipt reconciliation. The first bulk
+  copy and source checksum pass finished. Independent readback remains open. See the
+  [native Job and copy stage](tmp/tasks/dev/east-dagster-reconcile-20261129-YJfBXeQs/README.md).
+
 - Verify the 07:31 UTC East alert-audit backup. The exact-version read and isolated restore
   passed. Both table fingerprints matched, with 6,214 recovered audit events. See the
   [restore and scrape timing](tmp/tasks/dev/east-audit-0731-20261129-CT6TjNEm/scheduled-0731/README.md).
