@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 15:21 UTC Central alert-audit backup and recheck the East CVAT image pull. The
+  Central restore recovered 6,225 audit events and matched both table fingerprints. Fiona
+  pulled the exact East CVAT backup image and passed its runtime checks. See the
+  [restore and same-node pull evidence](tmp/tasks/dev/central-audit-1521-20261129-lEaZSt/README.md).
+
 - Recheck the Kafka portal memory formula after another container lifetime aged out. It
   returned 81.9% for two lifetimes and 41.21% for the active container. See the
   [current RSS and age-out check](tmp/tasks/dev/kafka-portal-1519-20261129-NRQW4D/README.md).

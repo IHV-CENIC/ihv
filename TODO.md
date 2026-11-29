@@ -143,6 +143,11 @@
         restored 6,225 audit events with both table fingerprints matched. All three monitoring
         routes recorded the exact completion by 14:22:17 UTC. See the
         [scheduled restore and monitoring checks](tmp/tasks/dev/central-audit-1421-20261129-0muJDHyX/README.md).
+  - [x] Verify the November 29 15:21 UTC Central alert-audit backup. A separate reader verified
+        both private versions. An isolated restore matched both table fingerprints and
+        recovered 6,225 audit events. All three monitoring routes matched the original
+        completion at 15:22:23 UTC. See the
+        [scheduled restore and monitoring checks](tmp/tasks/dev/central-audit-1521-20261129-lEaZSt/README.md).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16
@@ -386,6 +391,11 @@
         original and catch-up hosts. The older registry peer still timed out from the original
         host. Verify the November 30 natural backup separately. See the
         [warning and image checks](tmp/tasks/dev/east-cvat-preflight-20261129-2SPxQCfV/README.md).
+  - [x] Recheck the live East CVAT image pull on Fiona after the default DNS recovered. The
+        existing Pod reached the registry on both default requests. A separate diagnostic on
+        Fiona pulled the pinned image in 546 ms and passed its import and tool checks. The
+        original scheduled run remains open. See the
+        [same-node pull check](tmp/tasks/dev/central-audit-1521-20261129-lEaZSt/README.md#east-cvat-image-pull).
   - [x] Arm a separate readback fallback for the November 30 East CVAT schedule. The original
         observer's timeout exits before its alternate peer attempt. The fallback waits for that
         observer to exit and checks the exact original Job and receipt before it reads the East
