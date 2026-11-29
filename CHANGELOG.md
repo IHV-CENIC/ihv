@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Prepare the mirror readback worker for GitLab release. The isolated commit has the verified
+  image inputs and passes all 35 focused tests. Publication needs a GitLab maintainer. See the
+  [release and authentication checks](tmp/tasks/dev/mirror-readback-release-20261129-IwkgbNQT/README.md).
+
 - Verify the 10:40, 10:50, and 11:00 UTC PurpleAir deliveries. Independent reads matched all
   three observations in InfluxDB and both ThingsBoard copies. Kafka had no unavailable or
   under-replicated partitions. See the

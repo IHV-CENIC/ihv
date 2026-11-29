@@ -586,6 +586,10 @@
     [full gate and CI lookup](tmp/tasks/dev/mirror-metadata-full-gate-20261129-v5aJTDMN/README.md)
     and the
     [readback metadata checks](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
+    Local release commit `40619e03` contains the worker and tests on the verified protected
+    main tip. All 35 focused tests passed, and the image inputs match the full-gate candidate.
+    GitLab publication needs authenticated Maintainer access. See the
+    [release and authentication checks](tmp/tasks/dev/mirror-readback-release-20261129-IwkgbNQT/README.md).
   - The pending East readback now requests one CPU, 4 GiB of memory, and 2 GiB of scratch. The
     observer and admission supervisor track the original seed and indexed Jobs. See the
     [readback budget and admission](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
