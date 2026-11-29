@@ -349,7 +349,11 @@
     its own result. See the
     [original failure and catch-up startup](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/handoff.md).
     All three monitoring routes reported the original schedule failure at 07:10 UTC. The
-    delivery audit records one SMTP acceptance.
+    delivery audit records one SMTP acceptance. At 11:01 UTC, the workstation and two cluster
+    Pods recorded 26 timeouts in 30 requests through `137.164.28.180`. The same 30 requests
+    through `67.58.51.132` returned HTTP. The platform owner still needs the ingress and node
+    logs. See the
+    [11:01 peer comparison](tmp/tasks/dev/ingress-peer-recheck-1102-20261129-je2YqpZm/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk

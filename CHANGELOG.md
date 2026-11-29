@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Recheck both NRP ingress peers from the workstation and two cluster Pods. One peer timed out
+  on 26 of 30 matched requests. The other returned HTTP for all 30. See the
+  [11:01 peer comparison](tmp/tasks/dev/ingress-peer-recheck-1102-20261129-je2YqpZm/README.md).
+
 - Verify four hours of InfluxDB standby recovery. Both monitoring replicas recorded no new
   writer timeouts or write HTTP 500 responses. The standby disk completed 3,516 writes, and
   replication returned HTTP 204. See the
