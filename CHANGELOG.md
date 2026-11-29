@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify three scheduled PurpleAir deliveries in InfluxDB and both checked ThingsBoard database
+  copies. All three source hashes matched. See the
+  [readback and Kafka checks](tmp/tasks/dev/purpleair-delivery-0530-20261129-WbWZ33St/README.md).
+
 - Verify the 05:31 UTC East alert-audit backup. An independent reader verified both private
   versions. The isolated restore matched both table fingerprints. See the
   [scheduled restore](tmp/tasks/dev/east-audit-0531-20261129-W7OzS2vh/scheduled-0531/README.md).

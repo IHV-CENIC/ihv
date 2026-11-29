@@ -218,6 +218,11 @@
         copies lacked all fields after several reads. A single replay restored the exact
         observation. Independent readback matched all 25 fields in both copies. See the
         [original acknowledgement and recovery proof](tmp/tasks/dev/purpleair-ack-0220-20261129-HSdukdC7/README.md).
+  - [x] Verify the November 29 05:10, 05:20, and 05:30 UTC PurpleAir Jobs. Independent readers
+        matched all three source hashes in InfluxDB and both checked ThingsBoard database
+        copies. The native Kafka check found zero unavailable or under-replicated partitions
+        and zero below minimum ISR. See the
+        [scheduled readback and broker check](tmp/tasks/dev/purpleair-delivery-0530-20261129-WbWZ33St/README.md).
   - [x] Restore CVAT nginx after the second November 28 Redis restart. The replacement uses TCP
         liveness and application HTTP readiness on the tested West host. Both original claims
         mounted and the replacement became the sole ready endpoint. Both public routes returned
