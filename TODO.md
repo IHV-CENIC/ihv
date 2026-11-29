@@ -367,6 +367,11 @@
         original and catch-up hosts. The older registry peer still timed out from the original
         host. Verify the November 30 natural backup separately. See the
         [warning and image checks](tmp/tasks/dev/east-cvat-preflight-20261129-2SPxQCfV/README.md).
+  - [x] Arm a separate readback fallback for the November 30 East CVAT schedule. The original
+        observer's timeout exits before its alternate peer attempt. The fallback waits for that
+        observer to exit and checks the exact original Job and receipt before it reads the East
+        versions. Six fixture checks passed. The scheduled run remains open. See the
+        [timeout replay and fallback](tmp/tasks/dev/east-cvat-readback-fallback-20261129-HQXm7r/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the

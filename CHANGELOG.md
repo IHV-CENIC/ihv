@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Arm a readback fallback for the November 30 East CVAT backup. The fallback checks the
+  original scheduled Job and its receipt before using the alternate East endpoint. Six fixture
+  checks passed. See the
+  [timeout replay and fallback](tmp/tasks/dev/east-cvat-readback-fallback-20261129-HQXm7r/README.md).
+
 - Recheck ConfigMap cleanup holds. The rollback revisions and held workloads still reference
   their ConfigMaps. The project account still lacks access to complete the template search. See
   the [live dependency recheck](tmp/tasks/dev/retained-configmaps-20261129-dDkRSY/README.md).
