@@ -1511,6 +1511,12 @@
       or more, and PostgreSQL confirmed live ChirpStack writes. See the
       [usage and rollout checks](tmp/tasks/dev/service-resource-review-2012-20261129-F87QkDGs/README.md).
 
+- [/] Reduce Qdrant requests on its next coordinated restart. The live template holds 800
+  millicores and 1,280 MiB. The original Pod and Bound claim remain in use. The observer checks
+  the December 1 02:00 UTC restart, verifies both services, and restores the original update
+  strategy after the replacement passes. See the
+  [resource and restart checks](tmp/tasks/dev/resource-audit-2037-20261129-rPnoDkYx/README.md).
+
 - [x] Reduce anonymous readings API requests after measuring four days of use. Both replicas
       now request 850 millicores and 1,728 MiB each. The rollout preserved both limits, and the
       public measurements and fixed temperature sample matched. See the
