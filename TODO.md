@@ -62,6 +62,11 @@
         Both counts matched the scheduled writers. Each reader verified eight approval archive
         hashes, and both original reader Jobs completed. See the
         [writer and readback evidence](tmp/tasks/dev/regional-artifact-recheck-20261129-EcExkfIL/README.md).
+  - [x] Verify the November 29 09:00 UTC West unsorted-media sorter and its report objects. The
+        scheduled Job completed at 09:01:38 UTC. Independent West S3 reads matched all three
+        report versions. The sorter inventoried 84,000 files and reused 99 set results. All
+        three monitoring routes matched the native completion. See the
+        [native Job and exact report versions](tmp/tasks/dev/sorter-0900-20261129-xaYKDMQW/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
         recorded backup time persisted. Native and raw monitoring results matched again by

@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 09:00 UTC West nightly sorter and all three report objects by exact S3 version.
+  The sorter inventoried 84,000 files and reused all 99 set results. Both replicas and the
+  public route matched the native completion. See the
+  [sorter and report checks](tmp/tasks/dev/sorter-0900-20261129-xaYKDMQW/README.md).
+
 - Pass the full repository checks for the mirror readback metadata candidate. The exact commit
   passed 7,325 main tests and 174 Dagster tests, with nine skips. GitLab returned no pipeline
   for the candidate. See the
