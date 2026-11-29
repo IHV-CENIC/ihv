@@ -129,6 +129,11 @@
         isolated restore matched both table fingerprints and recovered 6,212 events. All three
         monitoring routes matched the completion. See the
         [scheduled restore](tmp/tasks/dev/east-audit-0631-20261129-7pxx3hCq/scheduled-0631/README.md).
+  - [x] Verify the November 29 07:31 UTC East alert-audit backup. The scheduled Job completed
+        at 07:31:22 UTC. A separate reader verified both private versions. The isolated restore
+        matched both table fingerprints and recovered 6,214 audit events. Both replicas picked
+        up the completion on their first scrapes after it. The public route matched. See the
+        [restore and scrape timing](tmp/tasks/dev/east-audit-0731-20261129-CT6TjNEm/scheduled-0731/README.md).
   - [x] Verify the November 28 coordinated East CVAT backup. A separate reader matched both
         receipts, the encrypted bundle, and all 337 private object versions. Application
         restore remains a separate check. See the
@@ -1377,6 +1382,10 @@
     attachment alerts also reset. See the
     [first two failures](tmp/tasks/dev/memory-underuse-2131-20261126-EMhTK2/README.md) and the
     [later failures](tmp/tasks/dev/memory-gap-watch-2305-20261126-HrrjiL/README.md).
+  - On November 29 at 07:19:22 UTC, another main proxy OOM kill coincided with one failed
+    scrape on each replica. Both saw the replacement Pod's restart count rise from 14 to 15.
+    The project account still cannot patch the shared Deployment. See the
+    [paired scrape and proxy history](tmp/tasks/dev/east-audit-0731-20261129-CT6TjNEm/scheduled-0731/README.md).
   - The maintained rules reproduced a pending memory timer reset during exporter recovery. A
     local guard passed 13 cases and the existing behavior tests. It requires fresh memory for
     every expected container under the same Pod UID. A bounded observer checked both replicas

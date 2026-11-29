@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 07:31 UTC East alert-audit backup. The exact-version read and isolated restore
+  passed. Both table fingerprints matched, with 6,214 recovered audit events. See the
+  [restore and scrape timing](tmp/tasks/dev/east-audit-0731-20261129-CT6TjNEm/scheduled-0731/README.md).
+
 - Restore the November 29 East CVAT catch-up on disposable storage. All 69 logical table
   hashes, 64 sequences, four roles, and 56 backend files matched. See the
   [isolated restore](tmp/tasks/dev/east-cvat-bundle-restore-0731-20261129-X3MtxRLm/README.md).
