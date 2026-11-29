@@ -73,6 +73,11 @@
         of 441 old warning samples below 70% on each replica. The warning keeps its original
         signal when cache evidence is incomplete. See the
         [replay and live rule checks](tmp/tasks/dev/kafka-cache-warning-20261129-0t0FLi8L/README.md).
+  - [x] Check live CPU throttling on the GitLab runner and TimescaleDB readiness sidecar. Both
+        averaged under eight millicores against requests of 100 millicores. Both replicas saw
+        both Pods Ready across two hours and 1,440 SQL readiness checks with zero failures. See
+        the
+        [resource and readiness checks](tmp/tasks/dev/cpu-throttling-2137-20261129-mfb7nykr/README.md).
   - [x] Compare the East audit replica-lag alerts with the primary's replay metrics. Both
         replicas found four firing periods. The primary showed zero replay bytes and seconds at
         the matching sample times. Native SQL confirmed streaming and zero byte lag at 09:46
