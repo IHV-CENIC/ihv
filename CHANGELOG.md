@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Reproduce the public Prometheus route timeout. The old ingress address failed five of six
+  checks across the workstation and two Pods. The alternate passed all six. The workstation and
+  a fresh DNS query returned different IPv4 addresses. See the
+  [DNS and peer checks](tmp/tasks/dev/urgent-waits-1336-20261129-zCoPr3Qj/README.md).
+
 - Verify the 13:31 UTC East alert-audit backup. A separate reader verified both private object
   versions. An isolated restore matched both table fingerprints and recovered 6,225 audit
   events. All three monitoring routes matched the native completion. See the

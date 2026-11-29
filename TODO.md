@@ -437,6 +437,11 @@
     through `67.58.51.132` returned HTTP. The platform owner still needs the ingress and node
     logs. See the
     [11:01 peer comparison](tmp/tasks/dev/ingress-peer-recheck-1102-20261129-je2YqpZm/README.md).
+    At 13:37 UTC the workstation resolved the old IPv4 address while a fresh DNS query returned
+    the alternate. The old address failed five of six Prometheus checks. The alternate returned
+    HTTP 200 six times and answered a Prometheus API query. Both internal replicas answered
+    directly. See the
+    [current DNS and peer checks](tmp/tasks/dev/urgent-waits-1336-20261129-zCoPr3Qj/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
