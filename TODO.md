@@ -920,6 +920,11 @@
   at its default size. Keep the hold pending a platform trace. See the
   [segment-size evidence](tmp/tasks/dev/fullerton-tls-packet-size-2310-6bUkP6/README.md).
 
+  - [x] Reconcile the CVAT Redis hold in the live node review registry. The ConfigMap now
+        matches Git. A standalone native reviewer matched the local report for all 48 due node
+        entries and four due process entries. See the
+        [registry and native checks](tmp/tasks/dev/node-registry-drift-0306-20261129-7kHkiPIE/README.md).
+
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
 - [/] Diagnose the recurring InfluxDB standby writer timeouts. Three retained watchdog failures

@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Register the active CVAT Redis placement hold in the live node reviewer. A standalone Job
+  read the corrected registry and matched all 48 due node entries and four due process entries.
+  See the
+  [registry and native checks](tmp/tasks/dev/node-registry-drift-0306-20261129-7kHkiPIE/README.md).
+
 - Verify three consecutive scheduled PurpleAir deliveries against InfluxDB and both ThingsBoard
   database copies. Two native Kafka checks found full partition replication. See the
   [delivery and broker proof](tmp/tasks/dev/purpleair-sustained-0250-20261129-OqQSv8W8/README.md).
