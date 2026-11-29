@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify strict Kubernetes API certificate validation after the chain changed. Both local
+  Python SDKs and both Dagster services read the current Big 1 metadata Jobs with strict
+  verification and matched their UIDs. See the
+  [chain and SDK checks](tmp/tasks/map/local-kubernetes-tls-20261129-KfWjA6OO/README.md).
+
 - Restart memory underutilization timers when a replacement Pod takes the same name. Both
   monitoring replicas replayed the East and Pacific replacements. The live rollout preserved
   existing PostgreSQL timers. See the

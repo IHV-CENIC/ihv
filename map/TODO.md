@@ -726,17 +726,16 @@
     native image, and runtime probes pass. Both independent reviews pass. See the
     [UID record](../tmp/tasks/map/ODM_JOB_UID_CONTRACT_2026-10-15.md).
 
-- [/] Qualify the local Python Kubernetes client's API certificate validation.
-  - The exact read reproduces the failure. The served API certificate lacks an authority key
-    identifier, and its configured CA lacks a subject key identifier. Strict OpenSSL checks
-    reproduce both errors. The unchanged SDK passes a compliant local TLS fixture. Cluster
-    issuer repair is required before live local-SDK qualification. Keep strict verification and
-    kubeconfig certificate settings unchanged. Tenant privileges do not cover issuer repair.
-    See the [diagnosis](../tmp/tasks/map/LOCAL_KUBERNETES_TLS_2026-10-15.md).
-    - [x] Capture the public chain, reproduce strict failures, and verify a compliant SDK
-          control.
-    - [ ] Obtain a conforming endpoint chain from the cluster issuer, then repeat the exact
-          tenant Job read with standard strict defaults. Keep the task open until that passes.
+- [x] Qualify the local Python Kubernetes client's API certificate validation. The current API
+      chain passes strict OpenSSL verification and has both required key identifiers. Both
+      local Python SDKs and both Dagster services read the two Big 1 metadata Jobs with
+      standard strict verification and matched their UIDs. See the
+      [live certificate and SDK checks](../tmp/tasks/map/local-kubernetes-tls-20261129-KfWjA6OO/README.md).
+
+- [ ] Retire the old Kubernetes TLS compatibility hook from Dagster. The webserver and daemon
+      passed authenticated SDK reads with isolated Python and strict defaults. Qualify the
+      rebuilt image and a scheduled run. Check the other service-account clients before
+      changing their settings.
 
 - [x] Bind cached ODM report inputs to canonical catalog source IDs before registration.
   - The registration owner resolves physical URI and asset class before writes. It reuses
