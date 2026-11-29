@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify three scheduled PurpleAir deliveries through 08:00 UTC. All three source hashes
+  matched in InfluxDB and both ThingsBoard database copies. The native Kafka checks found zero
+  partitions below minimum ISR. See the
+  [delivery and broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
+
 - Verify both scheduled regional artifact writers. Central matched 86,660 compute logs and East
   matched 86,663. Both matched eight approval archives. Start two destination-only readers. See
   the

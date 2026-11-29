@@ -1071,6 +1071,10 @@
   container. The sum is below the portal source's 150% limit. The permanent correction still
   needs NRP deployment. See the
   [RSS window and separate broker warning](tmp/tasks/dev/kafka-portal-window-0353-20261129-3m8YMTWl/README.md).
+  At 08:05 UTC, all three monitoring routes returned 122.49% for the three lifetimes. The
+  active container used 40.82% to 40.83% of its 3 GiB request by the same median. All three
+  broker cgroups recorded zero memory limit hits and OOM events. See the
+  [current RSS and broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
 
 - [/] Restore stable ThingsBoard Kafka replication during Ceph I/O stalls. On November 28 all
   three brokers stayed Ready while 653 partitions lost replicas and up to 622 fell below
@@ -1093,6 +1097,11 @@
         reports matched their original UIDs. One guarded request restored both observations.
         Both ThingsBoard database copies match the original hashes. See the
         [archive and replay evidence](tmp/tasks/dev/purpleair-archive-qualified-0240-20261128-8CZ7VMYW/README.md).
+  - [x] Verify the November 29 07:40, 07:50, and 08:00 UTC PurpleAir deliveries. InfluxDB and
+        both ThingsBoard database copies matched all three source hashes. Kafka reported zero
+        unavailable, under-replicated, or below-minimum-ISR partitions. Both replicas still saw
+        12 slow Ceph operations and the same four down OSDs. See the
+        [delivery and native broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
