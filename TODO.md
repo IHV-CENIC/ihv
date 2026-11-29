@@ -1423,6 +1423,12 @@
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
       caught up over TLS on their original claims and matched the same warm read. See the
       [promotion and rollout evidence](tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
+  - [x] Compare seven-day database memory peaks with the four standby warnings. The
+        CloudNativePG primary peaked at 9.23 GiB of working memory and 12.54 GiB of total
+        memory. The operator uses one 16 GiB budget for all three instances. Both TimescaleDB
+        standbys keep their qualified 12 GiB limit. Replica 1 still uses the earlier timer
+        restart at 13:13 UTC. See the
+        [memory and timer checks](tmp/tasks/dev/database-memory-7d-20261129-ub9rIh/README.md).
 
 - [x] Trace the legacy ThingsBoard MQTT hostname and verify the active listener. The legacy
       ingress points to the Service retired in September. The hostname timed out on TCP

@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Compare seven-day ThingsBoard database memory peaks with the standby warnings. The
+  CloudNativePG primary reached 12.54 GiB total. Replica 1 still uses its earlier timer
+  restart. See the
+  [memory and timer checks](tmp/tasks/dev/database-memory-7d-20261129-ub9rIh/README.md).
+
 - Recheck authoritative NRP DNS after the ingress timeouts. All six servers returned the
   working IPv4 address to the workstation. Default routes worked from all three test sources.
   Forced requests to the old IPv4 address still timed out. See the
