@@ -1659,6 +1659,13 @@
         restart at 13:13 UTC. See the
         [memory and timer checks](tmp/tasks/dev/database-memory-7d-20261129-ub9rIh/README.md).
 
+- [/] Reduce the extra West ThingsBoard recovery copy's memory after its RBD pool recovers. The
+  six-day total memory peak across both monitoring replicas was 3.03 GiB. Kubernetes accepted 8
+  GiB requests and limits in a server dry run. The exact pool has 211 degraded placement
+  groups. Keep the current copy streaming on its original claims. Recheck storage and
+  replication before the resource change. See the
+  [memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md).
+
 - [x] Trace the legacy ThingsBoard MQTT hostname and verify the active listener. The legacy
       ingress points to the Service retired in September. The hostname timed out on TCP
       port 1883. The production load balancer returned an MQTT CONNACK, and its gateway points

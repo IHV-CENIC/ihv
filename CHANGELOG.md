@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Qualify an 8 GiB dry run for the extra West ThingsBoard recovery copy. The live budget
+  remains 12 GiB while its RBD pool has degraded placement groups. See the
+  [memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md).
+
 - Reduce anonymous readings API requests by 300 millicores and 640 MiB across both replicas.
   Both replacements passed direct probes and returned the same public data. See the
   [usage and rollout checks](tmp/tasks/dev/readings-api-requests-1938-20261129/README.md).
