@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Identify the exact InfluxDB standby RBD image in the timeout window. Both replicas show 90
+  seconds without an image write completion. The next 27 writes averaged 8.84 seconds. See the
+  [image and OSD comparison](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md).
+
 - Verify the November 28 scheduled East CVAT backup. A separate reader checked both receipts,
   the encrypted bundle, and all 337 private object versions. See the
   [scheduled backup readback](tmp/tasks/dev/east-cvat-natural-1128-4hO0F1pq/README.md).

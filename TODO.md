@@ -1156,6 +1156,11 @@
     the WAL mutex. Replication returned HTTP 204 afterward. The storage owner needs the RBD
     client and OSD records for that window. See the
     [writer, disk, and response evidence](tmp/tasks/dev/influx-wal-0607-20261129/README.md).
+  - Bind the standby timeout to its exact southeast RBD image. Both replicas show 90 seconds
+    without a completed image write. The next reported 27 writes averaged 8.84 seconds. The
+    three largest OSD write delays occurred on `sdmz-dtn.sox.net`. The storage owner still
+    needs the acting placement groups and operation logs. See the
+    [RBD client, image, and OSD evidence](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md).
   - [x] Compare both InfluxDB copies across the November 29 standby timeout window. Both
         returned 509 rows across 46 measurements in `ihv` from 06:04 to 06:12 UTC. The
         timestamp, type, tag, field, and value checks matched. See the
