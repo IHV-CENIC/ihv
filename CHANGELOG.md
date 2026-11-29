@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 11:21 UTC Central alert-audit backup. Independent reads matched both private
+  versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
+  events. All three monitoring routes matched the native completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/central-audit-1121-20261129-Qe0ozzLT/README.md).
+
 - Trace the 11:02 UTC public readings API restart. Three liveness probes timed out during high
   host I/O pressure on Fiona. The other replica stayed available, and both API endpoints
   recovered. See the
