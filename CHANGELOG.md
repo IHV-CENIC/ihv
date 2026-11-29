@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify Pacific mirror metadata on an alternate node. The original writer retained its lock.
+  Kubernetes admitted the suspended alternative writer preview. See the
+  [metadata and admission checks](tmp/tasks/dev/pacific-alternate-metadata-1743-20261129-FAlw4O/README.md).
+
 - Reproduce NRP ingress timeouts on the published IPv4 peer. Six authoritative servers returned
   the intermittent peer, and the alternate answered all six pinned workstation checks. Both
   internal monitoring replicas were ready. See the

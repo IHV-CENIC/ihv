@@ -922,6 +922,11 @@
         client metrics have no client host or mount label. The writer still has the same read
         counter. See the
         [session visibility check](tmp/tasks/dev/west-audit-1511-20261129-VOUnmK/README.md#pacific-client-visibility).
+  - [x] Read Pacific mirror metadata on an alternate node. The read-only Job opened the
+        original lock inode. The current writer still held that lock and waited in CephFS.
+        Kubernetes admitted a suspended alternative in a server dry run. The writer remains
+        active and both schedules remain suspended. See the
+        [metadata and admission checks](tmp/tasks/dev/pacific-alternate-metadata-1743-20261129-FAlw4O/README.md).
   - [x] Explain the shared 12-hour warnings for the original East and Pacific Jobs. Both Jobs
         have 72-hour deadlines. The East read advanced at 44.70 MB/s, above the 36.74 MB/s
         needed by its deadline. Pacific still waits on CephFS metadata. Both audit copies found
