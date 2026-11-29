@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+- Recheck ThingsBoard Kafka and database memory. Kafka reported zero unavailable or
+  under-replicated partitions and zero below minimum ISR. The four memory underutilization
+  alerts were on standbys. Their 24-hour working sets peaked below 0.66 GiB. The active
+  PostgreSQL primary peaked at 9.21 GiB. See the
+  [native partition and sizing checks](tmp/tasks/dev/chirpstack-east-1030-20261129-0Jy0JBGE/kafka-and-sizing.md).
+
 - Verify the 10:30 UTC East ChirpStack archive copy. A separate reader matched all five SHA-256
   sidecars and verified 2.02 GB of ciphertext on the original claim. See the
   [copy and independent readback](tmp/tasks/dev/chirpstack-east-1030-20261129-0Jy0JBGE/README.md).

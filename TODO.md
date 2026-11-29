@@ -1228,6 +1228,10 @@
         source hashes matched, and Kafka had zero partitions below minimum ISR at the
         follow-up. See the
         [native attempts and exact readback](tmp/tasks/dev/purpleair-delivery-0850-20261129-LvgRlFMI/README.md).
+  - [x] Recheck Kafka partition health at 10:39 UTC. All three brokers were Ready, with zero
+        unavailable, under-replicated, or below-minimum-ISR partitions. Both monitoring
+        replicas still saw four down Ceph OSDs and slow operations. See the
+        [native checks and standby measurements](tmp/tasks/dev/chirpstack-east-1030-20261129-0Jy0JBGE/kafka-and-sizing.md).
 
 - [x] Qualify and deploy a 12 GiB memory budget for the East and Pacific TimescaleDB standbys.
       The native promotion fixture peaked at 5.74 GiB without OOM events. Both replacements
