@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the latest 20 direct ODM batch runs and the live West survey journal. All sampled runs
+  succeeded. The stable journal parsed 55 products, including one recorded failure. Its SHA-256
+  differs from a zero-filled file of the same size. See the
+  [live Dagster and journal checks](tmp/tasks/dev/dagster-direct-live-1418-20261129-fQy02sDg/README.md).
+
 - Audit live hostname exclusions before the November 30 review. The registry matched Git. All
   46 checked workload definitions covered their source exclusions. The Dagster launcher and
   CVAT Redis matched their profiles. See the

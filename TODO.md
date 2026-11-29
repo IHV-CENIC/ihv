@@ -951,6 +951,12 @@
       journal contains 55 products, including one recorded failure. See the
       [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
+- [x] Verify the latest direct ODM runs and live West survey journal on November 29. All 20
+      sampled Dagster runs succeeded. The stable journal parsed 55 products. It recorded 54
+      completed products and one failed product. Its SHA-256 differs from a zero-filled file of
+      the same size. See the
+      [live Dagster and journal checks](tmp/tasks/dev/dagster-direct-live-1418-20261129-fQy02sDg/README.md).
+
 - [x] Verify the November 29 East Dagster artifact backup. The original 04:13 UTC writer
       completed at 11:21:46 UTC. The independent reader completed at 11:45:50 UTC on the
       original East claim. It verified all 138,064 files with zero differences. A separate Job
