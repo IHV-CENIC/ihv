@@ -106,6 +106,11 @@
         stayed Pending. The next scheduled autoscaler completed at 08:11:47 UTC. Exact runtime
         causes still need platform logs. See the
         [host and recovery timeline](tmp/tasks/dev/cvat-autoscaler-0801-20261129-ajExWe/README.md).
+  - [x] Check the three ChirpStack archive monitor deadlines after the Haosu-09 reboot. Two
+        Pods stayed Pending. One backup monitor started and hit its deadline. Both 08:03 UTC
+        schedules passed. One replica saw the archive stale alert pending, and neither saw
+        either stale alert fire. See the
+        [monitor and host timeline](tmp/tasks/dev/chirpstack-deadman-0801-20261129-WHFHBr/README.md).
   - [x] Trace the November 29 11:45 UTC email bridge failure. The bridge timed out opening a
         TCP connection to load saved state after the worker rebooted. The next scheduled run
         succeeded. Three read-only API requests passed on each of two nodes, including the

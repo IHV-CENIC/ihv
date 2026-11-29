@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Trace three ChirpStack archive monitor deadlines after the Haosu-09 reboot. Both 08:03 UTC
+  schedules passed. Neither replica recorded a firing archive stale alert. See the
+  [monitor and host timeline](tmp/tasks/dev/chirpstack-deadman-0801-20261129-WHFHBr/README.md).
+
 - Restore the November 28 scheduled East CVAT backup through the application. The drill matched
   25 tasks, 4,498 shapes, and two exact PNGs. It wrote and exported a test annotation within
   the isolated fixture. See the
