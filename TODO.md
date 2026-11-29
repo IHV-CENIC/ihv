@@ -194,6 +194,11 @@
     logs. See the
     [first observation](tmp/tasks/dev/ingress-peers-0527-20261129-pRrDD5ZD/README.md) and the
     [three-source recheck](tmp/tasks/dev/ingress-peer-recheck-0625-20261129-TzgXC8YD/README.md).
+    The 06:47 UTC East CVAT backup hit the same address during its registry pull on
+    `ucm-fiona01.ucmerced.edu`. A separate Pod on that node timed out on both registry requests
+    through the affected peer. The alternate peer returned the expected HTTP 401 both times.
+    The original backup remains under observation. See the
+    [native pull and same-node controls](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/ingress.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk

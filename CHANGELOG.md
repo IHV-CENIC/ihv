@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Match the East CVAT backup pull timeout to the affected NRP ingress peer on UC Merced. A
+  second Pod on the same node reproduced the timeout. See the
+  [native and same-node checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/ingress.md).
+
 - Identify the exact InfluxDB standby RBD image in the timeout window. Both replicas show 90
   seconds without an image write completion. The next 27 writes averaged 8.84 seconds. See the
   [image and OSD comparison](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md).
