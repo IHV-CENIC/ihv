@@ -867,13 +867,18 @@
       journal contains 55 products, including one recorded failure. See the
       [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
-- [/] Verify the November 29 East Dagster artifact backup. The original 04:13 UTC writer
-  completed at 11:21:46 UTC with 138,064 matching files. The independent reader is active on
-  the original East claim. Keep this item open until the reader passes. See the
-  [writer completion and reader startup](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/reader-handoff.md).
+- [x] Verify the November 29 East Dagster artifact backup. The original 04:13 UTC writer
+      completed at 11:21:46 UTC. The independent reader completed at 11:45:50 UTC on the
+      original East claim. It verified all 138,064 files with zero differences. A separate Job
+      matched the survey journal checksum and parsed all 55 product records. See the
+      [writer and independent readback](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/reader-handoff.md).
   - [x] Bind the independent reader to the new receipt. The reader became Ready on a separate
         node and mounted only the East destination, read-only. Its manifest contains exactly
         138,064 paths and one survey journal entry. The journal passed its opening-byte check.
+  - [x] Parse the full survey journal from the published November 29 receipt. A separate
+        read-only Job matched the checksum and parsed all 55 product records. The journal
+        contains 54 completions and one failure. See the
+        [receipt and full parse](tmp/tasks/dev/east-journal-parse-1145-20261129-VJRaMgkp/README.md).
   - [x] Verify the readback handoff and start the observer. The server dry run admitted the
         read-only plan with one CPU and 2 GiB. It uses the prior verified reader digest.
   - [x] Verify the live West survey journal during the November 29 East backup. Two reads

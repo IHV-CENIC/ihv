@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Complete independent verification of the November 29 East Dagster artifact backup. The
+  East-only reader matched all 138,064 files with zero differences. A separate reader matched
+  the survey journal checksum and parsed all 55 records. See the
+  [writer and independent readback](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/reader-handoff.md).
+
 - Enable the checked-in Splat no-Pod warning on the existing batch rule. Both replicas and the
   public route evaluated the new rule. Isolated Kubernetes Jobs verified the live bridge
   capture package and the delegated runner archive path. See the
