@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Trace the 11:02 UTC public readings API restart. Three liveness probes timed out during high
+  host I/O pressure on Fiona. The other replica stayed available, and both API endpoints
+  recovered. See the
+  [probe, host, and public read checks](tmp/tasks/dev/readings-api-restart-1102-20261129-FWH4iA8R/README.md).
+
 - Verify the 11:11 UTC West alert-audit backup. Independent reads checked both private object
   versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
   events. All three monitoring routes matched the native completion. See the
