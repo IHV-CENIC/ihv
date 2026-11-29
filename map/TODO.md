@@ -520,7 +520,7 @@
         shared-folder owner's trash.
   - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
         clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
-        [MARCH25_VIDEO_RECOVERY_AUDIT.md](../tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
+        [archived March 25 recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
   - October 16 current RTK policy: record fixed, float, unknown, and correction-age evidence.
