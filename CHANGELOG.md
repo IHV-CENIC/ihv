@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the original East shared-media reader resumed its checksum pass. The same process
+  reached 163.15 GB of logical reads. The Pacific seed still waits on CephFS metadata. See the
+  [regional process and Job checks](tmp/tasks/dev/monitoring-rule-drift-1144-20261129-wK9AaGYT/regional-progress.md).
+
 - Complete independent verification of the November 29 East Dagster artifact backup. The
   East-only reader matched all 138,064 files with zero differences. A separate reader matched
   the survey journal checksum and parsed all 55 records. See the

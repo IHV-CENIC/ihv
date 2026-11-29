@@ -517,6 +517,11 @@
         readback is running on the original East claim. Both daily schedules remain suspended.
         See the
         [writer receipt and readback handoff](tmp/tasks/dev/east-seed-completion-0401-20261129-dRdR3SOs/README.md).
+  - [x] Verify the original East reader resumed after its metadata wait. Its destination
+        checksum process advanced from 148.60 GB to 163.15 GB across three samples. The Pacific
+        writer still waits in CephFS metadata on its original claims. Both daily schedules
+        remain suspended. See the
+        [regional process and Job checks](tmp/tasks/dev/monitoring-rule-drift-1144-20261129-wK9AaGYT/regional-progress.md).
   - GitLab job 199336 published the verified mirror image. An earlier seed ran on the original
     claims. The initial copy finished, and the writer published two West and three East
     checksum assignments for 998,928 files at 10:08 UTC. All five readers reached Ready. The
