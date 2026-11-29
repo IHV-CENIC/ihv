@@ -148,6 +148,11 @@
         check and all seven required daemon heartbeats were fresh. The scheduled STAC restart
         also completed, and the replacement returned seven collections. See the
         [rollout and application checks](tmp/tasks/dev/map-restarts-0500-20261129-ocgeBjAT/README.md).
+  - [x] Restore the three Dagster steps blocked by registry timeouts at 05:10 UTC. All three
+        steps completed under their original Job UIDs. The parent run completed at 05:21:43
+        UTC. The 05:20 UTC health check passed, and all three monitoring routes matched the new
+        success. See the
+        [step, run, and health checks](tmp/tasks/dev/dagster-health-0510-20261129-hFMdlMMx/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk

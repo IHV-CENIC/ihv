@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Recover three Dagster steps blocked by registry timeouts. All three original Jobs completed,
+  and the parent run succeeded. The next scheduled health check passed. See the
+  [recovery checks](tmp/tasks/dev/dagster-health-0510-20261129-hFMdlMMx/README.md).
+
 - Verify the 05:11 UTC West alert-audit backup. A separate reader verified both private
   versions. The isolated restore matched both table fingerprints. See the
   [backup, restore, and monitoring checks](tmp/tasks/dev/west-audit-0511-20261129-RVeV1kUc/README.md).
