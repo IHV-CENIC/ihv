@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 23:21 UTC Central alert-audit backup. The isolated restore recovered 6,225 audit
+  events and matched both table fingerprints. All three monitoring routes matched the native
+  completion time. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-2321-20261129-cxSdVnmo/README.md).
+
 - Verify both scheduled Big 1 processor handoffs. The native Jobs matched the reviewed plan
   versions and used two of three slots. See the
   [native handoffs](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-handoffs-2320.json).
