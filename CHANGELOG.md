@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Reconstruct the manager Pod replacement before the November 25 Kueue outage. Both monitoring
+  replicas recorded Deployment generation 10 throughout the window. See the
+  [rollout and Pod history](tmp/tasks/dev/kueue-rollout-history-20261129-vYP176/README.md).
+
 - Verify a combined release branch for the bridge retry and mirror readback fix. All 60 focused
   tests passed, and both CI image input hashes matched the individual releases. Publication
   needs GitLab Maintainer access. See the

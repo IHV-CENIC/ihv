@@ -1660,7 +1660,12 @@
   Both replicas show zero CPU throttling around all 15 restarts. Other Pods continued passing
   probes on both nodes. Confirm the effective manager probes and get the kubelet HTTP results.
   See the
-  [restart controls](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/kueue-pressure.md).
+  [restart controls](tmp/tasks/dev/priority-waits-0207-20261127-Iht2iT/kueue-pressure.md). Both
+  replicas recorded Deployment generation 10 throughout the outage. The same ReplicaSet
+  replaced its USRA manager with a Pod on Haosu-20 at 12:07:28 UTC. The first zero-availability
+  sample followed within 48 seconds. Include the replaced Pod UID in the platform log request.
+  See the
+  [rollout and Pod history](tmp/tasks/dev/kueue-rollout-history-20261129-vYP176/README.md).
 
 - [/] Qualify the existing Pacific shared-media claim for daily replication. Two West controls
   and two Pacific controls previously failed to mount `ihv-data-cephfs` before code started.
