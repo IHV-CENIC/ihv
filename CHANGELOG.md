@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the East CVAT backup image after the NRP ingress recurrence. Both prior hosts pulled
+  the exact digest and passed the runtime checks. See the
+  [image and DNS checks](tmp/tasks/dev/cvat-east-registry-1750-20261129-2WG8ZY/README.md).
+
 - Verify Pacific mirror metadata on an alternate node. The original writer retained its lock.
   Kubernetes admitted the suspended alternative writer preview. See the
   [metadata and admission checks](tmp/tasks/dev/pacific-alternate-metadata-1743-20261129-FAlw4O/README.md).

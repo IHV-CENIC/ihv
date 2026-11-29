@@ -487,6 +487,11 @@
         Fiona pulled the pinned image in 546 ms and passed its import and tool checks. The
         original scheduled run remains open. See the
         [same-node pull check](tmp/tasks/dev/central-audit-1521-20261129-lEaZSt/README.md#east-cvat-image-pull).
+  - [x] Recheck the East CVAT backup image after the NRP ingress recurrence. Both prior hosts
+        pulled the exact digest and passed the runtime checks. The workstation and cluster DNS
+        samples recorded different answers by source and time. The November 30 scheduled run
+        and readback remain pending. See the
+        [image and DNS checks](tmp/tasks/dev/cvat-east-registry-1750-20261129-2WG8ZY/README.md).
   - [x] Arm a separate readback fallback for the November 30 East CVAT schedule. The original
         observer's timeout exits before its alternate peer attempt. The fallback waits for that
         observer to exit and checks the exact original Job and receipt before it reads the East
