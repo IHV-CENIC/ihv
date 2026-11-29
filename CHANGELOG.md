@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the two independent regional S3 reads. Central downloaded 86,660 compute logs, and
+  East downloaded 86,663. Both counts matched the scheduled writers. Each reader verified eight
+  approval archive hashes. See the
+  [terminal readback evidence](tmp/tasks/dev/regional-artifact-recheck-20261129-EcExkfIL/README.md).
+
 - Verify the 08:31 UTC East alert-audit backup. A separate reader verified both private
   versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
   events. Both named Prometheus replicas and the public route matched the native completion.

@@ -57,10 +57,10 @@
         container creation errors, and 24 sandbox stop errors. All four schedules resumed. The
         root cause still needs platform runtime logs. See the
         [Job and kubelet comparison](tmp/tasks/dev/haosu09-bridge-controls-20261129-MpOPTo76/README.md).
-  - [x] Verify the November 29 regional S3 artifact writers and start destination readback.
-        Central compared 86,660 compute logs and East compared 86,663. Both compared eight
-        approval archives. The two independent readers started on the pinned image. Their
-        terminal receipts remain open. See the
+  - [x] Verify the November 29 regional S3 artifact writers and independent destination reads.
+        The Central reader downloaded 86,660 compute logs. The East reader downloaded 86,663.
+        Both counts matched the scheduled writers. Each reader verified eight approval archive
+        hashes, and both original reader Jobs completed. See the
         [writer and readback evidence](tmp/tasks/dev/regional-artifact-recheck-20261129-EcExkfIL/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
