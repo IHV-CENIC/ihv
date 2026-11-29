@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 08:11 UTC West alert-audit backup. Both private versions passed readback. The
+  isolated restore matched both table fingerprints and recovered 6,219 events. See the
+  [restore and monitoring evidence](tmp/tasks/dev/west-audit-0811-20261129-6Oq3JOMn/README.md).
+
 - Verify three scheduled PurpleAir deliveries through 08:00 UTC. All three source hashes
   matched in InfluxDB and both ThingsBoard database copies. The native Kafka checks found zero
   partitions below minimum ISR. See the
