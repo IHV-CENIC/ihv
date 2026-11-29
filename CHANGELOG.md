@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 10:30 UTC East ChirpStack archive copy. A separate reader matched all five SHA-256
+  sidecars and verified 2.02 GB of ciphertext on the original claim. See the
+  [copy and independent readback](tmp/tasks/dev/chirpstack-east-1030-20261129-0Jy0JBGE/README.md).
+
 - Verify the 10:30 UTC PurpleAir retry and 35 firing terminal Job alerts. The retry matched the
   observation in both stores. All 35 alerts matched their native Job UIDs, acknowledgments,
   capture receipts, and one SMTP acceptance each. See the

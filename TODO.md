@@ -211,6 +211,11 @@
         all five encrypted files in the latest set. Both replicas and the public route matched
         the native completion. See the
         [copy and readback checks](tmp/tasks/dev/chirpstack-east-0830-20261129-RwFocc67/README.md).
+  - [x] Verify the November 29 10:30 UTC East ChirpStack archive copy. The native Job completed
+        at 10:33:06 UTC. A separate reader verified all five new set hashes on the original
+        read-only claim. Both replicas and the public route matched the native completion. See
+        the
+        [copy and independent readback](tmp/tasks/dev/chirpstack-east-1030-20261129-0Jy0JBGE/README.md).
   - [x] Verify the November 29 08:31 UTC East alert-audit backup. The scheduled Job completed
         at 08:31:36 UTC. A separate reader verified both private versions, and the isolated
         restore matched both table fingerprints and recovered 6,220 audit events. Both named
