@@ -1,0 +1,450 @@
+[
+  {
+    "rbd_writes": 12.0,
+    "rbd_write_seconds": 0.917,
+    "rbd_reads": 5.0,
+    "rbd_read_seconds": 0.036,
+    "at": "2026-11-29T01:28:15+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 3.0,
+    "rbd_write_seconds": 10.332,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.015,
+    "at": "2026-11-29T01:28:30+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 20.0,
+    "rbd_write_seconds": 2.401,
+    "rbd_reads": 8.0,
+    "rbd_read_seconds": 0.06,
+    "at": "2026-11-29T01:28:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 9.536,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.015,
+    "at": "2026-11-29T01:29:00+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 11.0,
+    "rbd_write_seconds": 0.403,
+    "rbd_reads": 6.0,
+    "rbd_read_seconds": 0.051,
+    "at": "2026-11-29T01:29:15+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 5.0,
+    "rbd_write_seconds": 0.133,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.014,
+    "at": "2026-11-29T01:29:30+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 15.0,
+    "rbd_write_seconds": 12.916,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.031,
+    "at": "2026-11-29T01:29:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 2.0,
+    "rbd_write_seconds": 0.071,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.015,
+    "at": "2026-11-29T01:30:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 14.0,
+    "rbd_write_seconds": 14.578,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.03,
+    "at": "2026-11-29T01:30:15+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 12.0,
+    "rbd_write_seconds": 0.606,
+    "rbd_reads": 6.0,
+    "rbd_read_seconds": 0.043,
+    "at": "2026-11-29T01:30:30+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 12.0,
+    "rbd_write_seconds": 0.398,
+    "rbd_reads": 5.0,
+    "rbd_read_seconds": 0.035,
+    "at": "2026-11-29T01:30:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 10.0,
+    "rbd_write_seconds": 2.204,
+    "rbd_reads": 5.0,
+    "rbd_read_seconds": 0.036,
+    "at": "2026-11-29T01:31:00+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 4.0,
+    "rbd_write_seconds": 0.142,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.014,
+    "at": "2026-11-29T01:31:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 8.0,
+    "rbd_write_seconds": 13.653,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.016,
+    "at": "2026-11-29T01:31:30+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 1.0,
+    "rbd_write_seconds": 0.065,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.008,
+    "at": "2026-11-29T01:31:45+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 11.0,
+    "rbd_write_seconds": 14.699,
+    "rbd_reads": 3.0,
+    "rbd_read_seconds": 0.033,
+    "at": "2026-11-29T01:32:00+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 3.0,
+    "rbd_write_seconds": 0.089,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.014,
+    "at": "2026-11-29T01:32:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 9.0,
+    "rbd_write_seconds": 12.792,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.015,
+    "at": "2026-11-29T01:32:30+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 2.0,
+    "rbd_write_seconds": 0.086,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.008,
+    "at": "2026-11-29T01:32:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 11.0,
+    "rbd_write_seconds": 12.236,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.031,
+    "at": "2026-11-29T01:33:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 13.0,
+    "rbd_write_seconds": 10.714,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.031,
+    "at": "2026-11-29T01:33:15+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 4.0,
+    "rbd_write_seconds": 10.156,
+    "rbd_reads": 3.0,
+    "rbd_read_seconds": 0.024,
+    "at": "2026-11-29T01:33:30+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 11.0,
+    "rbd_write_seconds": 0.266,
+    "rbd_reads": 3.0,
+    "rbd_read_seconds": 0.021,
+    "at": "2026-11-29T01:33:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 16.0,
+    "rbd_write_seconds": 2.152,
+    "rbd_reads": 8.0,
+    "rbd_read_seconds": 0.057,
+    "at": "2026-11-29T01:34:00+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 2.0,
+    "rbd_write_seconds": 0.05,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.007,
+    "at": "2026-11-29T01:34:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 7.0,
+    "rbd_write_seconds": 17.735,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.026,
+    "at": "2026-11-29T01:34:30+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 14.922,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.009,
+    "at": "2026-11-29T01:34:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 3.0,
+    "rbd_write_seconds": 1.115,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.015,
+    "at": "2026-11-29T01:35:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 13.548,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.017,
+    "at": "2026-11-29T01:35:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 8.0,
+    "rbd_write_seconds": 9.486,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.016,
+    "at": "2026-11-29T01:35:30+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 8.0,
+    "rbd_write_seconds": 7.562,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.014,
+    "at": "2026-11-29T01:35:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 1.843,
+    "rbd_reads": 3.0,
+    "rbd_read_seconds": 0.022,
+    "at": "2026-11-29T01:36:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 4.0,
+    "rbd_write_seconds": 11.69,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.008,
+    "at": "2026-11-29T01:36:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 1.0,
+    "rbd_write_seconds": 0.03,
+    "rbd_reads": 0.0,
+    "rbd_read_seconds": 0.0,
+    "at": "2026-11-29T01:36:30+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 7.0,
+    "rbd_write_seconds": 19.815,
+    "rbd_reads": 2.0,
+    "rbd_read_seconds": 0.019,
+    "at": "2026-11-29T01:36:45+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 3.0,
+    "rbd_write_seconds": 1.457,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.008,
+    "at": "2026-11-29T01:37:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 12.0,
+    "rbd_write_seconds": 22.229,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.033,
+    "at": "2026-11-29T01:37:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 9.0,
+    "rbd_write_seconds": 14.67,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.013,
+    "at": "2026-11-29T01:37:30+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 0.131,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.029,
+    "at": "2026-11-29T01:37:45+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 5.0,
+    "rbd_write_seconds": 10.401,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.008,
+    "at": "2026-11-29T01:38:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 17.117,
+    "rbd_reads": 1.0,
+    "rbd_read_seconds": 0.009,
+    "at": "2026-11-29T01:38:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 13.252,
+    "rbd_reads": 3.0,
+    "rbd_read_seconds": 1.367,
+    "at": "2026-11-29T01:38:30+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 7.0,
+    "rbd_write_seconds": 6.163,
+    "rbd_reads": 3.0,
+    "rbd_read_seconds": 0.025,
+    "at": "2026-11-29T01:38:45+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 8.0,
+    "rbd_write_seconds": 18.009,
+    "rbd_reads": 3.0,
+    "rbd_read_seconds": 0.021,
+    "at": "2026-11-29T01:39:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 1.0,
+    "rbd_write_seconds": 13.336,
+    "rbd_reads": 0.0,
+    "rbd_read_seconds": 0.0,
+    "at": "2026-11-29T01:39:15+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 2.0,
+    "rbd_write_seconds": 6.864,
+    "rbd_reads": 0.0,
+    "rbd_read_seconds": 0.0,
+    "at": "2026-11-29T01:39:30+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 0.0,
+    "rbd_write_seconds": 0.0,
+    "rbd_reads": 0.0,
+    "rbd_read_seconds": 0.0,
+    "at": "2026-11-29T01:39:45+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 3.0,
+    "rbd_write_seconds": 5.325,
+    "rbd_reads": 58.0,
+    "rbd_read_seconds": 49.645,
+    "at": "2026-11-29T01:40:00+00:00",
+    "ioInFlight": 2.0
+  },
+  {
+    "rbd_writes": 0.0,
+    "rbd_write_seconds": 0.0,
+    "rbd_reads": 199.0,
+    "rbd_read_seconds": 30.158,
+    "at": "2026-11-29T01:40:15+00:00",
+    "ioInFlight": 2.0
+  },
+  {
+    "rbd_writes": 12.0,
+    "rbd_write_seconds": 0.369,
+    "rbd_reads": 193.0,
+    "rbd_read_seconds": 18.318,
+    "at": "2026-11-29T01:40:30+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 12.0,
+    "rbd_write_seconds": 0.275,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.022,
+    "at": "2026-11-29T01:40:45+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 11.0,
+    "rbd_write_seconds": 1.281,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 10.614,
+    "at": "2026-11-29T01:41:00+00:00",
+    "ioInFlight": 1.0
+  },
+  {
+    "rbd_writes": 14.0,
+    "rbd_write_seconds": 23.722,
+    "rbd_reads": 5.0,
+    "rbd_read_seconds": 0.028,
+    "at": "2026-11-29T01:41:15+00:00",
+    "ioInFlight": 0.0
+  },
+  {
+    "rbd_writes": 13.0,
+    "rbd_write_seconds": 3.974,
+    "rbd_reads": 4.0,
+    "rbd_read_seconds": 0.022,
+    "at": "2026-11-29T01:41:30+00:00",
+    "ioInFlight": 2.0
+  },
+  {
+    "rbd_writes": 0.0,
+    "rbd_write_seconds": 0.0,
+    "rbd_reads": 0.0,
+    "rbd_read_seconds": 0.0,
+    "at": "2026-11-29T01:41:45+00:00",
+    "ioInFlight": 2.0
+  },
+  {
+    "rbd_writes": 6.0,
+    "rbd_write_seconds": 70.496,
+    "rbd_reads": 14.0,
+    "rbd_read_seconds": 2.486,
+    "at": "2026-11-29T01:42:00+00:00",
+    "ioInFlight": 2.0
+  }
+]

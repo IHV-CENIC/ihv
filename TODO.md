@@ -107,6 +107,10 @@
     Both claims also timed out on the original node and on Tide-03 after Kafka regained minimum
     ISR. See the
     [warm and replacement mount checks](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#cvat).
+    On November 29 the original backend became Ready, but the public routes alternated between
+    HTTP 500 and 200. Redis restarted twice after liveness failures and logged slow AOF syncs
+    on the same RBD image. See the
+    [current Redis and disk evidence](tmp/tasks/dev/cvat-redis-0143-20261129-LZMC3SRR/README.md).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
         UTC. See the
