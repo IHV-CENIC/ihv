@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Bound XMP reads in new ODM metadata Jobs when the full packet fits in the first 64 KiB. The
+  native parser returned identical metadata for six Big 1 TIFFs. The full repository checks
+  passed. See the
+  [native comparisons and tests](tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/README.md).
+
 - Verify the live June 8 and June 17 Big 1 admissions. The scheduled run admitted 585 and 547
   families. A separate read matched both new admission hashes and all six live neighboring
   hashes. See the

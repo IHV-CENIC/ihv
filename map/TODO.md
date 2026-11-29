@@ -179,6 +179,13 @@
         2,340 and 2,188 spectral files. The native transfer lists and cache mappings matched
         the reviewed admissions. See the
         [download and handoff checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#source-download).
+  - [x] Reduce XMP reads in ODM metadata Jobs. The new command returned the same metadata after
+        reading 384 KiB for six Big 1 TIFFs. The pinned parser read 60.5 MB. The full
+        repository gate and both Kubernetes dry runs passed. See the
+        [native parser comparison](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/README.md).
+  - [/] Publish the bounded XMP reader through the Dagster CI image and qualify it on a later
+    scheduled metadata Job. Match the CI receipt, verify the deployed module, and compare
+    metadata and I/O for the native Job.
 
 - [x] Qualify the full repository gate within its existing time limits. The unchanged
       `make lint build test` command passes 6,114 Python cases with eight existing skips.
