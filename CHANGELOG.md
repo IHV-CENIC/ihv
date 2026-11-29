@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Trace the 10:31 UTC East backup visibility delay and two earlier proxy OOM kills. Both
+  replicas picked up the backup on their next successful scrape. All four database memory alert
+  timers survived the earlier scrape gaps. See the
+  [scrape timing and alert continuity](tmp/tasks/dev/east-backup-scrape-1047-20261129-jQeq0pne/README.md).
+
 - Recheck ThingsBoard Kafka and database memory. Kafka reported zero unavailable or
   under-replicated partitions and zero below minimum ISR. The four memory underutilization
   alerts were on standbys. Their 24-hour working sets peaked below 0.66 GiB. The active

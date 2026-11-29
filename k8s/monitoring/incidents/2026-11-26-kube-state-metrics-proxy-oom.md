@@ -88,3 +88,20 @@ verify the shared rule changes.
 
 - [Replacement proxy, rule and claim evidence](../../../tmp/tasks/dev/replacement-proxy-0210-20261128-Izk9w6T3/proof.json)
 - [West backup and monitoring recovery](../../../tmp/tasks/dev/west-audit-0211-20261128-uXpCbLgn/README.md)
+
+## November 29 proxy restarts and East backup visibility
+
+In the six-hour sample, both replicas recorded four failed main scrapes. Each failed scrape
+overlapped the same proxy OOM kill on both replicas. The restart count rose from 13 to 17. The
+two latest terminations occurred at 09:42:22 and 09:44:22 UTC. The limit was 40 MiB, and the
+lifetime before the first of those two kills reached a sampled 40.96 MiB.
+
+Both replicas kept the same timers and firing state for all four database memory
+underutilization alerts through those two failures. Each Pod had six fallback samples in the
+18-minute comparison. SMTP accepted zero underutilization notifications in that window.
+
+The East backup completed at 10:31:22 UTC. Both replicas had already started successful
+scrapes. The next scrapes published the completion about 80 to 87 seconds after the Job
+finished. Both replicas and the public route matched the native completion at 10:33:23 UTC.
+
+- [Scrape timing and alert continuity](../../../tmp/tasks/dev/east-backup-scrape-1047-20261129-jQeq0pne/README.md)

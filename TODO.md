@@ -1562,6 +1562,11 @@
         replica 1. Both exporters stayed up. SMTP accepted one failure and one recovery for the
         older failed Job and its scheduled recovery. See the
         [scrape, rule, and delivery checks](tmp/tasks/dev/prometheus-continuity-0554-20261129-sL1kxUM4/README.md).
+  - [x] Trace the 10:31 East backup visibility delay and two earlier proxy OOM kills. Both
+        replicas first sampled the backup on their next successful scrape. The 09:42 and 09:44
+        UTC failures preserved all four database memory alert timers and produced zero
+        underutilization notifications. See the
+        [scrape timing and alert continuity](tmp/tasks/dev/east-backup-scrape-1047-20261129-jQeq0pne/README.md).
 
 <!-- working-on: Qualify retained Job logs and unpublished checkpoints before further cleanup. -->
 
