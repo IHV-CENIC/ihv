@@ -138,6 +138,11 @@
         both measurement fields at each original timestamp. A separate read matched all 28
         fields in both database copies. See the
         [source comparison and recovery proof](tmp/tasks/dev/weather-gov-readback-0241-20261129-yR2npfui/README.md).
+  - [x] Restore seven missing Weather.gov KSTS observations after the November 29 04:15 UTC Job
+        failed. All three attempts timed out during the ThingsBoard TLS handshake. One replay
+        restored the missing fields. An independent read matched all 254 fields in both
+        ThingsBoard database copies for the retry window. See the
+        [failure and recovery checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/README.md).
   - [x] Verify the ChirpStack archive backlog cleared after the ThingsBoard outage. The Studio
         watchdog found three pending deliveries, with the oldest about four seconds old. The
         02:39 scheduled check passed. Both named replicas and the public route cleared its

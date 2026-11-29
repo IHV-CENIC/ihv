@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore seven Weather.gov observations after ThingsBoard TLS timeouts. A separate read
+  matched all 254 expected fields in both database copies. See the
+  [failed run and replay checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/README.md).
+
 - Verify the 04:11 UTC West alert-audit backup. A separate reader verified both private
   versions, and the isolated restore matched both table fingerprints. See the
   [backup and restore checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/west/README.md).
