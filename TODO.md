@@ -76,6 +76,11 @@
         one SMTP acceptance each. The completed PurpleAir Job produced zero terminal alerts.
         Its reading matched InfluxDB and both ThingsBoard copies. See the
         [delivery reconciliation and readback](tmp/tasks/dev/alert-delivery-1031-20261129-JVCJiJyW/README.md).
+  - [x] Audit terminal Job alert delivery after the November 29 memory rule rollout. All three
+        routes agreed on 35 firing alerts. Each matched a native failed Job UID, a saved
+        acknowledgment, a capture receipt, and one SMTP acceptance. The nine-day audit found no
+        duplicates across 65 terminal Job UIDs. See the
+        [current reconciliation](tmp/tasks/dev/terminal-delivery-1400-20261129-U84zDYMx/README.md).
   - [x] Verify recovery of the November 29 08:01 UTC email-bridge failure. The original Pod
         stayed in initialization through the deadline. Its runtime reported sandbox and
         teardown errors. The Pod cleared on its own, and the 08:12 UTC scheduled Job reconciled

@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Audit terminal Job alerts after the memory rule rollout. All 35 firing alerts matched one
+  native failed Job UID, one saved acknowledgment, one capture receipt, and one SMTP acceptance
+  each. The nine-day audit found no duplicates across 65 terminal Job UIDs. See the
+  [current reconciliation](tmp/tasks/dev/terminal-delivery-1400-20261129-U84zDYMx/README.md).
+
 - Preserve standby memory warning timers at the exact two-minute snapshot cutoff. The replay
   passed at the boundary and after fresh data returned. Both Prometheus replicas and the public
   route loaded the updated rules. Both replicas kept all four existing alert timers. See the
