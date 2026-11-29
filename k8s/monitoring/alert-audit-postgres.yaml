@@ -54,6 +54,10 @@ spec:
   postgresGID: 70
   enableSuperuserAccess: false
   enablePDB: true
+  monitoring:
+    customQueriesConfigMap:
+      - name: ihv-alert-audit-postgres-monitoring
+        key: queries
   certificates:
     serverTLSSecret: ihv-alert-audit-postgres-server
     serverCASecret: map-postgis-native-ca

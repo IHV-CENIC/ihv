@@ -537,14 +537,17 @@ URL. Its natural LaunchAgent run and exact synthetic audit writes passed after T
 reconnection. Notification state and all other environment settings are retained. See the
 [recovery record](incidents/2026-10-03-alert-audit-recovery.md).
 
-The same `alert-audit-monitoring.yaml` includes four audit reliability rules. Missing or failed
-scrapes and stopped or missing East WAL receivers alert after two minutes. Replay lag above 60
-seconds, or a missing lag metric, alerts after five minutes. WAL claims alert after five
-minutes below 30 percent free space or without capacity statistics. These thresholds are
-warnings, not a data-loss guarantee. The existing bridge selects their IHV names and team
-labels. The rules do not promote a database or block West commits.
+The audit reliability rules in `alert-audit-monitoring.yaml` alert after two minutes of failed
+or missing scrapes or an unavailable WAL receiver. Replay lag above 60 seconds or missing lag
+data alerts after five minutes. A current primary scrape can clear the lag condition when the
+streaming client reports a replay position with zero pending bytes. The client address must
+match the mirror that reports lag. Missing or ambiguous samples leave the mirror's lag signal
+in effect. This check works with either region as the primary. WAL claims alert after five
+minutes below 30 percent free space or without capacity statistics. The existing bridge selects
+the IHV alert names and team labels.
 
-Apply the maintained resources and inspect the rule object:
+Apply the maintained monitoring resources and inspect the rule object. Both audit PostgreSQL
+Cluster manifests refer to the custom query ConfigMap in this file.
 
 ```bash
 kubectl apply -f k8s/monitoring/alert-audit-monitoring.yaml

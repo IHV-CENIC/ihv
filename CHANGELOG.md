@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+- Correct the East audit replica-lag warning. The primary must report a valid replay position
+  for the same mirror and zero pending bytes before the rule clears the lag condition. Both
+  named replicas and the public route verified the updated alert and the two recording rules.
+  See the
+  [rollout and replay checks](tmp/tasks/dev/east-audit-lag-rule-20261129-OPQ2Ymku/README.md).
+
 - Compare four East alert-audit replica-lag alerts with the West primary's replay metrics. The
   primary reported zero replay bytes and seconds at the matching sample times. Native SQL later
   confirmed zero byte lag. See the

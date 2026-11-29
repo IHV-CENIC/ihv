@@ -1,4 +1,36 @@
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ihv-alert-audit-postgres-monitoring
+  namespace: ihv-cenic
+  labels:
+    cnpg.io/reload: "true"
+data:
+  queries: |
+    ihv_audit_replay_backlog:
+      primary: true
+      query: |
+        SELECT application_name, pg_catalog.host(client_addr) AS client_addr,
+          client_port::text AS client_port,
+          pg_catalog.pg_wal_lsn_diff(pg_catalog.pg_current_wal_lsn(), replay_lsn) AS bytes
+        FROM pg_catalog.pg_stat_replication
+        WHERE state = 'streaming' AND replay_lsn IS NOT NULL AND client_addr IS NOT NULL
+          AND application_name IN ('ihv-alert-audit-postgres', 'ihv-alert-audit-postgres-east')
+      metrics:
+        - application_name:
+            usage: LABEL
+            description: Audit mirror connection name
+        - client_addr:
+            usage: LABEL
+            description: Audit mirror client address
+        - client_port:
+            usage: LABEL
+            description: Audit mirror connection port
+        - bytes:
+            usage: GAUGE
+            description: Bytes from the primary WAL position to the reported replay position
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: ihv-alert-audit-postgres-metrics
@@ -56,7 +88,7 @@ spec:
         - action: keep
           sourceLabels:
             - __name__
-          regex: cnpg_collector_pg_wal|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_database_size_bytes
+          regex: cnpg_collector_pg_wal|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_database_size_bytes|cnpg_ihv_audit_replay_backlog_bytes
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -72,6 +104,45 @@ spec:
     - name: ihv-alert-audit.reliability
       interval: 30s
       rules:
+        # Map the writer's connection to the receiving region after checking its scrape.
+        - record: ihv:alert_audit_replay_backlog:bytes
+          expr: >-
+            label_replace(
+              label_replace(
+                (
+                  cnpg_ihv_audit_replay_backlog_bytes{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west",application_name="ihv-alert-audit-postgres-east"}
+                  or cnpg_ihv_audit_replay_backlog_bytes{namespace="ihv-cenic",service="ihv-alert-audit-postgres-east-metrics",ihv_audit_region="east",application_name="ihv-alert-audit-postgres"}
+                )
+                and on (namespace, ihv_audit_region, service, pod, instance, job, endpoint, container)
+                  (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"} == 0)
+                and on (namespace, ihv_audit_region, service, pod, instance, job, endpoint, container)
+                  (up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"} == 1)
+                and (
+                  timestamp(cnpg_ihv_audit_replay_backlog_bytes{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"}) >= time() - 75
+                  == on (namespace, ihv_audit_region, service, pod, instance, job, endpoint, container) group_left
+                    timestamp(cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"})
+                  == on (namespace, ihv_audit_region, service, pod, instance, job, endpoint, container) group_left
+                    timestamp(up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"})
+                ),
+                "ihv_audit_region", "east", "application_name", "ihv-alert-audit-postgres-east"
+              ),
+              "ihv_audit_region", "west", "application_name", "ihv-alert-audit-postgres"
+            )
+        - record: ihv:alert_audit_streaming_lag:seconds
+          expr: >-
+            label_replace(
+              cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"}
+              and (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"} == 1)
+              and (cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"} == 1)
+              and (up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"} == 1)
+              and (
+                timestamp(cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"}) >= time() - 75
+                == timestamp(cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"})
+                == timestamp(cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"})
+                == timestamp(up{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics"})
+              ),
+              "client_addr", "$1", "instance", "^\\[?([0-9a-fA-F:.]+)\\]?:[0-9]+$"
+            )
         - alert: IHVAlertAuditTargetUnavailable
           expr: >-
             max by (namespace, ihv_audit_region) (
@@ -114,7 +185,17 @@ spec:
         - alert: IHVAlertAuditReplicaLag
           expr: >-
             max by (namespace, ihv_audit_region) (
-              ((cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} > 60) and on (namespace, ihv_audit_region) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1))
+              (
+                ((cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} > 60) and on (namespace, ihv_audit_region) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1))
+                unless ignoring (client_addr) (
+                  ihv:alert_audit_streaming_lag:seconds
+                  and on (namespace, ihv_audit_region, client_addr) (
+                    (max by (namespace, ihv_audit_region, client_addr) (ihv:alert_audit_replay_backlog:bytes) == 0)
+                    and on (namespace, ihv_audit_region)
+                      (count by (namespace, ihv_audit_region) (ihv:alert_audit_replay_backlog:bytes) == 1)
+                  )
+                )
+              )
               or ((cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"} == 1) unless on (namespace, ihv_audit_region) cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"ihv-alert-audit-postgres(-east)?-metrics",ihv_audit_region=~"west|east"})
             )
           for: 5m
@@ -125,9 +206,9 @@ spec:
           annotations:
             summary: Independent audit mirror replay lag exceeds its warning threshold
             description: >-
-              The {{ $labels.ihv_audit_region }} mirror replay lag exceeds 60 seconds, or its lag
-              metric is missing for five minutes. Check roles, the receiver, and replay.
-              This threshold does not impose a data-loss limit or delay writer commits.
+              The {{ $labels.ihv_audit_region }} mirror reports replay lag above 60 seconds or
+              has no lag metric for five minutes. Check the roles, receiver, and primary WAL
+              backlog. A fresh primary scrape can confirm when the mirror has caught up.
         - alert: IHVAlertAuditWALSpaceUnverified
           expr: >-
             (

@@ -1,6 +1,7 @@
 """Protect an independent audit receiver without changing notification ownership."""
 
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from typing import Any
@@ -18,6 +19,23 @@ DIRECTORY = ROOT / "k8s/monitoring"
 def _documents(name: str) -> list[dict[str, Any]]:
     """Read the maintained independent-audit resources."""
     return list(yaml.safe_load_all((DIRECTORY / name).read_text()))
+
+
+def test_both_audit_databases_expose_the_replay_metric() -> None:
+    """Qualify replay metrics before and after a regional switchover."""
+    resources = _documents("alert-audit-monitoring.yaml")
+    config = next(item for item in resources if item["kind"] == "ConfigMap")
+    monitor = next(item for item in resources if item["kind"] == "ServiceMonitor")
+    query = yaml.safe_load(config["data"]["queries"])["ihv_audit_replay_backlog"]
+    assert query["primary"] is True
+    metrics_regex = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
+    assert re.fullmatch(metrics_regex, "cnpg_ihv_audit_replay_backlog_bytes")
+
+    for filename in ("alert-audit-postgres.yaml", "alert-audit-postgres-east.yaml"):
+        cluster = next(item for item in _documents(filename) if item["kind"] == "Cluster")
+        assert cluster["spec"]["monitoring"]["customQueriesConfigMap"] == [
+            {"name": config["metadata"]["name"], "key": "queries"}
+        ]
 
 
 def test_connection_owner_has_only_verified_writer_transport_settings() -> None:
@@ -268,7 +286,7 @@ def test_audit_reliability_with_real_prometheus(
     rule = next(
         item
         for item in rule_document["spec"]["groups"][0]["rules"]
-        if item["alert"] == "IHVAlertAudit" + alert_name
+        if item.get("alert") == "IHVAlertAudit" + alert_name
     )
     series: dict[tuple[str, str], tuple[str, str]] = {}
     for location in ("west", "east"):
@@ -335,12 +353,16 @@ def _replay_rule(
     inputs: list[dict[str, str]],
     expected: list[dict[str, Any]],
     eval_time: str,
+    *,
+    recording_rules: tuple[dict[str, Any], ...] = (),
 ) -> None:
     """Run the maintained alert with explicit samples and expected Prometheus results."""
     promtool = shutil.which("promtool")
     assert promtool is not None, "promtool is required for audit alert verification"
     rules = tmp_path / "rules.yaml"
-    rules.write_text(yaml.safe_dump({"groups": [{"name": "audit", "rules": [rule]}]}))
+    rules.write_text(
+        yaml.safe_dump({"groups": [{"name": "audit", "rules": [*recording_rules, rule]}]})
+    )
     replay = tmp_path / "replay.yaml"
     replay.write_text(
         yaml.safe_dump(
@@ -370,6 +392,163 @@ def _replay_rule(
 
 
 @pytest.mark.parametrize(
+    ("primary_region", "overrides", "fires"),
+    [
+        pytest.param("west", {}, False, id="caught-up-east"),
+        pytest.param("east", {}, False, id="caught-up-west-after-promotion"),
+        pytest.param("west", {"backlog": "48+0x10"}, True, id="sustained-backlog"),
+        pytest.param("west", {"backlog": None}, True, id="missing-primary-backlog"),
+        pytest.param("west", {"backlog": "0 _ _ _ _ _ _ _"}, True, id="old-primary-backlog"),
+        pytest.param("west", {"backlog": "-1+0x10"}, True, id="invalid-primary-backlog"),
+        pytest.param("west", {"primary_up": "0+0x10"}, True, id="failed-primary-scrape"),
+        pytest.param("west", {"primary_role": "1+0x10"}, True, id="source-is-another-mirror"),
+        pytest.param("west", {"primary_role": None}, True, id="missing-primary-role"),
+        pytest.param("west", {"mirror_receiver": "0+0x10"}, True, id="receiver-down"),
+        pytest.param("west", {"mirror_up": "0+0x10"}, True, id="failed-mirror-scrape"),
+        pytest.param("west", {"lag": None}, True, id="missing-mirror-lag"),
+        pytest.param("west", {"other_client": "0+0x10"}, True, id="ambiguous-primary-client"),
+        pytest.param(
+            "west",
+            {"backlog": None, "wrong_application": "0+0x10"},
+            True,
+            id="unrelated-client",
+        ),
+        pytest.param(
+            "west",
+            {"primary_role": "0 _ 0 _ 0 _ 0 _", "backlog": "_ 0 _ 0 _ 0 _ 0"},
+            True,
+            id="primary-sample-time-does-not-match-role",
+        ),
+        pytest.param(
+            "west",
+            {"primary_up": "1 _ 1 _ 1 _ 1 _", "backlog": "_ 0 _ 0 _ 0 _ 0"},
+            True,
+            id="primary-sample-time-does-not-match-scrape",
+        ),
+        pytest.param(
+            "west",
+            {"mirror_receiver": "1 _ 1 _ 1 _ 1 _", "lag": "_ 720 _ 720 _ 720 _ 720"},
+            True,
+            id="mirror-sample-time-does-not-match-receiver",
+        ),
+        pytest.param(
+            "west",
+            {"backlog": None, "old_backlog": "0+0x10"},
+            True,
+            id="coalesced-zero-without-replay-position",
+        ),
+        pytest.param(
+            "west",
+            {"backlog": None, "wrong_address": "0+0x10"},
+            True,
+            id="primary-connection-to-different-address",
+        ),
+        pytest.param(
+            "west",
+            {
+                "mirror_receiver": "0+0x10",
+                "sibling_up": "1+0x10",
+                "sibling_lag": "0+0x10",
+                "sibling_role": "1+0x10",
+                "sibling_receiver": "1+0x10",
+            },
+            True,
+            id="same-region-sibling-cannot-vouch-for-lag-source",
+        ),
+    ],
+)
+def test_replica_lag_uses_current_primary_backlog(
+    tmp_path: Path,
+    primary_region: str,
+    overrides: dict[str, str | None],
+    fires: bool,
+) -> None:
+    """Separate the replayed transaction age from WAL still awaiting replay."""
+    mirror = "east" if primary_region == "west" else "west"
+    database_names = {
+        "west": "ihv-alert-audit-postgres",
+        "east": "ihv-alert-audit-postgres-east",
+    }
+    primary_database = database_names[primary_region]
+    mirror_database = database_names[mirror]
+    primary_labels = (
+        f'namespace="ihv-cenic",service="{primary_database}-metrics",ihv_audit_region="{primary_region}",'
+        'pod="primary",instance="primary:9187",job="primary",endpoint="metrics"'
+    )
+    mirror_address, mirror_instance = (
+        ("10.0.0.2", "10.0.0.2:9187") if mirror == "east" else ("fd00::2", "[fd00::2]:9187")
+    )
+    mirror_target_labels = (
+        f'namespace="ihv-cenic",service="{mirror_database}-metrics",ihv_audit_region="{mirror}",'
+        'job="mirror",endpoint="metrics"'
+    )
+    mirror_labels = f'{mirror_target_labels},pod="mirror",instance="{mirror_instance}"'
+    sibling_labels = f'{mirror_target_labels},pod="sibling",instance="10.0.0.3:9187"'
+    client_labels = f'{primary_labels},application_name="{mirror_database}"'
+    backlog_metric = "cnpg_ihv_audit_replay_backlog_bytes"
+    series: dict[str, tuple[str, str | None]] = {
+        "lag": (f"cnpg_pg_replication_lag{{{mirror_labels}}}", "720+0x10"),
+        "backlog": (
+            f'{backlog_metric}{{{client_labels},client_addr="{mirror_address}",client_port="1234"}}',
+            "0+0x10",
+        ),
+        "other_client": (
+            f'{backlog_metric}{{{client_labels},client_addr="{mirror_address}",client_port="5678"}}',
+            None,
+        ),
+        "old_backlog": (
+            f"cnpg_pg_stat_replication_replay_diff_bytes{{{client_labels}}}",
+            None,
+        ),
+        "wrong_address": (f'{backlog_metric}{{{client_labels},client_addr="10.0.0.3"}}', None),
+        "wrong_application": (
+            f'{backlog_metric}{{{primary_labels},application_name="other"}}',
+            None,
+        ),
+        "primary_lag": (f"cnpg_pg_replication_lag{{{primary_labels}}}", "0+0x10"),
+        "primary_role": (f"cnpg_pg_replication_in_recovery{{{primary_labels}}}", "0+0x10"),
+        "primary_up": (f"up{{{primary_labels}}}", "1+0x10"),
+        "mirror_role": (f"cnpg_pg_replication_in_recovery{{{mirror_labels}}}", "1+0x10"),
+        "mirror_receiver": (
+            f"cnpg_pg_replication_is_wal_receiver_up{{{mirror_labels}}}",
+            "1+0x10",
+        ),
+        "mirror_up": (f"up{{{mirror_labels}}}", "1+0x10"),
+        "sibling_up": (f"up{{{sibling_labels}}}", None),
+        "sibling_lag": (f"cnpg_pg_replication_lag{{{sibling_labels}}}", None),
+        "sibling_role": (f"cnpg_pg_replication_in_recovery{{{sibling_labels}}}", None),
+        "sibling_receiver": (
+            f"cnpg_pg_replication_is_wal_receiver_up{{{sibling_labels}}}",
+            None,
+        ),
+    }
+    inputs = []
+    for name, (labels, default) in series.items():
+        values = overrides.get(name, default)
+        if values is not None:
+            inputs.append({"series": labels, "values": values})
+    rules = _documents("alert-audit-monitoring.yaml")[-1]["spec"]["groups"][0]["rules"]
+    rule = next(item for item in rules if item.get("alert") == "IHVAlertAuditReplicaLag")
+    expected = []
+    if fires:
+        expected.append(
+            {
+                "exp_labels": {
+                    **rule["labels"],
+                    "namespace": "ihv-cenic",
+                    "ihv_audit_region": mirror,
+                },
+                "exp_annotations": {
+                    key: value.replace("{{ $labels.ihv_audit_region }}", mirror)
+                    for key, value in rule["annotations"].items()
+                },
+            }
+        )
+    recordings = tuple(item for item in rules if "record" in item)
+    _replay_rule(tmp_path, rule, inputs, expected, "7m", recording_rules=recordings)
+
+
+@pytest.mark.parametrize(
     "west_role,east_role,eval_time,expected_regions",
     [
         ("0+0x10", "1+0x10", "7m", []),
@@ -394,7 +573,7 @@ def test_mirror_alert_rejects_unknown_roles_without_requiring_writer_receivers(
     rule = next(
         x
         for x in _documents("alert-audit-monitoring.yaml")[-1]["spec"]["groups"][0]["rules"]
-        if x["alert"] == "IHVAlertAuditMirrorDisconnected"
+        if x.get("alert") == "IHVAlertAuditMirrorDisconnected"
     )
     inputs = []
     for region, role in (("west", west_role), ("east", east_role)):

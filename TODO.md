@@ -49,8 +49,15 @@
         the matching sample times. Native SQL confirmed streaming and zero byte lag at 09:46
         UTC. See the
         [exporter and database comparison](tmp/tasks/dev/east-audit-lag-0943-20261129-aQULLk9o/README.md).
-  - [ ] Qualify the East audit replica-lag warning against primary replay metrics. Keep alerts
-        for sustained replay stalls and unavailable data. Replay both replicas before rollout.
+  - [x] Qualify and deploy the East audit replica-lag warning. The primary now reports replay
+        backlog for a streaming client with a known position. The rule checks the exact mirror
+        and keeps the lag condition when evidence is missing. Both replicas and the public
+        route verified the alert and its recordings. See the
+        [rollout and replay checks](tmp/tasks/dev/east-audit-lag-rule-20261129-OPQ2Ymku/README.md).
+  - [ ] Check missing audit lag metrics when two Pods overlap in one region. The missing-data
+        branch matches by region. Verify that a valid scrape cannot hide a missing sibling
+        metric, and keep one alert identity per region. See the
+        [rule review](tmp/tasks/dev/east-audit-lag-rule-20261129-OPQ2Ymku/reviews.md).
   - [x] Audit terminal Job alert delivery on November 29 at 05:39 UTC. Both named replicas and
         the public route agreed on 35 firing alerts. All 35 matched native Job UIDs, one
         acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit
