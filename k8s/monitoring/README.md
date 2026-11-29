@@ -575,11 +575,12 @@ confirms removal. A self-redirect permits another delete only after readback con
 same version is still present. At most three explicit delete calls occur. Unknown readbacks and
 mismatched version identities stop retention. Retention never issues an unversioned delete.
 
-`IHVAlertAuditBackupStale` alerts when a region's last scheduled success is over three hours
-old for ten minutes, or its success metric is absent for ten minutes. Check native Job status
-for individual failures within that interval, then check source access and regional object
-readback. Keep prior versions while resolving a failure. Native restore qualification and
-activation evidence belong in the
+`IHVCronJobRunFailed` warns after two minutes when a regional backup Job has a terminal failure
+newer than the schedule's last success. It also warns on a first terminal failure before any
+success. `IHVAlertAuditBackupStale` alerts when a region's last scheduled success is over three
+hours old for ten minutes, or its success metric is absent for ten minutes. Check native Job
+status, source access, and regional object readback. Keep prior versions while resolving a
+failure. Native restore qualification and activation evidence belong in the
 [recovery record](incidents/2026-10-03-alert-audit-recovery.md). The
 [Central runtime recovery](incidents/2026-11-11-alert-audit-central-recovery.md) shows how a
 completed export can still block scheduled success during failed container cleanup.

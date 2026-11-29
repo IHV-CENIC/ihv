@@ -63,11 +63,16 @@
         have identical bytes. The 03:11 Job passed, and the isolated restore matched both table
         fingerprints. See the
         [exact versions and recovery checks](tmp/tasks/dev/west-audit-0311-20261129-I3ITJhUX/README.md).
-  - [ ] Cover terminal failures of regional alert-audit backups. The live per-run rule omits
-        West, Central, and East. The separate three-hour stale alert did not fire before the
-        West 03:11 recovery. Verify the latest failed-run warning and recovery for all three
-        regions. See the
-        [notification coverage check](tmp/tasks/dev/west-audit-0311-20261129-I3ITJhUX/README.md#notification-coverage).
+  - [x] Cover terminal failures of regional alert-audit backups. Both replicas reproduced each
+        region's recorded failure and recovery. All three monitoring routes reported the 03:31
+        East failure. SMTP accepted one warning. The full repository gate passed. See the
+        [rule and delivery evidence](tmp/tasks/dev/audit-backup-run-alerts-0320-20261129-JADxtbPr/README.md).
+  - [/] Verify the next scheduled East alert-audit backup and warning recovery. The 03:31 UTC
+    Job failed at its anonymous S3 privacy check. An independent read verified the exact
+    private archive and restored 6,186 events. The failed run left no completion receipt. Both
+    nodes returned HTTP 403 on the default route. The original node reported no IPv6 route. The
+    observer tracks the 04:31 UTC schedule for exact readback and restore. See the
+    [original Job and archive](tmp/tasks/dev/east-audit-0331-20261129-PzgGBcbc/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
     replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
     missing claim samples and resolved actual mounted or removed claims in tests. The

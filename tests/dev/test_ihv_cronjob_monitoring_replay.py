@@ -110,15 +110,18 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
 
 
 @pytest.mark.parametrize(
-    "cronjob",
+    ("cronjob", "daily"),
     [
-        "direct-odm-state-backup-s3",
-        "direct-odm-state-backup-pacific",
-        "direct-odm-state-backup-east",
-        "map-dagster-artifacts-east",
+        ("direct-odm-state-backup-s3", True),
+        ("direct-odm-state-backup-pacific", True),
+        ("direct-odm-state-backup-east", True),
+        ("map-dagster-artifacts-east", True),
+        ("ihv-alert-audit-backup-west", False),
+        ("ihv-alert-audit-backup-central", False),
+        ("ihv-alert-audit-backup-east", False),
     ],
 )
-def test_daily_backup_alert_lifecycle(tmp_path: Path, cronjob: str) -> None:
+def test_backup_alert_lifecycle(tmp_path: Path, cronjob: str, daily: bool) -> None:
     """Replay raw exporter metrics through backup failure, freshness, and recovery."""
     import shutil
     import subprocess
@@ -171,7 +174,7 @@ def test_daily_backup_alert_lifecycle(tmp_path: Path, cronjob: str) -> None:
     )
     failed = "IHVCronJobRunFailed"
     stale = "IHVCronJobLastSuccessStale"
-    cases = [
+    failure_cases = [
         {
             "name": "terminal failure then later success",
             "interval": "1m",
@@ -197,6 +200,8 @@ def test_daily_backup_alert_lifecycle(tmp_path: Path, cronjob: str) -> None:
             ],
             "alert_rule_test": [check(failed, "3m", True)],
         },
+    ]
+    daily_cases = [
         {
             "name": "stale daily backup then fresh success",
             "interval": "1m",
@@ -248,7 +253,11 @@ def test_daily_backup_alert_lifecycle(tmp_path: Path, cronjob: str) -> None:
     replay = tmp_path / "replay.yaml"
     replay.write_text(
         yaml.safe_dump(
-            {"rule_files": [str(rule_file)], "evaluation_interval": "1m", "tests": cases}
+            {
+                "rule_files": [str(rule_file)],
+                "evaluation_interval": "1m",
+                "tests": [*failure_cases, *daily_cases] if daily else failure_cases,
+            }
         )
     )
     result = subprocess.run(

@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Alert on terminal West, Central, and East audit backup failures. All three monitoring routes
+  reported the 03:31 UTC East failure, and SMTP accepted one warning. See the
+  [rule and delivery checks](tmp/tasks/dev/audit-backup-run-alerts-0320-20261129-JADxtbPr/README.md).
+
 - Keep sorted-ODM registration tests offline. Their fixtures now supply a spatial metadata
   resolver alongside the asset availability check. All 44 focused tests pass with the
   production GDAL adapter blocked. See the
