@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Recheck the June 8 Big 2 processor approval. The live metadata UID and server dry run matched
+  the reviewed plan. The scheduled handoff still needs approval. See the
+  [approval preflight](tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md).
+
 - Verify the 19:31 UTC East alert-audit backup. The independent restore matched both table
   fingerprints and recovered 6,225 audit events. See the
   [scheduled restore](tmp/tasks/dev/east-audit-1931-20261129/README.md).

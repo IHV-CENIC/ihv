@@ -159,8 +159,12 @@
     complete candidates and one failed candidate. The June 8 journal still matches the frozen
     admission for 4,660 images. The fresh metadata Job and separate reader passed. They
     verified 3,728 spectral images in 932 complete families. The exact processor plan passed
-    server dry run. Obtain approval for its metadata Job UID and processor digest before the
-    scheduled handoff. See the
+    server dry run. The November 29 recheck matched the Job UID, plan digest, and admission
+    fingerprint. The metadata Job becomes eligible for cleanup on December 3 at 18:25 UTC.
+    Obtain approval for this exact UID and processor digest before the scheduled handoff. See
+    the
+    [current approval preflight](../tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md),
+    the
     [scheduled run and metadata preflight](../tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/dagster.md),
     [native rollout checks](../tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/dagster.md),
     [release and admission evidence](../tmp/tasks/dev/dagster-retry-release-1226-20261126-nKLpvy/README.md)
