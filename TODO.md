@@ -678,6 +678,10 @@
     default Prometheus, registry, and CVAT requests reached that address. The affected peer
     still timed out on 18 of 20 requests from the workstation and a cluster Pod. See the
     [DNS and paired route checks](tmp/tasks/dev/ingress-peer-recheck-2128-20261129-cCbm3i1A/README.md).
+    At 21:35 UTC Kubernetes sign-in stalled on the affected peer again. Four direct IPv6 checks
+    also timed out from the workstation. The default IPv4 checks passed, and the ordinary
+    Kubernetes CLI recovered at 21:39 UTC. See the
+    [issuer and IP family checks](tmp/tasks/dev/ingress-recurrence-2135-20261129-9h6Hcmpu/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
