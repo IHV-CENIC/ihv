@@ -106,10 +106,12 @@
     and 12 below minimum ISR. Broker 0 recorded high I/O pressure and zero memory pressure.
     Verify broker catch-up, backlog drain, and the next scheduled weather sync. See the
     [delivery and broker checks](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/README.md).
-  - [/] Restore three missing PurpleAir observations from the November 29 02:00 UTC Job.
-    InfluxDB matches the original hashes. Both ThingsBoard database copies had zero fields at
-    those timestamps. Verify scheduled delivery recovery before replay. See the
-    [Job and exact hash comparison](tmp/tasks/dev/purpleair-delivery-0200-20261129-maUuhOUB/README.md).
+  - [/] Restore five missing PurpleAir observations from the November 29 02:00 and 02:10 UTC
+    Jobs. InfluxDB matches the original hashes. Both ThingsBoard database copies had zero
+    fields at those timestamps. Verify scheduled delivery recovery before replay. See the
+    [first three observations](tmp/tasks/dev/purpleair-delivery-0200-20261129-maUuhOUB/README.md)
+    and the
+    [next two observations](tmp/tasks/dev/purpleair-delivery-0210-20261129-OujOocTt/README.md).
   - [/] Restore CVAT nginx after the second November 28 Redis restart. The backend socket
     returns HTTP 200. The public route returns HTTP 503 with zero ready endpoints. The
     Fullerton check attached both original claims and reached its deadline during CSI mounts.
