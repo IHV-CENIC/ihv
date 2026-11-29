@@ -124,6 +124,11 @@
     syncs on the same RBD image. CVAT logged refused Redis connections. The original nginx
     endpoint became unready and both public routes returned HTTP 503 again. See the
     [current Redis and disk evidence](tmp/tasks/dev/cvat-redis-0143-20261129-LZMC3SRR/README.md).
+    The nginx-only liveness candidate passed a native outage fixture. Readiness continued to
+    report HTTP 502 while nginx stayed up. Both original claims mounted read-only on the
+    current node. Rollout remains pending. The live Recreate Deployment allows other West
+    nodes, so verify both mounts on the selected replacement host. See the
+    [probe and mount qualification](tmp/tasks/dev/cvat-nginx-liveness-0207-20261129-UacCooGN/README.md).
   - [x] Restore the two Dagster runs held during the West CephFS incident. Both original Pods
         passed their mounts and succeeded. The original Jobs completed at 04:06:25 and 04:09:13
         UTC. See the

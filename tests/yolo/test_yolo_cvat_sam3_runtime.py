@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
 
 import yaml
@@ -40,6 +42,52 @@ def test_server_probes_allow_a_healthy_backend_to_answer() -> None:
     server = _cvat_values()["cvat"]["backend"]["server"]
     assert server["readinessProbe"]["timeoutSeconds"] == 5
     assert server["livenessProbe"]["timeoutSeconds"] == 5
+
+
+def test_server_nginx_liveness_does_not_call_the_application(tmp_path: Path) -> None:
+    """Keep nginx live during application failures and keep readiness end to end."""
+    script = (REPO_ROOT / "yolo" / "scripts" / "deploy_cvat.sh").read_text()
+    patch_header = (
+        'python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml"'
+        " <<'PY'\n"
+    )
+    patch = script.split(patch_header, 1)[1].split("\nPY\n", 1)[0]
+    template = tmp_path / "deployment.yml"
+    template.write_text(
+        """containers:
+        - name: cvat-nginx
+          imagePullPolicy: IfNotPresent
+          {{- if $localValues.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: /api/server/about
+              port: 8080
+          {{- end }}
+          {{- if $localValues.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: /api/server/about
+              port: 8080
+          {{- end }}
+        - name: other
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+"""
+    )
+    subprocess.run(
+        [sys.executable, "-", str(template)], input=patch, text=True, check=True, timeout=5
+    )
+    rendered = "\n".join(
+        line
+        for line in template.read_text().splitlines()
+        if not line.lstrip().startswith("{{")
+    )
+    nginx, other = yaml.safe_load(rendered)["containers"]
+    assert nginx["readinessProbe"] == {"httpGet": {"path": "/api/server/about", "port": 8080}}
+    assert nginx["livenessProbe"] == {"tcpSocket": {"port": 8080}}
+    assert other["livenessProbe"] == {"httpGet": {"path": "/health", "port": 8080}}
 
 
 def _cvat_sitecustomize() -> str:

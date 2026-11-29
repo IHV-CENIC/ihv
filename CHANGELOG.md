@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Qualify a CVAT nginx liveness probe that checks its listener. The native fixture kept nginx
+  running through application errors while readiness continued to fail. See the
+  [probe and mount qualification](tmp/tasks/dev/cvat-nginx-liveness-0207-20261129-UacCooGN/README.md).
+
 - Verify recovery of two Dagster runs delayed by West CephFS mounts. Both original Pods
   succeeded. See the
   [Pod and Job results](tmp/tasks/dev/cvat-warm-backend-0338-20261128-bjNXHcFo/README.md#dagster-and-west-capacity).

@@ -132,7 +132,7 @@ cvat:
         limits:
           cpu: "1"
           memory: 2Gi
-      # The nginx probes call the application, which can take over one second to answer.
+      # Readiness checks the application. The deployer makes liveness check the nginx listener.
       readinessProbe:
         timeoutSeconds: 5
       livenessProbe:
