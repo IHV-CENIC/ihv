@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 10:30 UTC PurpleAir retry and 35 firing terminal Job alerts. The retry matched the
+  observation in both stores. All 35 alerts matched their native Job UIDs, acknowledgments,
+  capture receipts, and one SMTP acceptance each. See the
+  [delivery reconciliation and readback](tmp/tasks/dev/alert-delivery-1031-20261129-JVCJiJyW/README.md).
+
 - Verify the 10:31 UTC East alert-audit backup. The isolated restore matched both table
   fingerprints and recovered 6,220 audit events from the verified private versions. All three
   monitoring routes matched the native completion. See the

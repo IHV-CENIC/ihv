@@ -64,6 +64,11 @@
         acknowledgment, one SMTP acceptance and one capture receipt each. The nine-day audit
         found zero duplicate failures across 70 terminal UIDs. See the
         [alert and delivery audit](tmp/tasks/dev/terminal-delivery-0540-20261129-0J5MxlxK/README.md).
+  - [x] Reconcile terminal alerts after the 10:30 UTC PurpleAir retry. All 35 firing alerts
+        matched one native failed Job UID, one saved acknowledgment, one capture receipt, and
+        one SMTP acceptance each. The completed PurpleAir Job produced zero terminal alerts.
+        Its reading matched InfluxDB and both ThingsBoard copies. See the
+        [delivery reconciliation and readback](tmp/tasks/dev/alert-delivery-1031-20261129-JVCJiJyW/README.md).
   - [x] Verify recovery of the November 29 08:01 UTC email-bridge failure. The original Pod
         stayed in initialization through the deadline. Its runtime reported sandbox and
         teardown errors. The Pod cleared on its own, and the 08:12 UTC scheduled Job reconciled
