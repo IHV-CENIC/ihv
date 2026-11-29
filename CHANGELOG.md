@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+- Reconcile the current CronJob success records after more Jobs expired. Retained metrics
+  confirm the Direct ODM completion. The weekly node-review status still points to a manual
+  run. See the
+  [current ownership audit](tmp/tasks/dev/cron-ownership-0542-20261129-RMmUnFMk/README.md).
+
 - Audit 35 firing terminal Job alerts on November 29. All matched native failures and had one
   SMTP acceptance and one capture receipt each. See the
   [delivery checks](tmp/tasks/dev/terminal-delivery-0540-20261129-0J5MxlxK/README.md).

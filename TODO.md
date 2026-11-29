@@ -1042,6 +1042,12 @@
         matches Git. A standalone native reviewer matched the local report for all 48 due node
         entries and four due process entries. See the
         [registry and native checks](tmp/tasks/dev/node-registry-drift-0306-20261129-7kHkiPIE/README.md).
+  - [x] Reconcile the November 29 CronJob success records after retention removed more Jobs.
+        Native Jobs explain 46 successes. Both monitoring replicas verify the expired Direct
+        ODM Job. The weekly review still reports the archived manual run. Three unverified
+        older successes belong to suspended schedules. The next weekly review is November 30 at
+        16:00 UTC. See the
+        [current ownership audit](tmp/tasks/dev/cron-ownership-0542-20261129-RMmUnFMk/README.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
