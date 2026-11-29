@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 05:15 UTC Weather.gov sync after its scheduled retry. Both ThingsBoard database
+  copies match all 242 fields for 121 KSTS observations. See the
+  [source and database checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/next-0515/scheduled-0515/README.md).
+
 - Recover three Dagster steps blocked by registry timeouts. All three original Jobs completed,
   and the parent run succeeded. The next scheduled health check passed. See the
   [recovery checks](tmp/tasks/dev/dagster-health-0510-20261129-hFMdlMMx/README.md).

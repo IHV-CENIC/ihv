@@ -186,6 +186,10 @@
         restored the missing fields. An independent read matched all 254 fields in both
         ThingsBoard database copies for the retry window. See the
         [failure and recovery checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/README.md).
+  - [x] Verify the November 29 05:15 UTC Weather.gov sync. The first attempt hit a TLS timeout.
+        The same Job completed at 05:23:24 UTC on its second attempt. An independent read
+        matched all 242 fields at 121 timestamps in both ThingsBoard database copies. See the
+        [scheduled recovery and readback](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/weather/next-0515/scheduled-0515/README.md).
   - [x] Verify the ChirpStack archive backlog cleared after the ThingsBoard outage. The Studio
         watchdog found three pending deliveries, with the oldest about four seconds old. The
         02:39 scheduled check passed. Both named replicas and the public route cleared its
