@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Test the pinned metrics proxy with two synthetic scrapes starting about 1.19 seconds apart.
+  The proxy completed both at 40 MiB and 64 MiB. See the
+  [isolated proxy checks](tmp/tasks/dev/ksm-aligned-scrapes-20261129-CDPk6S/README.md).
+
 - Verify recovery from the 15:17 UTC InfluxDB standby timeouts. Replication returned HTTP 204.
   Both databases matched 463 typed rows across 33 measurements. See the
   [replication and readback checks](tmp/tasks/dev/influx-standby-recurrence-1517-20261129-omqUCE/README.md).

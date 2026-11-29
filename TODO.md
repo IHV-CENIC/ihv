@@ -52,6 +52,11 @@
         each. Both audit databases found zero accepted standby memory warnings in the incident
         or post-rollout windows. See the
         [scrape and delivery comparison](tmp/tasks/dev/ksm-proxy-1556-20261129-SZtSSc/README.md).
+  - [x] Check near-simultaneous scrapes on the pinned metrics proxy image. Both HTTPS responses
+        passed at 40 MiB and 64 MiB. The clients started about 1.19 seconds apart and matched
+        all 2,968,621 samples per response. The production allocation at failure still needs
+        monitoring logs. See the
+        [isolated proxy checks](tmp/tasks/dev/ksm-aligned-scrapes-20261129-CDPk6S/README.md).
   - [x] Deploy the Kafka memory warning correction. Both named replicas and the public route
         verified the updated warning and both ratios for all three brokers. The replay put 438
         of 441 old warning samples below 70% on each replica. The warning keeps its original
