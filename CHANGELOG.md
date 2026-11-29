@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 11:15 UTC Weather.gov sync. Independent reads matched 238 fields across 119 KSTS
+  observations in both ThingsBoard copies. All three monitoring routes matched the scheduled
+  completion. See the
+  [source readback and monitoring checks](tmp/tasks/dev/weather-1115-20261129-AlDuX1Vd/README.md).
+
 - Verify completion of the original East Dagster writer and startup of the independent reader.
   The writer matched 138,064 files. The reader mounted the East claim read-only and identified
   the same receipt and its survey journal. See the

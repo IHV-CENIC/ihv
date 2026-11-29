@@ -101,6 +101,10 @@
         09:17:53 UTC. Both ThingsBoard copies matched 240 fields for 120 KSTS observations. The
         three monitoring routes matched the completion after a brief scrape difference. See the
         [source readback and scrape samples](tmp/tasks/dev/weather-0915-20261129-M0g5LV4l/README.md).
+  - [x] Verify the November 29 11:15 UTC Weather.gov sync. The scheduled Job completed at
+        11:17:47 UTC. Independent source reads matched 238 fields across 119 KSTS observations
+        in both ThingsBoard copies. All three monitoring routes matched the completion. See the
+        [source readback and monitoring checks](tmp/tasks/dev/weather-1115-20261129-AlDuX1Vd/README.md).
   - [x] Restore the November 28 01:31 UTC East audit backup. The isolated restore matched both
         tables. Three OOM kills in the replacement metrics proxy interrupted both replicas. The
         recorded backup time persisted. Native and raw monitoring results matched again by
