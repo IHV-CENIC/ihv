@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Restore the scheduled Dagster restart after the old webserver Pod record blocked its
+  replacement. Both Dagster services and STAC passed their application checks. See the
+  [rollout evidence](tmp/tasks/dev/map-restarts-0500-20261129-ocgeBjAT/README.md).
+
 - Start the November 29 East Dagster artifact readback observer. It tracks the original writer
   and waits for its receipt before launching one read-only reader. See the
   [handoff checks](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/README.md).

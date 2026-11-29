@@ -137,6 +137,12 @@
         at 04:50:30 UTC and reported four healthy run Pods. Both named replicas and the public
         route reported the new success and cleared the stale alert. See the
         [run and alert recovery](tmp/tasks/dev/dagster-health-0450-20261129-faVnfROp/README.md).
+  - [x] Restore the 05:00 UTC Dagster restart. The old webserver Pod record held the Recreate
+        rollout after the runtime removed its container. A UID-guarded cleanup released the
+        replacement. The original Job completed at 05:07:42 UTC. Dagster passed its application
+        check and all seven required daemon heartbeats were fresh. The scheduled STAC restart
+        also completed, and the replacement returned seven collections. See the
+        [rollout and application checks](tmp/tasks/dev/map-restarts-0500-20261129-ocgeBjAT/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
