@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 07:11 UTC West alert-audit backup. The exact-version read and isolated restore
+  passed. Both table fingerprints matched, with 6,214 recovered events. See the
+  [restore and monitoring checks](tmp/tasks/dev/west-audit-0711-20261129-aieKECED/README.md).
+
 - Start the standalone East CVAT catch-up after the original Job reached its deadline. The
   backup container started on the pinned host with the reviewed image. See the
   [native handoff checks](tmp/tasks/dev/east-cvat-natural-1129-6jBQ5BAY/handoff.md).
