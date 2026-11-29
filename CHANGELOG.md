@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the November 29 02:21 UTC Central audit backup by exact object version. The isolated
+  restore recovered 6,176 audit events. See the
+  [restore and monitoring checks](tmp/tasks/dev/central-audit-0221-20261129-3gKN3gkw/README.md).
+
 - Deploy independent nginx liveness for CVAT. The replacement mounted both original claims.
   Both public routes passed, and the temporary host guard kept the replacement on the tested
   node. See the

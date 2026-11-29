@@ -52,6 +52,11 @@
         events. Both named replicas and the public route matched the native completion at 02:13
         UTC. See the
         [exact restore and monitoring checks](tmp/tasks/dev/west-audit-0211-20261128-uXpCbLgn/README.md).
+  - [x] Verify the November 29 02:21 UTC Central alert-audit backup. The original Job completed
+        at 02:21:18 UTC. Independent readback verified both private versions. The isolated
+        restore matched both table fingerprints and recovered 6,176 audit events. Both named
+        replicas and the public endpoint matched the completion. See the
+        [exact object and restore checks](tmp/tasks/dev/central-audit-0221-20261129-3gKN3gkw/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert continuity guard in the shared rule. Both
     replicas reset both claim timers during proxy OOM gaps. The candidate retained all 36
     missing claim samples and resolved actual mounted or removed claims in tests. The
