@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Locate the Pacific mirror stall after its verification binding and before initial transfer. A
+  separate node confirmed the exclusive lock. See the
+  [session and lock checks](tmp/tasks/dev/pacific-relay-stage-20261129-kvpg78xg/README.md).
+
 - Arm a guarded standby backup for the November 30 East CVAT schedule. Kubernetes accepted the
   dry run. Twelve handoff tests passed. See the
   [observer and checks](tmp/tasks/dev/east-cvat-catchup-1130-va_ypiq4/README.md).

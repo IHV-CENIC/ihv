@@ -937,6 +937,11 @@
         Kubernetes admitted a suspended alternative in a server dry run. The writer remains
         active and both schedules remain suspended. See the
         [metadata and admission checks](tmp/tasks/dev/pacific-alternate-metadata-1743-20261129-FAlw4O/README.md).
+  - [x] Locate the stalled Pacific writer within its startup. Two read-only Jobs found its
+        exact verification binding and confirmed the exclusive lock from another node. The
+        writer still waits in CephFS before initial transfer. The storage owner needs its
+        pending metadata request. See the
+        [session and lock checks](tmp/tasks/dev/pacific-relay-stage-20261129-kvpg78xg/README.md).
   - [x] Explain the shared 12-hour warnings for the original East and Pacific Jobs. Both Jobs
         have 72-hour deadlines. The East read advanced at 44.70 MB/s, above the 36.74 MB/s
         needed by its deadline. Pacific still waits on CephFS metadata. Both audit copies found
