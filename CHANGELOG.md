@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+- Verify the 13:21 UTC Central alert-audit backup and warning recovery. A separate reader
+  verified both private object versions. An isolated restore matched both table fingerprints
+  and recovered 6,224 audit events. All three monitoring routes cleared the warning. SMTP
+  accepted one failure and one recovery email. See the
+  [scheduled restore and recovery](tmp/tasks/dev/central-audit-1321-20261129-eTCaTmbv/README.md).
+
 - Verify the 13:11 UTC West alert-audit backup. A separate reader matched both private object
   versions. An isolated restore matched both table fingerprints and recovered 6,224 audit
   events. All three monitoring routes matched the native completion. See the

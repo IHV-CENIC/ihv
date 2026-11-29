@@ -101,19 +101,18 @@
         GiB across both Pods. All 133 rollout samples showed two ready endpoints. Both new
         replicas passed 38 live checks each. The scheduled email bridge also completed. See the
         [resource and rollout checks](tmp/tasks/dev/alert-audit-sizing-20261129-7PW06ZZj/README.md).
-  - [/] Recover the November 29 12:21 UTC Central alert-audit backup. The scheduled upload
-    failed before an HTTP response. A standalone catch-up timed out while it waited for HTTP
-    100 Continue. Signed and unsigned HEAD requests to the same private object timed out after
-    TLS. Both monitoring replicas identified the same HAProxy Pod with a counter increase in
-    each upload window. Request logs remain with the gateway owner. SMTP accepted one failure
-    notification. Both failed prefixes later returned zero versions and delete markers. A new
-    catch-up completed at 13:02:38 UTC and removed zero versions. Independent restore matched
-    both table fingerprints and recovered 6,224 events. Verify the next natural backup and
-    scheduled warning recovery. See the
-    [backup checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/README.md) and
-    [matched requests and gateway counters](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/followup-1237.md)
-    and the
-    [catch-up and restore proof](tmp/tasks/dev/central-audit-recovery-1301-20261129-8SQGUaz3/README.md).
+  - [x] Recover the November 29 12:21 UTC Central alert-audit backup. The scheduled upload and
+        first catch-up timed out. Both failed prefixes later returned zero versions and delete
+        markers. The 13:02 catch-up restored coverage. The original 13:21 schedule completed at
+        13:21:27 UTC. A separate reader verified both private object versions. The isolated
+        restore matched both table fingerprints and recovered 6,224 events. All three
+        monitoring routes cleared the warning. SMTP accepted one failure and one recovery
+        email. The gateway owner still needs request logs to diagnose the upload failures. See
+        the
+        [gateway checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/followup-1237.md),
+        [catch-up restore](tmp/tasks/dev/central-audit-recovery-1301-20261129-8SQGUaz3/README.md),
+        and
+        [scheduled restore and recovery](tmp/tasks/dev/central-audit-1321-20261129-eTCaTmbv/README.md).
   - [x] Bind the November 29 08:01 UTC Haosu-09 incident to the original scheduled Jobs. Five
         Jobs across the bridge, both ChirpStack watchdogs, and the CVAT import autoscaler
         reached their deadlines. Both replicas recorded nine sandbox creation errors, 16
