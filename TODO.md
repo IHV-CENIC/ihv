@@ -282,6 +282,11 @@
         recovered 6,220 audit events. The replicas recorded the new result in successive
         successful scrapes. All three routes matched by 11:32:41 UTC. See the
         [restore and scrape checks](tmp/tasks/dev/east-audit-1131-20261129-4ybFnVSL/scheduled-1131/README.md).
+  - [x] Verify the November 29 12:31 UTC East alert-audit backup. A separate reader verified
+        both private object versions. An isolated PostgreSQL restore matched both table
+        fingerprints and recovered 6,221 audit events. Both named monitoring replicas and the
+        public route matched the native completion. See the
+        [restore and monitoring checks](tmp/tasks/dev/east-audit-1231-20261129-GzgVmUlI/README.md).
   - [x] Verify the November 28 coordinated East CVAT backup. A separate reader matched both
         receipts, the encrypted bundle, and all 337 private object versions. Application
         restore remains a separate check. See the

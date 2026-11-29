@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify the 12:31 UTC East alert-audit backup. A separate reader matched both private object
+  versions, and an isolated restore matched both table fingerprints. The restore recovered
+  6,221 audit events. All three monitoring routes matched the native completion. See the
+  [restore and monitoring checks](tmp/tasks/dev/east-audit-1231-20261129-GzgVmUlI/README.md).
+
 - Trace the 12:21 UTC Central alert-audit backup and its catch-up to two upload failures. The
   signed read checks also timed out. SMTP accepted one failure notification. See the
   [backup and transport checks](tmp/tasks/dev/central-audit-1221-20261129-ZUK20Uiq/README.md).
