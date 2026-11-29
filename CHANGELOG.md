@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 15:00 UTC West and Central InfluxDB metadata snapshots. Both 15:07 readers
+  verified the exact writer snapshot from its read-only destination claim. See the
+  [scheduled writers and readback](tmp/tasks/dev/influx-metadata-1500-20261129-zlk9aJ/README.md).
+
 - Compare seven-day ThingsBoard database memory peaks with the standby warnings. The
   CloudNativePG primary reached 12.54 GiB total. Replica 1 still uses its earlier timer
   restart. See the

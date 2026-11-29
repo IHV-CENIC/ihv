@@ -85,6 +85,10 @@
         writers completed. The 14:07 scheduled readers opened the exact snapshots from
         read-only destination claims. Both verified the Bolt files with zero problems. See the
         [scheduled writers and readback](tmp/tasks/dev/influx-metadata-1400-20261129-nfJh762M/README.md).
+  - [x] Verify the November 29 15:00 UTC West and Central InfluxDB metadata snapshots. Both
+        writers completed. The 15:07 scheduled readers opened the exact writer snapshots from
+        read-only destination claims and reported zero problems. See the
+        [scheduled writers and readback](tmp/tasks/dev/influx-metadata-1500-20261129-zlk9aJ/README.md).
   - [x] Verify recovery of the November 29 08:01 UTC email-bridge failure. The original Pod
         stayed in initialization through the deadline. Its runtime reported sandbox and
         teardown errors. The Pod cleared on its own, and the 08:12 UTC scheduled Job reconciled
