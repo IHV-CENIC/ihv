@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Verify the 08:15 UTC Weather.gov sync. Both ThingsBoard database copies matched all 232
+  fields for 116 KSTS observations. All three monitoring routes matched the completion. See the
+  [source and database checks](tmp/tasks/dev/weather-0815-20261129-dJscmJWL/scheduled-0815/README.md).
+
 - Match five scheduled deadlines to Haosu-09 runtime errors. All four affected schedules
   resumed. Both Prometheus replicas report the same container and sandbox error counts. See the
   [native Job and kubelet comparison](tmp/tasks/dev/haosu09-bridge-controls-20261129-MpOPTo76/README.md).
