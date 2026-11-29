@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- Recheck the Kafka portal memory formula after another container lifetime aged out. It
+  returned 81.9% for two lifetimes and 41.21% for the active container. See the
+  [current RSS and age-out check](tmp/tasks/dev/kafka-portal-1519-20261129-NRQW4D/README.md).
+
 - Verify the 15:11 UTC West alert-audit backup. A separate reader verified both private
   versions. An isolated restore matched both table fingerprints and recovered 6,225 events. All
   three monitoring routes matched the original completion. See the

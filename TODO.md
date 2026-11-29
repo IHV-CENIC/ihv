@@ -1379,6 +1379,10 @@
   active container used 40.82% to 40.83% of its 3 GiB request by the same median. All three
   broker cgroups recorded zero memory limit hits and OOM events. See the
   [current RSS and broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
+  At 15:19 UTC, all three monitoring routes gave about 81.9% for two container lifetimes and
+  41.21% for the active container. The last retired sample ages out after 02:15 UTC on
+  November 30. The permanent portal correction still needs NRP deployment. See the
+  [current RSS and age-out check](tmp/tasks/dev/kafka-portal-1519-20261129-NRQW4D/README.md).
 
 - [x] Measure Kafka broker 1 memory during the November 29 warning window. Five warnings and
       six recoveries reached SMTP. The working set peaked at 80.02% of its 3 GiB limit.
