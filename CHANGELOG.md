@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Verify the 04:11 UTC West alert-audit backup. A separate reader verified both private
+  versions, and the isolated restore matched both table fingerprints. See the
+  [backup and restore checks](tmp/tasks/dev/pacific-watch-rearm-0417-20261129-LAYLOgsv/west/README.md).
+
 - Verify the East shared-media seed and all five checksum readers finished. The writer receipt
   records 1,003,258 files. A separate readback uses the original East claim. See the
   [completion and handoff](tmp/tasks/dev/east-seed-completion-0401-20261129-dRdR3SOs/README.md).
