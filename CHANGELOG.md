@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+- Verify completion of the original East Dagster writer and startup of the independent reader.
+  The writer matched 138,064 files. The reader mounted the East claim read-only and identified
+  the same receipt and its survey journal. See the
+  [writer completion and reader startup](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/reader-handoff.md).
+
 - Verify the 11:21 UTC Central alert-audit backup. Independent reads matched both private
   versions. The isolated restore matched both table fingerprints and recovered 6,220 audit
   events. All three monitoring routes matched the native completion. See the

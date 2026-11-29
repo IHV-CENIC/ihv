@@ -858,10 +858,13 @@
       journal contains 55 products, including one recorded failure. See the
       [full journal read](tmp/tasks/dev/east-journal-full-parse-2317-wgnjik/README.md).
 
-- [/] Verify the November 29 East Dagster artifact backup. The original 04:13 UTC writer is
-  active. A bounded observer will verify the writer receipt, then start the independent
-  readback on the original East claim. Keep this item open until the reader passes. See the
-  [writer and handoff checks](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/README.md).
+- [/] Verify the November 29 East Dagster artifact backup. The original 04:13 UTC writer
+  completed at 11:21:46 UTC with 138,064 matching files. The independent reader is active on
+  the original East claim. Keep this item open until the reader passes. See the
+  [writer completion and reader startup](tmp/tasks/dev/east-dagster-1129-20261129-i4jb9EQy/reader-handoff.md).
+  - [x] Bind the independent reader to the new receipt. The reader became Ready on a separate
+        node and mounted only the East destination, read-only. Its manifest contains exactly
+        138,064 paths and one survey journal entry. The journal passed its opening-byte check.
   - [x] Verify the readback handoff and start the observer. The server dry run admitted the
         read-only plan with one CPU and 2 GiB. It uses the prior verified reader digest.
   - [x] Verify the live West survey journal during the November 29 East backup. Two reads
@@ -874,8 +877,7 @@
         still needs to publish its receipt before independent readback. See the
         [native Job and copy stage](tmp/tasks/dev/east-dagster-reconcile-20261129-YJfBXeQs/README.md).
   - [x] Verify that the original East writer began the destination checksum pass. The rclone
-        read counter increased by 2.60 GB in 79 seconds. The original Job and its observer
-        remain active. See the
+        read counter increased by 2.60 GB in 79 seconds. See the
         [destination checksum check](tmp/tasks/dev/central-redirect-recheck-20261129-uzrGVv8Q/east-writer.md).
 
 - [/] Trace the archived Splat worker files before packaging them. The trainer runtime owns the
