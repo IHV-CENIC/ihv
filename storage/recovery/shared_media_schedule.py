@@ -17,6 +17,7 @@ from storage.recovery.shared_media_verification import CONTROL, SHA256
 
 ROOT = Path(__file__).resolve().parents[2]
 _JOB_NAME_LABEL = "batch.kubernetes.io/job-name"
+_JOB_UID_FIELD = "metadata.labels['batch.kubernetes.io/controller-uid']"
 _READER_INDEX_FIELD = "metadata.labels['batch.kubernetes.io/job-completion-index']"
 
 
@@ -91,9 +92,8 @@ def render_schedule(
     west = _claim_uid(
         claims, namespace, volumes["source"]["persistentVolumeClaim"]["claimName"]
     )
-    destination = _claim_uid(
-        claims, namespace, volumes["mirror"]["persistentVolumeClaim"]["claimName"]
-    )
+    destination_claim = volumes["mirror"]["persistentVolumeClaim"]["claimName"]
+    destination = _claim_uid(claims, namespace, destination_claim)
     if west == destination:
         raise ValueError("The West source and destination claim UIDs must differ.")
     (worker,) = pod["containers"]
@@ -102,6 +102,7 @@ def render_schedule(
         resources["ephemeral-storage"] = "2Gi"
     volumes["temporary"]["emptyDir"]["sizeLimit"] = "2Gi"
     _expose_field(worker, "IHV_MIRROR_JOB_NAME", f"metadata.labels['{_JOB_NAME_LABEL}']")
+    _expose_field(worker, "IHV_MIRROR_JOB_UID", _JOB_UID_FIELD)
     _expose_field(worker, "IHV_MIRROR_NAMESPACE", "metadata.namespace")
 
     readers = []
@@ -149,6 +150,8 @@ def render_schedule(
             if volume["name"] in {data_volume, "mirror", "temporary"}
         ]
         (reader_worker,) = reader_pod["containers"]
+        for resources in reader_worker["resources"].values():
+            resources["cpu"] = "1"
         reader_worker["command"][-1] = "read-shards"
         reader_worker["args"] = [
             "--verification-cronjob",
@@ -187,6 +190,8 @@ def render_schedule(
         "--east-readers",
         str(len(mirror_nodes)),
     ]
+    if destination_claim == "ihv-data-cephfs-east-v1":
+        worker["args"].append("--parallel-destination-inventory")
     return {"apiVersion": "v1", "kind": "List", "items": [writer, *readers]}
 
 

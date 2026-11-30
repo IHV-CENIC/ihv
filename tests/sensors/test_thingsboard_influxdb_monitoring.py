@@ -171,7 +171,7 @@ def test_every_alert_has_routing_labels_and_operator_context() -> None:
         assert {"summary", "description"} <= rule["annotations"].keys(), name
 
 
-def test_timescaledb_memory_warning_with_real_prometheus(tmp_path: Path) -> None:
+def test_cache_backed_memory_warning_with_real_prometheus(tmp_path: Path) -> None:
     """Replay cache growth and preserve pressure and missing-metric alerts."""
     import shutil
     import subprocess
@@ -189,55 +189,128 @@ def test_timescaledb_memory_warning_with_real_prometheus(tmp_path: Path) -> None
     rule_file.write_text(
         yaml.safe_dump({"groups": resource_rules["spec"]["groups"] + rules["spec"]["groups"]})
     )
+    database = "thingsboard-timescaledb-0"
+    broker = "thingsboard-native-kafka-1"
     cases = [
-        ("database cache", "thingsboard-timescaledb-0", 6132244480, 4249366528, 0, 0),
-        ("database pressure", "thingsboard-timescaledb-0", 6500000000, 100000000, 1, 0),
-        ("missing cache metric", "thingsboard-timescaledb-0", 6500000000, None, 1, 0),
-        ("other workload", "thingsboard-native-postgres-0", 6500000000, 4000000000, 1, 0),
-        ("critical cache", "thingsboard-timescaledb-0", 7800000000, 5000000000, 0, 1),
+        ("database cache", database, "postgres", [(0, "a", 6132244480, 4249366528)], 0, 0),
+        ("database pressure", database, "postgres", [(0, "a", 6500000000, 100000000)], 1, 0),
+        ("missing database cache", database, "postgres", [(0, "a", 6500000000, None)], 1, 0),
+        (
+            "critical database cache",
+            database,
+            "postgres",
+            [(0, "a", 7800000000, 5000000000)],
+            0,
+            1,
+        ),
+        ("Kafka cache", broker, "kafka", [(0, "a", 2500000000, 900000000)], 0, 0),
+        ("Kafka pressure", broker, "kafka", [(0, "a", 2500000000, 100000000)], 1, 0),
+        ("Kafka cache absent", broker, "kafka", [(0, "a", 2500000000, None)], 1, 0),
+        (
+            "Kafka other cgroup cache",
+            broker,
+            "kafka",
+            [(0, "a", 2500000000, None), (1, "a", None, 900000000)],
+            1,
+            0,
+        ),
+        (
+            "Kafka cache exceeds working set",
+            broker,
+            "kafka",
+            [(0, "a", 2500000000, 2600000000)],
+            1,
+            0,
+        ),
+        (
+            "Kafka overlapping cgroups",
+            broker,
+            "kafka",
+            [(0, "a", 2500000000, 900000000), (1, "a", 2400000000, 900000000)],
+            1,
+            0,
+        ),
+        (
+            "Kafka same cgroup with two valid sources",
+            broker,
+            "kafka",
+            [(0, "a", 2500000000, 900000000), (0, "b", 2400000000, 900000000)],
+            0,
+            0,
+        ),
+        (
+            "Kafka preserves pressure from one source",
+            broker,
+            "kafka",
+            [(0, "a", 2500000000, 100000000), (0, "b", 2400000000, 900000000)],
+            1,
+            0,
+        ),
+        (
+            "Kafka requires cache from every working-set source",
+            broker,
+            "kafka",
+            [(0, "a", 2500000000, None), (0, "b", 2400000000, 900000000)],
+            1,
+            0,
+        ),
+        (
+            "Kafka rejects stale cache",
+            broker,
+            "kafka",
+            [(0, "a", 2500000000, "900000000" + " _" * 12)],
+            1,
+            0,
+        ),
+        ("critical Kafka cache", broker, "kafka", [(0, "a", 2900000000, 950000000)], 0, 1),
+        (
+            "other workload",
+            "thingsboard-native-postgres-0",
+            "postgres",
+            [(0, "a", 6500000000, 4000000000)],
+            1,
+            0,
+        ),
     ]
     tests = []
-    for name, pod, working_set, active_file, warning, critical in cases:
-        labels = f'namespace="nrp-thingsboard",pod="{pod}",container="postgres"'
+    for name, pod, container, samples, warning, critical in cases:
+        labels = f'namespace="nrp-thingsboard",pod="{pod}",container="{container}"'
+        request, limit = (3, 3) if container == "kafka" else (4, 8)
         series = [
-            {
-                "series": f'container_memory_working_set_bytes{{{labels},image="postgres"}}',
-                "values": f"{working_set}+0x12",
-            },
             {
                 "series": (
                     f"kube_pod_container_resource_limits{{{labels},"
                     'resource="memory",unit="byte"}'
                 ),
-                "values": "8589934592+0x12",
+                "values": f"{limit * 2**30}+0x12",
+            },
+            {
+                "series": (
+                    'kube_pod_status_phase{namespace="nrp-thingsboard",'
+                    f'pod="{pod}",phase="Running"}}'
+                ),
+                "values": "1+0x12",
+            },
+            {
+                "series": (
+                    f'kube_pod_container_resource_requests{{{labels},resource="memory"}}'
+                ),
+                "values": f"{request * 2**30}+0x12",
             },
         ]
-        series.extend(
-            [
-                {
-                    "series": (
-                        'kube_pod_status_phase{namespace="nrp-thingsboard",'
-                        f'pod="{pod}",phase="Running"}}'
-                    ),
-                    "values": "1+0x12",
-                },
-                {
-                    "series": (
-                        f'kube_pod_container_resource_requests{{{labels},resource="memory"}}'
-                    ),
-                    "values": "4294967296+0x12",
-                },
-            ]
-        )
-        if active_file is not None:
-            series.append(
-                {
-                    "series": (
-                        f'container_memory_total_active_file_bytes{{{labels},image="postgres"}}'
-                    ),
-                    "values": f"{active_file}+0x12",
-                }
-            )
+        for cgroup, source, working_set, active_file in samples:
+            cgroup_labels = f'{labels},image="{container}",id="/{cgroup}",job="{source}"'
+            for metric, value in (
+                ("container_memory_working_set_bytes", working_set),
+                ("container_memory_total_active_file_bytes", active_file),
+            ):
+                if value is not None:
+                    series.append(
+                        {
+                            "series": f"{metric}{{{cgroup_labels}}}",
+                            "values": f"{value}+0x12" if isinstance(value, int) else value,
+                        }
+                    )
         tests.append(
             {
                 "name": name,

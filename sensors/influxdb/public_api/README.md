@@ -213,10 +213,10 @@ PATCH, and DELETE return `405`. Unknown query parameters return `400`. A standby
 
 ## Capacity and monitoring
 
-Each replica requests and limits 1 CPU and 2Gi. The October 16 utilization review reduces
-excess reservations while keeping both replicas and the existing query bounds. Retained
-seven-day memory peaks at about 79 MiB per Pod. See the
-[capacity and recovery record](../../../tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+Each replica requests 850 millicores and 1,728 MiB. Each replica has a limit of one CPU and 2
+GiB. The November 29 review uses four days of measurements from both monitoring replicas. The
+largest two-minute CPU sample was 238 millicores, and total memory peaked at 83 MiB. See the
+[capacity and rollout record](../../../tmp/tasks/dev/readings-api-requests-1938-20261129/README.md).
 
 Each of the two replicas allows 10 requests per second with a burst of 120 requests. Each
 replica permits eight concurrent standby queries with a 60-second upstream timeout. These are

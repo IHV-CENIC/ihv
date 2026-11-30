@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import Mock
 
 import pytest
 
 from k8s.failure_logging.k8s_failure_alert_state import resource_key
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
+from k8s.monitoring import prometheus_failure_capture as capture
 from tests.support.prometheus_alert_test_support import firing_alert
 
 
@@ -344,6 +346,75 @@ def test_bridge_clears_transient_query_failure_without_outage_transition(
     assert bridge.run_bridge() == 0
     assert "prometheus_alert_fetch" not in store.state
     assert calls == []
+
+
+@pytest.mark.parametrize("query_outage", [False, True])
+def test_bridge_archives_controller_events_outside_notification_state(
+    monkeypatch, query_outage
+):
+    """Capture controller evidence even when no Prometheus alert can drive an email."""
+    store = _FakeStore()
+    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic")
+    monkeypatch.setenv("PROMETHEUS_ALERT_TEAM", "ihv")
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "3")
+    query = (
+        Mock(side_effect=OSError("Prometheus unavailable"))
+        if query_outage
+        else Mock(return_value=[])
+    )
+    monkeypatch.setattr(bridge, "_fetch_alerts", query)
+    controller_events = {
+        ("ihv-cenic", "event-a"): {"native_event": {"reason": "FailedCreate"}}
+    }
+    intake = Mock(return_value=controller_events)
+    capture = Mock(return_value=(True, False))
+    send = Mock()
+    monkeypatch.setattr(bridge, "controller_failure_alerts", intake)
+    monkeypatch.setattr(bridge, "capture_job_failure_alerts", capture)
+    monkeypatch.setattr(bridge, "_send_transition", send)
+
+    assert bridge.run_bridge() == 0
+    intake.assert_called_once_with(cursor="")
+    assert capture.call_args.args[0] == {}
+    assert capture.call_args.kwargs["controller_events"] == controller_events
+    send.assert_not_called()
+
+
+def test_controller_intake_at_capacity_keeps_email_delivery(monkeypatch):
+    """Defer the archive-only observation without blocking a firing alert transition."""
+    store = _FakeStore()
+    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic,nrp-thingsboard")
+    monkeypatch.setenv("PROMETHEUS_ALERT_TEAM", "ihv")
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    monkeypatch.setattr(capture, "_CONTROLLER_STATE_BUDGET", 1)
+    original = firing_alert("IHVFixtureAlert")
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: [original])
+    candidate = {
+        "labels": {
+            "namespace": "ihv-cenic",
+            "team": "ihv",
+            "job_name": "colmap-sfm-staged",
+            "alertname": "IHVBatchJobControllerRejection",
+            "event_uid": "event-a",
+        },
+        "activeAt": "2026-11-26T14:50:00Z",
+        "native_event": {},
+    }
+    intake = capture.ControllerEventPage(
+        {prometheus_alert_contract.alert_series_key(candidate): candidate}, following="later"
+    )
+    monkeypatch.setattr(bridge, "controller_failure_alerts", Mock(return_value=intake))
+    send = Mock()
+    monkeypatch.setattr(bridge, "_send_transition", send)
+
+    assert bridge.run_bridge() == 0
+    send.assert_called_once()
+    assert send.call_args.kwargs["details"] == original
+    assert capture.controller_event_cursor(store.state) == "later"
+    assert store.state[capture.STATE_KEY]["pending"] == {}
 
 
 def test_bridge_propagates_api_outage_transition_failure(monkeypatch) -> None:

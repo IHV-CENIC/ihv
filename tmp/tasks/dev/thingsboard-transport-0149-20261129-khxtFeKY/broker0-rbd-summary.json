@@ -1,0 +1,27 @@
+{
+  "node": "k8s-gen4-03.calit2.optiputer.net",
+  "device": "rbd0",
+  "peakIOInFlight": [48.0, "2026-11-29T01:49:07.476000+00:00"],
+  "largestWriteTimeSamples": [
+    {
+      "at": "2026-11-29T01:49:22.476000+00:00",
+      "writeCompletions": 162.0,
+      "combinedWriteSeconds": 602.166
+    },
+    {
+      "at": "2026-11-29T01:47:52.476000+00:00",
+      "writeCompletions": 156.0,
+      "combinedWriteSeconds": 458.14
+    },
+    {
+      "at": "2026-11-29T01:40:52.476000+00:00",
+      "writeCompletions": 76.0,
+      "combinedWriteSeconds": 372.153
+    },
+    {
+      "at": "2026-11-29T01:35:22.476000+00:00",
+      "writeCompletions": 190.0,
+      "combinedWriteSeconds": 317.02
+    }
+  ]
+}

@@ -258,7 +258,8 @@ The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creat
 Kubernetes Secrets with generated passwords when they do not already exist. It pulls the pinned
 chart into a temporary directory. It replaces the chart tag-only backend image join, so the
 custom server remains pinned by digest. It patches the `cvat-nginx` sidecar resources there, so
-the rendered Deployment satisfies the namespace admission policy.
+the rendered Deployment satisfies the namespace admission policy. The deployer also sets nginx
+liveness to check its listener on port 8080. Readiness still checks the CVAT application.
 
 The backend pods set `SMOKESCREEN_ENABLED=false` so CVAT can reach the trusted in-cluster RGW
 endpoint from `s3-credentials`. With smokescreen enabled, the CVAT S3 status checks route

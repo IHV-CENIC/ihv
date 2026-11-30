@@ -257,7 +257,12 @@ def test_sorted_route_association_survives_source_and_product_planning(tmp_path)
     metadata["set_validation"]["sets"] = [record]
     report = build_sorted_odm_pipeline_report(metadata, selected_set_id=source_id)
     store = CatalogStore.from_path(tmp_path / "route-catalog")
-    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+    register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
+    )
     assert (
         store.dataset_queries.load(source_id).data["route_boundary_id"] == "C High PG boundary"
     )

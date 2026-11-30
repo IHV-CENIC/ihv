@@ -1,0 +1,19 @@
+{
+  "observed": "2026-11-29T02:28:25.817457+00:00",
+  "deploymentUID": "b709615e-f153-4154-83fd-76ca7bbd8363",
+  "generation": 32,
+  "pod": "cvat-backend-server-55cc95754c-6bfw5",
+  "oldPodUID": "35205180-9fee-4d09-9dfc-2513bece6e53",
+  "podUID": "f191031e-e81d-46bb-9d77-a343144751fb",
+  "node": "k8s-gpu-2.ucsc.edu",
+  "readyEndpointUID": "f191031e-e81d-46bb-9d77-a343144751fb",
+  "claimUIDs": {
+    "cvat-backend-data-west-v1": "9cf390ae-7661-4ad2-88d9-732193c9c76a",
+    "ihv-data-cephfs-west-v1": "6cbe0c17-f03c-49fb-a5dd-699b3b641fe1"
+  },
+  "nginxRestarts": 0,
+  "routes": {
+    "/api/server/about": [200, 200, 200],
+    "/api/auth/rules": [200, 200, 200]
+  }
+}

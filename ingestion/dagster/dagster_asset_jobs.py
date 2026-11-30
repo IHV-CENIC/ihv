@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+import json
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from dagster import AssetSelection, define_asset_job  # type: ignore[import-not-found]
@@ -38,6 +39,21 @@ from ingestion.dagster.dagster_splat_assets import (
 
 if TYPE_CHECKING:
     from ingestion.dagster.dagster_standalone_assets import StandaloneDagsterAssetSet
+
+
+_DIRECT_ODM_RUN_K8S_TAGS = {
+    "dagster-k8s/config": json.dumps(
+        {
+            "container_config": {
+                "resources": {
+                    "requests": {"cpu": "1", "memory": "4Gi"},
+                    "limits": {"cpu": "1200m", "memory": "4608Mi"},
+                },
+            },
+        },
+        sort_keys=True,
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -139,6 +155,7 @@ def build_dagster_asset_jobs(
             "map_direct_odm_batch_job",
             direct_odm_batch_assets,
             _map_direct_odm_batch_run_config,
+            _DIRECT_ODM_RUN_K8S_TAGS,
         ),
         _DagsterAssetJobSpec(
             "map_splat_workflow_job", splat_workflow_assets, tags=_SPLAT_WORKFLOW_K8S_TAGS

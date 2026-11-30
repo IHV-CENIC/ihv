@@ -6,6 +6,7 @@ from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -26,10 +27,17 @@ PREFIX = "_backups/ihv_alert_audit/v1/"
 BUCKET = "ihv-cenic"
 RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
 ARCHIVE_NAME = re.compile(r"alert-audit-\d{8}T\d{6}Z-[0-9a-f]{8}\.dump\.age\Z")
+REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
+LOGGER = logging.getLogger(__name__)
 
 
 class _CentralSelfRedirect(ClientError):
     """Identify an exact Central delete redirect before SDK retry handlers run."""
+
+
+def _safe_request_id(value: str) -> str:
+    """Keep only bounded request IDs that can appear on one log line."""
+    return value if REQUEST_ID.fullmatch(value) else "-"
 
 
 def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
@@ -45,8 +53,23 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
         and target.username is None
     ):
         return None
-    location = response[0].headers.get("location")
+    headers = response[0].headers
+    location = headers.get("location")
     same_target = location == url
+    location_class = "absent"
+    if same_target:
+        location_class = "same"
+    elif location:
+        location_class = "different"
+    LOGGER.warning(
+        "Central S3 HTTP 302 operation=%s attempt=%d location=%s "
+        "s3_request_id=%s proxy_request_id=%s",
+        operation.name,
+        attempts,
+        location_class,
+        _safe_request_id(headers.get("x-amz-request-id", "")),
+        _safe_request_id(headers.get("x-request-id", "")),
+    )
     retry_read = (
         same_target
         and operation.name

@@ -40,6 +40,12 @@ keeps PostgreSQL shared memory in the estimate. A missing active-file metric ret
 original warning. The 85% critical rule and OOM rules still use their original signals. See the
 [2026-09-09 incident](incidents/2026-09-09-memory-deadman.md) for the measured values.
 
+For the native ThingsBoard Kafka brokers, the warning checks the working set minus active file
+cache. It suppresses a warning below 70% only when one cgroup supplies matching samples from
+every working-set scrape source. Missing, stale, or inconsistent cache data and overlapping
+cgroups leave the original warning eligible. The critical and OOM rules keep their original
+signals.
+
 Run the memory regression with `promtool` on `PATH`:
 
 ```bash
@@ -100,6 +106,9 @@ sample for each requested device. Duplicate scrapes are collapsed before aggrega
 data never counts as zero use. New rules must pass their full sustained duration before they
 fire. Short jobs can finish before that duration and require a separate batch review.
 
+The CPU underuse and pressure warnings stay firing for three minutes after their conditions
+stop matching. This delays recovery during brief telemetry gaps or changes across a threshold.
+
 For underuse, compare the last 72 hours and check whether the pod does useful intermittent
 work. Reduce a request only when its peaks and cache needs leave room. For pressure, inspect
 workload latency, throttling, OOM events, and queue depth before increasing capacity. High GPU
@@ -127,6 +136,13 @@ Job whose metrics disappear has an unknown outcome. A completed or failed Job do
 trigger that missing-outcome alert. Complete namespace metric loss suppresses the disappearance
 rule rather than classifying every Job as missing.
 
+The `IHVBatchJobNoPod` warning waits until the Job start time is more than two minutes old. It
+then requires the same state for one minute. This warning covers Jobs with positive parallelism
+and zero observed Pods. It excludes suspended Jobs, terminal Jobs and Jobs with prior Pod
+results. The existing collector saves Job controller events by UID, including any
+`FailedCreate` response. A direct API rejection of the Job create request leaves no Job for
+this warning. The submitter must retain that response.
+
 Confirmed terminal failures enter a durable pending queue before delivery. SMTP rejection
 leaves the event pending across missing metrics, Job deletion and bridge restarts. An accepted
 UID acknowledgment removes its pending entry without rearming the failure. A crash after the
@@ -139,6 +155,22 @@ and current and previous logs under the standard `_logs/job/ihv-cenic/` prefix. 
 runs outside the failed worker, so an OOM kill does not kill its collector. Capture uses
 namespace read permissions and cannot change workloads or read Secrets. The immutable failure
 package supplies the bridge and capture code in the existing image.
+
+Job captures keep only Pods owned by the captured Job UID. Because Pod log requests use a name,
+the collector checks the Pod UID before and after each set of log reads. The Job and Pod Event
+queries also use UIDs. If a Job was deleted or its name was reused, the collector can still
+archive Events for the alert's confirmed UID. A failure or disappearance alert without a valid
+Job UID keeps the alert alone and records an unknown outcome. The no-Pod warning can use the
+observed Job creation time to confirm the Job identity.
+
+For the `ihv-cenic` scope, the bridge also reads native Job controller `FailedCreate` events.
+It queues the event even if a Pod later starts before the no-Pod warning fires. Native event
+capture continues through a Prometheus outage and stays outside the email transition state.
+Each Event UID has a fixed archive path under its Job name. The queue retains the observed
+event through retry and Kubernetes event expiry. The reader processes a bounded API page each
+poll and resumes when the queue has space. An unavailable read keeps recent receipts. The
+[local and delegated submitters](../../splat/README.md#colmap--splat-job-flow) capture
+rejections that happen during Job apply.
 
 The bridge attempts at most two captures per poll, each with a 45-second limit. It publishes a
 completion marker only after all artifact uploads succeed. Failed captures retry independently
@@ -505,14 +537,18 @@ URL. Its natural LaunchAgent run and exact synthetic audit writes passed after T
 reconnection. Notification state and all other environment settings are retained. See the
 [recovery record](incidents/2026-10-03-alert-audit-recovery.md).
 
-The same `alert-audit-monitoring.yaml` includes four audit reliability rules. Missing or failed
-scrapes and stopped or missing East WAL receivers alert after two minutes. Replay lag above 60
-seconds, or a missing lag metric, alerts after five minutes. WAL claims alert after five
-minutes below 30 percent free space or without capacity statistics. These thresholds are
-warnings, not a data-loss guarantee. The existing bridge selects their IHV names and team
-labels. The rules do not promote a database or block West commits.
+The audit reliability rules in `alert-audit-monitoring.yaml` alert after two minutes of failed
+or missing scrapes or an unavailable WAL receiver. Replay lag above 60 seconds or missing lag
+data alerts after five minutes. Each mirror target needs its own lag metric. The rule reports
+one alert per region. A current primary scrape can clear the lag condition when the streaming
+client reports a replay position with zero pending bytes. The client address must match the
+mirror that reports lag. Missing or ambiguous samples leave the mirror's lag signal in effect.
+This check works with either region as the primary. WAL claims alert after five minutes below
+30 percent free space or without capacity statistics. The existing bridge selects the IHV alert
+names and team labels.
 
-Apply the maintained resources and inspect the rule object:
+Apply the maintained monitoring resources and inspect the rule object. Both audit PostgreSQL
+Cluster manifests refer to the custom query ConfigMap in this file.
 
 ```bash
 kubectl apply -f k8s/monitoring/alert-audit-monitoring.yaml
@@ -533,20 +569,28 @@ and incomplete files remain intact. A failed destination does not block the othe
 receipt records source snapshot counts and fingerprints. It does not claim restore verification
 or production roles and grants.
 
-Central reads retry at most twice after HTTP 302 responses that name the exact request URL. The
-HTTPS endpoint, request parameters, timeouts and normal SDK retry settings stay unchanged.
-Other HTTP 302 targets fail without forwarding the signed request. Central HTTP 302 writes stop
-before SDK redirect handling.
+Central reads retry at most twice when the HTTP 302 Location matches the exact request URL. The
+archive and receipt uploads use create-only PUTs. These PUTs retry at most twice if the
+Location matches or is missing. After an HTTP 412, the writer checks the saved object's exact
+version, bytes, and private ACL. Other HTTP 302 targets fail before the SDK can forward a
+signed request. The writer publishes the receipt only after it verifies the archive and its
+privacy.
+
+Use the CronJob's scheduled timestamp, the Job and Pod UIDs, and the writer log to trace a
+failed run. If the receipt upload fails, check for the private archive and receipt separately.
+Preserve the archive if the receipt is missing. A later successful run has its own receipt.
 
 Central retention checks the selected version after each delete. An explicit not-found result
 confirms removal. A self-redirect permits another delete only after readback confirms that the
 same version is still present. At most three explicit delete calls occur. Unknown readbacks and
 mismatched version identities stop retention. Retention never issues an unversioned delete.
 
-`IHVAlertAuditBackupStale` alerts after ten minutes when a region has no scheduled success in
-three hours, or its success metric is missing. Check source access and regional object
-readback. Keep prior versions while resolving a failure. Native restore qualification and
-activation evidence belong in the
+`IHVCronJobRunFailed` warns after two minutes when a regional backup Job has a terminal failure
+newer than the schedule's last success. It also warns on a first terminal failure before any
+success. `IHVAlertAuditBackupStale` alerts when a region's last scheduled success is over three
+hours old for ten minutes, or its success metric is absent for ten minutes. Check native Job
+status, source access, and regional object readback. Keep prior versions while resolving a
+failure. Native restore qualification and activation evidence belong in the
 [recovery record](incidents/2026-10-03-alert-audit-recovery.md). The
 [Central runtime recovery](incidents/2026-11-11-alert-audit-central-recovery.md) shows how a
 completed export can still block scheduled success during failed container cleanup.
@@ -580,6 +624,26 @@ Replay the candidate with `promtool` on `PATH`:
 
 ```bash
 .venv/bin/python -m pytest -q tests/dev/test_container_waiting_alert.py
+```
+
+## Attachment alert continuity
+
+The shared `VolumeAttachmentNoPod` rule lost its Pacific attachment timers during
+kube-state-metrics proxy OOM kills. The candidate records each `ihv-cenic` attachment condition
+from a healthy main proxy. It can use up to three minutes of observations when that proxy
+reports a failed scrape and its cluster has no healthy main proxy. A pending alert can fire
+during that interval when it reaches 15 minutes. See the
+[candidate replacement](patches/volume-attachment-no-pod.rules.yaml).
+
+In `ihv-cenic`, a scheduled Pod clears the alert for its own claim and node. Terminal Pods do
+not clear alerts. Other namespaces keep claim-wide matching. The candidate keeps the original
+alert labels and 15-minute delay. The monitoring owner must replace the existing alert in
+`monitoring/custom-alert` and add both recording rules before it in `custom.rules`.
+
+Run the candidate replay with `promtool` on `PATH`:
+
+```bash
+.venv/bin/python -m pytest -q tests/dev/test_volume_attachment_no_pod_alert.py
 ```
 
 ## Durable diagnostics for direct monitoring commands

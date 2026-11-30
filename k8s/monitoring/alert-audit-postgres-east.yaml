@@ -54,6 +54,10 @@ spec:
   postgresGID: 70
   enableSuperuserAccess: false
   enablePDB: true
+  monitoring:
+    customQueriesConfigMap:
+      - name: ihv-alert-audit-postgres-monitoring
+        key: queries
   certificates:
     serverTLSSecret: ihv-alert-audit-postgres-east-server
     serverCASecret: map-postgis-native-ca
@@ -83,10 +87,10 @@ spec:
   resources:
     requests:
       cpu: "1"
-      memory: 4Gi
+      memory: 2Gi
     limits:
       cpu: "1"
-      memory: 4Gi
+      memory: 2400Mi
   storage:
     storageClass: rook-ceph-block-east
     size: 10Gi

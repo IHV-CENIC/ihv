@@ -150,6 +150,15 @@ Activation requires `<report_root>/survey-area-policy.json`. Use `schema_version
 `seed_prefixes` list starts historical discovery at known physical captures. Delimiter-based
 scans also discover later captures under the sorted and unsorted M3M roots.
 
+An optional `launch_exclusions` list records reviewed leading exposure families. Each entry
+requires the exact physical `prefix` with its trailing slash, the full `inventory_sha256`, and
+the ordered `capture_uuids` of the leading families. The worker applies an entry only after
+native qualification. It holds a source when the selected physical copy, inventory or leading
+sequence differs. The exclusion changes the area discovery input and keeps the full native
+report and physical source registration. The discovery journal records each applied entry.
+Native approval counts the complete five-image families. When a review verifies companion
+JPEGs, its approval evidence also records the full header count and the excluded JPEG proofs.
+
 Source inventories must remain unchanged for two hours. Native checks resume in bounded batches
 across ticks. A pending capture holds its date until qualification finishes. Incomplete,
 conflicting or incompatible captures remain held. Clear contiguous contributions can proceed on

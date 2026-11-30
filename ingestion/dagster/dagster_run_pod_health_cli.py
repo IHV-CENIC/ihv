@@ -1,6 +1,6 @@
 """Render Dagster run-pod health from Kubernetes JSON payload files.
 
-The health-check ConfigMap mounts this command beside
+The operations image installs this command beside
 ``dagster_run_pod_health.py`` so it can import the dependency-free analysis
 owner without relying on the repository package layout.
 """

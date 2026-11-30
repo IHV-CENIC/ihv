@@ -164,7 +164,7 @@ staging manifests does not change either production Ingress or the public LoadBa
 | Component           | Minimum topology           | Resource and availability contract                                                                   |
 | ------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
 | PostgreSQL 16       | 3 CloudNativePG instances  | 1 synchronous standby, managed PDB, separate data/WAL volumes, 1.5 CPU and 12 GiB per Guaranteed Pod |
-| Kafka 4.0           | 3 KRaft broker/controllers | replication factor 3, minimum in-sync replicas 2, PDB 2, 1 CPU and 3 GiB per Guaranteed Pod          |
+| Kafka 4.0           | 3 KRaft broker/controllers | 3 replicas, 2 minimum in-sync replicas, PDB 2, 1,330m CPU request, 1,596m CPU limit, 3 GiB memory    |
 | ZooKeeper           | 3 instances                | cross-node anti-affinity, PDB 2, persistent state                                                    |
 | Valkey              | 1 instance                 | persistent append-only cache on an RWO Ceph volume. Database truth remains in PostgreSQL             |
 | Core                | 2-4 Pods                   | requests 500m/3584 MiB, limits 600m/4 GiB, slow scale-down, PDB 1                                    |
@@ -173,10 +173,12 @@ staging manifests does not change either production Ingress or the public LoadBa
 | CoAP and JavaScript | 1-3 and 1-4 Pods           | independent CPU autoscaling from a low idle floor                                                    |
 | Web UI and gateway  | 2 Pods each                | redundant stateless frontend path. Gateway has PDB 1                                                 |
 
-Every maintained container image is digest-pinned. Stateful components and the smaller
-stateless services keep equal CPU and memory requests and limits for Guaranteed QoS. Core and
-rule-engine use bounded Burstable resources so their requests follow measured load while the
-limits retain JVM and transient-work headroom. Only stateless ThingsBoard components have HPAs.
+Each image uses a digest. PostgreSQL, ZooKeeper, Valkey, and smaller stateless services use
+Guaranteed QoS. Kafka, Core, and rule engine use Burstable QoS. Their limits leave room for
+load peaks and recovery. Only stateless components use HPAs.
+
+The validator checks resources and QoS for each Kafka broker against its StatefulSet revision.
+It checks the kubelet resource report when present.
 
 PostgreSQL, Kafka, ZooKeeper, and Valkey remain continuously running. The PostgreSQL Pods
 retain 12 GiB each because the restored 13.3 GB database warmed about 6.4 GB of combined shared

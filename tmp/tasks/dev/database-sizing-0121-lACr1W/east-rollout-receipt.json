@@ -1,0 +1,19 @@
+{
+  "state": "verified",
+  "name": "thingsboard-timescaledb-east",
+  "podUid": "49f77f37-bc2b-4d53-94b2-baf5cca38878",
+  "oldPodUid": "030b8317-161c-49f5-bb3d-4f942f01ec4c",
+  "node": "service-01.nrp.mghpcc.org",
+  "pvcUid": "947417d7-5147-4c2c-9af5-0861b312183d",
+  "memoryLimitBytes": 12884901888,
+  "memoryPeakBytes": 162115584,
+  "oomEvents": 0,
+  "role": {
+    "inRecovery": true,
+    "databaseId": 7597982483823112243,
+    "walReplay": "37/2407FCE0",
+    "caughtUp": true,
+    "tls": true,
+    "sharedBuffers": "2457MB"
+  }
+}

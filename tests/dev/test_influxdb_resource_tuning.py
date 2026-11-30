@@ -40,10 +40,10 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
         "resources": {
             "requests": {
                 "cpu": "1",
-                "memory": "3500Mi",
+                "memory": "2Gi",
                 "ephemeral-storage": "0",
             },
-            "limits": {"cpu": "1", "memory": "4Gi", "ephemeral-storage": "10Gi"},
+            "limits": {"cpu": "1", "memory": "2400Mi", "ephemeral-storage": "10Gi"},
         },
     }
     assert standby == {
@@ -60,8 +60,8 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
             {"name": "INFLUXD_QUERY_MAX_MEMORY_BYTES", "value": "536870912"},
         ],
         "resources": {
-            "requests": {"cpu": "1", "memory": "3Gi"},
-            "limits": {"cpu": "1", "memory": "3Gi"},
+            "requests": {"cpu": "1", "memory": "2Gi"},
+            "limits": {"cpu": "1", "memory": "2Gi"},
         },
     }
 

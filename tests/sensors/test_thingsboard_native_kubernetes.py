@@ -1,7 +1,9 @@
 import math
+import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 import pytest
@@ -91,6 +93,7 @@ def test_critical_pods_have_bounded_resources():
     burstable_workloads = {
         "thingsboard-native-core",
         "thingsboard-native-rule-engine",
+        "thingsboard-native-kafka",
     }
     for path, document in _documents():
         for pod_spec in _pod_specs(document):
@@ -219,6 +222,8 @@ def test_stateful_reliability_contracts():
     assert kafka_env["KAFKA_CFG_CONTROLLER_QUORUM_REQUEST_TIMEOUT_MS"] == "10000"
     assert kafka_env["KAFKA_CFG_CONTROLLER_QUORUM_FETCH_TIMEOUT_MS"] == "30000"
     kafka_container = kafka["template"]["spec"]["containers"][0]
+    assert kafka_container["resources"]["requests"]["cpu"] == "1330m"
+    assert kafka_container["resources"]["limits"]["cpu"] == "1596m"
     assert kafka_container["resources"]["requests"]["memory"] == "3Gi"
     assert kafka_container["resources"]["limits"]["memory"] == "3Gi"
     assert kafka_container["startupProbe"]["tcpSocket"]["port"] == "client"
@@ -456,14 +461,82 @@ def test_native_validator_requires_live_topic_durability_readback() -> None:
 
 
 def test_native_validator_enforces_targeted_burstable_qos() -> None:
-    """Allow Burstable QoS only for the measured Java workers."""
+    """Allow Burstable QoS for the measured Java workers and the Kafka brokers."""
 
     script = (MANIFEST_DIR / "validate_native_stack.sh").read_text()
+    qos_filter = (MANIFEST_DIR / "pod_qos.jq").read_text()
 
-    assert 'test("^thingsboard-native-(core|rule-engine)-")' in script
-    assert '.status.qosClass == "Burstable"' in script
-    assert '.status.qosClass == "Guaranteed"' in script
+    assert 'test("^thingsboard-native-(core|rule-engine)-")' in qos_filter
+    assert "pod_qos.jq" in script
     assert "qos=bounded" in script
+
+
+def test_native_validator_matches_kafka_pods_to_owned_revisions() -> None:
+    """Accept mixed broker revisions during an update and reject resource drift."""
+    jq = shutil.which("jq")
+    if jq is None:
+        pytest.skip("jq is required for the native pod resource check")
+
+    def resources(request: str, limit: str) -> dict[str, dict[str, str]]:
+        return {
+            "requests": {"cpu": request, "memory": "3Gi", "ephemeral-storage": "512Mi"},
+            "limits": {"cpu": limit, "memory": "3Gi", "ephemeral-storage": "2Gi"},
+        }
+
+    revisions = {
+        "original": resources("2", "2"),
+        "trial": resources("1", "2"),
+        "updated": resources("1330m", "1596m"),
+    }
+    items = [
+        {
+            "metadata": {
+                "name": f"thingsboard-native-kafka-{ordinal}",
+                "labels": {"controller-revision-hash": revision},
+                "ownerReferences": [
+                    {"kind": "StatefulSet", "controller": True, "uid": "kafka-set"},
+                ],
+            },
+            "spec": {"containers": [{"name": "kafka", "resources": budget}]},
+            "status": {
+                "qosClass": "Guaranteed" if revision == "original" else "Burstable",
+                "containerStatuses": [{"name": "kafka", "resources": budget}],
+            },
+        }
+        for ordinal, (revision, budget) in enumerate(revisions.items())
+    ]
+
+    def verify() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                jq,
+                "-e",
+                "--arg",
+                "kafka_uid",
+                "kafka-set",
+                "--argjson",
+                "kafka_revisions",
+                json.dumps(revisions),
+                "-f",
+                str(MANIFEST_DIR / "pod_qos.jq"),
+            ],
+            input=json.dumps({"items": items}),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+
+    valid = verify()
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    items[2]["status"]["containerStatuses"][0]["resources"] = revisions["trial"]
+    assert verify().returncode == 1
+    items[2]["status"]["containerStatuses"][0]["resources"] = revisions["updated"]
+    items[2]["spec"]["containers"][0]["resources"] = revisions["trial"]
+    assert verify().returncode == 1
+    items[2]["spec"]["containers"][0]["resources"] = revisions["updated"]
+    items[2]["metadata"]["ownerReferences"][0]["uid"] = "another-set"
+    assert verify().returncode == 1
 
 
 def test_gateway_workers_fit_container_cpu_budget() -> None:

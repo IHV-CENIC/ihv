@@ -1,0 +1,44 @@
+{
+  "east": {
+    "role": {
+      "standby": true,
+      "replayCaughtUp": true,
+      "database": "timescaledb"
+    },
+    "reads": [
+      {
+        "executionMilliseconds": 0.731,
+        "sharedReads": 0,
+        "sharedHits": 331,
+        "indexRows": 957
+      },
+      {
+        "executionMilliseconds": 0.426,
+        "sharedReads": 0,
+        "sharedHits": 331,
+        "indexRows": 957
+      }
+    ]
+  },
+  "pacific": {
+    "role": {
+      "standby": true,
+      "replayCaughtUp": true,
+      "database": "timescaledb"
+    },
+    "reads": [
+      {
+        "executionMilliseconds": 0.644,
+        "sharedReads": 0,
+        "sharedHits": 331,
+        "indexRows": 957
+      },
+      {
+        "executionMilliseconds": 0.412,
+        "sharedReads": 0,
+        "sharedHits": 331,
+        "indexRows": 957
+      }
+    ]
+  }
+}

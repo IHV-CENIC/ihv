@@ -70,7 +70,10 @@ def test_group_registration_requires_physical_sources_without_creating_group_ali
 
     with pytest.raises(ValueError, match="source prefix has 0 catalog records"):
         register_published_sorted_odm_products(
-            report, store, public_asset_probe=lambda _uri: True
+            report,
+            store,
+            public_asset_probe=lambda _uri: True,
+            public_spatial_metadata_resolver=lambda _uri: None,
         )
 
     assert store.dataset_queries.list() == []
@@ -88,7 +91,10 @@ def test_group_registration_reuses_exact_physical_sources_and_corrects_alias_ids
     _register_physical_test_source(store, "canonical-two", inputs[1]["set_prefix"])
 
     result = register_published_sorted_odm_products(
-        report, store, public_asset_probe=lambda _uri: True
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
     )
 
     assert result["source_registration"]["registered_dataset_ids"] == []
@@ -120,7 +126,10 @@ def test_group_registration_rejects_duplicate_records_at_one_physical_prefix(
 
     with pytest.raises(ValueError, match="source prefix has 2 catalog records"):
         register_published_sorted_odm_products(
-            report, store, public_asset_probe=lambda _uri: True
+            report,
+            store,
+            public_asset_probe=lambda _uri: True,
+            public_spatial_metadata_resolver=lambda _uri: None,
         )
 
     assert report["sets"][0]["set_id"] not in [
@@ -138,7 +147,10 @@ def test_group_registration_rejects_repeated_physical_input(tmp_path) -> None:
 
     with pytest.raises(ValueError, match="lineage repeats a physical source"):
         register_published_sorted_odm_products(
-            report, store, public_asset_probe=lambda _uri: True
+            report,
+            store,
+            public_asset_probe=lambda _uri: True,
+            public_spatial_metadata_resolver=lambda _uri: None,
         )
 
 
@@ -199,7 +211,10 @@ def test_cached_physical_source_reuses_catalog_without_rewriting_annotations(
     stac_before = {p: p.read_bytes() for p in store.layout.stac_items_dir.rglob("*.json")}
 
     result = register_published_sorted_odm_products(
-        report, store, public_asset_probe=lambda _: public
+        report,
+        store,
+        public_asset_probe=lambda _uri: public,
+        public_spatial_metadata_resolver=lambda _uri: None,
     )
 
     assert store.dataset_queries.load(canonical_id).to_dict() == source
@@ -247,7 +262,10 @@ def test_cached_source_ambiguity_rejects_before_any_catalog_write(tmp_path) -> N
 
     with pytest.raises(ValueError, match="source prefix has 2 catalog records"):
         register_published_sorted_odm_products(
-            report, store, public_asset_probe=lambda _: True
+            report,
+            store,
+            public_asset_probe=lambda _uri: True,
+            public_spatial_metadata_resolver=lambda _uri: None,
         )
 
     assert {p: p.read_bytes() for p in store.root.rglob("*") if p.is_file()} == before
@@ -271,7 +289,10 @@ def test_cached_source_lookup_keeps_asset_class_in_identity(tmp_path, other_clas
     frozen = store.dataset_queries.load("other-class").to_dict()
 
     result = register_published_sorted_odm_products(
-        report, store, public_asset_probe=lambda _: True
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
     )
 
     assert store.dataset_queries.load("other-class").to_dict() == frozen
@@ -303,7 +324,10 @@ def test_cached_source_ambiguity_blocks_an_earlier_new_source_write(tmp_path) ->
 
     with pytest.raises(ValueError, match="source prefix has 2 catalog records"):
         register_published_sorted_odm_products(
-            report, store, public_asset_probe=lambda _: True
+            report,
+            store,
+            public_asset_probe=lambda _uri: True,
+            public_spatial_metadata_resolver=lambda _uri: None,
         )
 
     assert {p: p.read_bytes() for p in store.root.rglob("*") if p.is_file()} == before

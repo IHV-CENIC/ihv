@@ -81,7 +81,7 @@ def test_backup_freshness_alert_detects_each_missing_or_stale_region(
                 (root / "k8s/monitoring/alert-audit-monitoring.yaml").read_text()
             )
         )[-1]["spec"]["groups"][0]["rules"]
-        if item["alert"] == "IHVAlertAuditBackupStale"
+        if item.get("alert") == "IHVAlertAuditBackupStale"
     )
     series = []
     for location in ("west", "central", "east"):

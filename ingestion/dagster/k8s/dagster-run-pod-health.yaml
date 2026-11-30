@@ -63,7 +63,6 @@ spec:
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - nautilus01.hsrn.nyu.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - tusk-ps.sox.net
@@ -99,7 +98,7 @@ spec:
                   mountPath: /runtime
           containers:
             - name: run-pod-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:72f19ba34353d6ead6c3b1ced0e55118cc9f4ffb5e4c16850d7760dc99e111d2
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8a4bae14d72c9d84fdc36e8f2f23f22a24ed0aed8b723bca6081f91229197b3c
               imagePullPolicy: IfNotPresent
               workingDir: /
               command:

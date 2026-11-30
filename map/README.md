@@ -1879,7 +1879,8 @@ The Dagster UI intentionally exposes a small operator surface:
   ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
 - `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, download
   each approved source set to shared scratch, and run the pinned ODM 3.6.2 dataset stage with 2
-  CPUs and 16 GiB before submitting full-resource processing. The metadata Job writes ODM's
+  CPUs and 16 GiB before submitting full-resource processing. The Dagster run worker requests
+  one CPU and 4 GiB to coordinate the separate Kubernetes Jobs. The metadata Job writes ODM's
   native `images.json` and a SHA-256 manifest for every source file. The processor checks the
   cache, source bytes, camera pitch, and complete multispectral input families before using the
   metadata. RGB images in a multispectral source hold the combined input; the unmatched images
@@ -2463,8 +2464,11 @@ The original `map-dagster-data`, intermediate `map-dagster-data-v2`, and stale
 `map-dagster-data-v3` claims were removed from the live namespace on June 15, 2026 after
 important report and Dagster metadata paths were archived under
 `/var/lib/map-ingestion/_legacy-pvc-backup/20260615T221243Z/` on the retained recovery source
-`map-dagster-data-v5`. The run workers use v6. Retain v5 until a real post-cutover run and
-WebDAV report check have succeeded.
+`map-dagster-data-v5`. On November 27 a read-only check found nine archive files under the
+claim's `map-ingestion` subdirectory and hashed one complete file. A direct ODM batch passed on
+`map-dagster-data-west-v1`. The WebDAV copy of the current report matched the bytes on that
+West claim. See the
+[archive and West runtime checks](../tmp/tasks/dev/pacific-dagster-v5-readonly-2141-Wl9wWe/README.md).
 
 Use in-cluster run status, logs, and report artifacts for production Dagster operations. Do not
 restore a workstation supervisor or a detached port-forward.

@@ -1,0 +1,35 @@
+{
+  "writerUid": "f162951b-a871-43e2-b115-89c8795be00a",
+  "readerUids": {
+    "ihv-mirror-launch-1128-west-reader-r1-29930521": "dc7155cb-ab13-4207-b2ed-50573076a8f3",
+    "ihv-mirror-launch-1128-destination-reader-r1-29930521": "d18805b7-6bcb-42e7-a4b7-6b62caef8862"
+  },
+  "sourceUid": "a6ed1041-68fc-469a-98b0-de1847146145",
+  "destinationUid": "ecac6897-0678-46cf-81ae-6850c7b775c0",
+  "readbackUid": "be1cbde1-44b9-4af6-82d2-b0f978a42384",
+  "readback": {
+    "verified_files": 8,
+    "verified_bytes": 122880,
+    "receipt_sha256": "b3bd5a15820f2dc9f728914b1b046644e540c8000dd098598c6cd79879934172",
+    "source_access": false,
+    "writes": 0
+  },
+  "cronUid": "e56241ab-c473-4729-b114-fb85771fc768",
+  "writerStart": "2026-11-28T02:01:00+00:00",
+  "writerCompletion": "2026-11-28T02:01:55+00:00",
+  "readers": {
+    "ihv-mirror-launch-1128-west-reader-r1-29930521": {
+      "uid": "dc7155cb-ab13-4207-b2ed-50573076a8f3",
+      "start": "2026-11-28T02:01:22+00:00",
+      "complete": "2026-11-28T02:01:50+00:00",
+      "activeDeadlineSeconds": 263
+    },
+    "ihv-mirror-launch-1128-destination-reader-r1-29930521": {
+      "uid": "d18805b7-6bcb-42e7-a4b7-6b62caef8862",
+      "start": "2026-11-28T02:01:24+00:00",
+      "complete": "2026-11-28T02:01:54+00:00",
+      "activeDeadlineSeconds": 261
+    }
+  },
+  "cleanupVerified": true
+}

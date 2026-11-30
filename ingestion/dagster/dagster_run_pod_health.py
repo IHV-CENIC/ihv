@@ -273,7 +273,10 @@ def pending_status_problem(
     if condition is None:
         event = latest_warning_event(pod, events)
         if event is None:
-            return None
+            spec = pod.get("spec")
+            if not isinstance(spec, Mapping) or not spec.get("nodeName"):
+                return None
+            reason, message = "StartupPending", ""
         else:
             reason, message = event
             if transient_image_pull_message(message):

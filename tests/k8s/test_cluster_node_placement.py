@@ -1,6 +1,7 @@
 """Require shared exclusions alongside mutable Splat host pools."""
 
 from copy import deepcopy
+import json
 
 import pytest
 
@@ -78,15 +79,36 @@ def test_unknown_profile_and_fully_excluded_pool_fail_closed():
         constrain_job_nodes(job(), profiles=["dagster-runs"], eligible_nodes=[bad])
 
 
-def test_workload_scope_and_runtime_pool_changes():
-    registry = load_manifest(MANIFEST)
-    scoped = set(registry["profiles"]["audit-backup-east"]) - set(
-        registry["profiles"]["dagster-runs"]
+def test_workload_scope_and_runtime_pool_changes(tmp_path):
+    record = {
+        "reason": "Fixture outage",
+        "evidence": ["fixture"],
+        "last_reviewed": "2026-01-01",
+        "review_due": "2026-01-02",
+    }
+    registry_path = tmp_path / "registry.json"
+    registry_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "owner": "fixture",
+                "review_interval_days": 7,
+                "profiles": {"dagster-runs": ["worker-host"], "backup": ["backup-host"]},
+                "nodes": {"worker-host": record, "backup-host": record},
+                "targets": [],
+            }
+        )
     )
-    # Other workload failures must not silently become worker exclusions.
-    result = constrain_job_nodes(job(), profiles=["dagster-runs"], eligible_nodes=["new-host"])
+    result = constrain_job_nodes(
+        job(),
+        profiles=["dagster-runs"],
+        eligible_nodes=["new-host"],
+        registry_path=registry_path,
+    )
     expressions = result["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"]
-    assert not scoped.intersection(expressions[0]["values"])
-    assert expressions[1]["values"] == ["new-host"]
+    assert expressions == [
+        {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": ["worker-host"]},
+        {"key": "kubernetes.io/hostname", "operator": "In", "values": ["new-host"]},
+    ]

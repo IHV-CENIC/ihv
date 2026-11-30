@@ -12,10 +12,45 @@ spec:
     spec:
       restartPolicy: Never
       serviceAccountName: __SCENE_RUNNER_SERVICE_ACCOUNT__
+      # __SUBMISSION_ARCHIVE_BEGIN__
+      initContainers:
+        - name: install-submission-archive
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:6336a0866155e47a28af5449f9338bf4a9719d3ab6f286c137f081fb154b9bbd
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              cp /opt/ihv-runtime/failure-logging.pyz /submission-archive/ ||
+                echo "The Splat submission archive package is unavailable." >&2
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - name: submission-archive
+              mountPath: /submission-archive
+      volumes:
+        - name: submission-archive
+          emptyDir: {}
+      # __SUBMISSION_ARCHIVE_END__
       containers:
         - name: runner
           image: __KUBECTL_IMAGE__
           imagePullPolicy: __SCENE_IMAGE_PULL_POLICY__
+          # __SUBMISSION_ARCHIVE_BEGIN__
+          volumeMounts:
+            - name: submission-archive
+              mountPath: /submission-archive
+              readOnly: true
+          # __SUBMISSION_ARCHIVE_END__
           resources:
             requests:
               cpu: "__SCENE_RUNNER_CPU__"
@@ -24,6 +59,28 @@ spec:
               cpu: "__SCENE_RUNNER_CPU__"
               memory: "__SCENE_RUNNER_MEMORY__"
           env:
+            # __SUBMISSION_ARCHIVE_BEGIN__
+            - name: SUBMISSION_ARCHIVE_ENABLED
+              value: "1"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: "__S3_SECRET_NAME__"
+                  key: AWS_ACCESS_KEY_ID
+                  optional: true
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: "__S3_SECRET_NAME__"
+                  key: AWS_SECRET_ACCESS_KEY
+                  optional: true
+            - name: LOG_S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: "__S3_SECRET_NAME__"
+                  key: S3_ENDPOINT_URL
+                  optional: true
+            # __SUBMISSION_ARCHIVE_END__
             - name: RUN_COLMAP
               value: "__RUN_COLMAP__"
             - name: RUN_TRAIN
@@ -105,6 +162,37 @@ spec:
 
               ns="$K8S_NAMESPACE"
 
+              submit_child_job() {
+                child_job="$1"
+                archive=/submission-archive/failure-logging.pyz
+                if [ "$ns" = "ihv-cenic" ] && [ "${SUBMISSION_ARCHIVE_ENABLED:-0}" = "1" ]; then
+                  apply_without_archive_credentials='
+                    unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN LOG_S3_ENDPOINT_URL
+                    exec kubectl "$@"
+                  '
+                  if [ -r "$archive" ] && [ -n "${AWS_ACCESS_KEY_ID:-}" ] &&
+                     [ -n "${AWS_SECRET_ACCESS_KEY:-}" ] &&
+                     PYTHONPATH="$archive" python3 -c '
+              import tempfile
+              from k8s.failure_logging import run_with_python_failure_logging
+
+              with tempfile.TemporaryDirectory():
+                  pass
+              ' >/dev/null 2>&1; then
+                    POD_NAMESPACE="$ns" RESOURCE_TYPE=job RESOURCE_NAME="$child_job" \
+                      PERSIST_COMMAND_LOGS_ONLY=1 SEND_FAILURE_ALERTS=0 \
+                      PERSIST_LOG_MAX_BYTES=65536 PERSIST_HELPER_TIMEOUT_SECONDS=15 \
+                      PERSIST_LOG_REDACT_ENV=AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN \
+                      python3 "$archive" -- sh -c "$apply_without_archive_credentials" sh -n "$ns" apply -f -
+                    return $?
+                  fi
+                  echo "The Splat submission archive is unavailable." >&2
+                  sh -c "$apply_without_archive_credentials" sh -n "$ns" apply -f -
+                  return $?
+                fi
+                kubectl -n "$ns" apply -f -
+              }
+
               wait_job() {
                 job="$1"
                 i=0
@@ -140,11 +228,11 @@ spec:
               fi
 
               if [ "$RUN_COLMAP" = "1" ]; then
-                printf '%s' "$COLMAP_JOB_MANIFEST" | base64 -d | kubectl -n "$ns" apply -f -
+                printf '%s' "$COLMAP_JOB_MANIFEST" | base64 -d | submit_child_job "colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
                 wait_job "colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
               fi
               if [ "$RUN_TRAIN" = "1" ]; then
-                printf '%s' "$TRAIN_JOB_MANIFEST" | base64 -d | kubectl -n "$ns" apply -f -
+                printf '%s' "$TRAIN_JOB_MANIFEST" | base64 -d | submit_child_job "train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
                 wait_job "train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
               fi
               echo "OK: completed scene=${SCENE_ID} run=${RUN_ID} out=${S3_PREFIX_OUT}"

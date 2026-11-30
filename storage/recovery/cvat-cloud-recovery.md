@@ -162,7 +162,12 @@ cloud receipt for destination-only frame and export checks. A completion receipt
 `applicationRestoreQualified` false until a separate application drill passes.
 
 Production now uses PostgreSQL 18.6. The retained earlier capture used PostgreSQL 18.6 export
-tools with the former PostgreSQL 15.2 source. Restore either capture onto PostgreSQL 18.6.
+tools with the former PostgreSQL 15.2 source. Restore either capture onto PostgreSQL 18.6. If
+the role dump names `postgres` as the grantor, initialize the disposable cluster with
+`postgres` as its bootstrap superuser. Verify that role before skipping its duplicate
+`CREATE ROLE postgres;` statement in the disposable roles file. Keep all role changes and
+grants from the archive.
+
 Render the complete dump with `pg_restore --create --file=complete.sql database.dump`. Execute
 every statement with PostgreSQL 18 `psql` and `ON_ERROR_STOP=1`. Preserve all session, owner,
 and grant statements. Remove no compatibility header commands. Verify complete table, sequence,

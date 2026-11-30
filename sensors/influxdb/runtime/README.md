@@ -157,6 +157,24 @@ The operator can restart the single database Pod during this change. Verify Pod 
 advancing rows in `telemetry.bridge_targets` after the resize. Reassess memory after historical
 replay finishes. Favor cache performance while replay remains active.
 
+At the November 26 check, both bridge target watermarks were current and no repair pass was
+active. Over 72 hours the West primary peaked at 7.39 GiB with cache and 0.98 GiB in working
+set. The East and Pacific standbys each peaked below 1 GiB with cache. Qualify promotion and
+warm-cache behavior before changing the standby memory budget. See the
+[role, watermarks, and raw memory comparison](../../../tmp/tasks/dev/timescale-failover-capacity-2139-20261126-ihty68/README.md).
+
+The November 28 rollout set the East and Pacific standby requests and limits to 12 GiB. A
+native fixture on the deployed image verified WAL replay, promotion, and warm reads at the new
+limit. Both regional Pods recovered on their original claims. Their effective shared buffers
+are 2,457 MiB. The West writer reports two streaming receivers. See the
+[qualification and rollout](../../../tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
+
+On November 29, the East and Pacific standby requests and limits fell to 10 GiB. The promotion
+fixture peaked at 5.73 GiB with zero OOM events. Both restarted on their original claims and
+resumed TLS replication. Their effective shared buffers are 2 GiB. The West writer kept its
+original Pod and reported two streaming receivers after the rollout. See the
+[10 GiB qualification and rollout](../../../tmp/tasks/dev/tb-database-sizing-20261129-noxSrr4K/README.md).
+
 ### Target discovery
 
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations
@@ -279,6 +297,13 @@ The pinned launcher closes engine services before releasing Bolt's writer lock. 
 guarded resume when the final Pod exit event is unavailable. Remove the verifier before writer
 resume. Preserve the claim and recovery archives. See the
 [recovery record](../../../tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
+
+The November 26 check found four-day total memory peaks of 0.95 GiB on the primary and 0.85 GiB
+on the standby. Both current containers have zero memory-limit events. The standby peaked at
+0.81 GiB and 0.292 CPU cores during the sampled 19:13 write-timeout window. The earlier disk
+measurements still show overlapping slow writes. Preserve the current limits while checking
+request-level storage timing. See the
+[resource and replication comparison](../../../tmp/tasks/dev/urgent-2221-20261126-uV9V3R/README.md#influxdb-resources-at-the-standby-timeout).
 
 ## Independent watchdog and restore checks
 
@@ -674,6 +699,13 @@ At 18:23 UTC, the operator recreated the East StatefulSet with an identical spec
 retained the running Pod and volume. Verification passed after the new owner adopted the Pod.
 This establishes recovery, not the cause of the recreation. Track natural recurrence before
 changing reconciliation. No administrator action is part of the recovery path.
+
+On November 26, two monitoring replicas recorded 23 to 24 replacements per StatefulSet over 12
+hours. Each median interval was 30 minutes. A live comparison verified all three replacements.
+The specs, revisions, Pod UIDs, and PVC UIDs matched. PostgreSQL kept the same start times and
+one writer with two streaming standbys. The operator logs are needed to identify the comparison
+that triggers replacement. See the
+[replacement and database checks](../../../tmp/tasks/dev/timescale-controller-2144-20261126-sGbhQZ/README.md).
 
 ### TimescaleDB regional monitoring
 

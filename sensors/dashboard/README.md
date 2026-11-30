@@ -1177,14 +1177,14 @@ its standby-first behavior. See the
 The two InfluxDB Pods stay online because the primary continuously accepts sensor writes and
 the standby is the first target for normal authenticated reads. Their periodic heavy work is
 already separated into the `influxdb-backup`, `influxdb-standby-reconcile`,
-`influxdb-metadata-snapshot`, `influxdb-restore-drill`, and `influxdb-watchdog` Jobs. Both
-replicas now run 2.7.12 with requests equal to limits for Guaranteed QoS: 1.2 CPU/4800 MiB on
-primary and 600 millicores/2400 MiB on standby. Query memory and compaction concurrency are
-bounded, and the bridge reads through the standby-first proxy. The watchdog runs at minutes 7
-and 37, after the quarter-hour metadata snapshot has finished writing its `OK` marker. Run
-`sensors/influxdb/reconcile_influxdb_resources.sh` to retain that contract. The hourly standby
-reconcile allows three fresh-pod retries so one transient Influx API error or node-local
-startup failure does not create a terminally failed run.
+`influxdb-metadata-snapshot`, `influxdb-restore-drill`, and `influxdb-watchdog` Jobs. The
+maintained resource patches request one CPU and 2 GiB of memory per Pod. The primary memory
+limit is 2400 MiB. The standby keeps equal requests and limits for Guaranteed QoS. Query memory
+and compaction concurrency are bounded, and the bridge reads through the standby-first proxy.
+The watchdog runs at minutes 7 and 37, after the quarter-hour metadata snapshot has finished
+writing its `OK` marker. Run `sensors/influxdb/reconcile_influxdb_resources.sh` to retain that
+contract. The hourly standby reconcile allows three fresh-pod retries so one transient Influx
+API error or node-local startup failure does not create a terminally failed run.
 
 The [InfluxDB runtime directory](../influxdb/runtime/README.md) owns the recovered bridge,
 metadata snapshot, restore drill, standby reconciliation, and watchdog programs. Their

@@ -27,6 +27,63 @@ from ingestion.spatial.spatial_footprint_geometry import (
     build_convex_footprint_segments,
     footprint_geojson,
 )
+from ingestion.workflows.survey_source_inventory import is_physical_source_prefix
+
+
+def parse_launch_exclusions(value: object) -> dict[str, dict[str, Any]]:
+    """Validate the activation record and index exact launch decisions by capture name."""
+    if not isinstance(value, list):
+        raise ValueError("Survey launch exclusions require a list of reviewed bindings")
+    exclusions: dict[str, dict[str, Any]] = {}
+    for binding in value:
+        if not isinstance(binding, dict) or set(binding) != {
+            "prefix",
+            "inventory_sha256",
+            "capture_uuids",
+        }:
+            raise ValueError("Survey launch exclusion binding is invalid")
+        prefix, digest, ids = (
+            binding["prefix"],
+            binding["inventory_sha256"],
+            binding["capture_uuids"],
+        )
+        if (
+            not isinstance(prefix, str)
+            or not is_physical_source_prefix(prefix)
+            or not prefix.endswith("/")
+            or "//" in prefix
+            or not isinstance(digest, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            or not isinstance(ids, list)
+            or not ids
+            or not all(
+                isinstance(uid, str) and re.fullmatch(r"[0-9a-f]{32}", uid) for uid in ids
+            )
+            or len(ids) != len(set(ids))
+        ):
+            raise ValueError("Survey launch exclusion binding is invalid")
+        capture = prefix.rstrip("/").rsplit("/", 1)[-1]
+        if capture in exclusions:
+            raise ValueError("Survey launch exclusion repeats a capture")
+        exclusions[capture] = binding
+    return exclusions
+
+
+def _exclude_launch_families(
+    source: dict[str, Any], binding: Mapping[str, Any], applied: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Use the reviewed subset for grouping only when its full source binding matches."""
+    ids = binding["capture_uuids"]
+    families = source["families"]
+    if (
+        source["prefix"] != binding["prefix"]
+        or source["inventory_sha256"] != binding["inventory_sha256"]
+        or len(ids) >= len(families)
+        or [f["capture_uuid"] for f in families[: len(ids)]] != ids
+    ):
+        return dict(source, status="held", reason="reviewed_launch_exclusion_mismatch")
+    applied.append(dict(binding, capture=source["capture"]))
+    return dict(source, families=families[len(ids) :])
 
 
 def survey_boundary_revision(boundaries: Sequence[Mapping[str, Any]]) -> str:
@@ -181,14 +238,24 @@ def discover_survey_area_candidates(
     boundaries: Sequence[Mapping[str, Any]],
     *,
     measure: AreaMeasure,
+    launch_exclusions: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Select one clear contiguous contribution group per date and Big.
 
     Union measurements come from the existing projected area owner. Unknown captures break
-    groups. Repeated area visits remain held. Other dates and areas continue independently.
+    groups. Repeated area visits remain held. Reviewed launch bindings limit only the
+    discovery view of their qualified capture. Other dates and areas continue independently.
     """
     held: list[dict[str, Any]] = []
     unique = _deduplicate(sources, held)
+    applied: list[dict[str, Any]] = []
+    if launch_exclusions:
+        unique = [
+            _exclude_launch_families(source, launch_exclusions[source["capture"]], applied)
+            if source.get("status") == "qualified" and source["capture"] in launch_exclusions
+            else source
+            for source in unique
+        ]
     held.extend(
         dict(
             capture=s["capture"],
@@ -280,7 +347,12 @@ def discover_survey_area_candidates(
         candidates=candidates,
         held=held,
         boundary_revision=survey_boundary_revision(boundaries),
+        **({"reviewed_launch_exclusions": applied} if applied else {}),
     )
 
 
-__all__ = ["discover_survey_area_candidates", "survey_boundary_revision"]
+__all__ = [
+    "discover_survey_area_candidates",
+    "parse_launch_exclusions",
+    "survey_boundary_revision",
+]

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from threading import Barrier
 
 import pytest
 import yaml
@@ -336,8 +338,6 @@ def test_missing_checksum_result_never_publishes_success(
 
 @pytest.mark.parametrize("kind", ["link", "newline", "fifo"])
 def test_unsupported_entries_fail_before_destination_writes(source, tmp_path, kind):
-    import os
-
     if kind == "link":
         (source / "link").symlink_to(source / "IHV")
     elif kind == "newline":
@@ -348,6 +348,81 @@ def test_unsupported_entries_fail_before_destination_writes(source, tmp_path, ki
     with pytest.raises(ValueError):
         copy(source, destination)
     assert not (destination / "IHV").exists()
+
+
+@pytest.mark.parametrize("kind", ["file link", "directory link", "newline", "fifo"])
+def test_parallel_destination_inventory_rejects_unsafe_paths(
+    source, tmp_path, monkeypatch, kind
+):
+    """Reject unsupported entries in retained directories before starting a transfer."""
+    destination = tmp_path / "east"
+    retained = destination / "retained" / mirror.CONTROL
+    retained.mkdir(parents=True)
+    entry = retained / "unsupported"
+    if kind == "file link":
+        entry.symlink_to(source / "IHV/SORTED/image.dat")
+    elif kind == "directory link":
+        entry.symlink_to(source / "IHV", target_is_directory=True)
+    elif kind == "newline":
+        (retained / "line\nbreak").touch()
+    else:
+        os.mkfifo(entry)
+
+    def unexpected_transfer(*_args, **_kwargs):
+        pytest.fail("Transfer started before destination validation completed.")
+
+    monkeypatch.setattr(mirror, "run_rclone", unexpected_transfer)
+    with pytest.raises(ValueError, match="unsafe|link or special file"):
+        mirror.copy_media(
+            source,
+            destination,
+            minimum_files=1,
+            minimum_bytes=1,
+            reserve_bytes=0,
+            bwlimit="off",
+            parallel_destination_inventory=True,
+        )
+    assert not (destination / mirror.CONTROL / "latest-success.json").exists()
+
+
+def test_parallel_destination_inventory_reads_under_writer_lock(source, tmp_path, monkeypatch):
+    """Read four destination directories concurrently while excluding other writers."""
+    destination = tmp_path.resolve() / "east"
+    for index in range(4):
+        (destination / f"part-{index}" / mirror.CONTROL).mkdir(parents=True)
+    barrier = Barrier(4, timeout=8)
+    open_dir = os.open
+
+    def inspect_open(path, flags, *args, **kwargs):
+        if (
+            isinstance(path, Path)
+            and path.parent == destination
+            and path.name.startswith("part-")
+        ):
+            with (
+                pytest.raises(BlockingIOError),
+                mirror.destination_lock(destination, shared=False),
+            ):
+                pytest.fail("Destination validation must hold the writer lock.")
+            barrier.wait()
+        return open_dir(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", inspect_open)
+    receipt = mirror.copy_media(
+        source,
+        destination,
+        minimum_files=1,
+        minimum_bytes=1,
+        reserve_bytes=0,
+        bwlimit="off",
+        parallel_destination_inventory=True,
+    )
+    assert (
+        mirror.verify_media(destination, expected_receipt_sha256=receipt["receipt_sha256"])[
+            "verified_files"
+        ]
+        == 5
+    )
 
 
 def test_source_floor_and_reserve_fail_before_copy(source, tmp_path):
@@ -400,6 +475,66 @@ def test_readback_rejects_tampered_or_unsafe_receipt(source, tmp_path):
     receipt["files"]["../outside"] = {"size": 0, "sha256": "0" * 64}
     path.write_text(json.dumps(receipt))
     with pytest.raises(ValueError):
+        mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
+
+
+def test_readback_checks_receipt_paths_once_before_checksum(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    result = copy(source, destination)
+    receipt = json.loads((destination / result["receipt"]).read_text())
+    lookups = {
+        str(destination / name): 0 for name in (*receipt["files"], *receipt["directories"])
+    }
+
+    def count_lookup(operation):
+        def counted(path, *args, **kwargs):
+            if isinstance(path, (str, os.PathLike)) and os.fspath(path) in lookups:
+                lookups[os.fspath(path)] += 1
+            return operation(path, *args, **kwargs)
+
+        return counted
+
+    monkeypatch.setattr(os, "stat", count_lookup(os.stat))
+    monkeypatch.setattr(os, "lstat", count_lookup(os.lstat))
+
+    assert mirror.verify_media(destination)["verified_files"] == result["files"]
+    assert set(lookups.values()) == {1}
+
+
+def test_readback_rejects_fifo_before_checksum(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    result = copy(source, destination)
+    fifo = destination / "IHV_UPLOAD/zero"
+    fifo.unlink()
+    os.mkfifo(fifo)
+
+    def unexpected_checksum(*args, **kwargs):
+        pytest.fail("The readback must reject the FIFO before starting rclone.")
+
+    monkeypatch.setattr(mirror, "run_rclone", unexpected_checksum)
+    with pytest.raises(ValueError, match="The destination file identity differs"):
+        mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
+
+
+def test_readback_rejects_changed_staged_paths(source, tmp_path, monkeypatch):
+    """A matching comparison report cannot authorize paths outside the receipt."""
+    destination = tmp_path / "east"
+    (source / "IHV_UPLOAD/café.txt").write_bytes(b"cafe")
+    result = copy(source, destination)
+    assert mirror.verify_media(destination)["verified_files"] == result["files"]
+
+    def change_staged_paths(command, *, lock_fd):
+        assert command[:2] == ["checksum", "SHA256"]
+        assert lock_fd >= 0
+        hashes = Path(command[2])
+        lines = hashes.read_text().splitlines()
+        lines[0] = lines[0][:66] + "IHV_UPLOAD/another-file"
+        hashes.write_text("\n".join(lines) + "\n")
+        report = Path(command[command.index("--combined") + 1])
+        report.write_text("".join("= " + line[66:] + "\n" for line in lines))
+
+    monkeypatch.setattr(mirror, "run_rclone", change_staged_paths)
+    with pytest.raises(RuntimeError, match="The destination comparison is incomplete"):
         mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
 
 

@@ -1,0 +1,44 @@
+[
+  {
+    "reason": "Unhealthy",
+    "message": "Readiness probe failed: Timed out\n",
+    "count": 235,
+    "first": "2026-11-28T22:24:00Z",
+    "last": "2026-11-29T01:47:25Z"
+  },
+  {
+    "reason": "Killing",
+    "message": "Container redis failed liveness probe, will be restarted",
+    "count": 2,
+    "first": "2026-11-29T01:39:24Z",
+    "last": "2026-11-29T01:41:44Z"
+  },
+  {
+    "reason": "Pulled",
+    "message": "Container image \"public.ecr.aws/docker/library/redis:7.2.11\" already present on machine",
+    "count": 2,
+    "first": "2026-11-29T01:39:47Z",
+    "last": "2026-11-29T01:41:52Z"
+  },
+  {
+    "reason": "Created",
+    "message": "Created container: redis",
+    "count": 2,
+    "first": "2026-11-29T01:39:47Z",
+    "last": "2026-11-29T01:41:52Z"
+  },
+  {
+    "reason": "Started",
+    "message": "Started container redis",
+    "count": 2,
+    "first": "2026-11-29T01:39:47Z",
+    "last": "2026-11-29T01:41:52Z"
+  },
+  {
+    "reason": "Unhealthy",
+    "message": "Readiness probe failed: LOADING Redis is loading the dataset in memory\n",
+    "count": 4,
+    "first": "2026-11-29T01:40:09Z",
+    "last": "2026-11-29T01:42:19Z"
+  }
+]

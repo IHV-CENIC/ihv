@@ -147,6 +147,50 @@ def test_health_problems_ignores_terminating_pods_and_reports_unknown_phase() ->
     ) == ["pod/unknown-run phase=Unknown"]
 
 
+@pytest.mark.parametrize(
+    ("age_seconds", "node_name", "expected"),
+    [
+        (899, "test-node", []),
+        (
+            900,
+            "test-node",
+            ["pod/pending-run phase=Pending age_seconds=900 reason=StartupPending"],
+        ),
+        (900, "", []),
+    ],
+)
+def test_health_problems_reports_assigned_pending_pod_at_startup_limit(
+    age_seconds: int, node_name: str, expected: list[str]
+) -> None:
+    """Report a launcher stalled after assignment even without a Warning event."""
+    now_epoch = 1_700_000_000
+    pod = {
+        "metadata": {
+            "name": "pending-run",
+            "creationTimestamp": datetime.fromtimestamp(
+                now_epoch - age_seconds, timezone.utc
+            ).isoformat(),
+        },
+        "spec": {"nodeName": node_name},
+        "status": {
+            "phase": "Pending",
+            "containerStatuses": [
+                {"name": "dagster", "state": {"waiting": {"reason": "ContainerCreating"}}}
+            ],
+        },
+    }
+
+    assert (
+        health.health_problems(
+            [pod],
+            events=[],
+            now=datetime.fromtimestamp(now_epoch, timezone.utc),
+            max_pending_seconds=900,
+        )
+        == expected
+    )
+
+
 def test_token_state_cli_preserves_shell_facing_output(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],

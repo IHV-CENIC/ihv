@@ -245,6 +245,7 @@ spec:
                         values: # node-exclusions: audit-backup-central
                           - gp-argo.usd.edu
                           - oru.gp-argo.greatplains.net
+                          - pas.minn.net.internet2.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
@@ -254,7 +255,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:3ce9e39afae617b5f5cbf1670fdfdc06031e539f8128c2d6ffadab30ec619b88
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:3075a3741de27c9338e07d4b9ce6720568c2da6754fdcad27cc73af2e4d11459
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -409,10 +410,6 @@ spec:
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
-                      - key: kubernetes.io/hostname
-                        operator: NotIn
-                        values: # node-exclusions: audit-backup-east
-                          - nrp-fiona-001.sdmz.amnh.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 70

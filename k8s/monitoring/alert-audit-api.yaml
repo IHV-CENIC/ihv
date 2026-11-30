@@ -112,11 +112,11 @@ spec:
                 - ALL
           resources:
             requests:
-              cpu: "1"
-              memory: 2Gi
+              cpu: 500m
+              memory: 512Mi
             limits:
-              cpu: "1"
-              memory: 2Gi
+              cpu: 500m
+              memory: 512Mi
           volumeMounts:
             - name: postgres-ca
               mountPath: /postgres-ca
@@ -198,11 +198,11 @@ spec:
                 - ALL
           resources:
             requests:
-              cpu: "1"
-              memory: 2Gi
+              cpu: 500m
+              memory: 512Mi
             limits:
-              cpu: "1"
-              memory: 2Gi
+              cpu: 500m
+              memory: 512Mi
           volumeMounts:
             - name: postgres-ca
               mountPath: /postgres-ca

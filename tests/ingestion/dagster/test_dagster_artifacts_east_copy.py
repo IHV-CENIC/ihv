@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -17,13 +18,23 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 @pytest.mark.parametrize(
-    ("survey_journal", "change_after_receipt", "fresh_journal"),
-    [(False, False, False), (False, True, False), (True, True, False), (True, True, True)],
+    ("survey_journal", "change_after_receipt", "fresh_journal", "zero_filled_journal"),
+    [
+        (False, False, False, False),
+        (False, True, False, False),
+        (True, True, False, False),
+        (True, True, True, False),
+        pytest.param(True, False, True, True, id="zero-filled-journal"),
+    ],
 )
 def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
-    tmp_path: Path, survey_journal: bool, change_after_receipt: bool, fresh_journal: bool
+    tmp_path: Path,
+    survey_journal: bool,
+    change_after_receipt: bool,
+    fresh_journal: bool,
+    zero_filled_journal: bool,
 ) -> None:
-    """Use one survey journal snapshot and continue to reject other checksum mismatches."""
+    """Check journal snapshots and keep the prior journal and receipt on rejection."""
 
     source = tmp_path / "source"
     backup = tmp_path / "backup"
@@ -45,7 +56,11 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     )
     report = source / report_name
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text("old report")
+    journal = '{"products": {}, "sources": {}}\n'
+    if zero_filled_journal:
+        report.write_bytes(bytes(4096))
+    else:
+        report.write_text(journal if survey_journal else "old report")
     old_time = time() - 7200
     if not fresh_journal:
         os.utime(report, (old_time, old_time))
@@ -55,7 +70,14 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     (source / "map-ingestion/cache/fresh.txt").write_text("still changing")
     prior = backup / "current" / report_name
     prior.parent.mkdir(parents=True)
-    prior.write_text("prior backup")
+    prior.write_text(journal if zero_filled_journal else "prior backup")
+    prior_run = "20261126T041313Z-prior"
+    prior_receipt = backup / "receipts" / f"{prior_run}.md5"
+    prior_row = f"{hashlib.md5(prior.read_bytes()).hexdigest()}  {report_name}\n"
+    if zero_filled_journal:
+        prior_receipt.parent.mkdir()
+        prior_receipt.write_text(prior_row)
+        (backup / "latest-success").write_text(f"{prior_run}\n")
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     rclone = fake_bin / "rclone"
@@ -161,6 +183,15 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
         "CHANGE_AGAIN": "1" if change_after_receipt else "0",
     }
     result = subprocess.run(["bash", "-euc", script], env=env, capture_output=True, text=True)
+    if zero_filled_journal:
+        assert result.returncode != 0
+        assert "The survey journal does not start with a JSON object." in result.stderr
+        assert (backup / "latest-success").read_text() == f"{prior_run}\n"
+        assert prior.read_text() == journal
+        assert list(prior_receipt.parent.glob("*.md5")) == [prior_receipt]
+        assert prior_receipt.read_text() == prior_row
+        assert not list((backup / "receipts/.incoming").glob("journal-*"))
+        return
     succeeds = survey_journal or not change_after_receipt
     assert result.returncode == (0 if succeeds else 1), result.stderr
     assert (backup / "latest-success").exists() is succeeds
@@ -170,7 +201,7 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
         receipt = (backup / f"receipts/{run}.md5").read_text().splitlines()
         assert {row[34:] for row in receipt} == {report_name, "map-ingestion/cache/stable.txt"}
         assert len(receipt) == 2
-        expected_report = "old report" if survey_journal else "new report"
+        expected_report = journal if survey_journal else "new report"
         assert (backup / "current" / report_name).read_text() == expected_report
         archived = list((backup / "versions").rglob(report.name))
         assert len(archived) == (1 if survey_journal else 2)
@@ -180,3 +211,53 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     if survey_journal:
         assert report.read_text() == "changed again"
         assert not list((backup / "receipts/.incoming").iterdir())
+
+
+@pytest.mark.parametrize(
+    "journal", [b'{"products": {}}\n', bytes(4096), None], ids=["object", "zeros", "bulk-only"]
+)
+def test_east_only_readback_rejects_a_zero_filled_journal(
+    tmp_path: Path, journal: bytes | None
+) -> None:
+    """Check the captured journal when present and preserve bulk-only readback."""
+
+    backup = tmp_path / "backup"
+    receipts = backup / "receipts"
+    receipts.mkdir(parents=True)
+    run_id = "20261127T041313Z-fixture"
+    (backup / "latest-success").write_text(f"{run_id}\n")
+    relative = (
+        "map-ingestion-west/reports/survey-areas/state.json"
+        if journal is not None
+        else "bulk.txt"
+    )
+    payload = journal if journal is not None else b"older bulk backup\n"
+    destination = backup / "current" / relative
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(payload)
+    (receipts / f"{run_id}.md5").write_text(
+        f"{hashlib.md5(payload).hexdigest()}  {relative}\n"
+    )
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    rclone = fake_bin / "rclone"
+    rclone.write_text("#!/bin/sh\nprintf 'Checked destination bytes.\\n'\n")
+    rclone.chmod(0o755)
+
+    manifest = yaml.safe_load(
+        (ROOT / "storage/k8s/dagster-artifacts-east-readback.job.yaml").read_text()
+    )
+    script = manifest["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = script.replace("/tmp/", f"{tmp_path}/").replace("/backup/", f"{backup}/")
+    script = script.replace('"${receipt_files}" -ge 50000', '"${receipt_files}" -ge 1')
+    env = os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"}
+    result = subprocess.run(["bash", "-euc", script], env=env, capture_output=True, text=True)
+
+    if journal == bytes(4096):
+        assert result.returncode != 0
+        assert "The survey journal does not start with a JSON object." in result.stderr
+        assert "Checked destination bytes." not in result.stdout
+    else:
+        assert result.returncode == 0, result.stderr
+        assert "Checked destination bytes." in result.stdout
+        assert f"East-only Dagster readback verified receipt {run_id}." in result.stdout

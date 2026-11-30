@@ -47,6 +47,9 @@ def _case(name: str, **changes: object) -> dict:
                 + ("byte" if resource == "memory" else "core")
                 + '"',
             )
+            sample_key = f"cpu_{kind.removesuffix('s')}_samples"
+            if resource == "cpu" and sample_key in settings:
+                series[-1]["values"] = str(settings[sample_key])
     add(
         "container_cpu_usage_seconds_total",
         float(settings["cpu"]),
@@ -138,6 +141,192 @@ def _case(name: str, **changes: object) -> dict:
             for alert, when, count in checks
         ],
     }
+
+
+def _memory_exporter_gap_case(
+    name: str,
+    *,
+    gap_ticks: int = 3,
+    main_scrape_fails: bool = True,
+    changed_input: str = "",
+    expected_firing: int,
+    check_times: tuple[str, ...] = ("6h30s",),
+) -> dict:
+    """Replay a warm exporter outage just before the six-hour warning."""
+    pod = 'namespace="ihv-cenic",pod="workload"'
+    uid = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"
+    replacement = "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb"
+    gap_start = 718
+    recovery_start = gap_start + gap_ticks
+    input_series = []
+
+    def add(
+        series: str,
+        normal: int,
+        gap: str,
+        recovery: int | str | None = None,
+        *,
+        pre_gap: str | None = None,
+    ) -> None:
+        recovery = normal if recovery is None else recovery
+        pre_gap = f"{normal}+0x{gap_start - 1}" if pre_gap is None else pre_gap
+        after_gap = f"{recovery}+0x5" if isinstance(recovery, int) else recovery
+        input_series.append(
+            {
+                "series": series,
+                "values": f"{pre_gap} {gap} {after_gap}",
+            }
+        )
+
+    missing = " ".join(["stale"] * gap_ticks)
+    partial_recovery = changed_input == "partial-resize"
+    replace_on_recovery = changed_input == "recovery-replacement"
+    replace_raw_on_recovery = (
+        replace_on_recovery or changed_input == "recovery-raw-replacement"
+    )
+    stale_raw_on_recovery = changed_input == "recovery-stale-raw"
+    restoring_metadata = "stale stale 1" if partial_recovery else missing
+    add(
+        f'kube_pod_info{{{pod},uid="{uid}"}}',
+        1,
+        restoring_metadata,
+        "stale" if replace_on_recovery else 1,
+    )
+    add(f'kube_pod_status_phase{{{pod},phase="Running"}}', 1, restoring_metadata)
+    if replace_on_recovery:
+        input_series.append(
+            {
+                "series": f'kube_pod_info{{{pod},uid="{replacement}"}}',
+                "values": f"_x{recovery_start} 1+0x5",
+            }
+        )
+    for container in ("main", "sidecar"):
+        labels = f'{pod},container="{container}"'
+        stopped_init = container == "sidecar" and changed_input.startswith("stopped-init-")
+        stop_before_gap = stopped_init and changed_input == "stopped-init-before-gap"
+        kind = "init_container" if stopped_init else "container"
+        policy = ',restart_policy="Always"' if stopped_init else ""
+        add(f"kube_pod_{kind}_info{{{labels}{policy}}}", 1, missing)
+        if stopped_init:
+            add(
+                f"kube_pod_init_container_status_running{{{labels}}}",
+                1,
+                missing,
+                0,
+                pre_gap=f"1+0x{gap_start - 2} 0" if stop_before_gap else None,
+            )
+        request = 2**32
+        resized = 2**33
+        add(
+            f'kube_pod_{kind}_resource_requests{{{labels},resource="memory"}}',
+            request,
+            f"stale stale {resized}" if partial_recovery else missing,
+            resized if partial_recovery or changed_input == "recovery-resize" else request,
+        )
+        low = 2**29
+        memory_gap = " ".join(
+            [str(2**31 if changed_input == "high-memory" else low)] * gap_ticks
+        )
+        if (
+            stopped_init
+            or changed_input == "replacement"
+            or (changed_input == "missing-container" and container == "sidecar")
+        ):
+            memory_gap = missing
+        elif changed_input == "old-memory":
+            memory_gap = " ".join(["_"] * gap_ticks)
+        elif stale_raw_on_recovery:
+            memory_gap = f"{low} _ _"
+        raw_metric = f'container_memory_usage_bytes{{{labels},image="test"'
+        recovered_memory: int | str = low
+        if stopped_init or replace_raw_on_recovery:
+            recovered_memory = "stale"
+        elif stale_raw_on_recovery:
+            recovered_memory = f"_ {low}+0x4"
+        pre_gap_memory = None
+        if stop_before_gap:
+            pre_gap_memory = f"{low}+0x{gap_start - 2} stale"
+        elif changed_input == "old-memory":
+            pre_gap_memory = f"{low}+0x715 _ _"
+        add(
+            raw_metric + f',id="/kubepods/burstable/pod{uid}/{container}"}}',
+            low,
+            memory_gap,
+            recovered_memory,
+            pre_gap=pre_gap_memory,
+        )
+        if changed_input == "replacement" or replace_raw_on_recovery:
+            input_series.append(
+                {
+                    "series": raw_metric
+                    + f',id="/kubepods/burstable/pod{replacement}/{container}"}}',
+                    "values": f"_x{recovery_start} {low}+0x5"
+                    if replace_raw_on_recovery
+                    else f"_x{gap_start} {low}+0x{gap_ticks - 1} stale",
+                }
+            )
+    if changed_input == "unexpected-container":
+        input_series.append(
+            {
+                "series": (
+                    f'container_memory_usage_bytes{{{pod},container="debugger",image="test",'
+                    f'id="/kubepods/burstable/pod{uid}/debugger"}}'
+                ),
+                "values": f"_x{gap_start} {2**25}+0x{gap_ticks - 1} stale",
+            }
+        )
+
+    main_gap = " ".join(["0" if main_scrape_fails else "1"] * gap_ticks)
+    if gap_ticks == 3 and main_scrape_fails:
+        main_gap = "0 1 1"
+    add(
+        'up{job="kube-state-metrics",instance="exporter:8443"}',
+        1,
+        main_gap,
+    )
+    add(
+        'up{job="kube-state-metrics",instance="exporter:9443"}', 1, " ".join(["0"] * gap_ticks)
+    )
+
+    checks = [(when, expected_firing) for when in check_times]
+    if replace_raw_on_recovery or stale_raw_on_recovery or changed_input == "recovery-resize":
+        checks.insert(0, ("6h", 1))
+    return {
+        "name": name,
+        "interval": "30s",
+        "input_series": input_series,
+        "promql_expr_test": [
+            {
+                "expr": (
+                    'count(ALERTS{alertname="IHVPodMemoryUnderutilized",alertstate="firing"})'
+                    " or vector(0)"
+                ),
+                "eval_time": when,
+                "exp_samples": [{"labels": "{}", "value": count}],
+            }
+            for when, count in checks
+        ],
+    }
+
+
+def _memory_replacement_case() -> dict:
+    """Replace a Pod with uninterrupted telemetry and the same Pod name."""
+    alert = "IHVPodMemoryUnderutilized"
+    case = _case(
+        "Pod replacement restarts a firing memory timer",
+        memory=0.5,
+        checks=[(alert, "6h5m", 1), (alert, "6h10m", 0), (alert, "6h11m", 0)],
+    )
+    pod = 'namespace="ihv-cenic",pod="workload"'
+    previous = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"
+    current = "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb"
+    case["input_series"].extend(
+        [
+            {"series": f'kube_pod_info{{{pod},uid="{previous}"}}', "values": "1+0x369 stale"},
+            {"series": f'kube_pod_info{{{pod},uid="{current}"}}', "values": "_x370 1+0x60"},
+        ]
+    )
+    return case
 
 
 def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
@@ -233,6 +422,19 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
             ],
         ),
         _case(
+            "CPU underuse survives two request telemetry gaps and clears after sustained use",
+            cpu=0.35,
+            cpu_request_samples="2+0x64 stale _ 2 stale _ 2+0x8 1.5+0x10",
+            checks=[
+                ("IHVPodCPUUnderutilized", "64m", 1),
+                ("IHVPodCPUUnderutilized", "66m", 1),
+                ("IHVPodCPUUnderutilized", "69m", 1),
+                ("IHVPodCPUUnderutilized", "71m", 1),
+                ("IHVPodCPUUnderutilized", "81m30s", 1),
+                ("IHVPodCPUUnderutilized", "82m", 0),
+            ],
+        ),
+        _case(
             "CPU exempt",
             cpu=0.95,
             cpu_request=1,
@@ -245,6 +447,19 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
             checks=[("IHVPodCPUOverutilized", "10m", 0), ("IHVPodCPUOverutilized", "20m", 1)],
         ),
         _case(
+            "CPU warning survives a limit telemetry gap and clears after a sustained drop",
+            cpu=1.8,
+            cpu_limit_samples="2+0x24 stale _ 2+0x6 4+0x10",
+            checks=[
+                ("IHVPodCPUOverutilized", "14m", 0),
+                ("IHVPodCPUOverutilized", "24m", 1),
+                ("IHVPodCPUOverutilized", "26m", 1),
+                ("IHVPodCPUOverutilized", "28m", 1),
+                ("IHVPodCPUOverutilized", "35m", 1),
+                ("IHVPodCPUOverutilized", "38m", 0),
+            ],
+        ),
+        _case(
             "Memory low",
             memory=0.8,
             working=0.5,
@@ -253,6 +468,7 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
                 ("IHVPodMemoryUnderutilized", "6h5m", 1),
             ],
         ),
+        _memory_replacement_case(),
         _case(
             "Useful cache",
             memory=3,
@@ -327,6 +543,86 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
                 ("IHVPodGPUMetricsMissing", "35m", 1),
                 ("IHVPodGPUUnderutilized", "65m", 0),
             ],
+        ),
+        _memory_exporter_gap_case(
+            "Pending warning survives metadata recovery", expected_firing=1
+        ),
+        _memory_exporter_gap_case(
+            "Request snapshot still qualifies at exactly two minutes",
+            gap_ticks=4,
+            expected_firing=1,
+            check_times=("6h30s", "6h1m"),
+        ),
+        _memory_exporter_gap_case(
+            "Request snapshot expires after two minutes",
+            gap_ticks=5,
+            expected_firing=0,
+            check_times=("6h1m",),
+        ),
+        _memory_exporter_gap_case(
+            "Missing container ends the warning",
+            changed_input="missing-container",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "The last full snapshot drops an init sidecar stopped before the gap",
+            changed_input="stopped-init-before-gap",
+            expected_firing=1,
+        ),
+        _memory_exporter_gap_case(
+            "A gap cannot confirm the missing init sidecar stopped",
+            changed_input="stopped-init-during-gap",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Same-name replacement ends the warning",
+            changed_input="replacement",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Same-name replacement on recovery ends the warning",
+            changed_input="recovery-replacement",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Request resize on recovery ends the warning",
+            changed_input="recovery-resize",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Replacement raw UID on recovery ends the warning",
+            changed_input="recovery-raw-replacement",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Old raw samples on recovery end the warning",
+            changed_input="recovery-stale-raw",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Partial metadata recovery cannot overwrite the last qualified request",
+            changed_input="partial-resize",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Unexpected fresh container ends the warning",
+            changed_input="unexpected-container",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "High fresh memory ends the warning",
+            changed_input="high-memory",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Stale memory cannot sustain the warning",
+            changed_input="old-memory",
+            expected_firing=0,
+        ),
+        _memory_exporter_gap_case(
+            "Other exporter port cannot enable the fallback",
+            main_scrape_fails=False,
+            expected_firing=0,
         ),
     ]
     replay = tmp_path / "replay.yaml"

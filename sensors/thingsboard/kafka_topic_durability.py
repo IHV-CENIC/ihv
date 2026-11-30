@@ -100,10 +100,12 @@ def apply_plan(
         The final applied or already-compliant report.
 
     Raises:
-        ValueError: If plan approval or interrupted-apply state does not match.
+        ValueError: If the plan is verification-only or the approval or resume state differs.
         RuntimeError: If post-apply readback still requires topic changes.
     """
 
+    if plan.get("verification_only"):
+        raise ValueError("cannot apply a verification-only Kafka durability plan")
     if approved_plan_sha256 != plan["plan_sha256"]:
         raise ValueError(
             "approved Kafka durability plan hash does not match the current live plan: "
@@ -257,9 +259,10 @@ def _parser() -> argparse.ArgumentParser:
         "--desired-min-isr", type=int, default=durability_plan.DEFAULT_DESIRED_MIN_ISR
     )
     parser.add_argument("--report", type=Path)
-    parser.add_argument("--verify", action="store_true")
-    parser.add_argument("--apply", action="store_true")
-    parser.add_argument("--rollback-report", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true")
+    mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--rollback-report", type=Path)
     parser.add_argument("--approved-plan-sha256")
     return parser
 
@@ -280,8 +283,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.apply and args.rollback_report:
-        parser.error("--apply and --rollback-report are mutually exclusive")
     if (args.apply or args.rollback_report) and not args.approved_plan_sha256:
         parser.error("mutation requires --approved-plan-sha256")
     if (args.apply or args.rollback_report) and args.report is None:
@@ -300,6 +301,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             namespace=args.namespace,
             broker_pod=args.broker_pod,
             desired_min_isr=args.desired_min_isr,
+            verify_only=args.verify,
         )
         if args.verify and plan["change_count"]:
             raise RuntimeError(

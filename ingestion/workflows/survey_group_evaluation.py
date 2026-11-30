@@ -118,6 +118,29 @@ def _ratio(value: Mapping[str, Any] | None) -> float:
     return float(ratio)
 
 
+def _family_header_review(source: Mapping[str, Any]) -> dict[str, Any]:
+    """Bind the family header count while retaining the complete camera review."""
+    quality: dict[str, Any] = deepcopy(source["summary"])
+    companions = source.get("excluded_auxiliary_images")
+    if companions:
+        family_objects = source["source_objects"]
+        keys = {image["key"] for image in companions}
+        total = quality["native_headers_checked"]
+        if (
+            type(total) is not int
+            or len(keys) != len(companions)
+            or any(image["key"] in keys for image in family_objects)
+            or total != len(family_objects) + len(companions)
+        ):
+            raise ValueError("Companion header count differs from the native review")
+        quality.update(
+            native_headers_checked=len(family_objects),
+            total_native_headers_checked=total,
+            excluded_auxiliary_images=deepcopy(companions),
+        )
+    return quality
+
+
 def _candidate(
     group: Sequence[SurveyContribution],
     area: Mapping[str, Any],
@@ -228,7 +251,7 @@ def _candidate(
                 dataset_id=source["dataset_id"],
             )
         )
-        headers[name] = deepcopy(source["summary"])
+        headers[name] = _family_header_review(source)
     points = [f["position"] for f in families]
     selection = dict(
         schema_version=1,

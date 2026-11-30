@@ -160,6 +160,12 @@ build_scene_render_perl_script() {
 		prefix='s/^[ 	]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; '
 		;;
 	server)
+		if [[ "${K8S_NAMESPACE:-}" == "ihv-cenic" && "${PERSIST_FAILURE_LOGS:-0}" == "1" &&
+			( "${RUN_COLMAP:-0}" == "1" || "${RUN_TRAIN:-0}" == "1" ) ]]; then
+			prefix='s/^[ \t]*# __SUBMISSION_ARCHIVE_(?:BEGIN|END)__\n//mg; '
+		else
+			prefix='s/^[ \t]*# __SUBMISSION_ARCHIVE_BEGIN__\n.*?^[ \t]*# __SUBMISSION_ARCHIVE_END__\n//msg; '
+		fi
 		;;
 	*)
 		echo "build_scene_render_perl_script: unsupported mode '${mode}'" >&2

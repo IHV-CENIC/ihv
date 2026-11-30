@@ -1,0 +1,25 @@
+{
+  "compared": [
+    {
+      "attemptCount": 2,
+      "influxAccepted": 2,
+      "influxExact": true,
+      "sourceHash": "7c08d15c1f6d7f821bc118a1b9cb89da1050aa435420e37bad3137a8c2108ea9",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795918114000
+    },
+    {
+      "attemptCount": 1,
+      "influxAccepted": 1,
+      "influxExact": true,
+      "sourceHash": "3fd8d0bbe9fb60ed8860e2e519d1d13ac3b2f45c9de4508ec0e34930ae76f763",
+      "thingsboardAccepted": 0,
+      "thingsboardExact": false,
+      "thingsboardFieldCount": 0,
+      "ts": 1795918234000
+    }
+  ],
+  "errors": {}
+}

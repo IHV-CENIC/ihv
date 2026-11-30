@@ -32,11 +32,33 @@ def _run_kubectl(args: Sequence[str], *, input_text: str | None = None) -> str:
     return kubectl_transport.run(list(args), input_text=input_text)
 
 
+def _read_broker_properties(namespace: str, broker_pod: str) -> dict[str, int]:
+    """Read the static durability settings from one Kafka broker."""
+    return durability_state.parse_broker_properties(
+        _run_kubectl(
+            [
+                "-n",
+                namespace,
+                "exec",
+                broker_pod,
+                "--",
+                "sh",
+                "-eu",
+                "-c",
+                "grep -E '^(default.replication.factor|min.insync.replicas|"
+                "offsets.topic.replication.factor|transaction.state.log.replication.factor|"
+                "transaction.state.log.min.isr)=' /opt/bitnami/kafka/config/server.properties",
+            ]
+        )
+    )
+
+
 def capture_plan(
     *,
     namespace: str = DEFAULT_NAMESPACE,
     broker_pod: str = DEFAULT_BROKER_POD,
     desired_min_isr: int = durability_plan.DEFAULT_DESIRED_MIN_ISR,
+    verify_only: bool = False,
 ) -> dict[str, Any]:
     """Capture live Kafka state and return a validated deterministic plan.
 
@@ -44,6 +66,7 @@ def capture_plan(
         namespace: Kubernetes namespace containing the native Kafka StatefulSet.
         broker_pod: Kafka Pod used for read-only administrative commands.
         desired_min_isr: Required broker and topic minimum in-sync replica count.
+        verify_only: Use the read-only prerequisites for a durability check.
 
     Returns:
         A JSON-compatible plan containing the captured target, complete inventory, proposed
@@ -67,23 +90,15 @@ def capture_plan(
             ]
         )
     )
-    broker_properties = durability_state.parse_broker_properties(
-        _run_kubectl(
-            [
-                "-n",
-                namespace,
-                "exec",
-                broker_pod,
-                "--",
-                "sh",
-                "-eu",
-                "-c",
-                "grep -E '^(default.replication.factor|min.insync.replicas|"
-                "offsets.topic.replication.factor|transaction.state.log.replication.factor|"
-                "transaction.state.log.min.isr)=' /opt/bitnami/kafka/config/server.properties",
-            ]
-        )
-    )
+    broker_properties = _read_broker_properties(namespace, broker_pod)
+    if verify_only:
+        for ordinal in range(3):
+            pod = f"thingsboard-native-kafka-{ordinal}"
+            if (
+                pod != broker_pod
+                and _read_broker_properties(namespace, pod) != broker_properties
+            ):
+                raise ValueError(f"Kafka broker durability properties differ on {pod}")
     quorum_status = _run_kubectl(
         [
             "-n",
@@ -143,6 +158,7 @@ def capture_plan(
         quorum_status=quorum_status,
         topics=topics,
         desired_min_isr=desired_min_isr,
+        verify_only=verify_only,
     )
     plan.update(
         {

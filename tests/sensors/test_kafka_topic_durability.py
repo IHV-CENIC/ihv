@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from sensors.thingsboard import kafka_topic_durability as durability_runtime
+from sensors.thingsboard import kafka_topic_durability_kubernetes as durability_kubernetes
 from sensors.thingsboard.kafka_topic_durability import (
     _resume_report,
 )
@@ -157,17 +158,104 @@ def test_plan_accepts_fully_updated_on_delete_statefulset() -> None:
     assert plan["topic_count"] == 2
 
 
-def test_plan_rejects_unrelated_kubectl_context() -> None:
+@pytest.mark.parametrize("context", ["nautilus", "unrelated-project"])
+def test_plan_rejects_unrelated_kubectl_context(context: str) -> None:
     """Refuse to plan against a kubectl context outside this project."""
 
     with pytest.raises(ValueError, match="unexpected kubectl context"):
         build_plan(
-            context="unrelated-project",
+            context=context,
             statefulset=_statefulset(),
             broker_properties=parse_broker_properties(BROKER_PROPERTIES),
             quorum_status=QUORUM,
             topics=parse_topic_descriptions(TOPICS),
         )
+
+
+@pytest.mark.parametrize(
+    ("context", "ready", "strategy", "isr", "drift", "error"),
+    [
+        ("nautilus", 3, "OnDelete", "0,1,2", False, None),
+        ("unrelated-project", 3, "OnDelete", "0,1,2", False, "unexpected kubectl context"),
+        ("nautilus", 2, "OnDelete", "0,1,2", False, "three desired, ready"),
+        ("nautilus", 3, "RollingUpdate", "0,1,2", False, "three desired, ready, and updated"),
+        ("nautilus", 3, "OnDelete", "0,1", False, "under-replicated"),
+        ("nautilus", 3, "OnDelete", "0,1,2", True, "broker durability properties differ"),
+    ],
+)
+def test_verify_durability_during_a_guarded_rollout(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    context: str,
+    ready: int,
+    strategy: str,
+    isr: str,
+    drift: bool,
+    error: str | None,
+) -> None:
+    """Check the read-only entry point against phased and unsafe Kafka states."""
+    statefulset = {
+        "spec": {"replicas": 3, "updateStrategy": {"type": strategy}},
+        "status": {"readyReplicas": ready, "updatedReplicas": 2},
+    }
+    responses = iter(
+        (
+            context,
+            json.dumps(statefulset),
+            QUORUM,
+            TOPICS.replace("Isr: 0,1,2", f"Isr: {isr}", 1),
+            TOPIC_CONFIGS.replace("replicas=1", "replicas=2"),
+        )
+    )
+    brokers = []
+
+    def kubectl(args: list[str]) -> str:
+        if "server.properties" not in args[-1]:
+            return next(responses)
+        pod = args[args.index("exec") + 1]
+        brokers.append(pod)
+        if drift and pod == "thingsboard-native-kafka-2":
+            return BROKER_PROPERTIES.replace("min.insync.replicas=2", "min.insync.replicas=1")
+        return BROKER_PROPERTIES
+
+    monkeypatch.setattr(durability_kubernetes, "_run_kubectl", kubectl)
+
+    if error is None:
+        assert durability_runtime.main(["--verify"]) == 0
+        assert json.loads(capsys.readouterr().out)["status"] == "verified"
+        assert brokers == [f"thingsboard-native-kafka-{ordinal}" for ordinal in range(3)]
+    else:
+        with pytest.raises(ValueError, match=error):
+            durability_runtime.main(["--verify"])
+
+
+def test_verify_cannot_be_combined_with_mutations(capsys: pytest.CaptureFixture[str]) -> None:
+    """Reject an explicit write request before the read-only verifier can run."""
+    with pytest.raises(SystemExit, match="2"):
+        durability_runtime.main(["--verify", "--apply"])
+
+    assert "not allowed with argument" in capsys.readouterr().err
+
+
+def test_apply_rejects_a_verification_plan_before_writing(tmp_path: Path) -> None:
+    """Keep relaxed captures outside the approved mutation path."""
+    plan = build_plan(
+        context="nautilus",
+        statefulset=_statefulset(),
+        broker_properties=parse_broker_properties(BROKER_PROPERTIES),
+        quorum_status=QUORUM,
+        topics=parse_topic_descriptions(TOPICS),
+        verify_only=True,
+    )
+    assert plan["changes"]
+    report = tmp_path / "apply.json"
+
+    with pytest.raises(ValueError, match="verification-only"):
+        durability_runtime.apply_plan(
+            plan, approved_plan_sha256=plan["plan_sha256"], report_path=report
+        )
+
+    assert not report.exists()
 
 
 def test_config_parser_distinguishes_dynamic_overrides_from_broker_inheritance() -> None:
@@ -268,11 +356,13 @@ def test_plan_fails_closed_on_unhealthy_topic_state(topic_output: str, message: 
         _plan(topic_output)
 
 
-def test_plan_fails_closed_on_statefulset_or_broker_drift() -> None:
+@pytest.mark.parametrize("replica_field", ["readyReplicas", "updatedReplicas"])
+def test_plan_fails_closed_on_statefulset_drift(replica_field: str) -> None:
     """Refuse to plan unless three brokers are desired, ready, and updated."""
 
     statefulset = deepcopy(_statefulset())
-    statefulset["status"]["readyReplicas"] = 2  # type: ignore[index]
+    statefulset["spec"]["updateStrategy"] = {"type": "OnDelete"}  # type: ignore[index]
+    statefulset["status"][replica_field] = 2  # type: ignore[index]
     with pytest.raises(ValueError, match="three desired, ready, and updated"):
         build_plan(
             context="nrp-ordingj",

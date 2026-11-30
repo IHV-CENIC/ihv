@@ -1,0 +1,29 @@
+[
+  {
+    "name": "thingsboard-native-kafka-0",
+    "uid": "a3e2101d-fbef-42c2-ba4c-97d64a2c8887",
+    "node": "k8s-gen4-03.calit2.optiputer.net",
+    "pvcs": ["data-thingsboard-native-kafka-0"],
+    "ready": true,
+    "request": "3Gi",
+    "containerID": "containerd://3c0776db9b9bbf567767901191381ba0ba3c2d2447be15d6ea3e2b8034c926b2"
+  },
+  {
+    "name": "thingsboard-native-kafka-1",
+    "uid": "e9bce84c-73e0-4fe0-9c61-0011035eca46",
+    "node": "rci-tide-cpu-05.sdsu.edu",
+    "pvcs": ["data-thingsboard-native-kafka-1"],
+    "ready": true,
+    "request": "3Gi",
+    "containerID": "containerd://a9266d84a3b809d7e159ef7f27c8066d051f1aaa419d507bd2e06d2695ec94a8"
+  },
+  {
+    "name": "thingsboard-native-kafka-2",
+    "uid": "7f9f7383-ecc6-4bc1-9baa-d02ef2d649e4",
+    "node": "k8s-haosu-24.sdsc.optiputer.net",
+    "pvcs": ["data-thingsboard-native-kafka-2"],
+    "ready": true,
+    "request": "3Gi",
+    "containerID": "containerd://7f4ab6aede2329ac4524ee376eb12b2a19a3da5a09d445789efe136c17458833"
+  }
+]

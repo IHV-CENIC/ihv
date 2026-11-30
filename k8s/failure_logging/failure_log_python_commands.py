@@ -23,6 +23,7 @@ def _failure_log_module_environment() -> dict[str, str]:
 
     environment = dict(os.environ)
     package_root = str(Path(__file__).resolve().parents[2])
+    environment["PYTHONSAFEPATH"] = "1"
     environment["PYTHONPATH"] = (
         f"{package_root}:{environment['PYTHONPATH']}"
         if environment.get("PYTHONPATH")
@@ -45,7 +46,7 @@ def _wrapped_command_reason(exit_code: int) -> str:
 
 
 def _run_module(arguments: list[str]) -> None:
-    """Run one mounted failure-log package module without masking its caller.
+    """Run a failure-log helper with the package ahead of the application directory.
 
     Args:
         arguments: Module name followed by its command-line arguments.

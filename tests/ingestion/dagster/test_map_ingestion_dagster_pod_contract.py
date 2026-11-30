@@ -221,7 +221,6 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
                 "pas.hart2.net.internet2.edu",
                 "hcc-chase-shor-c4705.unl.edu",
                 "nautilus01.hsrn.nyu.edu",
-                "k8s-3090-01.usd.edu",
                 "ry-gpu-15.sdsc.optiputer.net",
                 "ry-gpu-16.sdsc.optiputer.net",
                 "tusk-ps.sox.net",

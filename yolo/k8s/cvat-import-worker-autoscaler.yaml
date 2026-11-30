@@ -79,6 +79,8 @@ spec:
                           - gp-argo.usd.edu
                           - sdsmt.gp-argo.greatplains.net
                           - pas.minn.net.internet2.edu
+                          - k8s-chase-ci-07.calit2.optiputer.net
+                          - node-2-6.sdsc.optiputer.net
           securityContext:
             seccompProfile:
               type: RuntimeDefault

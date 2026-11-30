@@ -132,7 +132,7 @@ cvat:
         limits:
           cpu: "1"
           memory: 2Gi
-      # The nginx probes call the application, which can take over one second to answer.
+      # Readiness checks the application. The deployer makes liveness check the nginx listener.
       readinessProbe:
         timeoutSeconds: 5
       livenessProbe:
@@ -325,6 +325,33 @@ redis:
   secret:
     create: false
   master:
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values:
+                    - rci-tide-cpu-05.sdsu.edu
+            weight: 100
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values: # node-exclusions: cvat-redis
+                    - fiona-dtn-1.calit2.uci.edu
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/component: master
+                  app.kubernetes.io/instance: cvat
+                  app.kubernetes.io/name: redis
+              topologyKey: kubernetes.io/hostname
+            weight: 1
     persistence:
       storageClass: rook-ceph-block
       size: 8Gi

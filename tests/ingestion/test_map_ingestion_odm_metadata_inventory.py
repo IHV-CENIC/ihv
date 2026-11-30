@@ -1,6 +1,7 @@
 """Source bytes, parsed inventories, orientation holds, and RTK evidence."""
 
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
@@ -9,6 +10,7 @@ import pytest
 
 from ingestion.odm.direct_odm_metadata_job import (
     metadata_manifest_script,
+    odm_metadata_script,
     verify_metadata_script,
 )
 from ingestion.odm.direct_odm_rtk_summary import (
@@ -16,6 +18,60 @@ from ingestion.odm.direct_odm_rtk_summary import (
     bind_published_rtk_summary,
     position_review_hold_reason,
 )
+
+
+@pytest.mark.parametrize(
+    "placement", ["early", "late", "boundary", "closing-delimiter", "missing"]
+)
+def test_metadata_job_bounds_early_xmp_reads(tmp_path: Path, placement: str) -> None:
+    """Check bounded reads and the existing full-file fallback in the generated Job."""
+    photo = tmp_path / "photo.py"
+    photo.write_text(
+        "class ODM_Photo:\n"
+        "    def get_xmp(self, file):\n"
+        "        img_bytes = file.read()\n"
+        "        xmp_start = img_bytes.find(b'<x:xmpmeta')\n"
+        "        xmp_end = img_bytes.find(b'</x:xmpmeta')\n"
+        "        if xmp_start < xmp_end:\n"
+        "            return img_bytes[xmp_start:xmp_end + 12]\n"
+        "        return b''\n"
+    )
+    script = odm_metadata_script(
+        {"dataset_id": "bounded-xmp", "asset_class": "drone_multispectral"}
+    )
+    start = "python3 - <<'PY_ODM_XMP'\n"
+    patch, _, remainder = script.partition(start)[2].partition("\nPY_ODM_XMP\n")
+    assert patch and "--end-with dataset" in remainder
+    patch = patch.replace("/code/opendm/photo.py", str(photo))
+    subprocess.run(["python3", "-c", patch], check=True)
+    patched = photo.read_bytes()
+    subprocess.run(["python3", "-c", patch], check=True)
+    assert photo.read_bytes() == patched
+
+    scope = {}
+    exec(compile(patched, str(photo), "exec"), scope)  # noqa: S102
+
+    class ReadCounter(BytesIO):
+        count = 0
+
+        def read(self, size: int = -1) -> bytes:
+            data = super().read(size)
+            self.count += len(data)
+            return data
+
+    xmp = b"<x:xmpmeta>sample</x:xmpmeta>"
+    offsets = {
+        "early": 128,
+        "late": 65536 + 1,
+        "boundary": 65536 - len(xmp) + 5,
+        "closing-delimiter": 65536 - len(xmp) + 1,
+    }
+    prefix = b"x" * offsets.get(placement, 0)
+    content = prefix + (b"" if placement == "missing" else xmp) + b"x" * 100000
+    stream = ReadCounter(content)
+    assert scope["ODM_Photo"]().get_xmp(stream) == (b"" if placement == "missing" else xmp)
+    assert stream.count == (65536 if placement == "early" else 65536 + len(content))
+    assert stream.tell() == len(content)
 
 
 def test_hash_manifest_rejects_source_and_cache_changes(tmp_path: Path) -> None:

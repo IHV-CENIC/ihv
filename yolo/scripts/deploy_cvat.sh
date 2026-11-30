@@ -181,7 +181,27 @@ for line in lines:
 if not inserted:
     raise SystemExit("failed to patch cvat-nginx resources")
 
-path.write_text("".join(patched))
+template = "".join(patched)
+nginx_header = f"{container_indent}- name: cvat-nginx\n"
+before, _, remaining = template.partition(nginx_header)
+nginx, next_container, after = remaining.partition(f"\n{container_indent}- name:")
+http_liveness = (
+    "          livenessProbe:\n"
+    "            httpGet:\n"
+    "              path: /api/server/about\n"
+    "              port: 8080\n"
+)
+tcp_liveness = (
+    "          livenessProbe:\n"
+    "            tcpSocket:\n"
+    "              port: 8080\n"
+)
+if nginx.count(http_liveness) != 1:
+    raise SystemExit("Expected one HTTP liveness probe for cvat-nginx.")
+
+# Keep application failures in readiness. Restart nginx when its listener stops.
+nginx = nginx.replace(http_liveness, tcp_liveness)
+path.write_text(before + nginx_header + nginx + next_container + after)
 PY
 
 helm "${helm_args[@]}" "${values_args[@]}"

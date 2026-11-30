@@ -19,6 +19,7 @@ from sensors.thingsboard import kafka_topic_durability_state as durability_state
 
 
 ALLOWED_CONTEXTS = frozenset({"ihv-cenic", "nrp-ordingj"})
+_VERIFICATION_CONTEXTS = ALLOWED_CONTEXTS | {"nautilus"}
 DEFAULT_DESIRED_MIN_ISR = 2
 MAX_KRAFT_FOLLOWER_LAG = 10
 MAX_KRAFT_FOLLOWER_LAG_TIME_MS = 5_000
@@ -32,6 +33,7 @@ def _validate_cluster_contract(
     quorum_status: str,
     topics: Sequence[durability_state.TopicState],
     desired_min_isr: int,
+    verify_only: bool,
 ) -> dict[str, Any]:
     """Validate cluster policy and return the parsed quorum evidence.
 
@@ -41,8 +43,12 @@ def _validate_cluster_contract(
         ValueError: If captured state cannot support the requested topic policy.
     """
 
-    if context not in ALLOWED_CONTEXTS:
-        raise ValueError(f"refusing Kafka mutation from unexpected kubectl context: {context}")
+    allowed_contexts = _VERIFICATION_CONTEXTS if verify_only else ALLOWED_CONTEXTS
+    if context not in allowed_contexts:
+        operation = "verification" if verify_only else "mutation"
+        raise ValueError(
+            f"refusing Kafka {operation} from unexpected kubectl context: {context}"
+        )
     replicas = int(statefulset["spec"]["replicas"])
     update_strategy = (
         statefulset["spec"].get("updateStrategy", {}).get("type", "RollingUpdate")
@@ -51,8 +57,8 @@ def _validate_cluster_contract(
     ready = int(status.get("readyReplicas", 0))
     current = int(status.get("currentReplicas", 0))
     updated = int(status.get("updatedReplicas", 0))
-    expected_counts = (3, 3, 3)
-    if (replicas, ready, updated) != expected_counts:
+    phased_verification = verify_only and update_strategy == "OnDelete" and 0 <= updated <= 3
+    if replicas != 3 or ready != 3 or (updated != 3 and not phased_verification):
         raise ValueError(
             "Kafka StatefulSet must have three desired, ready, and updated replicas; "
             f"observed desired={replicas} ready={ready} current={current} updated={updated}"
@@ -118,6 +124,7 @@ def build_plan(
     quorum_status: str,
     topics: Sequence[durability_state.TopicState],
     desired_min_isr: int = DEFAULT_DESIRED_MIN_ISR,
+    verify_only: bool = False,
 ) -> dict[str, Any]:
     """Validate captured health and build a deterministic topic-change plan.
 
@@ -128,6 +135,7 @@ def build_plan(
         quorum_status: Raw KRaft quorum status output.
         topics: Parsed topic inventory.
         desired_min_isr: Required broker and dynamic topic minimum ISR.
+        verify_only: Allow a healthy OnDelete rollout for read-only verification.
 
     Returns:
         A JSON-compatible plan whose SHA-256 covers the complete stable topic inventory and
@@ -145,6 +153,7 @@ def build_plan(
         quorum_status=quorum_status,
         topics=topics,
         desired_min_isr=desired_min_isr,
+        verify_only=verify_only,
     )
     inventory = [topic.report() for topic in topics]
     changes = [
@@ -172,7 +181,7 @@ def build_plan(
         "inherited" if topic.min_isr_override is None else str(topic.min_isr_override)
         for topic in topics
     )
-    return {
+    report = {
         "broker_properties": broker_policy,
         "change_count": len(changes),
         "changes": changes,
@@ -184,3 +193,6 @@ def build_plan(
         "topic_count": len(topics),
         "topic_min_isr_override_counts": dict(sorted(override_counts.items())),
     }
+    if verify_only:
+        report["verification_only"] = True
+    return report

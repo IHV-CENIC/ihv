@@ -93,13 +93,18 @@
     "email-bridge": [
       "patternlab.calit2.optiputer.net",
       "nrp-01.laccd.edu",
-      "k8s-haosu-21.sdsc.optiputer.net"
+      "k8s-haosu-21.sdsc.optiputer.net",
+      "k8s-chase-ci-07.calit2.optiputer.net",
+      "node-2-6.sdsc.optiputer.net",
+      "chi-dgx-node01.csuchico.edu"
     ],
     "archive-deadman": [
       "patternlab.calit2.optiputer.net",
       "nrp-01.laccd.edu",
-      "prp-gpu-2.t2.ucsd.edu"
+      "prp-gpu-2.t2.ucsd.edu",
+      "k8s-chase-ci-07.calit2.optiputer.net"
     ],
+    "cvat-tls-cephfs-health": ["prp-gpu-2.t2.ucsd.edu"],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
     "dagster-runs": [
@@ -126,7 +131,6 @@
       "pas.hart2.net.internet2.edu",
       "hcc-chase-shor-c4705.unl.edu",
       "nautilus01.hsrn.nyu.edu",
-      "k8s-3090-01.usd.edu",
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "tusk-ps.sox.net",
@@ -186,9 +190,10 @@
       "oru.gp-argo.greatplains.net",
       "gp-argo.usd.edu",
       "sdsmt.gp-argo.greatplains.net",
-      "pas.minn.net.internet2.edu"
+      "pas.minn.net.internet2.edu",
+      "k8s-chase-ci-07.calit2.optiputer.net",
+      "node-2-6.sdsc.optiputer.net"
     ],
-    "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
       "pas.hart2.net.internet2.edu",
       "hcc-nrp-sec-c1109.unl.edu",
@@ -202,14 +207,18 @@
     "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
     "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
-    "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu"
     ],
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
-    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu"],
-    "audit-backup-central": ["gp-argo.usd.edu", "oru.gp-argo.greatplains.net"],
+    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu", "prp-gpu-2.t2.ucsd.edu"],
+    "audit-backup-central": [
+      "gp-argo.usd.edu",
+      "oru.gp-argo.greatplains.net",
+      "pas.minn.net.internet2.edu"
+    ],
+    "cvat-redis": ["fiona-dtn-1.calit2.uci.edu"],
     "cvat-backend-backup": ["nautilus-it-gpu06.fullerton.edu"],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -219,7 +228,7 @@
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The native bridge fixture, live bridge read, and authenticated archive heartbeat passed. Production delivery and capture on this node remain unqualified.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -231,13 +240,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-bak-hpc1.csub.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-bak-hpc1.csub.edu.json",
+        "tmp/tasks/dev/csub-retry-nPJEGi/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "bak-hpc2.csub.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The bridge retry fixture and an authenticated archive heartbeat read passed. Production bridge delivery, capture, and the other original workloads still need qualification.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -254,10 +264,20 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-bak-hpc2.csub.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-bak-hpc2.csub.edu.json",
+        "tmp/tasks/dev/placement-review-2028-bNqABH/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
+    },
+    "chi-dgx-node01.csuchico.edu": {
+      "reason": "Two scheduled alert email Jobs and a read-only probe failed to pull the pinned runtime image. The same-image probe succeeded on Chico DGX node 02. Require a successful native pull and bridge startup before clearing the hold.",
+      "evidence": [
+        "tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/events.json",
+        "tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/active-pods.json"
+      ],
+      "last_reviewed": "2026-11-30",
+      "review_due": "2026-12-02"
     },
     "dtn-sp.testbeds.rnp.br": {
       "reason": "Retain after November 17 review. Current node read shows Ready=True. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -276,7 +296,7 @@
       "review_due": "2026-11-24"
     },
     "gpn-cisco1-nautilus.greatplains.net": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The native bridge fixture, live reads and active Dagster health passed. Production bridge delivery, production capture, and active CVAT import remain unqualified on this node.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -290,13 +310,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpn-cisco1-nautilus.greatplains.net.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpn-cisco1-nautilus.greatplains.net.json",
+        "tmp/tasks/dev/cisco1-native-PcaMay/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "gpn-cisco2-nautilus.greatplains.net": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The bridge retry fixture and live Dagster health passed. Production bridge delivery, capture, and the other original workloads still need qualification.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -310,10 +331,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpn-cisco2-nautilus.greatplains.net.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpn-cisco2-nautilus.greatplains.net.json",
+        "tmp/tasks/dev/placement-review-2028-bNqABH/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "gpn-fiona-mizzou-7.rnet.missouri.edu": {
       "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -443,8 +465,10 @@
       "review_due": "2026-11-24"
     },
     "k8s-3090-01.usd.edu": {
-      "reason": "Retain after November 17 review. The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain the shared monitoring hold pending original workload qualification. Two Dagster health checks passed with an active run and qualified that profile.",
       "evidence": [
+        "tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/probe.log",
+        "tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/repeat.log",
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "ingestion/dagster/k8s/dagster.yaml",
@@ -855,22 +879,6 @@
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
     },
-    "hcc-nrp-shor-c5930.unl.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
-      "evidence": [
-        "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
-        "k8s/monitoring/incidents/2026-10-05-shore-backup-review.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-05-shore-backup-review.json",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
-        "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-nrp-shor-c5930.unl.edu.json"
-      ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
-    },
     "tusk-ps.sox.net": {
       "reason": "Retain after November 17 review. Current node read shows Ready=Absent. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
@@ -888,7 +896,7 @@
       "review_due": "2026-11-24"
     },
     "hcc-prp-c5038.unl.edu": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The deployed Dagster health check passed persisted run, repository, and active launcher reads. Bridge, archive heartbeat, and active CVAT import checks remain open.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -899,10 +907,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-prp-c5038.unl.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-prp-c5038.unl.edu.json",
+        "tmp/tasks/dev/engine-prp-placement-2156-SGMBvK/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "hcc-chase-shor-c4709.unl.edu": {
       "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -922,7 +931,7 @@
       "review_due": "2026-11-24"
     },
     "starlightdtn108.scidmz.northwestern.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 28 review. Three native rounds timed out over UDP and TCP to one CoreDNS endpoint. The same endpoint passed on the control node. Two service name lookups also failed on Northwestern.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -933,10 +942,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-starlightdtn108.scidmz.northwestern.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-starlightdtn108.scidmz.northwestern.edu.json",
+        "tmp/tasks/dev/northwestern-dns-0218-20261128-VJUc2WbF/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-28",
+      "review_due": "2026-12-05"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
       "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -955,7 +965,7 @@
       "review_due": "2026-11-24"
     },
     "gp-engine.usd.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The deployed PostGIS TLS check passed on the live service. Sustained production storage and database recovery on this node remain unqualified.",
       "evidence": [
         "map/k8s/postgis-pgstac.yaml",
         "storage/map-postgis-regional-replication.md",
@@ -965,10 +975,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gp-engine.usd.edu.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gp-engine.usd.edu.json",
+        "tmp/tasks/dev/engine-prp-placement-2156-SGMBvK/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "gpu-01.csusb.edu": {
       "reason": "Retain after November 17 review. Current node read shows Ready=True. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -1020,6 +1031,17 @@
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
+    },
+    "node-2-6.sdsc.optiputer.net": {
+      "reason": "The CVAT autoscaler and alert email Jobs reached their deadlines. Container startup or cleanup timed out. The terminating email Pod held the schedule. Keep both workloads off this node until each passes normal startup and completion there.",
+      "evidence": [
+        "tmp/tasks/dev/cvat-deadline-1251-F1Q8lRpD/pod-events.json",
+        "tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/primary-pod-events.json",
+        "tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/node-condition.json",
+        "tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/pod-events.json"
+      ],
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-02"
     },
     "nrp-01.laccd.edu": {
       "reason": "Retain after November 17 review. Current node read shows Ready=Unknown. The node is unschedulable. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -1093,38 +1115,30 @@
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
     },
-    "nrp-fiona-001.sdmz.amnh.org": {
-      "reason": "Retain after November 17 review. Current node read shows Ready=Unknown. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
-      "evidence": [
-        "k8s/monitoring/alert-audit-backup.yaml",
-        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
-        "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nrp-fiona-001.sdmz.amnh.org.json"
-      ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
-    },
     "k8s-chase-ci-07.calit2.optiputer.net": {
-      "reason": "Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after November 27 review. The deployed CVAT idle queue check, bridge retry fixture, and authenticated archive heartbeat all passed. The November 26 evidence records runtime startup failures, an eviction, and two autoscaler deadlines. Production bridge delivery and capture, active CVAT import, and the East Dagster backup still need qualification.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md",
         "storage/k8s/dagster-artifacts-east.yaml",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-chase-ci-07.calit2.optiputer.net.json"
+        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-chase-ci-07.calit2.optiputer.net.json",
+        "tmp/tasks/dev/bridge-1155-1205-20261126-WLc2d0/README.md",
+        "tmp/tasks/dev/cvat-chase07-1515-20261126-ZWptiI/README.md",
+        "tmp/tasks/dev/haosu06-odm-review-2103-W3mfRU/README.md"
       ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "gp-argo.usd.edu": {
-      "reason": "Central audit backup publishes its verified archive, then runtime cleanup stalls. Repeated container and sandbox kill timeouts leave the expired Job active and block the hourly schedule. Node Ready does not qualify runtime completion. Require a normal backup and termination check before release. On November 25 the CVAT autoscaler Pod reached its deadline before the sandbox was ready. Kubelet reported a reserved init container name during cleanup. Require a normal autoscaler startup and completion before releasing its placement hold.",
+      "reason": "Retain after November 27 review. The deployed CVAT idle queue check passed within its original deadline. Prior Central backup cleanup blocked the hourly schedule, and a CVAT sandbox setup reached its deadline on November 25. Require a normal Central backup and runtime cleanup and qualify active CVAT import before release.",
       "evidence": [
         "k8s/monitoring/incidents/2026-11-11-alert-audit-central-recovery.md",
         "tmp/tasks/storage/alert-audit-central-stale-2026-11-11/evidence/pod-events.json",
-        "tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/gp-events.json"
+        "tmp/tasks/dev/cvat-gp-sandbox-20261125-LZtOG1/gp-events.json",
+        "tmp/tasks/dev/haosu06-odm-review-2103-W3mfRU/README.md"
       ],
-      "last_reviewed": "2026-11-11",
-      "review_due": "2026-11-18"
+      "last_reviewed": "2026-11-27",
+      "review_due": "2026-12-04"
     },
     "k8s-haosu-06.sdsc.optiputer.net": {
       "reason": "The direct-ODM resubmitter and a separate startup check fail before Python starts with a truncated libpython shared library. The same immutable image passes its West control. Exclude only this resubmitter. Require original image startup and the original bounded workload on this node before release. The underlying node fault remains unknown.",
@@ -1168,22 +1182,31 @@
       "last_reviewed": "2026-11-25",
       "review_due": "2026-12-02"
     },
+    "fiona-dtn-1.calit2.uci.edu": {
+      "reason": "The CVAT Redis master restarted repeatedly during RBD I/O stalls. The original claim replayed its data on a qualified host. Require a native RBD check before lifting the Redis placement hold.",
+      "evidence": ["tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md"],
+      "last_reviewed": "2026-11-28",
+      "review_due": "2026-12-05"
+    },
     "prp-gpu-2.t2.ucsd.edu": {
-      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines on this node. Two Pods recorded sandbox timeouts. Review startup and completion for both dead-man Jobs before lifting the hold.",
+      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines; two recorded sandbox timeouts. CVAT TLS and CephFS checks also reached their deadlines. Kafka broker 0 then lost containerd and RBD CSI access before its sandbox restarted. Require native workload recovery for each hold.",
       "evidence": [
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-job-cause.json",
-        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl"
+        "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl",
+        "tmp/tasks/dev/scheduled-deadlines-1900-20261126-LcTyij/README.md",
+        "tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md"
       ],
-      "last_reviewed": "2026-11-25",
+      "last_reviewed": "2026-11-26",
       "review_due": "2026-12-02"
     },
     "pas.minn.net.internet2.edu": {
-      "reason": "The scheduled CVAT autoscaler and a separate probe timed out against the same registry address while pulling the pinned init image. A Pod on the same node resolved a reachable address. Hold only this autoscaler until its pinned image pull and normal Job completion pass on this node.",
+      "reason": "The CVAT autoscaler, a separate pinned-image probe, and the Central alert-audit backup each timed out against the same registry address. A Pod on this node resolved a reachable address. Require the pinned pull and normal Job completion for each affected workload before lifting its hold.",
       "evidence": [
         "tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md",
-        "tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/two-pull-failures.json"
+        "tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/two-pull-failures.json",
+        "tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/central/startup-event-audit.json"
       ],
-      "last_reviewed": "2026-11-25",
+      "last_reviewed": "2026-11-26",
       "review_due": "2026-12-02"
     }
   },
@@ -1208,7 +1231,6 @@
     "storage/k8s/west-shared-media-reconcile.job.yaml",
     "yolo/k8s/cvat-import-worker-autoscaler.yaml",
     "k8s/monitoring/cluster-node-review.yaml",
-    "sensors/thingsboard/k8s/native/07-backup.yaml",
     "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml",
     "map/k8s/postgis-pgstac.yaml",
     "map/k8s/postgis-tls-health.yaml",
@@ -1216,6 +1238,7 @@
     "map/k8s/postgis-regional-recovery-20261012.yaml",
     "map/k8s/postgis-regional-recovery-20261116.yaml",
     "map/k8s/postgis-west-replica.yaml",
+    "yolo/k8s/cvat-values.yaml",
     "yolo/k8s/cvat-postgres-tls-health.yaml",
     "yolo/k8s/cvat-postgres-regional-replicas.yaml",
     "yolo/k8s/sam3-i360-p-20260724-dense.yaml",

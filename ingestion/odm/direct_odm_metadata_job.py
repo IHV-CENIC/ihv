@@ -54,6 +54,40 @@ def odm_retry_metadata_job_name(dataset_id: str, retry_token: str) -> str:
     )
 
 
+def _xmp_prefix_patch_script() -> str:
+    """Avoid reading the image body when its complete XMP packet is in the prefix."""
+    find_packet = (
+        "        xmp_start = img_bytes.find(b'<x:xmpmeta')\n"
+        "        xmp_end = img_bytes.find(b'</x:xmpmeta')\n"
+    )
+    original = "        img_bytes = file.read()\n" + find_packet
+    replacement = (
+        "        xmp_offset = file.tell()\n"
+        "        img_bytes = file.read(65536)\n"
+        + find_packet
+        + "        if 0 <= xmp_start < xmp_end and xmp_end + 12 <= len(img_bytes):\n"
+        "            file.seek(0, 2)\n"
+        "        else:\n"
+        "            file.seek(xmp_offset)\n"
+        "            img_bytes = file.read()\n"
+        "            xmp_start = img_bytes.find(b'<x:xmpmeta')\n"
+        "            xmp_end = img_bytes.find(b'</x:xmpmeta')\n"
+    )
+    return (
+        "python3 - <<'PY_ODM_XMP'\n"
+        "from pathlib import Path\n"
+        "path = Path('/code/opendm/photo.py')\n"
+        "source = path.read_text(encoding='utf-8')\n"
+        f"original = {original!r}\n"
+        f"replacement = {replacement!r}\n"
+        "if source.count(original) == 1:\n"
+        "    path.write_text(source.replace(original, replacement, 1), encoding='utf-8')\n"
+        "elif source.count(replacement) != 1:\n"
+        "    raise SystemExit('expected ODM XMP reader not found')\n"
+        "PY_ODM_XMP\n"
+    )
+
+
 def odm_metadata_script(entry: Mapping[str, Any]) -> str:
     """Produce raw dataset and input-review code before callers wrap or encode it."""
     dataset_id = str(entry["dataset_id"])
@@ -64,6 +98,7 @@ def odm_metadata_script(entry: Mapping[str, Any]) -> str:
         "set -euo pipefail\n"
         + f'test -n "$(find {shlex.quote(workdir + "/images")} -type f -print -quit)"\n'
         + exifread_patch_script()
+        + _xmp_prefix_patch_script()
         + f"python3 run.py {odm_options} --end-with dataset --max-concurrency 2 "
         + f"--project-path /workspace {shlex.quote(job_id)}\n"
         + metadata_manifest_script(workdir, asset_class=str(entry["asset_class"]))

@@ -66,6 +66,7 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
         report,
         store,
         public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
     )
 
     assert missing["source_registration"]["registered_dataset_ids"] == [
@@ -130,7 +131,12 @@ def test_rgb_product_marks_absolute_accuracy_unverified_in_stac(tmp_path) -> Non
     assert report["orthomosaic_products"][0]["modality"] == "rgb_orthomosaic"
     store = CatalogStore.from_path(tmp_path / "catalog")
 
-    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+    register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
+    )
 
     derived = store.dataset_queries.load("derived-odm-h4-202601081557-002")
     assert (
@@ -157,7 +163,12 @@ def test_manual_odm_product_is_unverified(tmp_path, accuracy_status) -> None:
         product["processing_metadata"]["absolute_accuracy_status"] = accuracy_status
     store = CatalogStore.from_path(tmp_path / "catalog")
 
-    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+    register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
+    )
 
     derived = store.dataset_queries.load(product["dataset_id"])
     assert (
@@ -188,7 +199,12 @@ def test_catalog_registration_uses_cog_location_without_declared_product_prefix(
     )
     store = CatalogStore.from_path(tmp_path / "catalog")
 
-    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+    register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
+    )
 
     derived = store.dataset_queries.load("derived-odm-h4-202601081557-002")
     assert derived.data["storage_uri"] == product["storage_uri"]
@@ -207,7 +223,10 @@ def test_catalog_registration_accepts_source_destination_uri_without_prefix(tmp_
     store = CatalogStore.from_path(tmp_path / "catalog")
 
     result = register_published_sorted_odm_products(
-        report, store, public_asset_probe=lambda _uri: True
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
     )
 
     assert result["registered_orthomosaic_dataset_ids"] == ["derived-odm-h4-202601081557-002"]
@@ -230,7 +249,10 @@ def test_catalog_registration_rejects_a_false_declared_cog_prefix_before_source_
 
     with pytest.raises(ValueError, match="outside ihv_storage_prefix"):
         register_published_sorted_odm_products(
-            report, store, public_asset_probe=lambda _uri: public_cog_available
+            report,
+            store,
+            public_asset_probe=lambda _uri: public_cog_available,
+            public_spatial_metadata_resolver=lambda _uri: None,
         )
     with pytest.raises(FileNotFoundError):
         store.dataset_queries.load("drone-multispectral-20260108-h4-dji-202601081557-002")

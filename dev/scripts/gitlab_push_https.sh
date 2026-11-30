@@ -15,8 +15,8 @@ set -euo pipefail
 # Optional env vars:
 #   ENV_FILE     Override the repo-local env file path.
 #   PROJECT_NAME Override the GitLab project name segment.
-#   BRANCH       Select which branch to push when VERIFY_ONLY=0.
-#   VERIFY_ONLY  Validate auth and remote wiring without pushing when set to 1.
+#   BRANCH       Select the local branch for the push or dry run.
+#   VERIFY_ONLY  Run a Git push dry run when set to 1.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
@@ -54,37 +54,41 @@ REMOTE_URL="${GITLAB_URL%/}/${GITLAB_USER}/${PROJECT_NAME}.git"
 git remote get-url gitlab >/dev/null 2>&1 || git remote add gitlab "$REMOTE_URL"
 git remote set-url gitlab "$REMOTE_URL"
 
-ASKPASS="/tmp/ihv_gitlab_askpass.sh"
-cleanup() { rm -f "$ASKPASS"; }
+ASKPASS_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ihv-gitlab-askpass.XXXXXX")"
+ASKPASS="$ASKPASS_DIR/askpass"
+cleanup() {
+  rm -f -- "$ASKPASS"
+  rmdir -- "$ASKPASS_DIR"
+}
 trap cleanup EXIT
 
-# Use a one-shot askpass script so git ignores stale interactive credentials and reads the
-# repo-local PAT for both the verification probe and the real push.
-cat >"$ASKPASS" <<SH
+# Pass credentials to askpass through Git's environment.
+cat >"$ASKPASS" <<'SH'
 #!/bin/sh
-case "\$1" in
-  Username*) echo "${GITLAB_USER}";;
-  Password*) echo "${GITLAB_TOKEN}";;
-  *) echo "";;
+case "$1" in
+  Username*) printf '%s\n' "$GITLAB_ASKPASS_USER";;
+  Password*) printf '%s\n' "$GITLAB_ASKPASS_TOKEN";;
+  *) exit 1;;
 esac
 SH
 chmod 700 "$ASKPASS"
 
+push_gitlab() {
+  GIT_TERMINAL_PROMPT=0 \
+  GIT_ASKPASS="$ASKPASS" \
+  GITLAB_ASKPASS_USER="$GITLAB_USER" \
+  GITLAB_ASKPASS_TOKEN="$GITLAB_TOKEN" \
+  git -c credential.helper= -c core.askpass="$ASKPASS" push "$@" gitlab "$BRANCH"
+}
+
 echo "Remote: $REMOTE_URL"
 echo "GitLab user: $GITLAB_USER"
 
-# Force-disable any credential helper so the PAT is used (avoids macOS keychain stale creds)
-GIT_TERMINAL_PROMPT=0 \
-GIT_ASKPASS="$ASKPASS" \
-git -c credential.helper= -c core.askpass="$ASKPASS" ls-remote --heads gitlab >/dev/null
-
 if [[ "$VERIFY_ONLY" == "1" ]]; then
-  echo "Verified GitLab access for $GITLAB_USER at $REMOTE_URL"
+  push_gitlab --dry-run --no-verify
+  echo "GitLab push dry run passed for $BRANCH at $REMOTE_URL"
   exit 0
 fi
 
-GIT_TERMINAL_PROMPT=0 \
-GIT_ASKPASS="$ASKPASS" \
-git -c credential.helper= -c core.askpass="$ASKPASS" push gitlab "$BRANCH"
-
+push_gitlab
 echo "Pushed $BRANCH to $REMOTE_URL"

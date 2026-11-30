@@ -1,0 +1,156 @@
+{
+  "sampledAt": "2026-11-28T02:37:53.894506+00:00",
+  "containerId": "29dd78400d2231511717804c8cf376dce27b051344d6e8489cbbbf8a73a92cb5",
+  "routes": {
+    "replica0": {
+      "reportedBeforePercent": 286.35,
+      "correctedPercent": 41.42,
+      "requestGiB": 3.0,
+      "containerLifetimes": [
+        {
+          "current": false,
+          "medianRSSBytes": 1312954368.0,
+          "lastSample": "2026-11-27T16:13:36.531000+00:00",
+          "agedOutAfter": "2026-11-28T16:13:36.531000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1332908032.0,
+          "lastSample": "2026-11-27T23:53:58.922000+00:00",
+          "agedOutAfter": "2026-11-28T23:53:58.922000+00:00"
+        },
+        {
+          "current": true,
+          "medianRSSBytes": 1334087680.0,
+          "lastSample": "2026-11-28T02:36:58.922000+00:00",
+          "agedOutAfter": null
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1314402304.0,
+          "lastSample": "2026-11-27T19:08:58.922000+00:00",
+          "agedOutAfter": "2026-11-28T19:08:58.922000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1324019712.0,
+          "lastSample": "2026-11-28T01:59:58.922000+00:00",
+          "agedOutAfter": "2026-11-29T01:59:58.922000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1264998400.0,
+          "lastSample": "2026-11-27T19:39:58.922000+00:00",
+          "agedOutAfter": "2026-11-28T19:39:58.922000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1340612608.0,
+          "lastSample": "2026-11-27T08:35:25.968000+00:00",
+          "agedOutAfter": "2026-11-28T08:35:25.968000+00:00"
+        }
+      ],
+      "estimatedPolicyClearIfNoNewRestart": "2026-11-28T19:39:58.922000+00:00"
+    },
+    "replica1": {
+      "reportedBeforePercent": 284.64,
+      "correctedPercent": 40.86,
+      "requestGiB": 3.0,
+      "containerLifetimes": [
+        {
+          "current": false,
+          "medianRSSBytes": 1313058816.0,
+          "lastSample": "2026-11-27T16:13:53.249000+00:00",
+          "agedOutAfter": "2026-11-28T16:13:53.249000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1332686848.0,
+          "lastSample": "2026-11-27T23:54:39.732000+00:00",
+          "agedOutAfter": "2026-11-28T23:54:39.732000+00:00"
+        },
+        {
+          "current": true,
+          "medianRSSBytes": 1316038656.0,
+          "lastSample": "2026-11-28T02:37:39.732000+00:00",
+          "agedOutAfter": null
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1313947648.0,
+          "lastSample": "2026-11-27T19:08:39.732000+00:00",
+          "agedOutAfter": "2026-11-28T19:08:39.732000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1323902976.0,
+          "lastSample": "2026-11-28T01:59:39.732000+00:00",
+          "agedOutAfter": "2026-11-29T01:59:39.732000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1228771328.0,
+          "lastSample": "2026-11-27T19:39:39.732000+00:00",
+          "agedOutAfter": "2026-11-28T19:39:39.732000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1340612608.0,
+          "lastSample": "2026-11-27T08:36:01.349000+00:00",
+          "agedOutAfter": "2026-11-28T08:36:01.349000+00:00"
+        }
+      ],
+      "estimatedPolicyClearIfNoNewRestart": "2026-11-28T19:39:39.732000+00:00"
+    },
+    "public": {
+      "reportedBeforePercent": 284.64,
+      "correctedPercent": 41.42,
+      "requestGiB": 3.0,
+      "containerLifetimes": [
+        {
+          "current": false,
+          "medianRSSBytes": 1313058816.0,
+          "lastSample": "2026-11-27T16:13:53.249000+00:00",
+          "agedOutAfter": "2026-11-28T16:13:53.249000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1332686848.0,
+          "lastSample": "2026-11-27T23:54:39.732000+00:00",
+          "agedOutAfter": "2026-11-28T23:54:39.732000+00:00"
+        },
+        {
+          "current": true,
+          "medianRSSBytes": 1316038656.0,
+          "lastSample": "2026-11-28T02:37:39.732000+00:00",
+          "agedOutAfter": null
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1313947648.0,
+          "lastSample": "2026-11-27T19:08:39.732000+00:00",
+          "agedOutAfter": "2026-11-28T19:08:39.732000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1323902976.0,
+          "lastSample": "2026-11-28T01:59:39.732000+00:00",
+          "agedOutAfter": "2026-11-29T01:59:39.732000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1228771328.0,
+          "lastSample": "2026-11-27T19:39:39.732000+00:00",
+          "agedOutAfter": "2026-11-28T19:39:39.732000+00:00"
+        },
+        {
+          "current": false,
+          "medianRSSBytes": 1340612608.0,
+          "lastSample": "2026-11-27T08:36:01.349000+00:00",
+          "agedOutAfter": "2026-11-28T08:36:01.349000+00:00"
+        }
+      ],
+      "estimatedPolicyClearIfNoNewRestart": "2026-11-28T19:39:39.732000+00:00"
+    }
+  }
+}

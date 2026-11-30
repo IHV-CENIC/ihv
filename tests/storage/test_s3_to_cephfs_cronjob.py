@@ -66,9 +66,18 @@ def test_mirror_failure_runtime_includes_audited_smtp_configuration() -> None:
 
 
 def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
-    """Keep the mirror off its failed host without broadening the health exclusion."""
+    """Keep the nightly mirror and free-space check on their separate hold lists."""
 
-    for name in ("ihv-s3-to-cephfs-nightly", "ihv-cephfs-free-space-health"):
+    excluded_hosts = {
+        "ihv-s3-to-cephfs-nightly": [
+            ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
+        ],
+        "ihv-cephfs-free-space-health": [
+            ["pas.hart2.net.internet2.edu"],
+            ["prp-gpu-2.t2.ucsd.edu"],
+        ],
+    }
+    for name, host_groups in excluded_hosts.items():
         pod_spec = _cronjob(name)["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         assert pod_spec["affinity"]["nodeAffinity"][
             "preferredDuringSchedulingIgnoredDuringExecution"
@@ -88,15 +97,16 @@ def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
         ]
         assert pod_spec["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
-        ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        ]["nodeSelectorTerms"] == [
             {
-                "key": "kubernetes.io/hostname",
-                "operator": "NotIn",
-                "values": (
-                    ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"]
-                    if name == "ihv-s3-to-cephfs-nightly"
-                    else ["pas.hart2.net.internet2.edu"]
-                ),
+                "matchExpressions": [
+                    {
+                        "key": "kubernetes.io/hostname",
+                        "operator": "NotIn",
+                        "values": hosts,
+                    }
+                    for hosts in host_groups
+                ]
             }
         ]
 

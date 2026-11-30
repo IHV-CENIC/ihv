@@ -1,0 +1,42 @@
+{
+  "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime:inputs-4f2d97a238c7a30b7c8c712a5dbdea025febe64c3ea028d3086c74568599f7be",
+  "inputs_sha256": "4f2d97a238c7a30b7c8c712a5dbdea025febe64c3ea028d3086c74568599f7be",
+  "status": "published",
+  "commit": "b7111e4c925f36a798b53bd5e874af6b62e6bce8",
+  "native_job": {
+    "project_id": "6066",
+    "ci_job_id": "199714",
+    "namespace": "ihv-cenic",
+    "name": "ihv-review-6066-199714"
+  },
+  "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:b60f7d07473badf3a83a80e46e1a5c95e37ef299677c460bbc2f7ad89a978eea",
+  "native_job_uid": "3cedb0cc-899d-4407-beba-cb16c4dc19ee",
+  "native_job_status": {
+    "completionTime": "2026-11-28T00:57:06Z",
+    "conditions": [
+      {
+        "lastProbeTime": "2026-11-28T00:57:06Z",
+        "lastTransitionTime": "2026-11-28T00:57:06Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "SuccessCriteriaMet"
+      },
+      {
+        "lastProbeTime": "2026-11-28T00:57:06Z",
+        "lastTransitionTime": "2026-11-28T00:57:06Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "Complete"
+      }
+    ],
+    "ready": 0,
+    "startTime": "2026-11-28T00:55:06Z",
+    "succeeded": 1,
+    "terminating": 0,
+    "uncountedTerminatedPods": {}
+  },
+  "native_active_pods": [],
+  "native_job_state": "terminal"
+}

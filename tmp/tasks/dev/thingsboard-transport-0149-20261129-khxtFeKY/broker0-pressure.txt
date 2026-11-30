@@ -1,0 +1,13 @@
+io.pressure
+some avg10=90.07 avg60=78.59 avg300=68.36 total=4021731445
+full avg10=89.90 avg60=78.17 avg300=67.33 total=3967560928
+memory.pressure
+some avg10=0.00 avg60=0.00 avg300=0.00 total=0
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+memory.events
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0

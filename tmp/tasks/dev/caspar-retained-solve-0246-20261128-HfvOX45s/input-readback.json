@@ -1,0 +1,44 @@
+{
+  "checkedAt": "2026-11-28T02:44:11.152315+00:00",
+  "readerUid": "ebdc8a0f-79a2-4c9b-837e-82056e02b552",
+  "readerPodUid": "4bb95430-7cc4-46b6-b319-141c6265dee9",
+  "input": {
+    "writer": "splat-caspar-pinhole-candidate-1128",
+    "writerUid": "4f6e7ae4-64f2-44db-8dba-cef9311acf09",
+    "claim": "splat-caspar-pinhole-candidate-1128-store",
+    "claimUid": "7428407e-6e5d-4cab-aa13-870c1a4c2300",
+    "approvedConfigMapUid": "9ab76ca0-eb8b-44a7-a1d0-a193aee5619e",
+    "sourceUid": "903ea31a-2d70-41bf-b7c4-31adaa64e81d",
+    "createdAt": "2026-11-28T02:08:16Z",
+    "cpu": "1",
+    "memory": "2Gi",
+    "gpu": 0
+  },
+  "proof": {
+    "checked": 5,
+    "modelFiles": {
+      "cameras.bin": {
+        "sha256": "bf06663ff9301b08a2e9dc26c6839de7f6f5eb29871f1719bf0863f30b289f2c",
+        "bytes": 176
+      },
+      "images.bin": {
+        "sha256": "bc2074c58988a176447528d9a4a36a2c924df811e80527a105cafb1895afa0f1",
+        "bytes": 669682462
+      },
+      "points3D.bin": {
+        "sha256": "a21bbf6e696dd0c9bafa9ba16d0a76c2683276ad6c359e93f26060e541d4b44a",
+        "bytes": 69445701
+      },
+      "rigs.bin": {
+        "sha256": "50fe1fc63c04582f691f5d73f89275ad91415bd89e7c16f44b1c88eb79194b42",
+        "bytes": 56
+      },
+      "frames.bin": {
+        "sha256": "ebbf57515830341976f40cf0c46d208b1ad1428072ebe6a06a12e71734ef4c81",
+        "bytes": 113240
+      }
+    },
+    "writes": 0,
+    "sourceMounted": false
+  }
+}

@@ -10,29 +10,32 @@
 
 ## Priority Tasks
 
+- [/] Qualify the Splat viewer's normal DNS route by December 1. A clean Pod verified both
+  models. The full public download ended early after removal of the override. The restored West
+  route passes both public checksums, and Chrome renders the default model. Before removing the
+  override, bind the public request to the replacement Pod and verify the full download and
+  render. See the
+  [normal DNS checks](../tmp/tasks/dev/splat-clean-dns-20261130-vL9fzTk9/README.md).
 
-- [/] Build a full-video splat for B North July 13 i360 clip 001. The CPU job reads
-  26.7 GB once per attempt. All 19 extraction batches are complete with 2,260
-  captures and 9,040 views. MediaSDK skipped the one terminal frame. The exact
-  inventory gives 71 windows with at least 16 shared captures. The first
-  cross-batch window reuses 192 saved views and masks and passes feature
-  extraction. Batch 14 passed after its retry used a cached worker image.
-  All 19 mask jobs are submitted. GPU matching waits for a compatible West
-  node with headroom.
-  Qualify the seams and the full camera path before training. Use the compact
-  foliage experiment to check the same views. See the
+- [/] Build a full-video splat for B North July 13 i360 clip 001. The CPU job reads 26.7 GB
+  once per attempt. All 19 extraction batches are complete with 2,260 of 2,261 requested
+  captures at 2 fps and 9,040 views. MediaSDK skipped the one terminal frame. The exact
+  inventory gives 71 windows with at least 16 shared captures. The first cross-batch window
+  reuses 192 saved views and masks and passes feature extraction. Batch 14 passed after its
+  retry used a cached worker image. All 19 mask jobs are submitted. GPU matching waits for a
+  compatible West node with headroom. Qualify the seams and the full camera path before
+  training. Use the compact foliage experiment to check the same views. See the
   [full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md).
 
-- [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing.
-  GPU matching and i360 registration passed. A CPU reader recovered the saved
-  poses after the mapper's optional pose report failed. The pipe fit failed
-  independent post validation with a minimum candidate residual of 0.42 m.
-  Three shorter windows and two lane-facing solves still fail. The direct
-  reprojection trials each leave a candidate post more than 1.5 m off.
-  The 608–624 second scout revisits the same crossing. It gives 33 verified
-  image pairs with the first pass, but only one tentative camera pose with
-  narrow support. A denser export preserves the eight scout frames. Use
-  the two passes to test camera geometry before composition. See the
+- [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. GPU matching and
+  i360 registration passed. A CPU reader recovered the saved poses after the mapper's optional
+  pose report failed. The pipe fit failed independent post validation with a minimum candidate
+  residual of 0.42 m. Three shorter windows and two lane-facing solves still fail. The direct
+  reprojection trials each leave a candidate post more than 1.5 m off. The 608–624 second scout
+  revisits the same crossing. It gives 33 verified image pairs with the first pass, but only
+  one tentative camera pose with narrow support. A denser export preserves the eight scout
+  frames. Use the two passes to test camera geometry and verify independent landmarks before
+  composition. See the
   [joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md).
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve reviewed
   source intervals and the published 1,366-frame reference. Extract 1,670 frames from the
@@ -188,12 +191,11 @@
   [canopy sky gaps experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360canopysky2k)
   is live in the compact camera frame. See the
   [canopy gap comparison](../tmp/tasks/splat/ground-matching-20261120/sky-canopy-gaps/README.md).
-  User review favors the canopy-gap result and requests more foreground at the
-  same amount of residual blue. Restore smaller Gaussians with repeated source
-  leaf support, and fit their appearance to those RGB observations. Mean opacity
-  in thinned source-green areas rises from 68.35 to 69.74 percent. Blue sky-gap
-  pixels fall from 54 to 52. The release retry clears Nautilus admission and
-  verifies the PLY in the live viewer. See the
+  User review favors the canopy-gap result and requests more foreground at the same amount of
+  residual blue. Restore smaller Gaussians with repeated source leaf support, and fit their
+  appearance to those RGB observations. Mean opacity in thinned source-green areas rises from
+  68.35 to 69.74 percent. Blue sky-gap pixels fall from 54 to 52. The release retry clears
+  Nautilus admission and verifies the PLY in the live viewer. See the
   [foliage retention experiment](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360foliage2k)
   and the
   [foliage retention comparison](../tmp/tasks/splat/ground-matching-20261120/sky-foreground-restore/README.md).
@@ -343,25 +345,6 @@
   in the [public viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
   See the [overlap pilot](../tmp/tasks/splat/phase-retry-20261120/overlap-windows/).
 
-- [x] Continue the accepted corrected-geometry 0.80 model from 4k to 8k total steps. Keep
-      source geometry, images, loss masks, camera poses and schedule unchanged. CPU preflight
-      verifies the saved step and optimizer state. Reuse the native continuation owner and
-      preserved checkpoints. Expand placement through CPU-only image prefetch and shared node
-      health rules. Deliver the verified result in the existing viewer. See the
-      [corrected-patch record](../tmp/tasks/splat/corrected-patch-20261118/). The user accepts
-      both versions and sees little difference. Keep 4k as the efficient default.
-
-- [x] Generate and deliver the corrected 0.80 full-resolution 4k candidate. The user accepts
-      its appearance. Rebuild the cohort without forced diagnostic cameras. Use repaired
-      matching geometry, scoped XY context, three independent training views per seed,
-      two-degree triangulation and native loss masks. Apply no height filter. The 134,326
-      Gaussian export and actual scoped seed reference load in the existing browser tab.
-
-- [x] Finish and deliver the corrected 0.75 4k comparison with the same supported views and
-      native recipe. The replacement GPU run succeeds and its verified export is available as
-      `corrected0754k` in the existing viewer. Visual review remains open. Preserve the earlier
-      allocation failure and its scoped shared-node exclusion.
-
 - [/] Integrate accepted patch training and verified stitching into the existing Dagster
   pipeline. The native full-capture qualification completes all 100 planned trainable cells.
   Promote the qualified adapters and durable phase receipts into existing ingestion owners.
@@ -376,14 +359,6 @@
   [full-set record](../tmp/tasks/splat/full-set-20261118/) and
   [integration record](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
 
-- [x] Take the complete reviewed P drone flight through native patch training and composition.
-      All 100 trainable cells complete at 4k, including the two reused references. Recover
-      evaluation and export from complete checkpoints after two device-availability failures.
-      Deliver the contiguous 33-patch preview and the full 3,067,960-Gaussian artifact in the
-      existing tab. Preserve explicit coverage holds and all original sources. Full-set visual
-      acceptance remains open. See the
-      [full-set record](../tmp/tasks/splat/full-set-20261118/).
-
 - [/] Improve perimeter depth in the first B North July 13 drone patch. The 1:30–1:50 interval
   spans a turnaround between parallel legs. It produces no verified links to the original
   window. Select additional views by footprint and verify links and registration coverage
@@ -397,6 +372,11 @@
       output rows back to their source tile, checkpoint and retained seed support. Compare
       depth, camera bearings and Gaussian scales before choosing a new constraint. Preserve the
       current references and the no-height-filter policy.
+
+- [ ] Finish visual review of the corrected 0.75 4k comparison (`corrected0754k`) and the
+      complete P drone composition. Keep the earlier allocation failure and its scoped node
+      exclusion. Preserve the full-set coverage holds and source files. See the
+      [full-set qualification](BASELINE.md#complete-capture-patch-qualification-november-19).
 
 - [ ] Extend measured planner and compositor resource qualification to larger captures. The
       100-patch composition completes with a measured memory peak near 8.0 GB. Replace dense
@@ -415,15 +395,32 @@
   faces. The native subset owner has focused coverage for the three-capture rule and split
   isolation. Qualify the pinned worker against both first B North pilot maps.
 
-- [ ] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
-      `FailedCreate`, quota admission and bounded no-Pod waits, while distinguishing
-      intentional suspension. Preserve failed admission evidence with the existing archive
-      owner.
+<!-- working-on: Extend standard batch monitoring to Jobs rejected before Pod creation. -->
 
-- [x] Replace the splat buttons with a sortable table and make the floater resizable. Keep
-      active model notes and publish the standalone viewer on the Map origin after its exports
-      pass anonymous read checks. The public route verifies all 32 assets. See the
-      [viewer guide](review/README.md).
+- [/] Extend standard batch monitoring to Jobs rejected before Pod creation. Include
+  `FailedCreate`, quota admission and bounded no-Pod waits. Distinguish intentional suspension.
+  Preserve failed admission evidence with the existing archive owner. The candidate rule
+  detects started Jobs without an observed Pod. The shared archive reads events by Job and Pod
+  UID and excludes logs from same-name replacements. Failure and disappearance alerts without a
+  valid UID keep only the alert and an unknown outcome. See the
+  [archive identity checks](../tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md)
+  and
+  [name-only alert checks](../tmp/tasks/dev/batch-name-only-1612-20261126-jUXBsv/README.md).
+  The local submitter saves command evidence for a rejected apply and returns its original exit
+  code. The delegated scene runner can stage the pinned archive package and preserve child
+  apply rejections. The live bridge queues brief `FailedCreate` events from the native Event
+  API. The live no-Pod warning matches the maintained rule on both monitoring replicas. Two
+  isolated Kubernetes Jobs passed capture and delegated runner checks on the pinned images. The
+  original runner plan passed server dry run. Verify archival readback on a naturally rejected
+  Splat Job and a real delegated run. See the
+  [live rule and native checks](../tmp/tasks/dev/splat-admission-live-20261129-RaJMiyEu/README.md),
+  [rule and archive checks](../tmp/tasks/dev/splat-admission-monitor-1405-20261126-Y3V6RP/README.md)
+  and the
+  [local submitter checks](../tmp/tasks/dev/splat-submit-admission-1420-20261126-AjbCip/README.md)
+  and the
+  [delegated runner checks](../tmp/tasks/dev/splat-delegated-admission-1434-20261126-XK7ZYX/README.md)
+  and the
+  [controller event checks](../tmp/tasks/dev/splat-controller-events-1450-20261126-HydUiJ/README.md).
 
 - [ ] Connect approved splat promotion to the existing ingestion workflow. Use the existing
       approved splat publisher and list new splats after it verifies the public receipt. Keep
@@ -432,49 +429,10 @@
 - [ ] Add published splat visualization to the Map web app after the standalone viewer is
       established. Reuse the published catalog and immutable object references.
 
-- [x] Preserve the reviewer camera when switching splats. Add **reset pos.** and collapse the
-      entire floater to a `>` button. Native checks in the existing tab confirm exact camera
-      preservation, reset to the selected overview and saved panel state. See the
-      [reviewer controls](review/README.md#camera-and-panel-state).
-
-- [x] Complete the first nested scope-scaling test through existing native owners. Double the
-      selection area and training views while retaining the original cohort and four held-out
-      views. Preserve expected training visits per image. The 4k trial completes in 339
-      seconds, peaks at 1,076 MiB and keeps matched central image scores close to the accepted
-      fixed control. Export and viewer checks pass. The user accepts this local preview.
-      Full-flight adoption remains open. See the
-      [scaling trial](../tmp/tasks/splat/scope-scaling-20261118/).
-
-- [x] Complete two fixed-area quality trials on the accepted 68-view patch. Train native
-      full-resolution RGB for 4,000 steps, then continue the saved model and optimizer to 8,000
-      total steps. Both runs pass full and matched half-resolution evaluation, export and
-      verified delivery. The 8k result improves matched SSIM and LPIPS. Preserve both outputs
-      and checkpoints. Reuse the maintained quality profile and native phase owners. See the
-      [quality record](../tmp/tasks/splat/quality-fixed-area-20261118/).
-
-- [x] Record the user's visual acceptance of both full-resolution quality outputs. Keep 4k as
-      the faster review output and the continued 8k model as the local quality reference.
-      Preserve the half-resolution control, both new exports and checkpoints. Acceptance covers
-      this 68-view patch. Full-flight and production adoption remain separate.
-
 - [/] Use the accepted small training extent while completing the stitched-capture pipeline.
   The user now requests overlapping patches and a complete-set stitched output. Validate seams
   as separate layers before Gaussian fusion. Keep the existing ingestion, placement, checkpoint
   and monitoring owners.
-
-- [x] Keep the flight-path overlay out of the default Trained splat view. Maintain the existing
-      overlay modules under `splat/review/` and link them into the generated reviewer. Start
-      the path hidden and clear its checkbox when selecting Trained splat. Native checks pass
-      in the existing Chrome tab, including the transition from a combined reference view. No
-      new browser or tab is opened. See the
-      [review record](../tmp/tasks/splat/review-feedback-20261118/USER-REVIEW.md).
-
-- [x] Complete four fast patch comparisons through the existing native phase owners. All cases
-      train for 2,000 steps at half resolution on the same 36 views. They retain known suspect
-      seeds and use local scratch. Every case passes held-out evaluation and verified viewer
-      delivery. GPU workers take 271 to 311 seconds and peak below 0.9 GiB. Fixed cameras give
-      the best PSNR and SSIM. Regularization has no clear overall benefit. Visual acceptance
-      remains open. See the [fast-test record](../tmp/tasks/splat/fast-iteration-20261118/).
 
 - [/] Compare repaired geometry with the inherited geometry on the same fast patch. Both full
   point audits pass, and the two 36-view subsets and CPU caches are prepared. Verify matching
@@ -499,29 +457,6 @@
   inherited geometry. Preserve all source files and trained references. See the
   [next-test research](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md).
 
-- [x] Repair native Gaussian checkpoint restoration without losing optimizer bindings. The
-      pinned trainer replaced parameter objects after optimizer construction. Native CPU
-      controls reproduce six stale groups and a growth failure. The repair keeps object
-      identity, restores momentum and passes Gaussian growth plus another optimizer step. Both
-      image owners apply the same maintained repair. The actual GPU continuation passes the
-      previously failing growth operation; its later VRAM failure remains a separate resource
-      constraint. Both reviews and the complete local checks pass. See the
-      [checkpoint evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
-
-- [x] Keep resumed native training within its configured total iteration target. The pinned
-      loop added the target to its restored start step. The maintained checkpoint owner now
-      preserves the total bound and unchanged scheduler settings. Exact-target retries finalize
-      the saved step without another optimizer step. Over-target retries fail explicitly.
-      Native CPU controls and both reviews pass. The overrun parallel checkpoint remains
-      available as a 23k diagnostic, with its intended 20k target explicit. See the
-      [resume qualification](../tmp/tasks/splat/shared-pose-direction-20261118/).
-
-- [x] Support named NVIDIA GPU resources in the shared Job resource owner. Keep the default
-      resource name and CPU behavior. Apply process-specific exclusions to positive NVIDIA
-      requests and limits in main and init containers. Product-resource controls, both reviews
-      and all local checks pass: 6,892 main tests and 171 Dagster tests, with nine existing
-      skips. Automatic capacity selection remains a separate qualification task.
-
 - [/] Promote qualified GPU resource selection through existing placement and ingestion owners.
   Named resources and process exclusions now work through the shared Job helpers. Completed
   training is qualified on the 48 GB RTX 8000. Separate inference succeeds on an 11 GB card.
@@ -534,42 +469,11 @@
       growth but completes inference, so one phase's capacity limit must not exclude another
       supported phase. Preserve existing policy until finer records are qualified.
 
-- [x] Accelerate exact raw feature binding through the existing ingestion owner. The maintained
-      bulk checker validates 24.85 million rows in 3.1 seconds versus 21.4 seconds for the
-      original checker on the same single-core Pod. Complete proof hashes match. Existing
-      recovery workers package the maintained helper. Preserve independent geometry and
-      trajectory checks. See the
-      [validation benchmark](../tmp/tasks/splat/validation-performance-20261118/).
-
-- [x] Reuse accepted input-validation receipts without repeating unchanged audits. Bind every
-      check's model inputs, normalized database where used, validator, runtime and policy by
-      hash. Native qualification passes: combined input checks take 9.11 seconds with receipts
-      versus 76.57 seconds forced fresh. Changed outputs still force full checks. Mutation,
-      corruption and replaced-library controls pass. Both reviews, native qualification, 53
-      focused controls and the full moved-layout gate pass. See the
-      [qualification](../tmp/tasks/splat/validation-cache-geometry-20261118/).
-
-- [x] Profile and accelerate full geometry audits. Keep local scratch and preserve every track,
-      projection, depth check and proof hash. Native profiling and the compiled CPU projection
-      path pass exact full-model comparison. The controlled fresh-audit trial improves from
-      66.8 to 58.2 seconds. Use the qualified binary digest and a verified local copy. Both
-      reviews and the full moved-layout gate pass. See the
-      [qualification](../tmp/tasks/splat/validation-cache-geometry-20261118/).
-
 - [ ] Profile remaining Python track processing, hashing and sorting before a larger native
       rewrite. Preserve complete independent validation. Amortize redundant fingerprint reads
       only through verified immutable staging receipts. Include hashing cost in performance
       results. Bake the qualified projection helper into the next runner image through existing
       build owners.
-
-- [x] Align GPU worker timeouts with the 300-second soft and 900-second hard idle policy.
-      Replace stale one-minute staging and idle guards. Keep one idle clock across every phase,
-      including metadata and publication. Fail closed if monitoring fails, preserve failure
-      evidence and keep resource quantities separate from native thread counts. Unit and
-      accelerated runner controls pass. Both reviews and the corrected native worker pass. The
-      native run takes 225 seconds with integer thread controls. This qualifies the worker
-      guard, not a fractional-CPU performance default. See the
-      [GPU guard repair](../tmp/tasks/splat/gpu-time-budget-20261117/).
 
 - [ ] Reduce GPU startup I/O through the existing native cache owner. The perpendicular
       continuation spends more than five minutes loading verified tensors from the PVC before
@@ -613,14 +517,6 @@
   image-count or distance-based adjustment cadence and faster validation without dropping
   checks. Audit thread control in any CPU global-adjustment fallback before adopting a build.
   See the [performance qualification](../tmp/tasks/splat/execution-performance-20261117/).
-
-- [x] Monitor independent Splat and canonical scene Jobs through the standard alert bridge.
-      Cover terminal failures, missing outcomes and deadlines. Retain queued captures across
-      collector failure and alert expiry. Both reviews, native S3 readback and the full gate
-      pass. A real recovery failure triggers delivery and automatic archive after transient
-      timeouts. Preserve source checkpoints and keep reconstruction recovery separate from
-      monitoring completion. See the
-      [recovery work](../tmp/tasks/splat/recovery-monitoring-20261117/).
 
 - [/] Resume one parallel comparison through training, export and the existing preview.
   Integrate proven stages into the existing `ingestion/` assets and shared worker owners. Keep
@@ -732,14 +628,6 @@
   [cause investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md) and
   [height diagnostic](../tmp/tasks/splat/seed-height-filter-2026-11-15/README.md).
 
-- [x] Keep calibrated panorama intrinsics fixed during incremental reconstruction. Reuse the
-      shared mapper owner, retain non-rig native defaults, and expose an explicit override.
-      Both CLI families and invalid-value admission pass focused checks. Publish and verify a
-      helper-only image layer with the original native solver unchanged. Both reviews pass. The
-      build, 6,579 main tests and 157 Dagster tests pass. The native fixed-calibration remap
-      remains a quality experiment. See the
-      [qualification](../tmp/tasks/splat/ground-reconstruction-2026-11-15/calibration-fix.md).
-
 - [ ] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
       clustering, retain image identities and overlap, checkpoint completed leaf models, and
       merge verified leaves. Parameterize workers, leaf size, overlap, limits and deadlines.
@@ -780,20 +668,6 @@ The process and capability scope enhancement belongs to the
     scene Jobs before starting the separate dataset trial below.
   - Remove only qualification-owned Jobs after recording their UIDs. See the
     [native record](../tmp/tasks/splat/native-qualification-2026-10-19/README.md).
-
-- [x] Qualify native COLMAP image build, publication, and runtime.
-  - The user approved the exact archive and S3 destination on October 19. The canonical
-    uploader succeeded. S3 readback matches all 21,081 bytes and SHA-256
-    `285a8fb9ffb0c6463d25fb3cbb5a68d2239e16b31ccf3097cd61d7693ec1ce24`.
-  - Build Job `qual-splat-colmap-20261019-20261019-000608` completed through the canonical
-    builder using the approved S3 context. Image tag `parameterization-20261019` resolves to
-    `sha256:9db7cff03da9f1dc9bf227bb2e76dffdc39b251bd8711d3b36e9b4a2e2084458`.
-  - The digest-pinned runtime Job extracted one JPEG from a generated video. It reported COLMAP
-    4.0.4 and AWS CLI 2.36.25. The runner shell check passed. No scene trial ran.
-  - Both qualification Jobs and their Pods were removed with UID preconditions. Fresh tenant
-    queries confirm that none remain. Existing workloads and claims were preserved.
-  - The [native record](../tmp/tasks/splat/native-qualification-2026-10-19/README.md) retains
-    the archive location, image reference, Job identities, logs, and cleanup evidence.
 
 - [/] run splat job. Verify it completes successfully and outputs to s3. Verify logs for COLMAP
   version, matching type, GPU usage, etc.

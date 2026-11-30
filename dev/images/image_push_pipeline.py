@@ -46,6 +46,10 @@ _NATIVE_BUILDERS = {
     "cvat": ("yolo/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
 }
 _COLMAP_BUILDER = "splat/images/build_images_in_k8s.sh"
+_COLMAP_CASPAR_BASE = (
+    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:"
+    "472bfc27e343105da8d3aa8fa9a527464c1e23c15e19aff34aca7e431761249c"
+)
 _BUILD_TEMPLATES = {
     "k8s/images/build_support_image_in_k8s.sh": "k8s/jobs/build-support-image.job.yaml",
     _COLMAP_BUILDER: "splat/k8s/jobs/build-colmap-image.job.yaml",
@@ -67,20 +71,30 @@ IMAGES.update(
     ),
     frontend=Image("ihv-map-frontend", "map/scripts/build_frontend_image_in_k8s.sh"),
 )
-IMAGES["colmap-runner"] = Image(
-    "colmap-runner",
-    _COLMAP_BUILDER,
-    (
-        ("BUILD_COLMAP", "1"),
-        ("BUILD_TRAIN_BASE", "0"),
-        ("BUILD_TRAIN_FINAL", "0"),
-        ("COLMAP_IMAGE_NAME", "colmap-runner"),
-        ("COLMAP_DOCKERFILE", "Dockerfile"),
-        ("COLMAP_CONTEXT_SUBPATH", "colmap-buildctx"),
-        ("COLMAP_BASE_IMAGE", ""),
-        ("COLMAP_GPU_ARTIFACT_DIR", ""),
-        ("SPLAT_IMAGE_BUILD_CONFIG_PATH", ""),
-    ),
+
+
+def _colmap_image(name: str, *, base_image: str = "") -> Image:
+    """Use the maintained COLMAP context with a fixed image name and base."""
+    return Image(
+        name,
+        _COLMAP_BUILDER,
+        (
+            ("BUILD_COLMAP", "1"),
+            ("BUILD_TRAIN_BASE", "0"),
+            ("BUILD_TRAIN_FINAL", "0"),
+            ("COLMAP_IMAGE_NAME", name),
+            ("COLMAP_DOCKERFILE", "Dockerfile"),
+            ("COLMAP_CONTEXT_SUBPATH", "colmap-buildctx"),
+            ("COLMAP_BASE_IMAGE", base_image),
+            ("COLMAP_GPU_ARTIFACT_DIR", ""),
+            ("SPLAT_IMAGE_BUILD_CONFIG_PATH", ""),
+        ),
+    )
+
+
+IMAGES["colmap-runner"] = _colmap_image("colmap-runner")
+IMAGES["colmap-runner-caspar"] = _colmap_image(
+    "colmap-runner-caspar", base_image=_COLMAP_CASPAR_BASE
 )
 for key, dockerfile, name in (
     ("sorter", "ingestion/sorter/k8s/Dockerfile.sort-unsorted", "ihv-sort-unsorted"),

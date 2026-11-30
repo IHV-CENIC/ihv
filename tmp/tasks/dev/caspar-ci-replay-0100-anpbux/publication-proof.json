@@ -1,0 +1,11 @@
+{
+  "pipeline": 94977,
+  "job": 199717,
+  "nativeBuildUid": "5971bbdc-e12b-45ae-897d-257d6b96195b",
+  "commit": "5a2d0661348f712b99136999ec15ff4d522f39bf",
+  "inputsSha256": "6f96687377c7c7e5cb4df1649013965c449917b75538d272c2772b4d73cefac7",
+  "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner-caspar@sha256:07331bc589eb173f9e4b91b4781cbdaf2f6a4f498d1c41a7b77a2bc1c506525f",
+  "verifiedAt": "2026-11-28T02:04:22.018111+00:00",
+  "cacheJob": "splat-caspar-cache-94977",
+  "cacheUid": "6b61cde8-2cf4-4f2e-a605-9f12b983f779"
+}

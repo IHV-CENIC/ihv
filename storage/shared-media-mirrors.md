@@ -22,6 +22,10 @@ checksum format cannot represent. It requires the `IHV` and `IHV_UPLOAD` directo
 production source must contain at least seven TiB of regular files. An incomplete or unreadable
 inventory fails the run before transfer.
 
+The generated East writer uses four workers to check destination directories under the
+exclusive lock before transfer. It checks retained paths outside the current source inventory.
+An unreadable directory or unsupported entry stops the copy.
+
 The worker first copies new or changed files. It then captures the complete current source
 inventory and calculates every SHA-256 checksum. It reads every selected destination file and
 compares the checksum. It repairs missing or different files through a separate retained
@@ -88,6 +92,13 @@ UID with `--claim-uid`. Mount that claim read-only at `--source`. Mount the dest
 subdirectory `.ihv-mirror/verification` at `--relay-root`. Set up this control directory before
 starting the reader Pods.
 
+An external Job controller can pass `--proof-round` to limit a reader to one numbered round.
+Start later readers after the writer publishes the new assignments. The reader verifies its
+earlier reports and exits after it writes or verifies the requested proof. A missing earlier
+report stops the reader. After a successful writer close, retries can verify retained reports.
+They cannot produce a report for a missing assignment. The generated schedules use readers that
+stay until the writer closes.
+
 The writer publishes the exact assignments while it owns the existing destination lock. Each
 worker reads its assignment and publishes one receipt. The East worker reads a session marker
 on its data mount. The writer checks each East file identity against its own destination view.
@@ -115,14 +126,34 @@ kubectl -n ihv-cenic get pvc ihv-data-cephfs-west-v1 ihv-data-cephfs-east-v1 \
 ```
 
 The output contains the existing writer and two indexed reader CronJobs. All three are
-suspended. The writer uses 4 GiB of memory. The reader anti-affinity applies to Pods in the
-same Job. West readers use `us-west`. Destination readers use `us-east` for East and `us-west`
-for Pacific. The workers derive one session from the native scheduled Job name and destination
+suspended. Each reader Pod requests and limits one CPU and 2 GiB of memory. The writer requests
+and limits two CPUs and 4 GiB of memory. The reader anti-affinity applies to Pods in the same
+Job. West readers use `us-west`. Destination readers use `us-east` for East and `us-west` for
+Pacific. The workers derive one session from the native scheduled Job name and destination
 claim UID. Prepare `.ihv-mirror/verification` on the destination before the reader Pods mount
 it. Use an explicit session ID for manually created Jobs.
 
 Check the live claim UIDs and review the rendered plan before applying it. Qualify the writer,
 both reader Jobs, and the independent destination readback before daily activation.
+
+### Launch one proof round at a time
+
+Use this opt-in operator command from a host that mounts the destination relay. Keep the
+persistent-reader schedules suspended during this test. Start the reviewed writer by its
+CronJob schedule. Use the same rendered plan and exact native writer Job UID on each call.
+
+```sh
+.venv/bin/python -m storage.recovery.shared_media_rounds \
+  --context nautilus --schedule mirror-schedule.json \
+  --writer-job "$writer_job" --writer-uid "$writer_uid" --relay-root "$relay_mount"
+```
+
+The command prints the indexed reader Jobs for the newest published assignment. Add `--launch`
+to create those Jobs. Repeat after each new assignment. The relay binding must contain the
+current writer UID. Existing Jobs must match the reviewed image, mounts, owner and arguments.
+Launch waits for earlier reader Jobs to complete. The writer's remaining time limits both the
+reader Job and its proof deadline. The writer's terminal receipt and an independent
+destination-only readback still qualify the mirror.
 
 ## Independent readback
 

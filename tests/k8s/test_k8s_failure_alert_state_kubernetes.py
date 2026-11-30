@@ -299,11 +299,14 @@ def test_compressed_reader_rejects_incomplete_or_out_of_budget_documents(
     assert "invalid JSON or encoding" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("throttled_reads", [1, 2])
-def test_state_read_recovers_from_throttling_without_changing_state(
-    monkeypatch, throttled_reads
+@pytest.mark.parametrize(
+    "failures",
+    [(429,), (429, 429), ("connect timeout",), ("read timeout",), (429, "connect timeout")],
+)
+def test_state_read_recovers_from_transient_failures_without_changing_state(
+    monkeypatch, failures
 ):
-    """Recover the existing annotation after bounded read-only API throttling."""
+    """Recover the existing annotation after bounded throttling or one timeout."""
     state = {
         "version": 1,
         "resources": {"original": {"status": "failing", "last_reason": "retained"}},
@@ -322,9 +325,18 @@ def test_state_read_recovers_from_throttling_without_changing_state(
         assert request.data is None
         assert request.get_header("Authorization") == "Bearer projected-token"
         requests.append(request.full_url)
-        if len(requests) <= throttled_reads:
+        if len(requests) <= len(failures):
+            failure = failures[len(requests) - 1]
+            if failure == "connect timeout":
+                raise urllib.error.URLError(TimeoutError("timed out"))
+            if failure == "read timeout":
+                raise TimeoutError("timed out")
             error = urllib.error.HTTPError(
-                request.full_url, 429, "Too Many Requests", Message(), io.BytesIO(b"throttled")
+                request.full_url,
+                failure,
+                "Too Many Requests",
+                Message(),
+                io.BytesIO(b"throttled"),
             )
             errors.append(error)
             raise error
@@ -343,9 +355,9 @@ def test_state_read_recovers_from_throttling_without_changing_state(
         resource_name="ihv-prometheus-alert-email",
     )
     assert store.load() == state
-    assert len(requests) == throttled_reads + 1
+    assert len(requests) == len(failures) + 1
     assert len(set(requests)) == 1
-    assert sleeps == [1, 2][:throttled_reads]
+    assert sleeps == [1, 2][: len(failures)]
     assert all(error.fp.closed for error in errors)
 
 
@@ -398,3 +410,52 @@ def test_state_rejections_keep_the_retry_bound_and_never_repeat_writes(
                 }
             }
         }
+
+
+@pytest.mark.parametrize(
+    ("operation", "failures", "attempts"),
+    [
+        ("GET", (TimeoutError, TimeoutError), 2),
+        ("GET", (429, 429, TimeoutError), 3),
+        ("GET", (ConnectionRefusedError,), 1),
+        ("PATCH", (TimeoutError,), 1),
+    ],
+)
+def test_state_transport_failure_preserves_original_error_and_retry_bound(
+    monkeypatch, operation, failures, attempts
+):
+    """Retry only a timed-out read and never replay an uncertain write."""
+    methods = []
+    sleeps = []
+    transport_errors = []
+
+    def api(request, **_kwargs):
+        error = failures[len(methods)]
+        methods.append(request.method)
+        if error == 429:
+            raise urllib.error.HTTPError(
+                request.full_url, 429, "Too Many Requests", Message(), io.BytesIO(b"throttled")
+            )
+        failure = urllib.error.URLError(error("transport failure"))
+        transport_errors.append(failure)
+        raise failure
+
+    monkeypatch.setattr(k8s_service_account.urllib.request, "urlopen", api)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=k8s_service_account.KubernetesServiceAccountClient(
+            base_url="https://10.0.0.1:443",
+            token="projected-token",
+            context=ssl.create_default_context(),
+        ),
+        namespace="nrp-thingsboard",
+        resource_name="ihv-prometheus-alert-email",
+    )
+    with pytest.raises(urllib.error.URLError) as caught:
+        if operation == "GET":
+            store.load()
+        else:
+            store.write({"version": 1, "resources": {}})
+    assert caught.value is transport_errors[-1]
+    assert methods == [operation] * attempts
+    assert sleeps == [1, 2][: attempts - 1]

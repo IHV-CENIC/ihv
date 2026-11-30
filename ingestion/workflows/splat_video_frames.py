@@ -222,7 +222,7 @@ def _prepare_batches(
         raise ValueError("existing batch plan differs from the requested inputs or settings")
 
     indices = selection["frame_indices"]
-    batches = []
+    batches: list[dict[str, str | int]] = []
     retained = []
     omitted = []
     for start in range(0, len(indices), batch_size):

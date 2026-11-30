@@ -103,6 +103,118 @@ def test_wrapper_retains_command_artifacts_without_a_service_account(tmp_path, e
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(
+    ("namespace", "job_name", "enabled", "denied", "runtime_ready", "captures"),
+    [
+        ("ihv-cenic", "colmap-sfm-fixture", True, True, True, True),
+        ("ihv-cenic", "train-3dgs-fixture", True, True, True, True),
+        ("ihv-cenic", "colmap-sfm-fixture", True, False, True, False),
+        ("ihv-cenic", "colmap-sfm-fixture", False, True, True, False),
+        ("ihv-cenic", "unrelated-fixture", True, True, True, False),
+        ("different", "colmap-sfm-fixture", True, True, True, False),
+        ("ihv-cenic", "colmap-sfm-fixture", True, False, False, False),
+        ("ihv-cenic", "colmap-sfm-fixture", True, True, False, False),
+    ],
+)
+def test_splat_submitter_retains_rejection_before_job_exists(
+    tmp_path, namespace, job_name, enabled, denied, runtime_ready, captures
+):
+    """Keep the original apply result and archive only owned admission failures."""
+    root = Path(__file__).resolve().parents[2]
+    owner = root / "splat/scripts/kubernetes_manifest_jobs.sh"
+    manifest = tmp_path / "staged job.yaml"
+    manifest.touch()
+    splat_root = root / "splat"
+    if not runtime_ready:
+        splat_root = tmp_path / "splat"
+        splat_root.mkdir()
+        python = tmp_path / ".venv/bin/python"
+        python.parent.mkdir(parents=True)
+        python.write_text("#!/bin/sh\nexit 8\n")
+        python.chmod(0o700)
+    applied = tmp_path / "apply.log"
+    binary = tmp_path / "kubectl"
+    binary.write_text(
+        """#!/bin/sh
+set -eu
+[ "$#" -eq 5 ] && [ "$1" = -n ] && [ "$2" = "$FIXTURE_NAMESPACE" ] &&
+    [ "$3" = apply ] && [ "$4" = -f ] && [ "$5" = "$FIXTURE_MANIFEST" ] || exit 44
+printf '%s\\n' apply >> "$FIXTURE_APPLIED"
+if [ "$FIXTURE_DENIED" = 1 ]; then
+    printf '%s\\n' 'Forbidden: admission webhook denied the request: quota exceeded' >&2
+    printf '%s\\n' "$AWS_SESSION_TOKEN" >&2
+    exit 17
+fi
+printf '%s\\n' 'job created'
+"""
+    )
+    binary.chmod(0o700)
+    with _s3_uploads() as (endpoint, uploads):
+        result = subprocess.run(
+            [
+                "/bin/bash",
+                "-c",
+                """
+set -euo pipefail
+source "$1"
+SPLAT_ROOT="$2"
+shift 2
+wait_for_k8s_job_completion() { printf 'wait %s %s %s\\n' "$1" "$2" "$3"; }
+run_staged_k8s_job "$@"
+""",
+                "fixture",
+                str(owner),
+                str(splat_root),
+                str(manifest),
+                namespace,
+                job_name,
+                "required",
+            ],
+            env={
+                "PATH": f"{tmp_path}:{Path(sys.executable).parent}:{os.defpath}",
+                "TMPDIR": str(tmp_path),
+                "FIXTURE_NAMESPACE": namespace,
+                "FIXTURE_MANIFEST": str(manifest),
+                "FIXTURE_DENIED": str(int(denied)),
+                "FIXTURE_APPLIED": str(applied),
+                "PERSIST_FAILURE_LOGS": str(int(enabled)),
+                "LOG_S3_BUCKET": "fixture-bucket",
+                "LOG_S3_ENDPOINT_URL": endpoint,
+                "AWS_ACCESS_KEY_ID": "fixture-access",
+                "AWS_SECRET_ACCESS_KEY": "fixture-secret",
+                "AWS_SESSION_TOKEN": "fixture-session-token",
+                "POD_NAMESPACE": "wrong-from-parent",
+                "KUBERNETES_SERVICE_HOST": "invalid.fixture.test",
+            },
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+    assert applied.read_text() == "apply\n"
+    if denied:
+        assert result.returncode == 17, result.stderr
+        assert "admission webhook denied the request: quota exceeded" in result.stderr
+        assert result.stdout == ""
+    else:
+        assert result.returncode == 0, result.stderr
+        assert result.stdout == f"job created\nwait {job_name} {namespace} required\n"
+    if captures:
+        artifacts = {Path(key).name: body for key, body in uploads.items()}
+        assert set(artifacts) == {
+            "stdout.log",
+            "stderr.log",
+            "wrapped-command.env",
+            "metadata.env",
+        }
+        assert b"quota exceeded" in artifacts["stderr.log"]
+        assert b"fixture-session-token" not in b"".join(artifacts.values())
+        assert b"exit_code=17" in artifacts["wrapped-command.env"]
+        assert all(f"/_logs/job/{namespace}/{job_name}/" in key for key in uploads)
+    else:
+        assert uploads == {}
+
+
 def test_command_only_capture_requires_an_existing_wrapper_bundle(
     tmp_path, monkeypatch, capsys
 ):
@@ -394,8 +506,8 @@ def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_p
     archive = tmp_path / "failure-logging.pyz"
     archive.write_bytes(build_runtime_archive())
     app = tmp_path / "app"
-    app.mkdir()
-    (app / "common.py").write_text("VALUE='original application'\n")
+    (app / "common").mkdir(parents=True)
+    (app / "common" / "__init__.py").write_text("VALUE='original application'\n")
     with _s3_uploads() as (endpoint, uploads):
         result = subprocess.run(
             [
@@ -418,7 +530,7 @@ def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_p
                 "POD_NAME": "zip-fixture",
                 "POD_NAMESPACE": "fixture-ns",
             },
-            cwd=tmp_path,
+            cwd=app,
             capture_output=True,
             text=True,
             timeout=15,

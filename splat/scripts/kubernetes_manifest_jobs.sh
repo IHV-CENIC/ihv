@@ -3,7 +3,7 @@
 # Purpose: Apply staged or rendered Kubernetes manifests and manage ConfigMap and Job lifecycles.
 # Usage: Source after scene_identity.sh; source manifest_rendering.sh first for rendered paths.
 # Environment: SPLAT_ROOT selects the checked-out splat directory used by the canonical Job
-#   waiter.
+#   waiter and failure archive wrapper. PERSIST_FAILURE_LOGS=0 disables submission capture.
 # Inputs/outputs: Reads manifest/template paths and writes Kubernetes resources through kubectl.
 # Side effects: Creates or updates ConfigMaps/resources, deletes prior Jobs, and may wait for Job
 #   completion.
@@ -135,10 +135,42 @@ run_staged_k8s_job() {
 	local namespace="$2"
 	local job_name="$3"
 	local wait_mode="${4:-required}"
+	local repo_root="${SPLAT_ROOT}/.." archive_python=""
+	local archive_pythonpath="${repo_root}${PYTHONPATH:+:${PYTHONPATH}}"
 
-	# Keep apply and wait coupled here so wrapper scripts can share one path for direct submits,
-	# optional waits, and render-only paths that bypass this helper entirely.
-	apply_staged_k8s_manifest "${manifest_path}" "${namespace}" || return $?
+	if [[ "$namespace" == "ihv-cenic" &&
+		"$job_name" =~ ^(video-splat|colmap-sfm|train-3dgs|export-splat)- &&
+		"${PERSIST_FAILURE_LOGS:-1}" != "0" ]]; then
+		if [[ -x "${repo_root}/.venv/bin/python" ]]; then
+			archive_python="${repo_root}/.venv/bin/python"
+		else
+			archive_python="$(command -v python3 || true)"
+		fi
+		# Check archive setup before apply so no fallback can repeat a submitted request.
+		if [[ -z "$archive_python" ]] || ! PYTHONPATH="$archive_pythonpath" "$archive_python" -c '
+import tempfile
+from k8s.failure_logging import run_with_python_failure_logging
+
+with tempfile.TemporaryDirectory():
+    pass
+' >/dev/null 2>&1; then
+			echo "The Splat submission archive is unavailable." >&2
+			archive_python=""
+		fi
+	fi
+
+	if [[ -n "$archive_python" ]]; then
+		# A rejected apply can leave no Kubernetes Job for the regular collector to read.
+		PYTHONPATH="$archive_pythonpath" \
+			POD_NAMESPACE="$namespace" RESOURCE_TYPE=job RESOURCE_NAME="$job_name" \
+			PERSIST_COMMAND_LOGS_ONLY=1 SEND_FAILURE_ALERTS=0 \
+			PERSIST_LOG_MAX_BYTES=65536 PERSIST_HELPER_TIMEOUT_SECONDS=15 \
+			PERSIST_LOG_REDACT_ENV="${PERSIST_LOG_REDACT_ENV:+${PERSIST_LOG_REDACT_ENV},}AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN" \
+			"$archive_python" -m k8s.failure_logging.run_with_python_failure_logging -- \
+			kubectl -n "$namespace" apply -f "$manifest_path" || return $?
+	else
+		apply_staged_k8s_manifest "$manifest_path" "$namespace" || return $?
+	fi
 	wait_for_k8s_job_completion "$job_name" "$namespace" "$wait_mode" || return $?
 }
 
