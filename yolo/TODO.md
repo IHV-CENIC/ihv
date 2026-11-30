@@ -18,23 +18,13 @@
     overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model as
     reference truth. See
     [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
-    The original CPU run stopped after 9 of 24 frames. The observer captured Pod eviction
-    through a node `NoExecute` taint. Retain those outputs and the prepared, unsubmitted
-    resume. The first GPU failure has no retained cause, and its retry expired unscheduled. The
-    two-frame CPU pilot passed. The user identified a shadow predicted as a trunk and requested
-    another video with the camera already facing across the row. The six-frame July 24 block P
-    pilot `sam3-yolo-side-on-20261119-v2` completed with both frozen YOLO models and SAM3.
-    Artifact checks and qualitative overlay review pass. YOLO misses visible trunks and
-    mistakes a person for a cluster. SAM3 still misses visible trunks. Create a small reviewed
-    reference set with trunks, posts, shadows, people, and fruit before measuring accuracy. See
-    [the side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026).
-  - [ ] Save untouched IHV predictions and review false positives and misses. Quantitative IHV
-        accuracy requires reviewed references. Keep these images out of IHV fine-tuning. The
-        fixed 24-frame fisheye preview is one capture. Add suitable fruit views, reviewed leaf
-        crops, and other block/date groups before claiming broader IHV performance. Both
-        detectors saved predictions for all 24 frames. Review is incomplete. Inspect trunk
-        misses and support-post confusion, and cluster box localization around fruit. The
-        public trunk test is much weaker than its small validation group.
+    Retain the nine partial CPU outputs and prepared resume. Create reviewed references with
+    trunks, posts, shadows, people, and fruit before measuring accuracy.
+    [Side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026)
+  - [ ] Review the untouched predictions from both detectors on the 24 IHV fisheye frames.
+        Check trunk misses, support-post confusion, and cluster localization. Keep the frames
+        out of fine-tuning. Add fruit views, reviewed leaf crops, and other block and date
+        groups before claiming broader accuracy.
   - [ ] Finish the reference review for the remaining semantic classes and uncertain rig
         boundaries. Compare hardware and trunk errors on other GPS-linked videos. Review all
         visible instances on the 22 pilot frames. Keep September captures in the test split.
@@ -48,11 +38,9 @@
         disease classes. These are different roles. Do not classify whole vineyard scenes.
 
 - [/] Add label text prompts to the interactive SAM3 workflow.
-  - [ ] Finish native polygon conversion and click-only checks. Chrome controls timed out after
-        successful text-prompt inference. Confirm preview cancellation and restore local tool
-        settings. Use the
-        [native text-prompt acceptance](TRIALS.md#sam3-text-prompts-october-9) as the
-        reference.
+  - [ ] Finish native polygon conversion and click-only checks. Confirm preview cancellation
+        and restore local tool settings.
+        [Text-prompt acceptance](TRIALS.md#sam3-text-prompts-october-9)
 
 - [ ] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
   - [ ] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
@@ -79,18 +67,8 @@
 - [/] Build the vineyard semantic-to-instance YOLO26 annotation pipeline.
   - [/] Create, review, and export the first block/date-disjoint semantic seed dataset before
     launching YOLO26m-sem training.
-    - Live preflight on 2026-07-25 found zero shapes, tracks, and tags in CVAT task `test`; its
-      only task label is `SAM3 test mask`. Neither `vineyard-semantic/` on `cvat-backend-data`
-      nor a YOLO semantic dataset/checkpoint under `s3://ihv-cenic/_cvat/` exists yet.
-    - Created CVAT task `6` (`vineyard-semantic-seed-m3m-202603-202605-202607-v1`) from 180
-      rectilinear M3M RGB images: 60 evenly selected images for each of the March, May, and
-      July flights. It has the four semantic scene labels, uses image quality 100, and has one
-      60-image job per flight.
-    - Paused the direct-video raw-I360 seed attempt: CVAT tasks `7` and `8` had zero data,
-      jobs, or annotations. Its former 10-second liveness probe interrupted task `7`. Task `8`
-      then blocked in CVAT's high-resolution video decoder without reading additional source
-      bytes. The importer remains healthy at 4 CPU/8 GiB with its import-only 60-second,
-      five-failure liveness window, but it is not the chosen extraction path.
+    Use CVAT task `6` for the 180 rectilinear M3M RGB seed images across three flights.
+    Keep the direct-video I360 tasks `7` and `8` parked. Use the frame sampler for I360.
     - [ ] Run the sampler Job and verify its S3 manifest plus all 178 PNGs, then create
           `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` and wait for CVAT to report
           its frame count and jobs before starting labels.

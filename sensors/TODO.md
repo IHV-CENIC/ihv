@@ -7,15 +7,13 @@ in a fresh checkout.
 
 ## Firmware and fleet recovery
 
-- [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from recorded firmware 1.2.0 to 1.3.2, the latest
-      public release verified on 2026-10-16. See the
-      [firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md). Use
-      the genuine Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one
-      device at a time with configuration backup and rollback readiness.
+- [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
+      Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration
+      and prepare rollback before upgrading one device at a time.
+      [Firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
   - [ ] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
-        before updating the fleet. The normal app reads 1,408 bytes. The diagnostic profile
-        captured all internal flash on SDI-12 sensor B1F0. Map the remaining fields and qualify
-        nondefault SDI tables, other models and recovery before fleet upgrades. See the
+        before updating the fleet. Map the remaining fields and qualify nondefault SDI tables,
+        other models, and recovery. See the
         [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
   - [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
         identity. Preserve historical measurements, firmware records and credentials by DevEUI.
@@ -45,8 +43,8 @@ in a fresh checkout.
   [gateway tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/TODO.md).
   Use the [local repeater guide](dragino-gateway/REPEATER.md) for the deployment plan and
   [Kona guide](kona/README.md) for access and captured receiver settings. Keep Kona unchanged
-  and use DLOS8N as a dedicated repeater. Service changes and reboots are authorized. The LA66
-  runs P2P v1.2.4 with bootloader v1.4 preserved. A pinned vendor USB candidate exists.
+  and use DLOS8N as a dedicated repeater. Service changes and reboots are authorized. Use
+  LA66 P2P v1.2.4 with bootloader v1.4 preserved and the pinned vendor USB candidate.
   - [/] Implement transparent uplink forwarding with the original LoRaWAN frame bytes and
     unchanged Kona. Use the verified group-zero path without extra relay or P2P group bytes.
     Downlinks, OTAA completion and acknowledgments are deferred. Use an already joined sensor
@@ -54,9 +52,7 @@ in a fresh checkout.
     [transmit plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md).
   - [ ] Install the complete helper, including radio.lua, ownership.lua and semtech.lua, and
         repeat native recovery/live checks.
-  - [ ] Enable and qualify boot startup after management access returns. The Mac changed
-        networks before the reboot command connected. At the last check, service ran with boot
-        startup disabled.
+  - [ ] Enable and qualify boot startup after management access returns.
   - [ ] Qualify physical USB reconnect, sustained operation and sole-path application delivery.
         Downlinks remain deferred.
 
@@ -66,17 +62,11 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Sensor databases
 
-- [ ] Prevent recurrence of invalid Timescale PGDATA permissions. The October 16 writer outage
-      clears after a guarded directory-only change from mode `2770` to `0750`. Identify the
-      permission writer through tenant-owned evidence. Preserve PVC contents, ownership, SQL
-      readiness, and role guards. Identify any permission change after startup before claiming
-      prevention. A production writer interruption requires approval. See the
-      [recovery record](../tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md) and
-      [startup and mount audit](../tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up).
-      Continue from the
-      [isolated mount control](../tmp/tasks/sensors/timescale-permission-prevention-2026-10-17/README.md)
-      and the
-      [complete operator startup control](../tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md).
+- [ ] Identify what writes invalid Timescale PGDATA permissions and verify prevention after
+      startup. Use tenant-owned evidence. Preserve mode `0750`, PVC contents, ownership, SQL
+      readiness, and role guards. A production writer interruption requires approval.
+      [Startup and mount audit](../tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up)
+      and [operator startup control](../tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md)
 
 - [ ] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
@@ -93,12 +83,9 @@ bench checks. Component implementation work stays in the component repository's 
       readings and operational calculations unchanged until qualification. See the
       [qualification plan](SOLAR_TEMPERATURE.md#qualification-before-derived-readings).
 
-- [ ] Consider optional static `device_meta` enrichment for historical Flux queries. The
-      completed schema and dashboard review does not require this implementation. Retain the
-      recorded option to create `tmp/write_influxdb_device_meta.py` without changing ingestion.
-
-The [dashboard plan](dashboard/DASHBOARD.md) retains the completed schema and dashboard review.
-The [dashboard guide](dashboard/README.md) owns usage, assets, access, and reconciliation.
+- [ ] Consider static `device_meta` enrichment for historical Flux queries through
+      `tmp/write_influxdb_device_meta.py`. Preserve ingestion behavior.
+      [Dashboard plan](dashboard/DASHBOARD.md)
 
 ## Legacy devices and shared cleanup
 
@@ -109,7 +96,3 @@ The [dashboard guide](dashboard/README.md) owns usage, assets, access, and recon
       inventory entries. Keep dated historical evidence clearly labeled. Retire unused
       integration and inventory entries through the existing retirement scope. Do not schedule
       further source reconciliation or recovery work for this device.
-
-The [project cleanup tracker](../TODO.md#cleanup-and-recovery) owns quarantined ThingsBoard and
-Map resource retirement. Keep that shared task open until its process-stop, storage, fencing,
-and history requirements pass.

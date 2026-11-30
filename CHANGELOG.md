@@ -2,6 +2,9 @@
 
 ## 2026-11-30
 
+- Prune completed steps and incident history from the project and component TODO files.
+  Keep open work, release gates, and links to current evidence.
+
 - Verify InfluxDB recovery after 16 replication timeouts from 05:56 to 06:00 UTC.
   Direct reads matched all 506 typed rows across 34 measurements.
   See the [typed readback](tmp/tasks/dev/influx-wal-0556-20261130-D9CRju9j/typed-readback.json).

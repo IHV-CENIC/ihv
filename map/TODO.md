@@ -8,118 +8,30 @@
 
 <!-- working-on: Regenerate the July 24, 2026 P + Q orthomosaic. -->
 
-- [/] Regenerate the July 24, 2026 P + Q orthomosaic from the original multispectral survey
-  `DJI_202607241228_015`. A 20 cm comparison confirms broken and bent rows in Block P. The July
-  27 Big 3 raster shows continuous rows in the same area. The source listing contains all 380
-  five-image groups. The original run logged eight components before its merge and
-  reconstructed 364 shots. The exact dataset is absent from the live failed-processor queue.
-  The live source report validates all 1,900 headers and holds the capture out of Big routes on
-  height. Preserve that hold. The field preflight binds all 380 families and verified all 1,886
-  multipart layouts. The field metadata Job now passes server dry run with a fresh Job name.
-  The local ODM 3.6.2 metadata trial passed all 1,520 spectral inputs and 380 complete
-  families. The local metadata matches the archived positions and orientation of both omitted
-  Block P shots and the four worst camera-position outliers. The terrain screen estimated 19.86
-  m median height above ground. All 225 camera centers in the Block P comparison window
-  exceeded 18.74 m. The original track archive links both omitted Block P shots to the largest
-  component. Their best logged resections reached seven and nine inliers. Both local sparse
-  runs recovered all 225 Block P shots. RootDSP-SIFT registered 368 shots with a 0.81 m maximum
-  horizontal error in Block P. RootSIFT registered 366 shots with a 26.97 m maximum there. The
-  private Field trial started with the verified RootDSP-SIFT solution and read-only source
-  images. Both Block P comparison controls passed on the saved grid. The first private raster
-  covers 33% of Block P. The original covers 98%. Keep the first raster private. The next trial
-  reused 360 verified depth maps. Per-tile filtering and a seven-GiB texturing retry produced a
-  private raster. It covers 97.78% of P and 99.80% of Q. Two central P windows show straighter
-  rows. Both blocks retain visible defects. A pinned NIR render exposed 4,679 Block P cells
-  with zero signal after local seam blending was disabled. All fell in or beside faces with no
-  assigned source view. Native view reselection on the same mesh recovered none of those cells.
-  A calibrated NIR projection found 520 gap cells outside every tested footprint. Only 43 cells
-  had at least two positive samples per exposure group on the saved mesh. The nearby surface
-  gave the same count. The 12 omitted exposures were too far away under the tested ray bound.
-  Four-band projection and mesh visibility verified 43 gap cells with at least two clear views
-  per exposure group. A private preview marks the other 4,636 gap cells as no-data. Alpha
-  coverage fell from 97.78% to 96.80%. The mask interrupted 29.4% of the 6.4 m row samples in
-  the south window. Block Q's northeast smear contains 2,819 seam-filled cells. Only four had a
-  clear view from each exposure group. The central row break kept positive NIR in every sampled
-  cell. A local surface correction improved the central-core NIR correlation from 0.225 to
-  0.380 on identical views. Row alignment improved from 91.0% to 98.1% on 743 fixed samples.
-  The western control stayed near 0.655. The four-band preview covers 11,470 of 12,376 cells in
-  the central window. The pinned native test kept alpha on all 12,376 central cells. Core row
-  alignment rose from 79.5% to 97.6% on 2,134 common samples. The corrected mesh lost views on
-  125 faces touching raised vertices. The four-band test kept positive values in 12,224 cells,
-  50 fewer than the saved mesh. Keep the result private and preserve the original product. The
-  full NIR render improved core alignment from 78.4% to 97.1% on 2,131 common cells. Block P
-  kept its positive coverage. The northeast Q gap still contains 2,819 zero cells. The
-  remaining bands use the same view labels, and the full readback matched the NIR pixels. The
-  private COG shows zero-signal cells as transparent. Visible coverage is 96.79% in P and
-  98.84% in Q. Private source previews recovered 686 cells in the south P gap and 1,437 in the
-  northeast Q gap. The remaining 571 and 1,382 cells stay transparent. At 14 Q camera joins,
-  the 20 cm NIR jump at the 90th percentile was 2.16 times nearby controls. The native review
-  adds 31,840 checked samples. At native resolution the Q camera join reads 1.21 times the
-  controls. Nineteen adjoining-view samples passed without improving the outer join. A local
-  same-view calibration lowered the north-south outer NIR jump from 1.61 to 1.17 times nearby
-  controls. A standalone private COG passed full-grid readback. Coverage is 96.93% in P and
-  99.42% in Q. On the frozen comparison grid the south Block P gap interrupts 2,509 of 10,861
-  reference-aligned segments that the published July 24 raster covered. Block Q adds 1,088
-  cells and loses 382 compared with the published raster. Keep the combined raster private. At
-  an eight-pixel inset, the registered views miss 566 of 579 transparent cells in the Block P
-  south window and 1,326 of 1,411 in the Block Q northeast window. Only eight and 29 cells have
-  clear calibrated views at that inset. None of the 12 omitted exposures reaches either window
-  within the conservative 60-degree ray envelope. Filling the larger gaps needs source coverage
-  beyond the verified views. See the
-  [remaining source view checks](../tmp/tasks/map/july24-residual-views-ELgNG3/README.md),
-  [coverage and row support comparison](../tmp/tasks/map/july24-final-footprint-BSO3hP/README.md),
-  [Block Q seam calibration and private COG](../tmp/tasks/map/july24-q-join-view-3NnezI9v/README.md),
-  [native-grid review and join checks](../tmp/tasks/map/july24-native-source-crops-KYMIAE4y/README.md),
-  [P and Q source recovery previews](../tmp/tasks/map/july24-p-south-source-WN4UGZUg/README.md),
-  [Block Q native correction and join](../tmp/tasks/map/july24-q-native-mesh-JNOp0Fk8/README.md),
-  [Block Q local surface trial](../tmp/tasks/map/july24-q-central-surface-fkXzm6f5/README.md),
-  [Block P continuity and Block Q source coverage](../tmp/tasks/map/july24-pq-continuity-h5ms2R8c/README.md),
-  [multiband controls and masked preview](../tmp/tasks/map/july24-multiband-jDHOYbJQ/README.md),
-  [camera projection and geometry checks](../tmp/tasks/map/july24-source-geometry-mmHqMDNc/README.md),
-  [texture gap and reselection evidence](../tmp/tasks/map/july24-seam-test-hLMzXQAZ/README.md),
-  [tiled result and smaller trial](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-tiling-result.md),
-  [row-direction controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/row-direction-controls.md),
-  [private trial and comparison controls](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-private-trial.md),
-  [matched descriptor comparison](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/field-sparse-comparison.md),
-  [native preflight](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/native-preflight.md),
-  [sparse reconstruction evidence](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/sparse-reconstruction.md),
-  [terrain screen](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/terrain-screen.md), and
-  [comparison and source checks](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md).
+- [/] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
+  `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.
+  Use the verified RootDSP-SIFT model and the frozen comparison grid. The private candidate
+  still lacks enough verified source coverage in south P and northeast Q. Require new source
+  support, continuous rows, native valid coverage, and band agreement before release.
+  [Source and sparse model](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md),
+  [remaining source views](../tmp/tasks/map/july24-residual-views-ELgNG3/README.md), and
+  [coverage and row controls](../tmp/tasks/map/july24-final-footprint-BSO3hP/README.md).
 
-- [/] Finish real Big metadata qualification and processing handoff. All 31 initial inputs are
-  ready. The qualified worker and survey schedule are active. Verify full metadata results
-  before each processor handoff. Keep immutable inputs, old Job identities and prior products.
-  See the
-  [activation record](../tmp/tasks/map/big-preparation-policy-2026-10-30/rollout/README.md).
+- [/] Finish real Big metadata qualification and processing handoff. Verify full metadata
+  before each handoff. Preserve immutable inputs, Job identities, prior products, and the
+  three-processor cap.
+  [Activation record](../tmp/tasks/map/big-preparation-policy-2026-10-30/rollout/README.md)
   - [/] Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission.
-    Preserve exact metadata identity, immutable inputs, retry history and the three-processor
-    cap. Keep ordinary identity checks and all quality holds. The implementation passed the
-    full gate and 42 focused checks. The exact published image passed the native smoke test.
-    The daemon, webserver, and run launcher use that image. Both service Pods are Ready and all
-    three schedules remain running. The 18:00 UTC batch passed on the new image. It reported 44
-    complete candidates and one failed candidate. The June 8 journal still matches the frozen
-    admission for 4,660 images. The fresh metadata Job and separate reader passed. They
-    verified 3,728 spectral images in 932 complete families. The exact processor plan passed
-    server dry run. The November 29 recheck matched the Job UID, plan digest, and admission
-    fingerprint. The metadata Job becomes eligible for cleanup on December 3 at 18:25 UTC.
-    Obtain approval for this exact UID and processor digest before the scheduled handoff. See
-    the
-    [current approval preflight](../tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md),
-    the
-    [scheduled run and metadata preflight](../tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/dagster.md),
-    [native rollout checks](../tmp/tasks/dev/readback-admission-1745-20261126-pQU4zR/dagster.md),
-    [release and admission evidence](../tmp/tasks/dev/dagster-retry-release-1226-20261126-nKLpvy/README.md)
-    and the [handoff checks](../tmp/tasks/dev/big2-metadata-1214-20261126-dsbaPX/README.md).
-  - [/] Verify full metadata results and processor handoffs. Thirty-seven historical products
-    pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
-    metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map
-    checks stay open.
-  - [/] Publish the bounded XMP reader through the Dagster CI image and qualify it on a later
-    scheduled metadata Job. Match the CI receipt, verify the deployed module, and compare
-    metadata and I/O for the native Job. The isolated release passed 46 focused tests on the
-    protected main base. GitLab requires Maintainer access. The terminal API returned HTTP 401,
-    and the verified SSH endpoint rejected the local key. See the
-    [release preflight](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/release.md).
+    Obtain approval for the exact completed metadata Job UID and processor plan digest.
+    The metadata Job becomes eligible for cleanup on December 3 at 18:25 UTC. Preserve
+    its frozen admission, retry history, identity checks, and quality holds.
+    [Approval preflight](../tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md)
+  - [/] Verify the remaining full metadata results, processor handoffs, public products, and
+    map views.
+  - [/] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Verify the
+    deployed module and compare metadata and I/O against the native control.
+    [Deployed image receipt](../tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/image-receipt.json)
+    and [XMP release checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/release.md).
 
 - [/] Regenerate historical Big survey areas and activate automatic same-day processing in
   Dagster. Combine compatible captures from each date, then select complete image families for
@@ -141,17 +53,16 @@
       complete image families, scan selections, and attempt boundaries for each candidate.
       Retain the [audit evidence](../tmp/tasks/map/all-set-match-audit-2026-10-27/README.md).
 
-- [/] Recover September 25 Big 1–4 as separate survey-area products.
-  - Preserve the published rasters and the October 29 Big 2 visual acceptance, including the
-    recorded canopy texture and blending artifacts. See the
-    [publication and acceptance summary](../CHANGELOG.md#2026-10-29).
+- [/] Qualify same-day survey-area recovery for new sources. Preserve the published September
+  25 Big 1–4 products and their recorded visual acceptance limits.
+  [Published products](../CHANGELOG.md#2026-10-29)
   - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
-        repeated attempts separate until selection. Missing evidence must remain unknown. A
-        partial capture alone must not count as a complete area.
-  - [ ] Review edge images and source compatibility for each area. Measure individual and union
-        coverage without counting overlap twice. Prepare one bounded processing plan per area.
-        Verify native output geometry and valid coverage before catalog publication.
+        repeated attempts separate until selection. Keep missing evidence unknown and reject
+        partial captures as complete areas.
+  - [ ] Review edge images and source compatibility. Measure individual and union coverage
+        without double-counting overlap. Verify native geometry and valid coverage for each
+        bounded area plan before catalog publication.
 
 <!-- working-on: Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre. -->
 
@@ -159,8 +70,7 @@
 
 - [/] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
   - [ ] Define the sensor data contract and shared controls. Readings and charts must be
-        public, as selected on October 27. Keep query credentials and the alias key on the
-        server.
+        public. Keep query credentials and the alias key on the server.
     - [ ] Resolve map inventory IDs and reading identities through an approved public or
           authenticated contract. Preserve public API privacy limits.
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
@@ -218,157 +128,83 @@
 
 ## Priority Tasks
 
-- [ ] SKIP Recover the two missing March 25 M3M D videos before moving their source folders.
-  - Duplicate cleanup is a likely explanation. Keep recovery parked unless a clip is needed or
-    an original backup surfaces. The duplicate identity and original bytes remain unverified.
-  - [ ] If recovery resumes, obtain an owner-side Nextcloud deleted-files check or a backup for
-        `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
-        shared-folder owner's trash.
-  - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
-        clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
-        [archived March 25 recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md).
+- [ ] SKIP Recover the two missing March 25 M3M D videos only if a clip is needed or an
+  original backup surfaces. Preserve the existing chunks and source folders.
+  - [ ] Obtain an owner-side Nextcloud trash check or a backup for
+        `DJI_202603251241_001` and `DJI_202603251254_002`.
+  - [ ] Verify complete video bytes and reconcile the second video's four-part upload before
+        clearing the integrity holds or moving folders.
+        [Recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md)
 
-- [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
-  - October 16 current RTK policy: record fixed, float, unknown, and correction-age evidence.
-    These fields alone do not require approval or hold a set. Other quality checks still apply.
-    Observed position conflicts still hold publication. Absolute accuracy remains unverified.
-    This direction supersedes earlier RTK-only holds in the records below.
+- [/] Validate the quality-focused ODM policy on new RGB and multispectral work. Record RTK
+  solution and correction age. Base holds on position conflicts and the quality gates. Keep
+  absolute accuracy unverified until surveyed checks pass.
   - [ ] If the temporary workspace audit becomes maintained, use one owner for COPY selection
-        and file classification. Test raw-image, startup-created, and mounted files. The
-        current frozen rollout checks remain temporary reviewed helpers.
-  - Our October 16 direction: prioritize results across sets and skip the July 3 repair. Keep
-    the current parameters while comparing actual options and visual outcomes. Passing examples
-    exist, but no majority pass rate under identical settings is established. See the
-    [cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md).
-  - [/] Verify the current profile on the next independent eligible RGB and multispectral
-    captures. Keep the parameters unchanged. Check full source eligibility, spatial overlap,
-    and same-day companion scans. Use vineyard row detail and band alignment to assess useful
-    output. The completed-reference comparison does not replace this admission test.
-    - [ ] If the temporary source auditor becomes maintained, reuse the native transfer
-          selection owner and test plain and suffixed band filenames. The current complete
-          source selection and corrected admission already pass.
-  - October 14–15 native trials retain all sources and quality holds. The August 7 spectral
-    cloud failed the extent guard. The first RGB cloud passed that guard, but its processor and
-    controller failed together during georeferencing. The cause remains unproved. The June 22
-    Big 2 native process and 1,202-file upload check passed. Its 83/94 reconstructed shots
-    failed the 90% gate, so no COG or catalog write followed. Local raster checks found
-    northern row variation and insufficient northern NIR matches. Native valid pixels cover
-    only 13.60% of the full assigned boundary. A later RGB retry never started because of a CSI
-    mount failure. Its isolated replacement completed native processing and a 2,261-file upload
-    check with zero differences. All 354 RGB shots reconstructed in one component. Sampled
-    B-North coverage passes at 99.9925%. Native northeast texture stretching remains. Keep
-    source-position, public-metadata, raster-quality, and checkpoint checks open. See the
-    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
-
-  - [/] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
-    GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
-  - [/] Compare output gaps, row geometry, and spectral band alignment with source images and
-    retained products. Do not infer improvement from the gate results alone.
+        and file classification. Test raw-image, startup-created, and mounted files.
+  - [/] Verify the unchanged profile on the next independent eligible RGB and multispectral
+    captures. Check source eligibility, spatial overlap, companion scans, row detail, and
+    band alignment.
+    [Cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md)
+    - [ ] If the temporary source auditor becomes maintained, reuse native transfer selection
+          and test plain and suffixed band filenames.
+  - [/] Verify admitted Jobs use the deployed dense, calibration, GSD, memory, time, shot,
+    GPS-error, and boundary-pixel gates in both modalities.
+  - [/] Compare gaps, row geometry, and band alignment with source images and retained
+    products. Keep source-position, public-metadata, raster-quality, and checkpoint checks open.
+    [Native qualification](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
     - [ ] Resolve northern NIR support and row variation. Complete RGB and full-scene checks.
-  - [ ] Obtain surveyed checkpoints, measure horizontal and vertical residuals, and approve an
-        accuracy threshold before making any absolute accuracy claim.
-  - [/] Mark new sorted-ODM STAC products' absolute accuracy as unverified in public metadata.
-    - [ ] Verify the field on the first automatically published sorted-ODM STAC item for each
-          modality.
-  - [/] Add source RTK solution and correction-age summaries to future product metadata and
-    verify them on both modalities. See `ODM_QUALITY.md`,
-    [ODM_SHOT_COMPLETENESS_GATE.md](../tmp/tasks/map/ODM_SHOT_COMPLETENESS_GATE.md),
-    [ODM_COG_COVERAGE_GATE.md](../tmp/tasks/map/ODM_COG_COVERAGE_GATE.md),
-    [ODM_BAND_ALIGNMENT_REVIEW.md](../tmp/tasks/map/ODM_BAND_ALIGNMENT_REVIEW.md), and
-    [ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md).
-    - [ ] Verify the summary on the next admitted RGB and multispectral public STAC products.
-- [ ] Diagnose the concurrent RGB processor and controller failures and qualify isolated
-      retries.
-  - Both retained Jobs reached `BackoffLimitExceeded` near `2026-10-15T02:49Z` on
-    `k8s-chase-ci-02.calit2.optiputer.net`. Their Pods are gone. The durable processor log
-    records a passed extent guard, completed texturing, and point-cloud georeferencing before
-    it ends. No RGB S3 checkpoint exists. Recover tenant-visible termination or host evidence,
-    then verify placement and scratch access for a new isolated full-source trial. Capture Pod
-    termination details durably before they disappear. Keep the original Jobs, shared log,
-    source-position hold, and final quality gates. The replacement uses separate controller and
-    processor hosts and saves sampled Pod states. This does not establish the original cause.
-    See the [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+  - [ ] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve
+        an accuracy threshold before an absolute accuracy claim.
+  - [/] Verify that public sorted-ODM STAC metadata marks absolute accuracy as unverified.
+    - [ ] Check the first automatically published product for each modality.
+  - [/] Add source RTK solution and correction-age summaries to future products.
+    [RTK and GCP audit](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
+    - [ ] Verify the summary on the next admitted public RGB and multispectral STAC products.
+
+- [ ] Diagnose the concurrent RGB processor and controller failures. Recover termination or
+      host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`.
+      Verify placement and scratch access for an isolated full-source trial. Capture Pod
+      termination details before they expire. Preserve the original Jobs, shared logs,
+      source-position hold, and final quality gates.
+      [Native failure record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
 <!-- working-on: Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial. -->
 
 - [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
-  - The isolated raster has 83/94 Green shots and 13.60% native boundary coverage. The retained
-    grouped model includes seven of its eleven missing shots and passes the current sampled COG
-    coverage screen. Fresh companion headers verify 675 complete families, fixed RTK, and
-    correction ages of 1.6–2.8 seconds. Both complete source folders pass the fresh header,
-    clock, MRK, and canonical grouped-plan checks. The reviewed 3,076-image metadata preflight
-    succeeds. All five reports verify, including full-file hash records and their cache
-    binding. Resolve northern NIR support and row variation before another trial. Preserve the
-    full source group, existing gates, native output, and retained products. See the
-    [spectral record](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
+  Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row variation.
+  Preserve both source folders, the current gates, native output, and retained products.
+  [Spectral qualification](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
 
 - [ ] SKIP Resolve July 3 B-North RGB northeast texture stretching before visual release.
-  - Skipped at our direction on October 16. Preserve this case and its release hold. Resume
-    only if we request it. Complete file families and 354 reconstructed shots do not establish
-    sufficient spatial overlap.
-  - The public map lists the July 3 B North NDVI orthomosaic under Multispectral. The RGB
-    output with the texture defect remains on visual release hold. See the
-    [public map](https://map-ihv-cenic.nrp-nautilus.io/).
-  - Both products use source `DJI_202607031154_002`. It has 354 nadir still exposures, each
-    with four multispectral bands and one RGB image. Terrain-based clearance estimates range
-    from 18.9 to 22.1 m. See the
-    [source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md).
-  - Nine native detail windows show a northeast defect despite complete shots and passing
-    coverage. The exact 1,536-square RGB window is byte-identical in native ODM output and its
-    COG. Preserve the visual release hold, original images, all output, and catalog records.
-    Establish a fast defect-sensitive comparison before testing a bounded native repair. Do not
-    infer quality or ground accuracy from pixel spacing, coverage, or reprojection error. See
-    the [raster review](../tmp/tasks/map/ODM_RGB_RASTER_REVIEW_2026-10-15.md).
-  - Six fixed crops now provide a local comparison in less than 0.2 seconds. The native and COG
-    controls retain the same known failure. Visible smear boundaries follow steep projected
-    2.5D mesh faces. Mesh and texture selection remain competing causes. No repair trial or
-    publication occurred. See the
-    [comparison record](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
-  - [ ] SKIP Resolve the remaining surface-model and source-admission failures before a
-        full-scene trial. Test a 3D surface from the retained normal-bearing points. First
-        verify visible upper-face labels and UV mapping against the retained grid and original
-        failure. Hidden faces cannot count as visible smear. Exposed lower faces cannot conceal
-        an unsupported upper surface. Keep photographic controls and establish correspondence
-        over changed areas. These tests do not prove that new captures are necessary or that
-        existing captures suffice. Missing or untextured areas cannot pass repair. Keep the
-        source-position and publication holds. Use the
-        [previous surface and photographic support tests](../CHANGELOG.md#2026-10-16) as
-        controls.
+  Resume only on request. Keep the RGB output held and preserve the public Multispectral NDVI
+  layer, original imagery, outputs, and catalog records. Both products use nadir source
+  `DJI_202607031154_002`.
+  [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
+  [fixed-crop comparison](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
+  - [ ] SKIP Resolve surface-model support and source admission before a full-scene trial.
+        Test a 3D surface from the retained normal-bearing points. Verify visible upper-face
+        labels and UV mapping on the retained grid. Exclude hidden faces from visible smear
+        and reject uncovered upper faces. Keep photographic controls and verify
+        correspondence over changed areas. Missing or untextured areas fail repair.
+        Maintain the source-position and publication holds.
+        [Surface and photographic controls](../CHANGELOG.md#2026-10-16)
 
-- [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
-  - Preserve the failed processor and checkpoint. The filtered cloud spans 13.3 km horizontally
-    and 14.7 km vertically despite plausible camera positions and coarse GPS-error figures. The
-    full scan finds 444 extreme dense points, with 72 already present in the sparse model. The
-    native track screen binds all 72 extreme points to nearly parallel rays. A one-degree
-    screen still leaves a 399 m vertical span. Establish the final-bundle cause and qualify a
-    full-source isolated repair. Keep the extent guard, source-position hold, and public
-    quality checks. See the
-    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+- [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
+      the failed processor and checkpoint. Trace extreme points from near-parallel rays to
+      the final bundle and qualify an isolated full-source repair. Keep the extent guard,
+      source-position hold, and public quality checks.
+      [Native geometry evidence](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
-- [ ] Investigate matching-ETag S3 replacement rejection before mutable state uses `IfMatch`.
-  - October 14 diagnostic objects return HTTP 412 with matching ETags across quote, payload,
-    and checksum controls. Preserve the trial's append-only journal. Diagnose the endpoint
-    contract before claiming conditional replacement or writer fencing. See the
-    [native qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
+- [ ] Investigate matching-ETag HTTP 412 responses before mutable S3 state uses `IfMatch`.
+      Verify the endpoint's conditional replacement contract and preserve the append-only
+      journal until writer fencing passes qualification.
+      [Conditional replacement evidence](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
-- [ ] Diagnose ODM metadata node eviction and scratch mount failures with tenant evidence.
-  - Original native preflights failed on `k8s-haosu-23.sdsc.optiputer.net` and
-    `gp-argo.usd.edu`. A later RGB retry never started because scratch mount operations
-    remained busy on `exp-19-11.sdsc.optiputer.net`. The June 22 follow-up metadata worker also
-    stalled in `ceph_mdsc_wait_request` on the first host, with no reports. Its scoped operator
-    timeout produced a retained `DeadlineExceeded` failure. A later RGB attempt on
-    `moff.sdstate.edu` had twelve CSI mount errors and never started a container. Its scoped
-    deadline retained the real failure before replacement. Preserve the failed and suspended
-    Jobs, events, and claim. Check node health and storage access through allowed tenant probes
-    before reusing these hosts. Successful replacement preflights do not establish an
-    infrastructure repair. See the
-    [qualification record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md).
-
-  - October 15 follow-up readers hit a fresh CSI operation conflict on
-    `node-2-3.sdsc.optiputer.net` after successful native processing. Preserve their Jobs and
-    events. A read-only consumer on another node retrieves essential receipts and the exact
-    dense-cloud crop. That readback does not establish storage repair. See the
-    [RGB isolation record](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+- [ ] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep
+      the failed and suspended Jobs, events, and claim. Check node and storage access before
+      reusing the listed hosts.
+      [Failed preflights](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md) and
+      [reader mount controls](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
 
 - [ ] Resolve the July 24 F multispectral quality hold before another full reconstruction.
   - [ ] Review field safety and terrain before flying the proposed overlap route. Use the
@@ -396,9 +232,8 @@
     - [ ] Fix May 29 Cb's SW3 path. Check the video camera settings and independent ground
           control, then estimate the roof-pair geometry again and test the full path. Keep the
           Cb raster held.
-  - [/] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
-    `1308_003` trial reconstructed all 71 Green shots, but the full combined product remains
-    held. Verify a complete replacement before restoring its public raster asset. See
+  - [/] Diagnose cross-source pose jumps in the July 27 Big 1–4 mosaic. Verify a complete
+    replacement before restoring the held public raster asset. See
     [JULY27_COMBINED_GEOMETRY_REVIEW.md](../tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
     - [/] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
       across all four route boundaries. Verify row shape, band alignment, and native valid
@@ -418,15 +253,12 @@
               about 1–3 m in supported Big 2–4 windows and supplies no surveyed control. Check
               stable landmarks across dates and record any remaining placement conflict.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
-        the historical controller overlay. The September batch is terminal with 50 completed,
-        nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
+        the historical controller overlay. Preserve terminal v23 as evidence. Verify
         nested and foreign media stay in their source folders and out of ODM scratch. See
         `README.md` and
         [ORIENTATION_SOURCE_AUDIT.md](../tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md).
-  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. The September 20
-        `local-storage` probe had no matching PV. On September 28, this tenant could create
-        claims and Pods but could not create or list cluster-scoped PVs or create a
-        StorageClass. See `ODM_QUALITY.md` and `tmp/odm-local-pvc-probe-20260920/`.
+  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. A platform operator
+        must provision the PV or StorageClass. See `ODM_QUALITY.md`.
     - [ ] Obtain an operator-provisioned NVMe-backed local PV with a usable claim, or a
           provisioner that can create those PVs. Confirm node affinity, capacity, and the
           reclaim and cleanup policy before using it for ODM stages.
@@ -450,8 +282,7 @@
         distinct.
   - [ ] Check source overlap and capture settings before admitting another same-day group. For
         each accepted product, keep one full `All` mosaic, attach typed clips to that item,
-        measure native valid pixels, and verify public tiles and saved map views. August 17,
-        July 20, and August 11 already have four public clips each. See
+        measure native valid pixels, and verify public tiles and saved map views. See
         [COMBINED_MISSION_RASTER_AUDIT.md](../tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md)
         and [MISSION_CONTINUATION_REVIEW.md](../tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md).
 
@@ -461,32 +292,20 @@
       approach and verify geometry before replacing the published layer. See
       [JULY27_H4_FLIGHT_SETTINGS.md](../tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md).
 
-- [ ] Reconcile the December 16 H4 full-resolution COG and recovery record. **Deferred, low
-      priority:** The source date is December 16, 2025. On October 25, the user asked to skip
-      pre-2026 work. The revised strip trial was cancelled, and its exact Job and owned Pod are
-      absent. Keep validity, publication and recovery completion unqualified. See the
-      [cancellation record](../tmp/tasks/dev/todo-closeout-2026-10-25/h4-strip-native-r2/README.md).
-  - The November 26 check confirmed the existing public object version. Signed metadata reads
-    returned HTTP 404 for the current plan's COG and native TIFF keys. The batch still records
-    the failed COG step and 16 previous retries. See the
-    [read-only check](../tmp/tasks/dev/direct-odm-live-0813-20261126-tz7hdy/README.md#h4-approval).
-  - [/] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
-    Produce a native-grid COG with a valid mask without repeating the full ODM render.
-    - [/] Scan the complete native grid for unexpected values, create the full masked COG, and
-      verify base pixels, mask, overviews, and boundary coverage before replacement.
-      - [/] Rerun the corrected mask and verify the four-band COG, internal mask, overviews, S3
-        readback, and native H4 valid pixels.
-        - [ ] Select an isolated conversion trial from the recovered diagnostics. Verify TIFF
-              bytes, internal mask, overviews, S3 readback, and native H4 coverage before any
-              public replacement. The Pacific winddown archived and removed the bounded-cache
-              Job. Preserve its saved definition, recovered diagnostic file, and the retained
-              reviewed-range failure. See the
-              [failed workload review](../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md).
-  - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
-        failed approval state and write a successful completion report. Preserve the current
-        public object until a verified replacement is ready. The current 96 GB COG and STAC
-        item are live, but the COG lacks a validity mask and the recovery Job failed. See
-        [DEC16_H4_COG_RECONCILIATION.md](../tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md).
+- [ ] Reconcile the December 16, 2025 H4 full-resolution COG and recovery record. **Deferred,
+      low priority.** Keep pre-2026 work parked and preserve the current public object and
+      unqualified recovery state.
+      [Recovery record](../tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md)
+  - [/] Define and verify valid-pixel semantics for the four-band float32 orthophoto. Produce
+    a native-grid masked COG without repeating the full ODM render.
+    - [/] Scan the full native grid and verify base pixels, valid mask, overviews, and
+      boundary coverage.
+      - [/] Rerun the corrected mask and verify native H4 valid pixels and S3 readback.
+        - [ ] Select an isolated conversion trial. Verify TIFF bytes and retain the saved
+              Job definition, diagnostics, and reviewed-range failure.
+              [Failed workload review](../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md)
+  - [ ] Verify the public COG, coverage, preview, STAC item, and source URI before replacement.
+        Repair the failed approval state and write the completion report after verification.
 
 - [/] Finish processing and publication for the September 18 sorted assignments.
   - [ ] Resolve the four orientation-held entries without retrying their combined failed Jobs:
@@ -524,22 +343,18 @@
         `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon`. Preserve the
         JupyterHub callback on the shared client.
   - [ ] Verify live sign-in, private session and note writes, public Scout data, and media
-        access. The July 30 callback check failed with an invalid redirect. See
-        `../CHANGELOG.md`.
+        access after the callback is registered.
 
 ## Phase 1: Foundation follow-up
 
-- [ ] Recheck live capture-path and footprint records. The July 13 audit found zero in both
-      side tables although schema and writers existed. Populate real approved captures, verify
-      their geometry in PostGIS and STAC, and then use them for map paths and footprints.
+- [ ] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
+      before using it on the map.
 
 ## Phase 2: Ingestion tooling
 
 - [ ] Run the full external extractor toolchain for each explicitly approved production set
-      that still lacks a verified extractor report. The Ca and July 3 F M3M runs completed; the
-      scheduled inventory report records requirements but does not run every extractor. Use the
-      bounded `map_sorted_extractor_job`, then verify output counts and errors for each
-      selected set.
+      without a verified extractor report. Use `map_sorted_extractor_job` and verify output
+      counts and errors for each selected set.
 - [ ] Reconcile each approved derivative processor and processed-output upload with its public
       COG, STAC item, and source identity. The Priority Tasks own the September assignment
       batch and failed stages. Do not treat a planned derivative as a published one.
@@ -646,8 +461,8 @@ Defer advanced 3D polish until the core space-time data model is stable.
 ## Cross-cutting follow-ups
 
 - [ ] Fix iPhone capture times and video types.
-  - [ ] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries. The July 10
-        `CreateDate` values are 91–144 seconds later.
+  - [ ] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries and the
+        July 10 timestamp discrepancy.
   - [ ] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
         labeled `drone_rgb_video`.
 
@@ -660,8 +475,7 @@ Defer advanced 3D polish until the core space-time data model is stable.
 
 - [ ] Review Dagster placement in the regular node exclusion audit. Check
       `k8s-chase-ci-07.calit2.optiputer.net` and the current placement override. Remove an
-      override only when ordinary placement works. The September 12 kubelet timeouts have no
-      proven cause.
+      override only when ordinary placement works.
 
 - [ ] Include sorted I360 telemetry in glasses time and location matching.
   - [ ] Add the three July 23 recordings and their 41,813 GPS samples to the reference input.
