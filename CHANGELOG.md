@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Arm verification for the 04:13 UTC East Dagster artifact backup. The observer checks the
+  original scheduled writer and waits for its receipt. Kubernetes admitted a dry run for the
+  destination-only reader on a separate node. See the
+  [observer and admission checks](tmp/tasks/dev/east-dagster-native-1130-EMm91Xzn/README.md).
+
 - Verify the 00:31 UTC East alert-audit backup. The isolated restore recovered 6,225 audit
   events and matched both table fingerprints. Both replicas and the public monitoring route
   reported the native completion time. See the
