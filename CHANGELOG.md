@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify recovery from eight InfluxDB replication timeouts near 06:44 UTC. Both monitoring
+  replicas recorded eight HTTP 500 writes. Direct reads matched all 375 typed rows.
+  [Data comparison](tmp/tasks/dev/influx-wal-0644-20261130-h2mOgIBt/typed-readback.json)
+  and [monitoring comparison](tmp/tasks/dev/influx-wal-0644-20261130-h2mOgIBt/metrics-comparison.json).
+
 - Verify the 06:47 UTC coordinated East CVAT backup. The scheduled Job completed at
   06:55:07 UTC. An independent reader verified all 337 exact private object versions.
   [Readback receipt](tmp/tasks/dev/east-cvat-natural-1130-igLjp8bG/readback.json)
