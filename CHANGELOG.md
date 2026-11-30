@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 01:31 UTC East alert-audit backup. The isolated restore recovered 6,228 audit
+  events and matched both table fingerprints. All three monitoring routes matched the native
+  completion time. See the
+  [scheduled restore](tmp/tasks/dev/east-audit-0131-20261130-YMZYPY42/README.md).
+
 - Prune 217 completed entries from the Map, Sensors, Splat, and YOLO task lists. Keep open
   subtasks and outstanding review requirements in their task lists.
 
