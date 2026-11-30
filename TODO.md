@@ -743,11 +743,6 @@
     The storage owner needs the acting placement groups and operation logs for the exact
     client. See the
     [client and comparison evidence](tmp/tasks/dev/influx-wal-0258-20261130-1QbrylK7/README.md).
-  - [/] Verify the next InfluxDB standby observer window. The successor waits on the original
-    observer's lock and copies its final counter on normal expiry near 03:57 UTC on
-    November 30. Verify the same standby identity and the successor's first fresh sample. See
-    the
-    [handoff and rehearsal](tmp/tasks/dev/influx-observer-handoff-20261130-Z6rsmx7h/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15

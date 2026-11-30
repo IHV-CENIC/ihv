@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the InfluxDB standby observer handoff. The successor received counter 158 and sampled
+  the same standby after normal expiry. See the
+  [live handoff](tmp/tasks/dev/influx-observer-handoff-20261130-Z6rsmx7h/README.md).
+
 - Verify the public Splat viewer after NRP DNS returned the working ingress address. Chrome
   rendered 3,078,494 Gaussians. See the
   [browser and DNS checks](tmp/tasks/dev/ingress-splat-0342-20261130-D3z8ywG3/README.md).
