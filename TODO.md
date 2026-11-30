@@ -463,6 +463,11 @@
   identify what held both pulls. See the
   [restart and paired pull evidence](tmp/tasks/dev/cvat-node29-pull-timeline-2214-CgAV45/README.md).
 
+  On November 30 the 03:57 UTC autoscaler Job reached its deadline. Its retained Pod exited
+  with code 255 at 04:00:48 UTC, 34 seconds after `prp-gpu-2.t2.ucsd.edu` rebooted on the
+  same kernel release. Later scheduled Jobs passed. Obtain host, kubelet, and runtime logs
+  from 03:57 to 04:05 UTC to determine why the node rebooted and the Pod did not recover.
+
 - [/] SKIP: The readings API standby's initial HTTP stall has no established cause. Diagnose
   the two probe-triggered restarts from new recurrence evidence before selecting a database
   repair. Historical metrics show no OOM or sustained CPU or memory exhaustion. Private
