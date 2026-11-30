@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Trace the 01:11 UTC West alert-audit backup failure. The host lacked the NVIDIA container
+  runtime at startup. A later probe on the same host encrypted a fresh snapshot and verified
+  both private object versions. The 02:11 observer is active. See the
+  [startup and readback checks](tmp/tasks/dev/west-audit-failed-0111-20261130-Io7LBzFz/README.md).
+
 - Verify the 01:00 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
   matched the original snapshots on their read-only destination claims. All three monitoring
   routes matched the four completion times. See the
