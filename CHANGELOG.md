@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the ThingsBoard production backup claim on Shore c5930. A read-only Job matched the
+  605,271,835-byte archive checksum and read the full restore stream with 1,599 entries. See
+  the
+  [production readback](tmp/tasks/dev/shore-c5930-claim-readback-20261130-TG5P1AbS/README.md).
+
 - Verify the June 17 Big 1 multispectral output. The independent reader matched the 3.05 GB
   orthophoto and eight priority files to the checksum receipt. ODM retained all 547 shots. See
   the [output checks](tmp/tasks/dev/big1-june17-processor-20261130-CYb2QoMi/README.md).

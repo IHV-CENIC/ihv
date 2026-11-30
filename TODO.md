@@ -629,10 +629,10 @@
 
   The pinned PostgreSQL backup image started on Shore c5930 with the original probe's pull
   policy. Three independent reads matched the exact 3,626-byte manifest from the earlier short
-  read. A separate Job on c5930 dumped the live database to disposable storage. Its
-  credential-free reader matched the checksum and traversed the full archive. The 02:30 UTC
-  observer follows the scheduled backup. A readback from the production claim on c5930 still
-  needs qualification. See the
+  read. A separate Job on c5930 dumped the live database to disposable storage. The read-only
+  reader on c5930 also verified the full archive from the 02:30 UTC backup on the production
+  claim. Review the scoped placement release for the original backup schedule. See the
+  [production readback](tmp/tasks/dev/shore-c5930-claim-readback-20261130-TG5P1AbS/README.md),
   [isolated dump and archive checks](tmp/tasks/dev/shore-c5930-full-backup-20261130-PUGU1vJB/README.md)
   and the
   [image and observer checks](tmp/tasks/dev/shore-c5930-image-20261130-OBT8DUa1/README.md).
