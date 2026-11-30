@@ -189,9 +189,10 @@
         limit of three. See the
         [native handoffs](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-handoffs-2320.json).
   - [/] Verify both Big 1 processor results. Both original Jobs finished staging inputs and
-    started ODM. June 17 started at 23:21:10 UTC and June 8 at 23:38:01 UTC on November 29.
-    Follow the original Job UIDs through completion, then check the outputs before publication.
-    See the
+    started ODM. June 17 started at 23:21:10 UTC and June 8 at 23:38:01 UTC on November 29. The
+    read-only observer follows both original Job UIDs and checks their upload receipts. Check
+    the outputs before publication. See the
+    [armed observer](../tmp/tasks/dev/big1-processor-watch-20261130-SurT7GFn/README.md) and
     [native processor states](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-init-state-2348.json).
   - [x] Reduce XMP reads in ODM metadata Jobs. The new command returned the same metadata after
         reading 384 KiB for six Big 1 TIFFs. The pinned parser read 60.5 MB. The full
