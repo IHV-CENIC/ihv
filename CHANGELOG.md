@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 01:00 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
+  matched the original snapshots on their read-only destination claims. All three monitoring
+  routes matched the four completion times. See the
+  [snapshot and readback checks](tmp/tasks/dev/influx-metadata-0100-20261130-So3Ur5sN/README.md).
+
 - Verify Dagster recovery after the 00:50 UTC health failure. The archived log shows an HTTP
   500 from GraphQL before the Pod eviction. The 01:00 scheduled check passed, and all three
   monitoring routes cleared the failure alert. See the
