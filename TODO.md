@@ -121,6 +121,10 @@
     servers returned the alternate address. Chrome rendered the full public model at 03:43 UTC.
     The affected peer still timed out on pinned Splat and registry requests. See the
     [browser and DNS checks](tmp/tasks/dev/ingress-splat-0342-20261130-D3z8ywG3/README.md).
+    At 04:37 UTC all six authoritative servers returned the affected address again. The
+    alternate ingress served the full default model, and Chrome rendered it over the local
+    tunnel. See the
+    [recurrence and full model check](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk

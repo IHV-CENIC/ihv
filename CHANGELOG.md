@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Confirm the 04:37 UTC Splat outage recurred at the shared NRP ingress. The alternate
+  ingress served the complete default model, and Chrome rendered it over the local tunnel.
+  See the [recurrence checks](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md).
+
 - Verify the delayed 04:21 UTC Central alert-audit backup. The original Job completed at
   04:24:01 UTC. The isolated restore matched both table fingerprints and recovered 6,234
   events. All three monitoring routes reported the completion. See the
