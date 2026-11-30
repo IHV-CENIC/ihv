@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the Kafka memory window after the retired container aged out. Both portal formulas
+  returned 41.28% on all three monitoring routes. NRP deployment of the permanent correction
+  remains open. See the
+  [age-out and broker checks](tmp/tasks/dev/kafka-ageout-0217-20261130-cG90n3oD/README.md).
+
 - Verify PostgreSQL backup image resolution on Shore c5930. The pinned image started, and three
   direct reads matched the 3,626-byte manifest. The placement hold remains active. See the
   [image and observer checks](tmp/tasks/dev/shore-c5930-image-20261130-OBT8DUa1/README.md).

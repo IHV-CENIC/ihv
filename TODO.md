@@ -712,6 +712,12 @@
   `8277f68f781d` passed the full upstream Go suite. NRP deployment remains open. See the
   [prepared commit and current replay](tmp/tasks/dev/purpleair-kafka-2250-20261129-xfjqNP2S/README.md).
 
+  At 02:17 UTC on November 30, the retired container left the one-day window. All three
+  monitoring routes gave 41.28% for the same current container under both formulas. All three
+  broker cgroups had zero memory limit hits and OOM events. The project account still cannot
+  patch the portal. See the
+  [age-out and broker checks](tmp/tasks/dev/kafka-ageout-0217-20261130-cG90n3oD/README.md).
+
 - [/] SKIP: Trace the Ceph stalls during the ThingsBoard Kafka replication failures. On
   November 28 all three brokers stayed Ready while 653 partitions lost replicas and up to 622
   fell below minimum ISR. The controller timed out on broker heartbeats. All three broker
