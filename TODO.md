@@ -327,6 +327,9 @@
   November 30. Signed reads recovered for the separate November 29 transport failure. Both
   exact failed prefixes contain zero retained versions or delete markers. See the
   [version and ingress checks](tmp/tasks/dev/central-redirect-window-0405-20261130-PDPgMRh4/README.md).
+  The 05:21 UTC observer follows the exact Central schedule and captures backend and server
+  counter changes from both replicas. It verifies the private restore if the Job succeeds.
+  See the [scheduled observation](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
 
 - [/] Recover and verify the approved model and image-list bindings for the four held CASPAR
   Jobs. The current performance model matches 14 of 1,307 registered names. The recovery model

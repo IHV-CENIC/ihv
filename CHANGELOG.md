@@ -2,6 +2,9 @@
 
 ## 2026-11-30
 
+- Arm the 05:21 UTC Central backup observer. It binds the scheduled Job and captures the
+  Central ingress counters on both replicas. See the [observation plan](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
+
 - Track the Dagster image that removes the TLS startup hook. GitLab job 200178 is queued
   on the synchronized main branch. See the [build and context checks](tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/README.md).
 
