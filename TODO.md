@@ -135,12 +135,12 @@
     [OSD, disk, and image comparison](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)
     and the
     [storage and probe evidence](tmp/tasks/dev/cvat-autoscaler-1826-20261126-o4MmlL/README.md#storage-and-probes).
-  - [/] Trace the two November 29 reboots on the CVAT backend host. On both monitoring
-    replicas, the boots at 11:42:22 and 12:39:52 UTC preceded paired backend and nginx exit
-    records by 140 seconds. Both containers restarted on the same Pod. CVAT is now Ready, and
-    all six public API checks returned HTTP 200. The platform owner needs host and kubelet logs
-    for both boot windows. See the
-    [node and container timeline](tmp/tasks/dev/east-audit-1531-20261129-cQk4Pm/README.md#cvat-backend-restarts).
+  - [/] SKIP: Obtain the platform logs for the two November 29 CVAT host reboots. Both
+    monitoring replicas recorded two host outages. The second also had simultaneous exit
+    records for the frontend and utility worker. The backend still has one ready endpoint, and
+    the public API returned HTTP 200. The project account cannot read host logs. The platform
+    owner needs the host, kubelet, and runtime logs for both windows. See the
+    [host and workload timeline](tmp/tasks/dev/cvat-host-reboots-20261130-HZpVu62d/README.md).
   - [/] Qualify CPU-only verification for unchanged nightly reference ingestion. The original
     GPU Job completed at 12:13:09 UTC and reused all 777 PDFs. Separate CPU checks matched all
     source objects, the checkpoint, and both Qdrant indexes. MCP commit `a29edfa` adds the
