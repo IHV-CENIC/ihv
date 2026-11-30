@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the published June 8 Big 1 orthomosaic. The public COG and all 11 Map field tile
+  checks passed. See the
+  [public map verification](tmp/tasks/dev/big1-june8-processor-20261130-oHvCFbfN/public.md).
+
 - Verify the 03:21 UTC Central alert-audit backup. The isolated restore recovered 6,230 events
   and matched both table fingerprints. All three monitoring routes matched the native
   completion. See the

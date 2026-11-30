@@ -114,10 +114,6 @@
     pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
     metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map
     checks stay open.
-  - [/] Verify June 8 Big 1 publication. The native output retained all 585 shots and passed
-    coverage for all 11 eligible fields. Verify the final public COG, STAC record, and map
-    tiles after the scheduled handoff. See the
-    [June 8 output checks](../tmp/tasks/dev/big1-june8-processor-20261130-oHvCFbfN/README.md).
   - [/] Publish the bounded XMP reader through the Dagster CI image and qualify it on a later
     scheduled metadata Job. Match the CI receipt, verify the deployed module, and compare
     metadata and I/O for the native Job. The isolated release passed 46 focused tests on the
