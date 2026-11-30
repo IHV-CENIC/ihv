@@ -10,8 +10,9 @@
   The shared image list matches only 14 performance images and 13 recovery images. See the
   [native source readback](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md).
 
-- Arm the 05:21 UTC Central backup observer. It binds the scheduled Job and captures the
-  Central ingress counters on both replicas. See the [observation plan](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
+- Verify the 05:21 UTC Central backup. The isolated restore matched both table fingerprints
+  and recovered 6,234 events. Both replicas recorded zero Central 3xx increases during the run.
+  See the [restore and ingress checks](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
 
 - Track the Dagster image that removes the TLS startup hook. GitLab job 200178 is queued
   on the synchronized main branch. See the [build and context checks](tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/README.md).

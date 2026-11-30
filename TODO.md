@@ -322,14 +322,14 @@
   [receipt failure](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md),
   [release and redirect fixture](tmp/tasks/dev/central-audit-candidate-0014-xXsBPm/README.md),
   [route comparison](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md) and
-  [latest scheduled restore](tmp/tasks/dev/central-audit-0221-20261130-2FADcKcf/README.md).
+  [prior scheduled restore](tmp/tasks/dev/central-audit-0221-20261130-2FADcKcf/README.md).
   Neither replica shows a Central 3xx counter increase in the 24 hours through 04:04 UTC on
   November 30. Signed reads recovered for the separate November 29 transport failure. Both
   exact failed prefixes contain zero retained versions or delete markers. See the
   [version and ingress checks](tmp/tasks/dev/central-redirect-window-0405-20261130-PDPgMRh4/README.md).
-  The 05:21 UTC observer follows the exact Central schedule and captures backend and server
-  counter changes from both replicas. It verifies the private restore if the Job succeeds.
-  See the [scheduled observation](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
+  The 05:21 UTC backup passed independent restore. All three monitoring routes matched its
+  completion, and both named replicas recorded zero Central 3xx increases during the run.
+  See the [scheduled restore and counter checks](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
 
 - [/] Recover and verify the approved model and image-list bindings for the four held CASPAR
   Jobs. The retained performance and recovery receipts point to their own canonical model
