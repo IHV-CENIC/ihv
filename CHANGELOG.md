@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 02:00 UTC West and Central InfluxDB metadata snapshots. Both scheduled readers
+  verified the original snapshots on read-only claims. All three monitoring routes matched the
+  four completion times. See the
+  [snapshot and readback checks](tmp/tasks/dev/influx-metadata-0200-20261130-4NxrVx96/README.md).
+
 - Verify that the Pacific mirror lock blocks an alternate node. The read-only probe reached the
   same inode and CephFS refused the shared lock. A suspended replacement passed server
   admission. See the
