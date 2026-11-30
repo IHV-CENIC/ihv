@@ -325,6 +325,10 @@
     five model files. The candidate claim stays separate from the original scratch claim. See
     the
     [full candidate qualification](tmp/tasks/dev/caspar-retained-solve-0246-20261128-HfvOX45s/README.md).
+    A new read-only Job matched all 1,348 registered names to both immutable approval lists.
+    It verified five saved model files and listed the 18 approved images absent from the model.
+    The two original input paths still need their own model identities. See the
+    [native approval comparison](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
   - Keep the four original Jobs suspended and preserve their claims and ConfigMaps. The
     November 29 live check matched all four UIDs and specifications, both image lists, and both
     claim UIDs. A replacement needs a distinct Job because an existing Pod template cannot
