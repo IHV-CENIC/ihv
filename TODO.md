@@ -30,6 +30,8 @@
   - [/] Verify the inherited Pacific memory warning after the replacement has its own six-hour
     window. Replica 1 still reports the old timer after the rule update. Compare both replicas
     near 04:38 UTC on November 30 and check both audit copies for duplicate delivery.
+    Both audit copies trace the latest accepted failure for this alert identity to November 27.
+    See the [pre-boundary comparison](tmp/tasks/dev/pacific-timer-0426-20261130-UJK0ZfZj/README.md).
   - [/] SKIP: Deploy the Pacific attachment alert guard in the shared rule. The candidate
     covers exporter gaps and matches each IHV attachment to consumers on its node. The
     monitoring owner needs to install and verify both recording rules and the alert. See the
