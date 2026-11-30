@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 03:21 UTC Central alert-audit backup. The isolated restore recovered 6,230 events
+  and matched both table fingerprints. All three monitoring routes matched the native
+  completion. See the
+  [backup checks](tmp/tasks/dev/central-audit-0321-20261130-wSJZvVKC/README.md).
+
 - Verify the default July 24 Splat in Chrome. The full model rendered after the temporary West
   route was restored. See the
   [normal DNS checks](tmp/tasks/dev/splat-clean-dns-20261130-vL9fzTk9/README.md).
