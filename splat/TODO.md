@@ -10,6 +10,12 @@
 
 ## Priority Tasks
 
+- [/] Resolve public Map and Splat ingress timeouts at `137.164.28.180`. The Map and Splat
+  requests time out on that address. The full model checksum passes through `67.58.51.132`.
+  Chrome renders the model through a local tunnel. The shared ingress requires NRP operator
+  access. Verify the public hostname and a fresh Chrome render after recovery. See the
+  [ingress checks](../tmp/tasks/dev/splat-1130-user-h0uaiv0x/README.md).
+
 - [/] Qualify the Splat viewer's normal DNS route by December 1. A clean Pod verified both
   models. The full public download ended early after removal of the override. The restored West
   route passes both public checksums, and Chrome renders the default model. Before removing the
