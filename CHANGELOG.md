@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Restore USD placement for Dagster health checks. Two native probes passed during an active
+  ODM run. The live schedule and registry match the reviewed scope. See the
+  [workload and placement checks](tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/README.md).
+
 - Verify the 01:21 UTC Central alert-audit backup. The isolated restore recovered 6,228 audit
   events and matched both table fingerprints. Both replicas and the public route matched the
   native completion time. See the

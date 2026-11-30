@@ -53,12 +53,15 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
         "gpn-cisco2-nautilus.greatplains.net",
     ):
         assert node in data["profiles"]["monitoring"]
-        assert node in data["profiles"]["dagster-health"]
         assert node not in data["profiles"]["archive-heartbeat"]
         assert node not in archive
 
     northwestern = "starlightdtn108.scidmz.northwestern.edu"
     cisco2 = "gpn-cisco2-nautilus.greatplains.net"
+    usd = "k8s-3090-01.usd.edu"
+    assert "nautilus01.hsrn.nyu.edu" in data["profiles"]["dagster-health"]
+    assert cisco2 in data["profiles"]["dagster-health"]
+    assert usd not in data["profiles"]["dagster-health"]
     assert northwestern in data["profiles"]["monitoring"]
     assert northwestern not in data["profiles"]["archive-heartbeat"]
     assert northwestern not in archive
@@ -81,6 +84,7 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
         assert shore in source
         assert northwestern in source
         assert cisco2 in source
+        assert usd in source
 
 
 def test_cvat_releases_keep_other_workload_exclusions():
@@ -90,9 +94,9 @@ def test_cvat_releases_keep_other_workload_exclusions():
     for node in ("ry-gpu-16.sdsc.optiputer.net", "k8s-3090-01.usd.edu"):
         assert node not in data["profiles"]["cvat-autoscaler"]
         assert node in data["profiles"]["monitoring"]
-        assert node in data["profiles"]["dagster-health"]
         assert node not in autoscaler
 
+    assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["dagster-health"]
     assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["archive-heartbeat"]
 
     hartford = "pas.hart2.net.internet2.edu"

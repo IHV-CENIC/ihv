@@ -813,11 +813,15 @@
   hold. See the
   [node and probe checks](tmp/tasks/dev/due-node-readiness-20261130-chXy3Ccl/README.md).
 
+  USD passed two native Dagster health checks during an active ODM run. The live Dagster health
+  schedule now permits USD. Its shared monitoring hold still needs a separate workload check.
+  See the [USD release evidence](tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/README.md).
+
   - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 48 due
-    node entries and four due process entries. The active observer uses the registry with the
-    Chico email bridge hold. It checks the exact scheduled Job, reviewer log, and last success
-    timestamp. See the
-    [observer checks](tmp/tasks/dev/weekly-node-review-refresh-20261130-5sYxVSZ5/README.md).
+    node entries and four due process entries. The active observer uses the registry after the
+    USD Dagster health release. It checks the exact scheduled Job, reviewer log, and last
+    success timestamp. See the
+    [observer checks](tmp/tasks/dev/weekly-node-review-usd-20261130-DW655inK/README.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 

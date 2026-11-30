@@ -131,7 +131,6 @@
       "pas.hart2.net.internet2.edu",
       "hcc-chase-shor-c4705.unl.edu",
       "nautilus01.hsrn.nyu.edu",
-      "k8s-3090-01.usd.edu",
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "tusk-ps.sox.net",
@@ -468,8 +467,10 @@
       "review_due": "2026-11-24"
     },
     "k8s-3090-01.usd.edu": {
-      "reason": "Retain after November 17 review. The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain the shared monitoring hold pending original workload qualification. Two Dagster health checks passed with an active run and qualified that profile.",
       "evidence": [
+        "tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/probe.log",
+        "tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/repeat.log",
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "ingestion/dagster/k8s/dagster.yaml",
