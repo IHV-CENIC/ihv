@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Trace the delayed 04:40 UTC alert bridge to a registry pull timeout on Fullerton.
+  The original Job completed after retrying the same runtime digest. See the
+  [native Job and monitoring checks](tmp/tasks/dev/urgent-rule-recheck-0453-20261130-1otPJWSF/README.md).
+
 - Verify the Pacific memory alert after the replacement timer reached six hours. Both
   replicas reported it firing. Replica 1 retained its earlier start time. The scheduled
   bridge preserved one alert state, and both audit copies showed zero new deliveries.

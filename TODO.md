@@ -120,6 +120,9 @@
     alternate ingress served the full default model, and Chrome rendered it over the local
     tunnel. See the
     [recurrence and full model check](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md).
+    The 04:40 UTC alert bridge on Fullerton timed out on the same address during its runtime
+    pull. It pulled the same digest on retry and completed at 04:42:32 UTC. See the
+    [native events and monitoring comparison](tmp/tasks/dev/urgent-rule-recheck-0453-20261130-1otPJWSF/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
