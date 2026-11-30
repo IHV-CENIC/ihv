@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify alert bridge state reads on Chico DGX node 01. The deployed bridge confirmed 35
+  terminal Job UIDs in 13 seconds. An isolated retry and capture fixture passed. Live delivery
+  on Chico still needs qualification. See the
+  [native results](tmp/tasks/dev/chico-bridge-live-20261130-a3MPGMAs/README.md).
+
 - Verify InfluxDB data after the 00:17 UTC standby timeouts. Replication returned HTTP 204, and
   both databases matched all 392 typed rows in the incident window. See the
   [writer, storage, and data checks](tmp/tasks/dev/influx-wal-0017-20261130-Ta3PtxDW/README.md).

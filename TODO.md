@@ -46,7 +46,12 @@
     read-only probes finished in nine and twelve seconds. Keep the hold through the review of
     live state and delivery. See the
     [paired startup checks](tmp/tasks/dev/chico-bridge-startup-20261130-m7MPqhCw/README.md) and
-    the [original incident](tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/README.md).
+    the [original incident](tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/README.md). A
+    second Chico 01 probe read 660 saved transitions and confirmed 35 native Job UIDs in 13
+    seconds. An isolated retry and capture fixture passed in 11 seconds. The 01:59 UTC
+    production Job passed with the hold active. Production delivery and capture on Chico 01
+    still need qualification. See the
+    [state and retry checks](tmp/tasks/dev/chico-bridge-live-20261130-a3MPGMAs/README.md).
   - [/] Verify the inherited Pacific memory warning after the replacement has its own six-hour
     window. Replica 1 still reports the old timer after the rule update. Compare both replicas
     near 04:38 UTC on November 30 and check both audit copies for duplicate delivery.
