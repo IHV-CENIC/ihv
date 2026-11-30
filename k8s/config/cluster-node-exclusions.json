@@ -208,7 +208,6 @@
     "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
     "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
-    "audit-backup-east": ["nrp-fiona-001.sdmz.amnh.org"],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu"
@@ -1129,18 +1128,6 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-cph-blade16.humboldt.edu.json"
-      ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
-    },
-    "nrp-fiona-001.sdmz.amnh.org": {
-      "reason": "Retain after November 17 review. Current node read shows Ready=Unknown. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
-      "evidence": [
-        "k8s/monitoring/alert-audit-backup.yaml",
-        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
-        "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nrp-fiona-001.sdmz.amnh.org.json"
       ],
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"

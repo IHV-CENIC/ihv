@@ -807,21 +807,19 @@
   [socket counters](tmp/tasks/dev/fullerton-cvat-tcp-acks-2029-20261129-hGEH3gEF/README.md).
 
   On November 30 both replicas agreed that 27 of the 51 hosts due for review were Ready and had
-  no reported scheduling blocks. The corrected Fiona probe encrypted a fresh snapshot and
-  verified both private object versions within the backup's 15-minute window. Qualify a
-  complete East backup and its independent readback on this path before clearing the Fiona
-  hold. See the
-  [node and probe checks](tmp/tasks/dev/due-node-readiness-20261130-chXy3Ccl/README.md).
+  no reported scheduling blocks. The full East backup and independent restore passed on the
+  Fiona path. The East schedule now permits Fiona. The 02:31 UTC observer checks the original
+  scheduled Job, its archive and receipt, and the monitoring routes. See the
+  [placement and observer checks](tmp/tasks/dev/fiona-east-placement-20261130-6dJdrlNB/README.md).
 
   USD passed two native Dagster health checks during an active ODM run. The live Dagster health
   schedule now permits USD. Its shared monitoring hold still needs a separate workload check.
   See the [USD release evidence](tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/README.md).
 
-  - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 48 due
+  - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 47 due
     node entries and four due process entries. The active observer uses the registry after the
-    USD Dagster health release. It checks the exact scheduled Job, reviewer log, and last
-    success timestamp. See the
-    [observer checks](tmp/tasks/dev/weekly-node-review-usd-20261130-DW655inK/README.md).
+    Fiona release. It checks the exact scheduled Job, reviewer log, and last success timestamp.
+    See the [observer checks](tmp/tasks/dev/fiona-east-placement-20261130-6dJdrlNB/README.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 

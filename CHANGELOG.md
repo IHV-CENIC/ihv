@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Restore Fiona placement for East alert-audit backups. The full backup and independent restore
+  matched both table fingerprints. The live schedule and registry match the reviewed change.
+  See the
+  [restore and placement checks](tmp/tasks/dev/fiona-east-placement-20261130-6dJdrlNB/README.md).
+
 - Verify the 01:31 UTC East alert-audit backup. The isolated restore recovered 6,228 audit
   events and matched both table fingerprints. All three monitoring routes matched the native
   completion time. See the
