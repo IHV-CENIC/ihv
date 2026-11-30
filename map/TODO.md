@@ -122,7 +122,12 @@
     [native processor states](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-init-state-2348.json).
     Use the
     [metadata readback](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#metadata-report-readback)
-    to match the outputs to the 585 June 8 and 547 June 17 complete spectral families.
+    to match the outputs to the 585 June 8 and 547 June 17 complete spectral families. June 17
+    completed at 02:21 UTC. An independent reader matched the stored orthophoto and eight
+    priority files to the upload receipt. The report retained all 547 shots in one component.
+    Raster coverage and map publication checks remain open. The original June 8 Job remains
+    active. See the
+    [June 17 output checks](../tmp/tasks/dev/big1-june17-processor-20261130-CYb2QoMi/README.md).
   - [/] Publish the bounded XMP reader through the Dagster CI image and qualify it on a later
     scheduled metadata Job. Match the CI receipt, verify the deployed module, and compare
     metadata and I/O for the native Job. The isolated release passed 46 focused tests on the

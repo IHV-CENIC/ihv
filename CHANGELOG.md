@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the June 17 Big 1 multispectral output. The independent reader matched the 3.05 GB
+  orthophoto and eight priority files to the checksum receipt. ODM retained all 547 shots. See
+  the [output checks](tmp/tasks/dev/big1-june17-processor-20261130-CYb2QoMi/README.md).
+
 - Verify the 02:31 UTC East alert-audit backup after the placement update. A separate restore
   recovered 6,229 audit events and matched both table fingerprints. All three monitoring routes
   matched the native completion time. See the
