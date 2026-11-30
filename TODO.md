@@ -52,9 +52,9 @@
   and its writers active. Reuse the existing Pacific claim and paths. Retain replaced files
   and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback.
-  - Enable East by changing only its suspend field after the current readback passes. Its
-    pinned readback mounts only the East claim, read-only, and requests one CPU, 4 GiB of
-    memory, and 2 GiB of scratch.
+  - Verify East activation and its first scheduled copy. The activation watcher waits for the
+    pinned destination-only readback and can change only the East suspend field. The readback
+    requests one CPU, 4 GiB of memory, and 2 GiB of scratch.
     [Readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md)
   - Keep the Pacific retry on the original claims with one CPU and 2 GiB. The storage owner
     needs the pending CephFS metadata request and client session. Before any handoff, verify
