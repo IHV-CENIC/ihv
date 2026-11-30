@@ -95,7 +95,8 @@
       "nrp-01.laccd.edu",
       "k8s-haosu-21.sdsc.optiputer.net",
       "k8s-chase-ci-07.calit2.optiputer.net",
-      "node-2-6.sdsc.optiputer.net"
+      "node-2-6.sdsc.optiputer.net",
+      "chi-dgx-node01.csuchico.edu"
     ],
     "archive-deadman": [
       "patternlab.calit2.optiputer.net",
@@ -271,6 +272,15 @@
       ],
       "last_reviewed": "2026-11-27",
       "review_due": "2026-12-04"
+    },
+    "chi-dgx-node01.csuchico.edu": {
+      "reason": "Two scheduled alert email Jobs and a read-only probe failed to pull the pinned runtime image. The same-image probe succeeded on Chico DGX node 02. Require a successful native pull and bridge startup before clearing the hold.",
+      "evidence": [
+        "tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/events.json",
+        "tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/active-pods.json"
+      ],
+      "last_reviewed": "2026-11-30",
+      "review_due": "2026-12-02"
     },
     "dtn-sp.testbeds.rnp.br": {
       "reason": "Retain after November 17 review. Current node read shows Ready=True. Blocking taints remain. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",

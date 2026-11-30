@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30
+
+- Hold Chico DGX node 01 for alert email after repeated runtime image-pull failures. The
+  scheduled bridge resumed on the Berkeley host and reconciled 40 alerts. See the
+  [incident and recovery checks](tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/README.md).
+
 ## 2026-11-29
 
 - Arm the next InfluxDB standby timeout observer. Both monitoring replicas saw no new writer
