@@ -760,6 +760,11 @@
     The storage owner needs the acting placement groups and operation logs for the exact
     client. See the
     [client and comparison evidence](tmp/tasks/dev/influx-wal-0258-20261130-1QbrylK7/README.md).
+  - From 04:17 to 04:21 UTC both replicas recorded 12 standby writer timeouts and 12 HTTP 500
+    writes. Two completions on the same RBD image averaged 59.92 seconds. Both replicas saw
+    their largest OSD write mean on `osd.18` at the same host as the 02:58 incident.
+    Replication returned HTTP 204 and both databases matched 357 typed rows. See the
+    [second recurrence and readback](tmp/tasks/dev/influx-wal-0419-20261130-gSO1KWSX/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
