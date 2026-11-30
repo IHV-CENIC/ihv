@@ -41,8 +41,12 @@
   [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
   - [/] Review the alert email hold on Chico DGX node 01 by December 2. Repeated pulls of the
     pinned runtime delayed two scheduled Jobs. Verify native registry access and normal bridge
-    startup within the minute cadence before clearing the hold. See the
-    [incident and recovery checks](tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/README.md).
+    startup within the minute cadence before clearing the hold. On November 30 both read-only
+    runtime pull probes finished in eight seconds. The hold remains active pending the startup
+    check. See the
+    [paired pull checks](tmp/tasks/dev/chico-bridge-pull-recheck-20261130-RpPHrLUH/README.md)
+    and the
+    [original incident](tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/README.md).
   - [/] Verify the inherited Pacific memory warning after the replacement has its own six-hour
     window. Replica 1 still reports the old timer after the rule update. Compare both replicas
     near 04:38 UTC on November 30 and check both audit copies for duplicate delivery.
