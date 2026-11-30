@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify a full PostgreSQL dump on Shore c5930 using disposable storage. A separate reader
+  matched its checksum and traversed the archive. Readback from the production claim remains
+  open. See the
+  [dump and readback checks](tmp/tasks/dev/shore-c5930-full-backup-20261130-PUGU1vJB/README.md).
+
 - Verify the 02:21 UTC Central alert-audit backup. The isolated restore recovered 6,229 audit
   events and matched both table fingerprints. Both replicas and the public route matched the
   native completion time. See the

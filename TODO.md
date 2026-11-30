@@ -835,8 +835,12 @@
 
   The pinned PostgreSQL backup image started on Shore c5930 with the original probe's pull
   policy. Three independent reads matched the exact 3,626-byte manifest from the earlier short
-  read. The 02:30 UTC observer follows the scheduled backup. A full backup and independent
-  archive check on c5930 remain open. See the
+  read. A separate Job on c5930 dumped the live database to disposable storage. Its
+  credential-free reader matched the checksum and traversed the full archive. The 02:30 UTC
+  observer follows the scheduled backup. A readback from the production claim on c5930 still
+  needs qualification. See the
+  [isolated dump and archive checks](tmp/tasks/dev/shore-c5930-full-backup-20261130-PUGU1vJB/README.md)
+  and the
   [image and observer checks](tmp/tasks/dev/shore-c5930-image-20261130-OBT8DUa1/README.md).
 
   - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 47 due
