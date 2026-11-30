@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the 03:11 UTC West alert-audit backup. The isolated restore recovered 6,230 events and
+  matched both table fingerprints. All three monitoring routes matched the native completion.
+  See the [backup checks](tmp/tasks/dev/west-audit-0311-20261130-JQ2JuliZ/README.md).
+
 - Restore Splat viewer downloads with a temporary West ingress route. The public default and
   control models match their full checksums. See the
   [live recovery](tmp/tasks/dev/splat-live-1130-o86eHjZN/README.md).
