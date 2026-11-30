@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the Pacific memory alert after the replacement timer reached six hours. Both
+  replicas reported it firing. Replica 1 retained its earlier start time. The scheduled
+  bridge preserved one alert state, and both audit copies showed zero new deliveries.
+  See the [timer and delivery checks](tmp/tasks/dev/pacific-timer-0426-20261130-UJK0ZfZj/README.md).
+
 - Confirm the 04:37 UTC Splat outage recurred at the shared NRP ingress. The alternate
   ingress served the complete default model, and Chrome rendered it over the local tunnel.
   See the [recurrence checks](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md).
