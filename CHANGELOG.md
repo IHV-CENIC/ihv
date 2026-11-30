@@ -22,8 +22,10 @@
   and recovered 6,234 events. Both replicas recorded zero Central 3xx increases during the run.
   See the [restore and ingress checks](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
 
-- Track the Dagster image that removes the TLS startup hook. GitLab job 200178 is queued
-  on the synchronized main branch. See the [build and context checks](tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/README.md).
+- Retire the old Dagster TLS startup hook. The webserver, daemon, and run launcher use the
+  verified GitLab digest. Both live services passed strict Kubernetes SDK reads. The 06:20 UTC
+  direct ODM run succeeded on that digest. See the
+  [publication and runtime checks](tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/README.md).
 
 - Trace the delayed 04:40 UTC alert bridge to a registry pull timeout on Fullerton.
   The original Job completed after retrying the same runtime digest. See the

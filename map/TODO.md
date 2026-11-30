@@ -302,15 +302,6 @@
     full source group, existing gates, native output, and retained products. See the
     [spectral record](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md).
 
-- [/] Retire the old Kubernetes TLS compatibility hook from Dagster. The webserver and daemon
-  passed authenticated SDK reads with isolated Python and strict defaults. Both build paths now
-  omit the hook. The full repository gate passed. GitLab job 200178 is queued on the
-  synchronized `main` commit. Verify its image receipt and review the five additional context
-  changes before pinning its immutable digest. Qualify both services and a natural scheduled run.
-  Check the other service-account clients before changing their settings. See the
-  [build observer](../tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/README.md) and
-  [source and release checks](../tmp/tasks/map/dagster-strict-tls-20261129-Vmr7xmQ7/README.md).
-
 - [ ] SKIP Resolve July 3 B-North RGB northeast texture stretching before visual release.
   - Skipped at our direction on October 16. Preserve this case and its release hold. Resume
     only if we request it. Complete file families and 354 reconstructed shots do not establish
