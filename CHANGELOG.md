@@ -2,6 +2,9 @@
 
 ## 2026-11-30
 
+- Track the Dagster image that removes the TLS startup hook. GitLab job 200178 is queued
+  on the synchronized main branch. See the [build and context checks](tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/README.md).
+
 - Trace the delayed 04:40 UTC alert bridge to a registry pull timeout on Fullerton.
   The original Job completed after retrying the same runtime digest. See the
   [native Job and monitoring checks](tmp/tasks/dev/urgent-rule-recheck-0453-20261130-1otPJWSF/README.md).
