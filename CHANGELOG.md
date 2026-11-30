@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 01:21 UTC Central alert-audit backup. The isolated restore recovered 6,228 audit
+  events and matched both table fingerprints. Both replicas and the public route matched the
+  native completion time. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-0121-20261130-VYuvNWUe/README.md).
+
 - Trace the 01:11 UTC West alert-audit backup failure. The host lacked the NVIDIA container
   runtime at startup. A later probe on the same host encrypted a fresh snapshot and verified
   both private object versions. The 02:11 observer is active. See the
