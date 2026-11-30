@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 00:21 UTC Central alert-audit backup. The isolated restore recovered 6,225 audit
+  events and matched both table fingerprints. All three monitoring routes reported the native
+  completion time. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-0021-20261130-MHaGmzDe/README.md).
+
 - Verify alert delivery after the Chico node hold. All 16 minute slots from 00:03 through 00:18
   UTC completed. Both audit databases matched one SMTP acceptance for each of the 35 firing IHV
   Job UIDs. See the
