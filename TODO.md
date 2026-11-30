@@ -732,6 +732,13 @@
     groups and operation logs. Replication returned HTTP 204, and both databases matched 392
     typed rows. See the
     [new timeout and data comparison](tmp/tasks/dev/influx-wal-0017-20261130-Ta3PtxDW/README.md).
+  - At 02:58 UTC on November 30 both replicas recorded ten writer timeouts and five HTTP 500
+    writes. The standby RBD image recorded 90 seconds without a completed write. The longest
+    gap across seven active images in the same pool was 45 seconds. Nine profiles showed WAL
+    mutex waits. Replication returned HTTP 204, and both databases matched 501 typed rows.
+    The storage owner needs the acting placement groups and operation logs for the exact
+    client. See the
+    [client and comparison evidence](tmp/tasks/dev/influx-wal-0258-20261130-1QbrylK7/README.md).
   - [/] Verify the next InfluxDB standby observer window. The successor waits on the original
     observer's lock and copies its final counter on normal expiry near 03:57 UTC on
     November 30. Verify the same standby identity and the successor's first fresh sample. See
