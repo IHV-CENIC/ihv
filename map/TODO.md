@@ -114,13 +114,10 @@
     pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
     metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map
     checks stay open.
-  - [/] Verify publication for both Big 1 products. Independent checks matched each complete
-    orthophoto to its upload receipt. ODM retained all 585 June 8 and 547 June 17 shots. The
-    June 8 native raster passed coverage for all 11 eligible fields. Screen the June 17 raster
-    and verify both final public COGs and STAC records. See the
-    [June 8 output checks](../tmp/tasks/dev/big1-june8-processor-20261130-oHvCFbfN/README.md)
-    and
-    [June 17 output checks](../tmp/tasks/dev/big1-june17-processor-20261130-CYb2QoMi/README.md).
+  - [/] Verify June 8 Big 1 publication. The native output retained all 585 shots and passed
+    coverage for all 11 eligible fields. Verify the final public COG, STAC record, and map
+    tiles after the scheduled handoff. See the
+    [June 8 output checks](../tmp/tasks/dev/big1-june8-processor-20261130-oHvCFbfN/README.md).
   - [/] Publish the bounded XMP reader through the Dagster CI image and qualify it on a later
     scheduled metadata Job. Match the CI receipt, verify the deployed module, and compare
     metadata and I/O for the native Job. The isolated release passed 46 focused tests on the

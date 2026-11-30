@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the published June 17 Big 1 orthomosaic. The public STAC item matches the admission.
+  The public COG and the Map NDVI tiles passed checks for all 11 eligible fields. See the
+  [public map verification](tmp/tasks/dev/big1-june17-coverage-20261130-Qz396nSM/README.md).
+
 - Verify the 03:11 UTC West alert-audit backup. The isolated restore recovered 6,230 events and
   matched both table fingerprints. All three monitoring routes matched the native completion.
   See the [backup checks](tmp/tasks/dev/west-audit-0311-20261130-JQ2JuliZ/README.md).
