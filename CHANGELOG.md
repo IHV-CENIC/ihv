@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the midnight West and Central InfluxDB metadata snapshots. Each scheduled reader
+  verified its writer's snapshot from the read-only destination claim. All three monitoring
+  routes matched the native completion times. See the
+  [snapshot and readback checks](tmp/tasks/dev/influx-metadata-0000-20261130-GHxhKAmG/README.md).
+
 - Hold Chico DGX node 01 for alert email after repeated runtime image-pull failures. The
   scheduled bridge resumed on the Berkeley host and reconciled 40 alerts. See the
   [incident and recovery checks](tmp/tasks/dev/bridge-deadline-2351-20261129-9xxRVtmI/README.md).
