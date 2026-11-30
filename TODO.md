@@ -4,41 +4,13 @@
 
 ### Urgent
 
-<!-- working-on: Restore reliable alert delivery and recover the November 18 failed scheduled work. -->
+<!-- working-on: Finish the remaining November 18 recovery checks for shared Prometheus and East shared-media readback. -->
 
-- [/] Restore reliable alert delivery and recover the November 18 failed scheduled work. Stop
-  repeated false transitions without losing real failures or notification state. Qualify
-  consistent Prometheus reads, Central backups, East artifact copy, reference ingestion and the
-  East shared-media seed. Central backups, the East artifact copy and reference ingestion pass
-  native verification for the original failures. The later Central artifact copy also passed
-  independent readback. The East shared-media seed and five checksum Pods finished. Its
-  destination-only readback is running. The alert bridge now uses 256 MiB after three recent
-  OOM kills. The next three scheduled Jobs passed. The November 24 audit found 159 SMTP
-  acceptances. Each of the 20 terminal Job UIDs received one alert. The Mac monitor sent eight
-  bridge freshness failure and recovery pairs. Two retained bridge Pods logged diagnostic
-  capture timeouts during the last failure period. The latest bridge run passed and the capture
-  queue was empty. The packaged collector now reports the last known stage after a timeout.
-  GitLab job 198644 published the image. The published image passed a Kubernetes smoke test at
-  the existing 45-second deadline. The live bridge and its manifest use the new digest. The
-  21:40 Pacific scheduled Job completed on that digest and reconciled 135 firing alert series.
-  The November 25 audit matched all 109 firing Job alerts to native failures, saved
-  acknowledgments, capture receipts and one SMTP acceptance each. All 160 saved UID
-  acknowledgments match that audit snapshot. The 15:57 Pacific comparison added one Splat
-  preflight failure. Its UID has one acknowledgment, one capture receipt and one SMTP
-  acceptance. A corrected fixture passed on the same image. Shared Prometheus repair and the
-  East readback remain open. Preserve failed evidence, stored versions and storage holds. See
-  the
-  [04:44 UTC alert recheck](tmp/tasks/dev/terminal-alert-recheck-20261125-A6NCKY/README.md),
-  the [new terminal Job check](tmp/tasks/dev/urgent-alert-drift-20261125-UW8qyb/README.md), the
-  [UID and delivery audit](tmp/tasks/dev/urgent-delivery-20261125-XQgHq7/README.md), the
-  [rollout evidence](tmp/tasks/dev/urgent-rollout-20261124-mhQVHF/README.md#bridge-runtime) and
-  the [release check](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#bridge-runtime)
-  and the
-  [capture check](tmp/tasks/dev/urgent-diagnostics-20261124-rTNBNy/README.md#capture-timeout)
-  and the
-  [latest audit](tmp/tasks/dev/urgent-followup-20261124-eptj7m/README.md#alert-delivery) and
-  the
-  [delivery audit](tmp/tasks/k8s/health-recovery-2026-11-18/followup-delivery-20261123-D3Z7vp/README.md).
+- [/] Finish the remaining November 18 recovery checks for shared Prometheus and East
+  shared-media readback. Prevent false alert transitions while preserving real failures,
+  notification state, failed evidence, stored versions and storage holds. See the
+  [delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md) and the
+  [recovery history](CHANGELOG.md#2026-11-25).
   - [/] Review the alert email hold on Chico DGX node 01 by December 2. Repeated pulls of the
     pinned runtime delayed two scheduled Jobs. Verify native registry access and normal bridge
     startup within the minute cadence before clearing the hold. On November 30 both nodes
@@ -164,63 +136,10 @@
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
   West refresh and its writers. Reuse the existing Pacific claim and paths in place. Keep
-  replaced destination files and disable destination deletions. The complete East inventory
-  checked 993,680 paths and passed the 256 GiB reserve check. The first seed failed. The
-  November 24 retry passed both inventories and began copying 995,380 files. Kubernetes marked
-  its node NotReady before the Pod entered deletion. The sampled OOM counter stayed at zero. A
-  third seed finished the initial transfer and checked 569,962 of 997,122 source files by 08:10
-  UTC. The Eviction API removed its Pod before a node reboot at 08:33 UTC. The Job failed and
-  left no receipt. A separate East-only check found the required directories, three retained
-  version directories, 1.87 TiB free and no exclusive writer lock. Reuse the existing files for
-  the next attempt after GitLab job 199336 supplies the verified image. Keep both schedules
-  suspended. Require independent full readback before activation. Pacific still needs a working
-  mount. See the
-  [eviction and East control check](tmp/tasks/dev/east-seed-evicted-0834-20261126-uGpcJQ/README.md),
-  [source checksum progress and mount space](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/east-hash-and-space-2202.json),
-  [handoff check](tmp/tasks/dev/urgent-checksum-20261125-KdqUKq/README.md#east-media), the
-  [reader preflight](tmp/tasks/dev/urgent-release-20261124-aYGkmH/README.md#east-media) and the
-  [node retry](tmp/tasks/dev/urgent-20261124-jIn6Jf/README.md#east-media-seed) and
-  [seed and mount evidence](tmp/tasks/k8s/health-recovery-20261124-VuUXMx/README.md#shared-media).
-  - GitLab job 199336 published the verified mirror image. An earlier seed ran on the original
-    claims. The initial copy finished, and the writer published two West and three East
-    checksum assignments for 998,928 files at 10:08 UTC. All five readers reached Ready. The
-    fifth became Ready at 10:53 UTC on its original Pod and the pinned image. Its pull event
-    records 4.962 seconds and nearly two hours including waiting. Both Prometheus replicas
-    recorded a failed runtime pull of more than three hours on the same node. The writer had no
-    shard reports at this check. An observer checked the exact Job UIDs. See the
-    [reader startup and pull timing](tmp/tasks/dev/east-reader-start-1053-20261126-8acigQ/README.md)
-    and the
-    [coordinated seed launch](tmp/tasks/dev/bridge-release-smoke-0839-20261126-WHnUJz/east-seed.md).
-  - All four running readers gained CPU time between the 10:35 and 10:36 UTC samples. Each
-    waited on CephFS metadata in the first sample. Hashing and shard reports were still
-    pending. Both Prometheus replicas saw two other running Pods with later container starts on
-    the fifth reader's node while it waited. See the
-    [reader stage and node checks](tmp/tasks/dev/east-reader-stage-1035-20261126-enCs4R/README.md).
-  - Both West readers started SHA-256 hashing on their original Pods. At 11:53 UTC their local
-    files contained 6,286 and 1,344 checksum rows. All three East readers still checked file
-    metadata. The writer's relay had no shard reports. See the
-    [hashing and relay checks](tmp/tasks/dev/east-shard-followup-1152-20261126-H4CY5b/README.md).
-  - All five original readers were hashing by 13:54 UTC. The writer remains active and still
-    needs all five reports. Both schedules remain suspended. See the
-    [reader and writer checks](tmp/tasks/dev/pacific-live-blockers-1347-20261126-jZhzNM/README.md#east-mirror).
-  - At 15:26 UTC the writer had the first West checksum report. The four remaining readers
-    increased checksum output. Keep the original Jobs running through the full writer receipt
-    and the separate East readback. See the
-    [writer relay and reader comparison](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md#east-mirror).
-    At 16:36 UTC all four readers had added checksums over a 47-minute sample. Both indexed
-    Jobs and the writer kept their original UIDs. See the
-    [reader progress and runtime check](tmp/tasks/dev/east-mirror-progress-1635-20261126-rsX700/README.md).
-  - All five checksum reports were present by 01:33 UTC. The last East report matched all
-    295,905 assigned paths. The original writer opened the five reports and gained CPU time
-    between samples. Wait for its full receipt and independent readback. The original observer
-    and its admission supervisor remain live. Keep both schedule holds. See the
-    [proof merge](tmp/tasks/dev/pas-central-placement-0126-20261127-Khdb4Q/east-seed-progress.md)
-    and
-    [admission and handoff checks](tmp/tasks/dev/east-readback-admission-2226-20261126-VUUcI5/README.md).
-  - The scheduled West refresh completed at 03:38 UTC. The original East writer still advanced
-    its proof at 03:50 UTC. All five readers still waited for another assignment or the finish
-    marker. Each peaked below 1 millicore and 48 MiB of working memory. See the
-    [West completion and East reservation checks](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/west-refresh-and-east-reservations.md).
+  replaced destination files and disable destination deletions. The East seed and all five
+  checksum readers finished. Keep both schedules suspended until each full receipt passes
+  independent destination-only readback. See the
+  [East seed and readback handoff](tmp/tasks/dev/east-seed-completion-0401-20261129-dRdR3SOs/README.md).
   - [/] Shorten the East writer's destination metadata checks during proof merge. The local
     writer overlaps up to eight checks and preserves proof order and atomic output. Both
     reviews and the full gate passed. A Linux fixture produced identical output for 2,048 paths
@@ -264,27 +183,13 @@
     [readback measurements](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) and
     the
     [parser peak comparison](tmp/tasks/dev/east-readback-decode-2356-20261126-IVkf7l/README.md).
-  - [/] Publish and qualify the readback metadata improvement. The local worker checks each
-    receipt path with one metadata lookup. It rejects nonregular file entries before the full
-    checksum pass. Both focused regressions and the independent reviews passed. An isolated
-    Kubernetes Job verified both source hashes against the CI inputs. It checked two files with
-    the source absent and rejected a FIFO. The exact candidate passed `make all` with 7,325
-    main tests, 174 Dagster tests, and nine skips. GitLab returned no pipeline for that commit.
-    Verify the published image and the full destination readback. Keep the ongoing readback on
-    its pinned image. See the
-    [full gate and CI lookup](tmp/tasks/dev/mirror-metadata-full-gate-20261129-v5aJTDMN/README.md)
-    and the
-    [readback metadata checks](tmp/tasks/dev/mirror-readback-metadata-0602-20261129-5VuGTHX3/README.md).
-    Local release commit `40619e03` contains the worker and tests on the verified protected
-    main tip. All 35 focused tests passed, and the image inputs match the full-gate candidate.
-    GitLab job 200062 published the image from protected main `f5a95d93`. The pinned image
-    matched both packaged files and verified two destination files with zero writes or source
-    access. It rejected a FIFO. The ongoing full readback keeps its existing digest. See the
-    [published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md).
-    A Kubernetes fixture on the published digest verified 998,928 empty files. It ran at one
-    CPU with a 2 GiB limit and peaked at 1,896 MiB. It recorded zero limit hits or OOM events.
-    The full production readback remains open. See the
-    [native fixture result](tmp/tasks/dev/mirror-full-size-ci-1951-20261129/README.md).
+  - [/] Qualify the published readback metadata change on the full production dataset. Verify
+    the destination receipt without source access and record peak memory use. Keep the ongoing
+    readback on its pinned digest. GitLab job 200062 published the verified image. A Kubernetes
+    fixture checked 998,928 empty files and peaked at 1,896 MiB with zero memory limit hits or
+    OOM events. See the
+    [published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
+    and the [native fixture result](tmp/tasks/dev/mirror-full-size-ci-1951-20261129/README.md).
   - The active East readback mounts only the destination claim, read-only. It requests one CPU,
     4 GiB of memory, and 2 GiB of scratch. Its checksum process advanced 1.09 TB at 56.32 MB/s
     by November 30 at 00:32 UTC. It needs 33.94 MB/s at that sample to meet its deadline. Keep
@@ -380,100 +285,16 @@
     [maintained schedule checks](tmp/tasks/dev/mirror-scheduled-plan-20261125-tvJmBS/README.md).
 
 - [/] Trace the Central S3 redirects that interrupted the 12:21 Pacific alert-audit backup.
-  Three conditional PUT attempts returned HTTP 302. The reader found no versions from that run.
-  Both prior writer nodes passed a private synthetic upload. Across 24 version checks, four
-  same-URL HTTP 302 responses arrived without S3 request IDs. The 13:21 Pacific backup
-  completed on the node that failed at 12:21. An independent Job verified the private archive
-  and receipt by exact version. The 14:21 Pacific Job passed on Sphinx after a 115-second image
-  pull. Its independent reader verified both exact versions. The 15:21 Pacific writer and
-  independent reader passed on separate nodes. The 16:21 Pacific writer and independent reader
-  also passed on separate nodes. The reader verified both private versions and the archive
-  hash. The 17:21 Pacific writer and its independent reader also passed on separate nodes. Both
-  named Prometheus replicas reported the same Kubernetes success time. The 18:21 and 19:21
-  Pacific writers and their independent readers passed on separate nodes. The 20:21 backup is
-  the eighth consecutive pass with exact-version readback. Both replicas recorded its exact
-  success time. The ninth writer also passed. Its first reader reached its deadline during
-  image pull. A reader on the prior successful node verified both private versions and the
-  archive hash. Both replicas recorded the ninth writer's exact success time. The tenth writer
-  and independent reader also passed. The 07:21 and 08:21 UTC writers and their separate
-  exact-version readers passed. Both replicas recorded the 08:21 writer's exact success time.
-  The 09:21 and 10:21 UTC writers finished in 28 and 20 seconds. Both replicas recorded their
-  exact success times. The 11:21 writer finished in 26 seconds. Both replicas recorded 11:21:26
-  UTC by 11:23:28. NRP denied the three reader Jobs at admission. Separate local reads verified
-  both exact private versions and the archive hash for each run. The 13:21 UTC writer finished
-  in 19 seconds. A separate local reader verified both exact private versions. Both replicas
-  and the public endpoint recorded the new success time. The 14:21 UTC writer finished in 25
-  seconds. A separate local reader verified both private versions and the archive hash. Both
-  replicas and the public endpoint recorded the exact success time. The 15:21 UTC writer
-  finished in 20 seconds. A separate local reader verified both private versions. Both replicas
-  and the public endpoint then reported 15:21:20 UTC. Replica 0 recorded it one rule evaluation
-  later than replica 1. The scrape timing accounts for that difference. The 16:21 UTC backup
-  also finished in 20 seconds. The independent local reader verified both exact private
-  versions and the archive hash. Both replicas and the public endpoint report the same
-  completion time. The 17:21 UTC writer verified its ciphertext, then exhausted the retry limit
-  after an HTTP 302 on the completion receipt upload. The minute-scoped read found one private
-  encrypted archive version and zero receipt versions. Preserve the archive and verify the next
-  scheduled run. See the
-  [17:21 receipt failure](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md).
-  Two local restores matched both table fingerprints for the exact private archive version. The
-  original Job remains failed without a receipt. See the
-  [restore check](tmp/tasks/dev/priority-waits-0158-20261127-TA2nSr/README.md). The 18:21 UTC
-  writer succeeded. A native reader on a separate node verified both private object versions.
-  Both Prometheus replicas and the public endpoint report the same success time. The 17:21
-  archive keeps its original version and hash. See the
-  [18:21 writer and reader](tmp/tasks/dev/native-followups-1802-20261126-lct1ZP/central-1821.md).
-  The 19:21 UTC writer and its independent reader also passed. All three monitoring endpoints
-  report the native success time. See the
-  [19:21 scheduled backup and exact versions](tmp/tasks/dev/east-audit-restore-1831-20261126-0qgtGN/next-central/README.md).
-  The 20:21 UTC writer and exact-version reader passed. The replicas recorded the new
-  completion one rule evaluation apart. The public endpoint briefly returned the earlier value
-  and then agreed with both replicas. See the
-  [20:21 backup and scrape timing](tmp/tasks/dev/central-2021-20261126-K527ai/README.md).
-  GitLab job 199709 published the redirect diagnostics. The live Central schedule uses its
-  digest. The November 29 02:21 UTC Job completed on that digest, and a separate restore
-  matched both table fingerprints. Use the diagnostics on the next HTTP 302 to correlate the
-  request with gateway logs. See the
-  [release and redirect fixture](tmp/tasks/dev/central-audit-candidate-0014-xXsBPm/README.md)
-  and the [scheduled restore](tmp/tasks/dev/central-audit-0221-20261129-3gKN3gkw/README.md).
-  Unsigned HEAD requests reproduced Central redirects from three clients. A matched-address
-  check returned three Central redirects and HTTP 200 for every West and East request. The
-  Central HAProxy backend and server counters rose in the receipt PUT and matched HEAD windows.
-  The matched HEAD peer maps to an HAProxy Pod with one new 3xx from `srv002`. The gateway
-  owner needs request logs and the server slot mapping to identify the HTTP 302 responses. On
-  November 29, all 12 matched requests passed on the current shared address. All six requests
-  to the historical address timed out across the three regions. The 10:21 UTC backup
-  independently restored 6,220 audit events. See the
-  [paired route checks and restore](tmp/tasks/dev/central-redirect-recheck-20261129-uzrGVv8Q/README.md).
-  Preserve existing private versions and placement exclusions. See the
-  [ingress and response counter comparison](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md),
-  [16:21 writer and exact-version readback](tmp/tasks/dev/node-review-1629-20261126-GNePp2/central-1621.md),
-  [15:21 backup and replica timing](tmp/tasks/dev/central-lag-east-1524-20261126-E8VDTp/README.md),
-  [14:21 writer and local readback](tmp/tasks/dev/central-audit-1421-20261126-BSJaUp/README.md),
-  [13:21 writer and local readback](tmp/tasks/dev/urgent-alert-recheck-1313-20261126-YWDNBk/README.md#central-audit-backup),
-  [11:21 writer and local readback](tmp/tasks/dev/central-audit-1121-20261126-ap1B47/README.md),
-  [10:21 writer and local readback](tmp/tasks/dev/central-audit-1021-20261126-2a5mwru8/README.md),
-  [09:21 writer and local readback](tmp/tasks/dev/central-audit-0921-20261126-i_ujq7vm/README.md),
-  [twelfth scheduled run and reader](tmp/tasks/dev/central-audit-0821-20261126-mTBK46/README.md),
-  [eleventh scheduled run and reader](tmp/tasks/dev/central-audit-0721-20261125-AbkABU/README.md),
-  [tenth scheduled run and reader](tmp/tasks/dev/central-audit-0621-20261125-zRG5pU/README.md),
-  [ninth scheduled run and reader retry](tmp/tasks/dev/central-audit-0521-20261125-e1u90O/README.md),
-  [eighth scheduled run](tmp/tasks/dev/central-audit-0421-20261125-JIATpT/README.md),
-  [seventh scheduled run](tmp/tasks/dev/central-audit-0321-20261125-yK6Vbs/README.md), the
-  [sixth scheduled run](tmp/tasks/dev/central-audit-0221-20261125-weNYAk/README.md), the
-  [fifth scheduled run](tmp/tasks/dev/urgent-0108-20261125-fC5QOD/README.md#central-audit-backup),
-  the [fourth scheduled run](tmp/tasks/dev/central-audit-0021-20261125-QOBVzY/README.md), the
-  [unsigned redirect and regional controls](tmp/tasks/dev/central-s3-transport-20261125-5bKfGT/README.md),
-  [second scheduled run](tmp/tasks/dev/central-audit-followup-20261125-a4hqOt/README.md) and
-  the
-  [redirect and recovery checks](tmp/tasks/dev/central-audit-redirect-20261125-LBgaoN/README.md).
-  The November 28 01:21 UTC backup completed on the reviewed image. A separate reader verified
-  both exact private versions and restored both tables. Both monitoring replicas and the public
-  route matched the native completion by 01:23:18 UTC. See the
-  [scheduled restore and scrape timing](tmp/tasks/dev/central-audit-0121-20261128-iRUXzy/README.md).
-  The 03:21 UTC backup also passed. An independent reader verified both private object versions
-  and restored both tables. Both named replicas and the public route recorded the native
-  03:22:04 UTC completion by 03:23:39 UTC. See the
-  [exact object, restore, and monitoring checks](tmp/tasks/dev/central-audit-0321-20261128-278vZocW/README.md).
+  Three conditional PUT attempts returned HTTP 302 without creating an object version. A later
+  17:21 Pacific run retained an encrypted archive but could not upload its receipt. Preserve
+  private versions and placement exclusions. The published diagnostics are live, and later
+  scheduled backups passed independent restore. Use the next HTTP 302 to match gateway request
+  logs and the HAProxy server slot with the gateway owner. The matched HEAD request reached an
+  HAProxy Pod that recorded one new 3xx from `srv002`. See the
+  [receipt failure](tmp/tasks/dev/priority-waits-1715-20261126-KXK2zL/central-failure/README.md),
+  [release and redirect fixture](tmp/tasks/dev/central-audit-candidate-0014-xXsBPm/README.md),
+  [route comparison](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md) and
+  [latest scheduled restore](tmp/tasks/dev/central-audit-0221-20261130-2FADcKcf/README.md).
 
 - [/] Recover and verify the approved model and image-list bindings for the four held CASPAR
   Jobs. The current performance model matches 14 of 1,307 registered names. The recovery model
@@ -681,41 +502,14 @@
 
 ### Priority
 
-- [/] Correct Kafka memory accounting in the NRP portal. The new container raised the reported
-  value to 284%. The current-container query gives 41% across all three monitoring routes. The
-  correction passed the regression and full upstream test suite. NRP needs to deploy it. The
-  live Kafka StatefulSet excludes the affected node for future replacements. All three broker
-  identities stayed the same. See the
-  [patch and rollout evidence](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md).
-  The next liveness restart added another container history. The portal calculates 323.57% from
-  eight container lifetimes. The current container alone gives 37.66% median RSS and recorded
-  zero OOM events. See the
-  [03:56 UTC sample](tmp/tasks/dev/purpleair-replay-0350-20261128-XI2cXlUZ/kafka-memory-0356.json).
-  The November 29 recheck gives 164.96% for four lifetimes and 40.69% for the current
-  container. The project account still cannot patch the portal. See the
-  [current RSS comparison](tmp/tasks/dev/thingsboard-transport-0149-20261129-khxtFeKY/kafka-portal-summary.json).
-  The 03:53 UTC check on November 29 gave 122.35% for three lifetimes and 40.68% for the active
-  container. The sum is below the portal source's 150% limit. The permanent correction still
-  needs NRP deployment. See the
-  [RSS window and separate broker warning](tmp/tasks/dev/kafka-portal-window-0353-20261129-3m8YMTWl/README.md).
-  At 08:05 UTC, all three monitoring routes returned 122.49% for the three lifetimes. The
-  active container used 40.82% to 40.83% of its 3 GiB request by the same median. All three
-  broker cgroups recorded zero memory limit hits and OOM events. See the
-  [current RSS and broker checks](tmp/tasks/dev/purpleair-delivery-0800-20261129-UXkK3oTQ/README.md).
-  At 15:19 UTC, all three monitoring routes gave about 81.9% for two container lifetimes and
-  41.21% for the active container. The last retired sample ages out after 02:15 UTC on
-  November 30. The permanent portal correction still needs NRP deployment. See the
-  [current RSS and age-out check](tmp/tasks/dev/kafka-portal-1519-20261129-NRQW4D/README.md).
-
-  At 22:59 UTC the portal formula gave 82.21% to 82.31%. The active container gave 41.27%. The
-  reviewed patch applies byte for byte to the current upstream base. The isolated commit
-  `8277f68f781d` passed the full upstream Go suite. NRP deployment remains open. See the
-  [prepared commit and current replay](tmp/tasks/dev/purpleair-kafka-2250-20261129-xfjqNP2S/README.md).
-
-  At 02:17 UTC on November 30, the retired container left the one-day window. All three
-  monitoring routes gave 41.28% for the same current container under both formulas. All three
-  broker cgroups had zero memory limit hits and OOM events. The project account still cannot
-  patch the portal. See the
+- [/] Ask NRP to deploy the Kafka memory accounting correction in the portal. The reviewed
+  patch applies to upstream and passes the full Go suite. The project account cannot deploy it.
+  Verify that the deployed query reads only the current container after a restart. Retired
+  samples aged out at the November 30 check. Both formulas then gave 41.28% across all three
+  monitoring routes, and no broker cgroup recorded a memory limit hit or OOM event. Keep the
+  current StatefulSet placement hold. See the
+  [patch and rollout evidence](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md),
+  [prepared commit](tmp/tasks/dev/purpleair-kafka-2250-20261129-xfjqNP2S/README.md) and the
   [age-out and broker checks](tmp/tasks/dev/kafka-ageout-0217-20261130-cG90n3oD/README.md).
 
 - [/] SKIP: Trace the Ceph stalls during the ThingsBoard Kafka replication failures. On
@@ -824,10 +618,10 @@
   [socket counters](tmp/tasks/dev/fullerton-cvat-tcp-acks-2029-20261129-hGEH3gEF/README.md).
 
   On November 30 both replicas agreed that 27 of the 51 hosts due for review were Ready and had
-  no reported scheduling blocks. The full East backup and independent restore passed on the
-  Fiona path. The East schedule now permits Fiona. The 02:31 UTC observer checks the original
-  scheduled Job, its archive and receipt, and the monitoring routes. See the
-  [placement and observer checks](tmp/tasks/dev/fiona-east-placement-20261130-6dJdrlNB/README.md).
+  no reported scheduling blocks. The East alert-audit schedule permits Fiona after full backup
+  and independent restore. The first scheduled backup after that change also passed restore and
+  monitoring checks. See the
+  [scheduled restore](tmp/tasks/dev/fiona-east-placement-20261130-6dJdrlNB/east-0231/README.md).
 
   USD passed two native Dagster health checks during an active ODM run. The live Dagster health
   schedule now permits USD. Its shared monitoring hold still needs a separate workload check.

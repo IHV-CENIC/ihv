@@ -63,6 +63,9 @@
 - Prune 217 completed entries from the Map, Sensors, Splat, and YOLO task lists. Keep open
   subtasks and outstanding review requirements in their task lists.
 
+- Prune completed recovery and verification steps from the project TODO. Keep the open
+  monitoring, storage, and publication checks with their evidence links.
+
 - Restore USD placement for Dagster health checks. Two native probes passed during an active
   ODM run. The live schedule and registry match the reviewed scope. See the
   [workload and placement checks](tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/README.md).
