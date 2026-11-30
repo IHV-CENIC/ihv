@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the public Splat viewer after NRP DNS returned the working ingress address. Chrome
+  rendered 3,078,494 Gaussians. See the
+  [browser and DNS checks](tmp/tasks/dev/ingress-splat-0342-20261130-D3z8ywG3/README.md).
+
 - Verify the 03:31 UTC East alert-audit backup. The isolated restore recovered 6,230 events and
   matched both table fingerprints. All three monitoring routes matched the native completion.
   See the [backup checks](tmp/tasks/dev/east-audit-0331-20261130-Kn3AOqA3/README.md).

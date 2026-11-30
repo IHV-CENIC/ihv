@@ -115,6 +115,10 @@
     also timed out from the workstation. The default IPv4 checks passed, and the ordinary
     Kubernetes CLI recovered at 21:39 UTC. See the
     [issuer and IP family checks](tmp/tasks/dev/ingress-recurrence-2135-20261129-9h6Hcmpu/README.md).
+    On November 30 the same peer timed out for Map and Splat. At 03:42 UTC all six authoritative
+    servers returned the alternate address. Chrome rendered the full public model at 03:43 UTC.
+    The affected peer still timed out on pinned Splat and registry requests. See the
+    [browser and DNS checks](tmp/tasks/dev/ingress-splat-0342-20261130-D3z8ywG3/README.md).
   - [/] SKIP: Match the CVAT Redis stall to the backing Ceph placement groups. Both replicas
     saw the client's queued requests stop completing. The next nine write completions added
     96.816 seconds of combined write time. Redis throttling counters stayed flat. The disk
