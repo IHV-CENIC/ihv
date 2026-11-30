@@ -194,7 +194,6 @@
       "k8s-chase-ci-07.calit2.optiputer.net",
       "node-2-6.sdsc.optiputer.net"
     ],
-    "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu"],
     "purpleair": [
       "pas.hart2.net.internet2.edu",
       "hcc-nrp-sec-c1109.unl.edu",
@@ -880,22 +879,6 @@
       "last_reviewed": "2026-11-17",
       "review_due": "2026-11-24"
     },
-    "hcc-nrp-shor-c5930.unl.edu": {
-      "reason": "Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
-      "evidence": [
-        "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
-        "k8s/monitoring/incidents/2026-10-05-shore-backup-review.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-05-shore-backup-review.json",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
-        "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-nrp-shor-c5930.unl.edu.json"
-      ],
-      "last_reviewed": "2026-11-17",
-      "review_due": "2026-11-24"
-    },
     "tusk-ps.sox.net": {
       "reason": "Retain after November 17 review. Current node read shows Ready=Absent. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
@@ -1248,7 +1231,6 @@
     "storage/k8s/west-shared-media-reconcile.job.yaml",
     "yolo/k8s/cvat-import-worker-autoscaler.yaml",
     "k8s/monitoring/cluster-node-review.yaml",
-    "sensors/thingsboard/k8s/native/07-backup.yaml",
     "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml",
     "map/k8s/postgis-pgstac.yaml",
     "map/k8s/postgis-tls-health.yaml",

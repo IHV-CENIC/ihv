@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Restore Shore c5930 placement for the ThingsBoard PostgreSQL backup. The original schedule
+  and registry match the reviewed change. The next natural run has a separate observer. See the
+  [placement evidence](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/README.md).
+
 - Give the workload placement test its own two-profile registry. Removing a live hold no longer
   prevents the test from checking that worker placement ignores backup exclusions.
 

@@ -627,20 +627,15 @@
   schedule now permits USD. Its shared monitoring hold still needs a separate workload check.
   See the [USD release evidence](tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/README.md).
 
-  The pinned PostgreSQL backup image started on Shore c5930 with the original probe's pull
-  policy. Three independent reads matched the exact 3,626-byte manifest from the earlier short
-  read. A separate Job on c5930 dumped the live database to disposable storage. The read-only
-  reader on c5930 also verified the full archive from the 02:30 UTC backup on the production
-  claim. Review the scoped placement release for the original backup schedule. See the
-  [production readback](tmp/tasks/dev/shore-c5930-claim-readback-20261130-TG5P1AbS/README.md),
-  [isolated dump and archive checks](tmp/tasks/dev/shore-c5930-full-backup-20261130-PUGU1vJB/README.md)
-  and the
-  [image and observer checks](tmp/tasks/dev/shore-c5930-image-20261130-OBT8DUa1/README.md).
+  Shore c5930 is eligible for the ThingsBoard backup after the image, dump, and production
+  claim checks passed. Verify the next natural backup at 02:30 UTC on December 1 and record its
+  actual node. See the
+  [placement checks and observer](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/README.md).
 
-  - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 47 due
-    node entries and four due process entries. The active observer uses the registry after the
-    Fiona release. It checks the exact scheduled Job, reviewer log, and last success timestamp.
-    See the [observer checks](tmp/tasks/dev/fiona-east-placement-20261130-6dJdrlNB/README.md).
+  - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 46 due
+    node entries and four due process entries. The active observer checks the exact scheduled
+    Job, reviewer log, and last success timestamp. See the
+    [observer checks](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/weekly/armed.json).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
