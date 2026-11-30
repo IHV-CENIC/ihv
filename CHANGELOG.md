@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify PostgreSQL backup image resolution on Shore c5930. The pinned image started, and three
+  direct reads matched the 3,626-byte manifest. The placement hold remains active. See the
+  [image and observer checks](tmp/tasks/dev/shore-c5930-image-20261130-OBT8DUa1/README.md).
+
 - Verify the 02:11 UTC West alert-audit backup. The independent restore recovered 6,228 audit
   events and matched both table fingerprints. All three monitoring routes cleared the old
   failure warning. See the
