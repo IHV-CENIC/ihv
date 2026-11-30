@@ -242,7 +242,7 @@
     [Image identity](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md) and
     [WAL and disk evidence](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
   - Continue from the [live profile observer](tmp/tasks/dev/influx-observer-handoff-20261130-Z6rsmx7h/writer-profile-watch-status.json)
-    and [latest typed readback](tmp/tasks/dev/influx-wal-0556-20261130-D9CRju9j/typed-readback.json).
+    and [latest timeout and readback checks](tmp/tasks/dev/influx-wal-0711-20261130-62trw7gf/verified.json).
 
 - [/] SKIP: Diagnose the November 25 Kueue manager probe and admission failures. Obtain
   platform manager logs, kubelet HTTP probe results, and webhook EndpointSlice history.

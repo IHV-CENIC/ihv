@@ -2,6 +2,12 @@
 
 ## 2026-11-30
 
+- Verify recovery from nine InfluxDB replication timeouts between 07:10 and 07:20 UTC.
+  Direct reads matched all 725 typed rows. Both monitoring replicas recorded nine HTTP 500
+  writes and higher RBD write latency in both bursts. Standby profiles showed write-ahead
+  log lock waits during the second burst. See the
+  [correlated checks](tmp/tasks/dev/influx-wal-0711-20261130-62trw7gf/verified.json).
+
 - Remove the West hostname override from the Splat viewer. The replacement Pod served both
   complete models through the public route. Both checksums matched, and Chrome rendered the
   default model. See the [download checks](tmp/tasks/dev/splat-dns-public-20261130-0s4_5edt/c7ba95dc-live.json)
