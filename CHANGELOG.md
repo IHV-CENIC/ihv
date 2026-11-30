@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify InfluxDB recovery after 16 replication timeouts from 05:56 to 06:00 UTC.
+  Direct reads matched all 506 typed rows across 34 measurements.
+  See the [typed readback](tmp/tasks/dev/influx-wal-0556-20261130-D9CRju9j/typed-readback.json).
+
 - Verify the delayed 05:31 UTC East alert-audit backup. The original Job completed at
   05:34:07 UTC after a sampled kernel I/O wait. The isolated restore matched both table
   fingerprints and recovered 6,234 events. See the [native and restore checks](tmp/tasks/dev/east-audit-0531-20261130-95fpODP4/README.md).

@@ -791,6 +791,10 @@
     HTTP 204, and both databases matched 317 typed rows. The storage owner still needs the
     image's acting groups and operation logs. See the
     [05:12 incident checks](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
+  - From 05:56 to 06:00 UTC the primary recorded 16 replication timeouts. Replication then
+    returned HTTP 204. Direct reads matched all 506 typed rows across 34 measurements. See the
+    [timeout log](tmp/tasks/dev/influx-wal-0556-20261130-D9CRju9j/logs.json) and
+    [typed readback](tmp/tasks/dev/influx-wal-0556-20261130-D9CRju9j/typed-readback.json).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
