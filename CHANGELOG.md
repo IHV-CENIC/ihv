@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the two failed November 29 Central alert-audit backup keys. The signed version checks
+  found no retained archive or receipt for either attempt. See the
+  [exact version checks](tmp/tasks/dev/central-redirect-window-0405-20261130-PDPgMRh4/README.md).
+
 - Verify the InfluxDB standby observer handoff. The successor received counter 158 and sampled
   the same standby after normal expiry. See the
   [live handoff](tmp/tasks/dev/influx-observer-handoff-20261130-Z6rsmx7h/README.md).
