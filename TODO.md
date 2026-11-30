@@ -550,6 +550,13 @@
   replication before the resource change. See the
   [memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md).
 
+- [/] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
+  restart. Its seven-day total memory peak was 3.37 GiB, and Kubernetes accepted the candidate
+  in a server dry run. The Pacific RBD pool has 32 clean placement groups. Check the owning
+  Pod, original claims, and WAL catch-up after the restart. Keep the West production Cluster
+  at 16 GiB per instance. Its current primary reached 12.55 GiB. See the
+  [memory and replication preflight](tmp/tasks/dev/cnpg-memory-0346-20261130-4sENpzR5/README.md).
+
 - [/] Identify clients that still use the legacy ThingsBoard MQTT hostname. Confirm the
   hostname's intended routing with its owner before changing public DNS or removing the
   ingress. The production LoadBalancer answers MQTT on port 1883. See the
