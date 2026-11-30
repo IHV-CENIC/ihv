@@ -2,6 +2,13 @@
 
 ## 2026-11-30
 
+- Reproduce the ODM conditional replacement failure on the West Ceph 19.2.4 S3 gateway.
+  A matching ETag returned HTTP 200 for a read and HTTP 412 for replacement in a versioned
+  bucket. Exact readback confirmed that the rejected writes preserved the test object.
+  Removed its test version. See the [live check](tmp/tasks/map/odm-conditional-put-20261130-87wu7aaq/result.json),
+  [original evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md),
+  and [Ceph 19.2.7 release notes](https://docs.ceph.com/en/latest/releases/squid/#v19-2-7-squid).
+
 - Verify recovery from nine InfluxDB replication timeouts between 07:10 and 07:20 UTC.
   Direct reads matched all 725 typed rows. Both monitoring replicas recorded nine HTTP 500
   writes and higher RBD write latency in both bursts. Standby profiles showed write-ahead

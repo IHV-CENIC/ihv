@@ -195,10 +195,12 @@
       source-position hold, and public quality checks.
       [Native geometry evidence](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
-- [ ] Investigate matching-ETag HTTP 412 responses before mutable S3 state uses `IfMatch`.
-      Verify the endpoint's conditional replacement contract and preserve the append-only
-      journal until writer fencing passes qualification.
-      [Conditional replacement evidence](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+- [/] SKIP: Qualify conditional replacement on the West S3 gateway after the storage owner
+  deploys the Ceph fix. Verify that a matching ETag permits replacement and that two writers
+  with the same prior ETag yield one accepted write and one rejection. Read back the accepted
+  version. Keep the append-only journal until writer fencing passes.
+  [Live reproduction](../tmp/tasks/map/odm-conditional-put-20261130-87wu7aaq/result.json) and
+  [Ceph backport](https://github.com/ceph/ceph/pull/65932).
 
 - [ ] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep
       the failed and suspended Jobs, events, and claim. Check node and storage access before
