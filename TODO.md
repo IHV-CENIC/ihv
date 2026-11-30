@@ -807,9 +807,10 @@
   [socket counters](tmp/tasks/dev/fullerton-cvat-tcp-acks-2029-20261129-hGEH3gEF/README.md).
 
   On November 30 both replicas agreed that 27 of the 51 hosts due for review were Ready and had
-  no reported scheduling blocks. The Fiona East backup host became Ready. Its three-minute
-  read-only probe reached its deadline during image pull. Verify cleanup of that Pod before
-  another probe within the backup's 15-minute window. See the
+  no reported scheduling blocks. The corrected Fiona probe encrypted a fresh snapshot and
+  verified both private object versions within the backup's 15-minute window. Qualify a
+  complete East backup and its independent readback on this path before clearing the Fiona
+  hold. See the
   [node and probe checks](tmp/tasks/dev/due-node-readiness-20261130-chXy3Ccl/README.md).
 
   - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 48 due
