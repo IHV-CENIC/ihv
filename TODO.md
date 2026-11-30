@@ -655,6 +655,9 @@
   USD passed two native Dagster health checks during an active ODM run. The live Dagster health
   schedule now permits USD. Its shared monitoring hold still needs a separate workload check.
   See the [USD release evidence](tmp/tasks/dev/usd-dagster-review-20261130-M8R8HKBF/README.md).
+  The backup deadman also read its live heartbeat on USD with the deployed image. The isolated
+  probe made zero transition writes. The original monitoring workflows still need
+  qualification. See the [backup heartbeat check](tmp/tasks/dev/usd-backup-deadman-0402-20261130-5wFso7Dt/README.md).
 
   Shore c5930 is eligible for the ThingsBoard backup after the image, dump, and production
   claim checks passed. Verify the next natural backup at 02:30 UTC on December 1 and record its
