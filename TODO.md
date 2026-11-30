@@ -701,18 +701,22 @@
   `8277f68f781d` passed the full upstream Go suite. NRP deployment remains open. See the
   [prepared commit and current replay](tmp/tasks/dev/purpleair-kafka-2250-20261129-xfjqNP2S/README.md).
 
-- [/] Restore stable ThingsBoard Kafka replication during Ceph I/O stalls. On November 28 all
-  three brokers stayed Ready while 653 partitions lost replicas and up to 622 fell below
-  minimum ISR. The controller timed out on broker heartbeats. All three broker volumes use the
-  `rook` RBD pool, and that Ceph cluster reported slow operations. NRP storage operators need
-  to check the slow operations. Verify stable Kafka replication and a successful scheduled
-  PurpleAir delivery afterward. See the
+- [/] SKIP: Trace the Ceph stalls during the ThingsBoard Kafka replication failures. On
+  November 28 all three brokers stayed Ready while 653 partitions lost replicas and up to 622
+  fell below minimum ISR. The controller timed out on broker heartbeats. All three broker
+  volumes use the `rook` RBD pool. The storage owner needs the acting placement groups and
+  operation logs for the affected broker volumes. See the
   [live checks](tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md#live-recheck).
 
   - Both monitoring replicas identified four down OSDs on two NotReady UCR hosts. All three
     Kafka mounts match their exact CSI handles. Broker 0 lost readiness, and the 03:33 UTC
     check found 653 partitions below minimum ISR. See the
     [RBD and host evidence](tmp/tasks/dev/kafka-rook-0327-20261128-ll8LUZPJ/README.md).
+  - On November 30, all 666 partitions passed the native Kafka checks. The 00:20, 00:30, and
+    00:40 UTC PurpleAir records matched in InfluxDB and both ThingsBoard database copies. Both
+    replicas still saw four down OSDs and 12 slow operations in `rook`. The project account
+    cannot read Rook logs. See the
+    [replication and delivery checks](tmp/tasks/dev/kafka-recovery-20261130-EfMjYOng/README.md).
 
 - [/] Reduce the extra West ThingsBoard recovery copy's memory after its RBD pool recovers. The
   six-day total memory peak across both monitoring replicas was 3.03 GiB. Kubernetes accepted 8
