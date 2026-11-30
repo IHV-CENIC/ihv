@@ -25,10 +25,9 @@
     [Rule replay](tmp/tasks/dev/terminal-waiting-recheck-20261129-mtpgjn/README.md)
   - [/] SKIP: Trace the intermittent NRP ingress peer `137.164.28.180`. Obtain the DNS routing
     decision, ingress logs, and Fullerton and Fiona kubelet pull logs from the platform owner.
-    Verify the next natural coordinated East CVAT backup and its independent readback. Start
-    the fallback only after the original deadline if its backup container never started.
-    [Ingress comparison](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md) and
-    [current backup watcher](tmp/tasks/dev/east-cvat-natural-1130-igLjp8bG/watch.py).
+    Start a future backup fallback only after the original deadline if its backup container
+    never started.
+    [Ingress comparison](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md)
   - [/] SKIP: Match the CVAT Redis stall to its Ceph placement groups. The storage owner needs
     the RBD image's acting groups and client and OSD logs for 18:21 to 18:28 UTC on November 26.
     [Image and OSD evidence](tmp/tasks/dev/cvat-rbd-attribution-20261126-BmgoVk/README.md)

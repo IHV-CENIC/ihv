@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the 06:47 UTC coordinated East CVAT backup. The scheduled Job completed at
+  06:55:07 UTC. An independent reader verified all 337 exact private object versions.
+  [Readback receipt](tmp/tasks/dev/east-cvat-natural-1130-igLjp8bG/readback.json)
+
 - Prune completed steps and incident history from the project and component TODO files.
   Keep open work, release gates, and links to current evidence.
 
