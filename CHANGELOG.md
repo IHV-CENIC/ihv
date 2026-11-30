@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the delayed 04:21 UTC Central alert-audit backup. The original Job completed at
+  04:24:01 UTC. The isolated restore matched both table fingerprints and recovered 6,234
+  events. All three monitoring routes reported the completion. See the
+  [native backup checks](tmp/tasks/dev/central-audit-0421-20261130-xKsdqbVc/README.md).
+
 - Verify the two failed November 29 Central alert-audit backup keys. The signed version checks
   found no retained archive or receipt for either attempt. See the
   [exact version checks](tmp/tasks/dev/central-redirect-window-0405-20261130-PDPgMRh4/README.md).
