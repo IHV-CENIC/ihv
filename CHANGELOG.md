@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify InfluxDB data after the 00:17 UTC standby timeouts. Replication returned HTTP 204, and
+  both databases matched all 392 typed rows in the incident window. See the
+  [writer, storage, and data checks](tmp/tasks/dev/influx-wal-0017-20261130-Ta3PtxDW/README.md).
+
 - Restore Fiona placement for East alert-audit backups. The full backup and independent restore
   matched both table fingerprints. The live schedule and registry match the reviewed change.
   See the

@@ -888,6 +888,13 @@
     The next 16 writes averaged 10.53 seconds. Replication returned HTTP 204, and the two
     databases matched 311 rows across the incident window. See the
     [recurrence and data comparison](tmp/tasks/dev/influx-standby-recurrence-0646-20261129-DqaK3ufQ/README.md).
+  - On November 30 the primary logged two replication timeouts near 00:17 UTC. Both replicas
+    recorded three standby writer timeouts and two HTTP 500 writes. The same RBD image
+    continued completing writes. Both replicas found their highest sampled OSD write latency on
+    `osd.36` at `dtn.365dc.sox.net`. The storage owner still needs the image's acting placement
+    groups and operation logs. Replication returned HTTP 204, and both databases matched 392
+    typed rows. See the
+    [new timeout and data comparison](tmp/tasks/dev/influx-wal-0017-20261130-Ta3PtxDW/README.md).
   - [/] Verify the next InfluxDB standby observer window. The successor waits on the original
     observer's lock and copies its final counter on normal expiry near 03:57 UTC on
     November 30. Verify the same standby identity and the successor's first fresh sample. See
