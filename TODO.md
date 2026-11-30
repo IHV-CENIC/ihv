@@ -332,10 +332,12 @@
   See the [scheduled observation](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
 
 - [/] Recover and verify the approved model and image-list bindings for the four held CASPAR
-  Jobs. The current performance model matches 14 of 1,307 registered names. The recovery model
-  matches 13 of 1,270. Both roots contain only clip 0006. Their shared approved list covers
-  clips 0006, 0007, and 0008. Find the intended model for each path and match its registered
-  images before rendering a replacement. See the
+  Jobs. The retained performance and recovery receipts point to their own canonical model
+  directories. Both camera screens classify these inputs as partial diagnostics. The shared
+  list matches 14 of 1,307 performance images and 13 of 1,270 recovery images. Both models
+  contain only clip 0006. The shared list covers clips 0006, 0007, and 0008. Recover the
+  separate approved image lists and match the registered images before rendering a replacement.
+  See the [native source readback](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md) and the
   [source and registration checks](tmp/tasks/dev/caspar-cohorts-jBvQIkBi/README.md).
   - The separate temporal PINHOLE candidate passed native CASPAR on an RTX 2080 Ti. It kept all
     1,348 image bindings and the fixed intrinsics. The independent CPU readback matched all
@@ -344,7 +346,7 @@
     [full candidate qualification](tmp/tasks/dev/caspar-retained-solve-0246-20261128-HfvOX45s/README.md).
     A new read-only Job matched all 1,348 registered names to both immutable approval lists.
     It verified five saved model files and listed the 18 approved images absent from the model.
-    The two original input paths still need their own model identities. See the
+    See the
     [native approval comparison](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
   - Keep the four original Jobs suspended and preserve their claims and ConfigMaps. The
     November 29 live check matched all four UIDs and specifications, both image lists, and both

@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify both retained CASPAR diagnostic model files and trace their canonical source paths.
+  The shared image list matches only 14 performance images and 13 recovery images. See the
+  [native source readback](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md).
+
 - Arm the 05:21 UTC Central backup observer. It binds the scheduled Job and captures the
   Central ingress counters on both replicas. See the [observation plan](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
 
