@@ -40,6 +40,9 @@
     unused Tide-04 attachment. The project account still lacks access to change the rule or
     inspect the attachment directly. See the
     [current rule recheck](tmp/tasks/dev/east-audit-1431-20261129-o36UnY/README.md#pacific-attachment-rule).
+    At 03:17 UTC on November 30 both replicas kept the original rule. The candidate adds the
+    unused Tide-04 attachment and keeps the other namespace's result. See the
+    [latest replay and permissions](tmp/tasks/dev/urgent-wait-recheck-20261130-PDgKxdIN/README.md).
 
   - [/] SKIP: Apply the terminal phase guard to the shared waiting rule. The 09:19 UTC bridge
     Job failed before the main container started. Both replicas still reported the retained Pod
@@ -53,7 +56,10 @@
     November 29 replay found 112 firing samples for each failed Pod on each replica. The
     candidate removed every false waiting result and kept the native Job failure signal. No
     terminal waiting alert was firing at the current check. See the
-    [24-hour replay](tmp/tasks/dev/terminal-waiting-recheck-20261129-mtpgjn/README.md).
+    [24-hour replay](tmp/tasks/dev/terminal-waiting-recheck-20261129-mtpgjn/README.md). On
+    November 30 both replicas kept the original expression. Neither reported a false firing
+    terminal Pod alert in three hours. See the
+    [latest replay and permissions](tmp/tasks/dev/urgent-wait-recheck-20261130-PDgKxdIN/README.md).
   - [/] SKIP: Trace the intermittent NRP ingress peer `137.164.28.180`. A check from the
     workstation and a cluster Pod timed out on 17 of 20 requests to that peer. The same five
     hostnames answered all 20 requests through `67.58.51.132`. At 06:25 UTC the workstation and
