@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the default July 24 Splat in Chrome. The full model rendered after the temporary West
+  route was restored. See the
+  [normal DNS checks](tmp/tasks/dev/splat-clean-dns-20261130-vL9fzTk9/README.md).
+
 - Verify the published June 17 Big 1 orthomosaic. The public STAC item matches the admission.
   The public COG and the Map NDVI tiles passed checks for all 11 eligible fields. See the
   [public map verification](tmp/tasks/dev/big1-june17-coverage-20261130-Qz396nSM/README.md).

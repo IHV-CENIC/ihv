@@ -10,10 +10,12 @@
 
 ## Priority Tasks
 
-- [/] Review the temporary West ingress route for the Splat viewer by December 1. Check that a
-  clean viewer Pod can download and verify the full default PLY through normal DNS. Remove the
-  host alias after that check passes. Verify the default model renders in a fresh browser
-  session. See the [live recovery](../tmp/tasks/dev/splat-live-1130-o86eHjZN/README.md).
+- [/] Qualify the Splat viewer's normal DNS route by December 1. A clean Pod verified both
+  models. The full public download ended early after removal of the override. The restored West
+  route passes both public checksums, and Chrome renders the default model. Before removing the
+  override, bind the public request to the replacement Pod and verify the full download and
+  render. See the
+  [normal DNS checks](../tmp/tasks/dev/splat-clean-dns-20261130-vL9fzTk9/README.md).
 
 - [/] Build a full-video splat for B North July 13 i360 clip 001. The CPU job reads 26.7 GB
   once per attempt and exports 2,261 requested captures at 2 fps. The resumed extraction passed
