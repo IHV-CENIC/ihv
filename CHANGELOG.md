@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 02:31 UTC East alert-audit backup after the placement update. A separate restore
+  recovered 6,229 audit events and matched both table fingerprints. All three monitoring routes
+  matched the native completion time. See the
+  [scheduled restore](tmp/tasks/dev/fiona-east-placement-20261130-6dJdrlNB/east-0231/README.md).
+
 - Verify a full PostgreSQL dump on Shore c5930 using disposable storage. A separate reader
   matched its checksum and traversed the archive. Readback from the production claim remains
   open. See the
