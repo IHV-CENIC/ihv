@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 00:11 UTC West alert-audit backup. The isolated restore recovered 6,225 audit
+  events and matched both table fingerprints. All three monitoring routes matched the
+  completion time. See the
+  [scheduled restore](tmp/tasks/dev/west-audit-0011-20261130-AAlzuMtI/README.md).
+
 - Verify the midnight West and Central InfluxDB metadata snapshots. Each scheduled reader
   verified its writer's snapshot from the read-only destination claim. All three monitoring
   routes matched the native completion times. See the
