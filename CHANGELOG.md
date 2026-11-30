@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the June 8 Big 1 multispectral output. All 585 shots reconstructed in one component.
+  The full raster checksum matched, and all 11 eligible fields passed the native coverage
+  screen. See the
+  [output checks](tmp/tasks/dev/big1-june8-processor-20261130-oHvCFbfN/README.md).
+
 - Restore Shore c5930 placement for the ThingsBoard PostgreSQL backup. The original schedule
   and registry match the reviewed change. The next natural run has a separate observer. See the
   [placement evidence](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/README.md).

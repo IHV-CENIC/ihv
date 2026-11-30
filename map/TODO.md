@@ -114,19 +114,12 @@
     pass public map checks. Guard the June 8 Big 2 processor handoff after token-specific
     metadata checks. Preserve the three-processor cap. Remaining metadata, publication and map
     checks stay open.
-  - [/] Verify both Big 1 processor results. Both original Jobs finished staging inputs and
-    started ODM. June 17 started at 23:21:10 UTC and June 8 at 23:38:01 UTC on November 29. The
-    read-only observer follows both original Job UIDs and checks their upload receipts. Check
-    the outputs before publication. See the
-    [armed observer](../tmp/tasks/dev/big1-processor-watch-20261130-SurT7GFn/README.md) and
-    [native processor states](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/processor-init-state-2348.json).
-    Use the
-    [metadata readback](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/README.md#metadata-report-readback)
-    to match the outputs to the 585 June 8 and 547 June 17 complete spectral families. June 17
-    completed at 02:21 UTC. An independent reader matched the stored orthophoto and eight
-    priority files to the upload receipt. The report retained all 547 shots in one component.
-    Raster coverage and map publication checks remain open. The original June 8 Job remains
-    active. See the
+  - [/] Verify publication for both Big 1 products. Independent checks matched each complete
+    orthophoto to its upload receipt. ODM retained all 585 June 8 and 547 June 17 shots. The
+    June 8 native raster passed coverage for all 11 eligible fields. Screen the June 17 raster
+    and verify both final public COGs and STAC records. See the
+    [June 8 output checks](../tmp/tasks/dev/big1-june8-processor-20261130-oHvCFbfN/README.md)
+    and
     [June 17 output checks](../tmp/tasks/dev/big1-june17-processor-20261130-CYb2QoMi/README.md).
   - [/] Publish the bounded XMP reader through the Dagster CI image and qualify it on a later
     scheduled metadata Job. Match the CI receipt, verify the deployed module, and compare
