@@ -233,6 +233,10 @@
     a handoff, verify that the original writer has stopped and the destination lock is
     available. See the
     [cross-node lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
+    At 03:55 UTC the original writer still held the same lock with unchanged CPU and disk
+    counters. Both replicas reported Pacific metadata delays and five incomplete placement
+    groups. The operator trace now includes both mounted filesystem IDs and the exact client
+    host. See the [live client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent
