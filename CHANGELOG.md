@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify that the Pacific mirror lock blocks an alternate node. The read-only probe reached the
+  same inode and CephFS refused the shared lock. A suspended replacement passed server
+  admission. See the
+  [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
+
 - Verify alert bridge state reads on Chico DGX node 01. The deployed bridge confirmed 35
   terminal Job UIDs in 13 seconds. An isolated retry and capture fixture passed. Live delivery
   on Chico still needs qualification. See the

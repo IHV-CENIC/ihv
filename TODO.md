@@ -308,6 +308,12 @@
     writer's CPU and I/O counters stayed flat. Both monitoring replicas still reported Pacific
     slow metadata requests and five incomplete data placement groups. See the
     [kernel locks and storage evidence](tmp/tasks/dev/regional-metadata-wait-0558-20261129-9zTwsWdp/README.md).
+    On November 30 at 02:04 UTC, the read-only check on SDSC node 2-6 reached the same lock
+    inode. CephFS refused a shared lock while the Tide-02 writer held it. The writer's read and
+    write counters stayed flat. The suspended replacement passed a fresh server dry run. Before
+    a handoff, verify that the original writer has stopped and the destination lock is
+    available. See the
+    [cross-node lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
   - [/] Reduce the East reader metadata scan time with bounded concurrent file checks. Preserve
     both fingerprint checks and sorted checksum proofs. The full gate and a Linux fixture
     passed. GitLab job 199708 published the change. Measure a full East run with independent
