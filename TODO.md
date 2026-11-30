@@ -796,9 +796,10 @@
   [socket counters](tmp/tasks/dev/fullerton-cvat-tcp-acks-2029-20261129-hGEH3gEF/README.md).
 
   - [/] Verify the November 30 16:00 UTC natural node review. The live registry predicts 48 due
-    node entries and four due process entries. The active observer checks the exact scheduled
-    Job, reviewer log, and unchanged success timestamp. See the
-    [native observer](tmp/tasks/dev/weekly-node-review-20261130-XRSckxfQ/README.md).
+    node entries and four due process entries. The active observer uses the registry with the
+    Chico email bridge hold. It checks the exact scheduled Job, reviewer log, and last success
+    timestamp. See the
+    [observer checks](tmp/tasks/dev/weekly-node-review-refresh-20261130-5sYxVSZ5/README.md).
 
 <!-- working-on: Diagnose the recurring InfluxDB standby writer timeouts. -->
 
