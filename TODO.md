@@ -211,11 +211,11 @@
     [published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
     and the [native fixture result](tmp/tasks/dev/mirror-full-size-ci-1951-20261129/README.md).
   - The active East readback mounts only the destination claim, read-only. It requests one CPU,
-    4 GiB of memory, and 2 GiB of scratch. By 03:21 UTC on November 30 it read another 109 GB
-    at 55.31 MB/s. At that rate it has 29 hours of work and 49 hours left. The original Pacific
-    writer still waits on CephFS metadata. Keep both schedules suspended until the independent
-    readbacks pass. See the
-    [current process comparison](tmp/tasks/dev/urgent-wait-recheck-20261130-PDgKxdIN/mirror-verified.json)
+    4 GiB of memory, and 2 GiB of scratch. From 03:57 to 04:51 UTC on November 30, it read
+    another 144 GB at 44.78 MB/s. At that rate it needs about 34 hours and has 47 hours
+    before the deadline. The original Pacific writer still waits on CephFS metadata. Keep
+    both schedules suspended until the independent readbacks pass. See the
+    [current process comparison](tmp/tasks/dev/mirror-readback-0451-20261130-EoqGbWFJ/README.md)
     and the [readback budget](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - Pacific's read-only inventory checked 1,000,768 paths and cleared the reserve check. The
     original writer was OOM-killed during the initial copy. The pinned retry requests one CPU
