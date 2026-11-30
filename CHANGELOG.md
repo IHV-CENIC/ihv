@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify recovery from the 05:12 UTC InfluxDB replication timeouts. Both replicas recorded
+  a 45-second gap in standby RBD write completions. Direct reads matched 317 typed rows.
+  See the [incident checks](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
+
 - Verify both retained CASPAR diagnostic model files and trace their canonical source paths.
   The shared image list matches only 14 performance images and 13 recovery images. See the
   [native source readback](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md).

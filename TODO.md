@@ -777,8 +777,14 @@
   - At 04:26 UTC, both replicas recorded eight writer timeouts and eight HTTP 500 writes.
     The image completed writes in every sample. Its highest sampled write mean was 47.38 ms.
     Six profiles showed WAL mutex waits. Replication returned HTTP 204 and both databases
-    matched 247 typed rows. Compare the next recurrence with the available mutex and block
-    profiles. See the [latest comparison](tmp/tasks/dev/influx-wal-0426-20261130-fP8h3Dwm/README.md).
+    matched 247 typed rows. See the
+    [04:26 comparison](tmp/tasks/dev/influx-wal-0426-20261130-fP8h3Dwm/README.md).
+  - At 05:12 UTC, both replicas recorded nine writer timeouts and five HTTP 500 writes. The
+    same RBD image had 45 seconds without a write completion. The next three writes averaged
+    25.88 seconds. The mutex and block profiles showed WAL contention. Replication returned
+    HTTP 204, and both databases matched 317 typed rows. The storage owner still needs the
+    image's acting groups and operation logs. See the
+    [05:12 incident checks](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
