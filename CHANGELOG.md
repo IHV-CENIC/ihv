@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify Dagster recovery after the 00:50 UTC health failure. The archived log shows an HTTP
+  500 from GraphQL before the Pod eviction. The 01:00 scheduled check passed, and all three
+  monitoring routes cleared the failure alert. See the
+  [failure and recovery checks](tmp/tasks/dev/dagster-health-0050-20261130-GDUuFhm8/README.md).
+
 - Arm verification for the 04:13 UTC East Dagster artifact backup. The observer checks the
   original scheduled writer and waits for its receipt. Kubernetes admitted a dry run for the
   destination-only reader on a separate node. See the
