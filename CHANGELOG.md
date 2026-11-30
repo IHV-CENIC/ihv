@@ -2,6 +2,13 @@
 
 ## 2026-11-30
 
+- Verify sensor-ingestion recovery after the 07:41 UTC readiness timeouts. Both API
+  replicas stayed on the same Pods with zero restarts. PostGIS logged three timed-out
+  write attempts for one uplink. A direct read found its event and uplink rows, both
+  with the live ChirpStack source. See the
+  [database timeouts](tmp/tasks/dev/sensor-readyz-0741-20261130-Gm2ZXhGk/postgres-summary.json)
+  and [exact readback](tmp/tasks/dev/sensor-readyz-0741-20261130-Gm2ZXhGk/typed-event-readback.json).
+
 - Reproduce the ODM conditional replacement failure on the West Ceph 19.2.4 S3 gateway.
   A matching ETag returned HTTP 200 for a read and HTTP 412 for replacement in a versioned
   bucket. Exact readback confirmed that the rejected writes preserved the test object.
