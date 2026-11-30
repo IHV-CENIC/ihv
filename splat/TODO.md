@@ -10,11 +10,6 @@
 
 ## Priority Tasks
 
-- [/] Qualify the Splat viewer's normal DNS route by December 1. Keep the West override
-  until the normal route reaches the exact replacement Pod, both full downloads match their
-  checksums, and Chrome renders the default model.
-  [Normal DNS checks](../tmp/tasks/dev/splat-clean-dns-20261130-vL9fzTk9/README.md)
-
 - [/] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
   terminal frame. The inventory gives 71 windows with at least 16 shared captures. The first

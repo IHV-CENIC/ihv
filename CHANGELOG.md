@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Remove the West hostname override from the Splat viewer. The replacement Pod served both
+  complete models through the public route. Both checksums matched, and Chrome rendered the
+  default model. See the [download checks](tmp/tasks/dev/splat-dns-public-20261130-0s4_5edt/c7ba95dc-live.json)
+  and [Chrome check](tmp/tasks/dev/splat-dns-public-20261130-0s4_5edt/production-browser-verified.json).
+
 - Verify recovery from eight InfluxDB replication timeouts near 06:44 UTC. Both monitoring
   replicas recorded eight HTTP 500 writes. Direct reads matched all 375 typed rows.
   [Data comparison](tmp/tasks/dev/influx-wal-0644-20261130-h2mOgIBt/typed-readback.json)
