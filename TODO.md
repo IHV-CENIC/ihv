@@ -23,7 +23,10 @@
     seconds. An isolated retry and capture fixture passed in 11 seconds. The 01:59 UTC
     production Job passed with the hold active. Production delivery and capture on Chico 01
     still need qualification. See the
-    [state and retry checks](tmp/tasks/dev/chico-bridge-live-20261130-a3MPGMAs/README.md).
+    [state and retry checks](tmp/tasks/dev/chico-bridge-live-20261130-a3MPGMAs/README.md). Both
+    replicas found 21 historical successes on Chico 01 with the previous failure runtime.
+    Neither observed the current runtime start in the two original Pods. See the
+    [image history](tmp/tasks/dev/urgent-owner-waits-20261130-MLRKolJK/README.md).
   - [/] Verify the inherited Pacific memory warning after the replacement has its own six-hour
     window. Replica 1 still reports the old timer after the rule update. Compare both replicas
     near 04:38 UTC on November 30 and check both audit copies for duplicate delivery.
