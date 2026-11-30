@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify alert delivery after the Chico node hold. All 16 minute slots from 00:03 through 00:18
+  UTC completed. Both audit databases matched one SMTP acceptance for each of the 35 firing IHV
+  Job UIDs. See the
+  [schedule and delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md).
+
 - Verify the 00:11 UTC West alert-audit backup. The isolated restore recovered 6,225 audit
   events and matched both table fingerprints. All three monitoring routes matched the
   completion time. See the
