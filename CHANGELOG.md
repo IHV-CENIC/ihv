@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Restore Splat viewer downloads with a temporary West ingress route. The public default and
+  control models match their full checksums. See the
+  [live recovery](tmp/tasks/dev/splat-live-1130-o86eHjZN/README.md).
+
 - Verify the June 8 Big 1 multispectral output. All 585 shots reconstructed in one component.
   The full raster checksum matched, and all 11 eligible fields passed the native coverage
   screen. See the

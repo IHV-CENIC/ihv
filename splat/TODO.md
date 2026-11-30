@@ -10,6 +10,11 @@
 
 ## Priority Tasks
 
+- [/] Review the temporary West ingress route for the Splat viewer by December 1. Check that a
+  clean viewer Pod can download and verify the full default PLY through normal DNS. Remove the
+  host alias after that check passes. Verify the default model renders in a fresh browser
+  session. See the [live recovery](../tmp/tasks/dev/splat-live-1130-o86eHjZN/README.md).
+
 - [/] Build a full-video splat for B North July 13 i360 clip 001. The CPU job reads 26.7 GB
   once per attempt and exports 2,261 requested captures at 2 fps. The resumed extraction passed
   ten batch checkpoints. The first batch passed mask and rig preparation and started CPU
