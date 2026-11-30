@@ -145,6 +145,12 @@
     [native checks](tmp/tasks/dev/reference-gpu-admission-1202-Lf5RGmXI/README.md) and
     [build and access checks](tmp/tasks/dev/reference-cpu-ci-0044-CYqbZf/README.md).
 
+- [/] Verify the November 30 04:13 UTC East Dagster backup and survey journal. The exact
+  scheduled writer is running. One observer verifies its file receipt from the East claim.
+  A second observer starts the full journal parse after the checksum reader passes. Confirm
+  the same receipt, schema version, and product records. See the
+  [writer and parser follow-up](tmp/tasks/dev/east-journal-1130-0410-y38e5gMO/README.md).
+
 <!-- working-on: Create and verify daily East and Pacific mirrors of West ihv-data. -->
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Preserve the daily
