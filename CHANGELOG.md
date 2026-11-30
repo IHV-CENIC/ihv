@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+- Verify the delayed 05:31 UTC East alert-audit backup. The original Job completed at
+  05:34:07 UTC after a sampled kernel I/O wait. The isolated restore matched both table
+  fingerprints and recovered 6,234 events. See the [native and restore checks](tmp/tasks/dev/east-audit-0531-20261130-95fpODP4/README.md).
+
 - Verify recovery from the 05:12 UTC InfluxDB replication timeouts. Both replicas recorded
   a 45-second gap in standby RBD write completions. Direct reads matched 317 typed rows.
   See the [incident checks](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
