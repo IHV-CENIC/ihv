@@ -765,6 +765,11 @@
     their largest OSD write mean on `osd.18` at the same host as the 02:58 incident.
     Replication returned HTTP 204 and both databases matched 357 typed rows. See the
     [second recurrence and readback](tmp/tasks/dev/influx-wal-0419-20261130-gSO1KWSX/README.md).
+  - At 04:26 UTC, both replicas recorded eight writer timeouts and eight HTTP 500 writes.
+    The image completed writes in every sample. Its highest sampled write mean was 47.38 ms.
+    Six profiles showed WAL mutex waits. Replication returned HTTP 204 and both databases
+    matched 247 typed rows. Compare the next recurrence with the available mutex and block
+    profiles. See the [latest comparison](tmp/tasks/dev/influx-wal-0426-20261130-fP8h3Dwm/README.md).
 
 - [/] SKIP: Determine why the Kueue manager probes failed on November 25. The Kueue Deployment
   had zero available replicas from 12:08:30 to 13:48:30 UTC. The two managers recorded 15
