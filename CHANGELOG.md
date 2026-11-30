@@ -2,6 +2,9 @@
 
 ## 2026-11-30
 
+- Give the workload placement test its own two-profile registry. Removing a live hold no longer
+  prevents the test from checking that worker placement ignores backup exclusions.
+
 - Verify the ThingsBoard production backup claim on Shore c5930. A read-only Job matched the
   605,271,835-byte archive checksum and read the full restore stream with 1,599 entries. See
   the
