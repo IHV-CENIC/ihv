@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+- Verify the 02:21 UTC Central alert-audit backup. The isolated restore recovered 6,229 audit
+  events and matched both table fingerprints. Both replicas and the public route matched the
+  native completion time. See the
+  [scheduled restore](tmp/tasks/dev/central-audit-0221-20261130-2FADcKcf/README.md).
+
 - Verify the Kafka memory window after the retired container aged out. Both portal formulas
   returned 41.28% on all three monitoring routes. NRP deployment of the permanent correction
   remains open. See the
