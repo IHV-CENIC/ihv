@@ -180,12 +180,10 @@
     [indexed reader and readback check](tmp/tasks/dev/mirror-indexed-0143-xwXVym/README.md) and
     the
     [current fixture and admission checks](tmp/tasks/dev/continued-waits-1643-igcjLfYc/README.md).
-    At 02:40 UTC, the five original readers requested 10 CPU cores, 10 GiB of memory, and 10
-    GiB of ephemeral storage after publishing their first reports. Each peaked below 1
-    millicore and 48 MiB in the prior 30 minutes. Keep those readers available for later
-    assignments until the writer closes. The maintained launcher created both indexed readers
-    for a native scheduled writer on disposable claims. The writer and a separate readback
-    verified all eight files. Qualify the launcher and full readback on the production data.
+    The original East seed and all five of its readers have completed. The maintained
+    launcher created both indexed readers for a native scheduled writer on disposable claims.
+    The writer and a separate readback verified all eight files. Qualify the launcher and
+    full readback on the production data.
     See the
     [scheduled launcher and readback test](tmp/tasks/dev/mirror-scheduled-1128-y7AsdxG9/README.md),
     [live reservation and merge checks](tmp/tasks/dev/priority-waits-0239-20261127-gljmFf/README.md),
@@ -220,6 +218,9 @@
     both schedules suspended until the independent readbacks pass. See the
     [current process comparison](tmp/tasks/dev/mirror-readback-0451-20261130-EoqGbWFJ/README.md)
     and the [readback budget](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
+    The East activation dry run changed only the suspend field. Enable East after its
+    independent readback passes. See the
+    [admission check](tmp/tasks/dev/east-readback-budget-2256-TVncWT/east-activation-preflight.json).
   - Pacific's read-only inventory checked 1,000,768 paths and cleared the reserve check. The
     original writer was OOM-killed during the initial copy. The pinned retry requests one CPU
     and 2 GiB on the original claims. It started after a West claim mount timeout and began
