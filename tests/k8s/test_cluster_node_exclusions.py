@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import date
+import gzip
 import json
 from pathlib import Path
 import re
@@ -185,7 +186,7 @@ def test_check_detects_drift_and_sync_repairs_it(tmp_path: Path):
     assert sync(data, tmp_path, write=False) == []
 
 
-def test_review_cli_exit_status_and_cronjob_contract():
+def test_review_cli_exit_status_and_cronjob_contract(tmp_path):
     result = subprocess.run(
         [
             "python3",
@@ -204,7 +205,26 @@ def test_review_cli_exit_status_and_cronjob_contract():
     assert cronjob["spec"]["schedule"] == "0 16 * * 1"
     pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert pod["automountServiceAccountToken"] is False
-    assert pod["containers"][0]["command"][4] == "--manifest"
+    manifest_option, manifest_path = pod["containers"][0]["command"][-2:]
+    assert manifest_option == "--manifest"
+    assert manifest_path == "/review/cluster-node-exclusions.json"
+    (unpacker,) = pod["initContainers"]
+    packed = tmp_path / "packed"
+    packed.mkdir()
+    review_dir = tmp_path / "review"
+    review_dir.mkdir()
+    registry = MANIFEST.read_bytes()
+    archive = packed / "cluster-node-exclusions.json.gz"
+    archive.write_bytes(gzip.compress(registry))
+    command = unpacker["command"] + [
+        arg.replace("/packed/", f"{packed}/").replace("/review/", f"{review_dir}/")
+        for arg in unpacker["args"]
+    ]
+    subprocess.run(command, check=True)
+    assert (review_dir / Path(manifest_path).name).read_bytes() == registry
+
+    archive.write_bytes(archive.read_bytes()[:-1])
+    assert subprocess.run(command, capture_output=True, check=False).returncode != 0
 
 
 def _capability_node(name, *, resources=None, labels=None, ready=True):

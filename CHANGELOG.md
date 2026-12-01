@@ -5,6 +5,11 @@
 - Exclude vendored files from lint and format checks. Preserve patch context in Git whitespace
   checks.
 
+- Deploy the compressed node-review registry in `nrp-thingsboard`. The mounted ConfigMap
+  payload fell from 74,732 to 7,690 bytes. A standalone Job reproduced the full reviewer
+  report. The retry preserved the existing alert rule and CronJob schedule.
+  [Rollout checks](tmp/tasks/dev/namespace-configmap-rollout-20261201-duTpQg/README.md)
+
 ## 2026-11-30
 
 - Verify sensor-ingestion recovery after the 07:41 UTC readiness timeouts. Both API

@@ -4,13 +4,6 @@
 
 ### Urgent
 
-- [ ] Recheck retained script ConfigMaps after rollback revisions and held workloads retire.
-      Keep CVAT and runner rollback sources, TimescaleDB handoffs, the inactive PostGIS
-      revision, and suspended ODM activation. Check Argo templates and PodTemplates for the
-      legacy node-review ConfigMap in `nrp-thingsboard` before cleanup. Platform access is
-      needed for unreadable references and the inactive PostGIS revision.
-      [Current dependencies](tmp/tasks/dev/retained-configmaps-20261129-dDkRSY/README.md)
-
 - [/] Finish the remaining November 18 recovery checks for shared Prometheus and East
   shared-media readback. Preserve real failures, notification state, failed evidence, stored
   versions, and storage holds.
@@ -158,3 +151,9 @@
 ### Maintenance
 
 ## Deferred
+
+- [ ] Recheck retained ConfigMaps after namespace owners retire rollback revisions or held
+      workloads. Keep the rollback sources, TimescaleDB handoffs, inactive PostGIS revision,
+      and suspended ODM activation while they remain referenced. Limit the recheck to readable
+      resources in project namespaces.
+      [Retained references](tmp/tasks/dev/retained-configmaps-20261130-rlbGZo/README.md)

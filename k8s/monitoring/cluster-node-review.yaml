@@ -63,11 +63,36 @@ spec:
             runAsNonRoot: true
             runAsUser: 65532
             runAsGroup: 65532
+            fsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: unpack-registry
+              image: &review-image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:05fc05821dcd1afd8a5eaddaf81bbcf8227478d2addd6b05c4d81dcd81f8335d
+              command: [sh, -ec]
+              args:
+                - gzip -dc /packed/cluster-node-exclusions.json.gz > /review/cluster-node-exclusions.json
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 16Mi
+                limits:
+                  cpu: 50m
+                  memory: 16Mi
+              securityContext: &review-security
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: packed-registry
+                  mountPath: /packed
+                  readOnly: true
+                - name: review
+                  mountPath: /review
           containers:
             - name: review
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:05fc05821dcd1afd8a5eaddaf81bbcf8227478d2addd6b05c4d81dcd81f8335d
+              image: *review-image
               command:
                 - python3
                 - -B
@@ -82,16 +107,19 @@ spec:
                 limits:
                   cpu: 100m
                   memory: 64Mi
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop: [ALL]
+              securityContext: *review-security
               volumeMounts:
                 - name: review
                   mountPath: /review
                   readOnly: true
           volumes:
             - name: review
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Mi
+            - name: packed-registry
               configMap:
-                name: ihv-cluster-node-review-registry
+                name: ihv-cluster-node-review-registry-gzip
+                items:
+                  - key: cluster-node-exclusions.json.gz
+                    path: cluster-node-exclusions.json.gz
