@@ -224,6 +224,10 @@ material, generated output, and runtime data. macOS supplies the `xmllint` and `
 used by these checks. The INI and Nginx commands bind their concrete validators and help
 descriptions directly to one shared ordered path-validation command owner.
 
+Mark imported files with `ihv-lint-exclude` in `.gitattributes` for tracked-file checks. Keep
+exclusions for Prettier and Ruff in their own configuration. Git skips whitespace checks on
+`.patch` files to preserve patch context.
+
 Both development environments use the latest Python 3.14 patch. Dagster and dagster-k8s still
 use the dedicated `map/.venv` environment because their Protobuf constraint is incompatible
 with the ChirpStack API generated-code runtime required by the general environment. The

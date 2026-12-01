@@ -21,6 +21,7 @@ def tracked_python_paths(
 
     Returns:
         Paths outside vendor, metadata, reference, and scratch directories.
+        The ihv-lint-exclude Git attribute also excludes a path.
         Any directory segment with an excluded name removes the path.
 
     Raises:
@@ -30,7 +31,16 @@ def tracked_python_paths(
     """
 
     output = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
+        [
+            "git",
+            "-C",
+            str(root),
+            "ls-files",
+            "-z",
+            "--",
+            "*.py",
+            ":(exclude,attr:ihv-lint-exclude)**",
+        ],
         check=True,
         capture_output=True,
     ).stdout

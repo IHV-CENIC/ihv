@@ -1,0 +1,20 @@
+# Skip style checks for imported files and captured source evidence.
+[attr]ihv-lint-exclude -whitespace
+/reference/** ihv-lint-exclude
+/k8s/ci/runner_postrenderer/scripts/** ihv-lint-exclude
+/metadata/iOS_v1.9.2/** ihv-lint-exclude
+/metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/** ihv-lint-exclude
+/metadata/sdk_demo_1.9.11/** ihv-lint-exclude
+/splat/_vendor/** ihv-lint-exclude
+/map/frontend/src/styles/_vendor/shadcn.css ihv-lint-exclude
+/notebooks/hub_chart_scripts/** ihv-lint-exclude
+/sensors/chirpstack/codecs/em300_di_decoder.js ihv-lint-exclude
+/sensors/chirpstack/codecs/em500_pp_decoder.js ihv-lint-exclude
+/sensors/dragino-gateway/reference-pages/** ihv-lint-exclude
+/sensors/dragino-gateway/source/** ihv-lint-exclude
+/sensors/influxdb/influxdb-oss-v2-api.yml ihv-lint-exclude
+/tests/fixtures/operational_evidence/teros22/sdi12-codec-20261112.js ihv-lint-exclude
+/yolo/cvat/database_scripts/** ihv-lint-exclude
+
+# Context lines in patches have a leading space before the original content.
+*.patch -whitespace

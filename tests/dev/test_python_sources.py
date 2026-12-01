@@ -13,7 +13,7 @@ from dev.tools.python_sources import tracked_python_paths
 def test_source_discovery_preserves_filters_order_and_missing_policy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Keep unusual filenames, nested tests, and missing paths under explicit policy."""
+    """Keep first-party paths in order and exclude marked third-party files."""
 
     for name in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
         monkeypatch.delenv(name, raising=False)
@@ -24,6 +24,8 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         "deleted.py",
         "nested/tests/helper.py",
         "tests/test_app.py",
+        "pkg/adapter.py",
+        "pkg/upstream.py",
         "pkg/reference/skip.py",
         "_vendor/skip.py",
         "metadata/skip.py",
@@ -34,6 +36,9 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("pass\n", encoding="utf-8")
+    (tmp_path / ".gitattributes").write_text(
+        "/pkg/upstream.py ihv-lint-exclude\n", encoding="utf-8"
+    )
     subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
     (tmp_path / "deleted.py").unlink()
     (tmp_path / "untracked.py").write_text("pass\n", encoding="utf-8")
@@ -42,12 +47,14 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         tmp_path / "a space.py",
         tmp_path / "b\nline.py",
         tmp_path / "nested/tests/helper.py",
+        tmp_path / "pkg/adapter.py",
     ]
     assert tracked_python_paths(tmp_path, include_tests=True, existing_only=False) == [
         tmp_path / "a space.py",
         tmp_path / "b\nline.py",
         tmp_path / "deleted.py",
         tmp_path / "nested/tests/helper.py",
+        tmp_path / "pkg/adapter.py",
         tmp_path / "tests/test_app.py",
     ]
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-01
+
+- Exclude vendored files from lint and format checks. Preserve patch context in Git whitespace
+  checks.
+
 ## 2026-11-30
 
 - Verify sensor-ingestion recovery after the 07:41 UTC readiness timeouts. Both API

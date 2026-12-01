@@ -14,6 +14,8 @@ DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
 DAGSTER_TEST_PATHS = $(wildcard tests/ingestion/dagster/test_map_ingestion_dagster_*.py)
 MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
 PRETTIER = ./node_modules/.bin/prettier
+LINT_PATH_EXCLUSIONS = ':(exclude,attr:ihv-lint-exclude)**'
+TRACKED_LINT_FILES = git ls-files -z -- $(LINT_PATH_EXCLUSIONS)
 MARKDOWN_PATHS = '*.md' '*.md.bak'
 MARKDOWN_ARCHIVE_PATHS = '*.md.bak'
 JAVASCRIPT_PATHS = '*.js'
@@ -24,12 +26,7 @@ POWERSHELL_PATHS = '*.ps1'
 XML_PATHS = '*.qgs' '*.qlr' '*.qmd'
 PLIST_TEMPLATE_PATHS = '*.plist.tpl'
 SHELLCHECK_PATHS = '*.sh' \
-	':(glob)**/.envrc' \
-	':(exclude)reference/**' \
-	':(exclude)splat/_vendor/**' \
-	':(exclude)metadata/iOS_v1.9.2/**' \
-	':(exclude)metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/**' \
-	':(exclude)metadata/sdk_demo_1.9.11/**'
+	':(glob)**/.envrc'
 SHELL_TESTS = tests/storage/macos/test_macos_install_summary.sh \
 	tests/storage/macos/test_macos_s3_mount_health.sh \
 	tests/storage/macos/test_macos_s3_mount_recovery.sh
@@ -95,10 +92,10 @@ all:
 
 format:
 	npm run format
-	git ls-files -z -- $(MARKDOWN_ARCHIVE_PATHS) | \
+	$(TRACKED_LINT_FILES) $(MARKDOWN_ARCHIVE_PATHS) | \
 		xargs -0 $(PRETTIER) --write --parser markdown
-	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
-	git ls-files -z -- $(POWERSHELL_PATHS) | \
+	$(TRACKED_LINT_FILES) $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
+	$(TRACKED_LINT_FILES) $(POWERSHELL_PATHS) | \
 		xargs -0 pwsh -NoProfile -NonInteractive -File dev/checks/check_powershell.ps1 -Write
 	$(RUFF) format .
 
@@ -106,7 +103,7 @@ lint:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions check
 	npm run format:check
 	@set --; \
-		for workflow_file in $$(git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
+		for workflow_file in $$(git ls-files -- $(LINT_PATH_EXCLUSIONS) '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
 			[ ! -e "$$workflow_file" ] || set -- "$$@" "$$workflow_file"; \
 		done; \
 		if [ "$$#" -gt 0 ]; then \
@@ -114,21 +111,21 @@ lint:
 		else \
 			echo "actionlint: no tracked GitHub Actions workflows"; \
 		fi
-	git ls-files -z -- $(MARKDOWN_ARCHIVE_PATHS) | \
+	$(TRACKED_LINT_FILES) $(MARKDOWN_ARCHIVE_PATHS) | \
 		xargs -0 $(PRETTIER) --check --parser markdown
 	$(RUFF) format --check .
 	$(RUFF) check .
-	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT)
-	git ls-files -z -- $(JAVASCRIPT_PATHS) | xargs -0 -n1 node --check
-	git ls-files -z -- $(DOCKERFILE_PATHS) | xargs -0 hadolint
-	git ls-files -z -- $(POWERSHELL_PATHS) | \
+	$(TRACKED_LINT_FILES) $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT)
+	$(TRACKED_LINT_FILES) $(JAVASCRIPT_PATHS) | xargs -0 -n1 node --check
+	$(TRACKED_LINT_FILES) $(DOCKERFILE_PATHS) | xargs -0 hadolint
+	$(TRACKED_LINT_FILES) $(POWERSHELL_PATHS) | \
 		xargs -0 pwsh -NoProfile -NonInteractive -File dev/checks/check_powershell.ps1
-	git ls-files -z -- $(XML_PATHS) | xargs -0 xmllint --noout
-	git ls-files -z -- $(PLIST_TEMPLATE_PATHS) | \
+	$(TRACKED_LINT_FILES) $(XML_PATHS) | xargs -0 xmllint --noout
+	$(TRACKED_LINT_FILES) $(PLIST_TEMPLATE_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || plutil -lint "$$path" || exit; done' sh
 	$(PYTHON) -m dev.checks.check_ini_files mypy.ini setup.cfg
 	$(PYTHON) -m dev.checks.check_nginx_config map/frontend/nginx.conf
-	git ls-files -z -- $(SHELLCHECK_PATHS) | \
+	$(TRACKED_LINT_FILES) $(SHELLCHECK_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
 	git diff --check
 	$(MAKE) --no-print-directory mypy

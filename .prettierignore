@@ -26,10 +26,14 @@ sensors/chirpstack/reconciliation/sensor-store-parity.json
 temp/
 .tmp/
 splat/_vendor/
+map/frontend/src/styles/_vendor/shadcn.css
 metadata/iOS_v1.9.2/
 metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/
 metadata/sdk_demo_1.9.11/
+k8s/ci/runner_postrenderer/scripts/
+notebooks/hub_chart_scripts/
 sensors/influxdb/influxdb-oss-v2-api.yml
+yolo/cvat/database_scripts/
 
 # Pinned byte-for-byte to the reviewed Milesight upstream source hash.
 sensors/chirpstack/codecs/em300_di_decoder.js
