@@ -39,7 +39,10 @@ def test_all_regional_commands_restore_from_the_image_context(tmp_path, monkeypa
         pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         container = pod["containers"][0]
         assert "scripts" not in {v["name"] for v in pod["volumes"]}
-        command = [sys.executable, *container["command"][1:-1]]
+        # The failure-logging wrapper runs the regional program as its child command.
+        wrapper, program = container["command"][:3], container["command"][3:]
+        assert wrapper == ["python3", "/failure-code/failure-logging.pyz", "--"]
+        command = [sys.executable, *program[1:-1]]
         restored = tmp_path / (job["metadata"]["name"] + "-restored")
         command += ["restore", str(archive), str(restored)]
         environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}

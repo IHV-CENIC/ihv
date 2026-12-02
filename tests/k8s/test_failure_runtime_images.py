@@ -98,9 +98,9 @@ def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
         for path in (tmp_path / directory).glob("*.yaml"):
             before[path] = path.read_text()
     image = IMAGE_REPOSITORY + "@sha256:" + "a" * 64
-    assert update_image(image, root=tmp_path, check=True) == 21
+    assert update_image(image, root=tmp_path, check=True) == 22
     assert all(path.read_text() == source for path, source in before.items())
-    assert update_image(image, root=tmp_path) == 21
+    assert update_image(image, root=tmp_path) == 22
     for path, source in before.items():
         import re
 
