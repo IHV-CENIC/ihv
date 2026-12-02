@@ -1,0 +1,174 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ihv-failed-job-archive
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-failed-job-archive
+    app.kubernetes.io/part-of: ihv-observability
+---
+# Read access only. The sweeper uploads evidence to S3 and changes no Kubernetes object.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-failed-job-archive-read
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-failed-job-archive
+    app.kubernetes.io/part-of: ihv-observability
+rules:
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-failed-job-archive-read
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-failed-job-archive
+    app.kubernetes.io/part-of: ihv-observability
+subjects:
+  - kind: ServiceAccount
+    name: ihv-failed-job-archive
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-failed-job-archive-read
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-failed-job-archive
+  namespace: ihv-cenic
+  labels: &labels
+    app.kubernetes.io/name: ihv-failed-job-archive
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 240
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: *labels
+        spec:
+          serviceAccountName: ihv-failed-job-archive
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values: [us-west]
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/arch
+                        operator: In
+                        values: [amd64]
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - gpn-fiona-mizzou-7.rnet.missouri.edu
+                          - pas.pitt.net.internet2.edu
+                          - pas.hart2.net.internet2.edu
+                          - hcc-chase-shor-c4705.unl.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - hcc-nrp-shor-c5834.unl.edu
+                          - nautilus01.hsrn.nyu.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - bak-hpc1.csub.edu
+                          - bak-hpc2.csub.edu
+                          - k8s-3090-01.clemson.edu
+                          - k8s-3090-01.usd.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-prp-c5038.unl.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - starlightdtn108.scidmz.northwestern.edu
+                          - gdc-mren-dtn.scidmz.northwestern.edu
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: archive
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:52986759a9b7c749e14d7618b402c24379b97b40f330740f09f7727a0e1f396f
+              imagePullPolicy: IfNotPresent
+              workingDir: /opt/ihv-runtime
+              command:
+                - python3
+                - -m
+                - k8s.failure_logging.archive_failed_jobs
+                - --namespace
+                - ihv-cenic
+                - --window-minutes
+                - "1440"
+              env:
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: AWS_EC2_METADATA_DISABLED
+                  value: "true"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 512Mi
+                limits:
+                  cpu: 200m
+                  memory: 512Mi
+              volumeMounts:
+                - name: temporary
+                  mountPath: /tmp
+          volumes:
+            - name: temporary
+              emptyDir:
+                sizeLimit: 512Mi

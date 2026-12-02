@@ -44,11 +44,13 @@ heartbeat checks still use the unavailable Map API. See the
 
 ## Kubernetes CronJobs
 
-`IHVCronJobRunFailed` covers every listed CronJob. It fires when the newest failed Job started
-after the last successful run and that condition persists for two minutes. Last-success
-recording retains five minutes of observed kube-state-metrics samples. Short scrape gaps
-therefore do not erase success or create false stale or run-failure transitions. A later
-success clears the warning for a retained failure.
+`IHVCronJobRunFailed` covers every listed CronJob except `ihv-failed-job-archive`. That sweeper
+runs every five minutes, and its next run archives a failed run. Its staleness rule reports an
+outage. The run-failed rule fires when the newest failed Job started after the last successful
+run and that condition persists for two minutes. Last-success recording retains five minutes of
+observed kube-state-metrics samples. Short scrape gaps therefore do not erase success or create
+false stale or run-failure transitions. A later success clears the warning for a retained
+failure.
 
 A five-minute range over the latest terminal-failure recording preserves the pending/firing
 series across short kube-state-metrics scrape gaps. This prevents one unchanged failure from
@@ -81,6 +83,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `chirpstack-archive-backup-east`        | Every hour       | 3 hours, dedicated critical rule     | East CephFS encrypted archive copy                                      |
 | `nrp-thingsboard` | `ihv-prometheus-alert-email`            | Every minute     | 420 seconds, dedicated critical rule | External monitor and Alertmanager                                       |
 | `ihv-cenic`       | `cvat-import-worker-autoscaler`         | Every minute     | 10 minutes                           | Generic cluster Job monitoring only                                     |
+| `ihv-cenic`       | `ihv-failed-job-archive`                | Every 5 minutes  | 30 minutes                           | Staleness only, because the next run archives a failed run              |
 | `ihv-cenic`       | `ihv-purpleair-sync`                    | Every 10 minutes | 30 minutes                           | Generic cluster Job monitoring only                                     |
 | `ihv-cenic`       | `map-dagster-run-pod-health`            | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `map-postgis-tls-health`                | Every 15 minutes | 30 minutes                           | Active database certificate expiry                                      |

@@ -33,6 +33,7 @@ EXPECTED_CRONJOBS = {
     "direct-odm-state-backup-pacific",
     "direct-odm-state-backup-east",
     "ihv-cephfs-free-space-health",
+    "ihv-failed-job-archive",
     "ihv-chirpstack-archive-deadman",
     "ihv-chirpstack-archive-backup-deadman",
     "ihv-mcp-restart",

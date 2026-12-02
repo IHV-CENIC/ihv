@@ -701,6 +701,25 @@ Secret references before deploying into another namespace. Keep role permissions
 Diagnostic upload is a failure path. Native controls must disable application notifications and
 use isolated state. Private artifact readback is separate from natural schedule success.
 
+## Failed-Job evidence sweeper
+
+The `ihv-failed-job-archive` CronJob runs `k8s.failure_logging.archive_failed_jobs` every five
+minutes from the pinned failure runtime image. Each run archives the `ihv-cenic` Jobs that
+failed in the last day, with their Pods, logs, and events. This includes Jobs that fail before
+their containers start and Jobs without the wrapper. Its Role can only get and list Jobs, Pods,
+Pod logs, and events. The sweeper changes no Kubernetes object and deletes nothing in S3.
+
+To find a bundle, list `s3://ihv-cenic/_logs/job/ihv-cenic/<Job name>/`. Each folder has the
+time of a `FailureTarget` or `Failed` condition as its name. A complete folder contains
+`capture-complete.json`. A Pod that is deleted before the next run keeps only its events.
+
+A failed sweeper run is itself a failed Job, so the next run archives it. The staleness rule
+reports a sweeper that has not succeeded for 30 minutes. To deploy the manifest, run:
+
+```bash
+kubectl apply -f k8s/monitoring/failed-job-archive.yaml
+```
+
 ## Probe timeout evidence
 
 Use the read-only timeline command after a CVAT server or Kafka broker 2 probe timeout:

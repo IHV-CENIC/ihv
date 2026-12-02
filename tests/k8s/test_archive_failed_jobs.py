@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+import yaml
 
 from k8s.failure_logging import archive_failed_jobs as archive
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
@@ -368,3 +369,27 @@ def test_main_exits_1_when_an_archive_fails(
 
     assert archive.main(["--namespace", "ihv-cenic"]) == code
     assert len(store.writes) == (2 if fail is None else 0)
+
+
+def test_sweeper_manifest_grants_only_reads_and_runs_one_sweep_at_a_time() -> None:
+    """The deployed sweeper must not be able to change or delete any Kubernetes object."""
+    path = Path(__file__).resolve().parents[2] / "k8s/monitoring/failed-job-archive.yaml"
+    documents = {
+        document["kind"]: document for document in yaml.safe_load_all(path.read_text())
+    }
+    rules = documents["Role"]["rules"]
+    assert {verb for rule in rules for verb in rule["verbs"]} == {"get", "list"}
+    resources = {resource for rule in rules for resource in rule["resources"]}
+    assert resources == {"jobs", "pods", "pods/log", "events"}
+    account = documents["ServiceAccount"]["metadata"]["name"]
+    binding = documents["RoleBinding"]
+    assert binding["roleRef"]["name"] == documents["Role"]["metadata"]["name"]
+    assert binding["subjects"] == [
+        {"kind": "ServiceAccount", "name": account, "namespace": "ihv-cenic"}
+    ]
+    cronjob = documents["CronJob"]["spec"]
+    assert cronjob["concurrencyPolicy"] == "Forbid"
+    pod = cronjob["jobTemplate"]["spec"]["template"]["spec"]
+    assert pod["serviceAccountName"] == account
+    (container,) = pod["containers"]
+    assert container["command"][:3] == ["python3", "-m", archive.__name__]

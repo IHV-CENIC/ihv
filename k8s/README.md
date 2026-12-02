@@ -38,7 +38,9 @@ outside this directory.
   folder. A run that sees both states archives only the `Failed` state. The sweeper uploads
   `capture-complete.json` last, and later runs skip a state with that marker. It reads
   Kubernetes objects and changes none of them. The failure runtime build stages this module
-  directly, so keep it out of the shared inventory.
+  directly, so keep it out of the shared inventory. The `ihv-failed-job-archive` CronJob runs
+  it every five minutes. See the
+  [sweeper notes](monitoring/README.md#failed-job-evidence-sweeper).
 
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by the failure runtime and other service-image build contexts that execute those Python
