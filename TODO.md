@@ -217,13 +217,18 @@
       these posts are acceptable. The bridge posts every IHV alert transition there and sends
       it by email.
 
-- [ ] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. On December 2, about
-      25 manifests used five digests: 19 references to `93bb717c` from November 17, 10 to
-      `035a3db2` from November 19, and one each to `6336a086`, `88a3f5c5`, and `9557499a` from
-      November 26 to 29. Pipeline 95684 reused `9557499a` for the current wrapper inputs. Next,
-      move the other 31 references to it in batches, with one passing run per workload, and add
-      a check that all manifests use one pin.
-      [Pin spread](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
+- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. Consumers that send
+  failure alerts stay on the runtimes qualified for alert delivery. Every consumer that sets
+  `SEND_FAILURE_ALERTS=0` now uses `9557499a`, and a test requires that. TLS health and the
+  CVAT import autoscaler passed on it. Next, apply the alert-audit and CVAT backup CronJobs
+  after registry downloads are fast again, then qualify `9557499a` for the alert senders.
+  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
+
+- [ ] Keep the PurpleAir sync from failing while its node downloads the wrapper image. On
+      December 2 the download took 15 to 39 minutes, past the Job's 300-second deadline, and
+      the sync failed from 20:40 UTC. Decide between a longer deadline, a smaller wrapper
+      image, or placement on nodes that already hold it.
+      [Download times](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at

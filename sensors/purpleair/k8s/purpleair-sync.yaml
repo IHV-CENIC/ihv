@@ -53,7 +53,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:88a3f5c5342741ce5ed36a2f62fb08c8796c30916fdfc2a661470ad14846b604
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9557499aef85438e9fd78326a0518f5f35294e69d5b6b2b4ccbf89dd14f7e682
               imagePullPolicy: IfNotPresent
               command:
                 [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]

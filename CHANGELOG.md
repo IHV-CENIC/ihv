@@ -2,6 +2,12 @@
 
 ## 2026-12-02
 
+- Move every failure-logging consumer that sets `SEND_FAILURE_ALERTS=0` to the current wrapper
+  runtime `9557499a`, and require that in a test. Consumers that send failure alerts keep the
+  runtimes qualified for alert delivery. TLS health and the CVAT import autoscaler passed on
+  the new pin. The backup CronJobs move after registry downloads recover.
+  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
+
 - Count the three failure-runtime references that the alert-audit wrapper added. The release
   update tool now expects 31 references in 23 files, so `make all` passes again after
   `51521927`.

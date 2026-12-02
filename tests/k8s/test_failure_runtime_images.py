@@ -16,6 +16,25 @@ QUALIFIED_ARCHIVE_IMAGE = (
 )
 
 
+# Consumers that send failure alerts keep the runtime qualified for alert delivery.
+SENDER_CRONJOBS = frozenset(
+    {
+        "cephfs-webdav-restart",
+        "dagster-webdav-restart",
+        "ihv-cephfs-free-space-health",
+        "__CRONJOB_NAME__",
+        "jhub-hub-restart",
+        "jhub-proxy-restart",
+        "map-dagster-restart",
+        "map-dagster-run-pod-health",
+        "map-postgis-restart",
+        "map-stac-api-restart",
+        "ihv-chirpstack-archive-backup-deadman",
+        "ihv-chirpstack-archive-deadman",
+    }
+)
+
+
 def _pod_specs(value):
     if isinstance(value, dict):
         if "containers" in value and "volumes" in value:
@@ -182,20 +201,7 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
     """Keep all twelve core consumers able to archive a future enabled notification."""
     from k8s.images.update_failure_runtime_image import DIRECTORIES
 
-    expected = {
-        "cephfs-webdav-restart",
-        "dagster-webdav-restart",
-        "ihv-cephfs-free-space-health",
-        "__CRONJOB_NAME__",
-        "jhub-hub-restart",
-        "jhub-proxy-restart",
-        "map-dagster-restart",
-        "map-dagster-run-pod-health",
-        "map-postgis-restart",
-        "map-stac-api-restart",
-        "ihv-chirpstack-archive-backup-deadman",
-        "ihv-chirpstack-archive-deadman",
-    }
+    expected = set(SENDER_CRONJOBS)
     found = set()
     for directory in DIRECTORIES:
         for path in (ROOT / directory).glob("*.yaml"):
@@ -302,3 +308,28 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     assert (
         'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in container["args"][0]
     )
+
+
+def test_archive_consumers_share_one_runtime_pin() -> None:
+    """Every managed consumer that sends no failure alert uses one runtime digest."""
+    import re
+
+    from k8s.images.update_failure_runtime_image import DIRECTORIES, IMAGE_REPOSITORY
+
+    def sends_no_alert(document) -> bool:
+        return any(
+            entry.get("name") == "SEND_FAILURE_ALERTS" and entry.get("value") == "0"
+            for pod in _pod_specs(document)
+            for container in pod.get("initContainers", []) + pod["containers"]
+            for entry in container.get("env", [])
+        )
+
+    pattern = re.compile(re.escape(IMAGE_REPOSITORY) + r"@sha256:[0-9a-f]{64}")
+    pins = set()
+    for directory in DIRECTORIES:
+        for path in (ROOT / directory).glob("*.yaml"):
+            for document in yaml.safe_load_all(path.read_text()):
+                name = (document or {}).get("metadata", {}).get("name")
+                if name not in SENDER_CRONJOBS and sends_no_alert(document):
+                    pins.update(pattern.findall(yaml.safe_dump(document)))
+    assert len(pins) == 1, sorted(pins)
