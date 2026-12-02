@@ -191,9 +191,13 @@
   `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
   does. The wrapper saves each failed command's log to S3 before Kubernetes removes the Pod,
   and it sends no message. The three CVAT backups now use it, and a wrapped East run passed.
-  Next, cover the mirror CronJobs, seed copies, and readbacks. Change the East mirror CronJob
-  only after its natural-copy observer finishes.
-  [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
+  Next, wrap the 11 readback and report Job manifests, whose S3 Jobs already use the same
+  `s3-credentials` Secret. Seed copies run from the mirror CronJobs, so wrapping them covers
+  the seeds. Change the East mirror CronJob and East reader only after the natural-copy
+  observer finishes. [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
+  and [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md)
+  - Also wrap the three alert-audit backup CronJobs. A West run failed at 12:11 UTC on December
+    2, and NRP removed its Pod before its log was saved.
 
 - [x] Alert through the IHV bridge when a standalone data-protection Job fails.
       `IHVDataProtectionJobFailed` matches failed readback, `regional-s3-report-*`, and
@@ -252,10 +256,12 @@
       December 2 the user set a West-first rule. Persistent services run in West on West
       storage. Other pools keep scheduled storage mirrors, and a Pod starts there only to fail
       over. The standby serves the anonymous public API and the read proxy, so it stays a
-      running service. Create a West claim, resync it from the primary, compare typed rows, and
-      then move the `influxdb-standby` Service. The daily Central backups stay the mirror
-      outside West. Keep the south-east claim until the user approves its deletion.
-      [Typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
+      running service. Its data used 734 MB on December 2. Plan: create a West claim, stop the
+      standby for a few minutes, copy the data directory, and start it on a West node with the
+      new claim. The primary queues replication writes during the stop, and the read proxy
+      fails over to the primary. Then compare typed rows. Ask the user for a time first,
+      because the public API pauses. Keep the south-east claim until the user approves its
+      deletion. [Typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
 
 - [ ] Apply the West-first rule to the other persistent database Pods outside West. These ran
       on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
