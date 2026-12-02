@@ -181,6 +181,11 @@
       the `ihv-*-seed-*` copies. Keep diagnostic Jobs out of the rule.
       [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md)
 
+- [x] Repair the stale Makefile scope test. Commit `a8ee6fc0` added the `ihv-lint-exclude`
+      pathspec to every tracked-file scope, and the test still expected the older text. The
+      test now requires that pathspec and the `.gitattributes` exclusions for vendored trees.
+      [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)
+
 ### Maintenance
 
 ## Deferred

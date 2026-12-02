@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+- Repair the Makefile scope test for the vendored-file exclusion from `a8ee6fc0`. The test now
+  requires the `ihv-lint-exclude` pathspec and the `.gitattributes` exclusions for vendored
+  trees. [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)
+
 - Record the end of the November 29 Pacific seed retry. It reached its 72-hour deadline at
   01:40 UTC on December 2. NRP's shared `KubeJobFailed` alert fires for it, but no IHV rule
   delivers it. Pacific Ceph still reports slow metadata I/O and five incomplete placement

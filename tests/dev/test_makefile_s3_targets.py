@@ -56,7 +56,10 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
 
     assert format_run.returncode == 0, format_run.stderr
     assert "npm run format" in format_run.stdout
-    assert "git ls-files -z -- '*.md'" in format_run.stdout
+    assert (
+        "git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' '*.md' '*.md.bak'"
+        in format_run.stdout
+    )
     assert "'*.md.bak'" in format_run.stdout
     assert "prettier --write --parser markdown" in format_run.stdout
     assert "markdownlint-cli2 --fix" in format_run.stdout
@@ -65,7 +68,10 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert lint_run.returncode == 0, lint_run.stderr
     assert "npm run format:check" in lint_run.stdout
     assert "actionlint" in lint_run.stdout
-    assert "git ls-files -- '.github/workflows/*.yml'" in lint_run.stdout
+    assert (
+        "git ls-files -- ':(exclude,attr:ihv-lint-exclude)**' '.github/workflows/*.yml'"
+        in lint_run.stdout
+    )
     assert "prettier --check --parser markdown" in lint_run.stdout
     assert "-m ruff format --check ." in lint_run.stdout
     assert "-m ruff check ." in lint_run.stdout
@@ -83,9 +89,12 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
         assert command in lint_run.stdout
     assert "':(glob)**/Dockerfile*'" in lint_run.stdout
     assert "':(exclude,glob)**/*.dockerignore'" in lint_run.stdout
-    assert "git ls-files -z -- '*.sh'" in lint_run.stdout
-    assert "':(exclude)splat/_vendor/**'" in lint_run.stdout
-    assert "':(exclude)metadata/iOS_v1.9.2/**'" in lint_run.stdout
+    assert "git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' '*.sh'" in lint_run.stdout
+    attributes = (REPOSITORY_ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    assert {
+        "/splat/_vendor/** ihv-lint-exclude",
+        "/metadata/iOS_v1.9.2/** ihv-lint-exclude",
+    } <= set(attributes)
     assert "shellcheck -x -P SCRIPTDIR --severity=warning" in lint_run.stdout
     assert "git diff --check" in lint_run.stdout
     assert all_run.returncode == 0, all_run.stderr
