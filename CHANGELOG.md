@@ -2,6 +2,14 @@
 
 ## 2026-12-02
 
+- Archive every failed Job in `ihv-cenic` with its Pods, logs, and events. The
+  `ihv-failed-job-archive` CronJob runs `k8s.failure_logging.archive_failed_jobs` every five
+  minutes on failure runtime `52986759`, with a Role that can only read. Each failure state
+  gets one folder under `s3://ihv-cenic/_logs/job/`, and `capture-complete.json` goes last. The
+  first run archived the 20 failures of the last day. A probe whose image could not download
+  kept its Pod events after Kubernetes deleted the Pod.
+  [Rollout and checks](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md)
+
 - Upgrade the project image runner to Runner 19.5.4 with chart 0.94.4. The upgrade used only
   namespace access. IHV job 201679 and MCP pipeline 95715 passed on the new manager, and the
   four inactive ReplicaSets are retired. No workload mounts the legacy runner ConfigMap now.

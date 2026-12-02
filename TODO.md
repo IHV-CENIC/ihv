@@ -217,12 +217,11 @@
       these posts are acceptable. The bridge posts every IHV alert transition there and sends
       it by email.
 
-- [/] Archive every failed Job in `ihv-cenic` with its Pods, logs, and events within five
-  minutes. On December 2 several Jobs failed before their containers started or after NRP
-  removed their Pods. Kubernetes keeps events for about one hour, so those failures left
-  nothing to trace. The sweeper module reuses the failure-log capture and S3 upload. It reads
-  Kubernetes objects only and uploads an S3 completion marker after each bundle. Next, deploy
-  its CronJob on the rebuilt failure-runtime image and verify it with a failing test Job.
+- [x] Archive every failed Job in `ihv-cenic` with its Pods, logs, and events within five
+      minutes. The `ihv-failed-job-archive` CronJob runs every five minutes with a read-only
+      Role. Its first run archived the 20 failures of the last day. A probe whose image could
+      not download kept its Pod events after Kubernetes deleted the Pod.
+      [Rollout and checks](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md)
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. Consumers that send
   failure alerts stay on the runtimes qualified for alert delivery. Every consumer that sets
