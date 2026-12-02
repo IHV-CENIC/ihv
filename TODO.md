@@ -8,10 +8,11 @@
   shared-media readback. Preserve real failures, notification state, failed evidence, stored
   versions, and storage holds.
   [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
-  - [/] Qualify the CPU-first nightly reference coordinator from MCP commit `60cd096`. Next,
+  - [/] Qualify the CPU-first nightly reference coordinator from MCP commit `60cd096`. Its
+    account, Role, and RoleBinding are live and passed 17 impersonated access checks. Next,
     push MCP commits `60cd096` and `5c1b5a2` after approval. Build the CPU image from CI. Then
     qualify `skip` and `index` against a test writer CronJob. Keep the GPU schedule active
-    until the cutover. Retain one GPU writer for changed inputs.
+    until the cutover, with one GPU writer for changed inputs.
     [Coordinator design and probe](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md)
     and
     [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md).
@@ -106,7 +107,7 @@
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
-  on its original claims.
+  on its original claims. On December 2, 45 of 1,024 placement groups were still degraded.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
 
 - [/] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
@@ -123,7 +124,7 @@
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
   - Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity block
-    the original workload checks.
+    the original workload checks. On December 2, all three still had NRP issue taints.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md)
   - Qualify delivery, capture, and active CVAT import on Cisco1.
     [Bridge read](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md)

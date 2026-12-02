@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-02
+
+- Provision the reference coordinator account, Role, and RoleBinding from MCP commit `60cd096`.
+  All 17 impersonated access checks gave the expected result. No Pod uses the account yet.
+  [Account checks](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md)
+
+- Recheck the waiting West ThingsBoard pool and GPU node holds. The `rbd` pool still had 45
+  degraded placement groups of 1,024, down from 211. All three held GPU nodes still had NRP
+  issue taints.
+
 ## 2026-12-01
 
 - Normalize file modes in the MCP image context. MCP commit `5c1b5a2` exports `0644` and `0755`
