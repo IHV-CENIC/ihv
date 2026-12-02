@@ -214,21 +214,37 @@
       test now requires that pathspec and the `.gitattributes` exclusions for vendored trees.
       [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)
 
+- [ ] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
+      instance. The user approved the upgrade on December 2 if it needs no cluster-admin
+      access. Start after pipeline 95658 and later push pipelines finish. Pause the runner and
+      follow its upgrade steps. Qualify one controlled build for IHV and one for MCP. Then
+      retire runner Helm revisions 1 to 4 and the inactive ReplicaSets that keep the retained
+      runner ConfigMap. [Runner configuration](k8s/ci/README.md#image-backed-runner-startup)
+
+- [ ] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
+      December 2 the user set a West-first rule. Persistent services run in West on West
+      storage. Other pools keep scheduled storage mirrors, and a Pod starts there only to fail
+      over. The standby serves the anonymous public API and the read proxy, so it stays a
+      running service. Create a West claim, resync it from the primary, compare typed rows, and
+      then move the `influxdb-standby` Service. The daily Central backups stay the mirror
+      outside West. Keep the south-east claim until the user approves its deletion.
+      [Typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
+
+- [ ] Apply the West-first rule to the other persistent database Pods outside West. These ran
+      on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
+      `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
+      PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
+      PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. Move
+      West-storage Pods that run on Central or East nodes to West nodes. The Pacific replica
+      memory task ends when that replica retires. Delete no claim or database resource without
+      the user's approval for that object, because an operator can delete its claim.
+
 ### Maintenance
 
 - [ ] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or late
       Job in its task, with the saved logs. The check sends no message.
 
 ## Deferred
-
-- [ ] Decide whether to move the InfluxDB standby to storage outside `rook-south-east`. Its RBD
-      write stalls cause writer timeouts but lost no rows on December 2. A move needs a new
-      claim, a full resync, and a typed-row comparison before the old claim is released.
-      [Typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
-
-- [ ] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
-      instance. Pause the runner and follow its upgrade steps. Qualify one controlled build for
-      IHV and one for MCP. [Runner configuration](k8s/ci/README.md#image-backed-runner-startup)
 
 - [ ] Recheck retained ConfigMaps after namespace owners retire rollback revisions or held
       workloads. Keep the rollback sources, TimescaleDB handoffs, inactive PostGIS revision,
