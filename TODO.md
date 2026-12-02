@@ -289,14 +289,17 @@
       deletion. [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md) and
       [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
 
-- [ ] Apply the West-first rule to the other persistent database Pods outside West. These ran
-      on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
-      `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
-      PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
-      PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. Move
-      West-storage Pods that run on Central or East nodes to West nodes. The Pacific replica
-      memory task ends when that replica retires. Delete no claim or database resource without
-      the user's approval for that object, because an operator can delete its claim.
+- [/] Apply the West-first rule to the other persistent database Pods outside West. These ran
+  on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
+  `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
+  PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
+  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. Six Pods
+  read West claims from nodes outside West: two CVAT workers, the CVAT ClickHouse shard, CVAT
+  kvrocks, the JupyterHub hub, and the CephFS WebDAV server. Next, add a West node preference
+  to each and restart it in a quiet window. The Pacific replica memory task ends when that
+  replica retires. Delete no claim or database resource without the user's approval for that
+  object, because an operator can delete its claim.
+  [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
 
 ### Maintenance
 
