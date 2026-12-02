@@ -78,11 +78,11 @@
     distinct replacement Jobs after exact input bindings pass.
     [Held Job identities](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json)
 
-- [/] Reduce Qdrant requests at the December 1 02:00 UTC coordinated restart. The live template
-  is staged at 800m CPU and 1,280 MiB. Preserve the original claim, verify both services, and
-  restore the original update strategy after the replacement passes.
-  [Restart observer](tmp/tasks/dev/resource-audit-2037-20261129-rPnoDkYx/README.md) and
-  [snapshot and vector checks](tmp/tasks/dev/qdrant-east-budget-2056-20261129-nmvCWUUT/README.md).
+- [x] Reduce Qdrant requests at the December 1 02:00 UTC coordinated restart. The live template
+      is staged at 800m CPU and 1,280 MiB. Preserve the original claim, verify both services,
+      and restore the original update strategy after the replacement passes.
+      [Restart observer](tmp/tasks/dev/resource-audit-2037-20261129-rPnoDkYx/README.md) and
+      [snapshot and vector checks](tmp/tasks/dev/qdrant-east-budget-2056-20261129-nmvCWUUT/README.md).
 
 ### Priority
 

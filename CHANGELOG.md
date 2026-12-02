@@ -2,6 +2,12 @@
 
 ## 2026-12-01
 
+- Verify the reduced Qdrant budget after the December 1 02:00 UTC restart. The replacement Pod
+  runs with 800 millicores and 1,280 MiB and kept the original claim. Qdrant and MCP passed the
+  collection check, and the StatefulSet returned to `RollingUpdate`. Both Pods were unchanged
+  on December 2.
+  [Restart checks](tmp/tasks/dev/resource-audit-2037-20261129-rPnoDkYx/README.md)
+
 - Activate the daily East mirror of West ihv-data. Its independent destination-only readback
   verified 1,003,258 files and 8,928,888,048,882 bytes against the seed receipt, with zero
   writes and no source access. Kubernetes had removed the finished Pods, so the guarded
