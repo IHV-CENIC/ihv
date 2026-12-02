@@ -24,6 +24,7 @@ import psycopg2
 from psycopg2 import sql
 
 PREFIX = "_backups/ihv_alert_audit/v1/"
+PRIVACY_CHECK_ATTEMPTS = 4
 BUCKET = "ihv-cenic"
 RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
 ARCHIVE_NAME = re.compile(r"alert-audit-\d{8}T\d{6}Z-[0-9a-f]{8}\.dump\.age\Z")
@@ -326,20 +327,25 @@ def publish(
     import urllib.error
     import urllib.request
 
-    try:
-        with urllib.request.urlopen(
-            urllib.request.Request(
-                f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}", method="HEAD"
-            ),
-            timeout=10,
-        ):
-            raise ValueError("Encrypted audit archive is anonymously accessible")
-    except urllib.error.HTTPError as error:
+    # S3 can answer HTTP 503 Slow Down under load. Retry only that answer, then require 403.
+    for attempt in range(PRIVACY_CHECK_ATTEMPTS):
         try:
-            if error.code != 403:
-                raise ValueError("Audit archive privacy is unverified") from error
-        finally:
-            error.close()
+            with urllib.request.urlopen(
+                urllib.request.Request(
+                    f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}", method="HEAD"
+                ),
+                timeout=10,
+            ):
+                raise ValueError("Encrypted audit archive is anonymously accessible")
+        except urllib.error.HTTPError as error:
+            try:
+                if error.code == 403:
+                    break
+                if error.code != 503 or attempt == PRIVACY_CHECK_ATTEMPTS - 1:
+                    raise ValueError("Audit archive privacy is unverified") from error
+            finally:
+                error.close()
+        time.sleep(2**attempt)
     result = {**receipt, "region": region, "key": key, "remoteVerified": True, "private": True}
     encoded = (json.dumps(result, sort_keys=True) + "\n").encode()
     receipt_key = key + ".receipt.json"

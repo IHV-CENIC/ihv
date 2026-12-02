@@ -269,12 +269,28 @@ def test_pipeline_failure_removes_partial_ciphertext_and_stops_processes(
 
 
 @pytest.mark.parametrize(
-    "privacy_status,corrupt_receipt", [(403, False), (403, True), (200, False), (401, False)]
+    "privacy_statuses,corrupt_receipt",
+    [
+        ((403,), False),
+        ((403,), True),
+        ((200,), False),
+        ((401,), False),
+        ((503, 503, 403), False),
+        ((503, 503, 503, 503), False),
+        ((503, 200), False),
+    ],
 )
 def test_publish_requires_private_archive_and_verified_receipt_before_retention(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, privacy_status: int, corrupt_receipt: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    privacy_statuses: tuple[int, ...],
+    corrupt_receipt: bool,
 ) -> None:
-    """Require private, verified archive bytes and a receipt before retention."""
+    """Require private, verified archive bytes and a receipt before retention.
+
+    S3 can answer HTTP 503 Slow Down. The privacy check retries only that answer, and it
+    still requires HTTP 403 from the anonymous request.
+    """
     import urllib.error
     import urllib.request
     from contextlib import nullcontext
@@ -317,17 +333,22 @@ def test_publish_requires_private_archive_and_verified_receipt_before_retention(
             assert kwargs["Key"].startswith(backup.PREFIX + old)
             calls.append("delete-version")
 
+    answers = list(privacy_statuses)
+    waits: list[float] = []
+
     def anonymous(*args: Any, **kwargs: Any) -> Any:
-        if privacy_status == 200:
+        status = answers.pop(0)
+        if status == 200:
             return nullcontext()
-        raise urllib.error.HTTPError("https://test", privacy_status, "denied", {}, None)
+        raise urllib.error.HTTPError("https://test", status, "denied", {}, None)
 
     monkeypatch.setattr(urllib.request, "urlopen", anonymous)
+    monkeypatch.setattr(backup.time, "sleep", waits.append)
     plan = backup.retention_plan
     monkeypatch.setattr(
         backup, "retention_plan", lambda versions, current: plan(versions, current, keep=2)
     )
-    if privacy_status == 403 and not corrupt_receipt:
+    if privacy_statuses[-1] == 403 and not corrupt_receipt:
         result = backup.publish(Client(), archive, {}, "east")
         assert result["remoteVerified"] is True and result["removedObjectVersions"] == 2
         assert calls == ["receipt", "retention", "delete-version", "delete-version"]
@@ -335,6 +356,8 @@ def test_publish_requires_private_archive_and_verified_receipt_before_retention(
         with pytest.raises(ValueError):
             backup.publish(Client(), archive, {}, "east")
         assert "retention" not in calls and "delete-version" not in calls
+    retries = min(privacy_statuses.count(503), backup.PRIVACY_CHECK_ATTEMPTS - 1)
+    assert not answers and waits == [1, 2, 4][:retries]
 
 
 def test_backup_prefix_excludes_public_map_and_upload_namespaces() -> None:

@@ -70,13 +70,15 @@
     both fingerprint checks and sorted checksum proofs. Verify independent readback.
     [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
 
-- [/] Trace the Central S3 redirects that interrupted the Pacific alert-audit backup. Match the
-  next HTTP 302 request with gateway logs and the HAProxy server slot. Preserve private
-  versions and placement exclusions.
+- [/] Keep the alert-audit backups passing through transient Central S3 responses. The gateway
+  request logs that would trace the November 26 HTTP 302 redirects are out of reach, and the
+  client already retries those redirects. The privacy check now retries HTTP 503 Slow Down up
+  to three times. Next, push IHV after approval and rebuild the backup image. Then pin the new
+  digest in the backup CronJobs. Preserve private versions and placement exclusions.
   [Redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md) and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
   - Three Central runs failed on December 1 without a redirect. Two had S3 HTTP 503 responses
-    on different nodes, and one had a DNS lookup failure.
+    during the privacy check on different nodes, and one had a DNS lookup failure.
     [Saved logs](tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md)
 
 - [/] Recover separate approved model and image-list bindings for all four held CASPAR Jobs.

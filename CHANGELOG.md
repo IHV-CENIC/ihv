@@ -2,6 +2,11 @@
 
 ## 2026-12-02
 
+- Retry HTTP 503 Slow Down in the alert-audit backup privacy check. The anonymous request
+  retries up to three times with a 1, 2, and 4 second wait, and it still requires HTTP 403. Two
+  of the three Central failures on December 1 stopped at this check. The fix needs a rebuilt
+  backup image before it runs.
+
 - Run the three CVAT backend backups under the existing failure-logging wrapper. A failed
   command's log now goes to `s3://ihv-cenic/_logs/` before Kubernetes removes the Pod, and the
   wrapper sends no message. A wrapped East run passed at 09:04 UTC and replaced the failed
