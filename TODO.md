@@ -8,14 +8,14 @@
   shared-media readback. Preserve real failures, notification state, failed evidence, stored
   versions, and storage holds.
   [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
-  - [/] Cut over to the CPU-first nightly reference coordinator from MCP commit `60cd096`. Both
-    actions passed against test writer CronJobs with CPU image `43cfee30` from pipeline 95600.
-    Next, follow the MCP README cutover steps 4 to 8 between 18:00 and 12:00 UTC. Gate the GPU
-    writer CronJob, start the coordinator, and move the IHV stale-run alert. Keep one GPU
-    writer for changed inputs.
-    [Qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md),
-    [coordinator design](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md),
-    and [CPU image](tmp/tasks/dev/reference-cpu-image-1202-SrAeQmXp/verify-result.json).
+  - [/] Verify the first natural run of the CPU-first reference coordinator at 12:00 UTC on
+    December 3. At 18:05 UTC on December 2 the GPU writer CronJob began to create suspended
+    Jobs with `concurrencyPolicy: Replace`, and the coordinator resumed with no late run. The
+    IHV stale-run alert now watches the coordinator. An observer saves both Jobs, their Pods,
+    and their logs. Keep one GPU writer for changed inputs.
+    [Cutover and observer](tmp/tasks/dev/reference-cutover-1202-Q7mRfX2c/README.md),
+    [qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md), and
+    [coordinator design](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md).
 
 - [x] Verify the East Dagster backup and survey journal from the December 2 04:13 UTC writer.
       The writer succeeded at 12:29 UTC. The East-only reader and the journal parse verified

@@ -38,6 +38,7 @@ EXPECTED_CRONJOBS = {
     "ihv-mcp-restart",
     "ihv-prometheus-alert-email",
     "ihv-purpleair-sync",
+    "ihv-reference-ingest-coordinator",
     "ihv-reference-ingest-nightly",
     "ihv-s3-to-cephfs-nightly",
     "ihv-sort-unsorted-nightly",

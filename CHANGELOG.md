@@ -2,6 +2,12 @@
 
 ## 2026-12-02
 
+- Cut over to the CPU-first reference coordinator. At 18:05 UTC the GPU writer CronJob began to
+  create suspended Jobs with `concurrencyPolicy: Replace`, and the coordinator CronJob resumed.
+  No late run started. Move the IHV stale-run alert from the writer to the coordinator, because
+  a skipped writer Job never completes. An observer waits for the first natural run at 12:00
+  UTC on December 3. [Cutover](tmp/tasks/dev/reference-cutover-1202-Q7mRfX2c/README.md)
+
 - Pin GitLab Runner chart 0.94.4 and the Runner 19.5.4 image for the project runner. The
   chart's four scripts match the scripts in the runner image. A test checks that the renderer,
   Helm values, image recipe, and install command use the same pins. The live runner stays on
