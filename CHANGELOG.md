@@ -2,6 +2,12 @@
 
 ## 2026-12-01
 
+- Replace the planned admission policy for the nightly reference launcher with a design that
+  needs only namespace rights. MCP commit `60cd096` starts the suspended GPU writer Job from a
+  CPU coordinator. Its Role lists only the scheduled writer Job names. A live probe Job
+  confirmed the immutable Pod template, the version check, and the resume.
+  [Coordinator design and probe](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md)
+
 - Restore the repository Prettier check. Rewrap `CHANGELOG.md`, the kube-state-metrics incident
   note, and the map, Splat, and YOLO TODO files. Each change is whitespace only, and no open
   branch or worktree had pending content edits to these files.

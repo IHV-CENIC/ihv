@@ -8,11 +8,13 @@
   shared-media readback. Preserve real failures, notification state, failed evidence, stored
   versions, and storage holds.
   [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
-  - [/] Qualify the CPU-first nightly reference launcher from MCP commit `a29edfa`. Prepare an
-    admission policy and binding that limit the `ihv-reference-job-launcher` account to the GPU
-    writer. The platform owner must apply them. Keep the GPU schedule active until
-    qualification and retain one GPU writer for changed inputs.
-    [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md)
+  - [/] Qualify the CPU-first nightly reference coordinator from MCP commit `60cd096`. Next,
+    push that commit after approval. Build a CPU image with normalized file modes. Then qualify
+    `skip` and `index` against a test writer CronJob. Keep the GPU schedule active until the
+    cutover. Retain one GPU writer for changed inputs.
+    [Coordinator design and probe](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md)
+    and
+    [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md).
 
 - [/] Verify the East Dagster backup and survey journal from the December 2 04:13 UTC writer.
   The November 30 writer failed with rclone exit code 2, and its saved log lost the first
