@@ -220,9 +220,10 @@
 - [ ] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. On December 2, about
       25 manifests used five digests: 19 references to `93bb717c` from November 17, 10 to
       `035a3db2` from November 19, and one each to `6336a086`, `88a3f5c5`, and `9557499a` from
-      November 26 to 29. Next, read the newest `failure-runtime` receipt from pipeline 95684,
-      move each workload to it with a qualifying run, and add a check that all manifests use
-      one pin.
+      November 26 to 29. Pipeline 95684 reused `9557499a` for the current wrapper inputs. Next,
+      move the other 31 references to it in batches, with one passing run per workload, and add
+      a check that all manifests use one pin.
+      [Pin spread](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at
