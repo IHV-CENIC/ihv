@@ -259,11 +259,12 @@
 
 - [/] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
   instance. The user approved the upgrade on December 2 if it needs no cluster-admin access.
-  The repository now pins chart 0.94.4 and the Runner 19.5.4 image. The chart's four scripts
-  match the packaged scripts. Next, build the runner image in the push pipeline. After the
-  earlier pipelines finish, pause the runner, run the Helm dry run, and upgrade. Qualify one
-  controlled build for IHV and one for MCP, then retire the inactive runner ReplicaSets.
-  [Upgrade plan](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md) and
+  The repository pins chart 0.94.4 and the Runner 19.5.4 image, and CI published
+  `ihv-gitlab-runner@sha256:caf2e752` from `9020aeec` on December 2. CI job Pods now avoid the
+  registry's `ci-runner-jobs` profile, which holds the node whose DNS failures broke the first
+  build. Next, after pipeline 95707 finishes, pause the runner, run the Helm dry run, and
+  upgrade. Qualify one controlled build for IHV and one for MCP, then retire the inactive
+  runner ReplicaSets. [Upgrade plan](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md) and
   [runner configuration](k8s/ci/README.md#image-backed-runner-startup)
 
 - [ ] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On

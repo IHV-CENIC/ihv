@@ -231,7 +231,8 @@
       "k8s-haosu-15.sdsc.optiputer.net",
       "nautilus-it-gpu06.fullerton.edu"
     ],
-    "direct-odm-resubmitter": ["k8s-haosu-06.sdsc.optiputer.net"]
+    "direct-odm-resubmitter": ["k8s-haosu-06.sdsc.optiputer.net"],
+    "ci-runner-jobs": ["gdc-mren-dtn.scidmz.northwestern.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -1300,6 +1301,7 @@
     "storage/k8s/ihv-data-cephfs-pacific-mirror.yaml",
     "storage/k8s/cvat-coordinated-backup.yaml",
     "sensors/thingsboard/k8s/native/02-kafka.yaml",
-    "map/k8s/direct-odm-big-sets-resubmitter.yaml"
+    "map/k8s/direct-odm-big-sets-resubmitter.yaml",
+    "k8s/ci/runner-values.yaml"
   ]
 }

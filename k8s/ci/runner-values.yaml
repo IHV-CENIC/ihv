@@ -76,6 +76,10 @@ runners:
           [[runners.kubernetes.affinity.node_affinity.required_during_scheduling_ignored_during_execution.node_selector_terms.match_expressions]]
             key = "nvidia.com/gpu.present"
             operator = "DoesNotExist"
+          [[runners.kubernetes.affinity.node_affinity.required_during_scheduling_ignored_during_execution.node_selector_terms.match_expressions]]
+            key = "kubernetes.io/hostname"
+            operator = "NotIn"
+            values = ["gdc-mren-dtn.scidmz.northwestern.edu"] # node-exclusions-toml: ci-runner-jobs
         [runners.kubernetes.build_container_security_context]
           allow_privilege_escalation = false
           [runners.kubernetes.build_container_security_context.capabilities]

@@ -1,9 +1,11 @@
 """Check the Helm migration of the GitLab runner's executable assets."""
 
 from copy import deepcopy
+import json
 from pathlib import Path
 
 import pytest
+import tomllib
 import yaml
 
 from k8s.ci.runner_postrenderer import render
@@ -110,3 +112,21 @@ def test_runner_version_pins_agree() -> None:
     assert render.UPSTREAM_IMAGE == f"{image['registry']}/{image['image']}:{image['tag']}"
     assert recipe == f"FROM {render.UPSTREAM_IMAGE}"
     assert f"--version {render.CHART.removeprefix('gitlab-runner-')} " in readme
+
+
+def test_runner_job_pods_avoid_the_registry_ci_nodes() -> None:
+    """Keep CI job Pods off every node in the registry's ci-runner-jobs profile."""
+
+    root = SCRIPTS.parents[3]
+    values = yaml.safe_load((root / "k8s/ci/runner-values.yaml").read_text())
+    kubernetes = tomllib.loads(values["runners"]["config"])["runners"][0]["kubernetes"]
+    affinity = kubernetes["affinity"]["node_affinity"]
+    required = affinity["required_during_scheduling_ignored_during_execution"]
+    terms = required["node_selector_terms"]
+    registry = json.loads((root / "k8s/config/cluster-node-exclusions.json").read_text())
+    excluded = {
+        "key": "kubernetes.io/hostname",
+        "operator": "NotIn",
+        "values": registry["profiles"]["ci-runner-jobs"],
+    }
+    assert terms and all(excluded in term["match_expressions"] for term in terms)

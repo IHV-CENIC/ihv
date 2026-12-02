@@ -15,7 +15,9 @@ Runner 2458 is installed. It is assigned to project 6066, `ihv-cenic1/ihv`, and 
 native build Jobs and reads their status and logs. The build identity reads the named S3 and
 registry Secrets. Neither Role grants application Deployment, persistent volume, or
 cluster-wide API operations. The runner disables namespace and service-account overrides. It
-permits the pinned CI job image and uses one job slot.
+permits the pinned CI job image and uses one job slot. CI job Pods avoid the nodes in the
+`ci-runner-jobs` profile of the [node exclusion registry](../config/README.md), which
+`make cluster-nodes-sync` writes into the runner configuration.
 
 The runner registration belongs to project 6066, `ihv-cenic1/ihv`. Its tag is
 `ihv-review-images`. It accepts tagged jobs from protected refs only. The registration request

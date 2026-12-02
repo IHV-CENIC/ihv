@@ -3,7 +3,8 @@
 `cluster-node-exclusions.json` owns the persistent hostname exclusions for IHV workloads.
 Profiles preserve the existing workload scopes. Generated YAML remains directly usable with
 `kubectl apply`. Marker comments identify the generated lists, including Dagster environment
-values inside its ConfigMap. `make lint` rejects drift.
+values inside its ConfigMap. A `# node-exclusions-toml:` marker fills a TOML string array, such
+as the CI job Pod hostname list inside the runner's Helm values. `make lint` rejects drift.
 
 Each node has a reason, evidence references, a review deadline, and a last-review date. The
 initial records preserve existing exclusions. They do not claim a new health check. Their first

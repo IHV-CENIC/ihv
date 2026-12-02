@@ -9,6 +9,7 @@ import re
 import subprocess
 
 import pytest
+import tomllib
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import (
@@ -134,6 +135,27 @@ other:
 
 def test_empty_affinity_profiles_fail_before_emitting_invalid_kubernetes():
     source = "values: # node-exclusions: p\n  - node.example\n"
+    with pytest.raises(ValueError, match="empty profile"):
+        render(source, {"p": []})
+
+
+def test_render_fills_toml_hostname_arrays_inside_runner_config():
+    """Render a marked TOML string array inside an embedded config and stay idempotent."""
+    source = """config: |
+  [[match_expressions]]
+    key = "kubernetes.io/hostname"
+    operator = "NotIn"
+    values = ["old.example"] # node-exclusions-toml: ci
+"""
+    profiles = {"ci": ["a.example", "b.example"]}
+    result = render(source, profiles)
+    config = tomllib.loads(yaml.safe_load(result)["config"])
+    assert config["match_expressions"][0]["values"] == ["a.example", "b.example"]
+    assert render(result, profiles) == result
+
+
+def test_empty_toml_profiles_fail_before_emitting_an_empty_not_in():
+    source = 'values = ["node.example"] # node-exclusions-toml: p\n'
     with pytest.raises(ValueError, match="empty profile"):
         render(source, {"p": []})
 

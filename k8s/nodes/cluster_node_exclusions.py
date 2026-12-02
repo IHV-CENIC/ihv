@@ -21,6 +21,11 @@ CSV = re.compile(
     r"(?m)^(?P<prefix>.*(?:STEP_AVOID_NODES=|value: ))[^\n]*?"
     r" +# node-exclusions-csv: (?P<profile>[\w-]+)$"
 )
+# A TOML string array, such as a runner job Pod affinity inside Helm values.
+TOML = re.compile(
+    r"(?m)^(?P<prefix> *values = )\[[^\n]*\]"
+    r" +# node-exclusions-toml: (?P<profile>[\w-]+)$"
+)
 
 
 _NAME = re.compile(r"[\w-]+")
@@ -380,11 +385,16 @@ def discover_nodes(
 def render(text: str, profiles: dict[str, list[str]]) -> str:
     """Replace marked hostname values without changing other YAML content."""
 
-    def values(match: re.Match[str]) -> str:
-        indent, profile = match["indent"], match["profile"]
+    def not_in_nodes(profile: str) -> list[str]:
+        # Kubernetes rejects a NotIn expression without values.
         nodes = profiles[profile]
         if not nodes:
             raise ValueError(f"Remove the hostname expression for empty profile: {profile}")
+        return nodes
+
+    def values(match: re.Match[str]) -> str:
+        indent, profile = match["indent"], match["profile"]
+        nodes = not_in_nodes(profile)
         header = f"{indent}values: # node-exclusions: {profile}\n"
         return header + "".join(f"{indent}  - {node}\n" for node in nodes)
 
@@ -396,7 +406,13 @@ def render(text: str, profiles: dict[str, list[str]]) -> str:
             nodes = '""'
         return f"{match['prefix']}{nodes} # node-exclusions-csv: {profile}"
 
-    return CSV.sub(csv, VALUES.sub(values, text))
+    def toml(match: re.Match[str]) -> str:
+        profile = match["profile"]
+        nodes = not_in_nodes(profile)
+        array = ", ".join(json.dumps(node) for node in nodes)
+        return f"{match['prefix']}[{array}] # node-exclusions-toml: {profile}"
+
+    return TOML.sub(toml, CSV.sub(csv, VALUES.sub(values, text)))
 
 
 def sync(data: dict[str, Any], root: Path, *, write: bool) -> list[str]:
@@ -405,7 +421,7 @@ def sync(data: dict[str, Any], root: Path, *, write: bool) -> list[str]:
     for target in data["targets"]:
         path = root / target
         original = path.read_text()
-        if not VALUES.search(original) and not CSV.search(original):
+        if not any(marker.search(original) for marker in (VALUES, CSV, TOML)):
             raise ValueError(f"Render target has no exclusion markers: {target}")
         updated = render(original, data["profiles"])
         if updated != original:

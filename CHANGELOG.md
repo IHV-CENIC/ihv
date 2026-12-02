@@ -6,6 +6,13 @@
   update tool now expects 31 references in 23 files, so `make all` passes again after
   `51521927`.
 
+- Keep CI job Pods off nodes in a new `ci-runner-jobs` exclusion profile. The node generator
+  now fills a TOML string array marked `# node-exclusions-toml:`, so the registry also writes
+  the hostname list inside the runner's Helm values. The first runner image build failed on
+  `gdc-mren-dtn.scidmz.northwestern.edu`, the node already excluded from monitoring for DNS
+  failures. The change takes effect with the runner upgrade.
+  [Upgrade notes](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md)
+
 - Review the 50 overdue node exclusion records. Retain 23 whose nodes still showed their fault,
   such as a scheduling-blocking taint, a GPU failure condition, or a missing node, and set
   their next review to December 9. The other 27 nodes were Ready, so they keep their overdue
