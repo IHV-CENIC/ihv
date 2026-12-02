@@ -14,11 +14,13 @@
     qualification and retain one GPU writer for changed inputs.
     [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md)
 
-- [/] Verify the November 30 04:13 UTC East Dagster backup and survey journal. The exact
-  scheduled writer is running. One observer verifies its file receipt from the East claim. A
-  second observer starts the full journal parse after the checksum reader passes. Confirm the
-  same receipt, schema version, and product records. See the
-  [writer and parser follow-up](tmp/tasks/dev/east-journal-1130-0410-y38e5gMO/README.md).
+- [/] Verify the East Dagster backup and survey journal from the December 2 04:13 UTC writer.
+  The November 30 writer failed with rclone exit code 2, and its saved log lost the first
+  error. The December 1 writer succeeded. One observer starts the East-only checksum reader
+  after the December 2 writer succeeds. A second observer then starts the full journal parse.
+  Confirm the same receipt, schema version, and product records before the December 3 writer
+  starts.
+  [Observers and earlier runs](tmp/tasks/dev/east-dagster-native-1202-uSuatgED/README.md)
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West refresh
   and its writers active. Reuse the existing Pacific claim and paths. Retain replaced files and
