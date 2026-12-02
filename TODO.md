@@ -271,15 +271,10 @@
     runner upgrade retires the runner revisions. Keep the live JupyterHub `hub` map and the
     suspended ODM activation map.
 
-- [/] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
-  instance. The user approved the upgrade on December 2 if it needs no cluster-admin access.
-  The repository pins chart 0.94.4 and the Runner 19.5.4 image, and CI published
-  `ihv-gitlab-runner@sha256:caf2e752` from `9020aeec` on December 2. CI job Pods now avoid the
-  registry's `ci-runner-jobs` profile, which holds the node whose DNS failures broke the first
-  build. Next, after pipeline 95707 finishes, pause the runner, run the Helm dry run, and
-  upgrade. Qualify one controlled build for IHV and one for MCP, then retire the inactive
-  runner ReplicaSets. [Upgrade plan](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md) and
-  [runner configuration](k8s/ci/README.md#image-backed-runner-startup)
+- [x] Upgrade the project image runner from 19.1.2 to Runner 19.5.4 with chart 0.94.4. Helm
+      revision 5 went live at 21:41 UTC on December 2 without cluster-admin access. IHV job
+      201679 and MCP pipeline 95715 passed on it, and the four inactive ReplicaSets are
+      retired. [Upgrade record](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md)
 
 - [ ] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
       December 2 the user set a West-first rule. Persistent services run in West on West
@@ -308,3 +303,8 @@
       Job in its task, with the saved logs. The check sends no message.
 
 ## Deferred
+
+- [ ] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap from the runner
+      post-renderer at the next runner maintenance. No workload has mounted it since
+      December 2.
+      [Retired ReplicaSets](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md#mcp-qualification-and-retired-replicasets)

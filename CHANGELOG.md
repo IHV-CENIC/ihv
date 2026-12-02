@@ -2,6 +2,11 @@
 
 ## 2026-12-02
 
+- Upgrade the project image runner to Runner 19.5.4 with chart 0.94.4. The upgrade used only
+  namespace access. IHV job 201679 and MCP pipeline 95715 passed on the new manager, and the
+  four inactive ReplicaSets are retired. No workload mounts the legacy runner ConfigMap now.
+  [Upgrade record](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md)
+
 - Move every failure-logging consumer that sets `SEND_FAILURE_ALERTS=0` to the current wrapper
   runtime `9557499a`, and require that in a test. Consumers that send failure alerts keep the
   runtimes qualified for alert delivery. TLS health and the CVAT import autoscaler passed on
