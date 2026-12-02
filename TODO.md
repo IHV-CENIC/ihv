@@ -180,6 +180,12 @@
       Pod, and it sends no message. Cover the mirror CronJobs, seed copies, readbacks, and CVAT
       backups. Change the East mirror CronJob only after its natural-copy observer finishes.
 
+- [ ] Alert through the IHV bridge when a standalone data-protection Job fails. The bridge
+      emails only the user's three addresses. kube-state-metrics exports no Job labels in
+      `ihv-cenic`, so match Job names such as the `ihv-*-seed-*` copies. The bridge archives
+      failure bundles only for Splat Job names, so a new rule gets email without the S3
+      capture.
+
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. The previous run passed
       on December 1. Save the Pod logs of the December 3 run at completion.
