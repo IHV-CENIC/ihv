@@ -2,6 +2,16 @@
 
 ## 2026-12-02
 
+- Run all three alert-audit backup regions from one rebuilt image,
+  `ihv-alert-audit-backup@sha256:80730542`, which retries S3 HTTP 503 Slow Down in the privacy
+  check. Pipeline 95658 built it from `243a165c`. West and East had used an October 9 image,
+  and Central had used the November 17 redirect-recovery image. A test now requires one image
+  for all regions. The first West and East runs passed. The first Central run failed when a DNS
+  lookup on `gdc-mren-dtn.scidmz.northwestern.edu` returned a temporary failure, the second DNS
+  failure on that node, so the node joins the `monitoring` exclusion profile. Apply the new
+  exclusion to the six affected CronJob manifests.
+  [Image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md)
+
 - Cut over to the CPU-first reference coordinator. At 18:05 UTC the GPU writer CronJob began to
   create suspended Jobs with `concurrencyPolicy: Replace`, and the coordinator CronJob resumed.
   No late run started. Move the IHV stale-run alert from the writer to the coordinator, because

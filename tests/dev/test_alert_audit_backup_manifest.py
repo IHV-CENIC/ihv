@@ -141,3 +141,18 @@ def test_backup_freshness_alert_detects_each_missing_or_stale_region(
         [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_regional_backups_run_one_published_image() -> None:
+    """Run the same retry and privacy checks in every region from one CI-published image."""
+    root = Path(__file__).resolve().parents[2]
+    _, *jobs = yaml.safe_load_all(
+        (root / "k8s/monitoring/alert-audit-backup.yaml").read_text()
+    )
+    images = {
+        job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["image"]
+        for job in jobs
+    }
+    (image,) = images
+    repository = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup"
+    assert image.startswith(repository + "@sha256:")

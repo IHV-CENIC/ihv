@@ -71,6 +71,7 @@ spec:
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
+                          - gdc-mren-dtn.scidmz.northwestern.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -85,7 +86,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:a951b984550e23192f3a87b5cf5a547afe2a525cc235a0d45e7f466e8cf682a5
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:807305422eb928decbe3719ef0c378736e9e84976dd466563eb22a38d2f47a2a
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -235,6 +236,7 @@ spec:
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
+                          - gdc-mren-dtn.scidmz.northwestern.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -255,7 +257,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:3075a3741de27c9338e07d4b9ce6720568c2da6754fdcad27cc73af2e4d11459
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:807305422eb928decbe3719ef0c378736e9e84976dd466563eb22a38d2f47a2a
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -405,6 +407,7 @@ spec:
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
+                          - gdc-mren-dtn.scidmz.northwestern.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -419,7 +422,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:a951b984550e23192f3a87b5cf5a547afe2a525cc235a0d45e7f466e8cf682a5
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:807305422eb928decbe3719ef0c378736e9e84976dd466563eb22a38d2f47a2a
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION

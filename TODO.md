@@ -72,9 +72,14 @@
 - [/] Keep the alert-audit backups passing through transient Central S3 responses. The gateway
   request logs that would trace the November 26 HTTP 302 redirects are out of reach, and the
   client already retries those redirects. The privacy check now retries HTTP 503 Slow Down up
-  to three times. Next, push IHV after approval and rebuild the backup image. Then pin the new
-  digest in the backup CronJobs. Preserve private versions and placement exclusions.
-  [Redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md) and
+  to three times. Pipeline 95658 rebuilt the backup image from `243a165c`, and all three
+  regional CronJobs have used it since 17:58 UTC on December 2. The first West and East runs
+  passed. The 18:21 UTC Central run failed on `gdc-mren-dtn.scidmz.northwestern.edu` when a DNS
+  lookup returned a temporary failure, the second DNS failure on that node. The node joined the
+  `monitoring` exclusion profile. Next, verify that the 19:21 UTC Central run avoids it and
+  passes. Preserve private versions and placement exclusions.
+  [Image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md),
+  [redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md), and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
   - Three Central runs failed on December 1 without a redirect. Two had S3 HTTP 503 responses
     during the privacy check on different nodes, and one had a DNS lookup failure.
@@ -132,6 +137,10 @@
   diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
+  - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
+    Cluster consumers at their next coordinated restart, because an affinity change restarts
+    their instances. Five other consumers, including `map/k8s/postgis-pgstac.yaml`, already
+    differ from live in other fields. Review that drift before applying them.
   - Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity block
     the original workload checks. On December 2, all three still had NRP issue taints.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md)

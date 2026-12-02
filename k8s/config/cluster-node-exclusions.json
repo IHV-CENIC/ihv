@@ -70,7 +70,8 @@
       "nautilus-ext-gpu01.fullerton.edu",
       "hcc-prp-c5038.unl.edu",
       "hcc-chase-shor-c4709.unl.edu",
-      "starlightdtn108.scidmz.northwestern.edu"
+      "starlightdtn108.scidmz.northwestern.edu",
+      "gdc-mren-dtn.scidmz.northwestern.edu"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -1208,6 +1209,15 @@
       ],
       "last_reviewed": "2026-11-26",
       "review_due": "2026-12-02"
+    },
+    "gdc-mren-dtn.scidmz.northwestern.edu": {
+      "reason": "Added on December 2. Three Central alert-audit backups failed on this node: two DNS lookups returned temporary failures, one for the in-cluster database Service and one for s3-central, and one S3 request returned HTTP 503. Backups on 27 other Central nodes passed. The excluded starlightdtn108 node on the same Northwestern network has CoreDNS timeouts.",
+      "evidence": [
+        "tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md",
+        "tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md"
+      ],
+      "last_reviewed": "2026-12-02",
+      "review_due": "2026-12-09"
     }
   },
   "targets": [

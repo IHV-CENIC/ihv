@@ -109,6 +109,7 @@ spec:
                   - hcc-prp-c5038.unl.edu
                   - hcc-chase-shor-c4709.unl.edu
                   - starlightdtn108.scidmz.northwestern.edu
+                  - gdc-mren-dtn.scidmz.northwestern.edu
               - key: kubernetes.io/hostname
                 operator: NotIn
                 values: # node-exclusions: map-west-outage-recovery
