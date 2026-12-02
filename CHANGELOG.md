@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+- Count the three failure-runtime references that the alert-audit wrapper added. The release
+  update tool now expects 31 references in 23 files, so `make all` passes again after
+  `51521927`.
+
 - Review the 50 overdue node exclusion records. Retain 23 whose nodes still showed their fault,
   such as a scheduling-blocking taint, a GPU failure condition, or a missing node, and set
   their next review to December 9. The other 27 nodes were Ready, so they keep their overdue
