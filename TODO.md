@@ -139,6 +139,10 @@
   diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
+  - Probe the 27 overdue exclusion records whose nodes were Ready with no problem condition on
+    December 2. The review retained 23 other records that still showed their fault, with a
+    December 9 review. The weekly review job fails until the probes are recorded.
+    [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
     Cluster consumers at their next coordinated restart, because an affinity change restarts
     their instances. Five other consumers, including `map/k8s/postgis-pgstac.yaml`, already

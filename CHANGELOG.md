@@ -2,6 +2,12 @@
 
 ## 2026-12-02
 
+- Review the 50 overdue node exclusion records. Retain 23 whose nodes still showed their fault,
+  such as a scheduling-blocking taint, a GPU failure condition, or a missing node, and set
+  their next review to December 9. The other 27 nodes were Ready, so they keep their overdue
+  dates until a workload probe tests the original failure.
+  [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md)
+
 - Run the three alert-audit backups under the failure-logging wrapper. An init container copies
   `failure-logging.pyz` from the pinned `ihv-failure-runtime` image, and a failed run saves its
   redacted output to `s3://ihv-cenic/_logs/` with no message. The redaction list adds
