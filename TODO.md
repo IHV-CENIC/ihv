@@ -35,10 +35,13 @@
     producer image. Keep the observer running until the reader result is saved.
     [Natural copy observer](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md) and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
-  - Keep the Pacific retry on the original claims with one CPU and 2 GiB. The storage owner
-    needs the pending CephFS metadata request and client session. Before any handoff, verify
-    that the original writer stopped and released the destination lock.
-    [Client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md) and
+  - The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December 2, and its Pod is
+    gone. Pacific Ceph still reports slow metadata I/O and five incomplete placement groups.
+    The storage owner needs the pending CephFS metadata request and client session. After they
+    clear the delays, verify that the destination lock is free before any new writer starts.
+    Run the next retry on the original claims with one CPU and 2 GiB.
+    [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
+    [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
   - Qualify sustained throughput on both claims, relay storage, and exact reconciliation within
     the 20-hour daily limit. Verify an immutable source view or reconcile paths that change

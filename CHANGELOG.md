@@ -2,6 +2,11 @@
 
 ## 2026-12-02
 
+- Record the end of the November 29 Pacific seed retry. It reached its 72-hour deadline at
+  01:40 UTC on December 2, and no alert rule covered it. Pacific Ceph still reports slow
+  metadata I/O and five incomplete placement groups, so no lock probe ran.
+  [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md)
+
 - Provision the reference coordinator account, Role, and RoleBinding from MCP commit `60cd096`.
   All 17 impersonated access checks gave the expected result. No Pod uses the account yet.
   [Account checks](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md)
