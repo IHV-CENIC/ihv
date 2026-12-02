@@ -214,6 +214,22 @@
       test now requires that pathspec and the `.gitattributes` exclusions for vendored trees.
       [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)
 
+- [/] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
+  the ConfigMap reduction. On December 2 the user directed a permanent end to rollback paths
+  that use large ConfigMaps. Save each object first.
+  [Retirement](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md) and
+  [retained references](tmp/tasks/dev/retained-configmaps-20261130-rlbGZo/README.md)
+  - Done on December 2: 14 old public API and TiTiler ReplicaSets with their 13 code maps, 17
+    old StatefulSet revisions, and 19 unreferenced superseded code maps. The 32 maps held about
+    4 MB.
+  - Deleting the held `thingsboard-ts-handoff-916-east` cluster also deleted its 10 GiB claim.
+    The operator removes the claim of a deleted cluster. Keep the other two handoff clusters
+    until the user decides.
+  - Suspended video-splat, CASPAR, and ODM metadata Jobs from November 15 to 19 hold about 2.5
+    MB of maps. They are held runs, not rollback paths, so they need the user's decision. The
+    runner upgrade retires the runner revisions. Keep the live JupyterHub `hub` map and the
+    suspended ODM activation map.
+
 - [ ] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
       instance. The user approved the upgrade on December 2 if it needs no cluster-admin
       access. Start after pipeline 95658 and later push pipelines finish. Pause the runner and
@@ -245,9 +261,3 @@
       Job in its task, with the saved logs. The check sends no message.
 
 ## Deferred
-
-- [ ] Recheck retained ConfigMaps after namespace owners retire rollback revisions or held
-      workloads. Keep the rollback sources, TimescaleDB handoffs, inactive PostGIS revision,
-      and suspended ODM activation while they remain referenced. Limit the recheck to readable
-      resources in project namespaces.
-      [Retained references](tmp/tasks/dev/retained-configmaps-20261130-rlbGZo/README.md)

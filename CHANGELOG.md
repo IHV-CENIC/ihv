@@ -2,6 +2,16 @@
 
 ## 2026-12-02
 
+- Retire rollback copies of large ConfigMaps. Delete 14 old zero-replica ReplicaSets of
+  `ihv-influx-public-api` and `map-titiler` and the 13 superseded code maps that only they
+  held. Delete 19 more unreferenced code map versions whose families now ship in images,
+  including ten `ihv-monitor-failure-code-*` maps. The 32 maps held about 4 MB. Prune 17 old
+  StatefulSet revisions with a temporary history limit of 0. No running Pod changed. Deleting
+  the held `thingsboard-ts-handoff-916-east` cluster also deleted its 10 GiB East claim,
+  because the operator removes the claim of a deleted cluster. That claim held a September 30
+  rollback copy. The live TimescaleDB clusters kept their claims.
+  [Retirement](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md)
+
 - Point the legacy `mqtt.nrp-nautilus.io` Ingress to the project `thingsboard-native-mqtt`
   Service in `nrp-thingsboard`. The old backend Service no longer existed. HTTPS requests now
   reach the transport Pods, but the shared ingress carries no MQTT traffic. MQTT devices use
