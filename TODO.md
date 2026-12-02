@@ -295,11 +295,12 @@
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
   PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. Six Pods
   read West claims from nodes outside West: two CVAT workers, the CVAT ClickHouse shard, CVAT
-  kvrocks, the JupyterHub hub, and the CephFS WebDAV server. Next, add a West node preference
-  to each and restart it in a quiet window. The Pacific replica memory task ends when that
-  replica retires. Delete no claim or database resource without the user's approval for that
-  object, because an operator can delete its claim.
-  [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
+  kvrocks, the JupyterHub hub, and the CephFS WebDAV server. Commit `c63ce276` gives WebDAV a
+  West preference, and a waiting script applies it before the 04:00 UTC restart on December 3.
+  Next, add the same preference to the other five through their Helm values and restart them in
+  a quiet window. The Pacific replica memory task ends when that replica retires. Delete no
+  claim or database resource without the user's approval for that object, because an operator
+  can delete its claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
 
 ### Maintenance
 
