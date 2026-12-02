@@ -174,10 +174,11 @@
     samples for every expected container under the same Pod UID.
     [Full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md)
 
-- [ ] Alert on failed standalone data-protection Jobs. The November 29 Pacific seed retry
-      failed at its deadline without an alert, because the failed-run rule covers only
-      CronJob-owned Jobs. kube-state-metrics exports no Job labels in `ihv-cenic`, so match Job
-      names such as the `ihv-*-seed-*` copies. Keep diagnostic Jobs out of the rule.
+- [ ] Deliver failures of standalone data-protection Jobs through the IHV alert path. NRP's
+      shared `KubeJobFailed` alert fired for the failed November 29 Pacific seed retry, but the
+      IHV path delivers only IHV rules, and the IHV failed-run rule covers only CronJob-owned
+      Jobs. kube-state-metrics exports no Job labels in `ihv-cenic`, so match Job names such as
+      the `ihv-*-seed-*` copies. Keep diagnostic Jobs out of the rule.
       [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md)
 
 ### Maintenance
