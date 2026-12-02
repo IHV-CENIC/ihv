@@ -2,6 +2,21 @@
 
 ## 2026-12-02
 
+- Qualify the CPU-first reference coordinator with CPU image `43cfee30` from MCP
+  pipeline 95600. The real preflight returned `skip` for 777 PDFs and left a test writer Job
+  suspended. A forced `index` action resumed a second test writer Job, which completed. The
+  test objects were deleted, and the production coordinator stays suspended until the cutover.
+  [Qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md)
+
+- Verify the December 2 East Dagster backup. The writer succeeded at 12:29 UTC, and the
+  East-only reader and the journal parse verified the same receipt, schema version 1, and 57
+  product records. [Parse result](tmp/tasks/dev/east-journal-1202-0615-xCmc0ZoF/verified.json)
+
+- Record the failed first natural East mirror copy. Its node went `NotReady` at 14:43 UTC after
+  the inventory and 3 hours of checksums. The observer saved the Pod, logs, and events. A new
+  observer waits for the December 3 copy.
+  [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md)
+
 - Retry HTTP 503 Slow Down in the alert-audit backup privacy check. The anonymous request
   retries up to three times with a 1, 2, and 4 second wait, and it still requires HTTP 403. Two
   of the three Central failures on December 1 stopped at this check. The fix needs a rebuilt

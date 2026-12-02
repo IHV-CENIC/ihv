@@ -8,32 +8,31 @@
   shared-media readback. Preserve real failures, notification state, failed evidence, stored
   versions, and storage holds.
   [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
-  - [/] Qualify the CPU-first nightly reference coordinator from MCP commit `60cd096`. Its
-    account, Role, and RoleBinding are live and passed 17 impersonated access checks. Next,
-    push MCP commits `60cd096` and `5c1b5a2` after approval. Build the CPU image from CI. Then
-    qualify `skip` and `index` against a test writer CronJob. Keep the GPU schedule active
-    until the cutover, with one GPU writer for changed inputs.
-    [Coordinator design and probe](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md)
-    and
-    [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md).
+  - [/] Cut over to the CPU-first nightly reference coordinator from MCP commit `60cd096`. Both
+    actions passed against test writer CronJobs with CPU image `43cfee30` from pipeline 95600.
+    Next, follow the MCP README cutover steps 4 to 8 between 18:00 and 12:00 UTC. Gate the GPU
+    writer CronJob, start the coordinator, and move the IHV stale-run alert. Keep one GPU
+    writer for changed inputs.
+    [Qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md),
+    [coordinator design](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md),
+    and [CPU image](tmp/tasks/dev/reference-cpu-image-1202-SrAeQmXp/verify-result.json).
 
-- [/] Verify the East Dagster backup and survey journal from the December 2 04:13 UTC writer.
-  The November 30 writer failed with rclone exit code 2, and its saved log lost the first
-  error. The December 1 writer succeeded. One observer starts the East-only checksum reader
-  after the December 2 writer succeeds. A second observer then starts the full journal parse.
-  Confirm the same receipt, schema version, and product records before the December 3 writer
-  starts.
-  [Observers and earlier runs](tmp/tasks/dev/east-dagster-native-1202-uSuatgED/README.md)
+- [x] Verify the East Dagster backup and survey journal from the December 2 04:13 UTC writer.
+      The writer succeeded at 12:29 UTC. The East-only reader and the journal parse verified
+      the same receipt, schema version 1, and 57 product records, with zero writes.
+      [Observers and earlier runs](tmp/tasks/dev/east-dagster-native-1202-uSuatgED/README.md)
+      and [parse result](tmp/tasks/dev/east-journal-1202-0615-xCmc0ZoF/verified.json)
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West refresh
   and its writers active. Reuse the existing Pacific claim and paths. Retain replaced files and
   disable destination deletions. Keep each regional schedule suspended until its full receipt
   passes an independent destination-only readback.
-  - Verify the first natural East copy at 10:13 UTC on December 2. Check its Job within the
-    20-hour limit, its receipt on the East claim, and an independent destination-only readback.
-    An observer saves the Job, Pods, and logs at completion, then starts the reader with the
-    producer image. Keep the observer running until the reader result is saved.
-    [Natural copy observer](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md) and
+  - Verify the natural East copy at 10:13 UTC on December 3. Check its Job within the 20-hour
+    limit, its receipt on the East claim, and an independent destination-only readback. The
+    December 2 copy failed when its node went `NotReady` at 14:43 UTC. An observer saves the
+    Job, Pods, and logs at completion, then starts the reader with the producer image.
+    [December 3 observer](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/README.md),
+    [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December 2, and its Pod is
     gone. Pacific Ceph still reports slow metadata I/O and five incomplete placement groups.
