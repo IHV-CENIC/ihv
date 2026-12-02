@@ -211,10 +211,12 @@
       these posts are acceptable. The bridge posts every IHV alert transition there and sends
       it by email.
 
-- [ ] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. At least six
-      manifests copy the init container and its digest by hand, so a runtime upgrade needs six
-      edits. Add a check that all wrapped manifests use the same pin, or render the wiring like
-      the node exclusion lists.
+- [ ] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. On December 2, about
+      25 manifests used five digests: 19 references to `93bb717c` from November 17, 10 to
+      `035a3db2` from November 19, and one each to `6336a086`, `88a3f5c5`, and `9557499a` from
+      November 26 to 29. Next, read the newest `failure-runtime` receipt from pipeline 95684,
+      move each workload to it with a qualifying run, and add a check that all manifests use
+      one pin.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at
@@ -267,7 +269,8 @@
       new claim. The primary queues replication writes during the stop, and the read proxy
       fails over to the primary. Then compare typed rows. Ask the user for a time first,
       because the public API pauses. Keep the south-east claim until the user approves its
-      deletion. [Typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
+      deletion. [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md) and
+      [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
 
 - [ ] Apply the West-first rule to the other persistent database Pods outside West. These ran
       on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
