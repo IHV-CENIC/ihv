@@ -191,7 +191,9 @@
   - Namespace access cannot read the public routing, proxy, or kubelet records, or repair
     kube-state-metrics. The bridge reads both named replicas and keeps an alert that either one
     reports, so a lagging replica cannot hide an alert. Keep that union and record each replica
-    mismatch that a later check finds.
+    mismatch that a later check finds. At 23:44 UTC on December 2, all three sources reported
+    the same 18 IHV alerts.
+    [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
