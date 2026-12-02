@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+- Record that the `ihv-failure-slack` webhook posts to a dedicated IHV Slack. The user
+  confirmed on December 2 that alert posts there are acceptable, so new bridge alert rules need
+  no separate channel check.
+
 - Close the InfluxDB standby timeout diagnosis. Stalled writes on the standby RBD image in
   `rook-south-east` cause the timeouts. In both December 2 stall windows, the standby held the
   same typed rows as the primary, 1,556 and 1,259 rows, so no write was lost.

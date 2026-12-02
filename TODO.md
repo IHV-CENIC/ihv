@@ -190,9 +190,10 @@
       failed seed Jobs by email and through the `ihv-failure-slack` webhook, with no failure
       bundle. [Alert checks](tmp/tasks/dev/data-protection-alert-1202-Hk3vT9pW/README.md)
 
-- [ ] Confirm with the user who reads the Slack channel behind the `ihv-failure-slack` webhook.
-      The bridge posts every IHV alert transition there as well as by email. Until the user
-      confirms that the channel is theirs, add no new alert rule.
+- [x] Confirm with the user who reads the Slack channel behind the `ihv-failure-slack` webhook.
+      On December 2 the user confirmed that the webhook posts to a dedicated IHV Slack and that
+      these posts are acceptable. The bridge posts every IHV alert transition there and sends
+      it by email.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at
