@@ -2,6 +2,12 @@
 
 ## 2026-12-02
 
+- Point the legacy `mqtt.nrp-nautilus.io` Ingress to the project `thingsboard-native-mqtt`
+  Service in `nrp-thingsboard`. The old backend Service no longer existed. HTTPS requests now
+  reach the transport Pods, but the shared ingress carries no MQTT traffic. MQTT devices use
+  port 1883 on `thingsboard.nrp-nautilus.io`.
+  [Repoint](tmp/tasks/dev/mqtt-ingress-repoint-1202-Tq8wLm3v/README.md)
+
 - Record that the `ihv-failure-slack` webhook posts to a dedicated IHV Slack. The user
   confirmed on December 2 that alert posts there are acceptable, so new bridge alert rules need
   no separate channel check.

@@ -120,11 +120,13 @@
   Cluster at 16 GiB per instance.
   [Memory and replication preflight](tmp/tasks/dev/cnpg-memory-0346-20261130-4sENpzR5/README.md)
 
-- [/] Identify independently configured clients using the legacy ThingsBoard MQTT hostname. The
-  `thingsboard-mqtt-ingress` Ingress in `nrp-thingsboard` sends `mqtt.nrp-nautilus.io` to the
-  retired `tb-mqtt-transport` Service, which no longer exists, so the route serves no client.
-  The user must decide whether to delete that Ingress or point it to the current transport.
-  [Client inventory](tmp/tasks/dev/legacy-mqtt-inventory-2020-20261129-E10e7Ubk/README.md)
+- [x] Point the legacy `mqtt.nrp-nautilus.io` route to the project MQTT deployment. The
+      `thingsboard-mqtt-ingress` backend changed on December 2 from the removed
+      `tb-mqtt-transport` Service to `thingsboard-native-mqtt`, and both transport Pods
+      received the HTTPS probe. The shared ingress carries only HTTP and HTTPS, so MQTT devices
+      must use port 1883 on `thingsboard.nrp-nautilus.io`.
+      [Repoint](tmp/tasks/dev/mqtt-ingress-repoint-1202-Tq8wLm3v/README.md) and
+      [client inventory](tmp/tasks/dev/legacy-mqtt-inventory-2020-20261129-E10e7Ubk/README.md)
 
 - [/] Review overdue node exclusions against their original workloads. Use standalone Jobs for
   diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
