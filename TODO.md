@@ -35,10 +35,10 @@
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December 2, and its Pod is
-    gone. Pacific Ceph still reports slow metadata I/O and five incomplete placement groups.
-    The storage owner needs the pending CephFS metadata request and client session. After they
-    clear the delays, verify that the destination lock is free before any new writer starts.
-    Run the next retry on the original claims with one CPU and 2 GiB.
+    gone. Namespace access cannot clear the Pacific Ceph delays. At 15:38 UTC on December 2,
+    Pacific Ceph still reported slow metadata I/O and five incomplete placement groups. Recheck
+    its health checks daily. After they clear, verify that the destination lock is free before
+    any new writer starts. Run the next retry on the original claims with one CPU and 2 GiB.
     [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
@@ -111,7 +111,8 @@
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
-  on its original claims. On December 2, 45 of 1,024 placement groups were still degraded.
+  on its original claims. At 15:37 UTC on December 2, 34 of 1,024 placement groups were still
+  degraded.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
 
 - [/] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
@@ -119,8 +120,10 @@
   Cluster at 16 GiB per instance.
   [Memory and replication preflight](tmp/tasks/dev/cnpg-memory-0346-20261130-4sENpzR5/README.md)
 
-- [/] Identify independently configured clients using the legacy ThingsBoard MQTT hostname.
-  Confirm the intended routing with the hostname owner before changing public DNS or ingress.
+- [/] Identify independently configured clients using the legacy ThingsBoard MQTT hostname. The
+  `thingsboard-mqtt-ingress` Ingress in `nrp-thingsboard` sends `mqtt.nrp-nautilus.io` to the
+  retired `tb-mqtt-transport` Service, which no longer exists, so the route serves no client.
+  The user must decide whether to delete that Ingress or point it to the current transport.
   [Client inventory](tmp/tasks/dev/legacy-mqtt-inventory-2020-20261129-E10e7Ubk/README.md)
 
 - [/] Review overdue node exclusions against their original workloads. Use standalone Jobs for
@@ -134,8 +137,10 @@
     [Bridge read](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md)
   - Qualify production delivery and capture on `bak-hpc1.csub.edu`. Review on December 4.
     [CSU retry fixture](tmp/tasks/dev/csub-retry-nPJEGi/README.md)
-  - Qualify scheduled backend backup and coordinated cloud capture on Fullerton GPU 06. Keep
-    the hold until the platform owner traces the PostgreSQL TLS and packet-size issue.
+  - Qualify scheduled backend backup and coordinated cloud capture on Fullerton GPU 06.
+    Namespace access cannot trace the link that drops full-size TLS segments. Keep the hold.
+    Repeat the paired TLS Jobs monthly, and clear the hold only after the default attempts
+    pass.
     [Paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md)
   - Qualify the original monitoring workflows on USD before clearing the separate hold.
     [Backup heartbeat check](tmp/tasks/dev/usd-backup-deadman-0402-20261130-5wFso7Dt/README.md)
@@ -151,23 +156,26 @@
   match individual primary errors and standby HTTP 500 responses to writer stages, WAL
   profiles, and RBD writes. Verify recovery by direct comparison of typed rows. Keep standby
   and replication settings until the cause is known.
-  - The storage owner needs the exact Southeast RBD image's acting placement groups, client
-    session, and OSD operation logs. Compare windows with and without stalled RBD writes.
-    [Image identity](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md) and
-    [WAL and disk evidence](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
-  - The counter rose by 49 after the last observer window ended, with no profile captures. A
-    new window starts at counter 327 and ends near 07:45 UTC on December 3. Re-arm it again if
-    no increase arrives by then.
-    [Re-armed observer](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md) and
+  - Namespace access cannot read the image's acting placement groups or OSD logs. On December
+    2, both timeout bursts, 42 timeouts in all, matched stalled writes on the standby RBD image
+    in `rook-south-east`. The writer stacks waited in WAL writes. Next, compare typed rows on
+    the primary and standby for both windows. Then plan a standby move to storage outside
+    `rook-south-east`, with a full resync and a typed-row comparison.
+    [Image identity](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md),
+    [WAL and disk evidence](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md), and
+    [December 2 correlation](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#correlation-on-december-2).
+  - The observer window ends near 07:45 UTC on December 3. Re-arm it if the counter rises after
+    that. [Re-armed observer](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md) and
     [latest timeout and readback checks](tmp/tasks/dev/influx-wal-0711-20261130-62trw7gf/verified.json).
 
 - [/] Qualify consistent alert state across both public Prometheus replicas. Compare each named
   replica with the public endpoint. Keep the bridge's union by alert identity and require
   readable rule state from both replicas before recovery. Preserve routing and notification
   state.
-  - The monitoring owner needs to confirm public replica routing and compare per-request proxy,
-    transfer, and sample-append timing. Obtain proxy and kubelet logs for the
-    kube-state-metrics OOM windows before qualifying a resource repair.
+  - Namespace access cannot read the public routing, proxy, or kubelet records, or repair
+    kube-state-metrics. The bridge reads both named replicas and keeps an alert that either one
+    reports, so a lagging replica cannot hide an alert. Keep that union and record each replica
+    mismatch that a later check finds.
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).

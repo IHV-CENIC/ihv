@@ -10,6 +10,12 @@
   user's three email addresses and to the existing `ihv-failure-slack` webhook.
   [Alert checks](tmp/tasks/dev/data-protection-alert-1202-Hk3vT9pW/README.md)
 
+- Match both December 2 InfluxDB standby timeout bursts, 42 timeouts in all, to stalled writes
+  on the standby RBD image in `rook-south-east`. The writer stacks waited in WAL writes.
+  Rewrite the tasks that needed a storage, monitoring, or platform owner around namespace
+  access, and leave the legacy MQTT Ingress choice to the user.
+  [Correlation](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#correlation-on-december-2)
+
 - Qualify the CPU-first reference coordinator with CPU image `43cfee30` from MCP
   pipeline 95600. The real preflight returned `skip` for 777 PDFs and left a test writer Job
   suspended. A forced `index` action resumed a second test writer Job, which completed. The
