@@ -174,11 +174,13 @@
     samples for every expected container under the same Pod UID.
     [Full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md)
 
-- [ ] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
-      `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
-      does. The wrapper saves each failed command's log to S3 before Kubernetes removes the
-      Pod, and it sends no message. Cover the mirror CronJobs, seed copies, readbacks, and CVAT
-      backups. Change the East mirror CronJob only after its natural-copy observer finishes.
+- [/] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
+  `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
+  does. The wrapper saves each failed command's log to S3 before Kubernetes removes the Pod,
+  and it sends no message. The three CVAT backups now use it, and a wrapped East run passed.
+  Next, cover the mirror CronJobs, seed copies, and readbacks. Change the East mirror CronJob
+  only after its natural-copy observer finishes.
+  [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
 
 - [ ] Alert through the IHV bridge when a standalone data-protection Job fails. The bridge
       emails only the user's three addresses. kube-state-metrics exports no Job labels in
@@ -187,9 +189,11 @@
       capture.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
-      retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. The previous run passed
-      on December 1. Save the Pod logs of the December 3 run at completion.
-      [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md)
+      retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at
+      09:04 UTC. A later failure keeps its log in `s3://ihv-cenic/_logs/`. Check the December 3
+      06:27 UTC run with the data-protection check.
+      [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md) and
+      [wrapped rerun](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
 
 - [x] Find failed standalone data-protection Jobs without messages. The read-only
       `storage.diagnostics.data_protection_jobs` check reports failed and late Jobs and saves

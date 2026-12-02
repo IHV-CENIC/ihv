@@ -2,6 +2,11 @@
 
 ## 2026-12-02
 
+- Run the three CVAT backend backups under the existing failure-logging wrapper. A failed
+  command's log now goes to `s3://ihv-cenic/_logs/` before Kubernetes removes the Pod, and the
+  wrapper sends no message. A wrapped East run passed at 09:04 UTC and replaced the failed
+  06:27 UTC run. [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
+
 - Repair the Makefile scope test for the vendored-file exclusion from `a8ee6fc0`. The test now
   requires the `ihv-lint-exclude` pathspec and the `.gitattributes` exclusions for vendored
   trees. [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)

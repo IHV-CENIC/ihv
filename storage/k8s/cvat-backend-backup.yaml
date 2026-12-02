@@ -76,6 +76,30 @@ spec:
             runAsGroup: 1000
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: install-failure-archive
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c
+              imagePullPolicy: IfNotPresent
+              command:
+                [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: failure-code
+                  mountPath: /failure-code
           containers:
             - name: backup
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:f6617b899700f889a6e2fbdff6552fa1d1f798538e8b385181e342b4e9f29f73
@@ -99,6 +123,35 @@ spec:
                     secretKeyRef:
                       name: s3-credentials
                       key: AWS_SECRET_ACCESS_KEY
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: PERSIST_LOG_MAX_BYTES
+                  value: "1048576"
+                - name: PERSIST_LOG_REDACT_ENV
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
               resources:
                 requests:
                   cpu: "1"
@@ -117,6 +170,9 @@ spec:
               volumeMounts:
                 - name: scratch
                   mountPath: /tmp
+                - name: failure-code
+                  mountPath: /failure-code
+                  readOnly: true
                 - name: recipient
                   mountPath: /backup-recipient
                   readOnly: true
@@ -124,6 +180,9 @@ spec:
                   mountPath: /source
                   readOnly: true
               command:
+                - python3
+                - /failure-code/failure-logging.pyz
+                - --
                 - python3
                 - -u
                 - -m
@@ -133,6 +192,9 @@ spec:
             - name: scratch
               emptyDir:
                 sizeLimit: 1Gi
+            - name: failure-code
+              emptyDir:
+                sizeLimit: 2Mi
             - name: recipient
               configMap:
                 name: ihv-alert-audit-backup-recipient
@@ -219,6 +281,30 @@ spec:
             runAsGroup: 1000
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: install-failure-archive
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c
+              imagePullPolicy: IfNotPresent
+              command:
+                [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: failure-code
+                  mountPath: /failure-code
           containers:
             - name: backup
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:f6617b899700f889a6e2fbdff6552fa1d1f798538e8b385181e342b4e9f29f73
@@ -242,6 +328,35 @@ spec:
                     secretKeyRef:
                       name: s3-credentials
                       key: AWS_SECRET_ACCESS_KEY
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: PERSIST_LOG_MAX_BYTES
+                  value: "1048576"
+                - name: PERSIST_LOG_REDACT_ENV
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
               resources:
                 requests:
                   cpu: "1"
@@ -260,6 +375,9 @@ spec:
               volumeMounts:
                 - name: scratch
                   mountPath: /tmp
+                - name: failure-code
+                  mountPath: /failure-code
+                  readOnly: true
                 - name: recipient
                   mountPath: /backup-recipient
                   readOnly: true
@@ -267,6 +385,9 @@ spec:
                   mountPath: /source
                   readOnly: true
               command:
+                - python3
+                - /failure-code/failure-logging.pyz
+                - --
                 - python3
                 - -u
                 - -m
@@ -276,6 +397,9 @@ spec:
             - name: scratch
               emptyDir:
                 sizeLimit: 1Gi
+            - name: failure-code
+              emptyDir:
+                sizeLimit: 2Mi
             - name: recipient
               configMap:
                 name: ihv-alert-audit-backup-recipient
@@ -358,6 +482,30 @@ spec:
             runAsGroup: 1000
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: install-failure-archive
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c
+              imagePullPolicy: IfNotPresent
+              command:
+                [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: failure-code
+                  mountPath: /failure-code
           containers:
             - name: backup
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:f6617b899700f889a6e2fbdff6552fa1d1f798538e8b385181e342b4e9f29f73
@@ -381,6 +529,35 @@ spec:
                     secretKeyRef:
                       name: s3-credentials
                       key: AWS_SECRET_ACCESS_KEY
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: PERSIST_LOG_MAX_BYTES
+                  value: "1048576"
+                - name: PERSIST_LOG_REDACT_ENV
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
               resources:
                 requests:
                   cpu: "1"
@@ -399,6 +576,9 @@ spec:
               volumeMounts:
                 - name: scratch
                   mountPath: /tmp
+                - name: failure-code
+                  mountPath: /failure-code
+                  readOnly: true
                 - name: recipient
                   mountPath: /backup-recipient
                   readOnly: true
@@ -406,6 +586,9 @@ spec:
                   mountPath: /source
                   readOnly: true
               command:
+                - python3
+                - /failure-code/failure-logging.pyz
+                - --
                 - python3
                 - -u
                 - -m
@@ -415,6 +598,9 @@ spec:
             - name: scratch
               emptyDir:
                 sizeLimit: 1Gi
+            - name: failure-code
+              emptyDir:
+                sizeLimit: 2Mi
             - name: recipient
               configMap:
                 name: ihv-alert-audit-backup-recipient

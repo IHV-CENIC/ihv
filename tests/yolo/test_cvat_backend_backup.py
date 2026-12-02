@@ -312,6 +312,43 @@ def test_cronjobs_pin_read_only_source_and_bounded_nonprivileged_execution() -> 
         assert mounts["source"]["readOnly"]
 
 
+def test_cronjobs_save_failure_logs_without_sending_messages() -> None:
+    """Each regional backup saves its failed command log to S3 and sends no alert."""
+    docs = list(yaml.safe_load_all(Path("storage/k8s/cvat-backend-backup.yaml").read_text()))
+    reference = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
+    runtime = reference["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"][0]
+    for doc in docs:
+        pod = doc["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        (install,) = pod["initContainers"]
+        assert install["name"] == "install-failure-archive"
+        assert install["image"] == runtime["image"] and "@sha256:" in install["image"]
+        assert install["command"] == runtime["command"]
+        (container,) = pod["containers"]
+        assert container["command"] == [
+            "python3",
+            "/failure-code/failure-logging.pyz",
+            "--",
+            "python3",
+            "-u",
+            "-m",
+            "storage.recovery.cvat_backend_backup",
+            "backup",
+        ]
+        env = {row["name"]: row for row in container["env"]}
+        assert env["SEND_FAILURE_ALERTS"]["value"] == "0"
+        assert env["PERSIST_FAILURE_LOGS"]["value"] == "1"
+        assert env["PERSIST_COMMAND_LOGS_ONLY"]["value"] == "1"
+        redacted = env["PERSIST_LOG_REDACT_ENV"]["value"].split(",")
+        assert {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"} <= set(redacted)
+        mounts = {row["name"]: row for row in container["volumeMounts"]}
+        assert mounts["failure-code"] == {
+            "name": "failure-code",
+            "mountPath": "/failure-code",
+            "readOnly": True,
+        }
+        assert mounts["scratch"]["mountPath"] == "/tmp"
+
+
 def test_existing_capture_and_ciphertext_are_preserved(tmp_path: Path) -> None:
     """Existing archive and ciphertext paths remain intact when another capture or
     encryption is rejected.
