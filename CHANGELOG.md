@@ -2,6 +2,11 @@
 
 ## 2026-12-01
 
+- Verify the November 30 natural node review. The exact scheduled Job reported 46 due node
+  entries and four due process entries, as expected, and the last success time stayed
+  unchanged. The December 1 ThingsBoard backup completed on `node-1-1.sdsc.optiputer.net`.
+  [Natural run results](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/README.md)
+
 - Verify the reduced Qdrant budget after the December 1 02:00 UTC restart. The replacement Pod
   runs with 800 millicores and 1,280 MiB and kept the original claim. Qdrant and MCP passed the
   collection check, and the StatefulSet returned to `RollingUpdate`. Both Pods were unchanged

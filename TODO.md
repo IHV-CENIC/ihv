@@ -129,12 +129,13 @@
     [Paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md)
   - Qualify the original monitoring workflows on USD before clearing the separate hold.
     [Backup heartbeat check](tmp/tasks/dev/usd-backup-deadman-0402-20261130-5wFso7Dt/README.md)
-  - Verify the natural ThingsBoard backup at December 1 02:30 UTC and record its actual node
-    after restoring Shore c5930 placement.
+  - Read back the December 1 02:30 UTC ThingsBoard dump with the separate read-only reader. The
+    natural backup completed on `node-1-1.sdsc.optiputer.net` and wrote 606,580,785 bytes.
+    Verify the stored checksum and a full `pg_restore` read.
     [Placement observer](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/README.md)
-  - [/] Verify the November 30 16:00 UTC natural node review. Match the exact scheduled Job,
-    reviewer log, and last success timestamp to the live registry.
-    [Observer checks](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/weekly/armed.json)
+  - [x] Verify the November 30 16:00 UTC natural node review. Match the exact scheduled Job,
+        reviewer log, and last success timestamp to the live registry.
+        [Observer checks](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/weekly/qualified.json)
 
 - [/] Diagnose the recurring InfluxDB standby writer timeouts. On the next counter increase,
   match individual primary errors and standby HTTP 500 responses to writer stages, WAL
