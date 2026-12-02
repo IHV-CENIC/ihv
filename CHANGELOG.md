@@ -2,6 +2,12 @@
 
 ## 2026-12-01
 
+- Activate the daily East mirror of West ihv-data. Its independent destination-only readback
+  verified 1,003,258 files and 8,928,888,048,882 bytes against the seed receipt, with zero
+  writes and no source access. Kubernetes had removed the finished Pods, so the guarded
+  activation used the readback rows that were saved while the Pods existed. Pacific stays
+  suspended. [Activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md)
+
 - Assign the project image runner to the MCP project, which was part of IHV. MCP pipeline 95584
   published the CPU image for the unchanged `a29edfa` inputs. A standalone read-only preflight
   with that image returned `skip` for all 777 reference PDFs. CI checkouts gave the image
