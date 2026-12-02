@@ -230,12 +230,14 @@
     runner upgrade retires the runner revisions. Keep the live JupyterHub `hub` map and the
     suspended ODM activation map.
 
-- [ ] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
-      instance. The user approved the upgrade on December 2 if it needs no cluster-admin
-      access. Start after pipeline 95658 and later push pipelines finish. Pause the runner and
-      follow its upgrade steps. Qualify one controlled build for IHV and one for MCP. Then
-      retire runner Helm revisions 1 to 4 and the inactive ReplicaSets that keep the retained
-      runner ConfigMap. [Runner configuration](k8s/ci/README.md#image-backed-runner-startup)
+- [/] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
+  instance. The user approved the upgrade on December 2 if it needs no cluster-admin access.
+  The repository now pins chart 0.94.4 and the Runner 19.5.4 image. The chart's four scripts
+  match the packaged scripts. Next, build the runner image in the push pipeline. After the
+  earlier pipelines finish, pause the runner, run the Helm dry run, and upgrade. Qualify one
+  controlled build for IHV and one for MCP, then retire the inactive runner ReplicaSets.
+  [Upgrade plan](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md) and
+  [runner configuration](k8s/ci/README.md#image-backed-runner-startup)
 
 - [ ] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
       December 2 the user set a West-first rule. Persistent services run in West on West

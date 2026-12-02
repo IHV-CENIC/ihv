@@ -1,9 +1,9 @@
 # Project image runner
 
 This configuration defines one project-owned runner in `ihv-cenic`. It uses the official GitLab
-Runner chart 0.90.2 and a pinned Runner 19.1.2 image. The chart archive hash is recorded in the
-[task evidence](../../tmp/tasks/dev/image-push-pipeline-2026-10-16/evidence/runner-chart.json).
-The instance runs GitLab 19.5.8. Its KAS service is disabled.
+Runner chart 0.94.4 and a pinned Runner 19.5.4 image. The chart archive hash is recorded in the
+[upgrade evidence](../../tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md). The instance
+runs GitLab 19.5.8. Its KAS service is disabled.
 
 Runner 2458 is installed. It is assigned to project 6066, `ihv-cenic1/ihv`, and project 7179,
 `ihv-cenic1/mcp`. Helm release `ihv-image-runner` owns its manager Deployment. See the
@@ -68,7 +68,7 @@ The prepared files do not install these resources automatically.
    with an authorized project-maintainer credential.
 3. Store the returned authentication token in the `ihv-image-runner-auth` Secret.
 4. Apply `runner-rbac.yaml` in `ihv-cenic`.
-5. Install chart 0.90.2 with the [image-backed Helm command](#image-backed-runner-startup).
+5. Install chart 0.94.4 with the [image-backed Helm command](#image-backed-runner-startup).
 
 The Secret must contain `runner-token` and an empty `runner-registration-token` entry. Keep the
 token out of Git, CI variables, terminal output, and task evidence. Use stdin or a private
@@ -86,7 +86,7 @@ runners.
 
 ### Image-backed runner startup
 
-The `gitlab-runner` catalog image packages the scripts from chart 0.90.2. The Helm 4
+The `gitlab-runner` catalog image packages the scripts from chart 0.94.4. The Helm 4
 post-renderer checks the chart scripts against the image sources. It gives the new Pod two
 read-only TOML mounts. The chart checksum triggers a new Pod when the TOML changes. Keep the
 old ConfigMap until the original Pod and retained rollback revisions release it.
@@ -99,7 +99,7 @@ with the repository Python environment.
 RUNNER_IMAGE='gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner@sha256:99f86e8b536f42e1cae4917087b73eedd2aa6d1bfc3fa98aca0576b0e3ae9741'
 PATH="$PWD/.venv/bin:$PATH" HELM_PLUGINS="$PWD/k8s/ci" \
   helm upgrade --install ihv-image-runner gitlab-runner \
-  --repo https://charts.gitlab.io --version 0.90.2 \
+  --repo https://charts.gitlab.io --version 0.94.4 \
   --kube-context nautilus \
   --namespace ihv-cenic --values k8s/ci/runner-values.yaml \
   --post-renderer ihv-gitlab-runner --post-renderer-args "$RUNNER_IMAGE" \

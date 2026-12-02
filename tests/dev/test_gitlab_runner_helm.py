@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+import yaml
 
 from k8s.ci.runner_postrenderer import render
 
@@ -19,7 +20,7 @@ def runner_resources() -> list[dict]:
     metadata = {
         "name": RUNNER,
         "namespace": "ihv-cenic",
-        "labels": {"chart": "gitlab-runner-0.90.2"},
+        "labels": {"chart": render.CHART},
     }
     config = {path.name: path.read_text() for path in SCRIPTS.iterdir()}
     config.update({"config.toml": "concurrent = 2\n", "config.template.toml": "[[runners]]\n"})
@@ -96,3 +97,16 @@ def test_renderer_rejects_a_mutable_image(runner_resources) -> None:
     """The runner must use a receipt digest from its CI registry repository."""
     with pytest.raises(ValueError, match="digest"):
         render.render(runner_resources, IMAGE.split("@", 1)[0] + ":latest")
+
+
+def test_runner_version_pins_agree() -> None:
+    """Use one upstream image and chart in the renderer, values, recipe, and install step."""
+
+    root = SCRIPTS.parents[3]
+    image = yaml.safe_load((root / "k8s/ci/runner-values.yaml").read_text())["image"]
+    recipe = (root / "k8s/ci/Dockerfile.gitlab-runner").read_text().splitlines()[0]
+    readme = (root / "k8s/ci/README.md").read_text()
+
+    assert render.UPSTREAM_IMAGE == f"{image['registry']}/{image['image']}:{image['tag']}"
+    assert recipe == f"FROM {render.UPSTREAM_IMAGE}"
+    assert f"--version {render.CHART.removeprefix('gitlab-runner-')} " in readme

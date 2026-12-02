@@ -2,6 +2,12 @@
 
 ## 2026-12-02
 
+- Pin GitLab Runner chart 0.94.4 and the Runner 19.5.4 image for the project runner. The
+  chart's four scripts match the scripts in the runner image. A test checks that the renderer,
+  Helm values, image recipe, and install command use the same pins. The live runner stays on
+  19.1.2 until CI builds the new image and the upgrade runs.
+  [Upgrade plan](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md)
+
 - Retire rollback copies of large ConfigMaps. Delete 14 old zero-replica ReplicaSets of
   `ihv-influx-public-api` and `map-titiler` and the 13 superseded code maps that only they
   held. Delete 19 more unreferenced code map versions whose families now ship in images,

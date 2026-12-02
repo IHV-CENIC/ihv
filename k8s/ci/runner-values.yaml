@@ -1,9 +1,9 @@
-# Official GitLab Runner chart 0.90.2, appVersion 19.1.2.
+# Official GitLab Runner chart 0.94.4, appVersion 19.5.4.
 gitlabUrl: https://gitlab.nrp-nautilus.io/
 image:
   registry: registry.gitlab.com
   image: gitlab-org/gitlab-runner
-  tag: alpine-v19.1.2@sha256:cb6c0cca6ee4b1b63c9b241060a7272afd1d7f59d68befc551049fe13bc7cac7
+  tag: alpine-v19.5.4@sha256:3fee5b2d222661e4d05041beda3fabb7c48fa035ba389f9d09e59fb398e2b4f5
 replicas: 1
 concurrent: 2
 checkInterval: 5

@@ -14,10 +14,10 @@ import yaml
 
 
 NAME = "ihv-image-runner-gitlab-runner"
-CHART = "gitlab-runner-0.90.2"
+CHART = "gitlab-runner-0.94.4"
 UPSTREAM_IMAGE = (
-    "registry.gitlab.com/gitlab-org/gitlab-runner:alpine-v19.1.2@"
-    "sha256:cb6c0cca6ee4b1b63c9b241060a7272afd1d7f59d68befc551049fe13bc7cac7"
+    "registry.gitlab.com/gitlab-org/gitlab-runner:alpine-v19.5.4@"
+    "sha256:3fee5b2d222661e4d05041beda3fabb7c48fa035ba389f9d09e59fb398e2b4f5"
 )
 IMAGE_REPOSITORY = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner"
 SCRIPT_DIR = Path(__file__).with_name("scripts")
