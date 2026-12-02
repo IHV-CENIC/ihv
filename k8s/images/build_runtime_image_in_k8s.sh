@@ -145,6 +145,8 @@ else
         if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
             k8s_image_stage_source_file "${root}" "${runtime_context}" \
                 "sensors/chirpstack/chirpstack_archive_deadman.py"
+            k8s_image_stage_source_file "${root}" "${runtime_context}" \
+                "k8s/failure_logging/archive_failed_jobs.py"
             python3 "${root}/k8s/failure_logging/failure_logging_runtime.py" \
                 --source-root "${runtime_context}" --asset-list "${source_list}" \
                 "${runtime_context}/failure-logging.pyz"

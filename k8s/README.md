@@ -31,6 +31,15 @@ outside this directory.
   CLI upload to helper files included in the failure runtime image. Its Python helpers run as
   `k8s.*` modules from that package.
 
+- `archive_failed_jobs.py`: the failed-Job sweeper. It archives each Job that failed within the
+  look-back window, with its Pods, their logs, and its events. For a Job that fails before its
+  container starts, the bundle keeps the Job object and its events. Each failure state,
+  `FailureTarget` and then `Failed`, gets one `_logs/job/<namespace>/<name>/<condition time>/`
+  folder. A run that sees both states archives only the `Failed` state. The sweeper uploads
+  `capture-complete.json` last, and later runs skip a state with that marker. It reads
+  Kubernetes objects and changes none of them. The failure runtime build stages this module
+  directly, so keep it out of the shared inventory.
+
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by the failure runtime and other service-image build contexts that execute those Python
   modules.
