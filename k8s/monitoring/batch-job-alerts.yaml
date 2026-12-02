@@ -115,6 +115,31 @@ spec:
               An active Job has used more than 80 percent of its deadline. Check progress
               and durable checkpoints before its worker is terminated. Do not restart
               valid upstream stages when resuming.
+    - name: ihv-data-protection-jobs.reliability
+      interval: 30s
+      rules:
+        # kube-state-metrics exports no Job labels here, so the selector names the standalone
+        # data-protection Job families. CronJob runs use the IHV CronJob alerts instead.
+        - alert: IHVDataProtectionJobFailed
+          expr: >-
+            max by (namespace, job_name)
+            (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"(.+-readback(-.+)?|regional-s3-report-.+|ihv-.+-seed-.+)", condition="true"}[30m])) == 1
+            unless on (namespace, job_name)
+            max by (namespace, job_name)
+            (max_over_time(kube_job_owner{namespace="ihv-cenic", owner_kind="CronJob"}[30m]))
+          for: 2m
+          labels:
+            severity: warning
+            team: ihv
+            runbook: ihv-monitoring
+          annotations:
+            summary: A standalone data-protection Job failed
+            description: >-
+              {{ $labels.namespace }}/{{ $labels.job_name }} has a Failed condition and no
+              CronJob owner. Save its Pod logs now, because NRP removes finished Pods within
+              hours. The alert stays active while the Job exists and for 30 minutes after its
+              deletion. Deletion is not a repair. The bridge saves no failure bundle for this
+              alert.
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role

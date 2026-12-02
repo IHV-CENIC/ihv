@@ -183,11 +183,15 @@
   only after its natural-copy observer finishes.
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
 
-- [ ] Alert through the IHV bridge when a standalone data-protection Job fails. The bridge
-      emails only the user's three addresses. kube-state-metrics exports no Job labels in
-      `ihv-cenic`, so match Job names such as the `ihv-*-seed-*` copies. The bridge archives
-      failure bundles only for Splat Job names, so a new rule gets email without the S3
-      capture.
+- [x] Alert through the IHV bridge when a standalone data-protection Job fails.
+      `IHVDataProtectionJobFailed` matches failed readback, `regional-s3-report-*`, and
+      `ihv-*-seed-*` Jobs that no CronJob owns. At rollout the bridge reported the three known
+      failed seed Jobs by email and through the `ihv-failure-slack` webhook, with no failure
+      bundle. [Alert checks](tmp/tasks/dev/data-protection-alert-1202-Hk3vT9pW/README.md)
+
+- [ ] Confirm with the user who reads the Slack channel behind the `ihv-failure-slack` webhook.
+      The bridge posts every IHV alert transition there as well as by email. Until the user
+      confirms that the channel is theirs, add no new alert rule.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at

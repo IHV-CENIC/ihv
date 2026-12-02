@@ -229,6 +229,24 @@ operator-authored summary and description. The bridge then invokes the repositor
 sender-owned temporary formatted-JSON attachment lifecycle. Plain-text query-outage diagnostics
 and all bridge-specific state policy remain local.
 
+### Standalone data-protection Jobs
+
+`IHVDataProtectionJobFailed` in `batch-job-alerts.yaml` reports a failed data-protection Job
+that no CronJob owns. These Jobs carry the `app.kubernetes.io/part-of=ihv-data-protection`
+label, but kube-state-metrics exports no Job labels in `ihv-cenic`. The rule therefore matches
+Job name families: readback Jobs, `regional-s3-report-*` Jobs, and `ihv-*-seed-*` Jobs. A test
+requires each labeled Job manifest in `storage/k8s` to match the selector. The IHV CronJob
+alerts cover Jobs that a CronJob owns.
+
+The bridge sends this alert through its generic path and identifies it by Job name. It sends
+one email and one Slack post when the alert fires, and the same when it clears. It saves no
+failure bundle, so save the Pod logs at once. NRP removes finished Pods within hours. The alert
+clears 30 minutes after the failed Job is deleted, so the clear email does not mean a repair. A
+Job that fails again under the same name before that time sends no new email.
+
+The daily [data-protection Job check](../../storage/README.md#check-data-protection-jobs) still
+finds each labeled Job by its label, including one-off names outside these families.
+
 ### Transition and outage state
 
 Each alert series gets independent transition state on the stable CronJob annotation. Repeated

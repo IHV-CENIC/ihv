@@ -2,6 +2,14 @@
 
 ## 2026-12-02
 
+- Alert through the IHV bridge when a standalone data-protection Job fails.
+  `IHVDataProtectionJobFailed` matches failed readback, `regional-s3-report-*`, and
+  `ihv-*-seed-*` Jobs that no CronJob owns, because kube-state-metrics exports no Job labels.
+  The bridge sends an email and a Slack post when the alert fires and when it clears, and it
+  saves no failure bundle. At rollout it reported the three known failed seed Jobs to the
+  user's three email addresses and to the existing `ihv-failure-slack` webhook.
+  [Alert checks](tmp/tasks/dev/data-protection-alert-1202-Hk3vT9pW/README.md)
+
 - Qualify the CPU-first reference coordinator with CPU image `43cfee30` from MCP
   pipeline 95600. The real preflight returned `skip` for 777 PDFs and left a test writer Job
   suspended. A forced `index` action resumed a second test writer Job, which completed. The

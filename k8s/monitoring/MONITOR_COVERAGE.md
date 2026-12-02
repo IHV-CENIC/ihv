@@ -17,6 +17,11 @@ email bridge owns delivery and queues external diagnostic capture to S3. Pending
 survive alert expiry and retry independently of notification state. See the
 [capture contract](README.md#independent-batch-jobs).
 
+Standalone data-protection Jobs use `IHVDataProtectionJobFailed` in the same PrometheusRule.
+The bridge sends an email and a Slack post when the alert fires and when it clears, and it
+saves no failure bundle. See
+[standalone data-protection Jobs](README.md#standalone-data-protection-jobs).
+
 | Path                         | Detection             | Notification state                                    | Retained purpose                                                     |
 | ---------------------------- | --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
 | Prometheus rules             | Authoritative         | Email bridge plus central Alertmanager                | State, severity, dedupe, recovery. Bridge self-health stays external |
