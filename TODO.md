@@ -77,9 +77,9 @@
   `gdc-mren-dtn.scidmz.northwestern.edu` when a DNS lookup returned a temporary failure, the
   second DNS failure on that node, so the node joined the `monitoring` exclusion profile. The
   19:21 UTC Central run passed on another node. Since 19:25 UTC the backups run under the
-  failure-logging wrapper, and the first wrapped run in each region passed. Next, review a full
-  day of runs with the data-protection check on December 3. Preserve private versions and
-  placement exclusions.
+  failure-logging wrapper. Every run to 22:31 UTC passed except the 21:11 UTC West run, which
+  failed while registry downloads were slow. Next, review a full day of runs with the
+  data-protection check on December 3. Preserve private versions and placement exclusions.
   [Image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md),
   [redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md), and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
@@ -95,6 +95,7 @@
   [alternate image bindings](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
   - Keep the four original Jobs suspended. Preserve their claims and referenced ConfigMaps. Use
     distinct replacement Jobs after exact input bindings pass.
+  - Wait for the user's decision to keep or delete the four held Jobs before more binding work.
     [Held Job identities](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json)
 
 - [x] Reduce Qdrant requests at the December 1 02:00 UTC coordinated restart. The live template
@@ -118,8 +119,8 @@
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
-  on its original claims. At 15:37 UTC on December 2, 34 of 1,024 placement groups were still
-  degraded.
+  on its original claims. At 23:33 UTC on December 2, 30 of 1,024 placement groups were still
+  degraded, down from 211 on November 29.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
 
 - [/] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
@@ -151,7 +152,8 @@
     their instances. Five other consumers, including `map/k8s/postgis-pgstac.yaml`, already
     differ from live in other fields. Review that drift before applying them.
   - Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity block
-    the original workload checks. On December 2, all three still had NRP issue taints.
+    the original workload checks. At 23:40 UTC on December 2, all three still had the
+    `nautilus.io/issue` taint.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md)
   - Qualify delivery, capture, and active CVAT import on Cisco1.
     [Bridge read](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md)
@@ -200,10 +202,12 @@
   `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
   does. The wrapper saves each failed command's log to S3 before Kubernetes removes the Pod,
   and it sends no message. The three CVAT backups and the three alert-audit backups now use it,
-  and wrapped runs passed. Next, wrap the 11 readback and report Job manifests, whose S3 Jobs
-  already use the same `s3-credentials` Secret. Seed copies run from the mirror CronJobs, so
-  wrapping them covers the seeds. Change the East mirror CronJob and East reader only after the
-  natural-copy observer finishes.
+  and wrapped runs passed. The failed-Job sweeper now saves each failed Job's Pods, last 2,000
+  log lines, and events within five minutes. Next, read the sweeper bundle of the next failed
+  readback or report Job. Wrap the 11 readback and report Job manifests only if that bundle
+  lacks the failing command's output. Their S3 Jobs already use the same `s3-credentials`
+  Secret. Seed copies run from the mirror CronJobs, so wrapping them covers the seeds. Change
+  the East mirror CronJob and East reader only after the natural-copy observer finishes.
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md) and
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md)
 
@@ -231,12 +235,6 @@
   CVAT backend backups at 06:07, 06:17, and 06:27 UTC on December 3. Then move all consumers to
   the runtime build that adds the failed-Job sweeper, and qualify that build for the senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
-
-- [ ] Keep the PurpleAir sync from failing while its node downloads the wrapper image. On
-      December 2 the download took 15 to 39 minutes, past the Job's 300-second deadline, and
-      the sync failed from 20:40 UTC. Decide between a longer deadline, a smaller wrapper
-      image, or placement on nodes that already hold it.
-      [Download times](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at
@@ -268,7 +266,7 @@
     until the user decides.
   - Suspended video-splat, CASPAR, and ODM metadata Jobs from November 15 to 19 hold about 2.5
     MB of maps. They are held runs, not rollback paths, so they need the user's decision. The
-    runner upgrade retires the runner revisions. Keep the live JupyterHub `hub` map and the
+    runner revisions were retired on December 2. Keep the live JupyterHub `hub` map and the
     suspended ODM activation map.
 
 - [x] Upgrade the project image runner from 19.1.2 to Runner 19.5.4 with chart 0.94.4. Helm
@@ -303,6 +301,13 @@
       Job in its task, with the saved logs. The check sends no message.
 
 ## Deferred
+
+- [ ] Keep the PurpleAir sync from failing while its node downloads images. On December 2,
+      registry downloads took 15 to 39 minutes until 21:37 UTC, and two runs passed their
+      300-second deadline. Every run from 21:40 UTC passed. If slow downloads return, read the
+      sweeper bundles for the `Pulling` events. Then choose a longer deadline, a smaller image,
+      or placement on nodes that already hold the image.
+      [Download times](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
 
 - [ ] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap from the runner
       post-renderer at the next runner maintenance. No workload has mounted it since
