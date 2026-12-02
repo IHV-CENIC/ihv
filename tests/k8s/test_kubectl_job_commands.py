@@ -27,6 +27,9 @@ def test_job_commands_share_namespace_and_manifest_transport(monkeypatch) -> Non
         "ihv-cenic",
         {"metadata": {"name": "retry"}},
     )
+    kubectl_job_commands.run_kubectl_job_list(
+        "ihv-cenic", selector="app.kubernetes.io/part-of=ihv-data-protection", check=True
+    )
 
     assert calls == [
         (
@@ -39,5 +42,19 @@ def test_job_commands_share_namespace_and_manifest_transport(monkeypatch) -> Non
                 "check": False,
                 "input_text": '{"metadata": {"name": "retry"}}',
             },
+        ),
+        (
+            [
+                "kubectl",
+                "-n",
+                "ihv-cenic",
+                "get",
+                "jobs",
+                "-l",
+                "app.kubernetes.io/part-of=ihv-data-protection",
+                "-o",
+                "json",
+            ],
+            {"check": True},
         ),
     ]

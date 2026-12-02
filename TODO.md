@@ -75,8 +75,8 @@
   versions and placement exclusions.
   [Redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md) and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
-  - Two Central runs failed on December 1 without a redirect. One had a DNS lookup failure and
-    one had an S3 HTTP 503 response, both on `gdc-mren-dtn.scidmz.northwestern.edu`.
+  - Three Central runs failed on December 1 without a redirect. Two had S3 HTTP 503 responses
+    on different nodes, and one had a DNS lookup failure.
     [Saved logs](tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md)
 
 - [/] Recover separate approved model and image-list bindings for all four held CASPAR Jobs.
@@ -174,12 +174,15 @@
     samples for every expected container under the same Pod UID.
     [Full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md)
 
-- [ ] Deliver failures of standalone data-protection Jobs through the IHV alert path. NRP's
-      shared `KubeJobFailed` alert fired for the failed November 29 Pacific seed retry, but the
-      IHV path delivers only IHV rules, and the IHV failed-run rule covers only CronJob-owned
-      Jobs. kube-state-metrics exports no Job labels in `ihv-cenic`, so match Job names such as
-      the `ihv-*-seed-*` copies. Keep diagnostic Jobs out of the rule.
-      [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md)
+- [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
+      retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. The previous run passed
+      on December 1. Save the Pod logs of the December 3 run at completion.
+      [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md)
+
+- [x] Find failed standalone data-protection Jobs without messages. The read-only
+      `storage.diagnostics.data_protection_jobs` check reports failed and late Jobs and saves
+      their log tails. The first run found 7 failed Jobs among 29.
+      [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md)
 
 - [x] Repair the stale Makefile scope test. Commit `a8ee6fc0` added the `ihv-lint-exclude`
       pathspec to every tracked-file scope, and the test still expected the older text. The
@@ -187,6 +190,9 @@
       [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)
 
 ### Maintenance
+
+- [ ] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or late
+      Job in its task, with the saved logs. The check sends no message.
 
 ## Deferred
 

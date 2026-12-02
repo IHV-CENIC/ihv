@@ -1,0 +1,150 @@
+"""Report failed and late data-protection Jobs without sending any message."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+import json
+import subprocess
+from typing import Any
+
+import pytest
+
+from storage.diagnostics import data_protection_jobs as check
+
+
+NOW = datetime(2026, 12, 2, 8, 30, tzinfo=UTC)
+
+
+def _job(
+    name: str,
+    *,
+    owner: str | None = None,
+    conditions: tuple[tuple[str, str], ...] = (),
+    active: int = 0,
+    started: datetime | None = None,
+    deadline: int | None = 259200,
+    suspend: bool = False,
+) -> dict[str, Any]:
+    """Return a Job with the given controller, terminal conditions, and timing."""
+    metadata: dict[str, Any] = {"name": name, "uid": f"{name}-uid"}
+    if owner is not None:
+        metadata["ownerReferences"] = [{"kind": owner, "name": "parent", "controller": True}]
+    status: dict[str, Any] = {
+        "conditions": [
+            {
+                "type": kind,
+                "status": "True",
+                "reason": reason,
+                "lastTransitionTime": "2026-12-02T01:41:09Z",
+            }
+            for kind, reason in conditions
+        ]
+    }
+    if active:
+        status["active"] = active
+    if started is not None:
+        status["startTime"] = started.isoformat()
+    spec: dict[str, Any] = {"suspend": suspend}
+    if deadline is not None:
+        spec["activeDeadlineSeconds"] = deadline
+    return {"metadata": metadata, "spec": spec, "status": status}
+
+
+def test_failed_and_late_jobs_are_findings_and_others_are_not() -> None:
+    """Report a failed Job and an active Job past 80% of its deadline, from any owner."""
+    jobs = [
+        _job(
+            "ihv-pacific-seed-copy-20261129-b31405d2",
+            conditions=(("FailureTarget", "DeadlineExceeded"), ("Failed", "DeadlineExceeded")),
+        ),
+        _job("ihv-data-mirror-east-29936773", owner="CronJob", conditions=(("Complete", ""),)),
+        _job("late-copy", active=1, started=NOW - timedelta(hours=60)),
+        _job("early-copy", active=1, started=NOW - timedelta(hours=10)),
+        _job("held-seed-copy", suspend=True),
+        _job("no-deadline-copy", active=1, started=NOW - timedelta(days=9), deadline=None),
+    ]
+    assert check.findings(jobs, now=NOW, near_deadline=0.8) == [
+        {
+            "name": "ihv-pacific-seed-copy-20261129-b31405d2",
+            "uid": "ihv-pacific-seed-copy-20261129-b31405d2-uid",
+            "owner": "none",
+            "state": "failed",
+            "reason": "DeadlineExceeded",
+            "at": "2026-12-02T01:41:09Z",
+        },
+        {
+            "name": "late-copy",
+            "uid": "late-copy-uid",
+            "owner": "none",
+            "state": "near-deadline",
+            "deadlineUsed": 0.833,
+            "at": "2026-12-02T20:30:00+00:00",
+        },
+    ]
+
+
+def test_cronjob_owned_failure_names_its_owner() -> None:
+    job = _job(
+        "ihv-alert-audit-backup-central-1", owner="CronJob", conditions=(("Failed", "X"),)
+    )
+    (finding,) = check.findings([job], now=NOW, near_deadline=0.8)
+    assert finding["owner"] == "CronJob" and finding["state"] == "failed"
+
+
+def test_check_writes_the_report_saves_logs_and_exits_one(tmp_path, monkeypatch) -> None:
+    """Save the last log lines of each remaining Pod, and keep findings without Pods."""
+    jobs = [
+        _job("failed-with-pod", conditions=(("Failed", "BackoffLimitExceeded"),)),
+        _job("failed-without-pod", conditions=(("Failed", "DeadlineExceeded"),)),
+    ]
+    calls: list[list[str]] = []
+
+    def fake_list(namespace: str, *, selector: str, check: bool) -> Any:
+        assert (namespace, selector, check) == ("ihv-cenic", check_label, True)
+        return subprocess.CompletedProcess([], 0, stdout=json.dumps({"items": jobs}))
+
+    def fake_run(args: list[str], *, check: bool) -> Any:
+        calls.append(args)
+        if args[3:5] == ["get", "pods"]:
+            uid = args[6].split("=", 1)[1]
+            items = [{"metadata": {"name": "pod-a"}}] if uid == "failed-with-pod-uid" else []
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"items": items}))
+        return subprocess.CompletedProcess(args, 0, stdout="last line\n")
+
+    check_label = check.LABEL
+    monkeypatch.setattr(check, "run_kubectl_job_list", fake_list)
+    monkeypatch.setattr(check, "run_text_command", fake_run)
+    monkeypatch.setattr(check, "_now", lambda: NOW)
+    report = tmp_path / "report.json"
+    logs = tmp_path / "logs"
+    assert check.main(["--output", str(report), "--log-dir", str(logs)]) == 1
+    saved = json.loads(report.read_text())
+    assert saved["checkedAt"] == NOW.isoformat() and saved["jobs"] == 2
+    with_pod, without_pod = saved["findings"]
+    assert with_pod["logs"] == [str(logs / "failed-with-pod-uid" / "pod-a.log")]
+    assert (logs / "failed-with-pod-uid" / "pod-a.log").read_text() == "last line\n"
+    assert without_pod["logs"] == []
+    assert [
+        "kubectl",
+        "-n",
+        "ihv-cenic",
+        "logs",
+        "pod-a",
+        "--all-containers",
+        "--timestamps",
+        "--tail=200",
+    ] in calls
+
+
+def test_check_exits_zero_without_findings(tmp_path, monkeypatch) -> None:
+    def fake_list(namespace: str, *, selector: str, check: bool) -> Any:
+        return subprocess.CompletedProcess([], 0, stdout=json.dumps({"items": []}))
+
+    monkeypatch.setattr(check, "run_kubectl_job_list", fake_list)
+    assert check.main(["--output", str(tmp_path / "report.json")]) == 0
+    assert json.loads((tmp_path / "report.json").read_text())["findings"] == []
+
+
+def test_check_rejects_a_threshold_outside_zero_and_one(tmp_path) -> None:
+    with pytest.raises(SystemExit):
+        check.main(["--output", str(tmp_path / "r.json"), "--near-deadline", "1.5"])

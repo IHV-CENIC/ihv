@@ -124,6 +124,21 @@ West shared-media claim. Pacific uses its existing claim and paths. Both destina
 replaced files and require complete checksum receipts and independent readback before initial
 activation. West keeps its existing daily refresh and remains the application source.
 
+### Check data-protection Jobs
+
+Run the read-only check to find failed and late data-protection Jobs. It sends no message.
+
+```bash
+python -m storage.diagnostics.data_protection_jobs \
+  --output tmp/data-protection-check/report.json --log-dir tmp/data-protection-check/logs
+```
+
+The check lists the Jobs labeled `app.kubernetes.io/part-of=ihv-data-protection`, from CronJobs
+and from standalone runs. It reports each failed Job and each active Job that used at least 80%
+of its deadline. The `--log-dir` option saves the last 200 log lines of their remaining Pods.
+NRP removes finished Pods within hours, so run the check at least daily. The command exits with
+status 1 when it finds a Job to review.
+
 ### One-time cluster setup
 
 ```bash

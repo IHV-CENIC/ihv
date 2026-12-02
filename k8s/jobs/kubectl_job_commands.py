@@ -38,6 +38,29 @@ def run_kubectl_job_get(
     )
 
 
+def run_kubectl_job_list(
+    namespace: str,
+    *,
+    selector: str,
+    check: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    """Read the Kubernetes Jobs that match one label selector as captured JSON.
+
+    Args:
+        namespace: Namespace containing the Jobs.
+        selector: Kubernetes label selector, for example ``app=name``.
+        check: Whether a nonzero kubectl exit should raise ``CalledProcessError``.
+
+    Returns:
+        Completed kubectl process with captured text output.
+    """
+
+    return run_text_command(
+        ["kubectl", "-n", namespace, "get", "jobs", "-l", selector, "-o", "json"],
+        check=check,
+    )
+
+
 def run_kubectl_job_create(
     namespace: str,
     body: Mapping[str, Any],
@@ -62,4 +85,4 @@ def run_kubectl_job_create(
     )
 
 
-__all__ = ["run_kubectl_job_create", "run_kubectl_job_get"]
+__all__ = ["run_kubectl_job_create", "run_kubectl_job_get", "run_kubectl_job_list"]

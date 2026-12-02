@@ -6,6 +6,12 @@
   requires the `ihv-lint-exclude` pathspec and the `.gitattributes` exclusions for vendored
   trees. [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)
 
+- Add a read-only check for failed and late data-protection Jobs. It lists the Jobs labeled
+  `app.kubernetes.io/part-of=ihv-data-protection`, reports failed Jobs and active Jobs past 80%
+  of their deadline, and saves their log tails. It sends no message. The first run found 7
+  failed Jobs among 29, including a new CVAT East backup failure.
+  [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md)
+
 - Record the end of the November 29 Pacific seed retry. It reached its 72-hour deadline at
   01:40 UTC on December 2. NRP's shared `KubeJobFailed` alert fires for it, but no IHV rule
   delivers it. Pacific Ceph still reports slow metadata I/O and five incomplete placement
