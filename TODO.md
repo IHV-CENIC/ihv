@@ -174,6 +174,12 @@
     samples for every expected container under the same Pod UID.
     [Full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md)
 
+- [ ] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
+      `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
+      does. The wrapper saves each failed command's log to S3 before Kubernetes removes the
+      Pod, and it sends no message. Cover the mirror CronJobs, seed copies, readbacks, and CVAT
+      backups. Change the East mirror CronJob only after its natural-copy observer finishes.
+
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. The previous run passed
       on December 1. Save the Pod logs of the December 3 run at completion.
