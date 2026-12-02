@@ -8,11 +8,11 @@
   shared-media readback. Preserve real failures, notification state, failed evidence, stored
   versions, and storage holds.
   [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
-  - [/] Qualify CPU-only verification for unchanged nightly reference ingestion from MCP commit
-    `a29edfa`. Obtain a protected runner with the required image tag and the restricted
-    launcher admission binding. Verify the CPU image and launcher. Keep the GPU schedule active
-    until qualification and retain one GPU writer for changed inputs.
-    [Build and access checks](tmp/tasks/dev/reference-cpu-ci-0044-CYqbZf/README.md)
+  - [/] Qualify the CPU-first nightly reference launcher from MCP commit `a29edfa`. Prepare an
+    admission policy and binding that limit the `ihv-reference-job-launcher` account to the GPU
+    writer. The platform owner must apply them. Keep the GPU schedule active until
+    qualification and retain one GPU writer for changed inputs.
+    [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md)
 
 - [/] Verify the November 30 04:13 UTC East Dagster backup and survey journal. The exact
   scheduled writer is running. One observer verifies its file receipt from the East claim. A
@@ -84,6 +84,19 @@
 
 ### Priority
 
+- [ ] Normalize file modes in native image build contexts. Runner 2458 checks out sources with
+      umask `0000`, so CI content tags differ from local plans. The MCP CPU image from CI ships
+      world-writable application files. Check the published IHV images. Then normalize modes in
+      the context exporters or disable the runner umask. Rebuild the MCP CPU image before the
+      CPU schedule cutover.
+      [File modes](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md#file-modes)
+
+- [ ] Restore the repository Prettier check. Five Markdown files already failed at `36ff81bf`:
+      `CHANGELOG.md`, the kube-state-metrics incident note, and the map, Splat, and YOLO TODO
+      files. Prettier only rewraps their lines. Apply the rewrap when no open branch edits
+      those files.
+      [Format check](tmp/tasks/dev/prettier-debt-0615-20261202-a8oRt1z5/format-check.txt)
+
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
   on its original claims.
@@ -151,6 +164,10 @@
 ### Maintenance
 
 ## Deferred
+
+- [ ] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
+      instance. Pause the runner and follow its upgrade steps. Qualify one controlled build for
+      IHV and one for MCP. [Runner configuration](k8s/ci/README.md#image-backed-runner-startup)
 
 - [ ] Recheck retained ConfigMaps after namespace owners retire rollback revisions or held
       workloads. Keep the rollback sources, TimescaleDB handoffs, inactive PostGIS revision,

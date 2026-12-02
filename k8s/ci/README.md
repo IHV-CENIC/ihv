@@ -3,10 +3,10 @@
 This configuration defines one project-owned runner in `ihv-cenic`. It uses the official GitLab
 Runner chart 0.90.2 and a pinned Runner 19.1.2 image. The chart archive hash is recorded in the
 [task evidence](../../tmp/tasks/dev/image-push-pipeline-2026-10-16/evidence/runner-chart.json).
-The instance runs GitLab 19.1.8. Its KAS service is disabled.
+The instance runs GitLab 19.5.8. Its KAS service is disabled.
 
-Runner 2458 is installed and enabled in project 6066. Helm release `ihv-image-runner` owns its
-manager Deployment. See the
+Runner 2458 is installed. It is assigned to project 6066, `ihv-cenic1/ihv`, and project 7179,
+`ihv-cenic1/mcp`. Helm release `ihv-image-runner` owns its manager Deployment. See the
 [deployment record](../../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md#runner-deployment).
 
 ## Ownership and access
@@ -23,15 +23,27 @@ creates the runner paused and locks it to this project. The default branch must 
 before publication can start. Protected `main` rejects force-push. Keep that restriction when
 updating branch protection.
 
+MCP was part of IHV and now has its own project. Its image CI uses this registration, so both
+projects share one job slot. The registration stays locked.
+
+Assign the registration to another project only when the [trust boundary](#trust-boundary)
+covers that project's protected-branch maintainers:
+
+1. Confirm that the project protects its default branch.
+2. Unlock the registration.
+3. Assign the registration with `POST /projects/:id/runners`.
+4. Lock the registration again.
+
 The manager requests 100m CPU and 512Mi memory. Each CI job requests 500m CPU and 1Gi memory
 for its build container. Its helper requests 100m CPU and 256Mi memory. Limits match requests.
 The native image-build Jobs retain their existing resource settings.
 
 ## Trust boundary
 
-Use this runner only when protected-branch maintainers are trusted to operate the `ihv-cenic`
-namespace. Job templates can select other service accounts in the namespace. They can mount
-namespace Secrets or PVCs. The manager can also create Pods and manage namespace Secrets.
+Use this runner only when the protected-branch maintainers of each assigned project are trusted
+to operate the `ihv-cenic` namespace. Job templates can select other service accounts in the
+namespace. They can mount namespace Secrets or PVCs. The manager can also create Pods and
+manage namespace Secrets.
 
 The two Roles separate direct API permissions. They do not isolate effective access to
 publication resources. The named Secret rule restricts direct Secret reads by the build

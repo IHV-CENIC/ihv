@@ -2,6 +2,12 @@
 
 ## 2026-12-01
 
+- Assign the project image runner to the MCP project, which was part of IHV. MCP pipeline 95584
+  published the CPU image for the unchanged `a29edfa` inputs. A standalone read-only preflight
+  with that image returned `skip` for all 777 reference PDFs. CI checkouts gave the image
+  world-writable application files. Record GitLab 19.5.8 in the runner README.
+  [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md)
+
 - Exclude vendored files from lint and format checks. Preserve patch context in Git whitespace
   checks.
 

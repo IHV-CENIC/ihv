@@ -139,8 +139,8 @@ The main script and cleanup run in separate shells. Each shell uses the mounted 
 token and CA to create its own runtime configuration. No stored CI kubeconfig is required.
 
 The runner must reach the Kubernetes API, registry, and public S3 endpoint. The pinned job
-image supplies Python, Bash, Git, kubectl, tar, and the AWS CLI. The registration accepts this
-project's tagged jobs on protected refs only.
+image supplies Python, Bash, Git, kubectl, tar, and the AWS CLI. The registration accepts
+tagged jobs from IHV and MCP on protected refs only, one job at a time.
 
 Prepare one context for local inspection:
 
