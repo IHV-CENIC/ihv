@@ -2,6 +2,10 @@
 
 ## 2026-12-01
 
+- Restore the repository Prettier check. Rewrap `CHANGELOG.md`, the kube-state-metrics incident
+  note, and the map, Splat, and YOLO TODO files. Each change is whitespace only, and no open
+  branch or worktree had pending content edits to these files.
+
 - Read back the December 1 ThingsBoard dump with the separate read-only reader. The stored
   checksum matched all 606,580,785 bytes, and `pg_restore` read the full stream with 1,604
   entries. [Dump readback](tmp/tasks/dev/thingsboard-dump-readback-1201-OeXXWEve/README.md)
@@ -52,80 +56,86 @@
 
 ## 2026-11-30
 
-- Verify sensor-ingestion recovery after the 07:41 UTC readiness timeouts. Both API
-  replicas stayed on the same Pods with zero restarts. PostGIS logged three timed-out
-  write attempts for one uplink. A direct read found its event and uplink rows, both
-  with the live ChirpStack source. See the
+- Verify sensor-ingestion recovery after the 07:41 UTC readiness timeouts. Both API replicas
+  stayed on the same Pods with zero restarts. PostGIS logged three timed-out write attempts for
+  one uplink. A direct read found its event and uplink rows, both with the live ChirpStack
+  source. See the
   [database timeouts](tmp/tasks/dev/sensor-readyz-0741-20261130-Gm2ZXhGk/postgres-summary.json)
-  and [exact readback](tmp/tasks/dev/sensor-readyz-0741-20261130-Gm2ZXhGk/typed-event-readback.json).
+  and
+  [exact readback](tmp/tasks/dev/sensor-readyz-0741-20261130-Gm2ZXhGk/typed-event-readback.json).
 
-- Reproduce the ODM conditional replacement failure on the West Ceph 19.2.4 S3 gateway.
-  A matching ETag returned HTTP 200 for a read and HTTP 412 for replacement in a versioned
-  bucket. Exact readback confirmed that the rejected writes preserved the test object.
-  Removed its test version. See the [live check](tmp/tasks/map/odm-conditional-put-20261130-87wu7aaq/result.json),
+- Reproduce the ODM conditional replacement failure on the West Ceph 19.2.4 S3 gateway. A
+  matching ETag returned HTTP 200 for a read and HTTP 412 for replacement in a versioned
+  bucket. Exact readback confirmed that the rejected writes preserved the test object. Removed
+  its test version. See the
+  [live check](tmp/tasks/map/odm-conditional-put-20261130-87wu7aaq/result.json),
   [original evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md),
-  and [Ceph 19.2.7 release notes](https://docs.ceph.com/en/latest/releases/squid/#v19-2-7-squid).
+  and
+  [Ceph 19.2.7 release notes](https://docs.ceph.com/en/latest/releases/squid/#v19-2-7-squid).
 
-- Verify recovery from nine InfluxDB replication timeouts between 07:10 and 07:20 UTC.
-  Direct reads matched all 725 typed rows. Both monitoring replicas recorded nine HTTP 500
-  writes and higher RBD write latency in both bursts. Standby profiles showed write-ahead
-  log lock waits during the second burst. See the
+- Verify recovery from nine InfluxDB replication timeouts between 07:10 and 07:20 UTC. Direct
+  reads matched all 725 typed rows. Both monitoring replicas recorded nine HTTP 500 writes and
+  higher RBD write latency in both bursts. Standby profiles showed write-ahead log lock waits
+  during the second burst. See the
   [correlated checks](tmp/tasks/dev/influx-wal-0711-20261130-62trw7gf/verified.json).
 
 - Remove the West hostname override from the Splat viewer. The replacement Pod served both
   complete models through the public route. Both checksums matched, and Chrome rendered the
-  default model. See the [download checks](tmp/tasks/dev/splat-dns-public-20261130-0s4_5edt/c7ba95dc-live.json)
-  and [Chrome check](tmp/tasks/dev/splat-dns-public-20261130-0s4_5edt/production-browser-verified.json).
+  default model. See the
+  [download checks](tmp/tasks/dev/splat-dns-public-20261130-0s4_5edt/c7ba95dc-live.json) and
+  [Chrome check](tmp/tasks/dev/splat-dns-public-20261130-0s4_5edt/production-browser-verified.json).
 
 - Verify recovery from eight InfluxDB replication timeouts near 06:44 UTC. Both monitoring
   replicas recorded eight HTTP 500 writes. Direct reads matched all 375 typed rows.
-  [Data comparison](tmp/tasks/dev/influx-wal-0644-20261130-h2mOgIBt/typed-readback.json)
-  and [monitoring comparison](tmp/tasks/dev/influx-wal-0644-20261130-h2mOgIBt/metrics-comparison.json).
+  [Data comparison](tmp/tasks/dev/influx-wal-0644-20261130-h2mOgIBt/typed-readback.json) and
+  [monitoring comparison](tmp/tasks/dev/influx-wal-0644-20261130-h2mOgIBt/metrics-comparison.json).
 
-- Verify the 06:47 UTC coordinated East CVAT backup. The scheduled Job completed at
-  06:55:07 UTC. An independent reader verified all 337 exact private object versions.
+- Verify the 06:47 UTC coordinated East CVAT backup. The scheduled Job completed at 06:55:07
+  UTC. An independent reader verified all 337 exact private object versions.
   [Readback receipt](tmp/tasks/dev/east-cvat-natural-1130-igLjp8bG/readback.json)
 
-- Prune completed steps and incident history from the project and component TODO files.
-  Keep open work, release gates, and links to current evidence.
+- Prune completed steps and incident history from the project and component TODO files. Keep
+  open work, release gates, and links to current evidence.
 
-- Verify InfluxDB recovery after 16 replication timeouts from 05:56 to 06:00 UTC.
-  Direct reads matched all 506 typed rows across 34 measurements.
-  See the [typed readback](tmp/tasks/dev/influx-wal-0556-20261130-D9CRju9j/typed-readback.json).
+- Verify InfluxDB recovery after 16 replication timeouts from 05:56 to 06:00 UTC. Direct reads
+  matched all 506 typed rows across 34 measurements. See the
+  [typed readback](tmp/tasks/dev/influx-wal-0556-20261130-D9CRju9j/typed-readback.json).
 
-- Verify the delayed 05:31 UTC East alert-audit backup. The original Job completed at
-  05:34:07 UTC after a sampled kernel I/O wait. The isolated restore matched both table
-  fingerprints and recovered 6,234 events. See the [native and restore checks](tmp/tasks/dev/east-audit-0531-20261130-95fpODP4/README.md).
+- Verify the delayed 05:31 UTC East alert-audit backup. The original Job completed at 05:34:07
+  UTC after a sampled kernel I/O wait. The isolated restore matched both table fingerprints and
+  recovered 6,234 events. See the
+  [native and restore checks](tmp/tasks/dev/east-audit-0531-20261130-95fpODP4/README.md).
 
-- Verify recovery from the 05:12 UTC InfluxDB replication timeouts. Both replicas recorded
-  a 45-second gap in standby RBD write completions. Direct reads matched 317 typed rows.
-  See the [incident checks](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
+- Verify recovery from the 05:12 UTC InfluxDB replication timeouts. Both replicas recorded a
+  45-second gap in standby RBD write completions. Direct reads matched 317 typed rows. See the
+  [incident checks](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
 
 - Verify both retained CASPAR diagnostic model files and trace their canonical source paths.
   The shared image list matches only 14 performance images and 13 recovery images. See the
   [native source readback](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md).
 
-- Verify the 05:21 UTC Central backup. The isolated restore matched both table fingerprints
-  and recovered 6,234 events. Both replicas recorded zero Central 3xx increases during the run.
-  See the [restore and ingress checks](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
+- Verify the 05:21 UTC Central backup. The isolated restore matched both table fingerprints and
+  recovered 6,234 events. Both replicas recorded zero Central 3xx increases during the run. See
+  the
+  [restore and ingress checks](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
 
 - Retire the old Dagster TLS startup hook. The webserver, daemon, and run launcher use the
   verified GitLab digest. Both live services passed strict Kubernetes SDK reads. The 06:20 UTC
   direct ODM run succeeded on that digest. See the
   [publication and runtime checks](tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/README.md).
 
-- Trace the delayed 04:40 UTC alert bridge to a registry pull timeout on Fullerton.
-  The original Job completed after retrying the same runtime digest. See the
+- Trace the delayed 04:40 UTC alert bridge to a registry pull timeout on Fullerton. The
+  original Job completed after retrying the same runtime digest. See the
   [native Job and monitoring checks](tmp/tasks/dev/urgent-rule-recheck-0453-20261130-1otPJWSF/README.md).
 
-- Verify the Pacific memory alert after the replacement timer reached six hours. Both
-  replicas reported it firing. Replica 1 retained its earlier start time. The scheduled
-  bridge preserved one alert state, and both audit copies showed zero new deliveries.
-  See the [timer and delivery checks](tmp/tasks/dev/pacific-timer-0426-20261130-UJK0ZfZj/README.md).
+- Verify the Pacific memory alert after the replacement timer reached six hours. Both replicas
+  reported it firing. Replica 1 retained its earlier start time. The scheduled bridge preserved
+  one alert state, and both audit copies showed zero new deliveries. See the
+  [timer and delivery checks](tmp/tasks/dev/pacific-timer-0426-20261130-UJK0ZfZj/README.md).
 
-- Confirm the 04:37 UTC Splat outage recurred at the shared NRP ingress. The alternate
-  ingress served the complete default model, and Chrome rendered it over the local tunnel.
-  See the [recurrence checks](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md).
+- Confirm the 04:37 UTC Splat outage recurred at the shared NRP ingress. The alternate ingress
+  served the complete default model, and Chrome rendered it over the local tunnel. See the
+  [recurrence checks](tmp/tasks/dev/ingress-splat-0437-20261130-20e8b802/README.md).
 
 - Verify the delayed 04:21 UTC Central alert-audit backup. The original Job completed at
   04:24:01 UTC. The isolated restore matched both table fingerprints and recovered 6,234

@@ -66,9 +66,9 @@
 
 - [/] Build the vineyard semantic-to-instance YOLO26 annotation pipeline.
   - [/] Create, review, and export the first block/date-disjoint semantic seed dataset before
-    launching YOLO26m-sem training.
-    Use CVAT task `6` for the 180 rectilinear M3M RGB seed images across three flights.
-    Keep the direct-video I360 tasks `7` and `8` parked. Use the frame sampler for I360.
+    launching YOLO26m-sem training. Use CVAT task `6` for the 180 rectilinear M3M RGB seed
+    images across three flights. Keep the direct-video I360 tasks `7` and `8` parked. Use the
+    frame sampler for I360.
     - [ ] Run the sampler Job and verify its S3 manifest plus all 178 PNGs, then create
           `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` and wait for CVAT to report
           its frame count and jobs before starting labels.

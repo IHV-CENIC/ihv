@@ -21,17 +21,18 @@
   before each handoff. Preserve immutable inputs, Job identities, prior products, and the
   three-processor cap.
   [Activation record](../tmp/tasks/map/big-preparation-policy-2026-10-30/rollout/README.md)
-  - [/] Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission.
-    Obtain approval for the exact completed metadata Job UID and processor plan digest.
-    The metadata Job becomes eligible for cleanup on December 3 at 18:25 UTC. Preserve
-    its frozen admission, retry history, identity checks, and quality holds.
+  - [/] Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission. Obtain
+    approval for the exact completed metadata Job UID and processor plan digest. The metadata
+    Job becomes eligible for cleanup on December 3 at 18:25 UTC. Preserve its frozen admission,
+    retry history, identity checks, and quality holds.
     [Approval preflight](../tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md)
   - [/] Verify the remaining full metadata results, processor handoffs, public products, and
     map views.
   - [/] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Verify the
     deployed module and compare metadata and I/O against the native control.
     [Deployed image receipt](../tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/image-receipt.json)
-    and [XMP release checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/release.md).
+    and
+    [XMP release checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/release.md).
 
 - [/] Regenerate historical Big survey areas and activate automatic same-day processing in
   Dagster. Combine compatible captures from each date, then select complete image families for
@@ -129,9 +130,9 @@
 ## Priority Tasks
 
 - [ ] SKIP Recover the two missing March 25 M3M D videos only if a clip is needed or an
-  original backup surfaces. Preserve the existing chunks and source folders.
-  - [ ] Obtain an owner-side Nextcloud trash check or a backup for
-        `DJI_202603251241_001` and `DJI_202603251254_002`.
+      original backup surfaces. Preserve the existing chunks and source folders.
+  - [ ] Obtain an owner-side Nextcloud trash check or a backup for `DJI_202603251241_001` and
+        `DJI_202603251254_002`.
   - [ ] Verify complete video bytes and reconcile the second video's four-part upload before
         clearing the integrity holds or moving folders.
         [Recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md)
@@ -142,19 +143,18 @@
   - [ ] If the temporary workspace audit becomes maintained, use one owner for COPY selection
         and file classification. Test raw-image, startup-created, and mounted files.
   - [/] Verify the unchanged profile on the next independent eligible RGB and multispectral
-    captures. Check source eligibility, spatial overlap, companion scans, row detail, and
-    band alignment.
-    [Cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md)
+    captures. Check source eligibility, spatial overlap, companion scans, row detail, and band
+    alignment. [Cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md)
     - [ ] If the temporary source auditor becomes maintained, reuse native transfer selection
           and test plain and suffixed band filenames.
   - [/] Verify admitted Jobs use the deployed dense, calibration, GSD, memory, time, shot,
     GPS-error, and boundary-pixel gates in both modalities.
   - [/] Compare gaps, row geometry, and band alignment with source images and retained
-    products. Keep source-position, public-metadata, raster-quality, and checkpoint checks open.
-    [Native qualification](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+    products. Keep source-position, public-metadata, raster-quality, and checkpoint checks
+    open. [Native qualification](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
     - [ ] Resolve northern NIR support and row variation. Complete RGB and full-scene checks.
-  - [ ] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve
-        an accuracy threshold before an absolute accuracy claim.
+  - [ ] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve an
+        accuracy threshold before an absolute accuracy claim.
   - [/] Verify that public sorted-ODM STAC metadata marks absolute accuracy as unverified.
     - [ ] Check the first automatically published product for each modality.
   - [/] Add source RTK solution and correction-age summaries to future products.
@@ -162,10 +162,10 @@
     - [ ] Verify the summary on the next admitted public RGB and multispectral STAC products.
 
 - [ ] Diagnose the concurrent RGB processor and controller failures. Recover termination or
-      host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`.
-      Verify placement and scratch access for an isolated full-source trial. Capture Pod
-      termination details before they expire. Preserve the original Jobs, shared logs,
-      source-position hold, and final quality gates.
+      host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
+      placement and scratch access for an isolated full-source trial. Capture Pod termination
+      details before they expire. Preserve the original Jobs, shared logs, source-position
+      hold, and final quality gates.
       [Native failure record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
 <!-- working-on: Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial. -->
@@ -176,22 +176,21 @@
   [Spectral qualification](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
 
 - [ ] SKIP Resolve July 3 B-North RGB northeast texture stretching before visual release.
-  Resume only on request. Keep the RGB output held and preserve the public Multispectral NDVI
-  layer, original imagery, outputs, and catalog records. Both products use nadir source
-  `DJI_202607031154_002`.
-  [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
-  [fixed-crop comparison](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
-  - [ ] SKIP Resolve surface-model support and source admission before a full-scene trial.
-        Test a 3D surface from the retained normal-bearing points. Verify visible upper-face
-        labels and UV mapping on the retained grid. Exclude hidden faces from visible smear
-        and reject uncovered upper faces. Keep photographic controls and verify
-        correspondence over changed areas. Missing or untextured areas fail repair.
-        Maintain the source-position and publication holds.
-        [Surface and photographic controls](../CHANGELOG.md#2026-10-16)
+      Resume only on request. Keep the RGB output held and preserve the public Multispectral
+      NDVI layer, original imagery, outputs, and catalog records. Both products use nadir
+      source `DJI_202607031154_002`.
+      [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
+      [fixed-crop comparison](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
+  - [ ] SKIP Resolve surface-model support and source admission before a full-scene trial. Test
+        a 3D surface from the retained normal-bearing points. Verify visible upper-face labels
+        and UV mapping on the retained grid. Exclude hidden faces from visible smear and reject
+        uncovered upper faces. Keep photographic controls and verify correspondence over
+        changed areas. Missing or untextured areas fail repair. Maintain the source-position
+        and publication holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16)
 
 - [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
-      the failed processor and checkpoint. Trace extreme points from near-parallel rays to
-      the final bundle and qualify an isolated full-source repair. Keep the extent guard,
+      the failed processor and checkpoint. Trace extreme points from near-parallel rays to the
+      final bundle and qualify an isolated full-source repair. Keep the extent guard,
       source-position hold, and public quality checks.
       [Native geometry evidence](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
@@ -202,8 +201,8 @@
   [Live reproduction](../tmp/tasks/map/odm-conditional-put-20261130-87wu7aaq/result.json) and
   [Ceph backport](https://github.com/ceph/ceph/pull/65932).
 
-- [ ] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep
-      the failed and suspended Jobs, events, and claim. Check node and storage access before
+- [ ] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep the
+      failed and suspended Jobs, events, and claim. Check node and storage access before
       reusing the listed hosts.
       [Failed preflights](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md) and
       [reader mount controls](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
@@ -255,9 +254,8 @@
               about 1–3 m in supported Big 2–4 windows and supplies no surveyed control. Check
               stable landmarks across dates and record any remaining placement conflict.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
-        the historical controller overlay. Preserve terminal v23 as evidence. Verify
-        nested and foreign media stay in their source folders and out of ODM scratch. See
-        `README.md` and
+        the historical controller overlay. Preserve terminal v23 as evidence. Verify nested and
+        foreign media stay in their source folders and out of ODM scratch. See `README.md` and
         [ORIENTATION_SOURCE_AUDIT.md](../tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md).
   - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. A platform operator
         must provision the PV or StorageClass. See `ODM_QUALITY.md`.
@@ -298,13 +296,13 @@
       low priority.** Keep pre-2026 work parked and preserve the current public object and
       unqualified recovery state.
       [Recovery record](../tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md)
-  - [/] Define and verify valid-pixel semantics for the four-band float32 orthophoto. Produce
-    a native-grid masked COG without repeating the full ODM render.
-    - [/] Scan the full native grid and verify base pixels, valid mask, overviews, and
-      boundary coverage.
+  - [/] Define and verify valid-pixel semantics for the four-band float32 orthophoto. Produce a
+    native-grid masked COG without repeating the full ODM render.
+    - [/] Scan the full native grid and verify base pixels, valid mask, overviews, and boundary
+      coverage.
       - [/] Rerun the corrected mask and verify native H4 valid pixels and S3 readback.
-        - [ ] Select an isolated conversion trial. Verify TIFF bytes and retain the saved
-              Job definition, diagnostics, and reviewed-range failure.
+        - [ ] Select an isolated conversion trial. Verify TIFF bytes and retain the saved Job
+              definition, diagnostics, and reviewed-range failure.
               [Failed workload review](../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md)
   - [ ] Verify the public COG, coverage, preview, STAC item, and source URI before replacement.
         Repair the failed approval state and write the completion report after verification.
@@ -463,8 +461,8 @@ Defer advanced 3D polish until the core space-time data model is stable.
 ## Cross-cutting follow-ups
 
 - [ ] Fix iPhone capture times and video types.
-  - [ ] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries and the
-        July 10 timestamp discrepancy.
+  - [ ] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries and the July
+        10 timestamp discrepancy.
   - [ ] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
         labeled `drone_rgb_video`.
 

@@ -28,44 +28,45 @@
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
-  reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and
-  published 1,366-frame reference. Qualify the clip 0006 and 0007 trajectories before
-  extending beyond the clip 0008 matched patch. Compare common render pixels, coverage,
-  and seams.
+  reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and published
+  1,366-frame reference. Qualify the clip 0006 and 0007 trajectories before extending beyond
+  the clip 0008 matched patch. Compare common render pixels, coverage, and seams.
   [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
   [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
 
-- [/] Generate matching i360 splats for P July 24 and B North July 13. Verify native
-  objects and same-day overlap. Keep both B North clips and their 115.5-second recording
-  break. Reuse stabilized panoramas, person masks, physical-capture splits, calibrated rigs,
-  and separate COLMAP workers. Require native trajectory continuity and distinct physical
-  captures before seed and mask admission. Clip 002 still lacks evaluation coverage.
-  - Use the verified 99-capture variant as a short-window visual control. Compare the
-    accepted 120-capture variants on the same views before wider training.
+- [/] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
+  and same-day overlap. Keep both B North clips and their 115.5-second recording break. Reuse
+  stabilized panoramas, person masks, physical-capture splits, calibrated rigs, and separate
+  COLMAP workers. Require native trajectory continuity and distinct physical captures before
+  seed and mask admission. Clip 002 still lacks evaluation coverage.
+  - Use the verified 99-capture variant as a short-window visual control. Compare the accepted
+    120-capture variants on the same views before wider training.
     [99-capture preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360stitched2k)
-    and [density control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360dense4k).
-  - Use the compact foliage and ground-lift previews for the next cleanup comparison.
-    Preserve supported foreground. Some loss at thin vine edges is acceptable when it
-    clears verified sky. Keep below-horizon gaps visible and use a neutral sky metric and
-    source masks from at least eight camera positions.
+    and
+    [density control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360dense4k).
+  - Use the compact foliage and ground-lift previews for the next cleanup comparison. Preserve
+    supported foreground. Some loss at thin vine edges is acceptable when it clears verified
+    sky. Keep below-horizon gaps visible and use a neutral sky metric and source masks from at
+    least eight camera positions.
     [Foliage comparison](../tmp/tasks/splat/ground-matching-20261120/sky-foreground-restore/README.md)
-    and [terrain lift](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
+    and
+    [terrain lift](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
   - Train the standalone 798–834 second walk only when the exact image and GPU capacity are
-    available. Use the verified 144-position stitch and 640 px cache with a 5 GiB host
-    request. Require independent landmarks before cross-row alignment.
+    available. Use the verified 144-position stitch and 640 px cache with a 5 GiB host request.
+    Require independent landmarks before cross-row alignment.
     [Ground pilot](../tmp/tasks/splat/ground-matching-20261120/)
-  - Compare the 222-capture cadence retry and wider 8k reference on the same held-out views
-    and corridor. Preserve the accepted first 120 poses, physical split, and seam gates.
-    Measure packed-cache transfer before expanding placement.
+  - Compare the 222-capture cadence retry and wider 8k reference on the same held-out views and
+    corridor. Preserve the accepted first 120 poses, physical split, and seam gates. Measure
+    packed-cache transfer before expanding placement.
     [Cadence retry](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360rowcadence2k),
     [wider control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360wide8k), and
     [trajectory evidence](../tmp/tasks/splat/ground-matching-20261120/row-extension/anchor-stitch-v1/trajectory-result.json).
-  - Retry the matched wider 4k sky-loss experiment when an exact-image host has capacity.
-    Keep the original poses, seeds, capture split, cache, and viewer presets. Compare the same
-    27 foreground views before release.
-  - Require independent landmarks and a shared ground surface for
-    drone-ground alignment. Try the P dirt-lane crossing near 310.7 seconds. Use July 27
-    imagery for P's repaired cores. Verify transforms before any joint training or publication.
+  - Retry the matched wider 4k sky-loss experiment when an exact-image host has capacity. Keep
+    the original poses, seeds, capture split, cache, and viewer presets. Compare the same 27
+    foreground views before release.
+  - Require independent landmarks and a shared ground surface for drone-ground alignment. Try
+    the P dirt-lane crossing near 310.7 seconds. Use July 27 imagery for P's repaired cores.
+    Verify transforms before any joint training or publication.
     [Ortho and terrain controls](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md)
 
 - [/] Move the remaining Splat CPU workers and Dagster execution from code ConfigMaps to
@@ -78,31 +79,31 @@
 
 - [/] Repair the central distorted rows in the accepted full stitched capture. Review the
   targeted 71-view replacement in the full composition from the same camera. Check neighboring
-  seams and seed support. Preserve the accepted artifact and qualify the general selector before
-  adoption. [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
+  seams and seed support. Preserve the accepted artifact and qualify the general selector
+  before adoption. [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
 
 - [/] Validate the same workflow end to end on B North July 13 with its own source frames,
-  poses, and geometry. Qualify full-capture reconstruction and coverage on the 527-frame
-  input before clearing the hold. Compare the fixed-calibration patch. Verify preparation,
-  training, stitching, publication, and viewer review. Preserve phase receipts and checkpoints. Fix
+  poses, and geometry. Qualify full-capture reconstruction and coverage on the 527-frame input
+  before clearing the hold. Compare the fixed-calibration patch. Verify preparation, training,
+  stitching, publication, and viewer review. Preserve phase receipts and checkpoints. Fix
   manual interventions in the existing owners and repeat the affected qualification.
   [Registration recovery](../tmp/tasks/splat/cross-capture-validation-20261119/recovery-20261119/)
-  and [fixed-calibration preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
+  and
+  [fixed-calibration preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
 
 - [/] Integrate accepted patch training and verified stitching into the existing Dagster
   pipeline. Qualify GPU matching and adoption on the deployed image. Connect incoming frame
-  preparation and the remaining geometry and training gates before automatic execution.
-  Record training completion before evaluation. Resume only the failed phase, retry
-  transient API reads, and preserve old attempts and immutable products. Preserve shared
-  poses, source hashes, scratch, placement, and coverage holds.
+  preparation and the remaining geometry and training gates before automatic execution. Record
+  training completion before evaluation. Resume only the failed phase, retry transient API
+  reads, and preserve old attempts and immutable products. Preserve shared poses, source
+  hashes, scratch, placement, and coverage holds.
   [Full-set qualification](../tmp/tasks/splat/full-set-20261118/) and
   [Dagster handoff](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
 
-- [/] Improve perimeter depth in the first B North July 13 drone patch. Select added views
-  by footprint and verify registration links and coverage. Train the straight-leg controls
-  using the terrain-supported relative correction. Compare geometry and appearance before
-  replacement.
-  [Perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/)
+- [/] Improve perimeter depth in the first B North July 13 drone patch. Select added views by
+  footprint and verify registration links and coverage. Train the straight-leg controls using
+  the terrain-supported relative correction. Compare geometry and appearance before
+  replacement. [Perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/)
 
 - [ ] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
       output rows back to their source tile, checkpoint and retained seed support. Compare
@@ -128,8 +129,8 @@
       each stage receipt.
 
 - [/] Count distinct physical captures when applying training-seed admission to i360 cube
-  faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on both
-  first B North pilot maps.
+  faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on
+  both first B North pilot maps.
 
 <!-- working-on: Extend standard batch monitoring to Jobs rejected before Pod creation. -->
 
@@ -139,7 +140,8 @@
   Keep outcomes unknown when a valid UID is absent. Verify archival readback for a naturally
   rejected Splat Job and a real delegated run.
   [Live rule and native checks](../tmp/tasks/dev/splat-admission-live-20261129-RaJMiyEu/README.md)
-  and [archive identity checks](../tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md).
+  and
+  [archive identity checks](../tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md).
 
 - [ ] Connect approved splat promotion to the existing ingestion workflow. Use the existing
       approved splat publisher and list new splats after it verifies the public receipt. Keep
@@ -149,28 +151,28 @@
       established. Reuse the published catalog and immutable object references.
 
 - [/] Use the accepted small training extent while completing the stitched-capture pipeline.
-  Use overlapping patches and a complete-set stitched output. Validate seams
-  as separate layers before Gaussian fusion. Keep the existing ingestion, placement, checkpoint
-  and monitoring owners.
+  Use overlapping patches and a complete-set stitched output. Validate seams as separate layers
+  before Gaussian fusion. Keep the existing ingestion, placement, checkpoint and monitoring
+  owners.
 
-- [/] Compare repaired and inherited geometry on the same fast patch. Verify matching
-  pixels and camera normalization for the two prepared 36-view subsets. Keep fixed
-  cameras, no scale regularization, held-out views, and the 2k profile. Review free-view
-  blobs before changing patch size or view mix.
+- [/] Compare repaired and inherited geometry on the same fast patch. Verify matching pixels
+  and camera normalization for the two prepared 36-view subsets. Keep fixed cameras, no scale
+  regularization, held-out views, and the 2k profile. Review free-view blobs before changing
+  patch size or view mix.
 
 - [/] Isolate why the fast patch looks better than the large captures. Review the nested
   twice-area trial in free view. Vary view mix separately and record seed support and parser
   normalization. Preserve common pixels and training visits per view.
 
-- [/] Diagnose the central blobs before baseline adoption. Finish the guided-matching
-  0.80/0.75 comparison on unchanged features, matches, pairs, and cameras. Check the affected
-  region and broader stray geometry before adopting either rebuild. Keep inherited-geometry
-  reruns held and preserve all sources and trained references.
+- [/] Diagnose the central blobs before baseline adoption. Finish the guided-matching 0.80/0.75
+  comparison on unchanged features, matches, pairs, and cameras. Check the affected region and
+  broader stray geometry before adopting either rebuild. Keep inherited-geometry reruns held
+  and preserve all sources and trained references.
   [Next tests](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md)
 
 - [/] Promote qualified automatic GPU selection and efficient phase profiles through the
-  existing placement and ingestion owners. Keep effective init requests, compatibility
-  checks, fault exclusions, and saved checkpoints. Reservation tolerations require approval.
+  existing placement and ingestion owners. Keep effective init requests, compatibility checks,
+  fault exclusions, and saved checkpoints. Reservation tolerations require approval.
 
 - [ ] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
       Keep capability limits distinct from transient faults. An 11 GB card fails training
@@ -183,17 +185,17 @@
       results. Bake the qualified projection helper into the next runner image through existing
       build owners.
 
-- [ ] Reduce GPU startup I/O through the existing native cache owner. Profile parser
-      work, shard hashing, reads, and pinning separately. Stage
-      verified inputs on local scratch with measured headroom. Qualify exact parser-output
-      reuse and concurrent reads before adoption. Preserve pixels, poses, source hashes and the
-      300-second soft and 900-second hard idle limits. See the
+- [ ] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
+      shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
+      measured headroom. Qualify exact parser-output reuse and concurrent reads before
+      adoption. Preserve pixels, poses, source hashes and the 300-second soft and 900-second
+      hard idle limits. See the
       [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
 
 - [ ] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
-      changing evaluation or export phase boundaries. Use local scratch and existing publication owners
-      for qualified changes. Preserve optimizer state, checkpoint recovery and quality. Promote
-      complete PLY payload checks through required export owners. See the
+      changing evaluation or export phase boundaries. Use local scratch and existing
+      publication owners for qualified changes. Preserve optimizer state, checkpoint recovery
+      and quality. Promote complete PLY payload checks through required export owners. See the
       [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
 
 - [ ] Enforce GPU idle limits before the container starts through existing monitoring and
@@ -203,8 +205,8 @@
       stalled allocations.
 
 - [/] Recover all four comparisons independently. Keep both verified perpendicular checkpoints,
-  the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel checkpoint.
-  Keep later Adaptive checkpoints held. Resume the scoped ODM GPU refinement and speed up full
+  the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel checkpoint. Keep
+  later Adaptive checkpoints held. Resume the scoped ODM GPU refinement and speed up full
   validation without dropping checks. Diagnose the shared-workspace write error before reuse.
   Preserve accepted checkpoints and all source databases.
   [Recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/)
@@ -212,9 +214,9 @@
 - [/] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
   Verify build, command, thread controls, accelerator support, and observed use for each phase.
   Recheck after tool, command, resource, or data-scale changes. Separate GPU work from CPU
-  preparation. Adopt the shared nested timeout budget. Keep the default local
-  multithreading threshold and GPS gate. Qualify adjustment cadence, validation speed, and
-  CPU fallback thread control before adopting a new build.
+  preparation. Adopt the shared nested timeout budget. Keep the default local multithreading
+  threshold and GPS gate. Qualify adjustment cadence, validation speed, and CPU fallback thread
+  control before adopting a new build.
   [Performance qualification](../tmp/tasks/splat/execution-performance-20261117/)
 
 - [/] Resume one parallel comparison through training, export, and preview. Qualify repeated
@@ -223,42 +225,43 @@
   and owners. Reuse verified checkpoints, preserve the other three cohorts, and keep the
   rejected Adaptive checkpoint held. Record actual worker adoption. Keep the guided-ratio
   diagnosis separate and enforce the 300-second soft and 900-second hard GPU idle limits.
-  [Baseline](BASELINE.md) and [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md).
+  [Baseline](BASELINE.md) and
+  [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md).
 
 - [/] Run the same-day video 3DGS comparison for P July 24 and B North July 13 and July 24.
-  Reuse existing Dagster, stitching, COLMAP, trainer, and storage owners. Parameterize
-  source and phase settings. Verify source identities, full reconstruction, renders, exports,
-  and independent readback before enabling automatic execution.
+  Reuse existing Dagster, stitching, COLMAP, trainer, and storage owners. Parameterize source
+  and phase settings. Verify source identities, full reconstruction, renders, exports, and
+  independent readback before enabling automatic execution.
   - Treat P clips 0006–0008 as one RGB cross-grid flight. Exclude concurrent multispectral
     recordings and preserve distinct mission variants. Diagnose the held full-flight splat's
     camera, point, and training quality before expanding its cohort.
     [Quality diagnosis](../tmp/tasks/splat/training-quality-2026-11-14/)
-  - Compare independent parallel and perpendicular P splats. Split at the verified turn
-    within clip 0006 and keep 0007–0008 as perpendicular continuations. Preserve the full
-    cross-grid diagnostic baseline. Compare adaptive and native ODM selection over both
-    directions with the same physical holdouts, 20,000 steps, and 0.005 opacity culling.
-    Preserve source indices and timing. Validate approximately 90% selected overlap without
-    imposing equal frame counts or caps.
+  - Compare independent parallel and perpendicular P splats. Split at the verified turn within
+    clip 0006 and keep 0007–0008 as perpendicular continuations. Preserve the full cross-grid
+    diagnostic baseline. Compare adaptive and native ODM selection over both directions with
+    the same physical holdouts, 20,000 steps, and 0.005 opacity culling. Preserve source
+    indices and timing. Validate approximately 90% selected overlap without imposing equal
+    frame counts or caps.
     [Selection contract](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/)
-  - Qualify the separate twelve-worker hierarchical trial and native global comparison.
-    Keep all selected frames and the four unchanged controls. Verify raw lens distortion,
-    pixel and calibration handoffs, complete geometry, and held-out trajectory before
-    training. Continue registration from the earlier passing checkpoint. Keep the later
-    GPS-failing candidates held.
+  - Qualify the separate twelve-worker hierarchical trial and native global comparison. Keep
+    all selected frames and the four unchanged controls. Verify raw lens distortion, pixel and
+    calibration handoffs, complete geometry, and held-out trajectory before training. Continue
+    registration from the earlier passing checkpoint. Keep the later GPS-failing candidates
+    held.
     [GPU bundle-adjustment handoff](../tmp/tasks/splat/gpu-ba-handoff-2026-11-14/README.md)
   - Qualify native CASPAR solver activity, exact restoration, and geometry on the separate
     calibrated input. Run undistortion, compilation, and assembly on CPU. Use the qualified
-    CASPAR path for GPU bundle adjustment and keep the low-use GPS-prior configuration on
-    CPU. [CASPAR trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md)
+    CASPAR path for GPU bundle adjustment and keep the low-use GPS-prior configuration on CPU.
+    [CASPAR trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md)
   - Qualify a standalone i360 reconstruction on the prepared images, person masks, calibrated
-    four-camera rig, and capture-level split. Verify decoder capability per assignment.
-    Keep partial previews and disconnected models out of whole-source training. Release GPU
-    capacity before CPU mapping and preserve the existing idle limits.
+    four-camera rig, and capture-level split. Verify decoder capability per assignment. Keep
+    partial previews and disconnected models out of whole-source training. Release GPU capacity
+    before CPU mapping and preserve the existing idle limits.
     [Ground reconstruction](../tmp/tasks/splat/ground-reconstruction-2026-11-15/README.md)
-  - Diagnose false depths through native guided matching and independent reconstruction
-    before changing defaults or training. Preserve all source clouds, matched features,
-    and trained references. Check outliers, track support, and camera coverage. Keep canopy
-    height filtering diagnostic.
+  - Diagnose false depths through native guided matching and independent reconstruction before
+    changing defaults or training. Preserve all source clouds, matched features, and trained
+    references. Check outliers, track support, and camera coverage. Keep canopy height
+    filtering diagnostic.
     [Floater investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md)
 
 - [ ] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
@@ -293,16 +296,16 @@ The process and capability scope enhancement belongs to the
     approved trainer archive. Use unique image tags and Job prefixes.
   - Run the trainer CLI from its exact digest. Verify scripts, work and scratch paths, and
     native invalid-ref and base-build failure controls. Retain logs and image IDs.
-  - After both images pass, pin `COLMAP_IMAGE` and `TRAIN_IMAGE` together in `scene.yaml`
-    and the three real profiles. Render the Jobs before the dataset trial.
-  - Preserve workloads and storage. Remove only qualification-owned Jobs after recording
-    their UIDs. [Native qualification](../tmp/tasks/splat/native-qualification-2026-10-19/README.md)
+  - After both images pass, pin `COLMAP_IMAGE` and `TRAIN_IMAGE` together in `scene.yaml` and
+    the three real profiles. Render the Jobs before the dataset trial.
+  - Preserve workloads and storage. Remove only qualification-owned Jobs after recording their
+    UIDs. [Native qualification](../tmp/tasks/splat/native-qualification-2026-10-19/README.md)
 
-- [/] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
-  dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths,
-  exact image digests, and an approved West workspace under the regional storage policy.
-  Preserve existing claims and inputs.
+- [/] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
+  and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image
+  digests, and an approved West workspace under the regional storage policy. Preserve existing
+  claims and inputs.
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
-  - Keep the original missing-frame failure open until the same dataset reaches training
-    with every referenced cached image, including `images_4/frame_00006.JPG`.
+  - Keep the original missing-frame failure open until the same dataset reaches training with
+    every referenced cached image, including `images_4/frame_00006.JPG`.

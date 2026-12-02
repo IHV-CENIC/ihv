@@ -98,10 +98,9 @@
       CPU schedule cutover.
       [File modes](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md#file-modes)
 
-- [ ] Restore the repository Prettier check. Five Markdown files already failed at `36ff81bf`:
-      `CHANGELOG.md`, the kube-state-metrics incident note, and the map, Splat, and YOLO TODO
-      files. Prettier only rewraps their lines. Apply the rewrap when no open branch edits
-      those files.
+- [x] Restore the repository Prettier check. The rewrap changed only whitespace in the five
+      Markdown files that failed at `36ff81bf`. No open branch or worktree had pending content
+      edits to them. `npm run format:check` now passes.
       [Format check](tmp/tasks/dev/prettier-debt-0615-20261202-a8oRt1z5/format-check.txt)
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck

@@ -138,10 +138,11 @@ Both replicas matched the 01:35:25 UTC main scrape failure to an OOM kill on the
 Pod. Its restart count reached 25. The sampled container lifetime peak reached 40.59 MiB
 against the 40 MiB limit. Nearby successful scrapes carried about 2.99 million samples.
 
-All four database memory timers kept their individual start times through the incident.
-Replica 1 still showed the earlier Pacific timer. Replica 0 kept the replacement timer
-pending. Both audit copies showed zero accepted failure or recovery notifications for those
-warnings through 04:20 UTC. The monitoring owner still needs to review the proxy memory limit.
+All four database memory timers kept their individual start times through the incident. Replica
+1 still showed the earlier Pacific timer. Replica 0 kept the replacement timer pending. Both
+audit copies showed zero accepted failure or recovery notifications for those warnings through
+04:20 UTC. The monitoring owner still needs to review the proxy memory limit.
 
 - [Proxy and timer history](../../../tmp/tasks/dev/ksm-proxy-0418-20261130-BnB92BGq/timer-verified.json)
-- [West audit](../../../tmp/tasks/dev/ksm-proxy-0418-20261130-BnB92BGq/audit-west.json) and [East audit](../../../tmp/tasks/dev/ksm-proxy-0418-20261130-BnB92BGq/audit-east.json)
+- [West audit](../../../tmp/tasks/dev/ksm-proxy-0418-20261130-BnB92BGq/audit-west.json) and
+  [East audit](../../../tmp/tasks/dev/ksm-proxy-0418-20261130-BnB92BGq/audit-east.json)
