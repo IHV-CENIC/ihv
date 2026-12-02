@@ -35,8 +35,9 @@
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December 2, and its Pod is
-    gone. Namespace access cannot clear the Pacific Ceph delays. At 15:38 UTC on December 2,
-    Pacific Ceph still reported slow metadata I/O and five incomplete placement groups. Recheck
+    gone. Namespace access cannot clear the Pacific Ceph delays. At 23:38 UTC on December 2,
+    Pacific Ceph still reported slow metadata I/O and five incomplete placement groups, as it
+    has since at least November 30. Only a platform repair can clear incomplete groups. Recheck
     its health checks daily. After they clear, verify that the destination lock is free before
     any new writer starts. Run the next retry on the original claims with one CPU and 2 GiB.
     [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
