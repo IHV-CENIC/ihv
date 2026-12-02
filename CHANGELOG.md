@@ -2,6 +2,13 @@
 
 ## 2026-12-02
 
+- Run the three alert-audit backups under the failure-logging wrapper. An init container copies
+  `failure-logging.pyz` from the pinned `ihv-failure-runtime` image, and a failed run saves its
+  redacted output to `s3://ihv-cenic/_logs/` with no message. The redaction list adds
+  `PGPASSWORD`. The first wrapped run in each region passed, and the 19:21 UTC Central run
+  passed on a node outside the new exclusion.
+  [Wrapper and runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md)
+
 - Run all three alert-audit backup regions from one rebuilt image,
   `ihv-alert-audit-backup@sha256:80730542`, which retries S3 HTTP 503 Slow Down in the privacy
   check. Pipeline 95658 built it from `243a165c`. West and East had used an October 9 image,

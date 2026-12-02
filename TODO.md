@@ -73,11 +73,13 @@
   request logs that would trace the November 26 HTTP 302 redirects are out of reach, and the
   client already retries those redirects. The privacy check now retries HTTP 503 Slow Down up
   to three times. Pipeline 95658 rebuilt the backup image from `243a165c`, and all three
-  regional CronJobs have used it since 17:58 UTC on December 2. The first West and East runs
-  passed. The 18:21 UTC Central run failed on `gdc-mren-dtn.scidmz.northwestern.edu` when a DNS
-  lookup returned a temporary failure, the second DNS failure on that node. The node joined the
-  `monitoring` exclusion profile. Next, verify that the 19:21 UTC Central run avoids it and
-  passes. Preserve private versions and placement exclusions.
+  regional CronJobs have used it since 17:58 UTC on December 2. A Central run then failed on
+  `gdc-mren-dtn.scidmz.northwestern.edu` when a DNS lookup returned a temporary failure, the
+  second DNS failure on that node, so the node joined the `monitoring` exclusion profile. The
+  19:21 UTC Central run passed on another node. Since 19:25 UTC the backups run under the
+  failure-logging wrapper, and the first wrapped run in each region passed. Next, review a full
+  day of runs with the data-protection check on December 3. Preserve private versions and
+  placement exclusions.
   [Image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md),
   [redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md), and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
@@ -190,14 +192,13 @@
 - [/] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
   `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
   does. The wrapper saves each failed command's log to S3 before Kubernetes removes the Pod,
-  and it sends no message. The three CVAT backups now use it, and a wrapped East run passed.
-  Next, wrap the 11 readback and report Job manifests, whose S3 Jobs already use the same
-  `s3-credentials` Secret. Seed copies run from the mirror CronJobs, so wrapping them covers
-  the seeds. Change the East mirror CronJob and East reader only after the natural-copy
-  observer finishes. [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
-  and [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md)
-  - Also wrap the three alert-audit backup CronJobs. A West run failed at 12:11 UTC on December
-    2, and NRP removed its Pod before its log was saved.
+  and it sends no message. The three CVAT backups and the three alert-audit backups now use it,
+  and wrapped runs passed. Next, wrap the 11 readback and report Job manifests, whose S3 Jobs
+  already use the same `s3-credentials` Secret. Seed copies run from the mirror CronJobs, so
+  wrapping them covers the seeds. Change the East mirror CronJob and East reader only after the
+  natural-copy observer finishes.
+  [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md) and
+  [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md)
 
 - [x] Alert through the IHV bridge when a standalone data-protection Job fails.
       `IHVDataProtectionJobFailed` matches failed readback, `regional-s3-report-*`, and
@@ -209,6 +210,11 @@
       On December 2 the user confirmed that the webhook posts to a dedicated IHV Slack and that
       these posts are acceptable. The bridge posts every IHV alert transition there and sends
       it by email.
+
+- [ ] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. At least six
+      manifests copy the init container and its digest by hand, so a runtime upgrade needs six
+      edits. Add a check that all wrapped manifests use the same pin, or render the wiring like
+      the node exclusion lists.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at

@@ -156,3 +156,37 @@ def test_regional_backups_run_one_published_image() -> None:
     (image,) = images
     repository = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup"
     assert image.startswith(repository + "@sha256:")
+
+
+def test_regional_backups_save_failed_logs_without_messages() -> None:
+    """Save a failed backup's redacted output to S3 before NRP removes the finished Pod."""
+    root = Path(__file__).resolve().parents[2]
+    _, *jobs = yaml.safe_load_all(
+        (root / "k8s/monitoring/alert-audit-backup.yaml").read_text()
+    )
+    cvat = next(
+        yaml.safe_load_all((root / "storage/k8s/cvat-backend-backup.yaml").read_text())
+    )
+    runtime = cvat["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"][0]
+    for job in jobs:
+        pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        (install,) = pod["initContainers"]
+        assert install["image"] == runtime["image"]
+        assert install["command"] == runtime["command"]
+        container = pod["containers"][0]
+        assert container["command"] == [
+            "python3",
+            "/failure-code/failure-logging.pyz",
+            "--",
+            "python3",
+            "/workspace/storage/recovery/alert_audit_backup.py",
+        ]
+        env = {item["name"]: item.get("value") for item in container["env"]}
+        assert env["SEND_FAILURE_ALERTS"] == "0"
+        assert env["PERSIST_COMMAND_LOGS_ONLY"] == "1"
+        redacted = set(env["PERSIST_LOG_REDACT_ENV"].split(","))
+        assert {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "PGPASSWORD"} <= redacted
+        mounts = {m["name"]: m for m in container["volumeMounts"]}
+        assert mounts["failure-code"]["readOnly"] is True
+        volumes = {v["name"]: v for v in pod["volumes"]}
+        assert "emptyDir" in volumes["failure-code"]
