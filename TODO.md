@@ -226,9 +226,10 @@
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. Consumers that send
   failure alerts stay on the runtimes qualified for alert delivery. Every consumer that sets
-  `SEND_FAILURE_ALERTS=0` now uses `9557499a`, and a test requires that. TLS health and the
-  CVAT import autoscaler passed on it. Next, apply the alert-audit and CVAT backup CronJobs
-  after registry downloads are fast again, then qualify `9557499a` for the alert senders.
+  `SEND_FAILURE_ALERTS=0` now uses `9557499a`, and a test requires that. TLS health, the CVAT
+  import autoscaler, PurpleAir, and the three alert-audit backups passed on it. Next, check the
+  CVAT backend backups at 06:07, 06:17, and 06:27 UTC on December 3. Then move all consumers to
+  the runtime build that adds the failed-Job sweeper, and qualify that build for the senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
 
 - [ ] Keep the PurpleAir sync from failing while its node downloads the wrapper image. On
