@@ -141,9 +141,9 @@
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
   - Probe the 27 overdue exclusion records whose nodes were Ready with no problem condition on
     December 2. The review retained 23 other records that still showed their fault, with a
-    December 9 review. The weekly review job fails until the probes are recorded. GPU probes
-    for `k8s-haosu-09` and `ry-gpu-08` could not schedule on December 2, because other tenants
-    held all eight GPUs on each node. Retry them when GPUs are free.
+    December 9 review. The weekly review job fails until the probes are recorded. The GPU
+    allocation probes for `k8s-haosu-09` and `ry-gpu-08` passed 3 of 3 rounds at 23:04 UTC on
+    December 2. Next, remove their `video-splat-gpu` holds and apply the Dagster placement.
     [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
     Cluster consumers at their next coordinated restart, because an affinity change restarts
