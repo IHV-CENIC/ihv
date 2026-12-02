@@ -28,8 +28,10 @@
   passes an independent destination-only readback.
   - Verify the first natural East copy at 10:13 UTC on December 2. Check its Job within the
     20-hour limit, its receipt on the East claim, and an independent destination-only readback.
-    Kubernetes removes finished Pods within hours, so capture logs at completion.
-    [Readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md)
+    An observer saves the Job, Pods, and logs at completion, then starts the reader with the
+    producer image. Keep the observer running until the reader result is saved.
+    [Natural copy observer](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md) and
+    [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - Keep the Pacific retry on the original claims with one CPU and 2 GiB. The storage owner
     needs the pending CephFS metadata request and client session. Before any handoff, verify
     that the original writer stopped and released the destination lock.
@@ -56,7 +58,7 @@
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md)
   - [/] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. Keep
-    the active readback on its pinned digest.
+    the active readback on its pinned digest. The natural East reader uses this image.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
   - [/] Measure the published bounded East reader metadata scan on a full East run. Preserve
     both fingerprint checks and sorted checksum proofs. Verify independent readback.
@@ -67,6 +69,9 @@
   versions and placement exclusions.
   [Redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md) and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
+  - Two Central runs failed on December 1 without a redirect. One had a DNS lookup failure and
+    one had an S3 HTTP 503 response, both on `gdc-mren-dtn.scidmz.northwestern.edu`.
+    [Saved logs](tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md)
 
 - [/] Recover separate approved model and image-list bindings for all four held CASPAR Jobs.
   The retained models qualify only as partial diagnostics. Verify each approved list against
@@ -129,10 +134,10 @@
     [Paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md)
   - Qualify the original monitoring workflows on USD before clearing the separate hold.
     [Backup heartbeat check](tmp/tasks/dev/usd-backup-deadman-0402-20261130-5wFso7Dt/README.md)
-  - Read back the December 1 02:30 UTC ThingsBoard dump with the separate read-only reader. The
-    natural backup completed on `node-1-1.sdsc.optiputer.net` and wrote 606,580,785 bytes.
-    Verify the stored checksum and a full `pg_restore` read.
-    [Placement observer](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/README.md)
+  - [x] Read back the December 1 02:30 UTC ThingsBoard dump with the separate read-only reader.
+        The stored checksum matched all 606,580,785 bytes, and `pg_restore` read the full
+        stream with 1,604 entries.
+        [Dump readback](tmp/tasks/dev/thingsboard-dump-readback-1201-OeXXWEve/README.md)
   - [x] Verify the November 30 16:00 UTC natural node review. Match the exact scheduled Job,
         reviewer log, and last success timestamp to the live registry.
         [Observer checks](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/weekly/qualified.json)
@@ -145,9 +150,10 @@
     session, and OSD operation logs. Compare windows with and without stalled RBD writes.
     [Image identity](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md) and
     [WAL and disk evidence](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md).
-  - Continue from the
-    [live profile observer](tmp/tasks/dev/influx-observer-handoff-20261130-Z6rsmx7h/writer-profile-watch-status.json)
-    and
+  - The counter rose by 49 after the last observer window ended, with no profile captures. A
+    new window starts at counter 327 and ends near 07:45 UTC on December 3. Re-arm it again if
+    no increase arrives by then.
+    [Re-armed observer](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md) and
     [latest timeout and readback checks](tmp/tasks/dev/influx-wal-0711-20261130-62trw7gf/verified.json).
 
 - [/] Qualify consistent alert state across both public Prometheus replicas. Compare each named

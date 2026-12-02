@@ -2,6 +2,23 @@
 
 ## 2026-12-01
 
+- Read back the December 1 ThingsBoard dump with the separate read-only reader. The stored
+  checksum matched all 606,580,785 bytes, and `pg_restore` read the full stream with 1,604
+  entries. [Dump readback](tmp/tasks/dev/thingsboard-dump-readback-1201-OeXXWEve/README.md)
+
+- Re-arm the InfluxDB standby observer at counter 327. The counter rose by 49 after the last
+  window ended on December 1, and no profile captured those increases.
+  [Re-armed observer](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md)
+
+- Arm an observer for the first natural East mirror copy. It saves the Job, Pods, and logs at
+  completion, then starts the destination-only reader with the producer image. The server dry
+  run admitted the reader plan.
+  [Natural copy observer](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md)
+
+- Save the logs of two failed Central alert-audit backups from December 1. One had a DNS lookup
+  failure and one had an S3 HTTP 503 response. Neither was a redirect.
+  [Saved logs](tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md)
+
 - Verify the November 30 natural node review. The exact scheduled Job reported 46 due node
   entries and four due process entries, as expected, and the last success time stayed
   unchanged. The December 1 ThingsBoard backup completed on `node-1-1.sdsc.optiputer.net`.
