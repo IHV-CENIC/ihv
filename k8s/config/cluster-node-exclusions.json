@@ -19,16 +19,6 @@
           "review_due": "2026-12-09"
         },
         {
-          "hostname": "ry-gpu-08.sdsc.optiputer.net",
-          "kind": "fault",
-          "reason": "GPU allocation failed in the NVIDIA device plugin because NVLink topology inspection reported a lost GPU. Scope this fault to Splat GPU workers; retain CPU eligibility under its own health checks.",
-          "evidence": [
-            "tmp/tasks/splat/ground-reconstruction-2026-11-15/ry-gpu08-device-allocation-fault.json"
-          ],
-          "last_reviewed": "2026-11-15",
-          "review_due": "2026-11-22"
-        },
-        {
           "hostname": "suncave-12",
           "kind": "fault",
           "reason": "Retain after December 2 review. The node reported CperHardwareErrorFatal, so its recorded fault remains.",
@@ -38,17 +28,6 @@
           ],
           "last_reviewed": "2026-12-02",
           "review_due": "2026-12-09"
-        },
-        {
-          "hostname": "k8s-haosu-09.sdsc.optiputer.net",
-          "kind": "fault",
-          "reason": "NVIDIA device plugin allocation fails while inspecting NVLink because a GPU is lost. The corrected 0.75 worker fails before container startup. Hold Splat GPU allocations while preserving CPU eligibility under its own health checks.",
-          "evidence": [
-            "tmp/tasks/splat/corrected-patch-20261118/failed-gpu-allocation-pod.json",
-            "tmp/tasks/splat/corrected-patch-20261118/failed-gpu-allocation-events.json"
-          ],
-          "last_reviewed": "2026-11-18",
-          "review_due": "2026-11-25"
         }
       ]
     }

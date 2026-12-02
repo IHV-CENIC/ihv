@@ -10,7 +10,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).parents[2]
-FAULTY = "ry-gpu-08.sdsc.optiputer.net"
+REGISTRY = json.loads((ROOT / "k8s/config/cluster-node-exclusions.json").read_text())
+# Any node that the registry holds from Splat GPU work serves as the faulty example.
+FAULTY = REGISTRY["process_policies"]["video-splat-gpu"]["exclusions"][0]["hostname"]
 
 
 @pytest.mark.parametrize("declared_gpus", [None, "0", "2"])

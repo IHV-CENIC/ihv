@@ -2,6 +2,12 @@
 
 ## 2026-12-02
 
+- Remove the `video-splat-gpu` holds for `k8s-haosu-09` and `ry-gpu-08`. Each node allocated a
+  GPU in three of three probe rounds, so the device-plugin fault from a lost GPU did not recur.
+  The first retry used an Alpine image that cannot run `nvidia-smi`, and the rerun used the
+  Debian Python image. The Splat placement test now takes its held node from the registry.
+  [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md)
+
 - Archive every failed Job in `ihv-cenic` with its Pods, logs, and events. The
   `ihv-failed-job-archive` CronJob runs `k8s.failure_logging.archive_failed_jobs` every five
   minutes on failure runtime `52986759`, with a Role that can only read. Each failure state
