@@ -2,6 +2,11 @@
 
 ## 2026-12-01
 
+- Normalize file modes in the MCP image context. MCP commit `5c1b5a2` exports `0644` and `0755`
+  modes, so clean clones made with umask `0000` and `022` give the same inputs digest. The
+  published IHV mirror and bridge images have no world-writable files.
+  [File-mode fix](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md#file-mode-fix)
+
 - Replace the planned admission policy for the nightly reference launcher with a design that
   needs only namespace rights. MCP commit `60cd096` starts the suspended GPU writer Job from a
   CPU coordinator. Its Role lists only the scheduled writer Job names. A live probe Job

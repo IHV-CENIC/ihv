@@ -9,9 +9,9 @@
   versions, and storage holds.
   [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
   - [/] Qualify the CPU-first nightly reference coordinator from MCP commit `60cd096`. Next,
-    push that commit after approval. Build a CPU image with normalized file modes. Then qualify
-    `skip` and `index` against a test writer CronJob. Keep the GPU schedule active until the
-    cutover. Retain one GPU writer for changed inputs.
+    push MCP commits `60cd096` and `5c1b5a2` after approval. Build the CPU image from CI. Then
+    qualify `skip` and `index` against a test writer CronJob. Keep the GPU schedule active
+    until the cutover. Retain one GPU writer for changed inputs.
     [Coordinator design and probe](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md)
     and
     [CPU image and preflight checks](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md).
@@ -93,12 +93,11 @@
 
 ### Priority
 
-- [ ] Normalize file modes in native image build contexts. Runner 2458 checks out sources with
-      umask `0000`, so CI content tags differ from local plans. The MCP CPU image from CI ships
-      world-writable application files. Check the published IHV images. Then normalize modes in
-      the context exporters or disable the runner umask. Rebuild the MCP CPU image before the
-      CPU schedule cutover.
-      [File modes](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md#file-modes)
+- [x] Normalize file modes in native image build contexts. MCP commit `5c1b5a2` exports `0644`
+      and `0755` modes, so clones made with umask `0000` and `022` give the same plan. The
+      published IHV images have no world-writable files. The CPU image rebuild is part of the
+      reference coordinator subtask.
+      [File modes](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md#file-mode-fix)
 
 - [x] Restore the repository Prettier check. The rewrap changed only whitespace in the five
       Markdown files that failed at `36ff81bf`. No open branch or worktree had pending content
