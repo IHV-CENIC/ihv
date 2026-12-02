@@ -2,6 +2,11 @@
 
 ## 2026-12-02
 
+- Close the InfluxDB standby timeout diagnosis. Stalled writes on the standby RBD image in
+  `rook-south-east` cause the timeouts. In both December 2 stall windows, the standby held the
+  same typed rows as the primary, 1,556 and 1,259 rows, so no write was lost.
+  [Typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
+
 - Alert through the IHV bridge when a standalone data-protection Job fails.
   `IHVDataProtectionJobFailed` matches failed readback, `regional-s3-report-*`, and
   `ihv-*-seed-*` Jobs that no CronJob owns, because kube-state-metrics exports no Job labels.

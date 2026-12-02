@@ -152,21 +152,14 @@
         reviewer log, and last success timestamp to the live registry.
         [Observer checks](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/weekly/qualified.json)
 
-- [/] Diagnose the recurring InfluxDB standby writer timeouts. On the next counter increase,
-  match individual primary errors and standby HTTP 500 responses to writer stages, WAL
-  profiles, and RBD writes. Verify recovery by direct comparison of typed rows. Keep standby
-  and replication settings until the cause is known.
-  - Namespace access cannot read the image's acting placement groups or OSD logs. On December
-    2, both timeout bursts, 42 timeouts in all, matched stalled writes on the standby RBD image
-    in `rook-south-east`. The writer stacks waited in WAL writes. Next, compare typed rows on
-    the primary and standby for both windows. Then plan a standby move to storage outside
-    `rook-south-east`, with a full resync and a typed-row comparison.
-    [Image identity](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md),
-    [WAL and disk evidence](tmp/tasks/dev/influx-wal-0512-20261130-4izegGgM/README.md), and
-    [December 2 correlation](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#correlation-on-december-2).
-  - The observer window ends near 07:45 UTC on December 3. Re-arm it if the counter rises after
-    that. [Re-armed observer](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md) and
-    [latest timeout and readback checks](tmp/tasks/dev/influx-wal-0711-20261130-62trw7gf/verified.json).
+- [x] Diagnose the recurring InfluxDB standby writer timeouts. Stalled writes on the standby
+      RBD image in `rook-south-east` cause them. On December 2, both timeout bursts, 42
+      timeouts in all, matched those stalls, and the writer stacks waited in WAL writes. The
+      standby held the same typed rows as the primary in both windows, so no write was lost.
+      Namespace access cannot read the image's acting placement groups or OSD logs.
+      [Image identity](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md),
+      [December 2 correlation](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#correlation-on-december-2),
+      and [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md).
 
 - [/] Qualify consistent alert state across both public Prometheus replicas. Compare each named
   replica with the public endpoint. Keep the bridge's union by alert identity and require
@@ -224,6 +217,11 @@
       Job in its task, with the saved logs. The check sends no message.
 
 ## Deferred
+
+- [ ] Decide whether to move the InfluxDB standby to storage outside `rook-south-east`. Its RBD
+      write stalls cause writer timeouts but lost no rows on December 2. A move needs a new
+      claim, a full resync, and a typed-row comparison before the old claim is released.
+      [Typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
 
 - [ ] Upgrade the project image runner from 19.1.2 to the 19.5 line of the GitLab 19.5.8
       instance. Pause the runner and follow its upgrade steps. Qualify one controlled build for
