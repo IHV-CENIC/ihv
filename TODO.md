@@ -103,40 +103,9 @@
 
 ### Priority
 
-- [x] Replace an East mirror Pod that node remediation evicts. The natural East copy at 10:13
-      UTC on December 3 failed after 32 seconds, when node remediation fenced its node and the
-      taint manager evicted the Pod. The East writer and reader now ignore a Pod with
-      `DisruptionTarget=True` and start a replacement. A test requires the rule. The live job
-      template changed at 10:20 UTC, and the schedule stayed active. CephFS released the old
-      writer lock within five minutes.
-      [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md)
-
-- [x] Restore the JupyterHub idle culler's role. From October 30 `notebooks/k8s/config.yaml`
-      set `hub.config.JupyterHub.load_roles` to the admin role only, which replaced the chart's
-      role list and dropped the `jupyterhub-idle-culler` role. The culler got HTTP 403 every 10
-      minutes and culled no idle server. The admin role is now under `hub.loadRoles`, and a
-      test forbids `load_roles` under `hub.config`. Revision 50 went live at 08:40 UTC on
-      December 3, and the culler's first user list request got HTTP 200.
-      [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
-
 - [ ] Confirm the first idle user server cull after the culler role fix. When a user server
       stays idle for one hour, check the hub log for the culler's delete request and a 2xx
       response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
-
-- [x] Apply the repository weather.gov observation sync manifest. The live CronJob ran
-      collectors `e691864d` with the old `dashboard.thingsboard` module and runtime `035a3db2`.
-      A dry-run copy passed on collectors `7665abc1` with the `sensors.thingsboard` module and
-      runtime `ad305d56`, and the apply went live at 08:32 UTC on December 3. The 09:15 UTC run
-      wrote all 90 KSTS observations.
-      [Weather sync](tmp/tasks/dev/weather-sync-apply-1203/README.md)
-
-- [x] Point the `map-dagster-restart` failure capture at a Deployment that exists. Its
-      `RESOURCE_NAME` was `map-dagster-services`, which no Deployment has, so a failed restart
-      saved only `NotFound` lines and no Pods. It is now `map-dagster-webserver`, which the
-      script restarts first. A test requires that each restart sender's script names its
-      capture target. The change went live at 08:26 UTC on December 3, and a failing probe
-      saved the webserver Pod list and logs.
-      [Target check](tmp/tasks/dev/dagster-restart-target-1203/README.md)
 
 - [/] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 UTC on
   December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waits up to 15 minutes
@@ -157,14 +126,6 @@
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
   Cluster at 16 GiB per instance.
   [Memory and replication preflight](tmp/tasks/dev/cnpg-memory-0346-20261130-4sENpzR5/README.md)
-
-- [x] Point the legacy `mqtt.nrp-nautilus.io` route to the project MQTT deployment. The
-      `thingsboard-mqtt-ingress` backend changed on December 2 from the removed
-      `tb-mqtt-transport` Service to `thingsboard-native-mqtt`, and both transport Pods
-      received the HTTPS probe. The shared ingress carries only HTTP and HTTPS, so MQTT devices
-      must use port 1883 on `thingsboard.nrp-nautilus.io`.
-      [Repoint](tmp/tasks/dev/mqtt-ingress-repoint-1202-Tq8wLm3v/README.md) and
-      [client inventory](tmp/tasks/dev/legacy-mqtt-inventory-2020-20261129-E10e7Ubk/README.md)
 
 - [/] Review overdue node exclusions against their original workloads. Use standalone Jobs for
   diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
@@ -219,15 +180,6 @@
         reviewer log, and last success timestamp to the live registry.
         [Observer checks](tmp/tasks/dev/shore-c5930-placement-20261130-trDitJhp/weekly/qualified.json)
 
-- [x] Diagnose the recurring InfluxDB standby writer timeouts. Stalled writes on the standby
-      RBD image in `rook-south-east` cause them. On December 2, both timeout bursts, 42
-      timeouts in all, matched those stalls, and the writer stacks waited in WAL writes. The
-      standby held the same typed rows as the primary in both windows, so no write was lost.
-      Namespace access cannot read the image's acting placement groups or OSD logs.
-      [Image identity](tmp/tasks/dev/influx-rbd-binding-0643-20261129-24lmA7mr/README.md),
-      [December 2 correlation](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#correlation-on-december-2),
-      and [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md).
-
 - [/] Qualify consistent alert state across both public Prometheus replicas. Compare each named
   replica with the public endpoint. Keep the bridge's union by alert identity and require
   readable rule state from both replicas before recovery. Preserve routing and notification
@@ -268,17 +220,6 @@
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
   [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
 
-- [x] Label the Jobs of the two `regional-s3-artifacts` CronJobs for the daily data-protection
-      check. Both Pod templates got the label at 04:46 UTC on December 3. A test requires it
-      for each labeled CronJob. The 05:37 and 05:47 UTC Jobs carry the label, and the check
-      lists them. [Gap and runs](tmp/tasks/dev/regional-s3-job-label-1203/README.md)
-
-- [x] Archive every failed Job in `ihv-cenic` with its Pods, logs, and events within five
-      minutes. The `ihv-failed-job-archive` CronJob runs every five minutes with a read-only
-      Role. Its first run archived the 20 failures of the last day. A probe whose image could
-      not download kept its Pod events after Kubernetes deleted the Pod.
-      [Rollout and checks](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md)
-
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. Consumers that send
   failure alerts stay on the runtimes qualified for alert delivery. Every consumer that sets
   `SEND_FAILURE_ALERTS=0` and the alert email bridge now use `ad305d56`, and a test requires
@@ -298,20 +239,6 @@
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   [wrapper probes](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#python-wrapper-sender-on-ad305d56)
 
-- [x] Let six restart senders save their workload's Pods when a restart fails. Their Roles now
-      grant read access to the target kind, its ReplicaSets or ControllerRevisions, its Pods,
-      Pod logs, and events. The only write stays `patch` on the target. A test requires these
-      reads for each restart sender that uses the Bash wrapper. The Roles went live at 08:05
-      UTC on December 3, and a failing probe then saved the Pod list and 157 KB of Pod logs.
-      [Roles and probe](tmp/tasks/dev/restart-role-capture-1203/README.md)
-
-- [x] Archive failed Jobs in `nrp-thingsboard` too. The sweeper reads `ihv-cenic` and
-      `nrp-thingsboard` with runtime `ad305d56` since 05:04 UTC on December 3. Its first run
-      archived the 19 failed `nrp-thingsboard` Jobs of the last day, including seven Central
-      InfluxDB snapshot and check failures from a stalled RBD mount stage. A test requires a
-      read-only Role in each swept namespace.
-      [Mount events and sweeper runs](tmp/tasks/dev/influx-central-mount-1203/README.md)
-
 - [/] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
   3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check
   ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
@@ -323,13 +250,6 @@
         CVAT PostgreSQL restart. A test keeps the check on the sidecar's image, `b5181980`.
   - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
         downloads took 1 to 4 seconds, and no run failed.
-
-- [x] Diagnose the CVAT East backend backup failures. On December 2 and 3 a West GPU node
-      failed during the 06:27 UTC run, and the taint manager evicted the Pod. With
-      `backoffLimit: 0`, one eviction failed the daily run. The three backup CronJobs now
-      ignore a Pod with `DisruptionTarget=True`, so the Job starts a replacement Pod. An
-      eviction probe Job passed with the same policy.
-      [Diagnosis and fix](tmp/tasks/dev/cvat-east-backup-1203/README.md)
 
 - [/] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
   the ConfigMap reduction. On December 2 the user directed a permanent end to rollback paths
@@ -346,11 +266,6 @@
     Their cleanup needs the user's decision. The runner revisions and the two CASPAR code maps
     were removed on December 2. Keep the live JupyterHub `hub` map and the suspended ODM
     activation map.
-
-- [x] Upgrade the project image runner from 19.1.2 to Runner 19.5.4 with chart 0.94.4. Helm
-      revision 5 went live at 21:41 UTC on December 2 without cluster-admin access. IHV job
-      201679 and MCP pipeline 95715 passed on it, and the four inactive ReplicaSets are
-      retired. [Upgrade record](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md)
 
 - [ ] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
       December 2 the user set a West-first rule. Persistent services run in West on West
