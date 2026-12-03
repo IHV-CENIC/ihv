@@ -204,14 +204,19 @@
   `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
   does. The wrapper saves each failed command's log to S3 before Kubernetes removes the Pod,
   and it sends no message. The three CVAT backups and the three alert-audit backups now use it,
-  and wrapped runs passed. The failed-Job sweeper now saves each failed Job's Pods, last 2,000
-  log lines, and events within five minutes. Next, read the sweeper bundle of the next failed
-  readback or report Job. Wrap the 11 readback and report Job manifests only if that bundle
-  lacks the failing command's output. Their S3 Jobs already use the same `s3-credentials`
-  Secret. Seed copies run from the mirror CronJobs, so wrapping them covers the seeds. Change
-  the East mirror CronJob and East reader only after the natural-copy observer finishes.
-  [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md) and
-  [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md)
+  and wrapped runs passed. The failed-Job sweeper saves each failed Job's Pods, last 2,000 log
+  lines, and events within five minutes. A Job that fails by exit code keeps its log in that
+  bundle. A deadline failure deletes the running Pod, so its bundle keeps only events. The
+  readback, report, and mirror Jobs set deadlines of up to 20 hours. The wrapper passes
+  `SIGTERM` to its command and uploads the log when the command ends. Next, wrap the East
+  mirror CronJob and East reader after the natural-copy observer finishes. Seed copies run from
+  the mirror CronJobs, so this covers the seeds. The 11 one-off manifests start no live run.
+  Wrap one only when a task starts it again. Their S3 Jobs already use the same
+  `s3-credentials` Secret.
+  [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
+  [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
+  [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
+  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
 
 - [x] Archive every failed Job in `ihv-cenic` with its Pods, logs, and events within five
       minutes. The `ihv-failed-job-archive` CronJob runs every five minutes with a read-only
