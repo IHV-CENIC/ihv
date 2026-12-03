@@ -32,7 +32,7 @@
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December 2, and its Pod is
-    gone. Namespace access cannot clear the Pacific Ceph delays. At 23:38 UTC on December 2,
+    gone. Namespace access cannot clear the Pacific Ceph delays. At 03:17 UTC on December 3,
     Pacific Ceph still reported slow metadata I/O and five incomplete placement groups, as it
     has since at least November 30. Only a platform repair can clear incomplete groups. Recheck
     its health checks daily. After they clear, verify that the destination lock is free before
@@ -103,7 +103,7 @@
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
-  on its original claims. At 23:33 UTC on December 2, 30 of 1,024 placement groups were still
+  on its original claims. At 03:17 UTC on December 3, 28 of 1,024 placement groups were still
   degraded, down from 211 on November 29.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
 
@@ -183,8 +183,8 @@
   - Namespace access cannot read the public routing, proxy, or kubelet records, or repair
     kube-state-metrics. The bridge reads both named replicas and keeps an alert that either one
     reports, so a lagging replica cannot hide an alert. Keep that union and record each replica
-    mismatch that a later check finds. At 23:44 UTC on December 2, all three sources reported
-    the same 18 IHV alerts.
+    mismatch that a later check finds. At 03:17 UTC on December 3, all three sources reported
+    the same firing alerts. Only pending alerts on short-lived Dagster step Pods differed.
     [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
