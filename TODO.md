@@ -4,10 +4,10 @@
 
 ### Urgent
 
-- [/] Finish the remaining November 18 recovery checks for shared Prometheus and East
-  shared-media readback. Preserve real failures, notification state, failed evidence, stored
-  versions, and storage holds.
-  [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
+- [x] Finish the remaining November 18 recovery checks for shared Prometheus and East
+      shared-media readback. Preserve real failures, notification state, failed evidence,
+      stored versions, and storage holds.
+      [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
   - [x] Verify the first natural run of the CPU-first reference coordinator at 12:00 UTC on
         December 3. The coordinator completed at 12:03 UTC. With no changed input, it chose
         `skip` and left the suspended GPU writer Job unstarted. The IHV stale-run alert watches

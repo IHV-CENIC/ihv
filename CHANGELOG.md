@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- Close the November 18 recovery checks. The East shared-media readback passed on November 29,
+  the alert bridge delivery audit passed on November 30, and the reference coordinator's first
+  natural run passed on December 3. The check of alert state across both Prometheus replicas
+  stays open as its own task.
+  [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
+
 - Keep the Python wrapper's log at a Job deadline. It forwarded `SIGTERM` and then waited with
   no limit, so a command that ignored `SIGTERM` or a child that kept the output open held it
   until `SIGKILL`. The command now runs in its own process group. After the first `SIGTERM` or
