@@ -114,12 +114,12 @@
       stays idle for one hour, check the hub log for the culler's delete request and a 2xx
       response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
 
-- [/] Apply the repository weather.gov observation sync manifest. The live CronJob still runs
-  collectors `e691864d` with the old `dashboard.thingsboard` module and runtime `035a3db2`. The
-  repository has pinned collectors `7665abc1` and the `sensors.thingsboard` module since
-  September 11, and runtime `ad305d56` since December 2. Qualify with a dry-run copy, then
-  apply and verify the next hourly run.
-  [Weather sync](tmp/tasks/dev/weather-sync-apply-1203/README.md)
+- [x] Apply the repository weather.gov observation sync manifest. The live CronJob ran
+      collectors `e691864d` with the old `dashboard.thingsboard` module and runtime `035a3db2`.
+      A dry-run copy passed on collectors `7665abc1` with the `sensors.thingsboard` module and
+      runtime `ad305d56`, and the apply went live at 08:32 UTC on December 3. The 09:15 UTC run
+      wrote all 90 KSTS observations.
+      [Weather sync](tmp/tasks/dev/weather-sync-apply-1203/README.md)
 
 - [x] Point the `map-dagster-restart` failure capture at a Deployment that exists. Its
       `RESOURCE_NAME` was `map-dagster-services`, which no Deployment has, so a failed restart

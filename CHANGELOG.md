@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Apply the repository weather.gov observation sync manifest. The live CronJob moved from
+  collectors `e691864d` and the `dashboard.thingsboard` module to collectors `7665abc1` and the
+  `sensors.thingsboard` module, with failure runtime `ad305d56`. The 09:15 UTC run wrote all 90
+  KSTS observations.
+
 - Restore the JupyterHub idle culler's role. From October 30 the admin role at
   `hub.config.JupyterHub.load_roles` replaced the chart's role list, so the culler got HTTP 403
   and culled no idle server. The admin role is now under `hub.loadRoles`, and a test forbids
