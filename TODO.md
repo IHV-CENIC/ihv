@@ -224,14 +224,16 @@
     on runtime `655f981b` proved the upload in the cluster on December 3, and a probe on the
     noise-fix runtime `47d2eaeebd77` left a clean Pod log. Wrap each CronJob on the current pin
     `ad305d56` first, with the wrapper as the container's main process, so natural runs qualify
-    the wrap apart from the runtime. All five run the wrapper from 21:50 UTC on December 3.
-    Verify the first natural run of each: `chirpstack-archive-backup-east` at 22:30 UTC,
-    `qdrant-snapshot-east` at 03:43, `map-dagster-artifacts-east` at 04:13, and the regional
-    copies at 05:37 and 05:47 UTC on December 4. Check that each run passes and that a failed
-    run leaves its log under `_logs/job/ihv-cenic/<name>/`. After the December 4 and 5 checks
-    of `ad305d56`, pin the runtime that the pipeline builds after the next push. It adds the
-    deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`, which
-    `9c8738e0107c` lacks. Probe it before the pin.
+    the wrap apart from the runtime. All five run the wrapper from 21:50 UTC on December 3. The
+    first natural ChirpStack run on the wrapper passed at 22:30 UTC on December 3.
+    [ChirpStack run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-chirpstack-run)
+    Verify the first natural run of `qdrant-snapshot-east` at 03:43,
+    `map-dagster-artifacts-east` at 04:13, and the regional copies at 05:37 and 05:47 UTC on
+    December 4. Check that each run passes and that a failed run leaves its log under
+    `_logs/job/ihv-cenic/<name>/`. After the December 4 and 5 checks of `ad305d56`, pin the
+    runtime that the pipeline builds after the next push. It adds the deadline upload, the
+    30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`, which `9c8738e0107c` lacks. Probe
+    it before the pin.
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
     the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
