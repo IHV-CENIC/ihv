@@ -2,6 +2,13 @@
 
 ## 2026-12-03
 
+- Upload the rclone wrapper's log when the Pod receives `SIGTERM`, as at a Job deadline. The
+  wrapper ran its command in the foreground, so its signal trap ran only after the command
+  ended, and Kubernetes killed the Pod first. The command now runs in the background. On
+  `SIGTERM` the wrapper forwards the signal, waits up to 10 seconds, and uploads the log one
+  time, also after a second signal.
+  [Change and checks](tmp/tasks/dev/rclone-wrapper-term-1203/README.md)
+
 - Pin sorter image `57b7daf2` and deploy the repository sorter template. The old pin,
   `e4ce7ced`, predated the November 17 move to `ingestion/sorter`, so the template's module
   could not start on it. On `57b7daf2` a dry run that wrote nothing matched the live report,

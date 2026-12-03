@@ -210,14 +210,21 @@
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
   [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
-  - [ ] Wrap the six other data-protection CronJobs: `chirpstack-archive-backup-east`,
-        `cvat-coordinated-backup-east`, `map-dagster-artifacts-east`, `qdrant-snapshot-east`,
-        `regional-s3-artifacts-central`, and `regional-s3-artifacts-east`. At 09:30 UTC on
-        December 3, `chirpstack-archive-backup-east-29938170` ran for its full 30-minute
-        deadline and left no log. Its runs normally take 2 to 4 minutes. The rclone wrapper
-        uses POSIX `sh`, so the two rclone CronJobs can run it. Check the Python and mirror
-        images before choosing their wrapper.
-        [Evening check and list](tmp/tasks/dev/data-protection-check-1203-evening/README.md)
+  - [/] Wrap the six other data-protection CronJobs: `chirpstack-archive-backup-east`,
+    `cvat-coordinated-backup-east`, `map-dagster-artifacts-east`, `qdrant-snapshot-east`,
+    `regional-s3-artifacts-central`, and `regional-s3-artifacts-east`. At 09:30 UTC on December
+    3, `chirpstack-archive-backup-east-29938170` ran for its full 30-minute deadline and left
+    no log. Its runs normally take 2 to 4 minutes. The rclone wrapper uses POSIX `sh`, so the
+    two rclone CronJobs can run it. Check the Python and mirror images before choosing their
+    wrapper.
+    [Evening check and list](tmp/tasks/dev/data-protection-check-1203-evening/README.md) The
+    rclone wrapper also lost the log on `SIGTERM`, because its trap waited for the command. It
+    now forwards `SIGTERM`, waits up to 10 seconds, and uploads the log one time. Pin a runtime
+    with this change after the December 4 and 5 checks of `ad305d56`. Then wrap each CronJob
+    with the wrapper as the container's main process. Make sure that each Pod's
+    `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and the alert.
+    Prove that one deadline failure uploads its log.
+    [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md)
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. All 30 repository
   references and both MCP restart senders now use `ad305d56`, and tests require that digest.

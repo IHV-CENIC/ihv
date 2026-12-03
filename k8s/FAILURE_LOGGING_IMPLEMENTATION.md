@@ -68,6 +68,19 @@ failure reason, object-prefix slug rules, and optional SMTP alert helper. In a w
 resolve the target namespace from the Downward-API `POD_NAMESPACE`; manual operator runs may
 set `K8S_NAMESPACE` instead. The former generic `NAMESPACE` alias is not supported.
 
+When the Pod receives `SIGTERM`, for example at a Job deadline, the rclone wrapper sends
+`SIGTERM` to the command. It waits up to `FAILURE_LOG_TERM_GRACE_SECONDS` (default 10 seconds,
+at most 5 digits) for the command to stop. If the command still runs, the wrapper sends
+`SIGKILL`. It gives the output readers 2 more seconds, uploads the captured log, and exits with
+status 143, or 130 after `SIGINT`. It ignores later signals, so it uploads and alerts one time.
+
+The wrapper must be the container's main process, because Kubernetes sends `SIGTERM` only to
+that process. The grace, the 2 seconds, the upload, and the alert must fit in the Pod's
+`terminationGracePeriodSeconds` (default 30 seconds). The wrapper starts the command in the
+background, so the command starts with `SIGINT` and `SIGQUIT` ignored. Stop it with `SIGTERM`.
+After the first signal, the upload and the alert start with `SIGTERM` and `SIGINT` ignored. In
+a manual run, stop a stuck upload with `SIGKILL`.
+
 ### 2. Runtime image
 
 The native builder stages the files from `k8s/failure_logging/failure_logging_asset_paths.sh`.

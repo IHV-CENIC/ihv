@@ -81,15 +81,79 @@ record_ok_alert() {
         "${namespace}"
 }
 
+# wait_with_limit waits for the given processes and sends KILL to any that still run after
+# $1 seconds. The watchdog writes nothing, so its leftover sleep holds no output open. If
+# sleep rejects the limit, the watchdog sends no KILL. The watchdog itself gets KILL, because
+# on the signal path it starts with TERM ignored.
+wait_with_limit() {
+    limit="$1"
+    shift
+    (
+        sleep "${limit}" && kill -KILL "$@" 2>/dev/null
+    ) >/dev/null 2>&1 &
+    limit_pid=$!
+    for pid in "$@"; do
+        wait "${pid}" || true
+    done
+    kill -KILL "${limit_pid}" 2>/dev/null || true
+}
+
+# stop_child forwards TERM to the running command and waits up to
+# FAILURE_LOG_TERM_GRACE_SECONDS for it. The grace is 10 if the value is empty, is not digits,
+# or has more than 5 digits. It then gives the tee readers output_reader_wait_seconds to write
+# the last output, so the log files stop changing before the upload.
+stop_child() {
+    grace="${FAILURE_LOG_TERM_GRACE_SECONDS:-10}"
+    case "${grace}" in
+        '' | *[!0-9]* | ??????*) grace=10 ;;
+    esac
+    if [ -n "${child_pid}" ] && kill -TERM "${child_pid}" 2>/dev/null; then
+        wait_with_limit "${grace}" "${child_pid}"
+    fi
+    child_pid=""
+    if [ -n "${stdout_pid}" ]; then
+        wait_with_limit "${output_reader_wait_seconds}" "${stdout_pid}" "${stderr_pid}"
+    fi
+}
+
 # shellcheck disable=SC2329 # Called indirectly by the TERM/INT traps below.
 persist_signal_bundle() {
+    # Ignore later signals. Otherwise dash and BusyBox ash run this trap again after the
+    # current command, which can upload the bundle or send the alert a second time.
+    trap '' TERM INT
     exit_code="$1"
+    stop_child
+    finish
+}
+
+# finish writes the metadata. After a failure it uploads the bundle and sends the alert, and
+# after a success it records the ok state. It then exits with the command's status.
+finish() {
     write_metadata "${bundle_dir}/metadata.env"
-    if [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
+    if [ "${exit_code}" -ne 0 ] && [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
         upload_bundle || true
     fi
-    send_failure_alert
+    if [ "${exit_code}" -ne 0 ]; then
+        send_failure_alert
+    else
+        record_ok_alert
+    fi
     exit "${exit_code}"
+}
+
+# run_child starts the command in the background, so a TERM trap runs at once instead of
+# after the command, and waits for it. Args: stdout target, stderr target, command.
+run_child() {
+	child_stdout="$1"
+	child_stderr="$2"
+	shift 2
+	"$@" <&3 3<&- >"${child_stdout}" 2>"${child_stderr}" &
+	child_pid=$!
+	set +e
+	wait "${child_pid}"
+	exit_code=$?
+	set -e
+	child_pid=""
 }
 
 run_with_capture() {
@@ -104,20 +168,16 @@ run_with_capture() {
 		stdout_pid=$!
 		tee "${stderr_log}" <"${stderr_pipe}" >&2 &
 		stderr_pid=$!
-		set +e
-		"$@" >"${stdout_pipe}" 2>"${stderr_pipe}"
-		exit_code=$?
-		set -e
+		run_child "${stdout_pipe}" "${stderr_pipe}" "$@"
 		wait "${stdout_pid}" || true
 		wait "${stderr_pid}" || true
+		stdout_pid=""
+		stderr_pid=""
 		rm -f "${stdout_pipe}" "${stderr_pipe}"
 		return 0
 	fi
 
-	set +e
-	"$@" >"${stdout_log}" 2>"${stderr_log}"
-	exit_code=$?
-	set -e
+	run_child "${stdout_log}" "${stderr_log}" "$@"
 	cat "${stdout_log}"
 	cat "${stderr_log}" >&2
 }
@@ -137,21 +197,21 @@ object_prefix="$(failure_log_object_prefix "${prefix}" "${resource_type}" "${nam
 bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
 bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
 exit_code=0
+child_pid=""
+stdout_pid=""
+stderr_pid=""
+output_reader_wait_seconds=2
+# Keep the wrapper's stdin for the command, which a background command would otherwise lose.
+# A closed stdin becomes /dev/null, because a failed exec redirection would end the wrapper.
+if { true 3<&0; } 2>/dev/null; then
+	exec 3<&0
+else
+	exec 3</dev/null
+fi
 
 trap 'persist_signal_bundle 143' TERM
 trap 'persist_signal_bundle 130' INT
 
 write_command "${bundle_dir}/command.txt" "$@"
 run_with_capture "$@"
-write_metadata "${bundle_dir}/metadata.env"
-
-if [ "${exit_code}" -ne 0 ] && [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
-	upload_bundle || true
-fi
-if [ "${exit_code}" -ne 0 ]; then
-    send_failure_alert
-else
-    record_ok_alert
-fi
-
-exit "${exit_code}"
+finish
