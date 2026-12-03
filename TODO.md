@@ -222,24 +222,33 @@
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
   [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
 
-- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. Consumers that send
-  failure alerts stay on the runtimes qualified for alert delivery. Every consumer that sets
-  `SEND_FAILURE_ALERTS=0` and the alert email bridge now use `ad305d56`, and a test requires
-  one pin for them. It differs from `9557499a` only by the failed-Job sweeper module. The
-  autoscaler, TLS check, PurpleAir, bridge, and three alert-audit backups passed on it on
-  December 3, and the bridge delivered an alert. Only the bridge and the S3-to-CephFS job send
-  email, but every sender posts failures to the IHV Slack through `ihv-failure-slack`, which
-  the email flag does not stop. A failing probe of the repository STAC API restart template
-  saved six bundles on `ad305d56`. Probes must set `SLACK_WEBHOOK_URL` to an empty value in
-  `env`. The six Bash restart senders moved to `ad305d56` with their repository manifests at
-  08:17 UTC on December 3. Quiet probes of the Python and rclone wrappers passed on `ad305d56`
-  at 08:35 and 08:43 UTC. Next, verify the CVAT backups at 06:07 UTC on December 4 and the
-  first natural runs of the moved senders from 02:00 UTC on December 4. Then move the remaining
-  senders with their repository manifests. Review each server diff first, because some live
-  senders also run older module paths.
-  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3),
+- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. All 30 repository
+  references and both MCP restart senders now use `ad305d56`, and tests require that digest.
+  Every live consumer except the sorter runs it. The last eight senders moved at 16:43 UTC on
+  December 3. Before that, a quiet import probe passed, and each server diff showed only the
+  runtime, package paths, env order, and one image digest pin. Both dead-man checks and the
+  Dagster Pod health check passed on `ad305d56` by 16:51 UTC. Every sender posts failures to
+  the IHV Slack through `ihv-failure-slack`, which the email flag does not stop. A probe must
+  therefore set `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the
+  December 4 natural runs that were to gate it, because every sender path had passed a probe on
+  `ad305d56`. A runtime fault would therefore reach every sender at once. Each saved live
+  object can restore its sender with one apply. Next, verify the first natural runs of
+  `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC on December 4, the CVAT
+  backups at 06:07 UTC on December 4, and the other restart senders on December 5.
+  [Remaining senders and saved live objects](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#remaining-senders-on-ad305d56),
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
+  and
   [wrapper probes](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#python-wrapper-sender-on-ad305d56)
+
+- [ ] Qualify the repository sorter template before it replaces the live
+      `ihv-sort-unsorted-nightly` CronJob. Since commit `bbf68173` on August 26, the template
+      reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and exports
+      no KMZ file. The live sorter still exports a KMZ file and runs
+      `scripts.ihv_sorter.sort_unsorted_media_by_block` on runtime `c6dfe4dc`, and its nightly
+      runs pass. Verify the new module in the pinned sorter image with a dry run that writes
+      nothing. Then apply the template, which also moves the sorter to `ad305d56`. Until then,
+      the repository pins `ad305d56` for the sorter, but the live sorter runs `c6dfe4dc`.
+      [Sorter diff](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/ad305d56/remaining-diff/ihv-sort-unsorted-nightly.diff)
 
 - [/] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
   3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check

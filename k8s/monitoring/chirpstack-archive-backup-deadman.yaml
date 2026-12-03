@@ -123,7 +123,7 @@ spec:
           initContainers: []
           containers:
             - name: deadman
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ad305d56b73a4ffc3d817cf5741725586d2c6913eb0faa63a361bffc7c0af53d
               imagePullPolicy: IfNotPresent
               workingDir: /opt/ihv-runtime
               command:

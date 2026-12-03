@@ -2,6 +2,13 @@
 
 ## 2026-12-03
 
+- Move every failure-logging consumer to one runtime pin, `ad305d56`. The update script moved
+  the last 14 repository references, and a test now requires the qualified digest for all of
+  them. The sorter templates drop their second wrapper copy, which only let a newer runtime
+  replace an older one, so 30 references remain. Eight live senders moved with their repository
+  manifests after a quiet import probe passed. The sorter stays on its live template until a
+  separate task qualifies its newer boundary code.
+
 - Verify the first natural run of the CPU-first reference coordinator. At 12:00 UTC it found no
   changed input, chose `skip`, and left the suspended GPU writer Job unstarted.
 

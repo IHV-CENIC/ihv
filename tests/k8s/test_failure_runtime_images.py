@@ -6,21 +6,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
-QUALIFIED_IMAGE = (
-    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21"
-)
-QUALIFIED_ARCHIVE_IMAGE = (
-    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c"
-)
-SHARED_RUNTIME_IMAGE = (
+# Every managed consumer runs this runtime. A release moves the failure-alert senders too, so
+# qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
+QUALIFIED_RUNTIME_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
     "ad305d56b73a4ffc3d817cf5741725586d2c6913eb0faa63a361bffc7c0af53d"
 )
-
-
-# Consumers that send failure alerts keep the runtime qualified for alert delivery.
+# Failure-alert senders keep the archive settings for a future enabled notification.
 SENDER_CRONJOBS = frozenset(
     {
         "cephfs-webdav-restart",
@@ -37,9 +29,6 @@ SENDER_CRONJOBS = frozenset(
         "ihv-chirpstack-archive-deadman",
     }
 )
-# Failing probes of the Bash wrapper saved their bundles on the shared runtime on December 3.
-# The senders that it runs send no email, because jhub-hub-restart-email disables it.
-BASH_WRAPPER = "/scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh"
 
 
 def _pod_specs(value):
@@ -224,14 +213,6 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
                 found.add(name)
                 pod = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
                 sender = pod["containers"][0]
-                for container in pod.get("initContainers", []) + pod["containers"]:
-                    if "ihv-failure-runtime@" in container["image"]:
-                        expected_image = QUALIFIED_IMAGE
-                        if sender["command"][0] == BASH_WRAPPER:
-                            expected_image = SHARED_RUNTIME_IMAGE
-                        if name == "ihv-chirpstack-archive-backup-deadman":
-                            expected_image = QUALIFIED_ARCHIVE_IMAGE
-                        assert container["image"] == expected_image, path
                 env = {entry["name"]: entry for entry in sender["env"]}
                 assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (
                     "http://ihv-alert-audit.ihv-cenic.svc:8080/"
@@ -319,26 +300,22 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     )
 
 
-def test_archive_consumers_share_one_runtime_pin() -> None:
-    """Every managed consumer that sends no failure alert uses one runtime digest."""
+def test_managed_consumers_share_one_runtime_pin() -> None:
+    """Every managed consumer, sender or not, runs the qualified failure runtime digest."""
     import re
 
-    from k8s.images.update_failure_runtime_image import DIRECTORIES, IMAGE_REPOSITORY
-
-    def sends_no_alert(document) -> bool:
-        return any(
-            entry.get("name") == "SEND_FAILURE_ALERTS" and entry.get("value") == "0"
-            for pod in _pod_specs(document)
-            for container in pod.get("initContainers", []) + pod["containers"]
-            for entry in container.get("env", [])
-        )
+    from k8s.images.update_failure_runtime_image import (
+        DIRECTORIES,
+        IMAGE_REFERENCE_COUNT,
+        IMAGE_REPOSITORY,
+    )
 
     pattern = re.compile(re.escape(IMAGE_REPOSITORY) + r"@sha256:[0-9a-f]{64}")
-    pins = set()
-    for directory in DIRECTORIES:
-        for path in (ROOT / directory).glob("*.yaml"):
-            for document in yaml.safe_load_all(path.read_text()):
-                name = (document or {}).get("metadata", {}).get("name")
-                if name not in SENDER_CRONJOBS and sends_no_alert(document):
-                    pins.update(pattern.findall(yaml.safe_dump(document)))
-    assert len(pins) == 1, sorted(pins)
+    references = [
+        reference
+        for directory in DIRECTORIES
+        for path in (ROOT / directory).glob("*.yaml")
+        for reference in pattern.findall(path.read_text())
+    ]
+    assert len(references) == IMAGE_REFERENCE_COUNT
+    assert set(references) == {QUALIFIED_RUNTIME_IMAGE}, sorted(set(references))

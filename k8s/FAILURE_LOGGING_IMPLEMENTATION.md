@@ -192,7 +192,12 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    [GitLab CI](../dev/README.md#review-image-pipeline). Set `FAILURE_RUNTIME_IMAGE` to the
    receipt's `immutable_image`.
 
-2. Update all 21 shared runtime image references with the published image reference:
+2. Update every shared runtime image reference with the published image reference. Every
+   managed consumer, including each failure-alert sender, uses one digest. Before the update,
+   qualify the Bash, Python, and rclone sender paths on the new digest with failing probes that
+   send no message. Then set `QUALIFIED_RUNTIME_IMAGE` in
+   `tests/k8s/test_failure_runtime_images.py` to the new digest. The MCP repository pins its
+   two restart senders and its test digest separately.
 
    ```bash
    python3 -m k8s.images.update_failure_runtime_image "$FAILURE_RUNTIME_IMAGE"

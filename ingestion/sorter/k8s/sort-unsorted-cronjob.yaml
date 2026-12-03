@@ -59,39 +59,13 @@ spec:
                           - us-west
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ad305d56b73a4ffc3d817cf5741725586d2c6913eb0faa63a361bffc7c0af53d
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
                 - -ec
               args:
                 - cp -R /opt/ihv-runtime/. /runtime/
-              securityContext:
-                runAsUser: 0
-                runAsGroup: 0
-                runAsNonRoot: false
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 64Mi
-                limits:
-                  cpu: 50m
-                  memory: 64Mi
-              volumeMounts:
-                - name: scripts-volume
-                  mountPath: /runtime
-            - name: secure-rclone-failure-wrapper
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
-              imagePullPolicy: IfNotPresent
-              command:
-                - /bin/sh
-                - -ec
-              args:
-                - cp /opt/ihv-runtime/k8s/failure_logging/run_with_rclone_failure_logging.sh /runtime/k8s/failure_logging/run_with_rclone_failure_logging.sh
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
