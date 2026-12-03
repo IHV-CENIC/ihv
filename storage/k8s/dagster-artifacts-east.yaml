@@ -43,6 +43,8 @@ spec:
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
+          # The wrapper needs 10 seconds for the command, 2 for its readers, and the upload.
+          terminationGracePeriodSeconds: 60
           nodeSelector:
             kubernetes.io/arch: amd64
             topology.kubernetes.io/region: us-west
@@ -63,11 +65,36 @@ spec:
             runAsGroup: 0
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: install-runtime-scripts
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ad305d56b73a4ffc3d817cf5741725586d2c6913eb0faa63a361bffc7c0af53d
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - cp -R /opt/ihv-runtime/. /runtime/
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: scripts-volume
+                  mountPath: /runtime
           containers:
             - name: copy
               image: rclone/rclone:1.75.0
               imagePullPolicy: IfNotPresent
               command:
+                - /scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh
                 - /bin/ash
                 - -euc
               args:
@@ -183,6 +210,33 @@ spec:
                   mv -- "${backup_root}/latest-success.new" \
                     "${backup_root}/latest-success"
                   echo "East Dagster copy verified: ${receipt_files} files; receipt ${run_id}."
+              # The copy uses no S3. Only the wrapper reads these keys, to upload a failure log.
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: RESOURCE_TYPE
+                  value: job
+                - name: RESOURCE_NAME
+                  value: map-dagster-artifacts-east
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
               resources:
                 requests:
                   cpu: "1"
@@ -204,6 +258,9 @@ spec:
                   mountPath: /backup
                 - name: temporary
                   mountPath: /tmp
+                - name: scripts-volume
+                  mountPath: /scripts
+                  readOnly: true
           volumes:
             - name: source
               persistentVolumeClaim:
@@ -215,3 +272,5 @@ spec:
             - name: temporary
               emptyDir:
                 sizeLimit: 64Mi
+            - name: scripts-volume
+              emptyDir: {}

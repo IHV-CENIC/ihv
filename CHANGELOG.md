@@ -2,11 +2,13 @@
 
 ## 2026-12-03
 
-- Run `chirpstack-archive-backup-east` under the rclone failure-logging wrapper. Its 09:30 UTC
-  run on December 3 hit its deadline and left no log. The wrapper now runs the unchanged copy
-  script, saves its log to S3 under the CronJob's name, and sends no message. The Pod grace is
-  60 seconds, enough for the wrapper's limits and the upload.
-  [Change](tmp/tasks/dev/data-protection-wrap-1203/README.md)
+- Run the five unwrapped data-protection CronJobs under a failure-logging wrapper. On December
+  3 the 09:30 UTC `chirpstack-archive-backup-east` run hit its deadline and left no log. The
+  ChirpStack, Dagster, and two regional copies now run under the rclone wrapper, and the Qdrant
+  snapshot runs under the Python wrapper. Each wrapper runs the unchanged command, saves a
+  failed run's log to S3 under the CronJob's name, and sends no message. Each Pod grace is 60
+  seconds, and a test checks it against the wrapper limits that it reads from the wrapper
+  sources. [Change](tmp/tasks/dev/data-protection-wrap-1203/README.md)
 
 - Close the November 18 recovery checks. The East shared-media readback passed on November 29,
   the alert bridge delivery audit passed on November 30, and the reference coordinator's first

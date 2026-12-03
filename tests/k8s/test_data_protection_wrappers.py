@@ -1,30 +1,84 @@
 """Contracts for data-protection CronJobs that run under a failure-logging wrapper."""
 
+import re
+from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-RCLONE_WRAPPER = "/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh"
-# The wrapper waits FAILURE_LOG_TERM_GRACE_SECONDS (default 10) for the command after SIGTERM,
-# then up to 2 seconds for its output readers, and then uploads the bundle.
-COMMAND_GRACE_SECONDS = 10
-READER_WAIT_SECONDS = 2
-UPLOAD_BUDGET_SECONDS = 30
+from k8s.failure_logging import run_with_python_failure_logging as python_wrapper
 
-# CronJob name -> (manifest, the shell command that the wrapper runs).
-RCLONE_WRAPPED = {
-    "chirpstack-archive-backup-east": (
-        "storage/k8s/chirpstack-archive-backup-east.yaml",
-        ["/bin/ash", "-euc"],
+ROOT = Path(__file__).resolve().parents[2]
+RCLONE_SOURCE = (ROOT / "k8s/failure_logging/run_with_rclone_failure_logging.sh").read_text()
+# The rclone wrapper sets no upload limit, so the grace keeps this much time for the upload.
+RCLONE_UPLOAD_BUDGET_SECONDS = 30
+
+
+def _shell_number(pattern: str) -> int:
+    match = re.search(pattern, RCLONE_SOURCE, re.MULTILINE)
+    assert match is not None, pattern
+    return int(match.group(1))
+
+
+@dataclass(frozen=True)
+class Wrapper:
+    """One failure-logging wrapper as a CronJob starts it, with its limits after SIGTERM."""
+
+    prefix: tuple[str, ...]
+    command_grace_seconds: int
+    reader_wait_seconds: int
+
+
+RCLONE = Wrapper(
+    prefix=("/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh",),
+    command_grace_seconds=_shell_number(r"FAILURE_LOG_TERM_GRACE_SECONDS:-([0-9]+)"),
+    reader_wait_seconds=_shell_number(r"^output_reader_wait_seconds=([0-9]+)$"),
+)
+PYTHON = Wrapper(
+    prefix=("python", "-u", "-m", "k8s.failure_logging.run_with_python_failure_logging", "--"),
+    command_grace_seconds=python_wrapper._DEFAULT_TERM_GRACE_SECONDS,
+    # One wait after the command exits, and one more after the wrapper kills its group.
+    reader_wait_seconds=int(2 * python_wrapper._OUTPUT_READER_WAIT_SECONDS),
+)
+
+
+class Wrapped(NamedTuple):
+    """Where a wrapped CronJob lives and what its wrapper runs."""
+
+    manifest: str
+    wrapper: Wrapper
+    command: tuple[str, ...]
+
+
+WRAPPED = {
+    "chirpstack-archive-backup-east": Wrapped(
+        "storage/k8s/chirpstack-archive-backup-east.yaml", RCLONE, ("/bin/ash", "-euc")
+    ),
+    "map-dagster-artifacts-east": Wrapped(
+        "storage/k8s/dagster-artifacts-east.yaml", RCLONE, ("/bin/ash", "-euc")
+    ),
+    "qdrant-snapshot-east": Wrapped(
+        "storage/k8s/qdrant-snapshot-east.yaml", PYTHON, ("python", "-u", "-c")
+    ),
+    "regional-s3-artifacts-central": Wrapped(
+        "storage/k8s/regional-s3-artifacts.yaml",
+        RCLONE,
+        ("/bin/ash", "/opt/ihv/regional_s3_artifact_copy.sh"),
+    ),
+    "regional-s3-artifacts-east": Wrapped(
+        "storage/k8s/regional-s3-artifacts.yaml",
+        RCLONE,
+        ("/bin/ash", "/opt/ihv/regional_s3_artifact_copy.sh"),
     ),
 }
+PYTHON_WRAPPED = sorted(name for name, row in WRAPPED.items() if row.wrapper is PYTHON)
 
 
 def _pod(name: str) -> dict:
     """Return the Pod spec of one wrapped CronJob from its manifest."""
-    manifest = RCLONE_WRAPPED[name][0]
+    manifest = WRAPPED[name].manifest
     for document in yaml.safe_load_all((ROOT / manifest).read_text()):
         if document and document["kind"] == "CronJob" and document["metadata"]["name"] == name:
             return document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
@@ -35,14 +89,14 @@ def _env(container: dict) -> dict:
     return {item["name"]: item for item in container.get("env", [])}
 
 
-@pytest.mark.parametrize("name", sorted(RCLONE_WRAPPED))
-def test_rclone_copy_runs_under_the_wrapper_as_the_main_process(name: str) -> None:
+@pytest.mark.parametrize("name", sorted(WRAPPED))
+def test_copy_runs_under_the_wrapper_as_the_main_process(name: str) -> None:
     """The wrapper is PID 1, so a Job deadline's SIGTERM reaches it and it uploads the log."""
+    row = WRAPPED[name]
     pod = _pod(name)
     container = pod["containers"][0]
 
-    assert container["command"] == [RCLONE_WRAPPER, *RCLONE_WRAPPED[name][1]]
-    assert (ROOT / RCLONE_WRAPPER.removeprefix("/scripts/")).is_file()
+    assert container["command"] == [*row.wrapper.prefix, *row.command]
     installer = pod["initContainers"][0]
     assert installer["name"] == "install-runtime-scripts"
     scripts = installer["volumeMounts"][0]["name"]
@@ -51,8 +105,8 @@ def test_rclone_copy_runs_under_the_wrapper_as_the_main_process(name: str) -> No
     ]
 
 
-@pytest.mark.parametrize("name", sorted(RCLONE_WRAPPED))
-def test_rclone_copy_names_its_bundle_and_sends_no_message(name: str) -> None:
+@pytest.mark.parametrize("name", sorted(WRAPPED))
+def test_copy_names_its_bundle_and_sends_no_message(name: str) -> None:
     """The bundle lands under the CronJob's name in the West log bucket, with no alert."""
     env = _env(_pod(name)["containers"][0])
 
@@ -68,9 +122,42 @@ def test_rclone_copy_names_its_bundle_and_sends_no_message(name: str) -> None:
     assert "FAILURE_LOG_TERM_GRACE_SECONDS" not in env
 
 
-@pytest.mark.parametrize("name", sorted(RCLONE_WRAPPED))
-def test_rclone_copy_grace_period_holds_the_wrapper_budget(name: str) -> None:
+@pytest.mark.parametrize("name", sorted(WRAPPED))
+def test_copy_gives_the_wrapper_upload_credentials(name: str) -> None:
+    """Without both keys the wrapper skips the upload, so a failure would leave no log."""
+    container = _pod(name)["containers"][0]
+    env = _env(container)
+    whole_secret = {"secretRef": {"name": "s3-credentials"}} in container.get("envFrom", [])
+
+    for key in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+        assert whole_secret or env[key]["valueFrom"] == {
+            "secretKeyRef": {"name": "s3-credentials", "key": key}
+        }
+
+
+@pytest.mark.parametrize("name", PYTHON_WRAPPED)
+def test_python_copy_imports_the_runtime_and_keeps_only_command_logs(name: str) -> None:
+    """The Python wrapper loads from the copied runtime and saves the command's output only."""
+    env = _env(_pod(name)["containers"][0])
+
+    assert env["PYTHONPATH"]["value"] == "/scripts"
+    assert env["PYTHONDONTWRITEBYTECODE"]["value"] == "1"
+    assert env["PERSIST_COMMAND_LOGS_ONLY"]["value"] == "1"
+
+
+@pytest.mark.parametrize("name", sorted(WRAPPED))
+def test_copy_grace_period_holds_the_wrapper_budget(name: str) -> None:
     """Kubernetes waits long enough after SIGTERM for the command, readers, and upload."""
-    assert _pod(name)["terminationGracePeriodSeconds"] >= (
-        COMMAND_GRACE_SECONDS + READER_WAIT_SECONDS + UPLOAD_BUDGET_SECONDS
+    wrapper = WRAPPED[name].wrapper
+    pod = _pod(name)
+    env = _env(pod["containers"][0])
+    if wrapper is PYTHON:
+        upload_seconds = int(env["PERSIST_HELPER_TIMEOUT_SECONDS"]["value"])
+    else:
+        upload_seconds = RCLONE_UPLOAD_BUDGET_SECONDS
+
+    # The grace keeps no time for an alert, so alerts must stay off.
+    assert env["SEND_FAILURE_ALERTS"]["value"] == "0"
+    assert pod["terminationGracePeriodSeconds"] >= (
+        wrapper.command_grace_seconds + wrapper.reader_wait_seconds + upload_seconds
     )
