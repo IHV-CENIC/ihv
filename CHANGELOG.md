@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Give the CVAT and PostGIS TLS checks a 600-second Job deadline. On December 3 a first image
+  download took 6 minutes and failed the 180-second CVAT check before it ran. The probe limits
+  each socket operation to 5 seconds, and each check still ends before its next 15-minute run.
+  A merge patch changed only the deadline on the three live CronJobs.
+  [Failure bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
 - Add `python -m k8s.nodes.native_probe` for node exclusion reviews. It copies the Job template
   of a live CronJob to one Job per held node. Only the node affinity changes. It saves Pod
   events on each poll and keeps every probe Job for the failed-Job sweeper. It starts copies

@@ -225,12 +225,16 @@
   the runtime build that adds the failed-Job sweeper, and qualify that build for the senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
 
-- [ ] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
-      3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no
-      check ran. Set a 600-second deadline for the two TLS checks and give them one TLS image
-      digest. Move failure runtime consumers to `52986759` in groups. Each node downloads the
-      new digest once, and the autoscaler deadline is 300 seconds.
-      [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
+- [/] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
+  3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check
+  ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
+  - [x] Set a 600-second deadline for the three TLS CronJobs, live and in the repository.
+  - [ ] Give both TLS checks one image digest. The repository pins PostGIS to `b1629f33` with
+        the module `map.postgres.postgres_tls_probe`, but the live CronJobs still run
+        `ea0e4fd6` with the old module path. CVAT runs `b5181980`. Run a native copy of each
+        check on the new digest before the deploy.
+  - [ ] Move failure runtime consumers to `52986759` in groups. Each node downloads the new
+        digest once, and the autoscaler deadline is 300 seconds.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at

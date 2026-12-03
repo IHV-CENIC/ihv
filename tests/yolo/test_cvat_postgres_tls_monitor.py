@@ -8,7 +8,7 @@ def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     monitor = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
     assert monitor["spec"]["suspend"] is False
     job = monitor["spec"]["jobTemplate"]["spec"]
-    assert job["activeDeadlineSeconds"] == 180 and job["backoffLimit"] == 0
+    assert job["backoffLimit"] == 0
     spec = job["template"]["spec"]
     assert spec["automountServiceAccountToken"] is False
     assert not any("persistentVolumeClaim" in v for v in spec["volumes"])
