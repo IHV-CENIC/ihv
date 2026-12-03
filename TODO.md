@@ -312,13 +312,16 @@
       storage. Other pools keep scheduled storage mirrors, and a Pod starts there only to fail
       over. The standby serves the anonymous public API and the read proxy, so it stays a
       running service. Its data used 734 MB on December 2. A standby write timeout failed the
-      InfluxDB watchdog at 01:37 UTC on December 3.
-      [Watchdog bundle](tmp/tasks/dev/ntb-bundles-1203/README.md) Plan: create a West claim,
-      stop the standby for a few minutes, copy the data directory, and start it on a West node
-      with the new claim. The primary queues replication writes during the stop, and the read
-      proxy fails over to the primary. Then compare typed rows. Ask the user for a time first,
-      because the public API pauses. Keep the south-east claim until the user approves its
-      deletion. [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md) and
+      InfluxDB watchdog at 01:37 UTC on December 3. The standby was also out from 06:44 to
+      07:08 UTC on December 3, while its node `nrp-c16.nysernet.org` restarted.
+      [Watchdog bundle](tmp/tasks/dev/ntb-bundles-1203/README.md) and
+      [observer end](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#window-end-on-december-3)
+      Plan: create a West claim, stop the standby for a few minutes, copy the data directory,
+      and start it on a West node with the new claim. The primary queues replication writes
+      during the stop, and the read proxy fails over to the primary. Then compare typed rows.
+      Ask the user for a time first, because the public API pauses. Keep the south-east claim
+      until the user approves its deletion.
+      [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md) and
       [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
 
 - [/] Apply the West-first rule to the other persistent database Pods outside West. These ran
