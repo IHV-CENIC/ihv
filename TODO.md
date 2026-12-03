@@ -179,7 +179,8 @@
     kube-state-metrics. The bridge reads both named replicas and keeps an alert that either one
     reports, so a lagging replica cannot hide an alert. Keep that union and record each replica
     mismatch that a later check finds. At 03:17 UTC on December 3, all three sources reported
-    the same firing alerts. Only pending alerts on short-lived Dagster step Pods differed.
+    the same firing alerts. Only pending alerts on short-lived Dagster step Pods differed. At
+    21:34 UTC all three reported the same 14 alerts.
     [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
