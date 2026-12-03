@@ -59,9 +59,15 @@ no_check_bucket = true
 EOF
 
     remote_path="failurelogs:${bucket}/${object_prefix}"
-    upload_status=0
-    rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null || upload_status=$?
+    # The limit keeps the upload inside the Pod grace. A stalled upload ends with KILL.
+    upload_limit="$(seconds_or_default "${FAILURE_LOG_UPLOAD_LIMIT_SECONDS:-}" 30)"
+    rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null &
+    wait_with_limit "${upload_limit}" "$!"
+    upload_status="${wait_status}"
     rm -f "${config_path}"
+    if [ "${upload_status}" -eq 137 ]; then
+        echo "WARNING: stopped the failure bundle upload after ${upload_limit} seconds" >&2
+    fi
     return "${upload_status}"
 }
 
@@ -81,9 +87,17 @@ record_ok_alert() {
         "${namespace}"
 }
 
+# seconds_or_default prints $1 if it has 1 to 5 digits, and otherwise prints $2.
+seconds_or_default() {
+    case "$1" in
+        '' | *[!0-9]* | ??????*) printf '%s\n' "$2" ;;
+        *) printf '%s\n' "$1" ;;
+    esac
+}
+
 # wait_with_limit waits for the given processes and sends KILL to any that still run after
-# $1 seconds. The watchdog writes nothing, so its leftover sleep holds no output open. If
-# sleep rejects the limit, the watchdog sends no KILL. The watchdog itself gets KILL, because
+# $1 seconds. It sets wait_status to the last nonzero status, or 0. The watchdog writes
+# nothing, so its leftover sleep holds no output open. The watchdog itself gets KILL, because
 # on the signal path it starts with TERM ignored.
 wait_with_limit() {
     limit="$1"
@@ -92,9 +106,10 @@ wait_with_limit() {
         sleep "${limit}" && kill -KILL "$@" 2>/dev/null
     ) >/dev/null 2>&1 &
     limit_pid=$!
+    wait_status=0
     # BusyBox ash prints "Killed" when wait returns for a process that the watchdog killed.
     for pid in "$@"; do
-        wait "${pid}" 2>/dev/null || true
+        wait "${pid}" 2>/dev/null || wait_status=$?
     done
     kill -KILL "${limit_pid}" 2>/dev/null || true
 }
@@ -104,10 +119,7 @@ wait_with_limit() {
 # or has more than 5 digits. It then gives the tee readers output_reader_wait_seconds to write
 # the last output, so the log files stop changing before the upload.
 stop_child() {
-    grace="${FAILURE_LOG_TERM_GRACE_SECONDS:-10}"
-    case "${grace}" in
-        '' | *[!0-9]* | ??????*) grace=10 ;;
-    esac
+    grace="$(seconds_or_default "${FAILURE_LOG_TERM_GRACE_SECONDS:-}" 10)"
     if [ -n "${child_pid}" ] && kill -TERM "${child_pid}" 2>/dev/null; then
         wait_with_limit "${grace}" "${child_pid}"
     fi

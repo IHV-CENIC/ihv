@@ -246,8 +246,10 @@
         The namespace has no write-only log identity. Remove the `AWS_*` keys from the
         command's environment in both wrappers, or use a scoped identity.
         [Review](tmp/tasks/dev/data-protection-wrap-1203/README.md#review)
-  - [ ] Bound the rclone wrapper's upload inside the Pod grace. It has no upload timeout, so a
-        slow upload can still meet `SIGKILL` and lose the log.
+  - [x] Bound the rclone wrapper's upload inside the Pod grace. The wrapper now stops an upload
+        after `FAILURE_LOG_UPLOAD_LIMIT_SECONDS`, 30 seconds by default, and prints a warning.
+        The next runtime pin carries it.
+        [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. All 30 repository
   references and both MCP restart senders now use `ad305d56`, and tests require that digest.

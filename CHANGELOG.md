@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Limit the rclone wrapper's upload time. A stalled S3 upload could run until `SIGKILL` and
+  lose the log. The wrapper now stops the upload after `FAILURE_LOG_UPLOAD_LIMIT_SECONDS`, 30
+  seconds by default, prints a warning, and keeps the command's exit status.
+  [Change and checks](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
+
 - Run the five unwrapped data-protection CronJobs under a failure-logging wrapper. On December
   3 the 09:30 UTC `chirpstack-archive-backup-east` run hit its deadline and left no log. The
   ChirpStack, Dagster, and two regional copies now run under the rclone wrapper, and the Qdrant

@@ -12,14 +12,20 @@ from k8s.failure_logging import run_with_python_failure_logging as python_wrappe
 
 ROOT = Path(__file__).resolve().parents[2]
 RCLONE_SOURCE = (ROOT / "k8s/failure_logging/run_with_rclone_failure_logging.sh").read_text()
-# The rclone wrapper sets no upload limit, so the grace keeps this much time for the upload.
-RCLONE_UPLOAD_BUDGET_SECONDS = 30
 
 
 def _shell_number(pattern: str) -> int:
     match = re.search(pattern, RCLONE_SOURCE, re.MULTILINE)
     assert match is not None, pattern
     return int(match.group(1))
+
+
+def _shell_default(variable: str) -> int:
+    """Return the default that the rclone wrapper uses for one seconds setting."""
+    return _shell_number(re.escape(f'seconds_or_default "${{{variable}:-}}" ') + r"([0-9]+)\)")
+
+
+RCLONE_UPLOAD_LIMIT_SECONDS = _shell_default("FAILURE_LOG_UPLOAD_LIMIT_SECONDS")
 
 
 @dataclass(frozen=True)
@@ -33,7 +39,7 @@ class Wrapper:
 
 RCLONE = Wrapper(
     prefix=("/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh",),
-    command_grace_seconds=_shell_number(r"FAILURE_LOG_TERM_GRACE_SECONDS:-([0-9]+)"),
+    command_grace_seconds=_shell_default("FAILURE_LOG_TERM_GRACE_SECONDS"),
     reader_wait_seconds=_shell_number(r"^output_reader_wait_seconds=([0-9]+)$"),
 )
 PYTHON = Wrapper(
@@ -154,7 +160,7 @@ def test_copy_grace_period_holds_the_wrapper_budget(name: str) -> None:
     if wrapper is PYTHON:
         upload_seconds = int(env["PERSIST_HELPER_TIMEOUT_SECONDS"]["value"])
     else:
-        upload_seconds = RCLONE_UPLOAD_BUDGET_SECONDS
+        upload_seconds = RCLONE_UPLOAD_LIMIT_SECONDS
 
     # The grace keeps no time for an alert, so alerts must stay off.
     assert env["SEND_FAILURE_ALERTS"]["value"] == "0"

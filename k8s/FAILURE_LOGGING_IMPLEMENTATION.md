@@ -76,10 +76,11 @@ status 143, or 130 after `SIGINT`. It ignores later signals, so it uploads and a
 
 The wrapper must be the container's main process, because Kubernetes sends `SIGTERM` only to
 that process. The grace, the 2 seconds, the upload, and the alert must fit in the Pod's
-`terminationGracePeriodSeconds` (default 30 seconds). The wrapper starts the command in the
-background, so the command starts with `SIGINT` and `SIGQUIT` ignored. Stop it with `SIGTERM`.
-After the first signal, the upload and the alert start with `SIGTERM` and `SIGINT` ignored. In
-a manual run, stop a stuck upload with `SIGKILL`.
+`terminationGracePeriodSeconds` (default 30 seconds). The wrapper stops an upload that runs
+longer than `FAILURE_LOG_UPLOAD_LIMIT_SECONDS` (default 30 seconds, at most 5 digits) and
+prints a warning. The wrapper starts the command in the background, so the command starts with
+`SIGINT` and `SIGQUIT` ignored. Stop it with `SIGTERM`. After the first signal, the upload and
+the alert start with `SIGTERM` and `SIGINT` ignored.
 
 The Python wrapper uses the same limits. It runs the command in its own process group, forwards
 the first `SIGTERM` or `SIGINT` to the command unless it is ignored, and keeps the command's

@@ -355,3 +355,36 @@ def test_rclone_wrapper_runs_the_command_with_stdin_closed(tmp_path: Path) -> No
     )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout == "ran\n"
+
+
+def test_rclone_wrapper_stops_an_upload_that_outlasts_its_limit(tmp_path: Path) -> None:
+    """A stalled upload ends at its limit, so the wrapper exits inside the Pod grace."""
+    harness = setup_alert_module_python_harness(tmp_path)
+    binary = tmp_path / "bin" / "rclone"
+    binary.write_text("#!/bin/sh\nexec sleep 60\n")
+    binary.chmod(0o755)
+    env = harness.env_with(
+        AWS_ACCESS_KEY_ID="demo-access",
+        AWS_SECRET_ACCESS_KEY="demo-secret",
+        LOG_CAPTURE_DIR=str(tmp_path),
+        SEND_FAILURE_ALERTS="0",
+        FAILURE_LOG_UPLOAD_LIMIT_SECONDS="1",
+    )
+    proc = subprocess.Popen(
+        ["sh", str(WRAPPER), "sh", "-c", "echo before; exit 6"],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
+    try:
+        deadline = time.monotonic() + 6
+        while proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert proc.poll() is not None, "the wrapper still waits for the stalled upload"
+        out, err = proc.communicate()
+        assert proc.returncode == 6
+        assert out == b"before\n"
+        assert b"stopped the failure bundle upload after 1 seconds" in err
+    finally:
+        _stop_process_group(proc)
