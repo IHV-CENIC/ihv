@@ -704,12 +704,14 @@ use isolated state. Private artifact readback is separate from natural schedule 
 ## Failed-Job evidence sweeper
 
 The `ihv-failed-job-archive` CronJob runs `k8s.failure_logging.archive_failed_jobs` every five
-minutes from the pinned failure runtime image. Each run archives the `ihv-cenic` Jobs that
-failed in the last day, with their Pods, logs, and events. This includes Jobs that fail before
-their containers start and Jobs without the wrapper. Its Role can only get and list Jobs, Pods,
-Pod logs, and events. The sweeper changes no Kubernetes object and deletes nothing in S3.
+minutes from the pinned failure runtime image. Each run archives the Jobs in `ihv-cenic` and
+`nrp-thingsboard` that failed in the last day, with their Pods, logs, and events. This includes
+Jobs that fail before their containers start and Jobs without the wrapper. In each namespace,
+its Role can only get and list Jobs, Pods, Pod logs, and events. The sweeper changes no
+Kubernetes object and deletes nothing in S3. A namespace that it cannot list fails the run, and
+the other namespace is still archived.
 
-To find a bundle, list `s3://ihv-cenic/_logs/job/ihv-cenic/<Job name>/`. Each folder has the
+To find a bundle, list `s3://ihv-cenic/_logs/job/<namespace>/<Job name>/`. Each folder has the
 time of a `FailureTarget` or `Failed` condition as its name. A complete folder contains
 `capture-complete.json`. A Pod that is deleted before the next run keeps only its events.
 

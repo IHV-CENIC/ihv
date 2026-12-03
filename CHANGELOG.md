@@ -18,6 +18,10 @@
   read-only Role in `nrp-thingsboard` is live since 04:26 UTC. The CronJob still sweeps only
   `ihv-cenic`, because the current runtime image keeps only the last `--namespace` value.
   [Central InfluxDB mount events](tmp/tasks/dev/influx-central-mount-1203/)
+- Sweep failed Jobs in `nrp-thingsboard` as well as `ihv-cenic`. The sweeper CronJob runs
+  runtime `ad305d56` with both namespaces since 05:04 UTC. Its first run archived the 19 failed
+  `nrp-thingsboard` Jobs of the last day, and the next run archived none again.
+  [Sweeper runs](tmp/tasks/dev/influx-central-mount-1203/README.md#sweeper-in-nrp-thingsboard)
 - Move the CephFS WebDAV server to a West node at 03:58 UTC. It was the last of six Pods that
   read West claims from nodes outside West. Its one Pod is ready, and the public endpoint
   answers HTTP 200.

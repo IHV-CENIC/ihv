@@ -235,20 +235,15 @@
   `SEND_FAILURE_ALERTS=0` now uses `9557499a`, and a test requires that. TLS health, the CVAT
   import autoscaler, PurpleAir, and the three alert-audit backups passed on it. Next, check the
   CVAT backend backups at 06:07, 06:17, and 06:27 UTC on December 3. Then move all consumers to
-  the runtime build that adds the failed-Job sweeper, and qualify that build for the senders.
+  `ad305d56`, the sweeper's runtime since 05:04 UTC, and qualify that build for the senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
 
-- [/] Archive failed Jobs in `nrp-thingsboard` too. The failed-Job sweeper reads only
-  `ihv-cenic`, so the InfluxDB, dead-man, and alert email Job failures there leave no S3
-  archive. On December 3 the Central InfluxDB snapshot Jobs failed from 03:00 UTC while the RBD
-  volume stage on `nrp-c16.nysernet.org` timed out. The 04:15 UTC snapshot passed without a
-  change. [Mount events](tmp/tasks/dev/influx-central-mount-1203/README.md)
-  - [x] Sweep each `--namespace` value in turn, and continue past a namespace that cannot be
-        listed. Give the sweeper account read access in `nrp-thingsboard`, live since 04:26
-        UTC.
-  - [ ] Pin the failure runtime that the push pipeline builds from this change in the sweeper.
-        Then add `--namespace nrp-thingsboard` and apply the CronJob. The current runtime keeps
-        only the last `--namespace` value, so apply the command change only with the new image.
+- [x] Archive failed Jobs in `nrp-thingsboard` too. The sweeper reads `ihv-cenic` and
+      `nrp-thingsboard` with runtime `ad305d56` since 05:04 UTC on December 3. Its first run
+      archived the 19 failed `nrp-thingsboard` Jobs of the last day, including seven Central
+      InfluxDB snapshot and check failures from a stalled RBD mount stage. A test requires a
+      read-only Role in each swept namespace.
+      [Mount events and sweeper runs](tmp/tasks/dev/influx-central-mount-1203/README.md)
 
 - [/] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
   3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check
@@ -259,7 +254,7 @@
         passed on `b1629f33`. [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
   - [ ] Move the CVAT check to `b1629f33` with its TLS reload sidecar at the next coordinated
         CVAT PostgreSQL restart. A test keeps the check on the sidecar's image, `b5181980`.
-  - [ ] Move failure runtime consumers to `52986759` in groups. Each node downloads the new
+  - [ ] Move failure runtime consumers to `ad305d56` in groups. Each node downloads the new
         digest once, and the autoscaler deadline is 300 seconds.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its

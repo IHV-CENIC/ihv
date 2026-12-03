@@ -440,14 +440,13 @@ def test_sweeper_manifest_grants_only_reads_and_runs_one_sweep_at_a_time() -> No
     ]
     command = container["command"]
     swept = [command[i + 1] for i, part in enumerate(command) if part == "--namespace"]
-    # The runtime image before the namespace loop keeps only the last --namespace value.
-    assert swept == ["ihv-cenic"]
     roles = {role["metadata"]["namespace"]: role for role in documents["Role"]}
     bindings = {
         binding["metadata"]["namespace"]: binding for binding in documents["RoleBinding"]
     }
-    # Each namespace grants the one account reads only.
-    assert set(roles) == set(bindings) == {"ihv-cenic", "nrp-thingsboard"}
+    # The sweeper reads each namespace that grants it access, and each grant is read-only.
+    assert swept == ["ihv-cenic", "nrp-thingsboard"]
+    assert set(roles) == set(bindings) == set(swept)
     for namespace in roles:
         rules = roles[namespace]["rules"]
         assert {verb for rule in rules for verb in rule["verbs"]} == {"get", "list"}
