@@ -254,11 +254,16 @@
   lines, and events within five minutes. A Job that fails by exit code keeps its log in that
   bundle. A deadline failure deletes the running Pod, so its bundle keeps only events. The
   readback, report, and mirror Jobs set deadlines of up to 20 hours. The wrapper passes
-  `SIGTERM` to its command and uploads the log when the command ends. Next, wrap the East
-  mirror CronJob and East reader after the natural-copy observer finishes. Seed copies run from
-  the mirror CronJobs, so this covers the seeds. The 11 one-off manifests start no live run.
-  Wrap one only when a task starts it again. Their S3 Jobs already use the same
-  `s3-credentials` Secret.
+  `SIGTERM` to its command and uploads the log when the command ends. The East writer and
+  reader stay unwrapped by design. The round launcher rejects a writer Job with init
+  containers, and the reader must have no env or credentials. Wrapping either needs a guard
+  change and the user's decision: allow only the failure-archive init container with no claim
+  mount, or bake the wrapper into the mirror image at its next build. Until then, the sweeper
+  keeps exit-code failures and the observer saves running log tails.
+  [Guard conflict](tmp/tasks/dev/east-mirror-eviction-1203/README.md#wrapper-guard-conflict)
+  Seed copies run from the mirror CronJobs, so the same decision covers the seeds. The 11
+  one-off manifests start no live run. Wrap one only when a task starts it again. Their S3 Jobs
+  already use the same `s3-credentials` Secret.
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
