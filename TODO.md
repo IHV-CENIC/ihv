@@ -107,19 +107,21 @@
       stays idle for one hour, check the hub log for the culler's delete request and a 2xx
       response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
 
-- [/] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 UTC on
-  December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waits up to 15 minutes
-  to mount, and it still did at 07:31 UTC. Two West CephFS volumes stalled on other nodes near
-  05:30 UTC. Twelve Central Jobs failed at their deadlines by 07:40 UTC, and each failure
-  alerts. Central Ceph reports slow operations. Namespace access cannot read the CSI node
-  plugin or Ceph logs. The user has the note for the admins. Wait for the user to report their
-  answer. [Stall record](tmp/tasks/dev/influx-central-mount-1203/README.md) and
+- [/] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
+  14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
+  to 15 minutes to mount. Twenty-eight Central Jobs failed at their deadlines, and each failure
+  alerts. The stall then ended without a change, and every Central Job from 14:30 UTC passed.
+  Two West CephFS volumes stalled on other nodes near 05:30 UTC. Central Ceph still reports
+  slow operations. Namespace access cannot read the CSI node plugin or Ceph logs. The note for
+  the admins now has the end time. Wait for the user to report their answer. If the stall
+  returns, add its window to the note.
+  [Stall record](tmp/tasks/dev/influx-central-mount-1203/README.md#end-of-the-stall) and
   [note for the admins](tmp/tasks/dev/influx-central-mount-1203/nrp-admin-note.md)
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
-  on its original claims. At 08:45 UTC on December 3, 27 of 1,024 placement groups were still
-  degraded, down from 211 on November 29.
+  on its original claims. At 16:36 UTC on December 3, 25 of 1,024 placement groups were still
+  degraded, down from 211 on November 29 and 27 at 08:45 UTC. Recheck once a day.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
 
 - [/] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
@@ -156,7 +158,7 @@
     sidecar at its first scale-up.
     [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md)
   - Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity block
-    the original workload checks. At 23:40 UTC on December 2, all three still had the
+    the original workload checks. At 16:38 UTC on December 3, all three still had the
     `nautilus.io/issue` taint.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md)
   - Qualify delivery, capture, and active CVAT import on Cisco1.
