@@ -240,9 +240,9 @@
   failure alerts stay on the runtimes qualified for alert delivery. Every consumer that sets
   `SEND_FAILURE_ALERTS=0` and the alert email bridge now use `ad305d56`, and a test requires
   one pin for them. It differs from `9557499a` only by the failed-Job sweeper module. The
-  autoscaler, TLS check, PurpleAir, and bridge passed on it on December 3, and the bridge
-  delivered an alert. Next, verify the alert-audit backups from 07:11 UTC on December 3 and the
-  CVAT backups at 06:07 UTC on December 4. Then qualify `ad305d56` for the senders.
+  autoscaler, TLS check, PurpleAir, bridge, and three alert-audit backups passed on it on
+  December 3, and the bridge delivered an alert. Next, verify the CVAT backups at 06:07 UTC on
+  December 4. Then qualify `ad305d56` for the senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3)
 
 - [x] Archive failed Jobs in `nrp-thingsboard` too. The sweeper reads `ihv-cenic` and
