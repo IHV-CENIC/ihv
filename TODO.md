@@ -128,17 +128,20 @@
     pinned copies of live health CronJobs closed five due records and removed holds from
     `patternlab` and `prp-gpu-2`. Clemson keeps its holds after slow image downloads. Fifteen
     records have no copy that runs without side effects, so their holds stay until January 2.
-    Live workloads drop the released holds at their next deploy. Dagster-launched Splat Jobs
-    keep the two removed `video-splat-gpu` holds until the next Dagster image deployment. The
+    An affinity-only patch then made the 16 live registry CronJobs match the registry. Other
+    workloads drop the released holds at their next deploy. Dagster-launched Splat Jobs keep
+    the two removed `video-splat-gpu` holds until the next Dagster image deployment. The
     `pas.minn`, `pas.hart2`, and `gpn-fiona-mizzou-7` autoscaler holds stay after stalled image
     downloads.
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md),
     [December 2 review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md), and
     [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
-    Cluster consumers at their next coordinated restart, because an affinity change restarts
-    their instances. Five other consumers, including `map/k8s/postgis-pgstac.yaml`, already
-    differ from live in other fields. Review that drift before applying them.
+    Cluster consumers and the `map-postgis` StatefulSet at their next coordinated restart. An
+    affinity change restarts their instances. The StatefulSet manifest
+    `map/k8s/postgis-pgstac.yaml` also differs from live in other fields. Review that drift
+    before applying it. On December 3 an affinity-only patch added the exclusion to the four
+    CronJobs that lacked it.
   - Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity block
     the original workload checks. At 23:40 UTC on December 2, all three still had the
     `nautilus.io/issue` taint.

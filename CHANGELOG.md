@@ -11,6 +11,10 @@
   registry. The backup dead-man copies wrote their CronJob's state annotation while the
   controller created a Job. The controller then stopped scheduling that CronJob, and its stale
   alert fired from 02:55 UTC until a metadata annotation requeued it at 03:00 UTC.
+- Patch only the required node affinity of the 16 live CronJobs that the registry renders. Four
+  of them gained the missing December 2 `gdc-mren-dtn` hold. All 16 dropped the holds released
+  on December 3. The three minute-level CronJobs kept their schedules.
+  [Patch](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/live-hold-patch/result.json)
   [Probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md)
 - Move five Pods that read West claims to West nodes. They are the CVAT annotation and export
   workers, ClickHouse, kvrocks, and the JupyterHub hub. CVAT Helm revision 40 also removed the
