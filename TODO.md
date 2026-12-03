@@ -238,11 +238,12 @@
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. Consumers that send
   failure alerts stay on the runtimes qualified for alert delivery. Every consumer that sets
-  `SEND_FAILURE_ALERTS=0` now uses `9557499a`, and a test requires that. TLS health, the CVAT
-  import autoscaler, PurpleAir, and the three alert-audit backups passed on it. Next, check the
-  CVAT backend backups at 06:07, 06:17, and 06:27 UTC on December 3. Then move all consumers to
-  `ad305d56`, the sweeper's runtime since 05:04 UTC, and qualify that build for the senders.
-  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
+  `SEND_FAILURE_ALERTS=0` and the alert email bridge now use `ad305d56`, and a test requires
+  one pin for them. It differs from `9557499a` only by the failed-Job sweeper module. The
+  autoscaler, TLS check, PurpleAir, and bridge passed on it on December 3, and the bridge
+  delivered an alert. Next, verify the alert-audit backups from 07:11 UTC on December 3 and the
+  CVAT backups at 06:07 UTC on December 4. Then qualify `ad305d56` for the senders.
+  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3)
 
 - [x] Archive failed Jobs in `nrp-thingsboard` too. The sweeper reads `ihv-cenic` and
       `nrp-thingsboard` with runtime `ad305d56` since 05:04 UTC on December 3. Its first run
@@ -260,8 +261,8 @@
         passed on `b1629f33`. [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
   - [ ] Move the CVAT check to `b1629f33` with its TLS reload sidecar at the next coordinated
         CVAT PostgreSQL restart. A test keeps the check on the sidecar's image, `b5181980`.
-  - [ ] Move failure runtime consumers to `ad305d56` in groups. Each node downloads the new
-        digest once, and the autoscaler deadline is 300 seconds.
+  - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
+        downloads took 1 to 4 seconds, and no run failed.
 
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at

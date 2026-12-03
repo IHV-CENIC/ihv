@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Move the consumers that send no failure alert, and the alert email bridge, to failure runtime
+  `ad305d56`. Its image inputs differ from `9557499a` only by the failed-Job sweeper module.
+  Three groups went live from 05:50 to 06:36 UTC. The autoscaler, TLS check, PurpleAir, and
+  bridge passed on it, and the bridge delivered an alert email at 06:04 UTC.
+  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3)
 - Label the Jobs of the `regional-s3-artifacts` CronJobs, so the daily data-protection check
   lists them. The CronJobs carried `app.kubernetes.io/part-of=ihv-data-protection`, but a
   CronJob label does not reach its Jobs. Both Pod templates now carry the label, live since
