@@ -124,15 +124,16 @@
   diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  - Probe the 25 remaining overdue exclusion records whose nodes were Ready with no problem
-    condition on December 2. The review retained 23 other records that still showed their
-    fault, with a December 9 review. The weekly review job fails until the probes are recorded.
-    The GPU allocation probes for `k8s-haosu-09` and `ry-gpu-08` passed 3 of 3 rounds, and
-    their `video-splat-gpu` holds are removed. Dagster-launched Splat Jobs keep the holds until
-    the next Dagster image deployment. On December 3, pinned CVAT autoscaler probes passed on
-    five nodes, which left the `cvat-autoscaler` profile. On `pas.minn`, `pas.hart2`, and
-    `gpn-fiona-mizzou-7` the probes again stalled on image downloads, so those holds stay.
-    [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md) and
+  - Review the 23 records kept on December 2 for a current fault by December 9. On December 3,
+    pinned copies of live health CronJobs closed five due records and removed holds from
+    `patternlab` and `prp-gpu-2`. Clemson keeps its holds after slow image downloads. Fifteen
+    records have no copy that runs without side effects, so their holds stay until January 2.
+    Live workloads drop the released holds at their next deploy. Dagster-launched Splat Jobs
+    keep the two removed `video-splat-gpu` holds until the next Dagster image deployment. The
+    `pas.minn`, `pas.hart2`, and `gpn-fiona-mizzou-7` autoscaler holds stay after stalled image
+    downloads.
+    [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md),
+    [December 2 review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md), and
     [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
     Cluster consumers at their next coordinated restart, because an affinity change restarts
@@ -151,8 +152,10 @@
     Repeat the paired TLS Jobs monthly, and clear the hold only after the default attempts
     pass.
     [Paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md)
-  - Qualify the original monitoring workflows on USD before clearing the separate hold.
-    [Backup heartbeat check](tmp/tasks/dev/usd-backup-deadman-0402-20261130-5wFso7Dt/README.md)
+  - [x] Qualify the original monitoring workflows on USD before clearing the separate hold.
+        Native copies of the backup dead-man, the PostGIS TLS check, and the alert email start
+        passed on December 3, and the hold is removed.
+        [Probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md)
   - [x] Read back the December 1 02:30 UTC ThingsBoard dump with the separate read-only reader.
         The stored checksum matched all 606,580,785 bytes, and `pg_restore` read the full
         stream with 1,604 entries.

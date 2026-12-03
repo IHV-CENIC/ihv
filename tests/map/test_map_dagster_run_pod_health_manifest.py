@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_REGISTRY, load_manifest
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = REPO_ROOT / "ingestion/dagster/k8s/dagster.yaml"
@@ -70,22 +72,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
-            "values": [
-                "k8s-chase-ci-05.calit2.optiputer.net",
-                "gpn-cisco1-nautilus.greatplains.net",
-                "gpn-cisco2-nautilus.greatplains.net",
-                "gpn-fiona-mizzou-7.rnet.missouri.edu",
-                "pas.pitt.net.internet2.edu",
-                "pas.hart2.net.internet2.edu",
-                "hcc-chase-shor-c4705.unl.edu",
-                "nautilus01.hsrn.nyu.edu",
-                "ry-gpu-15.sdsc.optiputer.net",
-                "ry-gpu-16.sdsc.optiputer.net",
-                "tusk-ps.sox.net",
-                "nautilus-ext-gpu01.fullerton.edu",
-                "hcc-prp-c5038.unl.edu",
-                "hcc-chase-shor-c4709.unl.edu",
-            ],
+            "values": load_manifest(NODE_REGISTRY)["profiles"]["dagster-health"],
         }
     ]
     assert job_spec["podFailurePolicy"] == {

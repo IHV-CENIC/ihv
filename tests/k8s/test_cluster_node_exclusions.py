@@ -42,31 +42,16 @@ def test_checked_in_outputs_and_all_static_exclusions_are_managed():
 
 def test_archive_heartbeat_releases_keep_other_workload_exclusions():
     data = load_manifest(MANIFEST)
-    shore = "hcc-nrp-shor-c5834.unl.edu"
-    assert shore in data["profiles"]["monitoring"]
-    assert shore not in data["profiles"]["archive-heartbeat"]
     archive = (ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml").read_text()
     assert "# node-exclusions: archive-heartbeat" in archive
-    assert shore not in archive
-
-    for node in (
-        "nautilus01.hsrn.nyu.edu",
-        "k8s-3090-01.usd.edu",
-        "gpn-cisco2-nautilus.greatplains.net",
-    ):
-        assert node in data["profiles"]["monitoring"]
-        assert node not in data["profiles"]["archive-heartbeat"]
-        assert node not in archive
 
     northwestern = "starlightdtn108.scidmz.northwestern.edu"
     cisco2 = "gpn-cisco2-nautilus.greatplains.net"
-    usd = "k8s-3090-01.usd.edu"
-    assert "nautilus01.hsrn.nyu.edu" in data["profiles"]["dagster-health"]
+    for node in (northwestern, cisco2):
+        assert node in data["profiles"]["monitoring"]
+        assert node not in data["profiles"]["archive-heartbeat"]
+        assert node not in archive
     assert cisco2 in data["profiles"]["dagster-health"]
-    assert usd not in data["profiles"]["dagster-health"]
-    assert northwestern in data["profiles"]["monitoring"]
-    assert northwestern not in data["profiles"]["archive-heartbeat"]
-    assert northwestern not in archive
 
     retained_targets = (
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
@@ -83,23 +68,45 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
     for target in retained_targets:
         source = (ROOT / target).read_text()
         assert "# node-exclusions: monitoring" in source
-        assert shore in source
         assert northwestern in source
         assert cisco2 in source
-        assert usd in source
+
+
+def test_december_3_probe_releases_keep_unprobed_holds():
+    data = load_manifest(MANIFEST)
+
+    def profiles(node):
+        return {name for name, nodes in data["profiles"].items() if node in nodes}
+
+    bridge = (ROOT / "k8s/monitoring/prometheus-email-bridge.yaml").read_text()
+    for node in (
+        "hcc-nrp-shor-c5834.unl.edu",
+        "k8s-3090-01.usd.edu",
+        "nautilus01.hsrn.nyu.edu",
+        "pas.pitt.net.internet2.edu",
+        "chi-dgx-node01.csuchico.edu",
+    ):
+        assert node not in data["nodes"]
+        assert not profiles(node)
+        assert node not in bridge
+
+    patternlab = "patternlab.calit2.optiputer.net"
+    assert profiles(patternlab) == {"reference-ingest"}
+    assert patternlab not in bridge
+    assert profiles("prp-gpu-2.t2.ucsd.edu") == {"cvat-tls-cephfs-health", "thingsboard-kafka"}
+    assert profiles("k8s-3090-01.clemson.edu") == {"monitoring", "archive-heartbeat"}
 
 
 def test_cvat_releases_keep_other_workload_exclusions():
     data = load_manifest(MANIFEST)
     autoscaler = (ROOT / "yolo/k8s/cvat-import-worker-autoscaler.yaml").read_text()
     assert "# node-exclusions: cvat-autoscaler" in autoscaler
-    for node in ("ry-gpu-16.sdsc.optiputer.net", "k8s-3090-01.usd.edu"):
-        assert node not in data["profiles"]["cvat-autoscaler"]
-        assert node in data["profiles"]["monitoring"]
-        assert node not in autoscaler
-
-    assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["dagster-health"]
-    assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["archive-heartbeat"]
+    ry16 = "ry-gpu-16.sdsc.optiputer.net"
+    assert ry16 not in data["profiles"]["cvat-autoscaler"]
+    assert ry16 not in autoscaler
+    assert {"monitoring", "dagster-health", "archive-heartbeat"} <= {
+        name for name, nodes in data["profiles"].items() if ry16 in nodes
+    }
 
     hartford = "pas.hart2.net.internet2.edu"
     assert hartford in data["profiles"]["cvat-autoscaler"]

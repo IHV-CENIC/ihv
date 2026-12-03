@@ -2,6 +2,16 @@
 
 ## 2026-12-03
 
+- Review the 23 due node exclusion records with pinned copies of live health CronJobs. Five
+  records closed after every copy passed: `hcc-nrp-shor-c5834`, `k8s-3090-01.usd`,
+  `nautilus01.hsrn`, `pas.pitt`, and `chi-dgx-node01`. `patternlab` and `prp-gpu-2` also left
+  the `archive-deadman` profile, and `patternlab` left `email-bridge`. Clemson keeps its holds
+  after slow image downloads. Fifteen holds have no copy that runs without side effects, so
+  their next review is January 2. Three tests now read their expected node lists from the
+  registry. The backup dead-man copies wrote their CronJob's state annotation while the
+  controller created a Job. The controller then stopped scheduling that CronJob, and its stale
+  alert fired from 02:55 UTC until a metadata annotation requeued it at 03:00 UTC.
+  [Probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md)
 - Move five Pods that read West claims to West nodes. They are the CVAT annotation and export
   workers, ClickHouse, kvrocks, and the JupyterHub hub. CVAT Helm revision 40 also removed the
   temporary host guard on the backend server. The server now runs on another West node. The
