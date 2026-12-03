@@ -33,14 +33,13 @@
     [December 4 observer](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/README.md),
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
-  - SKIP until the user reports the NRP admins' answer about Pacific Ceph. The user asked them
-    on December 3. Do not recheck Pacific Ceph health until then. The Pacific retry ended at
-    its 72-hour deadline at 01:40 UTC on December 2, and its Pod is gone. At 03:17 UTC on
-    December 3, Pacific Ceph still reported slow metadata I/O and five incomplete placement
-    groups, as it has since at least November 30. Only a platform repair can clear incomplete
-    groups. After the repair, verify that the destination lock is free before any new writer
-    starts. Run the next retry on the original claims with one CPU and 2 GiB.
-    [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
+  - SKIP until NRP admins respond about Pacific Ceph. Do not recheck Pacific Ceph health until
+    then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December 2, and its
+    Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow metadata I/O and
+    five incomplete placement groups, as it has since at least November 30. Only a platform
+    repair can clear incomplete groups. After the repair, verify that the destination lock is
+    free before any new writer starts. Run the next retry on the original claims with one CPU
+    and 2 GiB. [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
   - Qualify sustained throughput on both claims, relay storage, and exact reconciliation within
