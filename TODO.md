@@ -102,6 +102,13 @@
 
 ### Priority
 
+- [/] Apply the repository weather.gov observation sync manifest. The live CronJob still runs
+  collectors `e691864d` with the old `dashboard.thingsboard` module and runtime `035a3db2`. The
+  repository has pinned collectors `7665abc1` and the `sensors.thingsboard` module since
+  September 11, and runtime `ad305d56` since December 2. Qualify with a dry-run copy, then
+  apply and verify the next hourly run.
+  [Weather sync](tmp/tasks/dev/weather-sync-apply-1203/README.md)
+
 - [x] Point the `map-dagster-restart` failure capture at a Deployment that exists. Its
       `RESOURCE_NAME` was `map-dagster-services`, which no Deployment has, so a failed restart
       saved only `NotFound` lines and no Pods. It is now `map-dagster-webserver`, which the
@@ -252,11 +259,13 @@
   one pin for them. It differs from `9557499a` only by the failed-Job sweeper module. The
   autoscaler, TLS check, PurpleAir, bridge, and three alert-audit backups passed on it on
   December 3, and the bridge delivered an alert. Only the bridge and the S3-to-CephFS job send
-  email. A failing probe of the repository STAC API restart template saved six bundles on
-  `ad305d56` and sent nothing. The six Bash restart senders moved to `ad305d56` with their
-  repository manifests at 08:17 UTC on December 3. Next, verify the CVAT backups at 06:07 UTC
-  on December 4 and the first natural runs of the moved senders from 02:00 UTC on December 4.
-  Then qualify the Python and rclone wrapper senders.
+  email, but every sender posts failures to the IHV Slack through `ihv-failure-slack`, which
+  the email flag does not stop. A failing probe of the repository STAC API restart template
+  saved six bundles on `ad305d56`. Probes must set `SLACK_WEBHOOK_URL` to an empty value in
+  `env`. The six Bash restart senders moved to `ad305d56` with their repository manifests at
+  08:17 UTC on December 3. Next, verify the CVAT backups at 06:07 UTC on December 4 and the
+  first natural runs of the moved senders from 02:00 UTC on December 4. Then qualify the Python
+  and rclone wrapper senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3),
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56)
 
