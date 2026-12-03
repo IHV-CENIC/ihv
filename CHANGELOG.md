@@ -2,6 +2,13 @@
 
 ## 2026-12-03
 
+- Add `python -m k8s.nodes.native_probe` for node exclusion reviews. It copies the Job template
+  of a live CronJob to one Job per held node. Only the node affinity changes. It saves Pod
+  events on each poll and keeps every probe Job for the failed-Job sweeper. It starts copies
+  away from the minute boundary. It also reports a minute-level source CronJob that stops
+  scheduling. Its first run repeated the PostGIS TLS copy on Clemson, which passed with a
+  4-second start.
+  [Run](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/clemson-retry-0hz3oz/results.json)
 - Review the 23 due node exclusion records with pinned copies of live health CronJobs. Five
   records closed after every copy passed: `hcc-nrp-shor-c5834`, `k8s-3090-01.usd`,
   `nautilus01.hsrn`, `pas.pitt`, and `chi-dgx-node01`. `patternlab` and `prp-gpu-2` also left

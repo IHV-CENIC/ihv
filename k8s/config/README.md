@@ -74,6 +74,20 @@ repaired. A reviewer must complete these steps for each due node:
 A Ready node alone does not prove that workload access has recovered. Do not reset deadlines
 merely because the weekly job failed.
 
+For step 2, `python -m k8s.nodes.native_probe` copies a live CronJob's Job template to one
+standalone Job per held node. Only the node affinity changes. `--container` with
+`--command-json` replaces one container's command, for example to import a module without
+sending a message. Use it only for a CronJob whose run is read-only or safe to repeat. The
+runner saves each Job, its Pods, their events, and logs below `--out`, and writes
+`results.json`. It never deletes a probe Job, so the failed-Job sweeper can archive a failure.
+It exits with status 1 when a probe fails or a minute-level source CronJob stops scheduling.
+
+```sh
+python -m k8s.nodes.native_probe --namespace ihv-cenic --cronjob map-postgis-tls-health \
+  --prefix postgistls-probe-ab12cd --node node-a.example --node node-b.example \
+  --out tmp/tasks/dev/<task>/probes
+```
+
 ## Review input and placement
 
 The review ConfigMap contains the registry. Updating that input does not deploy workload

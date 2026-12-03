@@ -136,6 +136,11 @@
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md),
     [December 2 review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md), and
     [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
+  - [x] Move the pinned CronJob probe runner into `k8s/nodes`. Save Pod events on each poll,
+        and keep every probe Job for the failed-Job sweeper. Create copies away from the minute
+        boundary. Report whether the source CronJob kept its schedule.
+        `python -m k8s.nodes.native_probe` does this, and its first run passed on Clemson.
+        [December 3 lessons](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
     Cluster consumers and the `map-postgis` StatefulSet at their next coordinated restart. An
     affinity change restarts their instances. The StatefulSet manifest
