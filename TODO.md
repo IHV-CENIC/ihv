@@ -8,14 +8,14 @@
   shared-media readback. Preserve real failures, notification state, failed evidence, stored
   versions, and storage holds.
   [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
-  - [/] Verify the first natural run of the CPU-first reference coordinator at 12:00 UTC on
-    December 3. At 18:05 UTC on December 2 the GPU writer CronJob began to create suspended
-    Jobs with `concurrencyPolicy: Replace`, and the coordinator resumed with no late run. The
-    IHV stale-run alert now watches the coordinator. An observer saves both Jobs, their Pods,
-    and their logs. Keep one GPU writer for changed inputs.
-    [Cutover and observer](tmp/tasks/dev/reference-cutover-1202-Q7mRfX2c/README.md),
-    [qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md), and
-    [coordinator design](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md).
+  - [x] Verify the first natural run of the CPU-first reference coordinator at 12:00 UTC on
+        December 3. The coordinator completed at 12:03 UTC. With no changed input, it chose
+        `skip` and left the suspended GPU writer Job unstarted. The IHV stale-run alert watches
+        the coordinator.
+        [Cutover and first run](tmp/tasks/dev/reference-cutover-1202-Q7mRfX2c/README.md),
+        [qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md),
+        and
+        [coordinator design](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md).
 
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West refresh
   and its writers active. Reuse the existing Pacific claim and paths. Retain replaced files and

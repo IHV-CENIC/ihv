@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+- Verify the first natural run of the CPU-first reference coordinator. At 12:00 UTC it found no
+  changed input, chose `skip`, and left the suspended GPU writer Job unstarted.
+
 - Replace an East mirror Pod that node remediation evicts. The natural East copy failed after
   32 seconds, when node remediation fenced its node and the taint manager evicted the Pod. The
   East writer CronJob and reader Job keep `backoffLimit: 0` and now ignore a Pod with
