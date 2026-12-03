@@ -12,7 +12,8 @@
   no limit, so a command that ignored `SIGTERM` or a child that kept the output open held it
   until `SIGKILL`. The command now runs in its own process group. After the first `SIGTERM` or
   `SIGINT`, the wrapper kills the group after the grace, or 2 seconds after the command exits,
-  and then persists the log, also after status 0.
+  and then persists the log, also after status 0. A probe Pod on the rebuilt runtime saved the
+  log in 12 seconds. The same probe on the current pin lost it after the full 30-second grace.
   [Change and checks](tmp/tasks/dev/python-wrapper-term-1203/README.md)
 
 - Prove the rclone wrapper's `SIGTERM` upload in the cluster, and remove two noise lines from
