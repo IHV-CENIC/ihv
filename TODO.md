@@ -140,7 +140,7 @@
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
-  on its original claims. At 03:17 UTC on December 3, 28 of 1,024 placement groups were still
+  on its original claims. At 08:45 UTC on December 3, 27 of 1,024 placement groups were still
   degraded, down from 211 on November 29.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
 
