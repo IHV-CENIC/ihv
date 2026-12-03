@@ -302,7 +302,10 @@
   on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
-  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. Six Pods
+  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
+  on December 3 proposes WAL archiving to regional buckets and recovery drills, with a first
+  trial on the alert-audit database that needs the user's approval.
+  [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) Six Pods
   read West claims from nodes outside West: two CVAT workers, the CVAT ClickHouse shard, CVAT
   kvrocks, the JupyterHub hub, and the CephFS WebDAV server. Commit `c63ce276` gives WebDAV a
   West preference, and a waiting script applies it before the 04:00 UTC restart on December 3.
