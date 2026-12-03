@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-03
+
+- Move five Pods that read West claims to West nodes. They are the CVAT annotation and export
+  workers, ClickHouse, kvrocks, and the JupyterHub hub. CVAT Helm revision 40 also removed the
+  temporary host guard on the backend server. The server now runs on another West node. The
+  live hub hold on `ren-gp-argo-01.madren.org` had no record, so the new `jupyterhub-hub`
+  profile keeps it under the weekly review. A separate apply restored the absent
+  `cvat-sam3-shim` Deployment at zero replicas. Public CVAT and JupyterHub routes passed three
+  times. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md)
+
 ## 2026-12-02
 
 - Remove four superseded November 17 CASPAR Jobs and their two code ConfigMaps. The shared West

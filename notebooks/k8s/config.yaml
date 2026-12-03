@@ -246,6 +246,14 @@ hub:
   extraPodSpec:
     affinity:
       nodeAffinity:
+        # Keeps the hub's earlier live hold, which no record explained, under the weekly review.
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values: # node-exclusions: jupyterhub-hub
+                    - ren-gp-argo-01.madren.org
         preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:

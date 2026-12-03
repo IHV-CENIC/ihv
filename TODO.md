@@ -262,13 +262,13 @@
   on December 3 proposes WAL archiving to regional buckets and recovery drills, with a first
   trial on the alert-audit database that needs the user's approval.
   [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) Six Pods
-  read West claims from nodes outside West: two CVAT workers, the CVAT ClickHouse shard, CVAT
-  kvrocks, the JupyterHub hub, and the CephFS WebDAV server. Commit `c63ce276` gives WebDAV a
-  West preference, and a waiting script applies it before the 04:00 UTC restart on December 3.
-  Commit `8e7f0e7f` prepares the other five in the CVAT and JupyterHub values. Next, run both
-  deploy scripts in a quiet window. The Pacific replica memory task ends when that replica
-  retires. Delete no claim or database resource without the user's approval for that object,
-  because an operator can delete its claim.
+  read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on
+  December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the
+  hub. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) Commit
+  `c63ce276` gives the WebDAV server a West preference, and a waiting script applies it before
+  the 04:00 UTC restart. Next, verify that WebDAV moved. The Pacific replica memory task ends
+  when that replica retires. Delete no claim or database resource without the user's approval
+  for that object, because an operator can delete its claim.
   [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
 
 ### Maintenance
