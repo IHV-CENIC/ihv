@@ -226,15 +226,16 @@
   references and both MCP restart senders now use `ad305d56`, and tests require that digest.
   Every live consumer except the sorter runs it. The last eight senders moved at 16:43 UTC on
   December 3. Before that, a quiet import probe passed, and each server diff showed only the
-  runtime, package paths, env order, and one image digest pin. Both dead-man checks and the
-  Dagster Pod health check passed on `ad305d56` by 16:51 UTC. Every sender posts failures to
-  the IHV Slack through `ihv-failure-slack`, which the email flag does not stop. A probe must
-  therefore set `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the
-  December 4 natural runs that were to gate it, because every sender path had passed a probe on
-  `ad305d56`. A runtime fault would therefore reach every sender at once. Each saved live
-  object can restore its sender with one apply. Next, verify the first natural runs of
-  `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC on December 4, the CVAT
-  backups at 06:07 UTC on December 4, and the other restart senders on December 5.
+  runtime, package paths, env order, and one image digest pin. Both dead-man checks, the
+  Dagster Pod health check, and the CephFS free-space check passed on `ad305d56` by 17:01 UTC.
+  Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which the email
+  flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty value in
+  `env`. This move came before the December 4 natural runs that were to gate it, because every
+  sender path had passed a probe on `ad305d56`. A runtime fault would therefore reach every
+  sender at once. Each saved live object can restore its sender with one apply. Next, verify
+  the first natural runs of `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC on
+  December 4, the CVAT backups at 06:07 UTC on December 4, and the other restart senders on
+  December 5.
   [Remaining senders and saved live objects](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#remaining-senders-on-ad305d56),
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   and
