@@ -143,11 +143,12 @@
         `python -m k8s.nodes.native_probe` does this, and its first run passed on Clemson.
         [December 3 lessons](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
-    Cluster consumers and the `map-postgis` StatefulSet at their next coordinated restart. An
-    affinity change restarts their instances. The StatefulSet manifest
-    `map/k8s/postgis-pgstac.yaml` also differs from live in other fields. Review that drift
-    before applying it. On December 3 an affinity-only patch added the exclusion to the four
-    CronJobs that lacked it.
+    Cluster consumers at their next coordinated restart. An affinity change restarts their
+    instances. On December 3 an affinity-only patch added the exclusion to the four CronJobs
+    that lacked it. The `map-postgis` StatefulSet has zero replicas, so its repository template
+    went live at 04:34 UTC with the exclusion and the `b1629f33` TLS sidecar. Watch that
+    sidecar at its first scale-up.
+    [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md)
   - Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity block
     the original workload checks. At 23:40 UTC on December 2, all three still had the
     `nautilus.io/issue` taint.
@@ -229,8 +230,8 @@
 - [/] Archive failed Jobs in `nrp-thingsboard` too. The failed-Job sweeper reads only
   `ihv-cenic`, so the InfluxDB, dead-man, and alert email Job failures there leave no S3
   archive. On December 3 the Central InfluxDB snapshot Jobs failed from 03:00 UTC while the RBD
-  volume stage on `nrp-c16.nysernet.org` timed out.
-  [Mount events](tmp/tasks/dev/influx-central-mount-1203/)
+  volume stage on `nrp-c16.nysernet.org` timed out. The 04:15 UTC snapshot passed without a
+  change. [Mount events](tmp/tasks/dev/influx-central-mount-1203/README.md)
   - [x] Sweep each `--namespace` value in turn, and continue past a namespace that cannot be
         listed. Give the sweeper account read access in `nrp-thingsboard`, live since 04:26
         UTC.

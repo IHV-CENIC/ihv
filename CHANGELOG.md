@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- Apply the repository `map-postgis` StatefulSet, which has had zero replicas since
+  September 15. It adds the `gdc-mren-dtn.scidmz.northwestern.edu` exclusion, drops four
+  released holds, and moves the TLS sidecar to `b1629f33` with module
+  `map.postgres.postgres_tls_service`. A copy of the live TLS check template loaded that module
+  on `b1629f33` first. No Pod started.
+  [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md)
 - Let the failed-Job sweeper read more than one namespace. Each `--namespace` value is swept in
   turn, and a namespace that cannot be listed fails the run without stopping the others. A
   read-only Role in `nrp-thingsboard` is live since 04:26 UTC. The CronJob still sweeps only
