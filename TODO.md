@@ -243,9 +243,22 @@
   `SEND_FAILURE_ALERTS=0` and the alert email bridge now use `ad305d56`, and a test requires
   one pin for them. It differs from `9557499a` only by the failed-Job sweeper module. The
   autoscaler, TLS check, PurpleAir, bridge, and three alert-audit backups passed on it on
-  December 3, and the bridge delivered an alert. Next, verify the CVAT backups at 06:07 UTC on
-  December 4. Then qualify `ad305d56` for the senders.
+  December 3, and the bridge delivered an alert. Only the bridge and the S3-to-CephFS job send
+  email. A failing probe of the repository STAC API restart template saved six bundles on
+  `ad305d56` and sent nothing. Next, verify the CVAT backups at 06:07 UTC on December 4. Then
+  move the six Bash restart senders with their repository manifests, which also change the
+  wrapper path from the live `206ede7a` layout. After that, qualify the Python and rclone
+  wrapper senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3)
+
+- [ ] Let five restart senders save their workload's Pods when a restart fails. The Roles of
+      `map-postgis-restart`, `map-stac-api-restart`, `cephfs-webdav-restart`,
+      `dagster-webdav-restart`, and `jhub-proxy-restart` grant only `get` and `patch` on the
+      target. Their failure bundles therefore hold `Forbidden` for the Pod and ReplicaSet
+      lists, and `rollout status` cannot watch. Add read-only `list` and `watch` on the target
+      kind and read access to its Pods and logs, as `jhub-hub-restart` has. Then verify a
+      bundle from a failing probe that reuses a restart Role.
+      [Probe bundles](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#sender-path-on-ad305d56)
 
 - [x] Archive failed Jobs in `nrp-thingsboard` too. The sweeper reads `ihv-cenic` and
       `nrp-thingsboard` with runtime `ad305d56` since 05:04 UTC on December 3. Its first run
