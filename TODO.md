@@ -289,10 +289,12 @@
       December 2 the user set a West-first rule. Persistent services run in West on West
       storage. Other pools keep scheduled storage mirrors, and a Pod starts there only to fail
       over. The standby serves the anonymous public API and the read proxy, so it stays a
-      running service. Its data used 734 MB on December 2. Plan: create a West claim, stop the
-      standby for a few minutes, copy the data directory, and start it on a West node with the
-      new claim. The primary queues replication writes during the stop, and the read proxy
-      fails over to the primary. Then compare typed rows. Ask the user for a time first,
+      running service. Its data used 734 MB on December 2. A standby write timeout failed the
+      InfluxDB watchdog at 01:37 UTC on December 3.
+      [Watchdog bundle](tmp/tasks/dev/ntb-bundles-1203/README.md) Plan: create a West claim,
+      stop the standby for a few minutes, copy the data directory, and start it on a West node
+      with the new claim. The primary queues replication writes during the stop, and the read
+      proxy fails over to the primary. Then compare typed rows. Ask the user for a time first,
       because the public API pauses. Keep the south-east claim until the user approves its
       deletion. [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md) and
       [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
