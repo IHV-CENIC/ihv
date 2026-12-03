@@ -186,8 +186,9 @@ spec:
                   value: "_logs"
                 - name: RESOURCE_TYPE
                   value: "deployment"
+                # The script restarts the webserver first, so a shared fault stops it first.
                 - name: RESOURCE_NAME
-                  value: "map-dagster-services"
+                  value: "map-dagster-webserver"
               envFrom:
                 - secretRef:
                     name: s3-credentials

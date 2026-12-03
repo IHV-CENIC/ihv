@@ -1,9 +1,12 @@
-"""Restart senders that use the Bash wrapper can read what their failure capture collects."""
+"""Restart senders that use the Bash wrapper capture a workload they restart, with its Pods."""
 
 from __future__ import annotations
 
 import os
+import re
+from collections.abc import Iterator
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 import yaml
@@ -28,24 +31,18 @@ CAPTURE_READS = {
 }
 
 
-def _resource_type(cronjob: dict) -> str | None:
-    """Return the `RESOURCE_TYPE` of a CronJob that the Bash wrapper runs, else None.
+class RestartSender(NamedTuple):
+    """A CronJob that the Bash wrapper runs, with its capture target and Role."""
 
-    A partial CronJob, such as a patch file, has no containers and returns None.
-    """
-    template = (
-        cronjob.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
-    )
-    containers = template.get("spec", {}).get("containers") or [{}]
-    if (containers[0].get("command") or [""])[0] != WRAPPER:
-        return None
-    env = {item["name"]: item.get("value") for item in containers[0].get("env", [])}
-    return env.get("RESOURCE_TYPE")
+    manifest: str
+    resource_type: str
+    resource_name: str
+    script: str
+    role: dict
 
 
-def _restart_senders() -> list[tuple[str, str, dict]]:
-    """Find each wrapped CronJob that captures a controller, with its type and Role."""
-    senders: list[tuple[str, str, dict]] = []
+def _manifests() -> Iterator[tuple[str, list[dict]]]:
+    """Yield each YAML manifest below the scan roots with its mapping documents."""
     for top in SCAN_ROOTS:
         for directory, subdirectories, files in os.walk(ROOT / top):
             subdirectories[:] = sorted(
@@ -54,26 +51,54 @@ def _restart_senders() -> list[tuple[str, str, dict]]:
                 if not name.startswith(".") and name != "node_modules"
             )
             for name in sorted(files):
-                if not name.endswith(".yaml"):
-                    continue
-                path = Path(directory) / name
-                docs = [
-                    doc
-                    for doc in yaml.safe_load_all(path.read_text())
-                    if isinstance(doc, dict)
-                ]
-                for doc in docs:
-                    resource_type = (
-                        _resource_type(doc) if doc.get("kind") == "CronJob" else None
+                if name.endswith(".yaml"):
+                    path = Path(directory) / name
+                    docs = yaml.safe_load_all(path.read_text())
+                    yield (
+                        str(path.relative_to(ROOT)),
+                        [doc for doc in docs if isinstance(doc, dict)],
                     )
-                    if resource_type not in CONTROLLERS:
-                        continue
-                    role = next(item for item in docs if item.get("kind") == "Role")
-                    senders.append((str(path.relative_to(ROOT)), resource_type, role))
+
+
+def _wrapped_container(document: dict) -> dict:
+    """Return the container of a CronJob that the Bash wrapper runs, else an empty dict.
+
+    A partial CronJob, such as a patch file, has no containers and returns an empty dict.
+    """
+    if document.get("kind") != "CronJob":
+        return {}
+    template = (
+        document.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
+    )
+    container = (template.get("spec", {}).get("containers") or [{}])[0]
+    return container if (container.get("command") or [""])[0] == WRAPPER else {}
+
+
+def _restart_senders() -> list[RestartSender]:
+    """Find each wrapped CronJob that captures a controller."""
+    senders: list[RestartSender] = []
+    for manifest, docs in _manifests():
+        for doc in docs:
+            container = _wrapped_container(doc)
+            env = {item["name"]: item.get("value") for item in container.get("env", [])}
+            if env.get("RESOURCE_TYPE") not in CONTROLLERS:
+                continue
+            senders.append(
+                RestartSender(
+                    manifest=manifest,
+                    resource_type=env["RESOURCE_TYPE"],
+                    resource_name=env["RESOURCE_NAME"],
+                    script="\n".join(container["command"][1:] + container.get("args", [])),
+                    role=next(item for item in docs if item.get("kind") == "Role"),
+                )
+            )
     return senders
 
 
 SENDERS = _restart_senders()
+BY_MANIFEST = pytest.mark.parametrize(
+    "sender", SENDERS, ids=[sender.manifest for sender in SENDERS]
+)
 
 
 def _granted(role: dict) -> set[tuple[str, str, str]]:
@@ -88,30 +113,33 @@ def _granted(role: dict) -> set[tuple[str, str, str]]:
 
 
 def test_scan_finds_the_restart_senders() -> None:
-    """The scan finds the known restart senders, so the Role checks below are not empty."""
-    assert {manifest for manifest, _, _ in SENDERS} >= {
+    """The scan finds the known restart senders, so the checks below are not empty."""
+    assert {sender.manifest for sender in SENDERS} >= {
         "map/k8s/postgis-restart.yaml",
         "map/k8s/stac-api-restart.yaml",
     }
 
 
-@pytest.mark.parametrize(("manifest", "resource_type", "role"), SENDERS)
-def test_restart_role_grants_every_capture_read(
-    manifest: str, resource_type: str, role: dict
-) -> None:
+@BY_MANIFEST
+def test_restart_script_acts_on_its_capture_target(sender: RestartSender) -> None:
+    """The failure capture describes a workload that the restart script names."""
+    whole_name = rf"(?<![\w-]){re.escape(sender.resource_name)}(?![\w-])"
+    assert re.search(whole_name, sender.script)
+
+
+@BY_MANIFEST
+def test_restart_role_grants_every_capture_read(sender: RestartSender) -> None:
     """A failed restart saves its workload's rollout history, Pods, logs, and events."""
-    target, history = CONTROLLERS[resource_type]
+    target, history = CONTROLLERS[sender.resource_type]
     needed = {("apps", target, verb) for verb in READ_VERBS}
     needed |= {("apps", history, "list")} | CAPTURE_READS
-    assert needed - _granted(role) == set(), manifest
+    assert needed - _granted(sender.role) == set()
 
 
-@pytest.mark.parametrize(("manifest", "resource_type", "role"), SENDERS)
-def test_restart_role_writes_only_by_patching_its_target(
-    manifest: str, resource_type: str, role: dict
-) -> None:
+@BY_MANIFEST
+def test_restart_role_writes_only_by_patching_its_target(sender: RestartSender) -> None:
     """The Role writes only by patching its target kind and holds no wildcard."""
-    for rule in role["rules"]:
-        assert "*" not in rule["apiGroups"] + rule["resources"] + rule["verbs"], manifest
-    writes = {grant for grant in _granted(role) if grant[2] not in READ_VERBS}
-    assert writes == {("apps", CONTROLLERS[resource_type][0], "patch")}, manifest
+    for rule in sender.role["rules"]:
+        assert "*" not in rule["apiGroups"] + rule["resources"] + rule["verbs"]
+    writes = {grant for grant in _granted(sender.role) if grant[2] not in READ_VERBS}
+    assert writes == {("apps", CONTROLLERS[sender.resource_type][0], "patch")}

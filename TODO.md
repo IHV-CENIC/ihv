@@ -102,6 +102,14 @@
 
 ### Priority
 
+- [x] Point the `map-dagster-restart` failure capture at a Deployment that exists. Its
+      `RESOURCE_NAME` was `map-dagster-services`, which no Deployment has, so a failed restart
+      saved only `NotFound` lines and no Pods. It is now `map-dagster-webserver`, which the
+      script restarts first. A test requires that each restart sender's script names its
+      capture target. The change went live at 08:26 UTC on December 3, and a failing probe
+      saved the webserver Pod list and logs.
+      [Target check](tmp/tasks/dev/dagster-restart-target-1203/README.md)
+
 - [/] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 UTC on
   December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waits up to 15 minutes
   to mount, and it still did at 07:31 UTC. Two West CephFS volumes stalled on other nodes near

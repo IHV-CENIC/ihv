@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Point the `map-dagster-restart` failure capture at `map-dagster-webserver`. From September 11
+  it named `map-dagster-services`, which no Deployment has, so a failed restart saved no Pods.
+  A test now requires that each restart sender's script names its capture target. A failing
+  probe at 08:27 UTC saved the webserver Pod list and logs.
+  [Target check](tmp/tasks/dev/dagster-restart-target-1203/README.md)
 - Move six Bash restart senders to failure runtime `ad305d56` with their repository manifests.
   The live CronJobs ran `206ede7a` with the wrapper path from before November 17, and five
   pulled `alpine/k8s:1.34.9` by tag. They went live at 08:17 UTC with no schedule or `suspend`
