@@ -41,6 +41,40 @@ roleRef:
   kind: Role
   name: ihv-failed-job-archive-read
 ---
+# The same reads in nrp-thingsboard, where the InfluxDB, dead-man, and alert email Jobs run.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-failed-job-archive-read
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-failed-job-archive
+    app.kubernetes.io/part-of: ihv-observability
+rules:
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-failed-job-archive-read
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-failed-job-archive
+    app.kubernetes.io/part-of: ihv-observability
+subjects:
+  - kind: ServiceAccount
+    name: ihv-failed-job-archive
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-failed-job-archive-read
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:

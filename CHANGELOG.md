@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Let the failed-Job sweeper read more than one namespace. Each `--namespace` value is swept in
+  turn, and a namespace that cannot be listed fails the run without stopping the others. A
+  read-only Role in `nrp-thingsboard` is live since 04:26 UTC. The CronJob still sweeps only
+  `ihv-cenic`, because the current runtime image keeps only the last `--namespace` value.
+  [Central InfluxDB mount events](tmp/tasks/dev/influx-central-mount-1203/)
 - Move the CephFS WebDAV server to a West node at 03:58 UTC. It was the last of six Pods that
   read West claims from nodes outside West. Its one Pod is ready, and the public endpoint
   answers HTTP 200.

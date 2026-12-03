@@ -226,6 +226,18 @@
   the runtime build that adds the failed-Job sweeper, and qualify that build for the senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
 
+- [/] Archive failed Jobs in `nrp-thingsboard` too. The failed-Job sweeper reads only
+  `ihv-cenic`, so the InfluxDB, dead-man, and alert email Job failures there leave no S3
+  archive. On December 3 the Central InfluxDB snapshot Jobs failed from 03:00 UTC while the RBD
+  volume stage on `nrp-c16.nysernet.org` timed out.
+  [Mount events](tmp/tasks/dev/influx-central-mount-1203/)
+  - [x] Sweep each `--namespace` value in turn, and continue past a namespace that cannot be
+        listed. Give the sweeper account read access in `nrp-thingsboard`, live since 04:26
+        UTC.
+  - [ ] Pin the failure runtime that the push pipeline builds from this change in the sweeper.
+        Then add `--namespace nrp-thingsboard` and apply the CronJob. The current runtime keeps
+        only the last `--namespace` value, so apply the command change only with the new image.
+
 - [/] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
   3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check
   ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
