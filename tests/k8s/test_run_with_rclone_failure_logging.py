@@ -281,7 +281,10 @@ def _stop_process_group(proc: subprocess.Popen[bytes]) -> None:
 def test_rclone_wrapper_uploads_bundle_when_terminated(
     tmp_path: Path, trap_action: str, grace_env: dict[str, str]
 ) -> None:
-    """A deadline TERM reaches the command, and its last output is uploaded."""
+    """A deadline TERM reaches the command, and its last output is uploaded.
+
+    The output pipes leave the bundle first, because rclone cannot copy a FIFO.
+    """
     marker = tmp_path / "command-got-term"
     command = f"trap '{trap_action}' TERM; echo started; sleep 30 & wait"
     proc, output, destination = _start_terminable_wrapper(
@@ -296,6 +299,8 @@ def test_rclone_wrapper_uploads_bundle_when_terminated(
         assert "started" in uploaded
         assert "stopping" in uploaded
         assert "exit_code=143" in (destination / "metadata.env").read_text()
+        (bundle,) = tmp_path.glob("ihv-rclone-failure.*")
+        assert [path.name for path in bundle.iterdir() if path.is_fifo()] == []
     finally:
         _stop_process_group(proc)
 

@@ -92,8 +92,9 @@ wait_with_limit() {
         sleep "${limit}" && kill -KILL "$@" 2>/dev/null
     ) >/dev/null 2>&1 &
     limit_pid=$!
+    # BusyBox ash prints "Killed" when wait returns for a process that the watchdog killed.
     for pid in "$@"; do
-        wait "${pid}" || true
+        wait "${pid}" 2>/dev/null || true
     done
     kill -KILL "${limit_pid}" 2>/dev/null || true
 }
@@ -129,6 +130,8 @@ persist_signal_bundle() {
 # finish writes the metadata. After a failure it uploads the bundle and sends the alert, and
 # after a success it records the ok state. It then exits with the command's status.
 finish() {
+    # rclone cannot copy a FIFO, so remove the output pipes before the upload.
+    rm -f "${stdout_pipe}" "${stderr_pipe}"
     write_metadata "${bundle_dir}/metadata.env"
     if [ "${exit_code}" -ne 0 ] && [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
         upload_bundle || true
@@ -157,8 +160,6 @@ run_child() {
 }
 
 run_with_capture() {
-	stdout_pipe="${bundle_dir}/stdout.pipe"
-	stderr_pipe="${bundle_dir}/stderr.pipe"
 	stdout_log="${bundle_dir}/stdout.log"
 	stderr_log="${bundle_dir}/stderr.log"
 
@@ -173,7 +174,6 @@ run_with_capture() {
 		wait "${stderr_pid}" || true
 		stdout_pid=""
 		stderr_pid=""
-		rm -f "${stdout_pipe}" "${stderr_pipe}"
 		return 0
 	fi
 
@@ -196,6 +196,8 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 object_prefix="$(failure_log_object_prefix "${prefix}" "${resource_type}" "${namespace}" "${resource_name}" "${timestamp}")"
 bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
 bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
+stdout_pipe="${bundle_dir}/stdout.pipe"
+stderr_pipe="${bundle_dir}/stderr.pipe"
 exit_code=0
 child_pid=""
 stdout_pid=""

@@ -2,6 +2,13 @@
 
 ## 2026-12-03
 
+- Prove the rclone wrapper's `SIGTERM` upload in the cluster, and remove two noise lines from
+  its Pod log. A graceful delete of a probe Pod on runtime `655f981b` uploaded the bundle with
+  the command's last output in 7 seconds. The same probe on the current pin `ad305d56` lost the
+  log after the full 30-second grace. The wrapper now removes its output FIFOs before the
+  upload, so rclone prints no NOTICE. It also hides the `Killed` report from BusyBox `ash`.
+  [Cluster proof](tmp/tasks/dev/rclone-wrapper-term-1203/README.md#cluster-proof)
+
 - Upload the rclone wrapper's log when the Pod receives `SIGTERM`, as at a Job deadline. The
   wrapper ran its command in the foreground, so its signal trap ran only after the command
   ended, and Kubernetes killed the Pod first. The command now runs in the background. On
