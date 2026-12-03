@@ -29,8 +29,8 @@
     Pods, and logs at completion, then starts the reader with the producer image. A follow-up
     script then records peak memory, CPU, and the stage timeline for the six measurement
     subtasks.
-    [Measurements](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/measurements/README.md),
-    [December 3 observer](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/README.md),
+    [Measurements](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/measurements/README.md),
+    [December 4 observer](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/README.md),
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - SKIP until the user reports the NRP admins' answer about Pacific Ceph. The user asked them
