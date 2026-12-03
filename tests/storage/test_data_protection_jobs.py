@@ -4,15 +4,18 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 import json
+from pathlib import Path
 import subprocess
 from typing import Any
 
 import pytest
+import yaml
 
 from storage.diagnostics import data_protection_jobs as check
 
 
 NOW = datetime(2026, 12, 2, 8, 30, tzinfo=UTC)
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _job(
@@ -148,3 +151,29 @@ def test_check_exits_zero_without_findings(tmp_path, monkeypatch) -> None:
 def test_check_rejects_a_threshold_outside_zero_and_one(tmp_path) -> None:
     with pytest.raises(SystemExit):
         check.main(["--output", str(tmp_path / "r.json"), "--near-deadline", "1.5"])
+
+
+def test_labeled_cronjobs_give_their_jobs_the_check_label() -> None:
+    """The check selects Jobs, so a labeled CronJob must also label the Jobs it creates."""
+    key, value = check.LABEL.split("=")
+    names, unlabeled = [], []
+    for path in sorted(
+        [*(ROOT / "k8s").rglob("*.yaml"), *(ROOT / "storage/k8s").rglob("*.yaml")]
+    ):
+        for document in yaml.safe_load_all(path.read_text()):
+            if not isinstance(document, dict) or document.get("kind") != "CronJob":
+                continue
+            if (document["metadata"].get("labels") or {}).get(key) != value:
+                continue
+            template = document["spec"]["jobTemplate"]
+            # A Job without labels of its own takes the labels of its Pod template.
+            labels = (
+                (template.get("metadata") or {}).get("labels")
+                or (template["spec"]["template"].get("metadata") or {}).get("labels")
+                or {}
+            )
+            names.append(document["metadata"]["name"])
+            if labels.get(key) != value:
+                unlabeled.append(document["metadata"]["name"])
+    assert "regional-s3-artifacts-east" in names
+    assert unlabeled == []

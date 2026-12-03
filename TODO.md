@@ -218,6 +218,12 @@
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
   [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
 
+- [/] Label the Jobs of the two `regional-s3-artifacts` CronJobs for the daily data-protection
+  check. The CronJobs carried the label, but their Pod templates did not, so the check never
+  listed their Jobs. Both templates have had the label since 04:46 UTC on December 3, and a
+  test requires it for each labeled CronJob. Next, verify the label on the 05:37 and 05:47 UTC
+  Jobs. [Gap and apply](tmp/tasks/dev/regional-s3-job-label-1203/README.md)
+
 - [x] Archive every failed Job in `ihv-cenic` with its Pods, logs, and events within five
       minutes. The `ihv-failed-job-archive` CronJob runs every five minutes with a read-only
       Role. Its first run archived the 20 failures of the last day. A probe whose image could

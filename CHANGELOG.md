@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Label the Jobs of the `regional-s3-artifacts` CronJobs, so the daily data-protection check
+  lists them. The CronJobs carried `app.kubernetes.io/part-of=ihv-data-protection`, but a
+  CronJob label does not reach its Jobs. Both Pod templates now carry the label, live since
+  04:46 UTC. A test requires it for each labeled CronJob in the repository.
+  [Gap and apply](tmp/tasks/dev/regional-s3-job-label-1203/README.md)
 - Apply the repository `map-postgis` StatefulSet, which has had zero replicas since
   September 15. It adds the `gdc-mren-dtn.scidmz.northwestern.edu` exclusion, drops four
   released holds, and moves the TLS sidecar to `b1629f33` with module

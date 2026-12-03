@@ -134,10 +134,11 @@ python -m storage.diagnostics.data_protection_jobs \
 ```
 
 The check lists the Jobs labeled `app.kubernetes.io/part-of=ihv-data-protection`, from CronJobs
-and from standalone runs. It reports each failed Job and each active Job that used at least 80%
-of its deadline. The `--log-dir` option saves the last 200 log lines of their remaining Pods.
-NRP removes finished Pods within hours, so run the check at least daily. The command exits with
-status 1 when it finds a Job to review.
+and from standalone runs. A CronJob label does not reach its Jobs, so each labeled CronJob also
+puts the label on its Pod template. A test requires this. It reports each failed Job and each
+active Job that used at least 80% of its deadline. The `--log-dir` option saves the last 200
+log lines of their remaining Pods. NRP removes finished Pods within hours, so run the check at
+least daily. The command exits with status 1 when it finds a Job to review.
 
 ### One-time cluster setup
 
