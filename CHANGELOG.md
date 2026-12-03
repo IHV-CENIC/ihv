@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- Run `chirpstack-archive-backup-east` under the rclone failure-logging wrapper. Its 09:30 UTC
+  run on December 3 hit its deadline and left no log. The wrapper now runs the unchanged copy
+  script, saves its log to S3 under the CronJob's name, and sends no message. The Pod grace is
+  60 seconds, enough for the wrapper's limits and the upload.
+  [Change](tmp/tasks/dev/data-protection-wrap-1203/README.md)
+
 - Close the November 18 recovery checks. The East shared-media readback passed on November 29,
   the alert bridge delivery audit passed on November 30, and the reference coordinator's first
   natural run passed on December 3. The check of alert state across both Prometheus replicas

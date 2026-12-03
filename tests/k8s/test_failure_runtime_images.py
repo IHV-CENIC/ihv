@@ -94,7 +94,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                         assert all(m["name"] in volumes for m in c.get("volumeMounts", [])), (
                             path
                         )
-    assert count == 16
+    assert count == 17
 
 
 def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:

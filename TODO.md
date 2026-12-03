@@ -222,11 +222,15 @@
     rclone wrapper also lost the log on `SIGTERM`, because its trap waited for the command. It
     now forwards `SIGTERM`, waits up to 10 seconds, and uploads the log one time. A probe Pod
     on runtime `655f981b` proved the upload in the cluster on December 3, and a probe on the
-    noise-fix runtime `47d2eaeebd77` left a clean Pod log. After the December 4 and 5 checks of
-    `ad305d56`, pin the runtime built from the Python wrapper commit, `inputs-9c8738e0107c`.
-    Then wrap each CronJob with the wrapper as the container's main process. Make sure that
-    each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and the
-    alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
+    noise-fix runtime `47d2eaeebd77` left a clean Pod log. Wrap each CronJob on the current pin
+    `ad305d56` first, with the wrapper as the container's main process, so natural runs qualify
+    the wrap apart from the runtime. `chirpstack-archive-backup-east` runs the wrapper from
+    21:45 UTC on December 3. Verify its 22:30 UTC run, then wrap the other four. After the
+    December 4 and 5 checks of `ad305d56`, pin the runtime built from the Python wrapper
+    commit, `inputs-9c8738e0107c`, to add the deadline upload.
+    [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
+    that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
+    the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
     wrapper had the same gap and now uses the same limits, so the pin also carries it to
     `qdrant-snapshot-east`. A probe on that runtime, `9c8738e0107c`, saved the log in 12
     seconds on December 3. Set `PERSIST_HELPER_TIMEOUT_SECONDS` on that CronJob. The evening
