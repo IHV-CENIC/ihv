@@ -275,11 +275,14 @@
   the email flag does not stop. A failing probe of the repository STAC API restart template
   saved six bundles on `ad305d56`. Probes must set `SLACK_WEBHOOK_URL` to an empty value in
   `env`. The six Bash restart senders moved to `ad305d56` with their repository manifests at
-  08:17 UTC on December 3. Next, verify the CVAT backups at 06:07 UTC on December 4 and the
-  first natural runs of the moved senders from 02:00 UTC on December 4. Then qualify the Python
-  and rclone wrapper senders.
+  08:17 UTC on December 3. Quiet probes of the Python and rclone wrappers passed on `ad305d56`
+  at 08:35 and 08:43 UTC. Next, verify the CVAT backups at 06:07 UTC on December 4 and the
+  first natural runs of the moved senders from 02:00 UTC on December 4. Then move the remaining
+  senders with their repository manifests. Review each server diff first, because some live
+  senders also run older module paths.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3),
-  [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56)
+  [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
+  [wrapper probes](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#python-wrapper-sender-on-ad305d56)
 
 - [x] Let six restart senders save their workload's Pods when a restart fails. Their Roles now
       grant read access to the target kind, its ReplicaSets or ControllerRevisions, its Pods,
