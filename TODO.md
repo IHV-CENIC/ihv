@@ -21,12 +21,14 @@
   and its writers active. Reuse the existing Pacific claim and paths. Retain replaced files and
   disable destination deletions. Keep each regional schedule suspended until its full receipt
   passes an independent destination-only readback.
-  - Verify the natural East copy at 10:13 UTC on December 3. Check its Job within the 20-hour
+  - Verify the natural East copy at 10:13 UTC on December 4. Check its Job within the 20-hour
     limit, its receipt on the East claim, and an independent destination-only readback. The
-    December 2 copy failed when its node went `NotReady` at 14:43 UTC. An observer saves the
-    Job, Pods, and logs at completion, then starts the reader with the producer image. A
-    follow-up script then records peak memory, CPU, and the stage timeline for the six
-    measurement subtasks.
+    December 2 copy failed when its node went `NotReady` at 14:43 UTC. On December 3 node
+    remediation evicted the copy after 32 seconds.
+    [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md) An observer saves the Job,
+    Pods, and logs at completion, then starts the reader with the producer image. A follow-up
+    script then records peak memory, CPU, and the stage timeline for the six measurement
+    subtasks.
     [Measurements](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/measurements/README.md),
     [December 3 observer](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/README.md),
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
@@ -101,6 +103,14 @@
     [Wider search](tmp/tasks/dev/caspar-list-search-1203-u8ylut/README.md)
 
 ### Priority
+
+- [x] Replace an East mirror Pod that node remediation evicts. The natural East copy at 10:13
+      UTC on December 3 failed after 32 seconds, when node remediation fenced its node and the
+      taint manager evicted the Pod. The East writer and reader now ignore a Pod with
+      `DisruptionTarget=True` and start a replacement. A test requires the rule. The live job
+      template changed at 10:20 UTC, and the schedule stayed active. CephFS released the old
+      writer lock within five minutes.
+      [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md)
 
 - [x] Restore the JupyterHub idle culler's role. From October 30 `notebooks/k8s/config.yaml`
       set `hub.config.JupyterHub.load_roles` to the admin role only, which replaced the chart's

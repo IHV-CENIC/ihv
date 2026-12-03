@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- Replace an East mirror Pod that node remediation evicts. The natural East copy failed after
+  32 seconds, when node remediation fenced its node and the taint manager evicted the Pod. The
+  East writer CronJob and reader Job keep `backoffLimit: 0` and now ignore a Pod with
+  `DisruptionTarget=True`, so the Job starts a replacement. A live merge patch changed only the
+  writer's job template, and the schedule stayed active.
+
 - Apply the repository weather.gov observation sync manifest. The live CronJob moved from
   collectors `e691864d` and the `dashboard.thingsboard` module to collectors `7665abc1` and the
   `sensors.thingsboard` module, with failure runtime `ad305d56`. The 09:15 UTC run wrote all 90

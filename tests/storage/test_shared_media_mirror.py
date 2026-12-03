@@ -569,6 +569,35 @@ def test_deployed_copy_and_readback_keep_independent_mounts():
     assert claims == [{"claimName": "ihv-data-cephfs-east-v1", "readOnly": True}]
 
 
+def test_east_writer_and_reader_replace_a_pod_that_node_loss_evicts():
+    """A node that fails during the copy or readback gets a replacement Pod, not a failed run.
+
+    Node remediation taints a failed node out of service, and the taint manager marks the
+    evicted Pod DisruptionTarget=True. A command that exits nonzero still fails the Job.
+    """
+    writer = next(
+        d
+        for d in yaml.safe_load_all(
+            Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text()
+        )
+        if d["kind"] == "CronJob"
+    )["spec"]["jobTemplate"]
+    reader = yaml.safe_load(
+        Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
+    )
+    for job in (writer["spec"], reader["spec"]):
+        assert job["backoffLimit"] == 0
+        assert job["podFailurePolicy"] == {
+            "rules": [
+                {
+                    "action": "Ignore",
+                    "onPodConditions": [{"type": "DisruptionTarget", "status": "True"}],
+                }
+            ]
+        }
+        assert job["template"]["spec"]["restartPolicy"] == "Never"
+
+
 def test_existing_pacific_paths_update_without_moving_or_deleting_old_files(source, tmp_path):
     destination = tmp_path / "pacific"
     (destination / "IHV/SORTED").mkdir(parents=True)

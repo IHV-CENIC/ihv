@@ -32,6 +32,14 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
+      # Node remediation evicts the Pod from a failed node. Start a replacement Pod, which
+      # gets the destination lock after CephFS releases the old session.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 72000
       ttlSecondsAfterFinished: 604800
       template:

@@ -8,6 +8,13 @@ metadata:
     app.kubernetes.io/part-of: ihv-data-protection
 spec:
   backoffLimit: 0
+  # Node remediation evicts the Pod from a failed node. Start a replacement Pod.
+  podFailurePolicy:
+    rules:
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+            status: "True"
   activeDeadlineSeconds: 72000
   ttlSecondsAfterFinished: 604800
   template:
