@@ -77,10 +77,11 @@
   timeouts, and one got HTTP 503 `SlowDown` three times within 10 seconds. The Central retry
   hook now also repeats a verified read or a create-only PUT after HTTP 503, with waits of 2 to
   16 seconds. A read timeout still fails a run after three requests. If timeouts recur, repeat
-  the create-only PUT in code, which the HTTP 412 check makes safe. Next, publish the backup
-  image with that change, pin it, and verify a Central run. At about 19:25 UTC, finish the day
-  count with the data-protection check. Preserve private versions and placement exclusions.
-  [Day review and retry change](tmp/tasks/dev/alert-audit-day-1203/README.md),
+  the create-only PUT in code, which the HTTP 412 check makes safe. Pipeline 95868 published
+  that change as image `32e6285f`, and all three backups run it from 17:57 UTC. Next, verify
+  the first West, Central, and East runs at 18:11, 18:21, and 18:31 UTC. At about 19:25 UTC,
+  finish the day count with the data-protection check. Preserve private versions and placement
+  exclusions. [Day review and retry change](tmp/tasks/dev/alert-audit-day-1203/README.md),
   [image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md),
   [redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md), and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
