@@ -251,14 +251,12 @@
   wrapper senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3)
 
-- [ ] Let five restart senders save their workload's Pods when a restart fails. The Roles of
-      `map-postgis-restart`, `map-stac-api-restart`, `cephfs-webdav-restart`,
-      `dagster-webdav-restart`, and `jhub-proxy-restart` grant only `get` and `patch` on the
-      target. Their failure bundles therefore hold `Forbidden` for the Pod and ReplicaSet
-      lists, and `rollout status` cannot watch. Add read-only `list` and `watch` on the target
-      kind and read access to its Pods and logs, as `jhub-hub-restart` has. Then verify a
-      bundle from a failing probe that reuses a restart Role.
-      [Probe bundles](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#sender-path-on-ad305d56)
+- [x] Let six restart senders save their workload's Pods when a restart fails. Their Roles now
+      grant read access to the target kind, its ReplicaSets or ControllerRevisions, its Pods,
+      Pod logs, and events. The only write stays `patch` on the target. A test requires these
+      reads for each restart sender that uses the Bash wrapper. The Roles went live at 08:05
+      UTC on December 3, and a failing probe then saved the Pod list and 157 KB of Pod logs.
+      [Roles and probe](tmp/tasks/dev/restart-role-capture-1203/README.md)
 
 - [x] Archive failed Jobs in `nrp-thingsboard` too. The sweeper reads `ihv-cenic` and
       `nrp-thingsboard` with runtime `ad305d56` since 05:04 UTC on December 3. Its first run

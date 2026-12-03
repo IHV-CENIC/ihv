@@ -40,6 +40,17 @@ fail-soft kubectl request bounded by `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`; a fai
 unavailable API falls back to the supplied pod target. The wrapper gives each command a unique
 portable stderr file and removes it on exit after alert composition.
 
+The kubectl capture of a Deployment or StatefulSet target needs these reads in the Job's Role:
+
+- `get`, `list`, and `watch` on the target kind
+- `list` on its ReplicaSets or ControllerRevisions
+- `get` and `list` on Pods, and `get` on `pods/log`
+- `list` on events
+
+Without them, the bundle holds `Forbidden` lines instead of the Pod state and logs.
+`tests/k8s/test_restart_sender_capture_roles.py` requires these reads for each restart sender
+that uses this wrapper.
+
 **Usage:**
 
 ```bash

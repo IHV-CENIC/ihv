@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Let six restart senders save their workload's Pods when a restart fails. Their Roles now read
+  the target kind, its ReplicaSets or ControllerRevisions, its Pods, Pod logs, and events, and
+  the only write stays `patch`. Before, five failure bundles held `Forbidden` for the Pod
+  lists. A failing probe at 08:05 UTC saved the Pod list and Pod logs.
+  [Roles and probe](tmp/tasks/dev/restart-role-capture-1203/README.md)
 - Move the consumers that send no failure alert, and the alert email bridge, to failure runtime
   `ad305d56`. Its image inputs differ from `9557499a` only by the failed-Job sweeper module.
   Three groups went live from 05:50 to 06:36 UTC. The autoscaler, TLS check, PurpleAir, and
