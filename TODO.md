@@ -146,8 +146,11 @@
     fault, with a December 9 review. The weekly review job fails until the probes are recorded.
     The GPU allocation probes for `k8s-haosu-09` and `ry-gpu-08` passed 3 of 3 rounds, and
     their `video-splat-gpu` holds are removed. Dagster-launched Splat Jobs keep the holds until
-    the next Dagster image deployment.
-    [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md)
+    the next Dagster image deployment. On December 3, pinned CVAT autoscaler probes passed on
+    five nodes, which left the `cvat-autoscaler` profile. On `pas.minn`, `pas.hart2`, and
+    `gpn-fiona-mizzou-7` the probes again stalled on image downloads, so those holds stay.
+    [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md) and
+    [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
     Cluster consumers at their next coordinated restart, because an affinity change restarts
     their instances. Five other consumers, including `map/k8s/postgis-pgstac.yaml`, already
