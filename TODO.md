@@ -264,12 +264,12 @@
   - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
         downloads took 1 to 4 seconds, and no run failed.
 
-- [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
-      retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at
-      09:04 UTC. A later failure keeps its log in `s3://ihv-cenic/_logs/`. Check the December 3
-      06:27 UTC run with the data-protection check.
-      [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md) and
-      [wrapped rerun](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
+- [x] Diagnose the CVAT East backend backup failures. On December 2 and 3 a West GPU node
+      failed during the 06:27 UTC run, and the taint manager evicted the Pod. With
+      `backoffLimit: 0`, one eviction failed the daily run. The three backup CronJobs now
+      ignore a Pod with `DisruptionTarget=True`, so the Job starts a replacement Pod. An
+      eviction probe Job passed with the same policy.
+      [Diagnosis and fix](tmp/tasks/dev/cvat-east-backup-1203/README.md)
 
 - [/] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
   the ConfigMap reduction. On December 2 the user directed a permanent end to rollback paths

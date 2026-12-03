@@ -18,6 +18,13 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
+      # A node that fails during the backup evicts the Pod. Start a replacement Pod.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 900
       ttlSecondsAfterFinished: 86400
       template:
@@ -220,6 +227,13 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
+      # A node that fails during the backup evicts the Pod. Start a replacement Pod.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 900
       ttlSecondsAfterFinished: 86400
       template:
@@ -422,6 +436,13 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
+      # A node that fails during the backup evicts the Pod. Start a replacement Pod.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 900
       ttlSecondsAfterFinished: 86400
       template:

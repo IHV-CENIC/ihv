@@ -384,3 +384,22 @@ def test_publish_rejects_different_bytes_under_a_prior_ciphertext_name(
         publication.publish(client, archive, [], "east")
     assert client.objects[key] == original
     assert not client.deleted
+
+
+def test_cronjobs_replace_a_pod_that_node_loss_evicts() -> None:
+    """A node that fails during a backup gets a replacement Pod, not a failed daily run."""
+    docs = list(yaml.safe_load_all(Path("storage/k8s/cvat-backend-backup.yaml").read_text()))
+    for doc in docs:
+        job = doc["spec"]["jobTemplate"]["spec"]
+        assert job["backoffLimit"] == 0
+        # The taint manager marks an evicted Pod DisruptionTarget=True. A backup command that
+        # exits nonzero still fails the Job at once.
+        assert job["podFailurePolicy"] == {
+            "rules": [
+                {
+                    "action": "Ignore",
+                    "onPodConditions": [{"type": "DisruptionTarget", "status": "True"}],
+                }
+            ]
+        }
+        assert job["template"]["spec"]["restartPolicy"] == "Never"
