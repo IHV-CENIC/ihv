@@ -241,6 +241,18 @@ hub:
       memory: 1Gi
   networkPolicy:
     enabled: false
+  # The hub database claim is West RBD, so prefer West nodes over cross-region reads. The chart
+  # writes extraPodSpec after its own affinity, so corePods.nodeAffinity below is set to ignore.
+  extraPodSpec:
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: topology.kubernetes.io/region
+                  operator: In
+                  values: [us-west]
 proxy:
   # Let the Helm chart generate and persist a random token; never check one into this file.
   secretToken: ""
@@ -474,6 +486,10 @@ singleuser:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/r/qgisprocess:4
 
 scheduling:
+  # No NRP node has the hub.jupyter.org/node-purpose label, so the default preference did nothing.
+  corePods:
+    nodeAffinity:
+      matchNodePurpose: ignore
   userScheduler:
     enabled: false
   userPlaceholder:

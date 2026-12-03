@@ -2,9 +2,15 @@
 
 ## 2026-12-02
 
-- Remove four superseded November 17 CASPAR Jobs and their two code ConfigMaps. The shared
-  West scratch claim remains bound with the same identity and specification.
+- Remove four superseded November 17 CASPAR Jobs and their two code ConfigMaps. The shared West
+  scratch claim remains bound with the same identity and specification.
   [Cleanup record](tmp/tasks/dev/caspar-job-retire-20261202/README.md)
+
+- Lift the `cvat-autoscaler` hold on five nodes after pinned copies of the live autoscaler Job
+  completed there: `node-2-6`, `sdsmt`, `oru.gp-argo`, and two UNL hosts. Their other holds
+  stay. On three other nodes the probes stalled on image downloads, so those holds stay. The
+  `sdsmt` record had no other profile and is removed.
+  [Probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
 
 - Remove the `video-splat-gpu` holds for `k8s-haosu-09` and `ry-gpu-08`. Each node allocated a
   GPU in three of three probe rounds, so the device-plugin fault from a lost GPU did not recur.

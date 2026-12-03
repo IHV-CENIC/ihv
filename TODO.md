@@ -30,7 +30,10 @@
   - Verify the natural East copy at 10:13 UTC on December 3. Check its Job within the 20-hour
     limit, its receipt on the East claim, and an independent destination-only readback. The
     December 2 copy failed when its node went `NotReady` at 14:43 UTC. An observer saves the
-    Job, Pods, and logs at completion, then starts the reader with the producer image.
+    Job, Pods, and logs at completion, then starts the reader with the producer image. A
+    follow-up script then records peak memory, CPU, and the stage timeline for the six
+    measurement subtasks.
+    [Measurements](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/measurements/README.md),
     [December 3 observer](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/README.md),
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
@@ -88,14 +91,19 @@
     during the privacy check on different nodes, and one had a DNS lookup failure.
     [Saved logs](tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md)
 
-- [/] Verify approved model and image-list bindings for future full-cohort CASPAR runs.
-  The retained models qualify as partial diagnostics. Verify each approved list against the
+- [/] Verify approved model and image-list bindings for future full-cohort CASPAR runs. The
+  retained models qualify as partial diagnostics. Verify each approved list against the
   registered images before submitting a new Job. Keep the alternate temporal candidate on its
   separate claim.
   [Source lineage](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md) and
   [alternate image bindings](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
   - The four superseded Jobs and their two code ConfigMaps were removed on December 2.
-    [Cleanup record](tmp/tasks/dev/caspar-job-retire-20261202/README.md)
+    [Cleanup record](tmp/tasks/dev/caspar-job-retire-20261202/README.md) and
+    [original Job identities](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json).
+  - A wider search on December 3 found no approval list on the claim. Every file that covers
+    the registered images is a reconstruction output. A new Job needs the original approval
+    source or a new approval.
+    [Wider search](tmp/tasks/dev/caspar-list-search-1203-u8ylut/README.md)
 
 - [x] Reduce Qdrant requests at the December 1 02:00 UTC coordinated restart. The live template
       is staged at 800m CPU and 1,280 MiB. Preserve the original claim, verify both services,
@@ -144,8 +152,11 @@
     fault, with a December 9 review. The weekly review job fails until the probes are recorded.
     The GPU allocation probes for `k8s-haosu-09` and `ry-gpu-08` passed 3 of 3 rounds, and
     their `video-splat-gpu` holds are removed. Dagster-launched Splat Jobs keep the holds until
-    the next Dagster image deployment.
-    [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md)
+    the next Dagster image deployment. On December 3, pinned CVAT autoscaler probes passed on
+    five nodes, which left the `cvat-autoscaler` profile. On `pas.minn`, `pas.hart2`, and
+    `gpn-fiona-mizzou-7` the probes again stalled on image downloads, so those holds stay.
+    [Review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md) and
+    [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
   - Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
     Cluster consumers at their next coordinated restart, because an affinity change restarts
     their instances. Five other consumers, including `map/k8s/postgis-pgstac.yaml`, already
@@ -291,14 +302,18 @@
   on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
-  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. Six Pods
+  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
+  on December 3 proposes WAL archiving to regional buckets and recovery drills, with a first
+  trial on the alert-audit database that needs the user's approval.
+  [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) Six Pods
   read West claims from nodes outside West: two CVAT workers, the CVAT ClickHouse shard, CVAT
   kvrocks, the JupyterHub hub, and the CephFS WebDAV server. Commit `c63ce276` gives WebDAV a
   West preference, and a waiting script applies it before the 04:00 UTC restart on December 3.
-  Next, add the same preference to the other five through their Helm values and restart them in
-  a quiet window. The Pacific replica memory task ends when that replica retires. Delete no
-  claim or database resource without the user's approval for that object, because an operator
-  can delete its claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
+  Commit `8e7f0e7f` prepares the other five in the CVAT and JupyterHub values. Next, run both
+  deploy scripts in a quiet window. The Pacific replica memory task ends when that replica
+  retires. Delete no claim or database resource without the user's approval for that object,
+  because an operator can delete its claim.
+  [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
 
 ### Maintenance
 
