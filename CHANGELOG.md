@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+- Move six Bash restart senders to failure runtime `ad305d56` with their repository manifests.
+  The live CronJobs ran `206ede7a` with the wrapper path from before November 17, and five
+  pulled `alpine/k8s:1.34.9` by tag. They went live at 08:17 UTC with no schedule or `suspend`
+  change. A test now requires `ad305d56` for these senders.
+  [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56)
 - Let six restart senders save their workload's Pods when a restart fails. Their Roles now read
   the target kind, its ReplicaSets or ControllerRevisions, its Pods, Pod logs, and events, and
   the only write stays `patch`. Before, five failure bundles held `Forbidden` for the Pod

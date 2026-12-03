@@ -245,11 +245,12 @@
   autoscaler, TLS check, PurpleAir, bridge, and three alert-audit backups passed on it on
   December 3, and the bridge delivered an alert. Only the bridge and the S3-to-CephFS job send
   email. A failing probe of the repository STAC API restart template saved six bundles on
-  `ad305d56` and sent nothing. Next, verify the CVAT backups at 06:07 UTC on December 4. Then
-  move the six Bash restart senders with their repository manifests, which also change the
-  wrapper path from the live `206ede7a` layout. After that, qualify the Python and rclone
-  wrapper senders.
-  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3)
+  `ad305d56` and sent nothing. The six Bash restart senders moved to `ad305d56` with their
+  repository manifests at 08:17 UTC on December 3. Next, verify the CVAT backups at 06:07 UTC
+  on December 4 and the first natural runs of the moved senders from 02:00 UTC on December 4.
+  Then qualify the Python and rclone wrapper senders.
+  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3),
+  [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56)
 
 - [x] Let six restart senders save their workload's Pods when a restart fails. Their Roles now
       grant read access to the target kind, its ReplicaSets or ControllerRevisions, its Pods,

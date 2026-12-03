@@ -14,6 +14,10 @@ QUALIFIED_ARCHIVE_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
     "035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c"
 )
+SHARED_RUNTIME_IMAGE = (
+    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
+    "ad305d56b73a4ffc3d817cf5741725586d2c6913eb0faa63a361bffc7c0af53d"
+)
 
 
 # Consumers that send failure alerts keep the runtime qualified for alert delivery.
@@ -33,6 +37,9 @@ SENDER_CRONJOBS = frozenset(
         "ihv-chirpstack-archive-deadman",
     }
 )
+# Failing probes of the Bash wrapper saved their bundles on the shared runtime on December 3.
+# The senders that it runs send no email, because jhub-hub-restart-email disables it.
+BASH_WRAPPER = "/scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh"
 
 
 def _pod_specs(value):
@@ -216,13 +223,15 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
                 assert name not in found, path
                 found.add(name)
                 pod = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                sender = pod["containers"][0]
                 for container in pod.get("initContainers", []) + pod["containers"]:
                     if "ihv-failure-runtime@" in container["image"]:
                         expected_image = QUALIFIED_IMAGE
+                        if sender["command"][0] == BASH_WRAPPER:
+                            expected_image = SHARED_RUNTIME_IMAGE
                         if name == "ihv-chirpstack-archive-backup-deadman":
                             expected_image = QUALIFIED_ARCHIVE_IMAGE
                         assert container["image"] == expected_image, path
-                sender = pod["containers"][0]
                 env = {entry["name"]: entry for entry in sender["env"]}
                 assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (
                     "http://ihv-alert-audit.ihv-cenic.svc:8080/"
