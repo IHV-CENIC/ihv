@@ -30,7 +30,10 @@
   - Verify the natural East copy at 10:13 UTC on December 3. Check its Job within the 20-hour
     limit, its receipt on the East claim, and an independent destination-only readback. The
     December 2 copy failed when its node went `NotReady` at 14:43 UTC. An observer saves the
-    Job, Pods, and logs at completion, then starts the reader with the producer image.
+    Job, Pods, and logs at completion, then starts the reader with the producer image. A
+    follow-up script then records peak memory, CPU, and the stage timeline for the six
+    measurement subtasks.
+    [Measurements](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/measurements/README.md),
     [December 3 observer](tmp/tasks/dev/east-natural-copy-1203-lDeZiPpt/README.md),
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
     [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
