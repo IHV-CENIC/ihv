@@ -96,7 +96,10 @@
   [alternate image bindings](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
   - Keep the four original Jobs suspended. Preserve their claims and referenced ConfigMaps. Use
     distinct replacement Jobs after exact input bindings pass.
-  - Wait for the user's decision to keep or delete the four held Jobs before more binding work.
+  - A wider search on December 3 found no approval list on the claim. Every file that covers
+    the registered images is a reconstruction output. A replacement Job needs the original
+    approval source or a new approval. Wait for the user's decision to keep or delete the four
+    held Jobs. [Wider search](tmp/tasks/dev/caspar-list-search-1203-u8ylut/README.md)
     [Held Job identities](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json)
 
 - [x] Reduce Qdrant requests at the December 1 02:00 UTC coordinated restart. The live template
