@@ -102,6 +102,13 @@
 
 ### Priority
 
+- [ ] Give the user the RBD mount stall evidence for the NRP admins. On December 3 the RBD
+      `MountDevice` stage stalled from 03:00 to 04:17 UTC and again from 05:07 to 06:04 UTC. It
+      hit the Central InfluxDB backup claim on `nrp-c16.nysernet.org` and a second Ceph cluster
+      on other nodes. Jobs whose stall outlasts their deadline fail and alert. Namespace access
+      cannot read the CSI node plugin or Ceph logs. The sweeper archives each failure.
+      [Stall record](tmp/tasks/dev/influx-central-mount-1203/README.md)
+
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
   on its original claims. At 03:17 UTC on December 3, 28 of 1,024 placement groups were still
