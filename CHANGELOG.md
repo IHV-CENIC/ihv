@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+- Remove four superseded November 17 CASPAR Jobs and their two code ConfigMaps. The shared
+  West scratch claim remains bound with the same identity and specification.
+  [Cleanup record](tmp/tasks/dev/caspar-job-retire-20261202/README.md)
+
 - Remove the `video-splat-gpu` holds for `k8s-haosu-09` and `ry-gpu-08`. Each node allocated a
   GPU in three of three probe rounds, so the device-plugin fault from a lost GPU did not recur.
   The first retry used an Alpine image that cannot run `nvidia-smi`, and the rerun used the

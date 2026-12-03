@@ -88,16 +88,14 @@
     during the privacy check on different nodes, and one had a DNS lookup failure.
     [Saved logs](tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md)
 
-- [/] Recover separate approved model and image-list bindings for all four held CASPAR Jobs.
-  The retained models qualify only as partial diagnostics. Verify each approved list against
-  the registered images before rendering a replacement. Keep the alternate temporal candidate
-  on its separate claim.
+- [/] Verify approved model and image-list bindings for future full-cohort CASPAR runs.
+  The retained models qualify as partial diagnostics. Verify each approved list against the
+  registered images before submitting a new Job. Keep the alternate temporal candidate on its
+  separate claim.
   [Source lineage](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md) and
   [alternate image bindings](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
-  - Keep the four original Jobs suspended. Preserve their claims and referenced ConfigMaps. Use
-    distinct replacement Jobs after exact input bindings pass.
-  - Wait for the user's decision to keep or delete the four held Jobs before more binding work.
-    [Held Job identities](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json)
+  - The four superseded Jobs and their two code ConfigMaps were removed on December 2.
+    [Cleanup record](tmp/tasks/dev/caspar-job-retire-20261202/README.md)
 
 - [x] Reduce Qdrant requests at the December 1 02:00 UTC coordinated restart. The live template
       is staged at 800m CPU and 1,280 MiB. Preserve the original claim, verify both services,
@@ -267,10 +265,10 @@
   - Deleting the held `thingsboard-ts-handoff-916-east` cluster also deleted its 10 GiB claim.
     The operator removes the claim of a deleted cluster. Keep the other two handoff clusters
     until the user decides.
-  - Suspended video-splat, CASPAR, and ODM metadata Jobs from November 15 to 19 hold about 2.5
-    MB of maps. They are held runs, not rollback paths, so they need the user's decision. The
-    runner revisions were retired on December 2. Keep the live JupyterHub `hub` map and the
-    suspended ODM activation map.
+  - Suspended video-splat and ODM metadata Jobs from November 15 to 19 still reference maps.
+    Their cleanup needs the user's decision. The runner revisions and the two CASPAR code maps
+    were removed on December 2. Keep the live JupyterHub `hub` map and the suspended ODM
+    activation map.
 
 - [x] Upgrade the project image runner from 19.1.2 to Runner 19.5.4 with chart 0.94.4. Helm
       revision 5 went live at 21:41 UTC on December 2 without cluster-admin access. IHV job
