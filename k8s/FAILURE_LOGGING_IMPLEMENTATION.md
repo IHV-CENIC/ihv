@@ -81,6 +81,20 @@ background, so the command starts with `SIGINT` and `SIGQUIT` ignored. Stop it w
 After the first signal, the upload and the alert start with `SIGTERM` and `SIGINT` ignored. In
 a manual run, stop a stuck upload with `SIGKILL`.
 
+The Python wrapper uses the same limits. It runs the command in its own process group, forwards
+the first `SIGTERM` or `SIGINT` to the command unless it is ignored, and keeps the command's
+own exit status. It kills the process group if the command still runs after
+`FAILURE_LOG_TERM_GRACE_SECONDS`. After a signal, if a child keeps the output open for 2
+seconds after the command exits, the wrapper kills the group and waits 2 more seconds for the
+output readers. A child that left the group can still hold a pipe. That stream then keeps the
+output read so far, or nothing with `PERSIST_LOG_MAX_BYTES`. A forwarded `SIGINT` reaches the
+command but not its children.
+
+After a signal the wrapper persists the log even if the command exits 0, and
+`wrapped-command.env` records `received_signal`. A later signal does not stop the persistence.
+The grace, up to 4 seconds for the output, and the persistence must fit in
+`terminationGracePeriodSeconds`. Set `PERSIST_HELPER_TIMEOUT_SECONDS` to limit the persistence.
+
 ### 2. Runtime image
 
 The native builder stages the files from `k8s/failure_logging/failure_logging_asset_paths.sh`.

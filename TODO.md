@@ -220,11 +220,16 @@
     [Evening check and list](tmp/tasks/dev/data-protection-check-1203-evening/README.md) The
     rclone wrapper also lost the log on `SIGTERM`, because its trap waited for the command. It
     now forwards `SIGTERM`, waits up to 10 seconds, and uploads the log one time. A probe Pod
-    on runtime `655f981b` proved the upload in the cluster on December 3. After the December 4
-    and 5 checks of `ad305d56`, pin the runtime built from the noise-fix commit and repeat the
-    probe. Then wrap each CronJob with the wrapper as the container's main process. Make sure
-    that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
-    the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md)
+    on runtime `655f981b` proved the upload in the cluster on December 3, and a probe on the
+    noise-fix runtime `47d2eaeebd77` left a clean Pod log. After the December 4 and 5 checks of
+    `ad305d56`, pin the runtime built from the Python wrapper commit. Then wrap each CronJob
+    with the wrapper as the container's main process. Make sure that each Pod's
+    `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and the alert.
+    [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python wrapper had
+    the same gap and now uses the same limits, so the pin also carries it to
+    `qdrant-snapshot-east` and `cvat-coordinated-backup-east`. Probe it on the new runtime
+    before you wrap those two, and set `PERSIST_HELPER_TIMEOUT_SECONDS` on them.
+    [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md)
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. All 30 repository
   references and both MCP restart senders now use `ad305d56`, and tests require that digest.

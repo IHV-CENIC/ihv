@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
+import gc
 import os
+import signal
+import subprocess
 import sys
+import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -225,35 +233,40 @@ def test_logging_helper_deadline_keeps_failure_status_available(tmp_path, monkey
     assert "deadline" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("handle_signal, expected", [(True, 23), (False, 143)])
-def test_wrapper_forwards_termination_to_its_original_child(tmp_path, handle_signal, expected):
-    """Kubernetes termination reaches the application and retains its chosen exit status."""
-    import signal
-    import subprocess
+def _start_module_wrapper(
+    tmp_path: Path, *command: str, **popen: Any
+) -> subprocess.Popen[str]:
+    """Start the wrapper module as its own process, with persistence and alerts off.
 
-    handler = (
-        "signal.signal(signal.SIGTERM, lambda *_: sys.exit(23)); " if handle_signal else ""
-    )
-    code = "import signal,sys,time; " + handler + "print('ready',flush=True); time.sleep(30)"
-    process = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "k8s.failure_logging.run_with_python_failure_logging",
-            "--",
-            sys.executable,
-            "-c",
-            code,
-        ],
+    Args:
+        tmp_path: Temporary directory for the wrapper's bundle.
+        command: The command for the wrapper to run.
+        popen: Extra ``subprocess.Popen`` arguments, such as ``stdout``.
+    """
+    return subprocess.Popen(
+        [sys.executable, "-m", "k8s.failure_logging.run_with_python_failure_logging", "--"]
+        + list(command),
         env={
             **os.environ,
             "SEND_FAILURE_ALERTS": "0",
             "PERSIST_FAILURE_LOGS": "0",
             "TMPDIR": str(tmp_path),
         },
-        stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        **popen,
+    )
+
+
+@pytest.mark.parametrize("handle_signal, expected", [(True, 23), (False, 143)])
+def test_wrapper_forwards_termination_to_its_original_child(tmp_path, handle_signal, expected):
+    """Kubernetes termination reaches the application and retains its chosen exit status."""
+    handler = (
+        "signal.signal(signal.SIGTERM, lambda *_: sys.exit(23)); " if handle_signal else ""
+    )
+    code = "import signal,sys,time; " + handler + "print('ready',flush=True); time.sleep(30)"
+    process = _start_module_wrapper(
+        tmp_path, sys.executable, "-c", code, stdout=subprocess.PIPE
     )
     try:
         assert process.stdout is not None
@@ -266,3 +279,209 @@ def test_wrapper_forwards_termination_to_its_original_child(tmp_path, handle_sig
         if process.poll() is None:
             process.kill()
             process.wait(timeout=5)
+
+
+@pytest.fixture
+def terminate_when_ready(tmp_path):
+    """Send a signal to this process once the wrapped command creates its ready file.
+
+    A guard handler stays installed outside ``main()``, so a wrapper that stops handling the
+    signal too early fails the test instead of ending the test run. Teardown joins the sender
+    before it restores the handler.
+    """
+    ready = tmp_path / "ready"
+    stray: list[int] = []
+    previous = signal.signal(signal.SIGTERM, lambda signum, _frame: stray.append(signum))
+    senders: list[threading.Thread] = []
+
+    def send_when_ready(delay: float, signum: int) -> None:
+        deadline = time.monotonic() + 10
+        while not ready.exists():
+            if time.monotonic() >= deadline:
+                return
+            time.sleep(0.02)
+        time.sleep(delay)
+        os.kill(os.getpid(), signum)
+
+    def start(delay: float = 0.0, signum: int = signal.SIGTERM) -> None:
+        sender = threading.Thread(target=send_when_ready, args=(delay, signum), daemon=True)
+        senders.append(sender)
+        sender.start()
+
+    yield ready, start, stray
+    for sender in senders:
+        sender.join(15)
+    signal.signal(signal.SIGTERM, previous)
+
+
+def _capture_persisted_logs(
+    monkeypatch, during: Callable[[], None] | None = None
+) -> list[tuple[int, str, str]]:
+    """Record each persisted exit status with the bundle's stdout log and metadata.
+
+    Args:
+        monkeypatch: Pytest monkeypatch fixture.
+        during: Optional action to run inside the persistence step.
+    """
+    persisted: list[tuple[int, str, str]] = []
+
+    def persist(bundle_dir: Path, exit_code: int, _target: object) -> None:
+        if during is not None:
+            during()
+        stdout = bundle_dir / "stdout.log"
+        persisted.append(
+            (
+                exit_code,
+                stdout.read_text() if stdout.exists() else "",
+                (bundle_dir / "wrapped-command.env").read_text(),
+            )
+        )
+
+    monkeypatch.setattr(failure_wrapper._failure_log_commands, "persist_failure_logs", persist)
+    monkeypatch.setattr(
+        failure_wrapper._failure_log_commands, "record_alert_status", lambda *_args: None
+    )
+    return persisted
+
+
+def test_wrapper_kills_a_command_that_ignores_termination_after_the_grace(
+    monkeypatch, terminate_when_ready
+) -> None:
+    """A command that ignores SIGTERM is killed after the grace, and its log is persisted."""
+    ready, start, stray = terminate_when_ready
+    persisted = _capture_persisted_logs(monkeypatch)
+    monkeypatch.setenv("FAILURE_LOG_TERM_GRACE_SECONDS", "1")
+    command = f"trap '' TERM; echo before; touch '{ready}'; sleep 30"
+    start()
+    started = time.monotonic()
+
+    assert failure_wrapper.main(["--", "sh", "-c", command]) == 137
+    assert 1 <= time.monotonic() - started < 8
+    assert [entry[:2] for entry in persisted] == [(137, "before\n")]
+    assert "received_signal=15" in persisted[0][2]
+    assert stray == []
+
+
+def test_wrapper_persists_the_tail_when_a_child_keeps_the_output_open(
+    monkeypatch, terminate_when_ready
+) -> None:
+    """After SIGTERM, a child that keeps the output pipe open cannot block the bounded tail."""
+    ready, start, stray = terminate_when_ready
+    persisted = _capture_persisted_logs(monkeypatch)
+    monkeypatch.setenv("PERSIST_LOG_MAX_BYTES", "4096")
+    command = f"echo before; touch '{ready}'; sleep 30 & exit 3"
+    # The command exits at once, and its sleep child keeps stdout open.
+    start(delay=0.5)
+    started = time.monotonic()
+
+    assert failure_wrapper.main(["--", "sh", "-c", command]) == 3
+    assert time.monotonic() - started < 8
+    assert [entry[:2] for entry in persisted] == [(3, "before\n")]
+    assert stray == []
+
+
+def test_wrapper_does_not_wait_for_a_child_that_left_the_process_group(
+    monkeypatch, terminate_when_ready
+) -> None:
+    """A child in its own session keeps a pipe open, and the wrapper still persists in time."""
+    ready, start, stray = terminate_when_ready
+    persisted = _capture_persisted_logs(monkeypatch)
+    pid_file = ready.with_name("escaped.pid")
+    escape = (
+        f"{sys.executable} -c 'import os, sys, time; os.setsid(); "
+        f"open(sys.argv[1], \"w\").write(str(os.getpid())); time.sleep(12)' '{pid_file}'"
+    )
+    command = f"echo before; touch '{ready}'; {escape} & exit 3"
+    threads_before = set(threading.enumerate())
+    start(delay=0.5)
+    started = time.monotonic()
+    try:
+        assert failure_wrapper.main(["--", "sh", "-c", command]) == 3
+        assert time.monotonic() - started < 8
+        assert [entry[:2] for entry in persisted] == [(3, "before\n")]
+        assert stray == []
+    finally:
+        if pid_file.exists():
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(int(pid_file.read_text()), signal.SIGKILL)
+    # The readers that the wrapper left must close their pipes when the child exits. Under
+    # "-W error", an unclosed pipe found by the collection below fails this test.
+    readers = [thread for thread in threading.enumerate() if thread not in threads_before]
+    for reader in readers:
+        reader.join(5)
+    assert not any(reader.is_alive() for reader in readers)
+    del readers
+    gc.collect()
+
+
+def test_wrapper_persists_the_log_when_the_command_exits_0_after_termination(
+    monkeypatch, terminate_when_ready
+) -> None:
+    """A deadline stops the Job even when the command exits 0, so the log is kept."""
+    ready, start, stray = terminate_when_ready
+    persisted = _capture_persisted_logs(monkeypatch)
+    command = f"trap 'exit 0' TERM; echo before; touch '{ready}'; sleep 30 & wait"
+    start()
+
+    assert failure_wrapper.main(["--", "sh", "-c", command]) == 0
+    assert [entry[:2] for entry in persisted] == [(0, "before\n")]
+    assert "received_signal=15" in persisted[0][2]
+    assert stray == []
+
+
+def test_wrapper_keeps_handling_termination_while_it_persists_the_log(
+    monkeypatch, terminate_when_ready
+) -> None:
+    """A SIGTERM during the upload cannot end the wrapper before the upload finishes."""
+    _ready, _start, stray = terminate_when_ready
+    persisted = _capture_persisted_logs(
+        monkeypatch, during=lambda: os.kill(os.getpid(), signal.SIGTERM)
+    )
+
+    assert failure_wrapper.main(["--", "sh", "-c", "exit 4"]) == 4
+    assert [entry[0] for entry in persisted] == [4]
+    assert stray == []
+
+
+def test_wrapper_forwards_an_interrupt_to_the_command(tmp_path) -> None:
+    """Ctrl-C in a manual run reaches the command in its own process group."""
+    ready = tmp_path / "ready"
+    pid_file = tmp_path / "command.pid"
+    command = f"trap 'exit 9' INT; echo $$ > '{pid_file}'; touch '{ready}'; sleep 30 & wait"
+    process = _start_module_wrapper(
+        tmp_path, "sh", "-c", command, stdout=subprocess.DEVNULL, start_new_session=True
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while not ready.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        process.send_signal(signal.SIGINT)
+        _, stderr = process.communicate(timeout=10)
+        assert process.returncode == 9, stderr
+    finally:
+        # The command runs in its own session, so stop that group as well as the wrapper.
+        for group in (process.pid, int(pid_file.read_text()) if pid_file.exists() else None):
+            if group is not None:
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(group, signal.SIGKILL)
+        process.wait(timeout=5)
+
+
+def test_wrapper_leaves_an_ignored_interrupt_ignored(
+    monkeypatch, terminate_when_ready
+) -> None:
+    """A wrapper started with SIGINT ignored, as in a background job, keeps ignoring it."""
+    ready, start, stray = terminate_when_ready
+    persisted = _capture_persisted_logs(monkeypatch)
+    previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        start(signum=signal.SIGINT)
+        assert (
+            failure_wrapper.main(["--", "sh", "-c", f"touch '{ready}'; sleep 0.5; exit 5"])
+            == 5
+        )
+    finally:
+        signal.signal(signal.SIGINT, previous)
+    assert [entry[:2] for entry in persisted] == [(5, "")]
+    assert "received_signal" not in persisted[0][2]
+    assert stray == []

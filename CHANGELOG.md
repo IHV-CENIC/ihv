@@ -2,11 +2,19 @@
 
 ## 2026-12-03
 
+- Keep the Python wrapper's log at a Job deadline. It forwarded `SIGTERM` and then waited with
+  no limit, so a command that ignored `SIGTERM` or a child that kept the output open held it
+  until `SIGKILL`. The command now runs in its own process group. After the first `SIGTERM` or
+  `SIGINT`, the wrapper kills the group after the grace, or 2 seconds after the command exits,
+  and then persists the log, also after status 0.
+  [Change and checks](tmp/tasks/dev/python-wrapper-term-1203/README.md)
+
 - Prove the rclone wrapper's `SIGTERM` upload in the cluster, and remove two noise lines from
   its Pod log. A graceful delete of a probe Pod on runtime `655f981b` uploaded the bundle with
   the command's last output in 7 seconds. The same probe on the current pin `ad305d56` lost the
   log after the full 30-second grace. The wrapper now removes its output FIFOs before the
-  upload, so rclone prints no NOTICE. It also hides the `Killed` report from BusyBox `ash`.
+  upload, so rclone prints no NOTICE. It also hides the `Killed` report from BusyBox `ash`. A
+  probe on the rebuilt runtime `47d2eaeebd77` showed neither line at 21:05 UTC.
   [Cluster proof](tmp/tasks/dev/rclone-wrapper-term-1203/README.md#cluster-proof)
 
 - Upload the rclone wrapper's log when the Pod receives `SIGTERM`, as at a Job deadline. The
