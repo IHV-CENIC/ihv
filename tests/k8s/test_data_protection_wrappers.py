@@ -56,27 +56,39 @@ class Wrapped(NamedTuple):
     manifest: str
     wrapper: Wrapper
     command: tuple[str, ...]
+    copy_uses_s3: bool
 
 
 WRAPPED = {
     "chirpstack-archive-backup-east": Wrapped(
-        "storage/k8s/chirpstack-archive-backup-east.yaml", RCLONE, ("/bin/ash", "-euc")
+        "storage/k8s/chirpstack-archive-backup-east.yaml",
+        RCLONE,
+        ("/bin/ash", "-euc"),
+        copy_uses_s3=True,
     ),
     "map-dagster-artifacts-east": Wrapped(
-        "storage/k8s/dagster-artifacts-east.yaml", RCLONE, ("/bin/ash", "-euc")
+        "storage/k8s/dagster-artifacts-east.yaml",
+        RCLONE,
+        ("/bin/ash", "-euc"),
+        copy_uses_s3=False,
     ),
     "qdrant-snapshot-east": Wrapped(
-        "storage/k8s/qdrant-snapshot-east.yaml", PYTHON, ("python", "-u", "-c")
+        "storage/k8s/qdrant-snapshot-east.yaml",
+        PYTHON,
+        ("python", "-u", "-c"),
+        copy_uses_s3=False,
     ),
     "regional-s3-artifacts-central": Wrapped(
         "storage/k8s/regional-s3-artifacts.yaml",
         RCLONE,
         ("/bin/ash", "/opt/ihv/regional_s3_artifact_copy.sh"),
+        copy_uses_s3=True,
     ),
     "regional-s3-artifacts-east": Wrapped(
         "storage/k8s/regional-s3-artifacts.yaml",
         RCLONE,
         ("/bin/ash", "/opt/ihv/regional_s3_artifact_copy.sh"),
+        copy_uses_s3=True,
     ),
 }
 PYTHON_WRAPPED = sorted(name for name, row in WRAPPED.items() if row.wrapper is PYTHON)
@@ -139,6 +151,20 @@ def test_copy_gives_the_wrapper_upload_credentials(name: str) -> None:
         assert whole_secret or env[key]["valueFrom"] == {
             "secretKeyRef": {"name": "s3-credentials", "key": key}
         }
+
+
+@pytest.mark.parametrize("name", sorted(WRAPPED))
+def test_copy_hides_the_upload_keys_only_when_it_uses_no_s3(name: str) -> None:
+    """A copy that uses no S3 runs without the keys. A copy that uses S3 keeps them."""
+    container = _pod(name)["containers"][0]
+    env = _env(container)
+    copy_uses_s3 = WRAPPED[name].copy_uses_s3
+
+    assert env.get("FAILURE_LOG_HIDE_S3_KEYS", {}).get("value") == (
+        None if copy_uses_s3 else "1"
+    )
+    # The wrapper hides only the two keys. A whole-Secret import would leak the other entries.
+    assert copy_uses_s3 or "envFrom" not in container
 
 
 @pytest.mark.parametrize("name", PYTHON_WRAPPED)

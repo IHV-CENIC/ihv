@@ -96,6 +96,12 @@ After a signal the wrapper persists the log even if the command exits 0, and
 The grace, up to 4 seconds for the output, and the persistence must fit in
 `terminationGracePeriodSeconds`. Set `PERSIST_HELPER_TIMEOUT_SECONDS` to limit the persistence.
 
+Both wrappers upload with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. By default the
+command also gets these keys. Set `FAILURE_LOG_HIDE_S3_KEYS=1` when the command uses no S3. The
+wrapper then removes the two keys from the command's environment only. A process with the same
+user can still read the wrapper's environment. The flag prevents accidental use of the keys,
+but it does not isolate them.
+
 ### 2. Runtime image
 
 The native builder stages the files from `k8s/failure_logging/failure_logging_asset_paths.sh`.

@@ -210,7 +210,8 @@ spec:
                   mv -- "${backup_root}/latest-success.new" \
                     "${backup_root}/latest-success"
                   echo "East Dagster copy verified: ${receipt_files} files; receipt ${run_id}."
-              # The copy uses no S3. Only the wrapper reads these keys, to upload a failure log.
+              # The copy uses no S3. Only the wrapper's failure-log upload gets these keys,
+              # because FAILURE_LOG_HIDE_S3_KEYS removes them from the copy's environment.
               env:
                 - name: POD_NAMESPACE
                   valueFrom:
@@ -222,6 +223,8 @@ spec:
                   value: map-dagster-artifacts-east
                 - name: SEND_FAILURE_ALERTS
                   value: "0"
+                - name: FAILURE_LOG_HIDE_S3_KEYS
+                  value: "1"
                 - name: LOG_S3_ENDPOINT_URL
                   valueFrom:
                     secretKeyRef:

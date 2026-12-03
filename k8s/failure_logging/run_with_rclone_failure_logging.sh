@@ -157,12 +157,19 @@ finish() {
 }
 
 # run_child starts the command in the background, so a TERM trap runs at once instead of
-# after the command, and waits for it. Args: stdout target, stderr target, command.
+# after the command, and waits for it. With FAILURE_LOG_HIDE_S3_KEYS=1 the command runs without
+# the S3 keys, which only the upload needs. The exec keeps the command's PID for the TERM
+# forwarding. Args: stdout target, stderr target, command.
 run_child() {
 	child_stdout="$1"
 	child_stderr="$2"
 	shift 2
-	"$@" <&3 3<&- >"${child_stdout}" 2>"${child_stderr}" &
+	(
+		if [ "${FAILURE_LOG_HIDE_S3_KEYS:-0}" = "1" ]; then
+			unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+		fi
+		exec "$@"
+	) <&3 3<&- >"${child_stdout}" 2>"${child_stderr}" &
 	child_pid=$!
 	set +e
 	wait "${child_pid}"

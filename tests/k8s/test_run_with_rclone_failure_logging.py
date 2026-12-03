@@ -388,3 +388,54 @@ def test_rclone_wrapper_stops_an_upload_that_outlasts_its_limit(tmp_path: Path) 
         assert b"stopped the failure bundle upload after 1 seconds" in err
     finally:
         _stop_process_group(proc)
+
+
+@pytest.mark.parametrize(
+    ("hide", "seen"),
+    [
+        ("1", "id=unset secret=unset"),
+        ("0", "id=demo-access secret=demo-secret"),
+        (None, "id=demo-access secret=demo-secret"),
+    ],
+)
+def test_rclone_wrapper_hides_the_upload_keys_from_the_command_on_request(
+    tmp_path: Path, hide: str | None, seen: str
+) -> None:
+    """Only FAILURE_LOG_HIDE_S3_KEYS=1 hides the keys from the command. The upload has them."""
+    harness = setup_alert_module_python_harness(tmp_path)
+    binary = tmp_path / "bin" / "rclone"
+    binary.write_text(
+        f"#!{sys.executable}\n"
+        "import os, pathlib, shutil, sys\n"
+        "config = pathlib.Path(sys.argv[sys.argv.index('--config') + 1])\n"
+        "text = config.read_text()\n"
+        "assert 'demo-access' in text and 'demo-secret' in text\n"
+        "shutil.copytree(sys.argv[2], os.environ['UPLOADED_BUNDLE'])\n"
+    )
+    binary.chmod(0o755)
+    destination = tmp_path / "uploaded"
+    flag = {} if hide is None else {"FAILURE_LOG_HIDE_S3_KEYS": hide}
+    result = subprocess.run(
+        [
+            "sh",
+            str(WRAPPER),
+            "sh",
+            "-c",
+            'echo "id=${AWS_ACCESS_KEY_ID-unset} secret=${AWS_SECRET_ACCESS_KEY-unset}"'
+            "; exit 6",
+        ],
+        capture_output=True,
+        text=True,
+        env=harness.env_with(
+            AWS_ACCESS_KEY_ID="demo-access",
+            AWS_SECRET_ACCESS_KEY="demo-secret",
+            UPLOADED_BUNDLE=str(destination),
+            LOG_CAPTURE_DIR=str(tmp_path),
+            SEND_FAILURE_ALERTS="0",
+            **flag,
+        ),
+    )
+    assert result.returncode == 6, result.stderr
+    assert result.stdout == f"{seen}\n"
+    assert (destination / "stdout.log").is_file(), f"the upload lacked a key: {result.stderr}"
+    assert (destination / "stdout.log").read_text() == f"{seen}\n"

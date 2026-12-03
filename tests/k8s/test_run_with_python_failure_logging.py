@@ -485,3 +485,35 @@ def test_wrapper_leaves_an_ignored_interrupt_ignored(
     assert [entry[:2] for entry in persisted] == [(5, "")]
     assert "received_signal" not in persisted[0][2]
     assert stray == []
+
+
+@pytest.mark.parametrize(
+    ("hide", "seen"),
+    [("1", "None None"), ("0", "demo-access demo-secret"), (None, "demo-access demo-secret")],
+)
+def test_wrapper_hides_the_upload_keys_from_the_command_on_request(
+    monkeypatch, hide: str | None, seen: str
+) -> None:
+    """Only FAILURE_LOG_HIDE_S3_KEYS=1 hides the keys from the command. The upload has them."""
+    upload_keys: list[tuple[str | None, str | None]] = []
+    persisted = _capture_persisted_logs(
+        monkeypatch,
+        during=lambda: upload_keys.append(
+            (os.environ.get("AWS_ACCESS_KEY_ID"), os.environ.get("AWS_SECRET_ACCESS_KEY"))
+        ),
+    )
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "demo-access")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "demo-secret")
+    if hide is None:
+        monkeypatch.delenv("FAILURE_LOG_HIDE_S3_KEYS", raising=False)
+    else:
+        monkeypatch.setenv("FAILURE_LOG_HIDE_S3_KEYS", hide)
+    show_keys = (
+        "import os\n"
+        "print(os.environ.get('AWS_ACCESS_KEY_ID'), os.environ.get('AWS_SECRET_ACCESS_KEY'))\n"
+        "raise SystemExit(6)\n"
+    )
+
+    assert failure_wrapper.main(["--", sys.executable, "-c", show_keys]) == 6
+    assert persisted[0][:2] == (6, f"{seen}\n")
+    assert upload_keys == [("demo-access", "demo-secret")]

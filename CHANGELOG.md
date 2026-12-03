@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- Hide the failure-log upload keys from copies that use no S3. With
+  `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove `AWS_ACCESS_KEY_ID` and
+  `AWS_SECRET_ACCESS_KEY` from the command's environment and keep them for the upload. The
+  Dagster and Qdrant CronJobs set the flag.
+  [Change and checks](tmp/tasks/dev/s3-keys-hidden-1203/README.md)
+
 - Limit the rclone wrapper's upload time. A stalled S3 upload could run until `SIGKILL` and
   lose the log. The wrapper now stops the upload after `FAILURE_LOG_UPLOAD_LIMIT_SECONDS`, 30
   seconds by default, prints a warning, and keeps the command's exit status.

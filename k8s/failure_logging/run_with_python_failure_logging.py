@@ -32,6 +32,8 @@ _DEFAULT_TERM_GRACE_SECONDS = 10
 _OUTPUT_READER_WAIT_SECONDS = 2.0
 _POLL_SECONDS = 0.1
 _FORWARDED_SIGNALS = (signal.SIGTERM, signal.SIGINT)
+# FAILURE_LOG_HIDE_S3_KEYS=1 removes these keys from the command. The upload keeps them.
+_S3_KEY_NAMES = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
 _SignalHandler = Callable[[int, FrameType | None], Any] | int | None
 
 
@@ -40,6 +42,17 @@ def _term_grace_seconds() -> int:
 
     value = os.environ.get("FAILURE_LOG_TERM_GRACE_SECONDS", "")
     return int(value) if re.fullmatch(r"[0-9]{1,5}", value) else _DEFAULT_TERM_GRACE_SECONDS
+
+
+def _command_environment() -> dict[str, str] | None:
+    """Return the command's environment, without the S3 keys if FAILURE_LOG_HIDE_S3_KEYS=1.
+
+    None gives the command the wrapper's own environment.
+    """
+
+    if os.environ.get("FAILURE_LOG_HIDE_S3_KEYS") != "1":
+        return None
+    return {name: value for name, value in os.environ.items() if name not in _S3_KEY_NAMES}
 
 
 def _kill_process_group(process: subprocess.Popen[str]) -> None:
@@ -193,6 +206,7 @@ def _run_command(
         text=True,
         bufsize=1,
         start_new_session=True,
+        env=_command_environment(),
     )
     termination.attach(process)
     readers = [

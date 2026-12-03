@@ -229,8 +229,9 @@
     `qdrant-snapshot-east` at 03:43, `map-dagster-artifacts-east` at 04:13, and the regional
     copies at 05:37 and 05:47 UTC on December 4. Check that each run passes and that a failed
     run leaves its log under `_logs/job/ihv-cenic/<name>/`. After the December 4 and 5 checks
-    of `ad305d56`, pin the runtime built from the Python wrapper commit, `inputs-9c8738e0107c`,
-    to add the deadline upload.
+    of `ad305d56`, pin the runtime that the pipeline builds after the next push. It adds the
+    deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`, which
+    `9c8738e0107c` lacks. Probe it before the pin.
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
     the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
@@ -241,11 +242,12 @@
     word. That CronJob runs the Python wrapper from its `ihv-alert-audit-backup` image, and its
     `timeout 1100` ends the command before the 1,200-second deadline. It gets the new wrapper
     with its next image pin. [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md)
-  - [ ] Keep the S3 keys away from the copy commands that do not use S3. The Dagster and Qdrant
-        copies now hold the bucket-wide `s3-credentials` keys only for the wrapper's upload.
-        The namespace has no write-only log identity. Remove the `AWS_*` keys from the
-        command's environment in both wrappers, or use a scoped identity.
-        [Review](tmp/tasks/dev/data-protection-wrap-1203/README.md#review)
+  - [x] Keep the S3 keys away from the copy commands that do not use S3. With
+        `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove the keys from the command's
+        environment. The Dagster and Qdrant CronJobs set it live from 22:11 UTC December 3. It
+        takes effect with the next runtime pin. A same-user process can still read the keys,
+        and the namespace has no write-only log identity.
+        [Hidden keys](tmp/tasks/dev/s3-keys-hidden-1203/README.md)
   - [x] Bound the rclone wrapper's upload inside the Pod grace. The wrapper now stops an upload
         after `FAILURE_LOG_UPLOAD_LIMIT_SECONDS`, 30 seconds by default, and prints a warning.
         The next runtime pin carries it.
