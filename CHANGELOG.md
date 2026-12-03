@@ -12,7 +12,9 @@
 - Let the alert-audit backup wait through Central S3 HTTP 503 `SlowDown`. The Central retry
   hook now repeats a verified read or a create-only PUT after HTTP 503, up to five requests in
   about 30 seconds. An unconditional write keeps the SDK budget. The three backups run image
-  `32e6285f` with this change from 17:57 UTC.
+  `32e6285f` with this change from 17:57 UTC. In the day to 19:25 UTC on December 3, East
+  passed 24 of 24 runs, West 23 of 24, and Central 22 of 24. Both Central runs on the new image
+  waited through HTTP 503 and passed.
 
 - Move every failure-logging consumer to one runtime pin, `ad305d56`. The update script moved
   the last 14 repository references, and a test now requires the qualified digest for all of

@@ -69,25 +69,12 @@
     both fingerprint checks and sorted checksum proofs. Verify independent readback.
     [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
 
-- [/] Keep the alert-audit backups passing through transient Central S3 responses. The client
-  retries HTTP 302 redirects, and the privacy check retries HTTP 503 Slow Down up to three
-  times. Since 19:25 UTC on December 2 the backups run under the failure-logging wrapper. To
-  16:36 UTC on December 3, East passed 22 of 22 runs, West 20 of 21, and Central 19 of 21. Both
-  Central failures were in the conditional PUT of the archive: one hit three 30-second read
-  timeouts, and one got HTTP 503 `SlowDown` three times within 10 seconds. The Central retry
-  hook now also repeats a verified read or a create-only PUT after HTTP 503, with waits of 2 to
-  16 seconds. A read timeout still fails a run after three requests. If timeouts recur, repeat
-  the create-only PUT in code, which the HTTP 412 check makes safe. Pipeline 95868 published
-  that change as image `32e6285f`, and all three backups run it from 17:57 UTC. Next, verify
-  the first West, Central, and East runs at 18:11, 18:21, and 18:31 UTC. At about 19:25 UTC,
-  finish the day count with the data-protection check. Preserve private versions and placement
-  exclusions. [Day review and retry change](tmp/tasks/dev/alert-audit-day-1203/README.md),
-  [image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md),
-  [redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md), and
-  [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
-  - Three Central runs failed on December 1 without a redirect. Two had S3 HTTP 503 responses
-    during the privacy check on different nodes, and one had a DNS lookup failure.
-    [Saved logs](tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md)
+- [x] Keep the alert-audit backups passing through transient Central S3 responses. From 17:57
+      UTC on December 3 the backups run image `32e6285f`. Its Central retry hook repeats a
+      verified read or a create-only PUT after HTTP 503, with waits of 2 to 16 seconds. In the
+      day to 19:25 UTC on December 3, East passed 24 of 24 runs, West 23 of 24, and Central 22
+      of 24. Both Central runs on the new image waited through HTTP 503 and passed.
+      [Day review, retry change, and first runs](tmp/tasks/dev/alert-audit-day-1203/README.md)
 
 - [/] Verify approved model and image-list bindings for future full-cohort CASPAR runs. The
   retained models qualify as partial diagnostics. Verify each approved list against the
@@ -223,6 +210,14 @@
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
   [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
+  - [ ] Wrap the six other data-protection CronJobs: `chirpstack-archive-backup-east`,
+        `cvat-coordinated-backup-east`, `map-dagster-artifacts-east`, `qdrant-snapshot-east`,
+        `regional-s3-artifacts-central`, and `regional-s3-artifacts-east`. At 09:30 UTC on
+        December 3, `chirpstack-archive-backup-east-29938170` ran for its full 30-minute
+        deadline and left no log. Its runs normally take 2 to 4 minutes. The rclone wrapper
+        uses POSIX `sh`, so the two rclone CronJobs can run it. Check the Python and mirror
+        images before choosing their wrapper.
+        [Evening check and list](tmp/tasks/dev/data-protection-check-1203-evening/README.md)
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. All 30 repository
   references and both MCP restart senders now use `ad305d56`, and tests require that digest.
@@ -331,6 +326,12 @@
       sweeper bundles for the `Pulling` events. Then choose a longer deadline, a smaller image,
       or placement on nodes that already hold the image.
       [Download times](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
+
+- [ ] Repeat the alert-audit create-only PUT in code if Central read timeouts recur. On
+      December 3 one Central run failed after three 30-second read timeouts. Botocore's own
+      retry handler ends a timeout after three requests, so the retry hook cannot extend it.
+      The HTTP 412 check makes a repeated create safe.
+      [Read-timeout limit](tmp/tasks/dev/alert-audit-day-1203/README.md#longer-wait-for-central-http-503)
 
 - [ ] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap from the runner
       post-renderer at the next runner maintenance. No workload has mounted it since
