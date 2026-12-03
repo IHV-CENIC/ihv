@@ -25,6 +25,8 @@ from psycopg2 import sql
 
 PREFIX = "_backups/ihv_alert_audit/v1/"
 PRIVACY_CHECK_ATTEMPTS = 4
+# Central answers HTTP 503 Slow Down for short periods under load.
+CENTRAL_BUSY_ATTEMPTS = 5
 BUCKET = "ihv-cenic"
 RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
 ARCHIVE_NAME = re.compile(r"alert-audit-\d{8}T\d{6}Z-[0-9a-f]{8}\.dump\.age\Z")
@@ -42,8 +44,8 @@ def _safe_request_id(value: str) -> str:
 
 
 def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
-    """Bound Central read and conditional PUT retries to the original request target."""
-    if response is None or response[0].status_code != 302:
+    """Repeat Central reads and create-only PUTs after HTTP 503 or a same-target 302."""
+    if response is None:
         return None
     url = request_dict["url"]
     target = urlsplit(url)
@@ -54,7 +56,30 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
         and target.username is None
     ):
         return None
-    headers = response[0].headers
+    read = operation.name in {
+        "GetBucketVersioning",
+        "HeadObject",
+        "GetObject",
+        "GetObjectAcl",
+        "ListObjectVersions",
+    } and request_dict["method"] in {"GET", "HEAD"}
+    create = (
+        operation.name == "PutObject"
+        and request_dict["method"] == "PUT"
+        and request_dict["headers"].get("If-None-Match") == "*"
+    )
+    status, headers = response[0].status_code, response[0].headers
+    if status == 503 and (read or create):
+        LOGGER.warning(
+            "Central S3 HTTP 503 operation=%s attempt=%d s3_request_id=%s",
+            operation.name,
+            attempts,
+            _safe_request_id(headers.get("x-amz-request-id", "")),
+        )
+        # After the last wait, the SDK handler refuses another attempt and returns the error.
+        return 2**attempts if attempts < CENTRAL_BUSY_ATTEMPTS else None
+    if status != 302:
+        return None
     location = headers.get("location")
     same_target = location == url
     location_class = "absent"
@@ -71,24 +96,8 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
         _safe_request_id(headers.get("x-amz-request-id", "")),
         _safe_request_id(headers.get("x-request-id", "")),
     )
-    retry_read = (
-        same_target
-        and operation.name
-        in {
-            "GetBucketVersioning",
-            "HeadObject",
-            "GetObject",
-            "GetObjectAcl",
-            "ListObjectVersions",
-        }
-        and request_dict["method"] in {"GET", "HEAD"}
-    )
-    retry_create = (
-        (same_target or not location)
-        and operation.name == "PutObject"
-        and request_dict["method"] == "PUT"
-        and request_dict["headers"].get("If-None-Match") == "*"
-    )
+    retry_read = same_target and read
+    retry_create = (same_target or not location) and create
     if retry_read or retry_create:
         request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
             True
@@ -443,7 +452,9 @@ def main() -> None:
         )
         if region == "central":
             client.meta.events.register_first(
-                "needs-retry.s3", _central_response_retry, unique_id="alert-audit-central-302"
+                "needs-retry.s3",
+                _central_response_retry,
+                unique_id="alert-audit-central-retry",
             )
         result = publish(client, archive, receipt, region)
         print(

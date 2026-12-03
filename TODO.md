@@ -69,18 +69,19 @@
     both fingerprint checks and sorted checksum proofs. Verify independent readback.
     [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
 
-- [/] Keep the alert-audit backups passing through transient Central S3 responses. The gateway
-  request logs that would trace the November 26 HTTP 302 redirects are out of reach, and the
-  client already retries those redirects. The privacy check now retries HTTP 503 Slow Down up
-  to three times. Pipeline 95658 rebuilt the backup image from `243a165c`, and all three
-  regional CronJobs have used it since 17:58 UTC on December 2. A Central run then failed on
-  `gdc-mren-dtn.scidmz.northwestern.edu` when a DNS lookup returned a temporary failure, the
-  second DNS failure on that node, so the node joined the `monitoring` exclusion profile. The
-  19:21 UTC Central run passed on another node. Since 19:25 UTC the backups run under the
-  failure-logging wrapper. Every run to 22:31 UTC passed except the 21:11 UTC West run, which
-  failed while registry downloads were slow. Next, review a full day of runs with the
-  data-protection check on December 3. Preserve private versions and placement exclusions.
-  [Image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md),
+- [/] Keep the alert-audit backups passing through transient Central S3 responses. The client
+  retries HTTP 302 redirects, and the privacy check retries HTTP 503 Slow Down up to three
+  times. Since 19:25 UTC on December 2 the backups run under the failure-logging wrapper. To
+  16:36 UTC on December 3, East passed 22 of 22 runs, West 20 of 21, and Central 19 of 21. Both
+  Central failures were in the conditional PUT of the archive: one hit three 30-second read
+  timeouts, and one got HTTP 503 `SlowDown` three times within 10 seconds. The Central retry
+  hook now also repeats a verified read or a create-only PUT after HTTP 503, with waits of 2 to
+  16 seconds. A read timeout still fails a run after three requests. If timeouts recur, repeat
+  the create-only PUT in code, which the HTTP 412 check makes safe. Next, publish the backup
+  image with that change, pin it, and verify a Central run. At about 19:25 UTC, finish the day
+  count with the data-protection check. Preserve private versions and placement exclusions.
+  [Day review and retry change](tmp/tasks/dev/alert-audit-day-1203/README.md),
+  [image pin and first runs](tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md),
   [redirect evidence](tmp/tasks/dev/central-route-1950-20261126-aEyc9h/README.md), and
   [latest restore control](tmp/tasks/dev/central-audit-0521-20261130-Vgd9CxPD/README.md).
   - Three Central runs failed on December 1 without a redirect. Two had S3 HTTP 503 responses
