@@ -146,6 +146,16 @@ cvat:
         initialDelaySeconds: 30
         timeoutSeconds: 60
       annotation:
+        # These Pods read West storage, so prefer West nodes over cross-region reads.
+        affinity: &westPreference
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: topology.kubernetes.io/region
+                      operator: In
+                      values: [us-west]
         resources:
           requests:
             cpu: "1"
@@ -172,6 +182,7 @@ cvat:
             memory: 2Gi
       export:
         replicas: 1
+        affinity: *westPreference
         resources:
           requests:
             cpu: "1"
@@ -241,6 +252,7 @@ cvat:
     defaultStorage:
       storageClassName: rook-ceph-block
       size: 20Gi
+    affinity: *westPreference
     resources:
       requests:
         cpu: "1"
@@ -289,6 +301,9 @@ clickhouse:
   persistence:
     storageClass: rook-ceph-block
     size: 8Gi
+  # The soft preset gives only weight 1, so set the same West preference as the workers. With
+  # one shard, the preset's replica anti-affinity that this replaces has no effect.
+  affinity: *westPreference
   resources:
     requests:
       cpu: "1"
