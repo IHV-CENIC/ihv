@@ -147,8 +147,8 @@
     sidecar at its first scale-up.
     [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md)
   - Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity block
-    the original workload checks. At 16:38 UTC on December 3, all three still had the
-    `nautilus.io/issue` taint.
+    the original workload checks. At 22:34 UTC on December 3, all three still had the
+    `nautilus.io/issue` taint, and Haosu-22 also had a `self-node-remediation` taint.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md)
   - Qualify delivery, capture, and active CVAT import on Cisco1.
     [Bridge read](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md)
