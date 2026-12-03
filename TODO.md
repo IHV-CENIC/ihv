@@ -17,12 +17,6 @@
     [qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md), and
     [coordinator design](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md).
 
-- [x] Verify the East Dagster backup and survey journal from the December 2 04:13 UTC writer.
-      The writer succeeded at 12:29 UTC. The East-only reader and the journal parse verified
-      the same receipt, schema version 1, and 57 product records, with zero writes.
-      [Observers and earlier runs](tmp/tasks/dev/east-dagster-native-1202-uSuatgED/README.md)
-      and [parse result](tmp/tasks/dev/east-journal-1202-0615-xCmc0ZoF/verified.json)
-
 - [/] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West refresh
   and its writers active. Reuse the existing Pacific claim and paths. Retain replaced files and
   disable destination deletions. Keep each regional schedule suspended until its full receipt
@@ -105,24 +99,7 @@
     source or a new approval.
     [Wider search](tmp/tasks/dev/caspar-list-search-1203-u8ylut/README.md)
 
-- [x] Reduce Qdrant requests at the December 1 02:00 UTC coordinated restart. The live template
-      is staged at 800m CPU and 1,280 MiB. Preserve the original claim, verify both services,
-      and restore the original update strategy after the replacement passes.
-      [Restart observer](tmp/tasks/dev/resource-audit-2037-20261129-rPnoDkYx/README.md) and
-      [snapshot and vector checks](tmp/tasks/dev/qdrant-east-budget-2056-20261129-nmvCWUUT/README.md).
-
 ### Priority
-
-- [x] Normalize file modes in native image build contexts. MCP commit `5c1b5a2` exports `0644`
-      and `0755` modes, so clones made with umask `0000` and `022` give the same plan. The
-      published IHV images have no world-writable files. The CPU image rebuild is part of the
-      reference coordinator subtask.
-      [File modes](tmp/tasks/dev/reference-cpu-qualify-0550-20261202-FPPLAsni/README.md#file-mode-fix)
-
-- [x] Restore the repository Prettier check. The rewrap changed only whitespace in the five
-      Markdown files that failed at `36ff81bf`. No open branch or worktree had pending content
-      edits to them. `npm run format:check` now passes.
-      [Format check](tmp/tasks/dev/prettier-debt-0615-20261202-a8oRt1z5/format-check.txt)
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
@@ -223,17 +200,6 @@
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md) and
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md)
 
-- [x] Alert through the IHV bridge when a standalone data-protection Job fails.
-      `IHVDataProtectionJobFailed` matches failed readback, `regional-s3-report-*`, and
-      `ihv-*-seed-*` Jobs that no CronJob owns. At rollout the bridge reported the three known
-      failed seed Jobs by email and through the `ihv-failure-slack` webhook, with no failure
-      bundle. [Alert checks](tmp/tasks/dev/data-protection-alert-1202-Hk3vT9pW/README.md)
-
-- [x] Confirm with the user who reads the Slack channel behind the `ihv-failure-slack` webhook.
-      On December 2 the user confirmed that the webhook posts to a dedicated IHV Slack and that
-      these posts are acceptable. The bridge posts every IHV alert transition there and sends
-      it by email.
-
 - [x] Archive every failed Job in `ihv-cenic` with its Pods, logs, and events within five
       minutes. The `ihv-failed-job-archive` CronJob runs every five minutes with a read-only
       Role. Its first run archived the 20 failures of the last day. A probe whose image could
@@ -254,16 +220,6 @@
       06:27 UTC run with the data-protection check.
       [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md) and
       [wrapped rerun](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md)
-
-- [x] Find failed standalone data-protection Jobs without messages. The read-only
-      `storage.diagnostics.data_protection_jobs` check reports failed and late Jobs and saves
-      their log tails. The first run found 7 failed Jobs among 29.
-      [First check](tmp/tasks/dev/data-protection-check-1202-iBXjDIuJ/README.md)
-
-- [x] Repair the stale Makefile scope test. Commit `a8ee6fc0` added the `ihv-lint-exclude`
-      pathspec to every tracked-file scope, and the test still expected the older text. The
-      test now requires that pathspec and the `.gitattributes` exclusions for vendored trees.
-      [Stale test](tmp/tasks/dev/makefile-scope-test-1202-MezSqpMX/README.md)
 
 - [/] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
   the ConfigMap reduction. On December 2 the user directed a permanent end to rollback paths
