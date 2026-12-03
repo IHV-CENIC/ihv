@@ -230,10 +230,12 @@
     Verify the first natural run of `qdrant-snapshot-east` at 03:43,
     `map-dagster-artifacts-east` at 04:13, and the regional copies at 05:37 and 05:47 UTC on
     December 4. Check that each run passes and that a failed run leaves its log under
-    `_logs/job/ihv-cenic/<name>/`. After the December 4 and 5 checks of `ad305d56`, pin the
-    runtime that the pipeline builds after the next push. It adds the deadline upload, the
-    30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`, which `9c8738e0107c` lacks. Probe
-    it before the pin.
+    `_logs/job/ihv-cenic/<name>/`. After the December 4 and 5 checks of `ad305d56`, pin runtime
+    `9d62ee0af657` from pipeline 95920. It adds the deadline upload, the 30-second upload
+    limit, and `FAILURE_LOG_HIDE_S3_KEYS`. At 23:54 UTC on December 3, probes of both wrappers
+    on it hid both keys from the command, sent `TERM` to the command at the delete, and read
+    each bundle back from S3.
+    [Probes](tmp/tasks/dev/s3-keys-hidden-1203/README.md#cluster-probe)
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
     the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
