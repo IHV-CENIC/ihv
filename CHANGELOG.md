@@ -2,6 +2,13 @@
 
 ## 2026-12-03
 
+- Pin sorter image `57b7daf2` and deploy the repository sorter template. The old pin,
+  `e4ce7ced`, predated the November 17 move to `ingestion/sorter`, so the template's module
+  could not start on it. On `57b7daf2` a dry run that wrote nothing matched the live report,
+  and three fresh sets got the same blocks. The live sorter now reads PostGIS boundaries
+  directly and runs runtime `ad305d56`.
+  [Dry runs](tmp/tasks/dev/sorter-template-qualify-1203/README.md)
+
 - Let the alert-audit backup wait through Central S3 HTTP 503 `SlowDown`. The Central retry
   hook now repeats a verified read or a create-only PUT after HTTP 503, up to five requests in
   about 30 seconds. An unconditional write keeps the SDK budget.

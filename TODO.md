@@ -225,32 +225,34 @@
 
 - [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. All 30 repository
   references and both MCP restart senders now use `ad305d56`, and tests require that digest.
-  Every live consumer except the sorter runs it. The last eight senders moved at 16:43 UTC on
-  December 3. Before that, a quiet import probe passed, and each server diff showed only the
-  runtime, package paths, env order, and one image digest pin. Both dead-man checks, the
-  Dagster Pod health check, and the CephFS free-space check passed on `ad305d56` by 17:01 UTC.
-  Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which the email
-  flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty value in
-  `env`. This move came before the December 4 natural runs that were to gate it, because every
-  sender path had passed a probe on `ad305d56`. A runtime fault would therefore reach every
-  sender at once. Each saved live object can restore its sender with one apply. Next, verify
-  the first natural runs of `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC on
-  December 4, the CVAT backups at 06:07 UTC on December 4, and the other restart senders on
-  December 5.
+  Every live consumer runs it. The last eight senders moved at 16:43 UTC on December 3, and the
+  sorter moved with its template at 17:24 UTC. Before that, a quiet import probe passed, and
+  each server diff showed only the runtime, package paths, env order, and one image digest pin.
+  Both dead-man checks, the Dagster Pod health check, and the CephFS free-space check passed on
+  `ad305d56` by 17:01 UTC. Every sender posts failures to the IHV Slack through
+  `ihv-failure-slack`, which the email flag does not stop. A probe must therefore set
+  `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the December 4 natural
+  runs that were to gate it, because every sender path had passed a probe on `ad305d56`. A
+  runtime fault would therefore reach every sender at once. Each saved live object can restore
+  its sender with one apply. Next, verify the first natural runs of `ihv-s3-to-cephfs-nightly`
+  and `jhub-proxy-restart` at 02:00 UTC on December 4, the CVAT backups at 06:07 UTC and the
+  sorter at 09:00 UTC on December 4, and the other restart senders on December 5.
   [Remaining senders and saved live objects](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#remaining-senders-on-ad305d56),
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   and
   [wrapper probes](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#python-wrapper-sender-on-ad305d56)
 
-- [ ] Qualify the repository sorter template before it replaces the live
-      `ihv-sort-unsorted-nightly` CronJob. Since commit `bbf68173` on August 26, the template
-      reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and exports
-      no KMZ file. The live sorter still exports a KMZ file and runs
-      `scripts.ihv_sorter.sort_unsorted_media_by_block` on runtime `c6dfe4dc`, and its nightly
-      runs pass. Verify the new module in the pinned sorter image with a dry run that writes
-      nothing. Then apply the template, which also moves the sorter to `ad305d56`. Until then,
-      the repository pins `ad305d56` for the sorter, but the live sorter runs `c6dfe4dc`.
-      [Sorter diff](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/ad305d56/remaining-diff/ihv-sort-unsorted-nightly.diff)
+- [/] Verify the first natural run of the repository sorter template at 09:00 UTC on
+  December 4. The template reads PostGIS boundaries in
+  `ingestion.sorter.sort_unsorted_media_by_block` and exports no KMZ file. On December 3 the
+  pinned sorter image `e4ce7ced` failed a dry run, because it predates the November 17 move to
+  `ingestion/sorter`. A dry run on the new image `57b7daf2` reused all 99 sets in 43 seconds,
+  and its report matched the live report except for timestamps. Three fresh M3M sets got the
+  same blocks as the live report. At 17:24 UTC the install script applied the template with
+  `57b7daf2` and runtime `ad305d56`. A guarded JSON patch then removed the stale
+  `secure-rclone-failure-wrapper` init container, and the server diff is empty. If the natural
+  run fails, replace the CronJob with the saved object.
+  [Dry runs and deployment](tmp/tasks/dev/sorter-template-qualify-1203/README.md)
 
 - [/] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
   3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check
