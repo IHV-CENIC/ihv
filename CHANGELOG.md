@@ -2,6 +2,15 @@
 
 ## 2026-12-03
 
+- Move the CephFS WebDAV server to a West node at 03:58 UTC. It was the last of six Pods that
+  read West claims from nodes outside West. Its one Pod is ready, and the public endpoint
+  answers HTTP 200.
+  [Apply log](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
+- Deploy the PostGIS TLS checks on image `b1629f33` with the module
+  `map.postgres.postgres_tls_probe`, as the repository has pinned since November 17. The live
+  CronJobs still ran `ea0e4fd6` with the old module path. A native copy of each TLS check
+  passed on the new image first.
+  [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
 - Give the CVAT and PostGIS TLS checks a 600-second Job deadline. On December 3 a first image
   download took 6 minutes and failed the 180-second CVAT check before it ran. The probe limits
   each socket operation to 5 seconds, and each check still ends before its next 15-minute run.

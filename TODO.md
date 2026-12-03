@@ -230,10 +230,12 @@
   3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check
   ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
   - [x] Set a 600-second deadline for the three TLS CronJobs, live and in the repository.
-  - [ ] Give both TLS checks one image digest. The repository pins PostGIS to `b1629f33` with
-        the module `map.postgres.postgres_tls_probe`, but the live CronJobs still run
-        `ea0e4fd6` with the old module path. CVAT runs `b5181980`. Run a native copy of each
-        check on the new digest before the deploy.
+  - [x] Deploy the PostGIS TLS image `b1629f33` and module path. The repository had pinned them
+        since November 17, but the live CronJobs ran `ea0e4fd6`. Native copies of both TLS
+        checks passed on `b1629f33`.
+        [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
+  - [ ] Move the CVAT check to `b1629f33` with its TLS reload sidecar at the next coordinated
+        CVAT PostgreSQL restart. A test keeps the check on the sidecar's image, `b5181980`.
   - [ ] Move failure runtime consumers to `52986759` in groups. Each node downloads the new
         digest once, and the autoscaler deadline is 300 seconds.
 
@@ -287,12 +289,13 @@
   [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) Six Pods
   read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on
   December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the
-  hub. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) Commit
-  `c63ce276` gives the WebDAV server a West preference, and a waiting script applies it before
-  the 04:00 UTC restart. Next, verify that WebDAV moved. The Pacific replica memory task ends
-  when that replica retires. Delete no claim or database resource without the user's approval
-  for that object, because an operator can delete its claim.
-  [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
+  hub. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At
+  03:58 UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West with its West
+  preference from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in West.
+  [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log) The
+  Pacific replica memory task ends when that replica retires. Delete no claim or database
+  resource without the user's approval for that object, because an operator can delete its
+  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
 
 ### Maintenance
 
