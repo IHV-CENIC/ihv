@@ -7,7 +7,7 @@
   answers HTTP 200.
   [Apply log](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
 - Deploy the PostGIS TLS checks on image `b1629f33` with the module
-  `map.postgres.postgres_tls_probe`, as the repository has pinned since November 17. The live
+  `map.postgres.postgres_tls_probe`. The repository pinned both on November 17, but the live
   CronJobs still ran `ea0e4fd6` with the old module path. A native copy of each TLS check
   passed on the new image first.
   [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
