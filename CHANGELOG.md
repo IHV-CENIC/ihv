@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- Restore the JupyterHub idle culler's role. From October 30 the admin role at
+  `hub.config.JupyterHub.load_roles` replaced the chart's role list, so the culler got HTTP 403
+  and culled no idle server. The admin role is now under `hub.loadRoles`, and a test forbids
+  `load_roles` under `hub.config`. Release revision 50 went live at 08:40 UTC, and the culler's
+  first user list request got HTTP 200.
+  [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
 - Point the `map-dagster-restart` failure capture at `map-dagster-webserver`. From September 11
   it named `map-dagster-services`, which no Deployment has, so a failed restart saved no Pods.
   A test now requires that each restart sender's script names its capture target. A failing

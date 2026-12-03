@@ -1,5 +1,12 @@
 #Helm Jupyterhub Config
 hub:
+  # The chart appends these roles to its own list, which holds the idle culler's role.
+  # hub.config.JupyterHub.load_roles would replace that list and stop idle culling.
+  loadRoles:
+    admin:
+      users: ["ordingj@sonoma.edu"]
+      groups: []
+      services: []
   config:
     Authenticator:
       # Access is constrained by CILogon's per-IdP allowed_domains policy below.
@@ -29,11 +36,6 @@ hub:
     JupyterHub:
       admin_access: true
       admin_users: ["ordingj@sonoma.edu"]
-      load_roles:
-        - name: admin
-          users: ["ordingj@sonoma.edu"]
-          groups: []
-          services: []
       authenticator_class: cilogon
     KubeSpawner:
       automount_service_account_token: false

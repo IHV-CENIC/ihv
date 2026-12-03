@@ -102,6 +102,18 @@
 
 ### Priority
 
+- [x] Restore the JupyterHub idle culler's role. From October 30 `notebooks/k8s/config.yaml`
+      set `hub.config.JupyterHub.load_roles` to the admin role only, which replaced the chart's
+      role list and dropped the `jupyterhub-idle-culler` role. The culler got HTTP 403 every 10
+      minutes and culled no idle server. The admin role is now under `hub.loadRoles`, and a
+      test forbids `load_roles` under `hub.config`. Revision 50 went live at 08:40 UTC on
+      December 3, and the culler's first user list request got HTTP 200.
+      [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
+
+- [ ] Confirm the first idle user server cull after the culler role fix. When a user server
+      stays idle for one hour, check the hub log for the culler's delete request and a 2xx
+      response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
+
 - [/] Apply the repository weather.gov observation sync manifest. The live CronJob still runs
   collectors `e691864d` with the old `dashboard.thingsboard` module and runtime `035a3db2`. The
   repository has pinned collectors `7665abc1` and the `sensors.thingsboard` module since
