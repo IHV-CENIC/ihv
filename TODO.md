@@ -225,6 +225,13 @@
   the runtime build that adds the failed-Job sweeper, and qualify that build for the senders.
   [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
 
+- [ ] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
+      3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no
+      check ran. Set a 600-second deadline for the two TLS checks and give them one TLS image
+      digest. Move failure runtime consumers to `52986759` in groups. Each node downloads the
+      new digest once, and the autoscaler deadline is 300 seconds.
+      [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
+
 - [ ] Diagnose the December 2 CVAT East backend backup failure. The 06:27 UTC run reached its
       retry limit at 06:42 UTC, and its Pod was gone 1.5 hours later. A wrapped rerun passed at
       09:04 UTC. A later failure keeps its log in `s3://ihv-cenic/_logs/`. Check the December 3
