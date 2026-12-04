@@ -9,6 +9,12 @@ const columns = [
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const bytesPerMiB = 1024 ** 2;
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+const splatTimeFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
 export function splatSources(trial) {
   const explicit = Array.isArray(trial.source) ? trial.source : [trial.source];
@@ -103,6 +109,15 @@ export function attachReviewCatalog(region, trials, activeKey) {
       if (field === "bytes" && values.bytes) {
         cell.textContent = `${sizeFormat.format(values.bytes / bytesPerMiB)} MiB`;
         if (values.bytes === trial.bytes) cell.title = `${sizeFormat.format(bytes)} bytes`;
+      } else if (
+        field === "splatDate" &&
+        values.splatDate &&
+        Number.isFinite(values.splatTime)
+      ) {
+        const time = document.createElement("time");
+        time.dateTime = trial.splatCreatedAt;
+        time.textContent = `${values.splatDate} ${splatTimeFormat.format(values.splatTime)}`;
+        cell.append(time);
       } else {
         cell.textContent = values[field] || "—";
       }
@@ -139,6 +154,7 @@ export function attachReviewCatalog(region, trials, activeKey) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
+    if (field === "splatDate") button.title = "Export date and time in Pacific Time";
     const arrow = document.createElement("span");
     arrow.setAttribute("aria-hidden", "true");
     button.append(arrow);

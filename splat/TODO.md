@@ -12,6 +12,9 @@ done.
 
 ## Priority Tasks
 
+- [x] Show export hours and minutes in the Splat date column. Verify display and chronological
+      sorting on all 63 public catalog entries.
+
 - [x] Make viewer zoom move the camera and orbit target together. Verify travel past the old
       target in both directions, lateral pan, and camera restore. Verified in the public
       viewer.

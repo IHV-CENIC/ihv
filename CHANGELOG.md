@@ -2,6 +2,9 @@
 
 ## 2026-12-04
 
+- Show the export time in the Splat date column as `HH:mm` in Pacific Time.
+  [Viewer table](splat/review/README.md)
+
 - Retire the EM300-DI from repository tooling and maintained guides. The user confirms no
   current or future deployment at IHV. Remove its audit, profile synchronizer, pinned decoder
   and their tests and fixtures. Remove its forced full-history window from the fleet backfill.
