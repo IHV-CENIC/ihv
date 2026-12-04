@@ -151,3 +151,12 @@ bench checks. Component implementation work stays in the component repository's 
       longer has EM300-DI tooling or a full-history backfill for it. The shared inventory
       policy excludes it. The guides label its record historical.
       [Historical record](CHIRPSTACK.md#historical-em300-di-record)
+
+- [ ] Regenerate `data/device_block_map.json`, `../GIS/data/IHV Sensors.csv`, and
+      `dashboard/thingsboard/device_health.json` from live reads, so the EM300-DI entry leaves
+      them. Review every unrelated change in each diff before the commit. The public sensor
+      list drops the EM300-DI name with the next API image after that.
+
+- [WAIT] Delete the EM300-DI ChirpStack device and application, and its ThingsBoard device and
+  integrations. The repository no longer uses them. Wait: the user's explicit approval for each
+  live object.
