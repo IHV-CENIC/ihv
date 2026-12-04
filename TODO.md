@@ -466,6 +466,12 @@
 
 ## Deferred
 
+- [ ] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
+      network error. At 07:00 UTC on December 4 one DNS lookup failure (`EAI_AGAIN`) in
+      `fetch_registry_token` failed the `dagster` build of pipeline 95971 after the image was
+      built. Do this only if the failure happens again. Keep HTTP errors as failures.
+      [Job log](tmp/tasks/dev/registry-dns-1204/job-203519.log)
+
 - [x] Add Deployment support to `rotate-collector-tokens.py` before the next PurpleAir token
       rotation. The helper now records the PurpleAir replica count, scales the Deployment to 0,
       and waits up to 90 seconds for its Pod to end. After the token checks pass, it restores
