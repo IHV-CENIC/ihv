@@ -68,6 +68,12 @@ The 0.995 cutoff preserves the most canopy and leaves the most opacity along the
 guarded run has slightly more sky-edge opacity and less canopy coverage than the earlier
 verified mask. Use raw PaGeR and DA3 0.90 to review the intermediate trade-offs.
 
+The December 4 visual review preferred raw PaGeR among the PaGeR variants and raw DA3 overall
+for sky removal. Use raw DA3 at 0.50 for the next comparison on the separate, verified
+144-position walk at 798–834 seconds. Compare with the earlier mask recipe at the same poses,
+split, and training settings. Measure residual sky and retained canopy on the same held-out
+views before choosing a default for other captures.
+
 [Raw PaGeR](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360pagersky2k) ·
 [PaGeR threshold only](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360pagerthresholdsky2k)
 ·

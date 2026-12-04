@@ -34,6 +34,11 @@ done.
       views. Keep the earlier verified i360 training recipe and record the trade-offs for
       review. [Results and settings](SKY_MASK_TRIALS.md)
 
+- [ ] Verify that raw DA3 at 0.50 transfers to the separate 144-position i360 walk at 798–834
+      seconds. Reuse the native stitch and compare against the earlier mask recipe with fixed
+      geometry and the same held-out views. Compare residual sky and retained canopy before
+      choosing a default. [Visual review and settings](SKY_MASK_TRIALS.md)
+
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
       and verify catalog entries against public range reads.
@@ -50,10 +55,10 @@ done.
   a saved match database. Its fully registered 48-capture window failed the GPS path check with
   8.92 m held-out RMS error. Two shorter windows registered 24 of 24 captures but also failed
   the path check. The calibrated match filter reduced coverage. The single-facing control and
-  GPS-prior test each registered two images. A 4 fps test covers seconds 30–56. The first
-  cross-batch window has features and awaits matching. The inventory gives 71 windows with at
-  least 16 shared captures. Qualify seams and the full camera path before training. Compare
-  shared views with the compact foliage experiment.
+  GPS-prior test each registered two images. At 4 fps, all four opening windows registered 48
+  of 48 captures each. All failed the GPS and walking speed checks. The first cross-batch
+  window has features and awaits matching. The inventory gives 71 windows with at least 16
+  shared captures. Extend from a verified camera path and qualify each seam before training.
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
