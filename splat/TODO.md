@@ -35,9 +35,9 @@ done.
       review. [Results and settings](SKY_MASK_TRIALS.md)
 
 - [/] Verify that raw DA3 at 0.50 transfers to the separate 144-position i360 walk at 798–834
-  seconds. The CPU cohort verified 496 training and 52 held-out views. Compare DA3, PaGeR, and
-  the earlier SegFormer mask at fixed geometry. Measure residual sky and retained canopy on the
-  same held-out views before changing the recipe.
+  seconds. The SegFormer reference trained at 640 px for 2,000 steps on 496 training views with
+  52 held-out views. Compare DA3, PaGeR, and SegFormer at fixed geometry. Measure residual sky
+  and retained canopy on the same held-out views before changing the recipe.
   [Visual review and settings](SKY_MASK_TRIALS.md)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
@@ -62,22 +62,24 @@ done.
   shared captures. Extend from a verified camera path and qualify each seam before training.
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
-- [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
+- [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
   post more than 1.5 m off. The 64-capture revisit has masks and features. Matching its saved
   descriptors to the earlier i360 pass gave six candidate poses with held-out median error
-  below 3 px, with support concentrated in small image regions. GPU matching waits for West
-  capacity. Verify independent drone landmarks before composition.
+  below 3 px, with support concentrated in small image regions. GPU matching completed for the
+  64-capture revisit. Qualify its mapping windows and verify independent drone landmarks before
+  composition.
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
-  Wait: West GPU capacity for the matching Job, as the item states.
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
   reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and published
   1,366-frame reference. Qualify the clip 0006 and 0007 trajectories before extending beyond
   the clip 0008 matched patch. The clip 0008 transform leaves 6.64 m RMS on 454 time-bracketed
   cameras in clip 0006 and 4.32 m on 494 in clip 0007. Local fits still leave large residuals
-  in several held-out intervals. Verify ties and coverage before training those sections.
-  Compare common render pixels, coverage, and seams in the full results.
+  in several held-out intervals. Only two of 8,301 verified pairs exceed 45 m separation in
+  recorded camera position. Verify exact shared frames for fixed camera anchors and keep
+  independent checks before training. Compare common render pixels, coverage, and seams in the
+  full results.
   [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
   [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
   [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
@@ -99,10 +101,10 @@ done.
     [Foliage comparison](../tmp/tasks/splat/ground-matching-20261120/sky-foreground-restore/README.md)
     and
     [terrain lift](../tmp/tasks/splat/ground-matching-20261120/compact-quality/ground-lift-proof.json).
-  - Train the standalone 798–834 second walk only when the exact image and GPU capacity are
-    available. Use the verified 144-position stitch and 640 px cache with a 5 GiB host request.
-    Require independent landmarks before cross-row alignment.
-    [Ground pilot](../tmp/tasks/splat/ground-matching-20261120/)
+  - Review the standalone 798–834 second walk with the earlier SegFormer sky mask. Use the
+    verified 144-position stitch and 640 px cache for the foundation-model comparison. Require
+    independent landmarks before cross-row alignment.
+    [Adjacent walk](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjsegformer2k)
   - Compare the 222-capture cadence retry and wider 8k reference on the same held-out views and
     corridor. Preserve the accepted first 120 poses, physical split, and seam gates. Measure
     packed-cache transfer before expanding placement.

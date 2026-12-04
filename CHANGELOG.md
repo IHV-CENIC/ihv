@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+- Publish the separate B North i360 walk from 798–834 seconds as the SegFormer sky-mask
+  reference. The fixed-camera run uses 144 physical positions, 496 training views, and 52
+  held-out views.
+  [Adjacent walk](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjsegformer2k)
+
 - Add the B North July 13 southbound drone control to the standalone viewer. Train the
   fixed-calibration straight leg for 4,000 steps from 20 training views and check three
   held-out views. Use the control to review the two ground layers and perimeter artifacts.

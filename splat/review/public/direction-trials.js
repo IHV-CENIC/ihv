@@ -1,4 +1,32 @@
 export const directionTrials = {
+  bnorthi360adjsegformer2k: {
+    bytes: 74467809,
+    label: "i360 · adjacent walk · SegFormer reference",
+    steps: "2,000",
+    psnr: "11.34",
+    ssim: "0.211",
+    size: "71.0",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-04",
+    splatCreatedAt: "2026-12-04T21:38:39Z",
+    file: "data/experiments/bnorthi360adjsegformer2k-994a64b8ba609e9bf1c6c4ef4b8069837ee6d09d60a3e949c382a5a0d503bbdb.ply",
+    parameters: "i360 · 144 positions · SegFormer reference · 2k",
+    publication: "experiment",
+    description:
+      "The adjacent 45.64 m walk uses 144 stabilized camera positions and the same frozen geometry and split as the other adjacent sky trials. 496 training views, 52 held-out views, and 300,267 Gaussians.",
+    warning: "Compare sky clearance and canopy coverage.",
+    cameraFrame: "bnorthi360adjsegformer2k",
+    overview: {
+      p: [1.3892951745539905, -1.6069728575646876, 1.1390139666199686],
+      target: [0.028799893334507942, 0.008615288883447647, -0.017407022416591644],
+    },
+    source: "i360",
+    generation: {
+      "Sky mask": "SegFormer reference",
+      Training: "2,000 steps at 640 px, seed 42, fixed camera poses",
+    },
+  },
   bnorthdronesouth4k: {
     bytes: 67479169,
     label: "Drone · southbound control · 4k",
