@@ -40,14 +40,14 @@ in a fresh checkout.
   diagnosis record was not kept. Blocker: the timer readbacks need a person with local access
   to the installed devices.
 
-- [ ] Test a read-only bridge from the Govee account to IHV MQTT for the H5901 timer and H5044
-      gateway. Check which events the timer exposes through the
-      [Govee MQTT event API](https://developer.govee.com/reference/subscribe-device-event). If
-      watering events are missing, check the account stream from the
-      [H5901 hardware test](https://github.com/lasswellt/govee-homeassistant/issues/135). Run a
-      short watering cycle from the app. Compare valve open and close timestamps and any
-      reported water volume with the app history. Publish verified fields on a dedicated IHV
-      MQTT topic.
+- [WAIT] Test a read-only bridge from the Govee account to IHV MQTT for the H5901 timer and
+  H5044 gateway. Check which events the timer exposes through the
+  [Govee MQTT event API](https://developer.govee.com/reference/subscribe-device-event). If
+  watering events are missing, check the account stream from the
+  [H5901 hardware test](https://github.com/lasswellt/govee-homeassistant/issues/135). Run a
+  short watering cycle from the app. Compare valve open and close timestamps and any reported
+  water volume with the app history. Publish verified fields on a dedicated IHV MQTT topic.
+  Wait: the user's Govee API key and a short watering cycle run from the Govee app.
 
 - [ ] Add soil probe depth history to the
       [PostGIS sensor catalog](../map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
@@ -58,10 +58,11 @@ in a fresh checkout.
       through the public API and [export scripts](sensor-exports/README.md). Join each reading
       by its observation time. Test both sides of a redeployment and the exact transition time.
 
-- [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
-      Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration
-      and prepare rollback before upgrading one device at a time.
-      [Firmware audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
+- [SKIP] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
+  Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration and
+  prepare rollback before upgrading one device at a time. Blocker: each upgrade needs a person
+  at the device with the LA66 OTA adapter.
+  [Firmware audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
   - [ ] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
         before updating the fleet. Map the remaining fields and qualify nondefault SDI tables,
         other models, and recovery. See the
@@ -83,13 +84,14 @@ in a fresh checkout.
   to S2103. Obtain an explicit supported firmware/storage contract. Blocker: the vendor has not
   supplied a supported firmware or storage contract.
 
-- [ ] Qualify the inactive RAK seismic prototype before future deployment. Exclude it from
-      active-fleet delivery, RF-loss and recovery completion criteria. Configure its current
-      credentials, verify joining and telemetry, and validate persistent buffering before
-      deployment.
+- [SKIP] Qualify the inactive RAK seismic prototype before future deployment. Exclude it from
+  active-fleet delivery, RF-loss and recovery completion criteria. Configure its current
+  credentials, verify joining and telemetry, and validate persistent buffering before
+  deployment. Blocker: the prototype needs a person to power it and check it on a bench.
 
-- [ ] Add gateway-level protection for devices that cannot buffer. Commission a second,
-      independently powered and connected gateway with overlapping RF coverage.
+- [SKIP] Add gateway-level protection for devices that cannot buffer. Commission a second,
+  independently powered and connected gateway with overlapping RF coverage. Blocker: the site
+  needs a second gateway with its own power and network link.
 
 - [/] Confirm DLOS8N repeater mode works with an LA66 in its USB port. Component requirements,
   firmware evidence and bench acceptance belong in the
