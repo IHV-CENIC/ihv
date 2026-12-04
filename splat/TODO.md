@@ -68,9 +68,12 @@ done.
   window has saved features. The inventory gives 71 windows with at least 16 shared captures.
   The fixed-anchor extension reaches five more captures with 0.32 m held-out GPS RMS. The
   strict run registers 29 of 56 captures. The looser run registers 50 but fails GPS and walking
-  speed checks. A new 4 fps extraction adds 48 captures from 834 to 846 seconds. GPU matching
-  with 24 accepted anchors finished. Audit the two 48-position windows and their 24-position
-  overlap before extension.
+  speed checks. A new 4 fps extraction adds 48 captures from 834 to 846 seconds. Both free
+  48-position solves fail path checks. Freezing accepted overlap poses gives 0.26 m held-out
+  GPS RMS with all eight independent overlap positions recovered. The last two new poses jump.
+  The preceding 46 new positions pass the path check. Merge them with the 144-position walk and
+  check native training support.
+  [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
 - [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
