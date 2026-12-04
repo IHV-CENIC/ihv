@@ -8,6 +8,11 @@
 - Show the export time in the Splat date column as `HH:mm` in Pacific Time.
   [Viewer table](splat/review/README.md)
 
+- Close the static InfluxDB `device_meta` proposal without a write. No Flux dashboard reads
+  InfluxDB, the export tool joins the device map in Python, and the public API joins inventory
+  fields at read time. Mark field-blocked sensor tasks as skip or wait with their blockers.
+  [Sensor tracker](sensors/TODO.md#analysis-and-dashboards)
+
 - Overlay an earlier window in the map sensor history. **Compare with** loads the same
   measurement 1, 7, or 28 days earlier, with the same length and interval. Dashed lines in the
   same colors show it on the loaded window's times, and a second table summarizes it. A failed

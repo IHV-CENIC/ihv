@@ -142,9 +142,12 @@ bench checks. Component implementation work stays in the component repository's 
   [qualification plan](SOLAR_TEMPERATURE.md#qualification-before-derived-readings). Blocker:
   the site has no colocated, aspirated air reference beside the EM500-CO2 sensors.
 
-- [ ] Consider static `device_meta` enrichment for historical Flux queries through
+- [x] Consider static `device_meta` enrichment for historical Flux queries through
       `tmp/write_influxdb_device_meta.py`. Preserve ingestion behavior.
-      [Dashboard plan](dashboard/DASHBOARD.md)
+      [Dashboard plan](dashboard/DASHBOARD.md) Result: not needed. No Flux dashboard reads
+      InfluxDB. The export tool joins `data/device_block_map.json` in Python, and the public
+      API joins inventory fields at read time. A `device_meta` write would add unread data to
+      the production bucket.
 
 ## Legacy devices and shared cleanup
 
