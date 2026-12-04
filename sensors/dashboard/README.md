@@ -710,8 +710,8 @@ We need:
 
 If we want a local handoff file, copy
 `sensors/dashboard/thingsboard-credentials.secret.yaml.example` to
-`sensors/thingsboard-credentials.secret.yaml`, fill in the live values, and keep the populated
-`.secret.yaml` file out of git.
+`_private/credentials/thingsboard-credentials.secret.yaml`, fill in the live values, and keep
+the populated `.secret.yaml` file out of git.
 
 ThingsBoard supports two practical auth paths for this repo:
 
@@ -836,8 +836,8 @@ For ThingsBoard, sign in through the live UI, confirm we can open the dashboard,
 fresh JSON snapshot before changing widgets, datasources, or aliases.
 
 To skip Swagger for the first hop, use `thingsboard_auth.py`. It reads
-`sensors/thingsboard-credentials.secret.yaml` and creates an API-key, static-JWT, or
-username/password `thingsboard_transport.py` session. The `thingsboard_inventory.py` module
+`_private/credentials/thingsboard-credentials.secret.yaml` and creates an API-key, static-JWT,
+or username/password `thingsboard_transport.py` session. The `thingsboard_inventory.py` module
 uses that session to confirm the current user through `/api/auth/user`. It normalizes
 tenant/customer IDs through `thingsboard_entities.py`. It delegates dashboard reads to
 `thingsboard_dashboards.py`.
