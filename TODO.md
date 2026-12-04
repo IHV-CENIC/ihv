@@ -240,8 +240,10 @@
     the original workload checks. At 22:34 UTC on December 3, all three still had the
     `nautilus.io/issue` taint, and Haosu-22 also had a `self-node-remediation` taint.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md)
-  - Qualify production delivery and capture on `bak-hpc1.csub.edu`. Review on December 4.
-    [CSU retry fixture](tmp/tasks/dev/csub-retry-nPJEGi/README.md)
+  - Qualify production delivery and capture on `bak-hpc1.csub.edu`. The node was cordoned at
+    02:14 UTC on December 4, so its copies could not run. Review on December 11.
+    [CSU retry fixture](tmp/tasks/dev/csub-retry-nPJEGi/README.md) and
+    [December 4 review](tmp/tasks/dev/node-review-1204/README.md#current-faults)
   - Qualify scheduled backend backup and coordinated cloud capture on Fullerton GPU 06.
     Namespace access cannot trace the link that drops full-size TLS segments. Keep the hold.
     Repeat the paired TLS Jobs monthly, and clear the hold only after the default attempts
@@ -370,10 +372,12 @@
   `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the December 4 natural
   runs that were to gate it, because every sender path had passed a probe on `ad305d56`. A
   runtime fault would therefore reach every sender at once. Each saved live object can restore
-  its sender with one apply. Next, verify the first natural runs of `ihv-s3-to-cephfs-nightly`
-  and `jhub-proxy-restart` at 02:00 UTC on December 4, the CVAT backups at 06:07 UTC and the
-  sorter at 09:00 UTC on December 4, and the other restart senders on December 5. The new
-  `ihv-purpleair-sync-restart` first runs at 03:17 UTC on December 5.
+  its sender with one apply. On December 4 the natural runs on `ad305d56` passed:
+  `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC, the three CVAT backend
+  backups from 06:07 UTC, and `cvat-coordinated-backup-east` at 06:47 UTC. The sorter failed at
+  import for a reason apart from the runtime, and its fix is in the sorter item below. Next,
+  verify the other restart senders on December 5. The new `ihv-purpleair-sync-restart` first
+  runs at 03:17 UTC on December 5.
   [Remaining senders and saved live objects](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#remaining-senders-on-ad305d56),
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   and
