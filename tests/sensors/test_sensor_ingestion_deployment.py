@@ -7,6 +7,8 @@ from typing import Any, cast
 import pytest
 import yaml
 
+from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
+from k8s.nodes.cluster_node_exclusions import load_manifest
 from sensors.chirpstack import sync_postgres_http_integration as integration_sync
 from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
 from tests.support.sensor_ingestion_support import REPO_ROOT
@@ -48,7 +50,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert {
         "key": "kubernetes.io/hostname",
         "operator": "NotIn",
-        "values": ["bak-hpc2.csub.edu"],
+        "values": load_manifest(NODE_MANIFEST)["profiles"]["core-services"],
     } in node_terms[0]["matchExpressions"]
     assert deployment["spec"]["template"]["spec"]["affinity"]["podAntiAffinity"] == {
         "requiredDuringSchedulingIgnoredDuringExecution": [
