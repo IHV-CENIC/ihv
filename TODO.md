@@ -319,12 +319,18 @@
     copies at 05:37 and 05:47 UTC on December 4. Check that each run passes and that a failed
     run leaves its log under `_logs/job/ihv-cenic/<name>/`. The `qdrant-snapshot-east` run at
     03:43 UTC failed in 5 seconds, because its node `ucm-fiona01` was not Ready and Qdrant was
-    down. The wrapper ran and kept the traceback. Check its `_logs` copy with the others.
-    [Qdrant run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-qdrant-run)
-    The repository now pins runtime `e445cdde`, which holds the `9d62ee0af657` changes: the
-    deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On December 4
-    its wrapper probes passed as on December 3. After the December 4 and 5 checks of
-    `ad305d56`, move these five CronJobs to it live.
+    down. The wrapper ran and kept the traceback.
+    [Qdrant run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-qdrant-run) On
+    December 4 the Central copy passed. The East copy failed, because `ucm-fiona01` went
+    NotReady at 06:34 UTC and its Pod was evicted. Both failed runs kept complete bundles under
+    `_logs/job/ihv-cenic/`. Both regional CronJobs now avoid the `core-services` hosts, and the
+    manual East copy `regional-s3-artifacts-east-manual-1204` runs. Check that it passes, and
+    check `map-dagster-artifacts-east`, which still runs.
+    [Regional copies](tmp/tasks/dev/regional-copy-nodes-1204/README.md) The repository now pins
+    runtime `e445cdde`, which holds the `9d62ee0af657` changes: the deadline upload, the
+    30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On December 4 its wrapper probes
+    passed as on December 3. After the December 4 and 5 checks of `ad305d56`, move these five
+    CronJobs to it live.
     [Probes](tmp/tasks/dev/alert-digest-qualify-1204/README.md#wrapper-probes)
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and

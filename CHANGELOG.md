@@ -20,6 +20,12 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Keep both regional S3 copy CronJobs off the 9 `core-services` West hosts. The East copy of
+  December 4 lost its Pod at 06:34 UTC, when `ucm-fiona01` went NotReady. That node booted 21
+  times in 7 days. `storage/k8s/regional-s3-artifacts.yaml` is now a node-exclusion target, and
+  a test requires the profile on both CronJobs. The live CronJobs got only the affinity at
+  07:18 UTC, and a manual East copy started. The failed East and Qdrant runs both kept complete
+  capture bundles in S3. ([record](tmp/tasks/dev/regional-copy-nodes-1204/README.md))
 - Run the CVAT TLS check and the CVAT PostgreSQL `tls-reload` sidecar on the PostGIS TLS image
   `b1629f33`, with the `map.postgres` module paths. A node now downloads one TLS image for both
   databases. The user approved the restart. Helm revision 41 restarted `cvat-postgresql-0` at

@@ -1214,6 +1214,7 @@
     "sensors/influxdb/runtime/influxdb-restore-drill.yaml",
     "storage/k8s/cvat-backend-backup.yaml",
     "storage/k8s/dagster-artifacts-east.yaml",
+    "storage/k8s/regional-s3-artifacts.yaml",
     "storage/k8s/ihv-data-cephfs-east-mirror.yaml",
     "storage/k8s/ihv-data-cephfs-pacific-mirror.yaml",
     "storage/k8s/cvat-coordinated-backup.yaml",

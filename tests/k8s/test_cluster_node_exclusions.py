@@ -429,3 +429,24 @@ def test_cpu_placement_requires_a_job():
         constrain_cpu_job_nodes(
             {"kind": "Deployment"}, profiles=["dagster-runs"], node_inventory=[]
         )
+
+
+def test_regional_copies_avoid_the_unstable_west_hosts():
+    """Keep the 12-hour regional S3 copies off the West hosts that restart often.
+
+    On December 4 the East copy lost its Pod when `ucm-fiona01` went NotReady.
+    """
+    data = load_manifest(MANIFEST)
+    path = "storage/k8s/regional-s3-artifacts.yaml"
+    assert path in data["targets"]
+    documents = yaml.safe_load_all((ROOT / path).read_text())
+    cronjobs = [doc for doc in documents if doc and doc["kind"] == "CronJob"]
+    assert {cronjob["metadata"]["name"] for cronjob in cronjobs} == {
+        "regional-s3-artifacts-central",
+        "regional-s3-artifacts-east",
+    }
+    for cronjob in cronjobs:
+        affinity = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"]
+        assert _required_hostname_exclusions(affinity) == set(
+            data["profiles"]["core-services"]
+        ), cronjob["metadata"]["name"]
