@@ -170,12 +170,15 @@ done.
     - [WAIT] Verify the summary on the next admitted public RGB and multispectral STAC
       products. Wait: the next admitted public RGB and multispectral STAC products.
 
-- [ ] Diagnose the concurrent RGB processor and controller failures. Recover termination or
-      host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
-      placement and scratch access for an isolated full-source trial. Capture Pod termination
-      details before they expire. Preserve the original Jobs, shared logs, source-position
-      hold, and final quality gates.
-      [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+- [WAIT] Diagnose the concurrent RGB processor and controller failures. Recover termination or
+  host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
+  placement and scratch access for an isolated full-source trial. Capture Pod termination
+  details before they expire. Preserve the original Jobs, shared logs, source-position hold,
+  and final quality gates.
+  [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+  Wait: the user's approval of an isolated full-source RGB trial. On December 4 no October 15
+  Pod remained, and the namespace cannot read host logs. Only a new trial with failure capture
+  can supply evidence.
 
 <!-- working-on: Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial. -->
 
