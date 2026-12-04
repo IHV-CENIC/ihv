@@ -2,6 +2,17 @@
 
 ## 2026-12-04
 
+- Let `rotate-collector-tokens.py` rotate the PurpleAir token now that PurpleAir runs as a
+  Deployment. The helper records the replica count, scales the Deployment to 0, and waits up to
+  90 seconds for its Pod to end. After the token checks pass, it restores the recorded count.
+  The weather.gov CronJob keeps its suspension and verification Job.
+  - A journal from before the cutover recorded the PurpleAir CronJob. The helper stops on it
+    before it scales the Deployment.
+  - `collector-proof.py` reads the first cycle of the restored Pod and requires a success.
+  - Local tests cover lost replies, interruptions during the token steps, a Pod that does not
+    end, a replaced Deployment, and a Deployment that was already at 0. No live rotation has
+    used the new path.
+
 - Run the PurpleAir sync as a Deployment. The CronJob started a new Pod every 10 minutes, so a
   node that had to download the images first could fail the run. The service
   `sensors.purpleair.service` runs the unchanged wrapped sync at start and at each 10-minute

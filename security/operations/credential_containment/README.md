@@ -35,8 +35,8 @@ changing a collector. A local file lock prevents simultaneous reuse of the same 
 Each collector stays suspended until fresh server and Secret reads match the frozen old or new
 token. The helper updates only the remaining old side. UID and resource-version tests guard
 Kubernetes patches. Unknown tokens, changed identities, active producers, and failed checks
-stop the helper. It does not poll for an active producer to finish. Rerun after that producer
-finishes. Preserve the journal and resolve a reported mismatch before reuse.
+stop the helper. It does not poll for an active CronJob producer to finish. Rerun after that
+producer finishes. Preserve the journal and resolve a reported mismatch before reuse.
 
 Old-token rejection and new-token acceptance must pass before schedule restoration. A
 plan-specific verification Job is created while the schedule is suspended. Reruns reuse that
@@ -45,14 +45,29 @@ creation does not prove telemetry delivery. Run `collector-proof.py` after the J
 for that separate live proof. The helper writes private atomic results with the existing result
 fields and an added `schedule_suspended` field.
 
+The weather.gov collector is a CronJob. PurpleAir has run as a Deployment since December
+4, 2026. For PurpleAir the helper records the replica count, scales the Deployment to 0, and
+waits up to 90 seconds for its Pod to end. Before the Pod ends, it saves the log of a cycle
+that was running. The token changes only after the Pod ends. A Failed or evicted Pod does not
+stop the rotation. After the token checks pass, the helper restores the recorded replica count.
+
+The new Pod runs a cycle at start, and that cycle uses the new token. `collector-proof.py`
+reads the first cycle of that Pod. It requires a success with at least one ThingsBoard write.
+The PurpleAir result has `deployment`, `replicas_restored`, `replicas`, and `pod_selector` in
+place of `cronjob`, `schedule_restored`, `schedule_suspended`, and `verification_job`.
+
+A journal from before December 4 recorded the PurpleAir CronJob. The helper stops on that
+journal before it scales the Deployment. A rerun after the restore scales the Deployment down
+and up again. This restarts the Pod, as the two-day restart does.
+
 The [hardening record](../../../tmp/tasks/security/collector-token-resume-2026-10-10.md)
 contains the local qualification. Completed September rotations remain historical evidence.
 
 ## Before reuse
 
-PurpleAir has run as a Deployment since December 4, 2026. The helper suspends only CronJobs, so
-it cannot stop the PurpleAir collector during a rotation. We must add Deployment support before
-we rotate the PurpleAir token with it.
+Local tests qualify the PurpleAir Deployment path, but no live rotation has used it. The
+PurpleAir metrics alert fires after 15 minutes without a scrape. A rotation that keeps the
+Deployment at 0 replicas longer than that sends an alert.
 
 We must qualify the combined helper before we use its results for another credential change. We
 must preserve incomplete inventory as incomplete. We must qualify interrupted collector

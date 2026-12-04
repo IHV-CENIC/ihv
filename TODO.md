@@ -380,11 +380,12 @@
 
 ## Deferred
 
-- [ ] Add Deployment support to `rotate-collector-tokens.py` before the next PurpleAir token
-      rotation. The helper suspends only CronJobs, and PurpleAir has run as a Deployment since
-      December 4. Scale the Deployment to 0 in place of the suspension, and restore 1 replica
-      after the token checks pass.
-      [Reuse limit](security/operations/credential_containment/README.md#before-reuse)
+- [x] Add Deployment support to `rotate-collector-tokens.py` before the next PurpleAir token
+      rotation. The helper now records the PurpleAir replica count, scales the Deployment to 0,
+      and waits up to 90 seconds for its Pod to end. After the token checks pass, it restores
+      the recorded count. `collector-proof.py` reads the first cycle of the new Pod. Local
+      tests qualify the path, but no live rotation has used it.
+      [Helper notes](security/operations/credential_containment/README.md#collector-recovery)
 
 - [x] Keep the PurpleAir sync from failing while its node downloads images. At 23:20 UTC on
       December 3 a Pod waited 7 minutes for its node's download queue and failed the 300-second
