@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+- Train and publish raw, strict-threshold, and guarded PaGeR sky-mask splats on the matched B
+  North i360 patch. Reuse the 19 held-out views to compare all seven PaGeR and DA3 splats.
+  Record the prewarmed GPU inference settings and canopy trade-offs.
+  [PaGeR results](splat/SKY_MASK_TRIALS.md#pager-results)
+
 - Publish a DA3 sky mask trial at a 0.90 cutoff on the matched B North i360 patch. It preserves
   more of the protected skyline than 0.50. Sky-edge opacity remains below the earlier verified
   mask. [Held-out comparison](splat/SKY_MASK_TRIALS.md#depth-anything-3-results)

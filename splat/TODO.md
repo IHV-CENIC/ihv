@@ -1,5 +1,3 @@
-<!-- working-on: Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch. -->
-
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
 \***\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\***
@@ -10,13 +8,11 @@
 
 ## Priority Tasks
 
-- [/] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
-  Keep camera poses, initial points, the physical capture split, and the 2,000-step trainer
-  settings fixed. All four DA3 trials completed training, held-out scoring, and publication.
-  Viewer review favors the raw DA3 result for its cleaner sky and fewer floating artifacts. The
-  0.90 follow-up retains more of the canopy. PaGeR inference completed on the prewarmed GPU
-  worker. Finish the baseline and tuning variants with the same 19 held-out views.
-  [Results and settings](SKY_MASK_TRIALS.md)
+- [x] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
+      Train and publish four DA3 trials and three PaGeR trials with fixed camera poses, initial
+      points, capture split, and trainer settings. Evaluate all seven on the same 19 held-out
+      views. Keep the earlier verified i360 training recipe and record the trade-offs for
+      review. [Results and settings](SKY_MASK_TRIALS.md)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs

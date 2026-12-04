@@ -47,6 +47,32 @@ of the earlier mask. Compare 0.90 with 0.50 from the same viewpoint.
 [DA3 threshold only](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3thresholdsky2k)
 · [DA3 guarded](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3guardedsky2k)
 
+## PaGeR results
+
+The matched PaGeR trial uses FP16 inference with the sky and depth heads. In-cluster image
+prewarming put the verified weights on the GPU host before allocation. The V100 worker staged
+inputs in 30 seconds and completed all 226 masks in about three minutes after startup. Peak
+allocated CUDA memory was 12,732 MiB. Use at least 16 GiB for this resolution. The previous 11
+GiB worker ran out of memory, and the first larger-GPU attempt exited after 300 seconds. The
+successful retry uses border-only cube padding with the original sampling map.
+
+| Variant                                  | Sky-edge opacity ↓ | Protected skyline below half opacity ↓ | Foreground PSNR ↑ |
+| ---------------------------------------- | -----------------: | -------------------------------------: | ----------------: |
+| Earlier verified sky mask                |              7.78% |                                 24.08% |          17.02 dB |
+| Raw PaGeR, 0.50                          |              2.27% |                                 75.08% |          15.74 dB |
+| PaGeR threshold only, 0.995              |             25.78% |                                 11.61% |          17.61 dB |
+| PaGeR guarded, 0.95 with a 4 px boundary |              8.13% |                                 30.82% |          16.82 dB |
+
+The raw PaGeR splat retains more protected skyline than raw DA3 and clears almost as much sky.
+The 0.995 cutoff preserves the most canopy and leaves the most opacity along the sky edge. The
+guarded run has slightly more sky-edge opacity and less canopy coverage than the earlier
+verified mask. Use raw PaGeR and DA3 0.90 to review the intermediate trade-offs.
+
+[Raw PaGeR](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360pagersky2k) ·
+[PaGeR threshold only](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360pagerthresholdsky2k)
+·
+[PaGeR guarded](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360pagerguardedsky2k)
+
 ## Reviewed canopy cleanup
 
 The visual review preferred the canopy-gap export. It starts from the skyline training
