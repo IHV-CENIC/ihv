@@ -12,19 +12,22 @@
 
 - [/] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
-  terminal frame. The inventory gives 71 windows with at least 16 shared captures. The first
-  cross-batch window reused 192 saved views and masks and passed feature extraction. Batch 14
-  passed with a cached worker image. All 19 mask jobs are submitted. GPU matching waits for a
-  compatible West node with headroom. Qualify batch seams and the full camera path before
-  training. Compare shared views against the compact foliage experiment.
+  terminal frame. All batches have masks and feature checkpoints. The first 480-view batch has
+  a saved match database. Its fully registered 48-capture window failed the GPS path check with
+  8.92 m held-out RMS error. Two shorter windows registered 24 of 24 captures but also failed
+  the path check. The calibrated match filter reduced coverage. The single-facing control and
+  GPS-prior test each registered two images. A 4 fps test covers seconds 30–56. The first
+  cross-batch window has features and awaits matching. The inventory gives 71 windows with at
+  least 16 shared captures. Qualify seams and the full camera path before training. Compare
+  shared views with the compact foliage experiment.
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
 - [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
-  post more than 1.5 m off. The 608–624 second revisit produced 33 verified pairs with the
-  first pass and one tentative pose with narrow support. A denser export preserves all eight
-  scout frames. Use both passes to test camera geometry and verify independent landmarks before
-  composition.
+  post more than 1.5 m off. The 64-capture revisit has masks and features. Matching its saved
+  descriptors to the earlier i360 pass gave six candidate poses with held-out median error
+  below 3 px, with support concentrated in small image regions. GPU matching waits for West
+  capacity. Verify independent drone landmarks before composition.
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
