@@ -16,6 +16,10 @@
   change, so one probe's depth periods cannot overlap. `sensors/influxdb/probe_depths.py`
   answers the depth at an observation time. Single probes use channel 0.
 
+- Add `depth_cm` to the readings export and the snapshot CSV. Each soil and matric reading of a
+  recorded probe gets the depth in effect at its observation time. Other readings have no
+  depth. `ProbeDepths.reading_depth_cm` holds this rule, so the public API can use it next.
+
 - Turn the map basemap gray while **Color by** shows readings. The raster basemap draws
   vineyard land use green, and that green showed through the faded blocks without readings.
   Without an overlay, the basemap keeps its colors.

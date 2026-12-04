@@ -97,10 +97,10 @@ to a new directory. Choose a different path for each run.
   it by `sensor` and `probe_channel`. The `sources` section records the dates and filters.
 - `sensor-data.csv` contains one row per public reading from the same query. It starts with the
   checked-in CSV's columns, including `timestamp` and `sensor_type`. Extra columns include the
-  public alias, DevEUI, quality flags, probe channel, and surveyed probe coordinates.
-  `measurement` uses public API keys. Blank cells indicate missing metadata. `sensor_type` uses
-  the public application name when available. SE01-LS and PurpleAir readings use their family
-  names.
+  public alias, DevEUI, quality flags, probe channel, surveyed probe coordinates, and probe
+  depth. `measurement` uses public API keys. Blank cells indicate missing metadata.
+  `sensor_type` uses the public application name when available. SE01-LS and PurpleAir readings
+  use their family names.
 
 Use the same date and selection filters as for the readings export. If you omit `--stop`, the
 command uses the current time. If you omit `--start`, it starts 24 hours before the stop. Both
@@ -132,6 +132,13 @@ above sea level.
 
 Use the resolved `dev_eui` for device joins and `probe_channel` for individual probes.
 
+Readings exports also give each soil and matric reading of a recorded probe its installed depth
+in `depth_cm`. The depth comes from the [probe depth record](../data/probe_depths.json). Each
+reading gets the depth in effect at its observation time. A redeployed probe keeps its old
+depth on readings from before the redeployment. The record keys the SE0X-LS four-probe nodes by
+channel 1–4, and the SE01-LS and TEROS 22 single probes by channel 0. The export leaves
+`probe_channel` blank for single probes.
+
 ## Read the export columns
 
 | Column                                     | Meaning                                                                                                            |
@@ -141,6 +148,7 @@ Use the resolved `dev_eui` for device joins and `probe_channel` for individual p
 | `device_name`, `block`, `slope`            | Identity and location from the deployed inventory. Historical device moves can affect this mapping.                |
 | `measurement` and `value`                  | Public measurement key and numeric reading. Units depend on the key.                                               |
 | `probe_channel`                            | Channel 1–4 for numbered Dragino soil fields. Blank in CSV and null in JSON Lines for other fields.                |
+| `depth_cm`                                 | Installed probe depth in cm at the observation time. Blank in CSV and null in JSON Lines for other readings.       |
 | `potential_quality`, `temperature_quality` | Source flags for matric readings. Filter for known potential units or complete temperature fields before analysis. |
 
 See the [API field definitions](../influxdb/public_api/README.md#public-data-contract) for

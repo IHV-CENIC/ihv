@@ -1,16 +1,14 @@
 """Exercise the standalone public sensor exporter with a controlled API."""
 
 import csv
-import importlib
 import json
-from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from sensors.influxdb.public_readings import PublicReadingsContract
+from tests.support.sensor_export_test_support import exporter as exporter
 
-SCRIPT_DIR = Path(__file__).resolve().parents[2] / "sensors/sensor-exports"
 API_COLUMNS = PublicReadingsContract(True, True).columns
 COLUMNS = (
     *API_COLUMNS,
@@ -18,15 +16,9 @@ COLUMNS = (
     "probe_latitude",
     "probe_longitude",
     "probe_altitude_asl_m",
+    "depth_cm",
 )
 MEASUREMENTS = ["soil_water_2", "matric_potential_kpa", "temperature"]
-
-
-@pytest.fixture
-def exporter(monkeypatch):
-    """Load the repository CLI with its local capture script."""
-    monkeypatch.syspath_prepend(str(SCRIPT_DIR))
-    return importlib.import_module("export_readings")
 
 
 @pytest.fixture

@@ -61,10 +61,12 @@ in a fresh checkout.
   periods cannot overlap.
   - [x] Add one depth lookup and a repository depth file with the 24 probes at 45.72 cm.
         `sensors/influxdb/probe_depths.py` reads `sensors/data/probe_depths.json`.
+  - [x] Add `depth_cm` to the export and snapshot commands.
   - [ ] Add the catalog table, its audit rows, and a command that records a redeployment. Check
         the DDL against a real PostGIS before the next Dagster image deploy.
-  - [ ] Add `depth_cm` to the public API rows and its clients in one release.
-  - [ ] Add `depth_cm` to the export and snapshot commands.
+  - [ ] Add `depth_cm` to the public API rows and its clients in one release. Use
+        `ProbeDepths.reading_depth_cm`. In that release, remove the export's own depth lookup
+        and pass the API value through, so each reading has one depth source.
 
 - [SKIP] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration and

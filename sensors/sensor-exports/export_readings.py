@@ -18,12 +18,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import api_capture  # noqa: E402
 import device_inventory  # noqa: E402
 from common.io.json_helpers import write_json_object_atomically  # noqa: E402
+from sensors.influxdb import probe_depths  # noqa: E402
 from sensor_snapshot import write_snapshot  # noqa: E402
 
 COLUMNS = (
     *api_capture.CONTRACT.columns,
     "probe_channel",
     *device_inventory.PROBE_LOCATION_COLUMNS,
+    "depth_cm",
 )
 TYPE_PREFIXES = {
     "soil": ("soil_", "matric_"),
@@ -33,7 +35,6 @@ TYPE_PREFIXES = {
     "weather": ("atmos_",),
     "purpleair": ("purpleair_",),
 }
-SOIL_CHANNEL = re.compile(r"soil_(?:water|temperature|conductivity)_([1-4])")
 EMPTY_PROBE_LOCATION = dict.fromkeys(device_inventory.PROBE_LOCATION_COLUMNS)
 
 
@@ -75,20 +76,29 @@ def select_measurements(catalog: list[str], sensor_types: list[str]) -> list[str
 def export_rows(
     readings: Iterable[dict[str, Any]], blocks: set[str]
 ) -> Iterable[dict[str, Any]]:
-    """Filter by deployed block and join numbered soil probes to their surveyed positions."""
+    """Filter by deployed block and join soil probe readings to probe positions and depths.
+
+    Positions exist for numbered quad probes only. Depths come from the probe depth record.
+    """
     locations = None
+    depths = probe_depths.load_probe_depths()
     for reading in readings:
         if blocks and (reading["block"] or "").casefold() not in blocks:
             continue
-        suffix = SOIL_CHANNEL.fullmatch(reading["measurement"])
-        channel = int(suffix[1]) if suffix else None
+        measurement = reading["measurement"]
+        channel = probe_depths.quad_probe_channel(measurement)
         eui = reading["dev_eui"]
         location = None
         if channel is not None and eui:
             if locations is None:
                 locations = device_inventory.load_probe_locations()
             location = locations.get((eui.casefold(), channel))
-        yield {**reading, "probe_channel": channel, **(location or EMPTY_PROBE_LOCATION)}
+        yield {
+            **reading,
+            "probe_channel": channel,
+            **(location or EMPTY_PROBE_LOCATION),
+            "depth_cm": depths.reading_depth_cm(eui, measurement, reading["time"]),
+        }
 
 
 def write_export(output: Path, format_name: str, rows: Iterable[dict[str, Any]]) -> int:

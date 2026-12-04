@@ -11,6 +11,7 @@ from sensors.influxdb.probe_depths import (
     SINGLE_PROBE_CHANNEL,
     load_probe_depths,
     parse_probe_depths,
+    quad_probe_channel,
 )
 
 ROOT = Path(__file__).parents[2]
@@ -34,6 +35,7 @@ def history(*probes: dict) -> dict:
 
 
 def test_a_redeployment_uses_the_old_depth_before_and_the_new_depth_from_its_time() -> None:
+    """A redeployment keeps the old depth until its exact UTC time, then the new depth."""
     depths = parse_probe_depths(
         history(probe(QUAD, 2, (None, 45.72), ("2027-03-01T17:30:00Z", 30.48)))
     )
@@ -47,17 +49,64 @@ def test_a_redeployment_uses_the_old_depth_before_and_the_new_depth_from_its_tim
 
 
 def test_a_first_recorded_deployment_has_no_depth_before_its_time() -> None:
+    """A probe whose first change has a time has no depth before that time."""
     depths = parse_probe_depths(history(probe(QUAD, 3, ("2027-03-01T17:30:00Z", 30.48))))
     assert depths.depth_cm(QUAD, 3, MOVED - timedelta(seconds=1)) is None
     assert depths.depth_cm(QUAD, 3, MOVED) == 30.48
 
 
 def test_single_probes_use_channel_zero_and_other_probes_have_no_depth() -> None:
+    """A single probe answers on channel 0, and unlisted channels have no depth."""
     depths = parse_probe_depths(history(probe(SINGLE, SINGLE_PROBE_CHANNEL, (None, 45.72))))
     assert SINGLE_PROBE_CHANNEL == 0
     assert depths.depth_cm(SINGLE, 0, MOVED) == 45.72
     assert depths.depth_cm(SINGLE, 1, MOVED) is None
     assert depths.depth_cm(QUAD, 0, MOVED) is None
+
+
+@pytest.mark.parametrize(
+    ("measurement", "channel"),
+    [
+        ("soil_water_1", 1),
+        ("soil_temperature_4", 4),
+        ("soil_conductivity_2", 2),
+        ("soil_water", None),
+        ("soil_water_5", None),
+        ("matric_potential_kpa", None),
+    ],
+)
+def test_numbered_soil_fields_name_their_quad_probe_channel(
+    measurement: str, channel: int | None
+) -> None:
+    """Only a numbered soil field of a quad node names a probe channel."""
+    assert quad_probe_channel(measurement) == channel
+
+
+def test_a_reading_gets_the_depth_of_the_probe_that_took_it() -> None:
+    """Soil and matric readings use their probe's depth at the reading's time."""
+    depths = parse_probe_depths(
+        history(
+            probe(QUAD, 2, (None, 45.72), ("2027-03-01T17:30:00Z", 30.48)),
+            probe(SINGLE, SINGLE_PROBE_CHANNEL, (None, 40.0)),
+        )
+    )
+    # Digits after microseconds drop, so a reading never rounds forward across a change.
+    assert (
+        depths.reading_depth_cm(QUAD, "soil_water_2", "2027-03-01T17:29:59.999999999Z")
+        == 45.72
+    )
+    assert depths.reading_depth_cm(QUAD, "soil_water_2", "2027-03-01T17:30:00Z") == 30.48
+    assert depths.reading_depth_cm(QUAD, "soil_water_2", "2027-03-01T10:30:00-07:00") == 30.48
+    assert depths.reading_depth_cm(QUAD, "soil_water_1", "2027-03-01T17:30:00Z") is None
+    assert depths.reading_depth_cm(SINGLE, "soil_temperature", "2027-03-01T17:30:00Z") == 40.0
+    assert (
+        depths.reading_depth_cm(SINGLE, "matric_potential_kpa", "2027-03-01T17:30:00Z") == 40.0
+    )
+    for measurement in ("battery_voltage", "probe_temperature"):
+        assert depths.reading_depth_cm(SINGLE, measurement, "2027-03-01T17:30:00Z") is None
+    assert depths.reading_depth_cm(None, "soil_temperature", "2027-03-01T17:30:00Z") is None
+    with pytest.raises(ValueError, match="offset"):
+        depths.reading_depth_cm(SINGLE, "soil_temperature", "2027-03-01T17:30:00")
 
 
 @pytest.mark.parametrize(
@@ -82,11 +131,13 @@ def test_single_probes_use_channel_zero_and_other_probes_have_no_depth() -> None
     ],
 )
 def test_invalid_histories_are_rejected(entry: dict, message: str) -> None:
+    """Each invalid change list fails with a message that names the rule it broke."""
     with pytest.raises(ValueError, match=message):
         parse_probe_depths(history(entry))
 
 
 def test_a_probe_appears_once() -> None:
+    """A probe can appear once without regard to DevEUI case, and the unit must be cm."""
     entry = probe(QUAD, 1, (None, 45.72))
     with pytest.raises(ValueError, match="once"):
         parse_probe_depths(history(entry, {**entry, "dev_eui": QUAD.upper()}))
@@ -95,6 +146,7 @@ def test_a_probe_appears_once() -> None:
 
 
 def test_the_repository_file_assigns_18_inches_to_every_soil_probe() -> None:
+    """The repository file covers every inventory soil probe at the assigned 45.72 cm."""
     depths = load_probe_depths()
     inventory = json.loads((ROOT / "sensors/data/device_block_map.json").read_text())
     expected = set()

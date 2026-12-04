@@ -4,6 +4,9 @@ A probe is keyed by its DevEUI and probe channel. Quad nodes use channels 1-4, a
 probe uses channel 0. Each change starts a depth at a UTC time and lasts until the next change.
 A change without a time applies from the start of the probe's history. Change times must
 increase, so two depth periods of one probe cannot overlap.
+
+Soil and matric readings come from probes. A numbered soil field names its quad probe channel,
+and every other probe field comes from a single probe.
 """
 
 from bisect import bisect_right
@@ -15,11 +18,19 @@ import re
 from typing import Any
 
 SINGLE_PROBE_CHANNEL = 0
+_PROBE_FIELD_PREFIXES = ("soil_", "matric_")
+_QUAD_PROBE_FIELD = re.compile(r"soil_(?:water|temperature|conductivity)_([1-4])")
 PROBE_DEPTHS_PATH = Path(__file__).absolute().parents[1] / "data/probe_depths.json"
 _DEV_EUI = re.compile(r"[0-9a-f]{16}")
 _START = datetime.min.replace(tzinfo=timezone.utc)
 
 ProbeKey = tuple[str, int]
+
+
+def quad_probe_channel(measurement: str) -> int | None:
+    """Return the quad probe channel 1-4 of a numbered soil field, or ``None``."""
+    match = _QUAD_PROBE_FIELD.fullmatch(measurement)
+    return int(match[1]) if match else None
 
 
 def _change_time(value: Any, name: str) -> datetime | None:
@@ -58,6 +69,25 @@ class ProbeDepths:
         times, depths = self._changes.get((dev_eui.casefold(), channel), ([], []))
         index = bisect_right(times, when) - 1
         return depths[index] if index >= 0 else None
+
+    def reading_depth_cm(
+        self, dev_eui: str | None, measurement: str, time: str
+    ) -> float | None:
+        """Return the depth of the probe that took one reading, or ``None`` for other readings.
+
+        ``time`` is ISO 8601 text with a UTC offset. Digits after microseconds drop, so a
+        reading never rounds forward across a depth change.
+
+        :raises ValueError: If ``time`` has no UTC offset.
+        """
+        if not dev_eui or not measurement.startswith(_PROBE_FIELD_PREFIXES):
+            return None
+        observed = datetime.fromisoformat(time.replace("Z", "+00:00"))
+        if observed.tzinfo is None:
+            raise ValueError(f"Give the reading time {time} with its UTC offset.")
+        channel = quad_probe_channel(measurement)
+        probe = SINGLE_PROBE_CHANNEL if channel is None else channel
+        return self.depth_cm(dev_eui, probe, observed)
 
 
 def parse_probe_depths(document: dict[str, Any]) -> ProbeDepths:
