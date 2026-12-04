@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Purpose: Reconcile the IHV Prometheus rules and the namespace-owned email delivery adapter.
+# Purpose: Reconcile the IHV Prometheus rules, the namespace-owned email delivery adapter, and
+#   the warning alert digest.
 # Usage: ./k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh
 # Environment: NAMESPACE selects the target namespace. SMTP_SOURCE_NAMESPACE and
 #   SMTP_SOURCE_SECRET, with DEADMAN_TOKEN_SOURCE_NAMESPACE and _SECRET, name the credentials
@@ -17,6 +18,7 @@ readonly BATCH_MONITOR_MANIFEST="${SCRIPT_DIR}/batch-job-alerts.yaml"
 readonly PUBLIC_API_MANIFEST="${SCRIPT_DIR}/influx-public-api.yaml"
 readonly RESOURCE_MANIFEST="${SCRIPT_DIR}/pod-resource-alerts.yaml"
 readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
+readonly DIGEST_MANIFEST="${SCRIPT_DIR}/prometheus-alert-digest.yaml"
 readonly DEADMAN_MANIFEST="${SCRIPT_DIR}/chirpstack-archive-deadman.yaml"
 readonly BACKUP_DEADMAN_MANIFEST="${SCRIPT_DIR}/chirpstack-archive-backup-deadman.yaml"
 readonly SMTP_SOURCE_NAMESPACE="${SMTP_SOURCE_NAMESPACE:-ihv-cenic}"
@@ -119,6 +121,7 @@ kubectl apply --dry-run=server -f "${PUBLIC_API_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${CRONJOB_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${BATCH_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BRIDGE_MANIFEST}" >/dev/null
+kubectl apply --dry-run=client -f "${DIGEST_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${DEADMAN_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BACKUP_DEADMAN_MANIFEST}" >/dev/null
 sync_smtp_secret
@@ -128,11 +131,13 @@ kubectl apply -f "${RESOURCE_MANIFEST}"
 kubectl apply -f "${MANIFEST}"
 kubectl apply -f "${PUBLIC_API_MANIFEST}"
 apply_logged_monitor "${BRIDGE_MANIFEST}"
+apply_logged_monitor "${DIGEST_MANIFEST}"
 kubectl apply -f "${DEADMAN_MANIFEST}"
 apply_logged_monitor "${BACKUP_DEADMAN_MANIFEST}"
 kubectl apply -f "${CRONJOB_MONITOR_MANIFEST}"
 kubectl apply -f "${BATCH_MONITOR_MANIFEST}"
 kubectl apply --dry-run=server -f "${BRIDGE_MANIFEST}" >/dev/null
+kubectl apply --dry-run=server -f "${DIGEST_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${DEADMAN_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${BACKUP_DEADMAN_MANIFEST}" >/dev/null
 kubectl -n "${NAMESPACE}" get \
@@ -144,6 +149,7 @@ kubectl -n "${NAMESPACE}" get \
   prometheusrule/ihv-pod-resource-utilization \
   secret/ihv-prometheus-email-smtp \
   cronjob/ihv-prometheus-alert-email \
+  cronjob/ihv-prometheus-alert-digest \
   secret/ihv-chirpstack-archive-deadman-token \
   cronjob/ihv-chirpstack-archive-deadman \
   cronjob/ihv-chirpstack-archive-backup-deadman

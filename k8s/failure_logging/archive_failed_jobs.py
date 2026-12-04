@@ -221,9 +221,14 @@ def archive_jobs(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Archive the namespace's newly failed Jobs and report a failed run with exit code 1."""
+    """Archive each namespace's newly failed Jobs and report a failed run with exit code 1."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--namespace", default="ihv-cenic")
+    parser.add_argument(
+        "--namespace",
+        action="append",
+        dest="namespaces",
+        help="Namespace to sweep. Repeat it for more namespaces. The default is ihv-cenic.",
+    )
     # One day covers a sweeper outage. Completion markers make repeat checks one S3 read each.
     parser.add_argument("--window-minutes", type=int, default=1440)
     parser.add_argument("--tail", type=int, default=2000)
@@ -239,14 +244,24 @@ def main(argv: list[str] | None = None) -> int:
         region=settings.region,
     )
     client = KubernetesServiceAccountClient.from_environment()
-    selected = failed_jobs(
-        client,
-        args.namespace,
-        datetime.now(timezone.utc),
-        timedelta(minutes=args.window_minutes),
-    )
-    print(f"{len(selected)} failed Jobs within the look-back window.", flush=True)
-    errors = archive_jobs(client, store, settings, args.namespace, selected, tail=args.tail)
+    errors = 0
+    for namespace in args.namespaces or ["ihv-cenic"]:
+        try:
+            selected = failed_jobs(
+                client,
+                namespace,
+                datetime.now(timezone.utc),
+                timedelta(minutes=args.window_minutes),
+            )
+        except Exception as error:  # noqa: BLE001 - one namespace must not hide the others.
+            errors += 1
+            print(f"Could not list Jobs in {namespace}: {error}", file=sys.stderr, flush=True)
+            continue
+        print(
+            f"{namespace}: {len(selected)} failed Jobs within the look-back window.",
+            flush=True,
+        )
+        errors += archive_jobs(client, store, settings, namespace, selected, tail=args.tail)
     return 1 if errors else 0
 
 

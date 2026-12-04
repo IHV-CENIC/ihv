@@ -1,5 +1,359 @@
 # Changelog
 
+## 2026-12-04
+
+- Put the Splat scene runner under the shared failure runtime pin. Its submission archive init
+  container still pinned `6336a086`, because the runtime updater did not read `splat/k8s/jobs`.
+  The updater now reads that folder and counts 38 references, and the template pins `e445cdde`.
+  A fixture on the runner image showed that a rejected child Job submission keeps its exit code
+  and archives four files with the `e445cdde` package. A new test fails when a tracked manifest
+  that names the runtime is outside the updater's folders.
+  [Probe and change](tmp/tasks/dev/splat-runner-pin-1204/README.md)
+
+- Split the two alert modules that were over 500 lines. Behavior is unchanged.
+  - `k8s.failure_logging.k8s_failure_alert_monitor` holds the four helpers that Python monitors
+    use with the sender. They set the file-backed environment, parse the delivery-validation
+    flag, write the JSON diagnostics file, and send the isolated validation pair. The sender
+    went from 519 to 370 lines.
+  - `k8s.monitoring.prometheus_alert_poll_state` holds the bridge's query-failure streak and
+    recovery confirmations behind `record_fetch_failure`, `clear_fetch_failures`, and
+    `confirmed_recoveries`. The bridge went from 521 to 426 lines.
+  - Both modules are in the runtime asset list, so the next `ihv-failure-runtime` image carries
+    them.
+
+- Run the sorter child from its own image folder. The first natural run of the sorter template,
+  at 09:00 UTC on December 4, failed at import. The container works in `/scripts`, and the
+  failure runtime marks `common` as a regular package there, so Python ignored the image's
+  `common`. The child in both sorter templates now sets `PYTHONPATH=/work/repo` and changes to
+  `/work/repo`. Two guarded patches changed the live CronJob, and a manual Job passed at 11:22
+  UTC with 99 sets. A new test runs each template's preamble against a fake runtime built from
+  the runtime Dockerfile.
+  [Failure and fix](tmp/tasks/dev/sorter-template-qualify-1203/README.md#first-natural-run-on-the-template-december-4)
+
+- Send immediate Prometheus alert messages only for critical alerts. All other IHV alerts go to
+  one email and one Slack digest at 03, 07, 11, 15, 19, and 23 o'clock Pacific. Failure capture
+  still archives failed Jobs of every severity to S3.
+  - `k8s.monitoring.prometheus_alert_routing` holds the rule. Its first bridge poll clears
+    warning records from before the rule and sends no recovery message for them. A failed or
+    empty rule read delays that step and every recovery to the next poll.
+  - Only critical terminal Job failures enter the pending delivery queue. The bridge drops a
+    queued warning entry, so no warning entry stays in the queue.
+  - The new `ihv-prometheus-alert-digest` CronJob reads the warning history with `query_range`.
+    It covers the time since the last delivered digest, up to 24 hours. For each series it
+    shows the target, the rule summary, the first start, the last end, the firing windows, and
+    the firing minutes. It also counts the critical alerts that fire at run time.
+  - The digest email goes through the audited path with the kind `digest`. The covered time is
+    stored with the accepted email, so a failed email sends the same window again. Quiet probe
+    settings send nothing.
+  - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
+    10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
+
+- Keep both regional S3 copy CronJobs off the 9 `core-services` West hosts. The East copy of
+  December 4 lost its Pod at 06:34 UTC, when `ucm-fiona01` went NotReady. That node booted 21
+  times in 7 days. `storage/k8s/regional-s3-artifacts.yaml` is now a node-exclusion target, and
+  a test requires the profile on both CronJobs. The live CronJobs got only the affinity at
+  07:18 UTC. A manual East copy passed at 07:54 UTC with 0 differences. The failed East and
+  Qdrant runs both kept complete capture bundles in S3.
+  ([record](tmp/tasks/dev/regional-copy-nodes-1204/README.md))
+- Run the CVAT TLS check and the CVAT PostgreSQL `tls-reload` sidecar on the PostGIS TLS image
+  `b1629f33`, with the `map.postgres` module paths. A node now downloads one TLS image for both
+  databases. The user approved the restart. Helm revision 41 restarted `cvat-postgresql-0` at
+  07:01 UTC. The database was ready again after about 30 seconds, and the East and Pacific
+  replicas streamed again at 07:03 UTC. The full deploy script was not used, because it would
+  move the import autoscaler and the TLS check to runtime `e445cdde` before the batch move. A
+  test now requires one image for the CVAT and PostGIS checks and real module files.
+  ([record](tmp/tasks/dev/cvat-tls-image-1204/README.md))
+- The first warning digest ran at 23:00 PST. It covered 9 warning series, and SMTP accepted the
+  email to the user's three addresses. The Slack post printed no warning.
+- Finish the ConfigMap reduction with the user's approval. At 06:30 UTC the 20 suspended
+  video-splat and ODM metadata Jobs from November 15 to 19 and their 8 maps were deleted. The
+  `thingsboard-ts-handoff-916-west` and `thingsboard-ts-handoff-930-west-return` clusters were
+  deleted with their claims, Certificates, and TLS Secrets. The production TimescaleDB clusters
+  kept their Pods. The bootstrap manifests `timescaledb-handoff-east.yaml` and
+  `timescaledb-handoff-west-return.yaml` are removed from `storage/k8s/`. Saved copies are in
+  `tmp/tasks/dev/handoff-held-jobs-1204/`. At 06:52 UTC the Certificate and TLS Secret
+  `thingsboard-ts-handoff-916-east-server`, left from the cluster deleted on December 2, were
+  deleted too.
+  ([record](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md#held-jobs-and-handoff-clusters-done-december-4))
+- Add `tests/k8s/test_failure_runtime_inventory.py`. It reads both failure runtime file lists
+  the way the deploys do. Each list must hold every first-party module that its files import,
+  name in a string, or run with `python -m`, and every script that its shell files run. Listed
+  Python must need only the standard library, except one reviewed lazy `urllib3` import. The
+  test replaces the bridge-only dependency test.
+  - The test found that `prometheus_failure_capture.py` in the alert list loads four capture
+    and upload modules that only the full list held. The Mac external monitor and the
+    ChirpStack hosts copy the alert list. No host imports that module yet, so no alert failed.
+    The four modules moved to the alert list. The image and the ZIP still get them.
+  - `failure_logging_runtime.asset_inventory()` reads either list by name. The image-context
+    and ChirpStack bundle tests now use it in place of their own `bash` calls.
+- Move the digest's range read from `prometheus_alert_query.py` to the new
+  `prometheus_alert_history.py`. The query module went from 528 to 448 lines and keeps only the
+  bridge's reads. `request_json` and `source_settings` are now public, so both reads use one
+  transport and one test fake. The runtime file list and its archive test name the new module.
+- Retry a failed digest post to Slack or the generic webhook in the same run, up to 3 requests
+  5 seconds apart. Before, a failed post was lost, because the email and the window were
+  already saved. Save the first digest window start before the Prometheus read, so a failed
+  first run does not lose that window. Both changes go live with the next runtime pin.
+- Hide the generic webhook URL and token in the saved command logs of the alert bridge and the
+  digest. Neither Pod gets these variables now, so this guards a later Secret edit. A test
+  requires each SMTP, Slack, webhook, and audit credential in both redaction lists. Live since
+  05:58 UTC. ([reconcile log](tmp/tasks/dev/alert-digest-qualify-1204/reconcile-redact.log))
+- Deploy the two-level alert delivery. Runtime `e445cdde` passed a quiet digest probe that
+  rendered 24 hours of live warnings, and both wrapper probes. The 37 runtime pins moved to it.
+  The alert bridge, the digest CronJob, and both dead-man checks run it live. Other consumers
+  keep `ad305d56` until their natural checks pass. The bridge's first poll cleared 176 warning
+  records without recovery messages and kept the one critical record. The first digest runs at
+  23:00 PST. ([qualification and deploy](tmp/tasks/dev/alert-digest-qualify-1204/README.md))
+
+- Move six services off unstable West nodes, with the user's approval. The new `core-services`
+  node profile lists the eight West nodes that booted six or more times in seven days, among
+  them `ucm-fiona01.ucmerced.edu` (21 boots) and `fiona8-1.calit2.uci.edu` (6). Sensor
+  ingestion, the ThingsBoard rule engine, Valkey, and CVAT ClickHouse use it here. Qdrant uses
+  it in the MCP repository, and MCP follows Qdrant to its host. Each live move patched only the
+  required node affinity. The two-replica services had no outage, and Valkey, ClickHouse,
+  Qdrant, and MCP each stopped for 32 seconds to 6 minutes.
+  ([moves](tmp/tasks/dev/unstable-node-move-1204/README.md))
+
+- Keep the `starlightdtn108.scidmz.northwestern.edu` hold one more week. On December 4 a native
+  Job on it timed out over UDP and TCP to the CoreDNS Pod on `ps-sdmz.southalabama.edu` in all
+  three rounds. A control Job on another node reached all 16 CoreDNS Pods. The next review is
+  December 11. ([check](tmp/tasks/dev/northwestern-dns-1204/README.md))
+
+- Review the ten node exclusions due December 4 or 5. Native copies passed on `gpn-cisco1` and
+  `gpn-cisco2`, so their holds are removed. `ucm-fiona01.ucmerced.edu` now has a hold for the
+  monitoring and archive dead-man profiles after 387 not-Ready minutes in seven days. Seven
+  records stay with new review dates. A patch changed only the hostname exclusions of 18 live
+  CronJobs. ([review](tmp/tasks/dev/node-review-1204/README.md))
+
+- Stop two alerts that asked for no action. `IHVPodMemoryUnderutilized` now skips standby
+  databases: a CNPG instance in recovery and the regional TimescaleDB standbys. Each standby
+  keeps the memory budget of the writer that it can replace, and its load is flat
+  ([evidence](tmp/tasks/dev/memory-alerts-1204/README.md)). `IHVBatchJobFailed` now stops 6
+  hours after a failure, even if the failed Job stays. It and `IHVBatchJobDisappeared` are now
+  warnings. Four Splat Jobs that failed on November 27 kept the critical alert firing for six
+  days. They are archived to S3 and deleted with the user's approval
+  ([record](tmp/tasks/dev/splat-job-archive-1204/)).
+
+- Keep node-review probe copies from sending alerts. Three of the probed health templates load
+  the `ihv-failure-slack` Secret, and `k8s.nodes.native_probe` copied their alert settings
+  unchanged. Every container of a copy now blanks the Slack and webhook URLs, turns off email
+  and wrapper alerts, and keeps alert state in a file in its own Pod. A failed command still
+  saves its log to S3.
+
+- Let `rotate-collector-tokens.py` rotate the PurpleAir token now that PurpleAir runs as a
+  Deployment. The helper records the replica count, scales the Deployment to 0, and waits up to
+  90 seconds for its Pod to end. After the token checks pass, it restores the recorded count.
+  The weather.gov CronJob keeps its suspension and verification Job.
+  - A journal from before the cutover recorded the PurpleAir CronJob. The helper stops on it
+    before it scales the Deployment.
+  - `collector-proof.py` reads the first cycle of the restored Pod and requires a success.
+  - Local tests cover lost replies, interruptions during the token steps, a Pod that does not
+    end, a replaced Deployment, and a Deployment that was already at 0. No live rotation has
+    used the new path.
+
+- Run the PurpleAir sync as a Deployment. The CronJob started a new Pod every 10 minutes, so a
+  node that had to download the images first could fail the run. The service
+  `sensors.purpleair.service` runs the unchanged wrapped sync at start and at each 10-minute
+  boundary. A failed cycle keeps its log under `_logs/deployment/ihv-cenic/ihv-purpleair-sync/`
+  in S3.
+  - A cycle past 300 seconds gets `SIGTERM`, and its process group gets `SIGKILL` 50 seconds
+    later. As PID 1, the service then kills any process that outlives its cycle, so no two
+    cycles overlap.
+  - The rules in `ihv-purpleair-sync-reliability` alert when no cycle succeeded for 30 minutes,
+    when the metrics are missing for 15 minutes, and when the container restarts.
+  - `ihv-purpleair-sync-restart` restarts the Deployment every two days. The CronJob rules
+    cover it in place of the old CronJob.
+  - The first cycle and the 01:30 UTC cycle succeeded in less than 3 seconds, with both sinks.
+    The scrape is up, and the three rules are healthy and inactive. The old CronJob is deleted,
+    and its five Jobs stay for the sweeper.
+
+  [Plan, cutover, and checks](tmp/tasks/dev/purpleair-deployment-1204/README.md)
+
+## 2026-12-03
+
+- Raise the PurpleAir sync deadline from 300 to 540 seconds. A Pod waited 7 minutes for its
+  node's image download queue, so the run failed before its command started. The new deadline
+  stays below the 10-minute period, so the next run is never skipped. A test keeps the deadline
+  between the observed wait and the period.
+  [Change and first run](tmp/tasks/dev/purpleair-deadline-1203/README.md)
+
+- Hide the failure-log upload keys from copies that use no S3. With
+  `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove `AWS_ACCESS_KEY_ID` and
+  `AWS_SECRET_ACCESS_KEY` from the command's environment and keep them for the upload. The
+  Dagster and Qdrant CronJobs set the flag.
+  [Change and checks](tmp/tasks/dev/s3-keys-hidden-1203/README.md)
+
+- Limit the rclone wrapper's upload time. A stalled S3 upload could run until `SIGKILL` and
+  lose the log. The wrapper now stops the upload after `FAILURE_LOG_UPLOAD_LIMIT_SECONDS`, 30
+  seconds by default, prints a warning, and keeps the command's exit status.
+  [Change and checks](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
+
+- Run the five unwrapped data-protection CronJobs under a failure-logging wrapper. On December
+  3 the 09:30 UTC `chirpstack-archive-backup-east` run hit its deadline and left no log. The
+  ChirpStack, Dagster, and two regional copies now run under the rclone wrapper, and the Qdrant
+  snapshot runs under the Python wrapper. Each wrapper runs the unchanged command, saves a
+  failed run's log to S3 under the CronJob's name, and sends no message. Each Pod grace is 60
+  seconds, and a test checks it against the wrapper limits that it reads from the wrapper
+  sources. [Change](tmp/tasks/dev/data-protection-wrap-1203/README.md)
+
+- Close the November 18 recovery checks. The East shared-media readback passed on November 29,
+  the alert bridge delivery audit passed on November 30, and the reference coordinator's first
+  natural run passed on December 3. The check of alert state across both Prometheus replicas
+  stays open as its own task.
+  [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
+
+- Keep the Python wrapper's log at a Job deadline. It forwarded `SIGTERM` and then waited with
+  no limit, so a command that ignored `SIGTERM` or a child that kept the output open held it
+  until `SIGKILL`. The command now runs in its own process group. After the first `SIGTERM` or
+  `SIGINT`, the wrapper kills the group after the grace, or 2 seconds after the command exits,
+  and then persists the log, also after status 0. A probe Pod on the rebuilt runtime saved the
+  log in 12 seconds. The same probe on the current pin lost it after the full 30-second grace.
+  [Change and checks](tmp/tasks/dev/python-wrapper-term-1203/README.md)
+
+- Prove the rclone wrapper's `SIGTERM` upload in the cluster, and remove two noise lines from
+  its Pod log. A graceful delete of a probe Pod on runtime `655f981b` uploaded the bundle with
+  the command's last output in 7 seconds. The same probe on the current pin `ad305d56` lost the
+  log after the full 30-second grace. The wrapper now removes its output FIFOs before the
+  upload, so rclone prints no NOTICE. It also hides the `Killed` report from BusyBox `ash`. A
+  probe on the rebuilt runtime `47d2eaeebd77` showed neither line at 21:05 UTC.
+  [Cluster proof](tmp/tasks/dev/rclone-wrapper-term-1203/README.md#cluster-proof)
+
+- Upload the rclone wrapper's log when the Pod receives `SIGTERM`, as at a Job deadline. The
+  wrapper ran its command in the foreground, so its signal trap ran only after the command
+  ended, and Kubernetes killed the Pod first. The command now runs in the background. On
+  `SIGTERM` the wrapper forwards the signal, waits up to 10 seconds, and uploads the log one
+  time, also after a second signal.
+  [Change and checks](tmp/tasks/dev/rclone-wrapper-term-1203/README.md)
+
+- Pin sorter image `57b7daf2` and deploy the repository sorter template. The old pin,
+  `e4ce7ced`, predated the November 17 move to `ingestion/sorter`, so the template's module
+  could not start on it. On `57b7daf2` a dry run that wrote nothing matched the live report,
+  and three fresh sets got the same blocks. The live sorter now reads PostGIS boundaries
+  directly and runs runtime `ad305d56`.
+  [Dry runs](tmp/tasks/dev/sorter-template-qualify-1203/README.md)
+
+- Let the alert-audit backup wait through Central S3 HTTP 503 `SlowDown`. The Central retry
+  hook now repeats a verified read or a create-only PUT after HTTP 503, up to five requests in
+  about 30 seconds. An unconditional write keeps the SDK budget. The three backups run image
+  `32e6285f` with this change from 17:57 UTC. In the day to 19:25 UTC on December 3, East
+  passed 24 of 24 runs, West 23 of 24, and Central 22 of 24. Both Central runs on the new image
+  waited through HTTP 503 and passed.
+
+- Move every failure-logging consumer to one runtime pin, `ad305d56`. The update script moved
+  the last 14 repository references, and a test now requires the qualified digest for all of
+  them. The sorter templates drop their second wrapper copy, which only let a newer runtime
+  replace an older one, so 30 references remain. Eight live senders moved with their repository
+  manifests after a quiet import probe passed. The sorter stays on its live template until a
+  separate task qualifies its newer boundary code.
+
+- Verify the first natural run of the CPU-first reference coordinator. At 12:00 UTC it found no
+  changed input, chose `skip`, and left the suspended GPU writer Job unstarted.
+
+- Replace an East mirror Pod that node remediation evicts. The natural East copy failed after
+  32 seconds, when node remediation fenced its node and the taint manager evicted the Pod. The
+  East writer CronJob and reader Job keep `backoffLimit: 0` and now ignore a Pod with
+  `DisruptionTarget=True`, so the Job starts a replacement. A live merge patch changed only the
+  writer's job template, and the schedule stayed active.
+
+- Apply the repository weather.gov observation sync manifest. The live CronJob moved from
+  collectors `e691864d` and the `dashboard.thingsboard` module to collectors `7665abc1` and the
+  `sensors.thingsboard` module, with failure runtime `ad305d56`. The 09:15 UTC run wrote all 90
+  KSTS observations.
+
+- Restore the JupyterHub idle culler's role. From October 30 the admin role at
+  `hub.config.JupyterHub.load_roles` replaced the chart's role list, so the culler got HTTP 403
+  and culled no idle server. The admin role is now under `hub.loadRoles`, and a test forbids
+  `load_roles` under `hub.config`. Release revision 50 went live at 08:40 UTC, and the culler's
+  first user list request got HTTP 200.
+  [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)
+- Point the `map-dagster-restart` failure capture at `map-dagster-webserver`. From September 11
+  it named `map-dagster-services`, which no Deployment has, so a failed restart saved no Pods.
+  A test now requires that each restart sender's script names its capture target. A failing
+  probe at 08:27 UTC saved the webserver Pod list and logs.
+  [Target check](tmp/tasks/dev/dagster-restart-target-1203/README.md)
+- Move six Bash restart senders to failure runtime `ad305d56` with their repository manifests.
+  The live CronJobs ran `206ede7a` with the wrapper path from before November 17, and five
+  pulled `alpine/k8s:1.34.9` by tag. They went live at 08:17 UTC with no schedule or `suspend`
+  change. A test now requires `ad305d56` for these senders.
+  [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56)
+- Let six restart senders save their workload's Pods when a restart fails. Their Roles now read
+  the target kind, its ReplicaSets or ControllerRevisions, its Pods, Pod logs, and events, and
+  the only write stays `patch`. Before, five failure bundles held `Forbidden` for the Pod
+  lists. A failing probe at 08:05 UTC saved the Pod list and Pod logs.
+  [Roles and probe](tmp/tasks/dev/restart-role-capture-1203/README.md)
+- Move the consumers that send no failure alert, and the alert email bridge, to failure runtime
+  `ad305d56`. Its image inputs differ from `9557499a` only by the failed-Job sweeper module.
+  Three groups went live from 05:50 to 06:36 UTC. The autoscaler, TLS check, PurpleAir, and
+  bridge passed on it, and the bridge delivered an alert email at 06:04 UTC.
+  [Pin rollout](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#move-to-ad305d56-on-december-3)
+- Replace a CVAT backend backup Pod that node loss evicts. On December 2 and 3 the East backup
+  failed when its West GPU node failed and the taint manager evicted the Pod. The three backup
+  CronJobs now ignore a Pod with `DisruptionTarget=True`, so the Job starts a replacement. A
+  backup command failure still fails the Job. An eviction probe confirmed the policy, live
+  since 06:39 UTC. [Diagnosis](tmp/tasks/dev/cvat-east-backup-1203/README.md)
+- Label the Jobs of the `regional-s3-artifacts` CronJobs, so the daily data-protection check
+  lists them. The CronJobs carried `app.kubernetes.io/part-of=ihv-data-protection`, but a
+  CronJob label does not reach its Jobs. Both Pod templates now carry the label, live since
+  04:46 UTC. A test requires it for each labeled CronJob in the repository.
+  [Gap and apply](tmp/tasks/dev/regional-s3-job-label-1203/README.md)
+- Apply the repository `map-postgis` StatefulSet, which has had zero replicas since
+  September 15. It adds the `gdc-mren-dtn.scidmz.northwestern.edu` exclusion, drops four
+  released holds, and moves the TLS sidecar to `b1629f33` with module
+  `map.postgres.postgres_tls_service`. A copy of the live TLS check template loaded that module
+  on `b1629f33` first. No Pod started.
+  [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md)
+- Let the failed-Job sweeper read more than one namespace. Each `--namespace` value is swept in
+  turn, and a namespace that cannot be listed fails the run without stopping the others. A
+  read-only Role in `nrp-thingsboard` is live since 04:26 UTC. The CronJob still sweeps only
+  `ihv-cenic`, because the current runtime image keeps only the last `--namespace` value.
+  [Central InfluxDB mount events](tmp/tasks/dev/influx-central-mount-1203/)
+- Sweep failed Jobs in `nrp-thingsboard` as well as `ihv-cenic`. The sweeper CronJob runs
+  runtime `ad305d56` with both namespaces since 05:04 UTC. Its first run archived the 19 failed
+  `nrp-thingsboard` Jobs of the last day, and the next run archived none again.
+  [Sweeper runs](tmp/tasks/dev/influx-central-mount-1203/README.md#sweeper-in-nrp-thingsboard)
+- Move the CephFS WebDAV server to a West node at 03:58 UTC. It was the last of six Pods that
+  read West claims from nodes outside West. Its one Pod is ready, and the public endpoint
+  answers HTTP 200.
+  [Apply log](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
+- Deploy the PostGIS TLS checks on image `b1629f33` with the module
+  `map.postgres.postgres_tls_probe`. The repository pinned both on November 17, but the live
+  CronJobs still ran `ea0e4fd6` with the old module path. A native copy of each TLS check
+  passed on the new image first.
+  [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
+- Give the CVAT and PostGIS TLS checks a 600-second Job deadline. On December 3 a first image
+  download took 6 minutes and failed the 180-second CVAT check before it ran. The probe limits
+  each socket operation to 5 seconds, and each check still ends before its next 15-minute run.
+  A merge patch changed only the deadline on the three live CronJobs.
+  [Failure bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
+- Add `python -m k8s.nodes.native_probe` for node exclusion reviews. It copies the Job template
+  of a live CronJob to one Job per held node. Only the node affinity changes. It saves Pod
+  events on each poll and keeps every probe Job for the failed-Job sweeper. It starts copies
+  away from the minute boundary. It also reports a minute-level source CronJob that stops
+  scheduling. Its first run repeated the PostGIS TLS copy on Clemson, which passed with a
+  4-second start.
+  [Run](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/clemson-retry-0hz3oz/results.json)
+- Review the 23 due node exclusion records with pinned copies of live health CronJobs. Five
+  records closed after every copy passed: `hcc-nrp-shor-c5834`, `k8s-3090-01.usd`,
+  `nautilus01.hsrn`, `pas.pitt`, and `chi-dgx-node01`. `patternlab` and `prp-gpu-2` also left
+  the `archive-deadman` profile, and `patternlab` left `email-bridge`. Clemson keeps its holds
+  after slow image downloads. Fifteen holds have no copy that runs without side effects, so
+  their next review is January 2. Three tests now read their expected node lists from the
+  registry. The backup dead-man copies wrote their CronJob's state annotation while the
+  controller created a Job. The controller then stopped scheduling that CronJob, and its stale
+  alert fired from 02:55 UTC until a metadata annotation requeued it at 03:00 UTC.
+- Patch only the required node affinity of the 16 live CronJobs that the registry renders. Four
+  of them gained the missing December 2 `gdc-mren-dtn` hold. All 16 dropped the holds released
+  on December 3. The three minute-level CronJobs kept their schedules.
+  [Patch](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/live-hold-patch/result.json)
+  [Probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md)
+- Move five Pods that read West claims to West nodes. They are the CVAT annotation and export
+  workers, ClickHouse, kvrocks, and the JupyterHub hub. CVAT Helm revision 40 also removed the
+  temporary host guard on the backend server. The server now runs on another West node. The
+  live hub hold on `ren-gp-argo-01.madren.org` had no record, so the new `jupyterhub-hub`
+  profile keeps it under the weekly review. A separate apply restored the absent
+  `cvat-sam3-shim` Deployment at zero replicas. Public CVAT and JupyterHub routes passed three
+  times. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md)
+
 ## 2026-12-02
 
 - Remove four superseded November 17 CASPAR Jobs and their two code ConfigMaps. The shared West

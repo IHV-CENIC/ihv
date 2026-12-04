@@ -18,11 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
     ("module", "option"),
     [
         ("sensors.purpleair.sync", "--dry-run"),
+        ("sensors.purpleair.service", "--interval-seconds"),
         ("sensors.thingsboard.weather_gov_observation_sync", "--lookback-days"),
     ],
 )
 def test_image_sources_run_collectors(tmp_path: Path, module: str, option: str) -> None:
-    """Import both commands using only the files staged by the cluster builder."""
+    """Import each command using only the files staged by the cluster builder."""
     sources = ROOT / "sensors/k8s/collector-sources.list"
     for relative in sources.read_text().splitlines():
         target = tmp_path / relative

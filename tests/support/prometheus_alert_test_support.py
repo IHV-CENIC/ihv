@@ -12,6 +12,7 @@ def firing_alert(
     namespace: str = "nrp-thingsboard",
     team: str = "ihv",
     pod: str = "influxdb-standby-0",
+    severity: str = "warning",
 ) -> dict[str, object]:
     """Build one alert series in the shape the Prometheus API returns.
 
@@ -24,6 +25,7 @@ def firing_alert(
         namespace: Namespace label the bridge matches against its owned list.
         team: Team label the bridge matches against its owned team.
         pod: Pod label that gives the alert series its stable name.
+        severity: Severity label. Only ``critical`` alerts get immediate messages.
 
     Returns:
         One alert record with labels, annotations, state, and activation time.
@@ -34,7 +36,7 @@ def firing_alert(
             "alertname": name,
             "namespace": namespace,
             "team": team,
-            "severity": "warning",
+            "severity": severity,
             "pod": pod,
         },
         "annotations": {"summary": "summary", "description": "description"},

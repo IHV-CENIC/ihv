@@ -463,11 +463,16 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_send_k8s_failure_alert_transitions.py`              | typed/file/JSON dispatch and validation pair owner                                |
 | `test_send_k8s_failure_alert_contracts.py`                | notification, state-runtime, and skip-reason ownership                            |
 | `test_send_k8s_failure_alert_packaging.py`                | package-import contract and embedded ConfigMap assets                             |
+| `test_failure_runtime_inventory.py`                       | each failure runtime file list holds every module that its files load             |
 | `test_send_k8s_failure_alert_command.py`                  | CLI suppression, recovery, and annotation state backends                          |
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract                                       |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner                                      |
 | `test_prometheus_alert_email_bridge.py`                   | alert selection, transitions, recovery, and outage state                          |
 | `test_prometheus_alert_query.py`                          | scoped firing-series query and its transport retries                              |
+| `test_prometheus_alert_routing.py`                        | critical-only immediate delivery and the one-time state migration                 |
+| `test_prometheus_alert_digest.py`                         | digest window, history summary, Pacific text, and delivery                        |
+| `test_prometheus_alert_digest_deployment.py`              | digest manifest, state owner, schedule, rules, and runtime assets                 |
+| `test_send_k8s_alert_digest.py`                           | audited digest email, Slack blocks, and webhook posts                             |
 | `test_prometheus_alert_bridge_deployment.py`              | bridge manifest, staged harness assets, and audit query                           |
 | `test_alert_delivery_audit_query.py`                      | audit sources, read-only SQL, deadlines, and JSON Lines                           |
 | `test_chirpstack_archive_deadman.py`                      | external heartbeat, SMTP state, and least privilege                               |

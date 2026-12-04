@@ -23,12 +23,12 @@ from k8s.failure_logging.k8s_failure_alert_state import (
     write_state,
 )
 from k8s.monitoring.check_delivery_validation import send_check_delivery_validation_pair
-from k8s.failure_logging.send_k8s_failure_alert import (
-    AlertTransition,
+from k8s.failure_logging.k8s_failure_alert_monitor import (
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
+from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
 
 
 DEFAULT_PROMETHEUS_HEALTH_URL = "https://prometheus.nrp-nautilus.io/-/healthy"

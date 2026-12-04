@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import subprocess
 from typing import Any
 
 import pytest
@@ -119,7 +118,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert container["resources"]["limits"] == {"cpu": "1", "memory": "256Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (
         'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",'
-        'alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",'
+        'alertname=~"IHV.+",'
         'cronjob!="ihv-prometheus-alert-email"}'
     )
     assert environment["PROMETHEUS_ALERT_QUERY_URLS"]["value"].split(",") == [
@@ -170,26 +169,6 @@ def test_reconciler_uses_image_harness_and_copies_smtp_secret() -> None:
     assert ".metadata.ownerReferences" in validator
     assert "ttlSecondsAfterFinished = 3600" in validator
     assert "thingsboard-influxdb-monitoring-email-test:" in makefile
-
-
-def test_alert_harness_assets_include_transitive_python_dependencies() -> None:
-    """Keep image alert modules importable with their dependencies."""
-
-    proc = subprocess.run(
-        [
-            "bash",
-            "-c",
-            'source "$1"; failure_alert_asset_paths',
-            "bash",
-            str(ASSET_OWNER),
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-
-    assert proc.returncode == 0, proc.stderr
-    assert "common/values/time_helpers.py" in proc.stdout.splitlines()
 
 
 def test_delivery_audit_query_is_bounded_and_credential_safe() -> None:

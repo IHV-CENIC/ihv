@@ -16,16 +16,20 @@ spec:
           expr: >-
             max by (namespace, job_name)
             (max_over_time(kube_job_failed{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+", condition="true"}[30m])) == 1
+            unless on (namespace, job_name)
+            max by (namespace, job_name)
+            (kube_job_failed{namespace="ihv-cenic", job_name=~"(video-splat|colmap-sfm|train-3dgs|export-splat)-.+", condition="true"} offset 6h) == 1
           labels:
-            severity: critical
+            severity: warning
             team: ihv
             runbook: ihv-monitoring
           annotations:
             summary: An independent Splat batch Job failed
             description: >-
-              A terminal failure is present in the last 30 minutes of samples. The bridge
-              verifies the native Job UID and notifies each terminal Job failure once.
-              It archives Job state, Pod termination details, events and logs to S3.
+              A terminal failure is present in the last 30 minutes of samples, and the Job
+              was not failed 6 hours ago. The alert stops 6 hours after the failure, even if the
+              failed Job stays. The bridge verifies the native Job UID and archives Job state,
+              Pod termination details, events and logs to S3.
               Metric absence does not establish Job recovery.
               Resume verified checkpoints before repeating upstream work.
         - alert: IHVBatchJobDisappeared
@@ -47,7 +51,7 @@ spec:
             (count(kube_job_info{namespace="ihv-cenic"}) > 0)
           for: 1m
           labels:
-            severity: critical
+            severity: warning
             team: ihv
             runbook: ihv-monitoring
           annotations:

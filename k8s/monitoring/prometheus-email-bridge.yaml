@@ -89,20 +89,14 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.pitt.net.internet2.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-nrp-shor-c5834.unl.edu
-                          - nautilus01.hsrn.nyu.edu
                           - nautilus02.hsrn.nyu.edu
                           - bak-hpc1.csub.edu
                           - bak-hpc2.csub.edu
                           - k8s-3090-01.clemson.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
@@ -110,15 +104,14 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: email-bridge
-                          - patternlab.calit2.optiputer.net
                           - nrp-01.laccd.edu
                           - k8s-haosu-21.sdsc.optiputer.net
                           - k8s-chase-ci-07.calit2.optiputer.net
                           - node-2-6.sdsc.optiputer.net
-                          - chi-dgx-node01.csuchico.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532
@@ -128,7 +121,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9557499aef85438e9fd78326a0518f5f35294e69d5b6b2b4ccbf89dd14f7e682
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -181,7 +174,7 @@ spec:
                 - name: PROMETHEUS_ALERT_RULES_URLS
                   value: http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090/api/v1/rules,http://prometheus-k8s-1.prometheus-operated.monitoring.svc:9090/api/v1/rules
                 - name: PROMETHEUS_ALERT_QUERY
-                  value: ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}
+                  value: ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}
                 - name: PROMETHEUS_ALERT_NAMESPACE
                   value: nrp-thingsboard
                 - name: PROMETHEUS_ALERT_NAMESPACES
@@ -238,7 +231,7 @@ spec:
                 - name: PERSIST_LOG_MAX_BYTES
                   value: "1048576"
                 - name: PERSIST_LOG_REDACT_ENV
-                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL,FAILURE_ALERT_WEBHOOK_URL,FAILURE_ALERT_WEBHOOK_TOKEN
                 - name: PERSIST_HELPER_TIMEOUT_SECONDS
                   value: "30"
                 - name: LOG_S3_BUCKET

@@ -124,6 +124,8 @@ def _case(name: str, **changes: object) -> dict:
                 "values": "0+0x430" if settings.get("stopped_init") else "1+0x430",
             }
         )
+    for extra, values in settings.get("extra_series", ()):
+        series.append({"series": extra, "values": values})
     checks = settings["checks"]
     return {
         "name": name,
@@ -387,6 +389,64 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
                 ("IHVPodCPUUnderutilized", "65m", 0),
                 ("IHVPodMemoryUnderutilized", "6h5m", 0),
             ],
+        ),
+        _case(
+            "Failover replica keeps its primary's memory budget",
+            memory=0.1,
+            working=0.1,
+            memory_request=4,
+            extra_series=[
+                (
+                    'cnpg_pg_replication_in_recovery{namespace="ihv-cenic",pod="workload",'
+                    'container="postgres"}',
+                    "1+0x430",
+                )
+            ],
+            checks=[("IHVPodMemoryUnderutilized", "6h5m", 0)],
+        ),
+        _case(
+            "Primary outside recovery is still reviewed",
+            memory=0.1,
+            working=0.1,
+            memory_request=4,
+            extra_series=[
+                (
+                    'cnpg_pg_replication_in_recovery{namespace="ihv-cenic",pod="workload",'
+                    'container="postgres"}',
+                    "0+0x430",
+                )
+            ],
+            checks=[("IHVPodMemoryUnderutilized", "6h5m", 1)],
+        ),
+        _case(
+            "Regional TimescaleDB standby keeps the writer's memory budget",
+            namespace="nrp-thingsboard",
+            memory=0.1,
+            working=0.1,
+            memory_request=4,
+            extra_series=[
+                (
+                    'kube_pod_owner{namespace="nrp-thingsboard",pod="workload",'
+                    'owner_kind="StatefulSet",owner_name="thingsboard-timescaledb-east"}',
+                    "1+0x430",
+                )
+            ],
+            checks=[("IHVPodMemoryUnderutilized", "6h5m", 0)],
+        ),
+        _case(
+            "West TimescaleDB writer is still reviewed",
+            namespace="nrp-thingsboard",
+            memory=0.1,
+            working=0.1,
+            memory_request=4,
+            extra_series=[
+                (
+                    'kube_pod_owner{namespace="nrp-thingsboard",pod="workload",'
+                    'owner_kind="StatefulSet",owner_name="thingsboard-timescaledb"}',
+                    "1+0x430",
+                )
+            ],
+            checks=[("IHVPodMemoryUnderutilized", "6h5m", 1)],
         ),
         _case(
             "Exempt idle pod",

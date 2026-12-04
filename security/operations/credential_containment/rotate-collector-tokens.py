@@ -8,14 +8,22 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
 ROOT = Path("tmp/task-credential-containment")
+JOURNAL = "collector-token-journal.json"
+# Each collector Secret maps to the kind and name of the producer that reads it.
 COLLECTORS = {
-    "ihv-weather-gov-reference": "ihv-weather-gov-observation-sync",
-    "ihv-purpleair-sync": "ihv-purpleair-sync",
+    "ihv-weather-gov-reference": ("cronjob", "ihv-weather-gov-observation-sync"),
+    "ihv-purpleair-sync": ("deployment", "ihv-purpleair-sync"),
 }
+# The PurpleAir Pod has 60 seconds of termination grace.
+POD_STOP_WAIT_SECONDS = 90
+POD_STOP_POLL_SECONDS = 5
+# An evicted Pod stays listed in the Failed phase, but it cannot use a token.
+FINISHED_PHASES = {"Succeeded", "Failed"}
 
 
 def kubectl(args):
@@ -100,25 +108,31 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def rotate_device(plan, device, secret, root, journal):
-    cron = COLLECTORS[secret]
-    old, new = device["before"]["credentialsId"], device["new_token"]
-    require(
-        isinstance(old, str) and isinstance(new, str) and old and new and old != new,
-        "Frozen token plan is invalid",
-    )
-    current = get_resource("cronjob", cron)
+def start_entry(journal, secret, root, identity):
+    """Return the journal entry of a collector, and record its identity before any change."""
     entry = journal["collectors"].get(secret)
     if entry is None:
-        entry = {
+        entry = identity
+        journal["collectors"][secret] = entry
+        # Persist restore intent before the first mutation.
+        write_private(root / JOURNAL, journal)
+    return entry
+
+
+def stop_cronjob(cron, secret, root, journal):
+    current = get_resource("cronjob", cron)
+    entry = start_entry(
+        journal,
+        secret,
+        root,
+        {
             "cronjobUID": current["metadata"]["uid"],
             "restoreSuspended": current["spec"].get("suspend", False),
-        }
-        journal["collectors"][secret] = entry
-        # Persist schedule intent before the first mutation.
-        write_private(root / "collector-token-journal.json", journal)
+        },
+    )
     require(
-        current["metadata"]["uid"] == entry["cronjobUID"], "Collector CronJob identity changed"
+        current["metadata"]["uid"] == entry.get("cronjobUID"),
+        "Collector CronJob identity changed",
     )
     if not current["spec"].get("suspend", False):
         patch_resource("cronjob", cron, current, "/spec/suspend", True, root)
@@ -146,6 +160,152 @@ def rotate_device(plan, device, secret, root, journal):
                 ),
                 "Owned producer Job must finish before rotation",
             )
+    return entry
+
+
+def restore_cronjob(cron, entry, root, journal):
+    # Create one deterministic verification Job while the schedule is still suspended.
+    job_name = cron.removeprefix("ihv-") + "-credential-" + journal["planSHA256"][:12]
+    raw = kubectl(["get", "job", job_name, "--ignore-not-found", "-o", "json"])
+    if raw.strip():
+        job = json.loads(raw)
+        require(
+            any(
+                owner.get("uid") == entry["cronjobUID"]
+                for owner in job["metadata"].get("ownerReferences", [])
+            ),
+            "Verification Job identity differs from rotation",
+        )
+        require(
+            "verificationJobUID" not in entry
+            or job["metadata"]["uid"] == entry["verificationJobUID"],
+            "Verification Job was replaced",
+        )
+    else:
+        require("verificationJobUID" not in entry, "Recorded verification Job is missing")
+        job = json.loads(
+            kubectl(["create", "job", job_name, "--from=cronjob/" + cron, "-o", "json"])
+        )
+    require(
+        any(
+            owner.get("uid") == entry["cronjobUID"]
+            for owner in job["metadata"].get("ownerReferences", [])
+        ),
+        "Verification Job identity differs from rotation",
+    )
+    entry["verificationJobUID"] = job["metadata"]["uid"]
+    write_private(root / JOURNAL, journal)
+    current = get_resource("cronjob", cron)
+    require(
+        current["metadata"]["uid"] == entry["cronjobUID"], "Collector CronJob identity changed"
+    )
+    if current["spec"].get("suspend", False) != entry["restoreSuspended"]:
+        patch_resource(
+            "cronjob", cron, current, "/spec/suspend", entry["restoreSuspended"], root
+        )
+    verify_cron = get_resource("cronjob", cron)
+    require(
+        verify_cron["metadata"]["uid"] == entry["cronjobUID"]
+        and verify_cron["spec"].get("suspend", False) == entry["restoreSuspended"],
+        "Collector schedule restore did not verify",
+    )
+    return {
+        "cronjob": cron,
+        "schedule_restored": True,
+        "schedule_suspended": entry["restoreSuspended"],
+        "verification_job": job_name,
+    }
+
+
+def pod_selector(deployment):
+    """Return the label selector of a Deployment's Pods, which its ReplicaSets own."""
+    selector = deployment["spec"]["selector"]
+    labels = selector.get("matchLabels", {})
+    require(
+        labels and set(selector) == {"matchLabels"},
+        "Collector Deployment selector is unsupported",
+    )
+    return ",".join(key + "=" + value for key, value in sorted(labels.items()))
+
+
+def live_pods(selector):
+    """Return the Pods of a selector that can still run."""
+    pods = json.loads(kubectl(["get", "pods", "-l", selector, "-o", "json"]))["items"]
+    return [pod for pod in pods if pod.get("status", {}).get("phase") not in FINISHED_PHASES]
+
+
+def stop_deployment(name, secret, root, journal):
+    current = get_resource("deployment", name)
+    selector = pod_selector(current)
+    entry = start_entry(
+        journal,
+        secret,
+        root,
+        {
+            "deploymentUID": current["metadata"]["uid"],
+            "restoreReplicas": current["spec"].get("replicas", 1),
+        },
+    )
+    require(
+        current["metadata"]["uid"] == entry.get("deploymentUID"),
+        "Collector Deployment identity changed",
+    )
+    if current["spec"].get("replicas", 1) != 0:
+        patch_resource("deployment", name, current, "/spec/replicas", 0, root)
+    current = get_resource("deployment", name)
+    require(
+        current["metadata"]["uid"] == entry["deploymentUID"]
+        and current["spec"].get("replicas") == 0,
+        "Collector scale-down did not verify",
+    )
+    # A stopped Pod saves the log of a running cycle before it ends.
+    deadline = time.monotonic() + POD_STOP_WAIT_SECONDS
+    while live_pods(selector):
+        require(time.monotonic() < deadline, "Active producer must finish before rotation")
+        time.sleep(POD_STOP_POLL_SECONDS)
+    return entry
+
+
+def restore_deployment(name, entry, root, journal):
+    # The first cycle of the new Pod verifies the token. Run collector-proof.py for it.
+    current = get_resource("deployment", name)
+    require(
+        current["metadata"]["uid"] == entry["deploymentUID"],
+        "Collector Deployment identity changed",
+    )
+    if current["spec"].get("replicas", 1) != entry["restoreReplicas"]:
+        patch_resource(
+            "deployment", name, current, "/spec/replicas", entry["restoreReplicas"], root
+        )
+    verify = get_resource("deployment", name)
+    require(
+        verify["metadata"]["uid"] == entry["deploymentUID"]
+        and verify["spec"].get("replicas", 1) == entry["restoreReplicas"],
+        "Collector scale restore did not verify",
+    )
+    return {
+        "deployment": name,
+        "replicas_restored": True,
+        "replicas": entry["restoreReplicas"],
+        "pod_selector": pod_selector(verify),
+    }
+
+
+PRODUCERS = {
+    "cronjob": (stop_cronjob, restore_cronjob),
+    "deployment": (stop_deployment, restore_deployment),
+}
+
+
+def rotate_device(plan, device, secret, root, journal):
+    kind, name = COLLECTORS[secret]
+    stop, restore = PRODUCERS[kind]
+    old, new = device["before"]["credentialsId"], device["new_token"]
+    require(
+        isinstance(old, str) and isinstance(new, str) and old and new and old != new,
+        "Frozen token plan is invalid",
+    )
+    entry = stop(name, secret, root, journal)
     sec = get_resource("secret", secret)
     keys = []
     for key, value in sec["data"].items():
@@ -156,7 +316,7 @@ def rotate_device(plan, device, secret, root, journal):
     key = keys[0]
     if "secretUID" not in entry:
         entry.update({"secretUID": sec["metadata"]["uid"], "secretKey": key})
-        write_private(root / "collector-token-journal.json", journal)
+        write_private(root / JOURNAL, journal)
     require(
         sec["metadata"]["uid"] == entry["secretUID"] and key == entry["secretKey"],
         "Collector Secret identity changed",
@@ -196,60 +356,12 @@ def rotate_device(plan, device, secret, root, journal):
     )
     old_status, new_status = status(plan, old), status(plan, new)
     require(old_status == 401 and new_status == 200, "Device authentication check failed")
-    # Create one deterministic verification Job while the schedule is still suspended.
-    job_name = cron.removeprefix("ihv-") + "-credential-" + journal["planSHA256"][:12]
-    raw = kubectl(["get", "job", job_name, "--ignore-not-found", "-o", "json"])
-    if raw.strip():
-        job = json.loads(raw)
-        require(
-            any(
-                owner.get("uid") == entry["cronjobUID"]
-                for owner in job["metadata"].get("ownerReferences", [])
-            ),
-            "Verification Job identity differs from rotation",
-        )
-        require(
-            "verificationJobUID" not in entry
-            or job["metadata"]["uid"] == entry["verificationJobUID"],
-            "Verification Job was replaced",
-        )
-    else:
-        require("verificationJobUID" not in entry, "Recorded verification Job is missing")
-        job = json.loads(
-            kubectl(["create", "job", job_name, "--from=cronjob/" + cron, "-o", "json"])
-        )
-    require(
-        any(
-            owner.get("uid") == entry["cronjobUID"]
-            for owner in job["metadata"].get("ownerReferences", [])
-        ),
-        "Verification Job identity differs from rotation",
-    )
-    entry["verificationJobUID"] = job["metadata"]["uid"]
-    write_private(root / "collector-token-journal.json", journal)
-    current = get_resource("cronjob", cron)
-    require(
-        current["metadata"]["uid"] == entry["cronjobUID"], "Collector CronJob identity changed"
-    )
-    if current["spec"].get("suspend", False) != entry["restoreSuspended"]:
-        patch_resource(
-            "cronjob", cron, current, "/spec/suspend", entry["restoreSuspended"], root
-        )
-    verify_cron = get_resource("cronjob", cron)
-    require(
-        verify_cron["metadata"]["uid"] == entry["cronjobUID"]
-        and verify_cron["spec"].get("suspend", False) == entry["restoreSuspended"],
-        "Collector schedule restore did not verify",
-    )
     return {
         "name": device["name"],
         "secret": secret,
-        "cronjob": cron,
         "old_token_status": old_status,
         "new_token_status": new_status,
-        "schedule_restored": True,
-        "schedule_suspended": entry["restoreSuspended"],
-        "verification_job": job_name,
+        **restore(name, entry, root, journal),
     }
 
 
@@ -295,7 +407,7 @@ def main(root=ROOT):
             fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError("Another collector rotation is running") from None
-        path = root / "collector-token-journal.json"
+        path = root / JOURNAL
         journal = (
             json.loads(path.read_text())
             if path.exists()

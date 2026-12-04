@@ -1,10 +1,8 @@
 """Build synthetic monitor check payloads for isolated delivery validation."""
 
 from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
-from k8s.failure_logging.send_k8s_failure_alert import (
-    AlertTransition,
-    send_delivery_validation_pair,
-)
+from k8s.failure_logging.k8s_failure_alert_monitor import send_delivery_validation_pair
+from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
 
 
 def send_check_delivery_validation_pair(

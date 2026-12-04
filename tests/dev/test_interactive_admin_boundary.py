@@ -10,11 +10,9 @@ OWNER = "ordingj@sonoma.edu"
 
 def test_hub_has_one_authoritative_project_admin() -> None:
     """A previous login must not retain an unintended administrator role."""
-    config = yaml.safe_load((ROOT / "notebooks/k8s/config.yaml").read_text())["hub"]["config"]
-    assert config["CILogonOAuthenticator"]["admin_users"] == [OWNER]
-    admin = next(
-        role for role in config["JupyterHub"]["load_roles"] if role["name"] == "admin"
-    )
+    hub = yaml.safe_load((ROOT / "notebooks/k8s/config.yaml").read_text())["hub"]
+    assert hub["config"]["CILogonOAuthenticator"]["admin_users"] == [OWNER]
+    admin = hub["loadRoles"]["admin"]
     assert admin["users"] == [OWNER]
     assert admin.get("groups", []) == []
     assert admin.get("services", []) == []

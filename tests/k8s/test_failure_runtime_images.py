@@ -6,23 +6,29 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
-QUALIFIED_IMAGE = (
-    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21"
-)
-QUALIFIED_ARCHIVE_IMAGE = (
-    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "035a3db280abd9feae9da4f5c94c18a5ea3134423baa5269e5096f425b6e921c"
-)
+
+def _runtime_package_markers() -> list[str]:
+    """Return the package markers that the failure runtime image creates."""
+    import re
+
+    dockerfile = (ROOT / "k8s/images/Dockerfile.failure-runtime").read_text()
+    return re.findall(r"/opt/ihv-runtime/(\S+/__init__\.py)", dockerfile)
 
 
-# Consumers that send failure alerts keep the runtime qualified for alert delivery.
+# Every managed consumer runs this runtime. A release moves the failure-alert senders too, so
+# qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
+QUALIFIED_RUNTIME_IMAGE = (
+    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
+    "e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03"
+)
+# Failure-alert senders keep the archive settings for a future enabled notification.
 SENDER_CRONJOBS = frozenset(
     {
         "cephfs-webdav-restart",
         "dagster-webdav-restart",
         "ihv-cephfs-free-space-health",
         "__CRONJOB_NAME__",
+        "ihv-purpleair-sync-restart",
         "jhub-hub-restart",
         "jhub-proxy-restart",
         "map-dagster-restart",
@@ -98,7 +104,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                         assert all(m["name"] in volumes for m in c.get("volumeMounts", [])), (
                             path
                         )
-    assert count == 16
+    assert count == 22
 
 
 def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
@@ -198,7 +204,7 @@ def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
 
 
 def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> None:
-    """Keep all twelve core consumers able to archive a future enabled notification."""
+    """Keep all thirteen core consumers able to archive a future enabled notification."""
     from k8s.images.update_failure_runtime_image import DIRECTORIES
 
     expected = set(SENDER_CRONJOBS)
@@ -216,12 +222,6 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
                 assert name not in found, path
                 found.add(name)
                 pod = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-                for container in pod.get("initContainers", []) + pod["containers"]:
-                    if "ihv-failure-runtime@" in container["image"]:
-                        expected_image = QUALIFIED_IMAGE
-                        if name == "ihv-chirpstack-archive-backup-deadman":
-                            expected_image = QUALIFIED_ARCHIVE_IMAGE
-                        assert container["image"] == expected_image, path
                 sender = pod["containers"][0]
                 env = {entry["name"]: entry for entry in sender["env"]}
                 assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (
@@ -259,7 +259,8 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
             ROOT / package, scripts / package, ignore=shutil.ignore_patterns("__pycache__")
         )
     # The copied failure runtime supplies generated root markers before the baked package.
-    (scripts / "k8s/__init__.py").write_text("")
+    for marker in _runtime_package_markers():
+        (scripts / marker).write_text("")
     baked = tmp_path / "work/repo/k8s/failure_logging"
     baked.mkdir(parents=True)
     (baked.parent / "__init__.py").write_text("")
@@ -305,31 +306,93 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     patch_sender = patch["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
     assert patch_sender["workingDir"] == container["workingDir"]
     assert patch_sender["env"][:3] == container["env"][:3]
-    assert (
-        'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in container["args"][0]
-    )
 
 
-def test_archive_consumers_share_one_runtime_pin() -> None:
-    """Every managed consumer that sends no failure alert uses one runtime digest."""
+def test_sorter_child_imports_the_image_packages_before_the_runtime(tmp_path: Path) -> None:
+    """The sorter child imports its image's packages, not the runtime's packages.
+
+    The runtime image marks some packages as regular packages. Python uses a regular package
+    before a namespace package that comes earlier on the path, so the image's ``common`` hides
+    behind the runtime's copy when the runtime folder is on ``PYTHONPATH`` or is the current
+    folder, which ``python -m`` puts first.
+    """
+    import os
     import re
+    import subprocess
+    import sys
+
+    markers = _runtime_package_markers()
+    assert "common/__init__.py" in markers
+    sorter_dockerfile = (ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text()
+    image_workdir = re.search(r"^WORKDIR (\S+)", sorter_dockerfile, re.MULTILINE)
+    assert image_workdir is not None
+    image = tmp_path / "work/repo"
+    (image / "common/io").mkdir(parents=True)
+    (image / "common/io/subprocess_helpers.py").write_text("")
+    # -S keeps the virtual environment's editable install off the path.
+    probe = 'exec "$0" -S -c "import common.io.subprocess_helpers as m; print(m.__file__)"'
+    for name in ("sort-unsorted-cronjob.yaml", "sort-unsorted-job.yaml"):
+        document = yaml.safe_load((ROOT / "ingestion/sorter/k8s" / name).read_text())
+        if document["kind"] == "CronJob":
+            document = document["spec"]["jobTemplate"]
+        container = document["spec"]["template"]["spec"]["containers"][0]
+        inherited = next(e["value"] for e in container["env"] if e["name"] == "PYTHONPATH")
+        runtime = tmp_path / inherited.lstrip("/")
+        workdir = tmp_path / container.get("workingDir", image_workdir[1]).lstrip("/")
+        for marker in markers:
+            (runtime / marker).parent.mkdir(parents=True, exist_ok=True)
+            (runtime / marker).write_text("")
+        # The preamble before the first blank line sets up the child's imports.
+        preamble = container["args"][0].split("\n\n", 1)[0].replace("/work/repo", str(image))
+        result = subprocess.run(
+            ["sh", "-c", f"{preamble}\n{probe}", sys.executable],
+            cwd=workdir,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(runtime)},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, (name, result.stderr)
+        assert Path(result.stdout.strip()) == image / "common/io/subprocess_helpers.py", name
+
+
+def test_the_runtime_updater_reads_every_manifest_that_names_the_runtime() -> None:
+    """A manifest outside the updater's folders keeps an old runtime digest after a move."""
+    import subprocess
 
     from k8s.images.update_failure_runtime_image import DIRECTORIES, IMAGE_REPOSITORY
 
-    def sends_no_alert(document) -> bool:
-        return any(
-            entry.get("name") == "SEND_FAILURE_ALERTS" and entry.get("value") == "0"
-            for pod in _pod_specs(document)
-            for container in pod.get("initContainers", []) + pod["containers"]
-            for entry in container.get("env", [])
-        )
+    files = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.yaml", "*.yml"],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+    missed = [
+        name
+        for name in files
+        if not name.startswith("tmp/")
+        and IMAGE_REPOSITORY in (ROOT / name).read_text()
+        and (Path(name).suffix != ".yaml" or str(Path(name).parent) not in DIRECTORIES)
+    ]
+    assert missed == []
+
+
+def test_managed_consumers_share_one_runtime_pin() -> None:
+    """Every managed consumer, sender or not, runs the qualified failure runtime digest."""
+    import re
+
+    from k8s.images.update_failure_runtime_image import (
+        DIRECTORIES,
+        IMAGE_REFERENCE_COUNT,
+        IMAGE_REPOSITORY,
+    )
 
     pattern = re.compile(re.escape(IMAGE_REPOSITORY) + r"@sha256:[0-9a-f]{64}")
-    pins = set()
-    for directory in DIRECTORIES:
-        for path in (ROOT / directory).glob("*.yaml"):
-            for document in yaml.safe_load_all(path.read_text()):
-                name = (document or {}).get("metadata", {}).get("name")
-                if name not in SENDER_CRONJOBS and sends_no_alert(document):
-                    pins.update(pattern.findall(yaml.safe_dump(document)))
-    assert len(pins) == 1, sorted(pins)
+    references = [
+        reference
+        for directory in DIRECTORIES
+        for path in (ROOT / directory).glob("*.yaml")
+        for reference in pattern.findall(path.read_text())
+    ]
+    assert len(references) == IMAGE_REFERENCE_COUNT
+    assert set(references) == {QUALIFIED_RUNTIME_IMAGE}, sorted(set(references))

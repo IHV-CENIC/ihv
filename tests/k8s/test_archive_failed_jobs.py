@@ -348,46 +348,115 @@ def test_one_failed_archive_does_not_stop_the_others() -> None:
     ]
 
 
+def _recent_failed_job(name: str) -> dict[str, Any]:
+    """Return a Job that failed five minutes ago, inside the default look-back window."""
+    now = datetime.now(timezone.utc)
+    stamp = "%Y-%m-%dT%H:%M:%SZ"
+    return _job(
+        name,
+        (now - timedelta(minutes=5)).strftime(stamp),
+        created=(now - timedelta(minutes=10)).strftime(stamp),
+    )
+
+
+def _run_main(monkeypatch: pytest.MonkeyPatch, store: _Store, client: Any, *argv: str) -> int:
+    """Run main() with test S3 credentials, the fake store, and the fake Kubernetes client."""
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    monkeypatch.setattr(archive, "S3Uploader", lambda **_: store)
+    monkeypatch.setattr(
+        archive,
+        "KubernetesServiceAccountClient",
+        SimpleNamespace(from_environment=lambda: client),
+    )
+    return archive.main(list(argv))
+
+
 @pytest.mark.parametrize(("fail", "code"), [(None, 0), ("/sync-1/", 1)])
 def test_main_exits_1_when_an_archive_fails(
     monkeypatch: pytest.MonkeyPatch, fail: str | None, code: int
 ) -> None:
     """A run with an archive error exits with code 1."""
-    now = datetime.now(timezone.utc)
-    stamp = "%Y-%m-%dT%H:%M:%SZ"
-    job = _job(
-        "sync-1",
-        (now - timedelta(minutes=5)).strftime(stamp),
-        created=(now - timedelta(minutes=10)).strftime(stamp),
-    )
     store = _Store(fail=fail)
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
-    monkeypatch.setattr(archive, "S3Uploader", lambda **_: store)
-    cluster = SimpleNamespace(from_environment=lambda: _Cluster(job))
-    monkeypatch.setattr(archive, "KubernetesServiceAccountClient", cluster)
+    cluster = _Cluster(_recent_failed_job("sync-1"))
 
-    assert archive.main(["--namespace", "ihv-cenic"]) == code
+    assert _run_main(monkeypatch, store, cluster, "--namespace", "ihv-cenic") == code
     assert len(store.writes) == (2 if fail is None else 0)
+
+
+class _Namespaces:
+    """Route each API path to the fake cluster of its namespace."""
+
+    def __init__(self, **clusters: _Cluster | None) -> None:
+        self.clusters = clusters
+
+    def request(self, path: str, **kwargs: Any) -> Any:
+        namespace = path.split("/namespaces/", 1)[1].split("/", 1)[0]
+        cluster = self.clusters[namespace.replace("-", "_")]
+        if cluster is None:
+            raise KubernetesApiError("GET", path, 403, "forbidden")
+        return cluster.request(path, **kwargs)
+
+
+@pytest.mark.parametrize("readable", [True, False])
+def test_main_archives_each_namespace_and_continues_past_a_listing_error(
+    monkeypatch: pytest.MonkeyPatch, readable: bool
+) -> None:
+    """A namespace that cannot be listed fails the run but does not stop the other one."""
+    store = _Store()
+    namespaces = _Namespaces(
+        ihv_cenic=_Cluster(_recent_failed_job("sync-1")) if readable else None,
+        nrp_thingsboard=_Cluster(_recent_failed_job("snapshot-1")),
+    )
+
+    code = _run_main(
+        monkeypatch,
+        store,
+        namespaces,
+        "--namespace",
+        "ihv-cenic",
+        "--namespace",
+        "nrp-thingsboard",
+    )
+
+    archived = [key.split("/")[2:4] for key in store.markers()]
+    assert archived == ([["ihv-cenic", "sync-1"]] if readable else []) + [
+        ["nrp-thingsboard", "snapshot-1"]
+    ]
+    assert code == (0 if readable else 1)
 
 
 def test_sweeper_manifest_grants_only_reads_and_runs_one_sweep_at_a_time() -> None:
     """The deployed sweeper must not be able to change or delete any Kubernetes object."""
     path = Path(__file__).resolve().parents[2] / "k8s/monitoring/failed-job-archive.yaml"
-    documents = {
-        document["kind"]: document for document in yaml.safe_load_all(path.read_text())
-    }
-    rules = documents["Role"]["rules"]
-    assert {verb for rule in rules for verb in rule["verbs"]} == {"get", "list"}
-    resources = {resource for rule in rules for resource in rule["resources"]}
-    assert resources == {"jobs", "pods", "pods/log", "events"}
-    account = documents["ServiceAccount"]["metadata"]["name"]
-    binding = documents["RoleBinding"]
-    assert binding["roleRef"]["name"] == documents["Role"]["metadata"]["name"]
-    assert binding["subjects"] == [
-        {"kind": "ServiceAccount", "name": account, "namespace": "ihv-cenic"}
+    documents: dict[str, list[dict[str, Any]]] = {}
+    for document in yaml.safe_load_all(path.read_text()):
+        documents.setdefault(document["kind"], []).append(document)
+    (account_object,) = documents["ServiceAccount"]
+    account = account_object["metadata"]["name"]
+    (cronjob_object,) = documents["CronJob"]
+    (container,) = cronjob_object["spec"]["jobTemplate"]["spec"]["template"]["spec"][
+        "containers"
     ]
-    cronjob = documents["CronJob"]["spec"]
+    command = container["command"]
+    swept = [command[i + 1] for i, part in enumerate(command) if part == "--namespace"]
+    roles = {role["metadata"]["namespace"]: role for role in documents["Role"]}
+    bindings = {
+        binding["metadata"]["namespace"]: binding for binding in documents["RoleBinding"]
+    }
+    # The sweeper reads each namespace that grants it access, and each grant is read-only.
+    assert swept == ["ihv-cenic", "nrp-thingsboard"]
+    assert set(roles) == set(bindings) == set(swept)
+    for namespace in roles:
+        rules = roles[namespace]["rules"]
+        assert {verb for rule in rules for verb in rule["verbs"]} == {"get", "list"}
+        resources = {resource for rule in rules for resource in rule["resources"]}
+        assert resources == {"jobs", "pods", "pods/log", "events"}
+        assert bindings[namespace]["roleRef"]["name"] == roles[namespace]["metadata"]["name"]
+        assert bindings[namespace]["subjects"] == [
+            {"kind": "ServiceAccount", "name": account, "namespace": "ihv-cenic"}
+        ]
+    cronjob = cronjob_object["spec"]
     assert cronjob["concurrencyPolicy"] == "Forbid"
     pod = cronjob["jobTemplate"]["spec"]["template"]["spec"]
     assert pod["serviceAccountName"] == account

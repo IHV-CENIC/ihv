@@ -58,26 +58,13 @@ class PrometheusAlertQuerySettings:
 
         if not namespaces:
             raise ValueError("at least one Prometheus alert namespace is required")
-        namespace_pattern = "|".join(re.escape(namespace) for namespace in namespaces)
-        namespace_matcher = (
-            f"namespace={json.dumps(namespaces[0])}"
-            if len(namespaces) == 1
-            else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
-        )
         state_owner_name = text_env(
             "PROMETHEUS_ALERT_STATE_OWNER",
             "ihv-prometheus-alert-email",
         )
 
-        query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or (
-            "ALERTS{"
-            'alertstate="firing",'
-            f"{namespace_matcher},"
-            f"team={json.dumps(team)},"
-            'alertname!="IHVCronJobRunNearDeadline",'
-            'alertname=~"IHV.+",'
-            f"cronjob!={json.dumps(state_owner_name)}"
-            "}"
+        query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or scoped_alert_query(
+            namespaces, team, excluded_cronjob=state_owner_name
         )
         # Generic cross-namespace rules inherit ``namespace`` from their result series, so
         # the rule definition itself has no static namespace label. Team ownership remains a
@@ -112,6 +99,42 @@ class PrometheusAlertQuerySettings:
         )
 
 
+def scoped_alert_query(
+    namespaces: Sequence[str],
+    team: str,
+    *,
+    excluded_cronjob: str,
+    extra_matchers: Sequence[str] = (),
+) -> str:
+    """Build the scoped firing ``ALERTS`` selector that the bridge and digest share.
+
+    Args:
+        namespaces: Allowed alert namespace labels.
+        team: Required alert team label.
+        excluded_cronjob: CronJob whose own alerts stay out of delivery.
+        extra_matchers: More PromQL label matchers, such as a severity filter.
+
+    Returns:
+        The PromQL ``ALERTS`` selector.
+    """
+
+    namespace_pattern = "|".join(re.escape(namespace) for namespace in namespaces)
+    namespace_matcher = (
+        f"namespace={json.dumps(namespaces[0])}"
+        if len(namespaces) == 1
+        else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
+    )
+    matchers = (
+        'alertstate="firing"',
+        namespace_matcher,
+        f"team={json.dumps(team)}",
+        'alertname=~"IHV.+"',
+        f"cronjob!={json.dumps(excluded_cronjob)}",
+        *extra_matchers,
+    )
+    return "ALERTS{" + ",".join(matchers) + "}"
+
+
 def _nonnegative_float_setting(name: str, default: float) -> float:
     """Return one nonnegative floating-point environment setting."""
 
@@ -121,13 +144,26 @@ def _nonnegative_float_setting(name: str, default: float) -> float:
     return value
 
 
-def _request_json(
+def request_json(
     url: str,
     parameters: Sequence[tuple[str, str]],
     *,
     timeout_seconds: float,
 ) -> dict[str, Any]:
-    """Read and validate one Prometheus JSON API response."""
+    """Read and validate one Prometheus JSON API response.
+
+    Args:
+        url: Prometheus API endpoint. It can already hold query parameters.
+        parameters: Query parameters. ``partial_response=false`` is always added.
+        timeout_seconds: Request timeout.
+
+    Returns:
+        The decoded response document.
+
+    Raises:
+        OSError: If the request fails.
+        ValueError: If the answer is not a complete ``success`` document.
+    """
 
     separator = "&" if "?" in url else "?"
     request = urllib.request.Request(
@@ -152,7 +188,7 @@ def _query_firing_alerts(
 ) -> list[dict[str, Any]]:
     """Return alert-shaped records from the scoped ``ALERTS`` instant vector."""
 
-    payload = _request_json(
+    payload = request_json(
         settings.query_url,
         [
             ("query", settings.query),
@@ -198,12 +234,12 @@ def _query_firing_alerts(
     return alerts
 
 
-def _scoped_rule_alerts(
+def _scoped_rules(
     settings: PrometheusAlertQuerySettings,
 ) -> list[dict[str, Any]]:
-    """Return active annotation-rich alerts from matching IHV rule definitions."""
+    """Return the matching IHV alerting rule definitions from one rules endpoint."""
 
-    payload = _request_json(
+    payload = request_json(
         settings.rules_url,
         [("type", "alert"), ("match[]", settings.rule_matcher)],
         timeout_seconds=settings.timeout_seconds,
@@ -212,15 +248,24 @@ def _scoped_rule_alerts(
     groups = data.get("groups") if isinstance(data, dict) else None
     if not isinstance(groups, list):
         raise ValueError("Prometheus scoped-rules response did not contain rule groups")
-    alerts: list[dict[str, Any]] = []
+    rules: list[dict[str, Any]] = []
     for group in groups:
-        rules = group.get("rules") if isinstance(group, dict) else None
-        if not isinstance(rules, list):
-            continue
-        for rule in rules:
-            active = rule.get("alerts") if isinstance(rule, dict) else None
-            if isinstance(active, list):
-                alerts.extend(alert for alert in active if isinstance(alert, dict))
+        group_rules = group.get("rules") if isinstance(group, dict) else None
+        if isinstance(group_rules, list):
+            rules.extend(rule for rule in group_rules if isinstance(rule, dict))
+    return rules
+
+
+def _scoped_rule_alerts(
+    settings: PrometheusAlertQuerySettings,
+) -> list[dict[str, Any]]:
+    """Return active annotation-rich alerts from matching IHV rule definitions."""
+
+    alerts: list[dict[str, Any]] = []
+    for rule in _scoped_rules(settings):
+        active = rule.get("alerts")
+        if isinstance(active, list):
+            alerts.extend(alert for alert in active if isinstance(alert, dict))
     return alerts
 
 
@@ -251,7 +296,7 @@ def _fetch_once(
         error: Exception | None = None
         with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
             requests = [
-                pool.submit(_fetch_once, source) for source in _source_settings(settings)
+                pool.submit(_fetch_once, source) for source in source_settings(settings)
             ]
             for request in requests:
                 try:
@@ -283,10 +328,18 @@ def _fetch_once(
     return _enrich_alerts(alerts, rule_alerts)
 
 
-def _source_settings(
+def source_settings(
     settings: PrometheusAlertQuerySettings,
 ) -> list[PrometheusAlertQuerySettings]:
-    """Bind each replica's query and rule reads without crossing their backends."""
+    """Bind each replica's query and rule reads without crossing their backends.
+
+    Args:
+        settings: Settings that can name several replica sources.
+
+    Returns:
+        One settings object for each source. The list is empty when no sources are set.
+    """
+
     return [
         replace(settings, query_url=query_url, rules_url=rules_url, sources=())
         for query_url, rules_url in settings.sources
@@ -304,7 +357,7 @@ def confirm_resolved_alerts(
     settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
     if settings.sources:
         with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
-            observations = list(pool.map(_scoped_rule_alerts, _source_settings(settings)))
+            observations = list(pool.map(_scoped_rule_alerts, source_settings(settings)))
         alerts = [alert for group in observations for alert in group]
     else:
         alerts = _scoped_rule_alerts(settings)
@@ -367,9 +420,29 @@ def fetch_firing_alerts(
     raise AssertionError("unreachable Prometheus retry state")
 
 
+def fetch_alert_rules(*, namespaces: Sequence[str], team: str) -> list[dict[str, Any]]:
+    """Return the scoped alerting rule definitions from every configured source.
+
+    Args:
+        namespaces: Allowed alert namespace labels.
+        team: Required alert team label.
+
+    Returns:
+        The alerting rules of every source, in source order.
+    """
+
+    settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+    sources = source_settings(settings) or [settings]
+    return [rule for source in sources for rule in _scoped_rules(source)]
+
+
 __all__ = [
     "PrometheusAlertQuerySettings",
     "PrometheusAlertQueryUnavailable",
     "confirm_resolved_alerts",
+    "fetch_alert_rules",
     "fetch_firing_alerts",
+    "request_json",
+    "scoped_alert_query",
+    "source_settings",
 ]

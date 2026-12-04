@@ -43,6 +43,8 @@ spec:
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
+          # The wrapper needs 10 seconds for the command, 4 for its readers, and the upload.
+          terminationGracePeriodSeconds: 60
           nodeSelector:
             kubernetes.io/arch: amd64
             topology.kubernetes.io/region: us-west
@@ -52,11 +54,43 @@ spec:
             runAsGroup: 0
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: install-runtime-scripts
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - cp -R /opt/ihv-runtime/. /runtime/
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: scripts-volume
+                  mountPath: /runtime
           containers:
             - name: copy
               image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
               imagePullPolicy: IfNotPresent
-              command: ["python", "-u", "-c"]
+              command:
+                - python
+                - -u
+                - -m
+                - k8s.failure_logging.run_with_python_failure_logging
+                - --
+                - python
+                - -u
+                - -c
               args:
                 - |
                   import hashlib
@@ -160,6 +194,44 @@ spec:
                           except Exception as error:
                               print("Could not remove the temporary West snapshot:", error, file=sys.stderr)
                               raise
+              # The copy uses no S3. Only the wrapper's failure-log upload gets these keys,
+              # because FAILURE_LOG_HIDE_S3_KEYS removes them from the copy's environment.
+              env:
+                - name: PYTHONPATH
+                  value: /scripts
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: RESOURCE_TYPE
+                  value: job
+                - name: RESOURCE_NAME
+                  value: qdrant-snapshot-east
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: FAILURE_LOG_HIDE_S3_KEYS
+                  value: "1"
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
               resources:
                 requests:
                   cpu: 500m
@@ -175,7 +247,12 @@ spec:
               volumeMounts:
                 - name: backup
                   mountPath: /backup
+                - name: scripts-volume
+                  mountPath: /scripts
+                  readOnly: true
           volumes:
             - name: backup
               persistentVolumeClaim:
                 claimName: qdrant-snapshot-east
+            - name: scripts-volume
+              emptyDir: {}

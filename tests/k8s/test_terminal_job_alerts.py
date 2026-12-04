@@ -13,7 +13,7 @@ from tests.k8s.test_prometheus_alert_email_bridge import _FakeStore
 from tests.support.prometheus_alert_test_support import firing_alert
 
 
-def _alert():
+def _alert(severity="critical"):
     return {
         "labels": {
             "namespace": "ihv-cenic",
@@ -21,6 +21,7 @@ def _alert():
             "alertname": "IHVBatchJobFailed",
             "job_name": "video-splat-terminal-test",
             "runbook": "ihv-monitoring",
+            "severity": severity,
         },
         "state": "firing",
         "activeAt": "2026-11-18T00:00:00Z",
@@ -323,3 +324,81 @@ def test_real_sender_persists_uid_only_after_smtp_acceptance(monkeypatch):
     assert bridge.run_bridge() == 0
     assert len(messages) == 2
     assert len(store.state["resources"]) == 1
+
+
+def _capture_only(monkeypatch):
+    """Record capture input and keep the native controller event reader offline."""
+    from unittest.mock import Mock
+
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    monkeypatch.setattr(bridge, "controller_failure_alerts", Mock(return_value=None))
+    capture = Mock(return_value=(False, False))
+    monkeypatch.setattr(bridge, "capture_job_failure_alerts", capture)
+    return capture
+
+
+WARNING_IDENTITY = (
+    "ihv-cenic",
+    "IHVBatchJobFailed[job_name=video-splat-terminal-test,job_uid=uid-a]",
+)
+
+
+def test_warning_terminal_failure_is_captured_without_pending_delivery(monkeypatch):
+    """Archive a warning Job failure on every poll and never queue an immediate message."""
+    store, current, accepted = _harness(monkeypatch)
+    _native(monkeypatch, current)
+    capture = _capture_only(monkeypatch)
+    current["alerts"] = [_alert("warning")]
+    for _ in range(3):
+        assert bridge.run_bridge() == 0
+    current["alerts"] = []
+    assert bridge.run_bridge() == 0
+
+    assert accepted == []
+    assert "prometheus_terminal_job_pending" not in store.state
+    assert store.state["resources"] == {}
+    assert [list(call.args[0]) for call in capture.call_args_list] == [
+        [WARNING_IDENTITY],
+        [WARNING_IDENTITY],
+        [WARNING_IDENTITY],
+        [],
+    ]
+
+
+def test_legacy_pending_warning_entry_is_dropped_without_delivery(monkeypatch):
+    """Drop a queued delivery whose alert is no longer critical."""
+    from k8s.failure_logging.k8s_failure_alert_state import resource_key
+
+    store, current, accepted = _harness(monkeypatch)
+    _native(monkeypatch, current)
+    pending = _alert("warning")
+    pending["labels"]["job_uid"] = "uid-a"
+    store.state["prometheus_terminal_job_pending"] = {
+        resource_key(WARNING_IDENTITY[0], "prometheus-alert", WARNING_IDENTITY[1]): pending
+    }
+    current["alerts"] = []
+
+    assert bridge.run_bridge() == 0
+    assert accepted == []
+    assert "prometheus_terminal_job_pending" not in store.state
+
+
+def test_outage_warning_terminal_failure_is_captured_without_delivery(monkeypatch):
+    """Keep the outage capture path for warnings while sending no immediate message."""
+    store, current, accepted = _harness(monkeypatch)
+    _native(monkeypatch, current)
+    capture = _capture_only(monkeypatch)
+    monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "10")
+
+    def unavailable(**kwargs):
+        raise bridge.prometheus_alert_query.PrometheusAlertQueryUnavailable(
+            "replica unavailable", [_alert("warning")]
+        )
+
+    monkeypatch.setattr(bridge.prometheus_alert_query, "fetch_firing_alerts", unavailable)
+
+    assert bridge.run_bridge() == 0
+    assert accepted == []
+    assert list(capture.call_args.args[0]) == [WARNING_IDENTITY]
+    assert "prometheus_terminal_job_pending" not in store.state
+    assert store.state["prometheus_alert_fetch"] == {"consecutive_failures": 1}

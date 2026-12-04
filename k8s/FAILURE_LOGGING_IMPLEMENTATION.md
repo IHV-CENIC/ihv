@@ -40,6 +40,17 @@ fail-soft kubectl request bounded by `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`; a fai
 unavailable API falls back to the supplied pod target. The wrapper gives each command a unique
 portable stderr file and removes it on exit after alert composition.
 
+The kubectl capture of a Deployment or StatefulSet target needs these reads in the Job's Role:
+
+- `get`, `list`, and `watch` on the target kind
+- `list` on its ReplicaSets or ControllerRevisions
+- `get` and `list` on Pods, and `get` on `pods/log`
+- `list` on events
+
+Without them, the bundle holds `Forbidden` lines instead of the Pod state and logs.
+`tests/k8s/test_restart_sender_capture_roles.py` requires these reads for each restart sender
+that uses this wrapper.
+
 **Usage:**
 
 ```bash
@@ -57,11 +68,47 @@ failure reason, object-prefix slug rules, and optional SMTP alert helper. In a w
 resolve the target namespace from the Downward-API `POD_NAMESPACE`; manual operator runs may
 set `K8S_NAMESPACE` instead. The former generic `NAMESPACE` alias is not supported.
 
+When the Pod receives `SIGTERM`, for example at a Job deadline, the rclone wrapper sends
+`SIGTERM` to the command. It waits up to `FAILURE_LOG_TERM_GRACE_SECONDS` (default 10 seconds,
+at most 5 digits) for the command to stop. If the command still runs, the wrapper sends
+`SIGKILL`. It gives the output readers 2 more seconds, uploads the captured log, and exits with
+status 143, or 130 after `SIGINT`. It ignores later signals, so it uploads and alerts one time.
+
+The wrapper must be the container's main process, because Kubernetes sends `SIGTERM` only to
+that process. The grace, the 2 seconds, the upload, and the alert must fit in the Pod's
+`terminationGracePeriodSeconds` (default 30 seconds). The wrapper stops an upload that runs
+longer than `FAILURE_LOG_UPLOAD_LIMIT_SECONDS` (default 30 seconds, at most 5 digits) and
+prints a warning. The wrapper starts the command in the background, so the command starts with
+`SIGINT` and `SIGQUIT` ignored. Stop it with `SIGTERM`. After the first signal, the upload and
+the alert start with `SIGTERM` and `SIGINT` ignored.
+
+The Python wrapper uses the same limits. It runs the command in its own process group, forwards
+the first `SIGTERM` or `SIGINT` to the command unless it is ignored, and keeps the command's
+own exit status. It kills the process group if the command still runs after
+`FAILURE_LOG_TERM_GRACE_SECONDS`. After a signal, if a child keeps the output open for 2
+seconds after the command exits, the wrapper kills the group and waits 2 more seconds for the
+output readers. A child that left the group can still hold a pipe. That stream then keeps the
+output read so far, or nothing with `PERSIST_LOG_MAX_BYTES`. A forwarded `SIGINT` reaches the
+command but not its children.
+
+After a signal the wrapper persists the log even if the command exits 0, and
+`wrapped-command.env` records `received_signal`. A later signal does not stop the persistence.
+The grace, up to 4 seconds for the output, and the persistence must fit in
+`terminationGracePeriodSeconds`. Set `PERSIST_HELPER_TIMEOUT_SECONDS` to limit the persistence.
+
+Both wrappers upload with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. By default the
+command also gets these keys. Set `FAILURE_LOG_HIDE_S3_KEYS=1` when the command uses no S3. The
+wrapper then removes the two keys from the command's environment only. A process with the same
+user can still read the wrapper's environment. The flag prevents accidental use of the keys,
+but it does not isolate them.
+
 ### 2. Runtime image
 
 The native builder stages the files from `k8s/failure_logging/failure_logging_asset_paths.sh`.
-Build the `failure-runtime` component after changing a file on that list. Pin the published
-digest in the workload. The image provides the same package to development and production.
+The list does not follow imports. When a module gets a new first-party import, add that file to
+the list. `tests/k8s/test_failure_runtime_inventory.py` fails and names the missing file. Build
+the `failure-runtime` component after changing a file on that list. Pin the published digest in
+the workload. The image provides the same package to development and production.
 
 ### 3. Documentation
 
@@ -161,16 +208,20 @@ The ThingsBoard/InfluxDB Prometheus bridge uses the shared failure runtime image
 `prometheus-alert` identities use `--state-owner-*` arguments so each alert series retains
 independent transition state on the single `ihv-prometheus-alert-email` CronJob annotation.
 `prometheus_alert_contract.py` owns pure series identity, filtering, prior-state selection, and
-operator reasons; `prometheus_alert_query.py` owns scoped PromQL/rule transport, parsing,
-annotation enrichment, and bounded retries; `prometheus_alert_email_bridge.py` retains SMTP,
-consecutive-failure state, outage, and CLI orchestration. The failure runtime image includes
-all three owners.
+operator reasons. `prometheus_alert_query.py` owns scoped PromQL/rule transport, parsing,
+annotation enrichment, and bounded retries. `prometheus_alert_email_bridge.py` retains SMTP,
+outage, and CLI orchestration. `prometheus_alert_poll_state.py` keeps the consecutive-failure
+and recovery-confirmation counts. `prometheus_alert_routing.py` sends only critical series to
+immediate messages. `prometheus_alert_digest.py` and `send_k8s_alert_digest.py` send the other
+series in one audited digest every four hours. `prometheus_alert_history.py` reads the alert
+history for that digest. The failure runtime image includes all of these owners.
 
 The Prometheus bridge, Mac external cluster monitor, and local archive watchdog route their
-explicit delivery-test commands through `send_delivery_validation_pair`. That owner forces a
-temporary file state backend, enables the intentional failure and recovery notifications, and
-restores the prior environment afterward, so validation cannot touch production transition
-state or inherit steady-state notification suppression.
+explicit delivery-test commands through `send_delivery_validation_pair` in
+`k8s_failure_alert_monitor.py`. That owner forces a temporary file state backend, enables the
+intentional failure and recovery notifications, and restores the prior environment afterward,
+so validation cannot touch production transition state or inherit steady-state notification
+suppression.
 
 Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key directly to
 `LOG_S3_ENDPOINT_URL`; they do not inherit the generic S3 endpoint setting as a fallback.
@@ -181,7 +232,12 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    [GitLab CI](../dev/README.md#review-image-pipeline). Set `FAILURE_RUNTIME_IMAGE` to the
    receipt's `immutable_image`.
 
-2. Update all 21 shared runtime image references with the published image reference:
+2. Update every shared runtime image reference with the published image reference. Every
+   managed consumer, including each failure-alert sender, uses one digest. Before the update,
+   qualify the Bash, Python, and rclone sender paths on the new digest with failing probes that
+   send no message. Then set `QUALIFIED_RUNTIME_IMAGE` in
+   `tests/k8s/test_failure_runtime_images.py` to the new digest. The MCP repository pins its
+   two restart senders and its test digest separately.
 
    ```bash
    python3 -m k8s.images.update_failure_runtime_image "$FAILURE_RUNTIME_IMAGE"

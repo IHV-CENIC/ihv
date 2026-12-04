@@ -14,6 +14,13 @@ import pytest
 from storage.recovery import alert_audit_backup as backup
 
 
+SLOW_DOWN = (
+    503,
+    {"x-amz-request-id": "tx503"},
+    b"<Error><Code>SlowDown</Code><Message>Reduce your request rate.</Message></Error>",
+)
+
+
 class Raw(BytesIO):
     """Expose synthetic HTTP bytes through the SDK response stream."""
 
@@ -295,9 +302,12 @@ def test_central_conditional_put_rejects_a_different_target(monkeypatch, locatio
         client.close()
 
 
+@pytest.mark.parametrize(
+    ("first_reply", "delay"), [((302, {}, b""), 0.25), (SLOW_DOWN, 2)], ids=["302", "503"]
+)
 @pytest.mark.parametrize("public", [False, True])
 def test_central_publish_confirms_exact_version_after_committed_put(
-    monkeypatch, tmp_path, public
+    monkeypatch, tmp_path, public, first_reply, delay
 ):
     """Reconcile a conditional conflict by reading the exact private stored version."""
     archive = tmp_path / "candidate"
@@ -316,7 +326,7 @@ def test_central_publish_confirms_exact_version_after_committed_put(
         "</AccessControlList></AccessControlPolicy>"
     ).encode()
     replies = [
-        (302, {}, b""),
+        first_reply,
         (412, {}, b""),
         (200, version_headers, b""),
         (200, version_headers, b"ciphertext"),
@@ -333,7 +343,7 @@ def test_central_publish_confirms_exact_version_after_committed_put(
         assert requests[0] == requests[1]
         assert requests[-2][1].endswith("/archive?versionId=created-v1")
         assert "versionId=created-v1" in requests[-1][1] and "?acl" in requests[-1][1]
-        assert delays == [0.25] and replies == []
+        assert delays == [delay] and replies == []
     finally:
         transport.close()
 
@@ -479,5 +489,56 @@ def test_invalid_retention_identity_is_rejected_before_any_write(monkeypatch, id
         with pytest.raises(ValueError, match="Invalid audit retention version"):
             backup._delete_retained_version(client, version)
         assert requests == []
+    finally:
+        client.close()
+
+
+def test_central_conditional_put_waits_through_slow_down(monkeypatch, caplog):
+    """A create-only PUT outlasts brief Central throttling on its original target."""
+    replies = [SLOW_DOWN, SLOW_DOWN, SLOW_DOWN, (200, {"x-amz-version-id": "created-v1"}, b"")]
+    client, requests, delays = sdk_client(monkeypatch, replies)
+    try:
+        result = client.put_object(
+            Bucket=backup.BUCKET, Key="archive", Body=b"ciphertext", IfNoneMatch="*"
+        )
+        assert result["VersionId"] == "created-v1"
+        assert len(requests) == 4 and len(set(requests)) == 1
+        assert delays == [2, 4, 8] and replies == []
+        assert [
+            record.message for record in caplog.records if "Central S3" in record.message
+        ] == [
+            f"Central S3 HTTP 503 operation=PutObject attempt={attempt} s3_request_id=tx503"
+            for attempt in (1, 2, 3)
+        ]
+    finally:
+        client.close()
+
+
+@pytest.mark.parametrize("method", ["get_object", "put_object"])
+def test_central_busy_retries_stop_after_five_requests(monkeypatch, method):
+    """Throttling that outlasts about 30 seconds of waiting still fails the run."""
+    replies = [SLOW_DOWN] * 5
+    client, requests, delays = sdk_client(monkeypatch, replies)
+    arguments = {"Bucket": backup.BUCKET, "Key": "archive"}
+    if method == "put_object":
+        arguments.update(Body=b"ciphertext", IfNoneMatch="*")
+    try:
+        with pytest.raises(ClientError, match="SlowDown"):
+            getattr(client, method)(**arguments)
+        assert len(requests) == 5 and len(set(requests)) == 1
+        assert delays == [2, 4, 8, 16] and replies == []
+    finally:
+        client.close()
+
+
+def test_central_busy_response_keeps_the_sdk_budget_for_an_unconditional_put(monkeypatch):
+    """A write that cannot repeat safely gets no extra Central busy retries."""
+    replies = [SLOW_DOWN] * 3
+    client, requests, delays = sdk_client(monkeypatch, replies)
+    try:
+        with pytest.raises(ClientError, match="SlowDown"):
+            client.put_object(Bucket=backup.BUCKET, Key="archive", Body=b"ciphertext")
+        assert len(requests) == 3 and replies == []
+        assert all(delay < 2 for delay in delays)
     finally:
         client.close()

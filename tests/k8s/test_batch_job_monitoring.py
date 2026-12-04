@@ -19,6 +19,15 @@ WAITING_FOR_FIRST_POD = [
 ]
 
 
+# Most cases read the alerts 5 minutes after the first sample.
+EVAL_TIMES = {
+    "historical_failure": "35m",
+    "scrape_gap": "55m",
+    "failure_before_six_hours": "5h55m",
+    "failure_after_six_hours": "6h5m",
+}
+
+
 def rules():
     """Return the namespace-owned batch rule group."""
     documents = list(yaml.safe_load_all(MANIFEST.read_text()))
@@ -66,6 +75,16 @@ def rules():
             "scrape_gap",
             [("kube_job_failed", 'condition="true"', "1+0x9 stale _x9 1+0x45")],
             "IHVBatchJobFailed",
+        ),
+        (
+            "failure_before_six_hours",
+            [("kube_job_failed", 'condition="true"', "1+0x400")],
+            "IHVBatchJobFailed",
+        ),
+        (
+            "failure_after_six_hours",
+            [("kube_job_failed", 'condition="true"', "1+0x400")],
+            None,
         ),
         ("metrics_lost", [("kube_job_status_active", "", "1 stale _ _ _ _")], None),
         ("no_first_pod", WAITING_FOR_FIRST_POD, "IHVBatchJobNoPod"),
@@ -161,13 +180,7 @@ def test_batch_failure_rules_with_prometheus(tmp_path, name, series, expected, j
             ]
         tests.append(
             {
-                "eval_time": (
-                    "35m"
-                    if name == "historical_failure"
-                    else "55m"
-                    if name == "scrape_gap"
-                    else "5m"
-                ),
+                "eval_time": EVAL_TIMES.get(name, "5m"),
                 "alertname": alert["alert"],
                 "exp_alerts": exp,
             }

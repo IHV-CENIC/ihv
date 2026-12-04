@@ -15,7 +15,7 @@ spec:
       # __SUBMISSION_ARCHIVE_BEGIN__
       initContainers:
         - name: install-submission-archive
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:6336a0866155e47a28af5449f9338bf4a9719d3ab6f286c137f081fb154b9bbd
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-ec"]
           args:

@@ -34,39 +34,13 @@ spec:
         kubernetes.io/arch: amd64
       initContainers:
         - name: install-runtime-scripts
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
             - -ec
           args:
             - cp -R /opt/ihv-runtime/. /runtime/
-          securityContext:
-            runAsUser: 0
-            runAsGroup: 0
-            runAsNonRoot: false
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              cpu: 50m
-              memory: 64Mi
-          volumeMounts:
-            - name: scripts-volume
-              mountPath: /runtime
-        - name: secure-rclone-failure-wrapper
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:93bb717c931e265ecba9b5664b216a2cf964643931682f5bcffd46c44bde3e21
-          imagePullPolicy: IfNotPresent
-          command:
-            - /bin/sh
-            - -ec
-          args:
-            - cp /opt/ihv-runtime/k8s/failure_logging/run_with_rclone_failure_logging.sh /runtime/k8s/failure_logging/run_with_rclone_failure_logging.sh
           securityContext:
             runAsUser: 0
             runAsGroup: 0
@@ -94,7 +68,8 @@ spec:
           args:
             - |
               set -eu
-              export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"
+              export PYTHONPATH=/work/repo
+              cd /work/repo
 
               : "${S3_BUCKET:?Missing S3_BUCKET}"
               : "${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}"

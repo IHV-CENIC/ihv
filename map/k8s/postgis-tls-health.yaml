@@ -12,7 +12,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 180
+      activeDeadlineSeconds: 600
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -38,20 +38,14 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.pitt.net.internet2.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-nrp-shor-c5834.unl.edu
-                          - nautilus01.hsrn.nyu.edu
                           - nautilus02.hsrn.nyu.edu
                           - bak-hpc1.csub.edu
                           - bak-hpc2.csub.edu
                           - k8s-3090-01.clemson.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
@@ -59,6 +53,7 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
           containers:
             - name: tls-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
@@ -115,7 +110,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 180
+      activeDeadlineSeconds: 600
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -133,20 +128,14 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.pitt.net.internet2.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-nrp-shor-c5834.unl.edu
-                          - nautilus01.hsrn.nyu.edu
                           - nautilus02.hsrn.nyu.edu
                           - bak-hpc1.csub.edu
                           - bak-hpc2.csub.edu
                           - k8s-3090-01.clemson.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
@@ -154,6 +143,7 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
           nodeSelector:
             topology.kubernetes.io/region: us-west
           containers:

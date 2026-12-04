@@ -52,16 +52,11 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
 
     root = Path(__file__).resolve().parents[2]
     targets = {
-        "sensors/purpleair/k8s/purpleair-sync.yaml": [
-            "python",
-            "-m",
-            "sensors.purpleair.sync",
-        ],
         "yolo/k8s/cvat-import-worker-autoscaler.yaml": ["python3", "/opt/ihv/autoscaler.py"],
         "yolo/k8s/cvat-postgres-tls-health.yaml": [
             "python",
             "-m",
-            "map.postgres_tls_probe",
+            "map.postgres.postgres_tls_probe",
         ],
         "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml": [
             "python",

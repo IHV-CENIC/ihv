@@ -139,7 +139,6 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         assert "GIS/BLOCKS" not in template
         assert "postgis_helper=" not in template
         assert 'python "${postgis_helper}"' not in template
-        assert 'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in template
         assert "python -m ingestion.sorter.sort_unsorted_media_by_block" in template
         assert "__ASSET_CONFIGMAP__" not in template
         assert "sort-assets" not in template

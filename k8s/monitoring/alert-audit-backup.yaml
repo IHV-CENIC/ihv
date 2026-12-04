@@ -51,20 +51,14 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.pitt.net.internet2.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-nrp-shor-c5834.unl.edu
-                          - nautilus01.hsrn.nyu.edu
                           - nautilus02.hsrn.nyu.edu
                           - bak-hpc1.csub.edu
                           - bak-hpc2.csub.edu
                           - k8s-3090-01.clemson.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
@@ -72,6 +66,7 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -86,7 +81,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9557499aef85438e9fd78326a0518f5f35294e69d5b6b2b4ccbf89dd14f7e682
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
               imagePullPolicy: IfNotPresent
               command:
                 [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
@@ -110,7 +105,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:807305422eb928decbe3719ef0c378736e9e84976dd466563eb22a38d2f47a2a
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:32e6285f48d6aceb329837eef148807772c3311941cff838cfc0649afd67288f
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -281,20 +276,14 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.pitt.net.internet2.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-nrp-shor-c5834.unl.edu
-                          - nautilus01.hsrn.nyu.edu
                           - nautilus02.hsrn.nyu.edu
                           - bak-hpc1.csub.edu
                           - bak-hpc2.csub.edu
                           - k8s-3090-01.clemson.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
@@ -302,6 +291,7 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -322,7 +312,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9557499aef85438e9fd78326a0518f5f35294e69d5b6b2b4ccbf89dd14f7e682
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
               imagePullPolicy: IfNotPresent
               command:
                 [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
@@ -346,7 +336,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:807305422eb928decbe3719ef0c378736e9e84976dd466563eb22a38d2f47a2a
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:32e6285f48d6aceb329837eef148807772c3311941cff838cfc0649afd67288f
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -517,20 +507,14 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.pitt.net.internet2.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-nrp-shor-c5834.unl.edu
-                          - nautilus01.hsrn.nyu.edu
                           - nautilus02.hsrn.nyu.edu
                           - bak-hpc1.csub.edu
                           - bak-hpc2.csub.edu
                           - k8s-3090-01.clemson.edu
-                          - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
@@ -538,6 +522,7 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -552,7 +537,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9557499aef85438e9fd78326a0518f5f35294e69d5b6b2b4ccbf89dd14f7e682
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
               imagePullPolicy: IfNotPresent
               command:
                 [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
@@ -576,7 +561,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:807305422eb928decbe3719ef0c378736e9e84976dd466563eb22a38d2f47a2a
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:32e6285f48d6aceb329837eef148807772c3311941cff838cfc0649afd67288f
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION

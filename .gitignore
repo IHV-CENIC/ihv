@@ -9,6 +9,9 @@ splat/notebooks/.env.notebook
 .Spotlight-V100
 .Trashes
 .qwen
+# Claude Code keeps local settings and agent worktrees here.
+.claude/settings.local.json
+.claude/worktrees/
 __MACOSX/
 _private/
 splat/3dgrut

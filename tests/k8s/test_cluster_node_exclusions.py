@@ -42,28 +42,10 @@ def test_checked_in_outputs_and_all_static_exclusions_are_managed():
 
 def test_archive_heartbeat_releases_keep_other_workload_exclusions():
     data = load_manifest(MANIFEST)
-    shore = "hcc-nrp-shor-c5834.unl.edu"
-    assert shore in data["profiles"]["monitoring"]
-    assert shore not in data["profiles"]["archive-heartbeat"]
     archive = (ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml").read_text()
     assert "# node-exclusions: archive-heartbeat" in archive
-    assert shore not in archive
-
-    for node in (
-        "nautilus01.hsrn.nyu.edu",
-        "k8s-3090-01.usd.edu",
-        "gpn-cisco2-nautilus.greatplains.net",
-    ):
-        assert node in data["profiles"]["monitoring"]
-        assert node not in data["profiles"]["archive-heartbeat"]
-        assert node not in archive
 
     northwestern = "starlightdtn108.scidmz.northwestern.edu"
-    cisco2 = "gpn-cisco2-nautilus.greatplains.net"
-    usd = "k8s-3090-01.usd.edu"
-    assert "nautilus01.hsrn.nyu.edu" in data["profiles"]["dagster-health"]
-    assert cisco2 in data["profiles"]["dagster-health"]
-    assert usd not in data["profiles"]["dagster-health"]
     assert northwestern in data["profiles"]["monitoring"]
     assert northwestern not in data["profiles"]["archive-heartbeat"]
     assert northwestern not in archive
@@ -83,23 +65,48 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
     for target in retained_targets:
         source = (ROOT / target).read_text()
         assert "# node-exclusions: monitoring" in source
-        assert shore in source
         assert northwestern in source
-        assert cisco2 in source
-        assert usd in source
+
+
+def test_december_3_probe_releases_keep_unprobed_holds():
+    data = load_manifest(MANIFEST)
+
+    def profiles(node):
+        return {name for name, nodes in data["profiles"].items() if node in nodes}
+
+    bridge = (ROOT / "k8s/monitoring/prometheus-email-bridge.yaml").read_text()
+    for node in (
+        "hcc-nrp-shor-c5834.unl.edu",
+        "k8s-3090-01.usd.edu",
+        "nautilus01.hsrn.nyu.edu",
+        "pas.pitt.net.internet2.edu",
+        "chi-dgx-node01.csuchico.edu",
+    ):
+        assert node not in data["nodes"]
+        assert not profiles(node)
+        assert node not in bridge
+
+    patternlab = "patternlab.calit2.optiputer.net"
+    assert profiles(patternlab) == {"reference-ingest"}
+    assert patternlab not in bridge
+    assert profiles("prp-gpu-2.t2.ucsd.edu") == {
+        "cvat-tls-cephfs-health",
+        "thingsboard-kafka",
+        "core-services",
+    }
+    assert profiles("k8s-3090-01.clemson.edu") == {"monitoring", "archive-heartbeat"}
 
 
 def test_cvat_releases_keep_other_workload_exclusions():
     data = load_manifest(MANIFEST)
     autoscaler = (ROOT / "yolo/k8s/cvat-import-worker-autoscaler.yaml").read_text()
     assert "# node-exclusions: cvat-autoscaler" in autoscaler
-    for node in ("ry-gpu-16.sdsc.optiputer.net", "k8s-3090-01.usd.edu"):
-        assert node not in data["profiles"]["cvat-autoscaler"]
-        assert node in data["profiles"]["monitoring"]
-        assert node not in autoscaler
-
-    assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["dagster-health"]
-    assert "ry-gpu-16.sdsc.optiputer.net" in data["profiles"]["archive-heartbeat"]
+    ry16 = "ry-gpu-16.sdsc.optiputer.net"
+    assert ry16 not in data["profiles"]["cvat-autoscaler"]
+    assert ry16 not in autoscaler
+    assert {"monitoring", "dagster-health", "archive-heartbeat"} <= {
+        name for name, nodes in data["profiles"].items() if ry16 in nodes
+    }
 
     hartford = "pas.hart2.net.internet2.edu"
     assert hartford in data["profiles"]["cvat-autoscaler"]
@@ -109,6 +116,60 @@ def test_cvat_releases_keep_other_workload_exclusions():
     assert haosu07 not in data["nodes"]
     assert all(haosu07 not in nodes for nodes in data["profiles"].values())
     assert haosu07 not in autoscaler
+
+
+def _required_hostname_exclusions(affinity: dict) -> set[str]:
+    terms = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ]
+    return {
+        node
+        for term in terms
+        for expression in term["matchExpressions"]
+        if expression["key"] == "kubernetes.io/hostname" and expression["operator"] == "NotIn"
+        for node in expression["values"]
+    }
+
+
+def _pod_affinity(path: str, kind: str, name: str) -> dict:
+    documents = yaml.safe_load_all((ROOT / path).read_text())
+    workload = next(
+        doc
+        for doc in documents
+        if doc and doc["kind"] == kind and doc["metadata"]["name"] == name
+    )
+    return workload["spec"]["template"]["spec"]["affinity"]
+
+
+def test_core_services_avoid_the_unstable_west_hosts():
+    """Keep the services that restarted with two unstable nodes off those nodes."""
+    data = load_manifest(MANIFEST)
+    unstable = {"ucm-fiona01.ucmerced.edu", "fiona8-1.calit2.uci.edu"}
+    assert unstable <= set(data["profiles"]["core-services"])
+    assert unstable <= set(data["nodes"])
+    cvat = yaml.safe_load((ROOT / "yolo/k8s/cvat-values.yaml").read_text())
+    affinities = {
+        "rule engine": _pod_affinity(
+            "sensors/thingsboard/k8s/native/04-application.yaml",
+            "Deployment",
+            "thingsboard-native-rule-engine",
+        ),
+        "valkey": _pod_affinity(
+            "sensors/thingsboard/k8s/native/01-coordination.yaml",
+            "StatefulSet",
+            "thingsboard-native-valkey-v3",
+        ),
+        "sensor ingestion": _pod_affinity(
+            "ingestion/sensors/k8s/sensor-ingestion.yaml", "Deployment", "map-sensor-ingestion"
+        ),
+        "clickhouse": cvat["clickhouse"]["affinity"],
+    }
+    for workload, affinity in affinities.items():
+        assert _required_hostname_exclusions(affinity) == set(
+            data["profiles"]["core-services"]
+        ), workload
+    # The Valkey and sensor ingestion moves keep their earlier CSUB storage hold.
+    assert "bak-hpc2.csub.edu" in data["profiles"]["core-services"]
 
 
 def test_render_preserves_other_constraints_and_scopes():
@@ -368,3 +429,24 @@ def test_cpu_placement_requires_a_job():
         constrain_cpu_job_nodes(
             {"kind": "Deployment"}, profiles=["dagster-runs"], node_inventory=[]
         )
+
+
+def test_regional_copies_avoid_the_unstable_west_hosts():
+    """Keep the 12-hour regional S3 copies off the West hosts that restart often.
+
+    On December 4 the East copy lost its Pod when `ucm-fiona01` went NotReady.
+    """
+    data = load_manifest(MANIFEST)
+    path = "storage/k8s/regional-s3-artifacts.yaml"
+    assert path in data["targets"]
+    documents = yaml.safe_load_all((ROOT / path).read_text())
+    cronjobs = [doc for doc in documents if doc and doc["kind"] == "CronJob"]
+    assert {cronjob["metadata"]["name"] for cronjob in cronjobs} == {
+        "regional-s3-artifacts-central",
+        "regional-s3-artifacts-east",
+    }
+    for cronjob in cronjobs:
+        affinity = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"]
+        assert _required_hostname_exclusions(affinity) == set(
+            data["profiles"]["core-services"]
+        ), cronjob["metadata"]["name"]

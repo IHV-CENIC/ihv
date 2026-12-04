@@ -10,6 +10,8 @@ import pytest
 
 import yaml
 
+from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
+from k8s.nodes.cluster_node_exclusions import load_manifest
 from sensors.thingsboard.rolling_rainfall_contract import (
     REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
 )
@@ -239,7 +241,7 @@ def test_stateful_reliability_contracts():
     assert {
         "key": "kubernetes.io/hostname",
         "operator": "NotIn",
-        "values": ["bak-hpc2.csub.edu"],
+        "values": load_manifest(NODE_MANIFEST)["profiles"]["core-services"],
     } in valkey_terms[0]["matchExpressions"]
     assert valkey["volumeClaimTemplates"][0]["spec"]["accessModes"] == ["ReadWriteOnce"]
 

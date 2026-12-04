@@ -3,43 +3,64 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
+from typing import Any
 
 import yaml
 
+from k8s.failure_logging import run_with_python_failure_logging as failure_wrapper
 from sensors.transport import kubectl_transport
-from sensors.purpleair import deployment
+from sensors.purpleair import deployment, service
 
 
-def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> None:
-    """Keep the production collector non-root, ten-minute, and Secret-backed."""
+def _documents(path: Path) -> dict[str, dict[str, Any]]:
+    """Return a manifest's documents by kind."""
 
-    payload = yaml.safe_load(deployment.CRONJOB_MANIFEST_PATH.read_text())
-    assert payload["metadata"] == {
+    return {d["kind"]: d for d in yaml.safe_load_all(path.read_text()) if d}
+
+
+def _pod() -> dict[str, Any]:
+    return _documents(deployment.MANIFEST_PATH)["Deployment"]["spec"]["template"]["spec"]
+
+
+def _option(command: list[str], name: str) -> int:
+    return int(command[command.index(name) + 1])
+
+
+def test_deployment_runs_one_non_root_pod_with_private_environment() -> None:
+    """Keep one West-preferred, non-root collector Pod with the Secret, never two at once."""
+
+    manifest = _documents(deployment.MANIFEST_PATH)["Deployment"]
+    labels = {
+        "app.kubernetes.io/name": "ihv-purpleair-sync",
+        "app.kubernetes.io/component": "telemetry-ingestion",
+    }
+    assert manifest["metadata"] == {
         "name": "ihv-purpleair-sync",
         "namespace": "ihv-cenic",
-        "labels": {
-            "app.kubernetes.io/name": "ihv-purpleair-sync",
-            "app.kubernetes.io/component": "telemetry-ingestion",
-        },
+        "labels": labels,
     }
-    assert payload["spec"]["schedule"] == "*/10 * * * *"
-    assert payload["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
-    pod = payload["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert manifest["spec"]["replicas"] == 1
+    assert manifest["spec"]["strategy"] == {"type": "Recreate"}
+    assert manifest["spec"]["selector"]["matchLabels"] == {
+        "app.kubernetes.io/name": "ihv-purpleair-sync"
+    }
+    assert manifest["spec"]["template"]["metadata"]["labels"] == labels
+    pod = manifest["spec"]["template"]["spec"]
     container = pod["containers"][0]
-    assert container["command"] == [
-        "python",
-        "/failure-code/failure-logging.pyz",
-        "--",
-        "python",
-        "-m",
-        "sensors.purpleair.sync",
-    ]
+    assert "restartPolicy" not in pod
     assert container["envFrom"] == [{"secretRef": {"name": deployment.SECRET_NAME}}]
     assert container["securityContext"]["readOnlyRootFilesystem"] is True
     assert pod["securityContext"]["runAsNonRoot"] is True
-    assert pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
-        "nodeSelectorTerms"
-    ][0]["matchExpressions"] == [
+    affinity = pod["affinity"]["nodeAffinity"]
+    assert affinity["preferredDuringSchedulingIgnoredDuringExecution"][0]["preference"] == {
+        "matchExpressions": [
+            {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
+        ]
+    }
+    assert affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"][0][
+        "matchExpressions"
+    ] == [
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
@@ -52,20 +73,192 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
     ]
     assert pod["automountServiceAccountToken"] is False
     assert {v["name"] for v in pod["volumes"]} == {"failure-code", "failure-temporary"}
+    assert not any("persistentVolumeClaim" in v or "configMap" in v for v in pod["volumes"])
     assert pod["volumes"][1]["emptyDir"]["sizeLimit"] == "8Mi"
-    assert len(container["volumeMounts"]) == 2
-    environment = {item["name"]: item for item in container["env"]}
-    assert environment["PERSIST_COMMAND_LOGS_ONLY"]["value"] == "1"
-    assert environment["PERSIST_HELPER_TIMEOUT_SECONDS"]["value"] == "30"
-    assert environment["SEND_FAILURE_ALERTS"]["value"] == "0"
-    assert environment["PERSIST_LOG_MAX_BYTES"]["value"] == "1048576"
-    assert "PURPLEAIR_API_KEY" in environment["PERSIST_LOG_REDACT_ENV"]["value"]
-    assert environment["POD_UID"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
     assert container["resources"] == {
         "requests": {"cpu": "1", "memory": "2Gi"},
         "limits": {"cpu": "1", "memory": "2Gi"},
     }
     assert "ihv-environmental-collectors@sha256:" in container["image"]
+
+
+def test_each_cycle_runs_the_wrapped_one_shot_sync_with_bounded_capture() -> None:
+    """Run the unchanged one-shot sync in the failure wrapper, which saves a failed log."""
+
+    pod = _pod()
+    container = pod["containers"][0]
+    command = container["command"]
+    split = command.index("--")
+    assert command[:3] == ["python", "-m", "sensors.purpleair.service"]
+    assert command[split + 1 :] == [
+        "python",
+        "/failure-code/failure-logging.pyz",
+        "--",
+        "python",
+        "-m",
+        "sensors.purpleair.sync",
+    ]
+    environment = {item["name"]: item for item in container["env"]}
+    assert environment["PERSIST_COMMAND_LOGS_ONLY"]["value"] == "1"
+    assert environment["PERSIST_FAILURE_LOGS"]["value"] == "1"
+    assert environment["PERSIST_HELPER_TIMEOUT_SECONDS"]["value"] == "30"
+    assert environment["SEND_FAILURE_ALERTS"]["value"] == "0"
+    assert environment["PERSIST_LOG_MAX_BYTES"]["value"] == "1048576"
+    redacted = environment["PERSIST_LOG_REDACT_ENV"]["value"].split(",")
+    assert {"PURPLEAIR_API_KEY", "AWS_SECRET_ACCESS_KEY", "INFLUXDB_TOKEN"} <= set(redacted)
+    assert environment["RESOURCE_TYPE"]["value"] == "deployment"
+    assert environment["RESOURCE_NAME"]["value"] == "ihv-purpleair-sync"
+    assert environment["POD_UID"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
+    installer = pod["initContainers"][0]
+    assert "/ihv-failure-runtime@sha256:" in installer["image"]
+    assert installer["securityContext"]["runAsNonRoot"] is True
+    assert installer["command"] == [
+        "cp",
+        "/opt/ihv-runtime/failure-logging.pyz",
+        "/failure-code/failure-logging.pyz",
+    ]
+    assert any(
+        m.get("readOnly") for m in container["volumeMounts"] if m["name"] == "failure-code"
+    )
+
+
+def test_cycle_limits_fit_the_interval_the_wrapper_and_the_pod_grace() -> None:
+    """Give a stopped cycle time to save its log, and end it before the next boundary."""
+
+    pod = _pod()
+    container = pod["containers"][0]
+    command = container["command"]
+    environment = {item["name"]: item.get("value") for item in container["env"]}
+    interval = _option(command, "--interval-seconds")
+    limit = _option(command, "--timeout-seconds")
+    grace = _option(command, "--term-grace-seconds")
+    # After SIGTERM the wrapper stops the sync within its grace, waits up to twice for its
+    # output readers, and then uploads the log.
+    wrapper_stop = (
+        failure_wrapper._DEFAULT_TERM_GRACE_SECONDS
+        + 2 * failure_wrapper._OUTPUT_READER_WAIT_SECONDS
+        + int(environment["PERSIST_HELPER_TIMEOUT_SECONDS"])
+    )
+    assert interval == 600
+    assert wrapper_stop < grace
+    assert limit + grace < interval
+    assert grace < pod["terminationGracePeriodSeconds"]
+
+
+def test_liveness_probe_reads_the_service_loop_check() -> None:
+    """Point the kubelet at the loop check on the port the service serves."""
+
+    container = _pod()["containers"][0]
+    assert container["ports"] == [{"name": "metrics", "containerPort": 8080}]
+    assert _option(container["command"], "--port") == 8080
+    probe = container["livenessProbe"]
+    assert probe["httpGet"] == {"path": "/livez", "port": "metrics"}
+    assert probe["periodSeconds"] * probe["failureThreshold"] >= 60
+
+
+def test_prometheus_scrapes_the_service_metrics() -> None:
+    """Select the collector Pod with a Service and scrape it with a ServiceMonitor."""
+
+    documents = _documents(deployment.MANIFEST_PATH)
+    pod_labels = documents["Deployment"]["spec"]["template"]["metadata"]["labels"]
+    metrics_service = documents["Service"]
+    assert metrics_service["spec"]["selector"].items() <= pod_labels.items()
+    assert metrics_service["spec"]["ports"] == [
+        {"name": "metrics", "port": 8080, "targetPort": "metrics"}
+    ]
+    monitor = documents["ServiceMonitor"]
+    assert monitor["metadata"]["labels"]["prometheus"] == "k8s"
+    assert monitor["spec"]["selector"]["matchLabels"].items() <= (
+        metrics_service["metadata"]["labels"].items()
+    )
+    assert monitor["spec"]["namespaceSelector"] == {"matchNames": ["ihv-cenic"]}
+    endpoint = monitor["spec"]["endpoints"][0]
+    assert (endpoint["port"], endpoint["path"]) == ("metrics", "/metrics")
+
+
+def test_alert_rules_use_only_metrics_the_service_publishes() -> None:
+    """Alert on a stale success, missing metrics, and restarts, never on one failed cycle."""
+
+    documents = _documents(deployment.MANIFEST_PATH)
+    rule = documents["PrometheusRule"]
+    assert rule["metadata"]["labels"] == {
+        "app.kubernetes.io/part-of": "ihv-observability",
+        "prometheus": "k8s",
+        "role": "alert-rules",
+    }
+    alerts = {r["alert"]: r for g in rule["spec"]["groups"] for r in g["rules"]}
+    assert set(alerts) == {
+        "IHVPurpleAirSyncStale",
+        "IHVPurpleAirSyncMetricsMissing",
+        "IHVPurpleAirSyncRestarted",
+    }
+    for alert in alerts.values():
+        assert alert["labels"]["team"] == "ihv"
+        assert alert["labels"]["runbook"] == "ihv-monitoring"
+        assert alert["labels"]["namespace"] == "ihv-cenic"
+        assert alert["labels"]["severity"] in {"warning", "critical"}
+    stale = alerts["IHVPurpleAirSyncStale"]
+    assert "> 1800" in stale["expr"]
+    assert stale["labels"]["severity"] == "critical"
+    service_name = documents["Service"]["metadata"]["name"]
+    assert f'job="{service_name}"' in alerts["IHVPurpleAirSyncMetricsMissing"]["expr"]
+    state = service.ServiceState(started_at=1.0)
+    state.record("success", 0, 2.0, 3.0)
+    published = set(
+        re.findall(r"^(ihv_purpleair_sync_[a-z_]+)", state.metrics(), re.MULTILINE)
+    )
+    used = {
+        name
+        for alert in alerts.values()
+        for name in re.findall(r"ihv_purpleair_sync_[a-z_]+", alert["expr"])
+    }
+    assert used and used <= published
+    keep = documents["ServiceMonitor"]["spec"]["endpoints"][0]["metricRelabelings"][0]
+    assert all(re.fullmatch(keep["regex"], name) for name in published)
+
+
+def test_restart_cronjob_rolls_the_deployment_every_two_days() -> None:
+    """Restart the Deployment every two days, between cycles, like the other services."""
+
+    documents = _documents(deployment.RESTART_MANIFEST_PATH)
+    cronjob = documents["CronJob"]
+    assert cronjob["metadata"]["name"] == "ihv-purpleair-sync-restart"
+    minute, hour, *days = cronjob["spec"]["schedule"].split()
+    assert days == ["*/2", "*", "*"]
+    # Start after the longest possible boundary cycle ends, and 2 minutes before the next one.
+    command = _pod()["containers"][0]["command"]
+    interval = _option(command, "--interval-seconds")
+    longest_cycle = _option(command, "--timeout-seconds") + _option(
+        command, "--term-grace-seconds"
+    )
+    offset = (int(hour) * 3600 + int(minute) * 60) % interval
+    assert longest_cycle <= offset <= interval - 120
+    assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert pod["serviceAccountName"] == "ihv-purpleair-sync-restart"
+    container = pod["containers"][0]
+    assert container["command"][1:] == [
+        "kubectl",
+        "rollout",
+        "restart",
+        "deployment/ihv-purpleair-sync",
+    ]
+    environment = {item["name"]: item for item in container["env"]}
+    assert environment["RESOURCE_TYPE"]["value"] == "deployment"
+    assert environment["RESOURCE_NAME"]["value"] == "ihv-purpleair-sync"
+    role = documents["Role"]
+    assert any(
+        "deployments" in r["resources"] and "patch" in r["verbs"] for r in role["rules"]
+    )
+    binding = documents["RoleBinding"]
+    assert binding["roleRef"]["name"] == role["metadata"]["name"]
+    assert binding["subjects"] == [
+        {
+            "kind": "ServiceAccount",
+            "name": "ihv-purpleair-sync-restart",
+            "namespace": "ihv-cenic",
+        }
+    ]
 
 
 def test_deploy_stages_secret_without_rendering_it_to_logs(
@@ -93,7 +286,8 @@ def test_deploy_stages_secret_without_rendering_it_to_logs(
 
     deployment.deploy(env_file)
 
-    assert len(calls) == 3
+    assert len(calls) == 4
     assert f"--from-env-file={env_file}" in calls[0][0]
     assert calls[1] == (["apply", "-f", "-"], "kind: Secret\n")
-    assert calls[2] == (["apply", "-f", "-"], deployment.CRONJOB_MANIFEST_PATH.read_text())
+    assert calls[2] == (["apply", "-f", "-"], deployment.MANIFEST_PATH.read_text())
+    assert calls[3] == (["apply", "-f", "-"], deployment.RESTART_MANIFEST_PATH.read_text())

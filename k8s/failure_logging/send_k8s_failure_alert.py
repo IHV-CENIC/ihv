@@ -10,18 +10,16 @@ composition belong to :mod:`k8s.failure_logging.k8s_failure_alert_notification`;
 SMTP send and
 its durable record ordering belong to :mod:`k8s.failure_logging.k8s_failure_alert_delivery`;
 persistence-backend selection belongs to
-:mod:`k8s.failure_logging.k8s_failure_alert_state_runtime`.
+:mod:`k8s.failure_logging.k8s_failure_alert_state_runtime`. Helpers for Python monitors that
+call this sender belong to :mod:`k8s.failure_logging.k8s_failure_alert_monitor`.
 """
 
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
-import json
+from dataclasses import dataclass
 import os
 import sys
-import tempfile
 from typing import Any
 
 from k8s.failure_logging import k8s_failure_alert_audit as _audit
@@ -41,6 +39,7 @@ from k8s.failure_logging.k8s_failure_alert_state import (
     resource_label,
 )
 from k8s.failure_logging.k8s_failure_alert_state_runtime import (
+    StateOwner as _StateOwner,
     load_transition_state as _load_transition_state,
     persist_transition_state as _persist_transition_state,
 )
@@ -90,66 +89,6 @@ class AlertTransition:
             raise ValueError(f"unsupported alert transition status: {self.status}")
 
 
-def configure_file_alert_environment(
-    *,
-    notifications_enabled: bool,
-    pod_name: str,
-    subject_prefix: str,
-) -> None:
-    """Configure the shared sender for a local file-backed monitor.
-
-    File-backed monitors always persist recovery transitions. Notification delivery is an
-    explicit monitor policy, while a caller-supplied process identity or subject prefix keeps
-    precedence over these local defaults.
-
-    Args:
-        notifications_enabled: Whether transition messages may be delivered through SMTP.
-        pod_name: Default local process identity rendered in messages.
-        subject_prefix: Default email subject prefix for the monitor.
-    """
-
-    os.environ["FAILURE_ALERT_STATE_BACKEND"] = "file"
-    os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] = "1" if notifications_enabled else "0"
-    os.environ["SEND_RECOVERY_ALERTS"] = "1"
-    os.environ.setdefault("POD_NAME", pod_name)
-    os.environ.setdefault("ALERT_EMAIL_SUBJECT_PREFIX", subject_prefix)
-
-
-def delivery_validation_requested(
-    argv: Sequence[str] | None = None,
-    *,
-    description: str | None,
-    option: str,
-    help_text: str,
-) -> bool:
-    """Parse one monitor's explicit failure/recovery delivery-validation action.
-
-    Alert monitors retain their established flag spelling and operator-facing help while the
-    shared alert owner supplies their common dependency-free one-flag command interface.
-
-    Args:
-        argv: Optional command arguments; process arguments are used when omitted.
-        description: Monitor-specific parser description, normally its module docstring.
-        option: Existing long-option spelling that requests delivery validation.
-        help_text: Existing operator-facing explanation for the validation action.
-
-    Returns:
-        Whether the caller should run its intentional failure/recovery delivery validation.
-
-    Raises:
-        SystemExit: If arguments are invalid or command help is requested.
-    """
-
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument(
-        option,
-        action="store_true",
-        dest="validate_delivery",
-        help=help_text,
-    )
-    return bool(parser.parse_args(argv).validate_delivery)
-
-
 def _parse_args(argv: list[str] | None = None) -> AlertTransition:
     """Parse the target workload and failure details for one alert.
 
@@ -196,7 +135,7 @@ def _env_flag(name: str, *, default: bool) -> bool:
     return value.strip().lower() not in {"", "0", "false", "no", "off"}
 
 
-def _observed_at() -> str:
+def observed_at() -> str:
     """Return the alert observation time in a date-bearing UTC format.
 
     Returns:
@@ -235,6 +174,37 @@ def _flush_delivery_audit_outbox(
     return True
 
 
+def prepare_delivery_audit(
+    state: dict[str, Any], state_owner: _StateOwner
+) -> _audit.AlertDeliveryAuditSettings | None:
+    """Return the audit transport after it confirms each accepted record still queued.
+
+    Args:
+        state: Loaded transition state that holds the delivery audit outbox.
+        state_owner: Persistence owner that receives the state after the outbox flush.
+
+    Returns:
+        The configured audit transport, or ``None`` when no audit is configured.
+
+    Raises:
+        ValueError: If the audit transport is required or needed for the queue but missing.
+    """
+
+    settings = _configured_audit_settings()
+    if _flush_delivery_audit_outbox(state, settings):
+        _persist_transition_state(state_owner, state)
+    return settings
+
+
+def email_skip_reason() -> str | None:
+    """Return why this process must not send SMTP mail, or ``None`` when it may."""
+
+    if not _env_flag("FAILURE_ALERT_NOTIFICATIONS_ENABLED", default=True):
+        return "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled."
+    missing = _smtp.missing_required_environment()
+    return "SMTP alerting skipped; missing env: " + ", ".join(missing) if missing else None
+
+
 def send_transition(transition: AlertTransition) -> int:
     """Persist and optionally notify one structured workload transition.
 
@@ -263,9 +233,7 @@ def send_transition(transition: AlertTransition) -> int:
         state_owner=state_owner,
         send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
     )
-    audit_settings = _configured_audit_settings()
-    if _flush_delivery_audit_outbox(state, audit_settings):
-        _persist_transition_state(state_owner, state)
+    audit_settings = prepare_delivery_audit(state, state_owner)
     previous = previous_status(
         state,
         namespace=transition.namespace,
@@ -334,10 +302,7 @@ def _delivery_skip_reason(
     """
 
     if notification_kind:
-        if not _env_flag("FAILURE_ALERT_NOTIFICATIONS_ENABLED", default=True):
-            return "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled."
-        missing = _smtp.missing_required_environment()
-        return "SMTP alerting skipped; missing env: " + ", ".join(missing) if missing else None
+        return email_skip_reason()
     if transition.status == STATUS_FAILING:
         label = resource_label(
             transition.namespace,
@@ -369,96 +334,13 @@ def _message_context(transition: AlertTransition, *, reason: str) -> _AlertMessa
         reason=reason,
         exit_code=transition.exit_code,
         details_file=transition.details_file,
-        observed_at=_observed_at(),
+        observed_at=observed_at(),
         pod_name=os.environ.get("POD_NAME", "unknown"),
         subject_prefix=os.environ.get(
             "ALERT_EMAIL_SUBJECT_PREFIX",
             f"[{transition.namespace}]",
         ),
     )
-
-
-def send_transition_with_json_details(
-    transition: AlertTransition,
-    details: Mapping[str, object],
-) -> int:
-    """Send one transition with a temporary formatted JSON diagnostic file.
-
-    Args:
-        transition: Alert request whose ``details_file`` is replaced for this dispatch.
-        details: JSON-serializable diagnostic mapping to attach to the notification.
-
-    Returns:
-        The shared transition sender's exit code.
-    """
-
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as details_file:
-        json.dump(details, details_file, indent=2, sort_keys=True)
-        details_file.write("\n")
-        details_file.flush()
-        return send_transition(replace(transition, details_file=details_file.name))
-
-
-def send_delivery_validation_pair(
-    failure_transition: AlertTransition,
-    recovery_transition: AlertTransition,
-    *,
-    failure_details: Mapping[str, object] | None = None,
-    recovery_details: Mapping[str, object] | None = None,
-) -> int:
-    """Send one isolated intentional failure/recovery delivery-validation pair.
-
-    Validation must never read or mutate production transition state. The shared owner forces
-    a temporary file backend, enables both notifications, and restores every overridden process
-    setting after dispatch. Callers retain their logical identity, reasons, exit codes, and
-    optional JSON diagnostics.
-
-    Args:
-        failure_transition: Intentional failing transition to deliver first.
-        recovery_transition: Matching intentional recovery transition to deliver second.
-        failure_details: Optional JSON diagnostics attached to the failure message.
-        recovery_details: Optional JSON diagnostics attached to the recovery message.
-
-    Returns:
-        The greater exit status returned by the failure and recovery dispatches.
-
-    Raises:
-        ValueError: If the transitions are not ordered as failing then recovered.
-    """
-
-    if failure_transition.status != STATUS_FAILING:
-        raise ValueError("delivery validation must begin with a failing transition")
-    if recovery_transition.status != STATUS_OK:
-        raise ValueError("delivery validation must end with an OK transition")
-
-    environment_overrides = {
-        "FAILURE_ALERT_STATE_BACKEND": "file",
-        "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1",
-        "SEND_RECOVERY_ALERTS": "1",
-    }
-    previous_environment = {name: os.environ.get(name) for name in environment_overrides}
-    os.environ.update(environment_overrides)
-    try:
-        with tempfile.TemporaryDirectory(
-            prefix="ihv-alert-delivery-validation-"
-        ) as state_directory:
-            state_file = os.path.join(state_directory, "state.json")
-            isolated_transitions = (
-                (replace(failure_transition, state_file=state_file), failure_details),
-                (replace(recovery_transition, state_file=state_file), recovery_details),
-            )
-            return max(
-                send_transition_with_json_details(transition, details)
-                if details is not None
-                else send_transition(transition)
-                for transition, details in isolated_transitions
-            )
-    finally:
-        for name, value in previous_environment.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -476,12 +358,11 @@ def main(argv: list[str] | None = None) -> int:
 
 __all__ = [
     "AlertTransition",
-    "configure_file_alert_environment",
-    "delivery_validation_requested",
+    "email_skip_reason",
     "main",
-    "send_delivery_validation_pair",
+    "observed_at",
+    "prepare_delivery_audit",
     "send_transition",
-    "send_transition_with_json_details",
 ]
 
 

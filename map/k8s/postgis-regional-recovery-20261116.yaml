@@ -45,20 +45,14 @@ spec:
                 operator: NotIn
                 values: # node-exclusions: monitoring
                   - k8s-chase-ci-05.calit2.optiputer.net
-                  - gpn-cisco1-nautilus.greatplains.net
-                  - gpn-cisco2-nautilus.greatplains.net
                   - gpn-fiona-mizzou-7.rnet.missouri.edu
-                  - pas.pitt.net.internet2.edu
                   - pas.hart2.net.internet2.edu
                   - hcc-chase-shor-c4705.unl.edu
                   - hcc-nrp-sec-c1109.unl.edu
-                  - hcc-nrp-shor-c5834.unl.edu
-                  - nautilus01.hsrn.nyu.edu
                   - nautilus02.hsrn.nyu.edu
                   - bak-hpc1.csub.edu
                   - bak-hpc2.csub.edu
                   - k8s-3090-01.clemson.edu
-                  - k8s-3090-01.usd.edu
                   - ry-gpu-15.sdsc.optiputer.net
                   - ry-gpu-16.sdsc.optiputer.net
                   - nautilus-ext-gpu01.fullerton.edu
@@ -66,6 +60,7 @@ spec:
                   - hcc-chase-shor-c4709.unl.edu
                   - starlightdtn108.scidmz.northwestern.edu
                   - gdc-mren-dtn.scidmz.northwestern.edu
+                  - ucm-fiona01.ucmerced.edu
   postgresql:
     parameters:
       max_connections: "100"
@@ -287,20 +282,14 @@ spec:
                 operator: NotIn
                 values: # node-exclusions: monitoring
                   - k8s-chase-ci-05.calit2.optiputer.net
-                  - gpn-cisco1-nautilus.greatplains.net
-                  - gpn-cisco2-nautilus.greatplains.net
                   - gpn-fiona-mizzou-7.rnet.missouri.edu
-                  - pas.pitt.net.internet2.edu
                   - pas.hart2.net.internet2.edu
                   - hcc-chase-shor-c4705.unl.edu
                   - hcc-nrp-sec-c1109.unl.edu
-                  - hcc-nrp-shor-c5834.unl.edu
-                  - nautilus01.hsrn.nyu.edu
                   - nautilus02.hsrn.nyu.edu
                   - bak-hpc1.csub.edu
                   - bak-hpc2.csub.edu
                   - k8s-3090-01.clemson.edu
-                  - k8s-3090-01.usd.edu
                   - ry-gpu-15.sdsc.optiputer.net
                   - ry-gpu-16.sdsc.optiputer.net
                   - nautilus-ext-gpu01.fullerton.edu
@@ -308,6 +297,7 @@ spec:
                   - hcc-chase-shor-c4709.unl.edu
                   - starlightdtn108.scidmz.northwestern.edu
                   - gdc-mren-dtn.scidmz.northwestern.edu
+                  - ucm-fiona01.ucmerced.edu
   postgresql:
     parameters:
       max_connections: "100"

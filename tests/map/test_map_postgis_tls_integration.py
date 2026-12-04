@@ -33,8 +33,6 @@ def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_de
         yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text())
     )
     job = monitor["spec"]["jobTemplate"]["spec"]
-    assert job["activeDeadlineSeconds"] == 180
-    assert monitor["spec"]["concurrencyPolicy"] == "Forbid"
     spec = job["template"]["spec"]
     assert spec["automountServiceAccountToken"] is False
     assert "nodeSelector" not in spec
@@ -75,10 +73,7 @@ def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_de
 
 def test_native_reload_monitor_is_independent_and_has_no_credentials():
     _, monitor = list(yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text()))
-    assert monitor["spec"]["schedule"] == "*/15 * * * *"
-    assert monitor["spec"]["concurrencyPolicy"] == "Forbid"
     job = monitor["spec"]["jobTemplate"]["spec"]
-    assert job["activeDeadlineSeconds"] == 180
     assert job["backoffLimit"] == 0
     spec = job["template"]["spec"]
     assert spec["automountServiceAccountToken"] is False
@@ -92,3 +87,20 @@ def test_native_reload_monitor_is_independent_and_has_no_credentials():
         "from map.postgres.postgres_tls_probe import check_reload_health; "
         'check_reload_health("map-postgis-source-metrics.ihv-cenic.svc", 8081)',
     ]
+
+
+def test_tls_checks_allow_a_slow_first_download_and_end_before_the_next_run():
+    """A first image download took 6 minutes on December 3 and failed a 180-second check.
+
+    The probe bounds each socket operation, so the Job deadline only has to cover the
+    download. Each check still ends before its next 15-minute schedule.
+    """
+    monitors = [
+        *yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text()),
+        yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text()),
+    ]
+    assert len(monitors) == 3
+    for monitor in monitors:
+        assert monitor["spec"]["schedule"] == "*/15 * * * *"
+        assert monitor["spec"]["concurrencyPolicy"] == "Forbid"
+        assert 600 <= monitor["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] < 15 * 60

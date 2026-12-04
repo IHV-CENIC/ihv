@@ -47,7 +47,34 @@ def rotation(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "kubectl", backend.kubectl)
     monkeypatch.setattr(module, "api", backend.api)
     monkeypatch.setattr(module, "status", backend.status)
+    monkeypatch.setattr(module, "time", backend.clock)
     return module, backend, tmp_path, plan
+
+
+def producers(module, kind):
+    """Return the Secret and producer name of each collector of one kind."""
+    return [
+        (secret, name)
+        for secret, (producer_kind, name) in module.COLLECTORS.items()
+        if producer_kind == kind
+    ]
+
+
+class Clock:
+    """Advance a fake monotonic clock on each sleep, and log each sleep as an operation."""
+
+    def __init__(self, operations):
+        self.now = 0.0
+        self.sleeps = []
+        self.operations = operations
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.operations.append("sleep")
+        self.sleeps.append(seconds)
+        self.now += seconds
 
 
 class Backend:
@@ -60,14 +87,29 @@ class Backend:
         self.operations = []
         self.mutations = []
         self.fail = None
+        self.fail_skips = 0
         self.lost_reply = False
         self.auth_failure = False
+        self.clock = Clock(self.operations)
+        # Polls that still list a stopped Deployment's Pod while it ends.
+        self.linger = 0
+        self.terminating = 0
+        # An evicted Pod stays listed in the Failed phase until garbage collection.
+        self.evicted = []
         for d in devices:
             secret = d["references"][0]["name"]
-            cron = module.COLLECTORS[secret]
-            self.resources["cronjob", cron] = {
-                "metadata": {"uid": cron + "-uid", "resourceVersion": "1"},
-                "spec": {"suspend": False},
+            kind, name = module.COLLECTORS[secret]
+            spec = (
+                {"suspend": False}
+                if kind == "cronjob"
+                else {
+                    "replicas": 1,
+                    "selector": {"matchLabels": {"app.kubernetes.io/name": name}},
+                }
+            )
+            self.resources[kind, name] = {
+                "metadata": {"uid": name + "-uid", "resourceVersion": "1"},
+                "spec": spec,
             }
             self.resources["secret", secret] = {
                 "metadata": {"uid": secret + "-uid", "resourceVersion": "1"},
@@ -82,6 +124,9 @@ class Backend:
     def checkpoint(self, event, mutation=None):
         self.operations.append(event)
         fail = self.fail == event
+        if fail and self.fail_skips:
+            self.fail_skips -= 1
+            fail = False
         if fail and not self.lost_reply:
             self.fail = None
             raise RuntimeError("synthetic interruption")
@@ -97,6 +142,8 @@ class Backend:
         if command == "get":
             if kind == "jobs":
                 return json.dumps({"items": list(self.jobs.values())})
+            if kind == "pods":
+                return json.dumps({"items": self.pods(args[args.index("-l") + 1])})
             name = args[2]
             if kind == "job":
                 return json.dumps(self.jobs[name]) if name in self.jobs else ""
@@ -112,15 +159,18 @@ class Backend:
                 assert obj["metadata"][test["path"].split("/")[-1]] == test["value"]
             key = patch[2]["path"].split("/")[-1].replace("~1", "/").replace("~0", "~")
             value = patch[2]["value"]
-            event = (
-                ("resume" if value is False else "suspend") if kind == "cronjob" else "secret"
-            )
+            event = {
+                "cronjob": "resume" if value is False else "suspend",
+                "deployment": "scale-down" if value == 0 else "scale-up",
+            }.get(kind, "secret")
 
             def mutate():
-                obj["spec" if kind == "cronjob" else "data"][key] = value
+                obj["data" if kind == "secret" else "spec"][key] = value
                 obj["metadata"]["resourceVersion"] = str(
                     int(obj["metadata"]["resourceVersion"]) + 1
                 )
+                if event == "scale-down":
+                    self.terminating = self.linger
 
             self.checkpoint(event, mutate)
             return json.dumps(obj)
@@ -141,6 +191,19 @@ class Backend:
         self.checkpoint("job", lambda: self.jobs.update({name: job}))
         return json.dumps(job)
 
+    def pods(self, selector):
+        deployment = next(
+            obj
+            for (kind, name), obj in self.resources.items()
+            if kind == "deployment" and selector == "app.kubernetes.io/name=" + name
+        )
+        if deployment["spec"]["replicas"]:
+            return [*self.evicted, {"metadata": {"name": "running"}}]
+        if self.terminating:
+            self.terminating -= 1
+            return [*self.evicted, {"metadata": {"name": "terminating"}}]
+        return list(self.evicted)
+
     def api(self, plan, path, body=None):
         if body is None:
             return deepcopy(self.credentials[path.split("/")[3]])
@@ -160,17 +223,24 @@ class Backend:
 def assert_complete(module, backend, root, plan):
     results = json.loads((root / "collector-token-results.json").read_text())
     assert len(results) == 2
-    assert len(backend.jobs) == 2
-    assert backend.mutations.count("job") == 2
+    crons = producers(module, "cronjob")
+    assert len(backend.jobs) == len(crons) == 1
+    assert backend.mutations.count("job") == len(crons)
     for d in plan["devices"]:
         secret = d["references"][0]["name"]
         assert backend.credentials[d["device_id"]]["credentialsId"] == d["new_token"]
         data = backend.resources["secret", secret]["data"]
         assert base64.b64decode(data["TB/TOKEN~"]).decode() == d["new_token"]
         assert base64.b64decode(data["other"]) == b"preserve unrelated"
-        assert (
-            backend.resources["cronjob", module.COLLECTORS[secret]]["spec"]["suspend"] is False
-        )
+        kind, name = module.COLLECTORS[secret]
+        if kind == "cronjob":
+            assert backend.resources[kind, name]["spec"]["suspend"] is False
+        else:
+            assert backend.resources[kind, name]["spec"]["replicas"] == 1
+    (deployment,) = [r for r in results if "deployment" in r]
+    assert deployment["replicas"] == 1
+    assert deployment["pod_selector"] == "app.kubernetes.io/name=ihv-purpleair-sync"
+    assert "verification_job" not in deployment
     for name in ["collector-token-journal.json", "collector-token-results.json"]:
         p = root / name
         assert stat.S_IMODE(p.stat().st_mode) == 0o600
@@ -180,7 +250,9 @@ def assert_complete(module, backend, root, plan):
     assert not list(root.glob(".collector-*"))
 
 
-@pytest.mark.parametrize("point", ["suspend", "server", "secret", "auth", "job", "resume"])
+@pytest.mark.parametrize(
+    "point", ["suspend", "server", "secret", "auth", "job", "resume", "scale-down", "scale-up"]
+)
 @pytest.mark.parametrize("lost_reply", [False, True])
 def test_resume_after_interruption_without_duplicate_mutations(rotation, point, lost_reply):
     module, backend, root, plan = rotation
@@ -189,7 +261,7 @@ def test_resume_after_interruption_without_duplicate_mutations(rotation, point, 
     with pytest.raises(RuntimeError, match="synthetic"):
         module.main(root)
     if point in {"server", "secret", "auth", "job"}:
-        first = next(iter(module.COLLECTORS.values()))
+        ((_, first),) = producers(module, "cronjob")
         assert backend.resources["cronjob", first]["spec"]["suspend"] is True
     module.main(root)
     assert_complete(module, backend, root, plan)
@@ -234,7 +306,8 @@ def test_incomplete_rotation_stays_suspended(rotation, case):
     module, backend, root, plan = rotation
     d = plan["devices"][0]
     secret = d["references"][0]["name"]
-    cron = module.COLLECTORS[secret]
+    kind, cron = module.COLLECTORS[secret]
+    assert kind == "cronjob"
     if case.endswith("replaced"):
         backend.fail = "server"
         with pytest.raises(RuntimeError):
@@ -261,12 +334,122 @@ def test_incomplete_rotation_stays_suspended(rotation, case):
 
 def test_previously_suspended_schedule_is_preserved(rotation):
     module, backend, root, _ = rotation
-    cron = next(iter(module.COLLECTORS.values()))
+    ((_, cron),) = producers(module, "cronjob")
     backend.resources["cronjob", cron]["spec"]["suspend"] = True
     module.main(root)
     assert backend.resources["cronjob", cron]["spec"]["suspend"] is True
     result = json.loads((root / "collector-token-results.json").read_text())[0]
     assert result["schedule_suspended"] is True
+
+
+@pytest.mark.parametrize("phase", ["Failed", "Succeeded"])
+def test_finished_pods_do_not_hold_the_rotation(rotation, phase):
+    module, backend, root, plan = rotation
+    backend.evicted = [{"metadata": {"name": "evicted"}, "status": {"phase": phase}}]
+    module.main(root)
+    assert_complete(module, backend, root, plan)
+    assert not backend.clock.sleeps
+
+
+def test_deployment_token_changes_only_after_its_pod_ends(rotation):
+    module, backend, root, plan = rotation
+    backend.linger = 3
+    module.main(root)
+    assert_complete(module, backend, root, plan)
+    assert backend.clock.sleeps == [module.POD_STOP_POLL_SECONDS] * 3
+    ops = backend.operations
+    assert ops[ops.index("scale-down") :] == [
+        "scale-down",
+        *["sleep"] * 3,
+        "server",
+        "secret",
+        "auth",
+        "auth",
+        "scale-up",
+    ]
+
+
+@pytest.mark.parametrize("point,skips", [("server", 1), ("secret", 1), ("auth", 2)])
+def test_deployment_stays_scaled_down_after_token_interruption(rotation, point, skips):
+    module, backend, root, plan = rotation
+    ((_, name),) = producers(module, "deployment")
+    # The CronJob collector comes first and passes each point before the Deployment.
+    backend.fail, backend.fail_skips = point, skips
+    with pytest.raises(RuntimeError, match="synthetic"):
+        module.main(root)
+    assert backend.resources["deployment", name]["spec"]["replicas"] == 0
+    assert "scale-up" not in backend.operations
+    module.main(root)
+    assert_complete(module, backend, root, plan)
+
+
+@pytest.mark.parametrize(
+    "case", ["unknown-server", "unknown-secret", "active-pod", "deployment-replaced"]
+)
+def test_incomplete_deployment_rotation_stays_scaled_down(rotation, case):
+    module, backend, root, plan = rotation
+    d = plan["devices"][1]
+    secret = d["references"][0]["name"]
+    kind, name = module.COLLECTORS[secret]
+    assert kind == "deployment"
+    deployment = backend.resources[kind, name]
+    if case == "deployment-replaced":
+        backend.fail, backend.fail_skips = "server", 1
+        with pytest.raises(RuntimeError, match="synthetic"):
+            module.main(root)
+        deployment["metadata"]["uid"] += "-replacement"
+    if case == "unknown-server":
+        backend.credentials[d["device_id"]]["credentialsId"] = "unexpected"
+    if case == "unknown-secret":
+        backend.resources["secret", secret]["data"]["TB/TOKEN~"] = base64.b64encode(
+            b"unexpected"
+        ).decode()
+    if case == "active-pod":
+        backend.linger = 10**6
+    with pytest.raises(RuntimeError):
+        module.main(root)
+    assert deployment["spec"]["replicas"] == 0
+    assert "scale-up" not in backend.operations
+    assert backend.credentials[d["device_id"]]["credentialsId"] != d["new_token"]
+    if case == "active-pod":
+        assert backend.clock.now >= module.POD_STOP_WAIT_SECONDS
+
+
+@pytest.mark.parametrize("case", ["cronjob-journal", "selector-expressions"])
+def test_deployment_is_not_scaled_down_without_a_safe_identity(rotation, case):
+    module, backend, root, _ = rotation
+    ((secret, name),) = producers(module, "deployment")
+    deployment = backend.resources["deployment", name]
+    if case == "cronjob-journal":
+        module.main(root)
+        path = root / "collector-token-journal.json"
+        journal = json.loads(path.read_text())
+        # A journal from before December 4 recorded the CronJob, even with the same UID text.
+        journal["collectors"][secret] = {
+            "cronjobUID": deployment["metadata"]["uid"],
+            "restoreSuspended": False,
+        }
+        path.write_text(json.dumps(journal))
+    else:
+        deployment["spec"]["selector"]["matchExpressions"] = [
+            {"key": "tier", "operator": "Exists"}
+        ]
+    start = len(backend.operations)
+    with pytest.raises(RuntimeError, match="Deployment"):
+        module.main(root)
+    assert deployment["spec"]["replicas"] == 1
+    assert "scale-down" not in backend.operations[start:]
+
+
+def test_previously_scaled_down_deployment_is_preserved(rotation):
+    module, backend, root, _ = rotation
+    ((_, name),) = producers(module, "deployment")
+    backend.resources["deployment", name]["spec"]["replicas"] = 0
+    module.main(root)
+    assert backend.resources["deployment", name]["spec"]["replicas"] == 0
+    assert not {"scale-down", "scale-up"} & set(backend.operations)
+    result = json.loads((root / "collector-token-results.json").read_text())[1]
+    assert result["replicas"] == 0
 
 
 def test_changed_plan_is_rejected_before_live_mutations(rotation):
@@ -349,7 +532,8 @@ def test_stale_secret_resource_version_stops_with_producer_suspended(rotation, m
     monkeypatch.setattr(module, "kubectl", concurrent_patch)
     with pytest.raises(AssertionError):
         module.main(root)
-    assert backend.resources["cronjob", module.COLLECTORS[secret]]["spec"]["suspend"] is True
+    kind, name = module.COLLECTORS[secret]
+    assert backend.resources[kind, name]["spec"]["suspend"] is True
     assert "resume" not in backend.operations
     assert (
         base64.b64decode(backend.resources["secret", secret]["data"]["TB/TOKEN~"]) == b"old-0"

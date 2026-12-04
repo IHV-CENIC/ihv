@@ -39,7 +39,7 @@ def test_alert_transport_requires_complete_query_responses(monkeypatch) -> None:
 
     monkeypatch.setattr(query.urllib.request, "urlopen", response)
     with pytest.raises(ValueError, match="partial"):
-        query._request_json("https://thanos.example.test/api/v1/query", [], timeout_seconds=10)
+        query.request_json("https://thanos.example.test/api/v1/query", [], timeout_seconds=10)
     assert parse_qs(urlsplit(requests[0].full_url).query)["partial_response"] == ["false"]
 
 
@@ -93,7 +93,7 @@ def test_replica_query_keeps_failures_reported_by_either_backend(monkeypatch) ->
         ]
         return {"status": "success", "data": {"resultType": "vector", "result": result}}
 
-    monkeypatch.setattr(query, "_request_json", response)
+    monkeypatch.setattr(query, "request_json", response)
     alerts = query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv")
     assert {a["labels"]["alertname"] for a in alerts} == {
         "IHVCommon",

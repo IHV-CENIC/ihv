@@ -236,6 +236,9 @@ spec:
             description: "{{ $labels.namespace }}/{{ $labels.pod }} has used {{ humanizePercentage $value }} of its requested CPU for 1h. Review sizing and workload demand before reducing resources."
         - alert: IHVPodMemoryUnderutilized
           # Compare Pod UIDs even when memory samples continue across a replacement.
+          # A standby keeps the memory budget of the writer that it can replace. CNPG gives each
+          # instance of a Cluster one budget, and the regional TimescaleDB standbys must hold the
+          # West writer's load after a promotion. So low use on a standby is a reserve, not waste.
           expr: >-
             (
               (
@@ -259,6 +262,10 @@ spec:
               (ihv:pod_memory_snapshot_request:bytes
                 unless on (namespace, pod, uid) ihv:pod_memory_previous_request:bytes)
               and on (namespace, pod) ihv:pod_memory_previous_request:bytes
+            )
+            unless on (namespace, pod) max by (namespace, pod) (cnpg_pg_replication_in_recovery == 1)
+            unless on (namespace, pod) max by (namespace, pod) (
+              kube_pod_owner{owner_kind="StatefulSet", owner_name=~"thingsboard-timescaledb-(east|pacific)"}
             )
           for: 6h
           labels:

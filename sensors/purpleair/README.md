@@ -17,7 +17,7 @@ real-time API every ten minutes and writes the same source-timestamped canonical
   writes on that bucket.
 
 Both writes are idempotent at the source timestamp. If one sink is temporarily unavailable, the
-collector still attempts the other and the next bounded CronJob run resumes collection.
+collector still attempts the other and the next cycle resumes collection.
 
 ## Public ThingsBoard dashboard
 
@@ -198,19 +198,35 @@ Build the shared collector image in Kubernetes:
 FIELD_CAPTURE_COMPONENT=collectors bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
-Set both collector manifests to the emitted `ENVIRONMENTAL_COLLECTORS_IMAGE` digest before
-deployment. The source list is `sensors/k8s/collector-sources.list`. The image build checks
-both collector commands. Keep old source ConfigMaps until all Jobs that reference them have
-finished.
+Pin the emitted `ENVIRONMENTAL_COLLECTORS_IMAGE` digest in the manifest of each collector that
+changes. Each collector can keep its own digest. The source list is
+`sensors/k8s/collector-sources.list`. The image build checks both collector commands and the
+PurpleAir service. Keep old source ConfigMaps until all Jobs that reference them have finished.
 
-The collector runs as a bounded Kubernetes CronJob in `ihv-cenic`. See the checked-in manifest
-and deployment command below. Its Secret contains the PurpleAir read key plus the two
-least-privilege sink tokens. The image contains the source modules.
+The collector runs as a Kubernetes Deployment in `ihv-cenic`. Its service,
+`sensors.purpleair.service`, runs the one-shot sync at start and then at each 10-minute
+boundary. See the checked-in manifest and deployment command below. Its Secret contains the
+PurpleAir read key plus the two least-privilege sink tokens. The image contains the source
+modules.
 
-The deployment command also binds the shared Python failure logger to an immutable ConfigMap.
-Failed runs retain bounded, redacted command output under the existing S3 `_logs` prefix.
-Command-only capture needs no Kubernetes service-account token. It sends no alert. The
-collector keeps its ten-minute schedule, request timeouts, retry policy and resource limits.
+Each cycle runs in the shared Python failure wrapper, which an init container copies from the
+failure runtime image. A failed cycle keeps bounded, redacted command output under
+`_logs/deployment/ihv-cenic/ihv-purpleair-sync/` in S3. Command-only capture needs no
+Kubernetes service-account token. It sends no alert. A cycle that runs past 300 seconds gets
+`SIGTERM`, and `SIGKILL` 50 seconds later. Each cycle keeps the request timeouts, retry policy,
+and resource limits.
+
+### Monitoring and maintenance
+
+The service serves Prometheus metrics and a liveness check on port 8080. The liveness check
+fails only when the service loop stops, not when a cycle fails. The rules in the
+`ihv-purpleair-sync-reliability` PrometheusRule alert in three cases. No cycle succeeded for 30
+minutes, the metrics are missing for 15 minutes, or the container restarts. One failed cycle
+sends no alert.
+
+`ihv-purpleair-sync-restart` restarts the Deployment every two days at 03:17 UTC. A cycle that
+starts at 03:10 UTC ends by 03:15:50 UTC at the latest. The CronJob stale and run-failed rules
+cover it. A restart during a cycle stops that cycle, and its wrapper saves the log.
 
 ### Collection diagnostics
 
