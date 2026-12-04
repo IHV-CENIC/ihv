@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+- Add the B North July 13 southbound drone control to the standalone viewer. Train the
+  fixed-calibration straight leg for 4,000 steps from 20 training views and check three
+  held-out views. Use the control to review the two ground layers and perimeter artifacts.
+  [Southbound preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k)
+
 - Turn the splat camera in place on left-drag or one-finger drag. Scroll to move along the new
   viewing direction. [Viewer controls](splat/review/README.md#camera-and-panel-state)
 

@@ -1,4 +1,33 @@
 export const directionTrials = {
+  bnorthdronesouth4k: {
+    bytes: 67479169,
+    label: "Drone · southbound control · 4k",
+    steps: "4,000",
+    psnr: "12.04",
+    ssim: "0.133",
+    size: "64.4",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-11-21",
+    splatCreatedAt: "2026-11-21T17:17:49Z",
+    file: "data/experiments/bnorthdronesouth4k-93237ac2aad64143402d554fdc2e05870db9c69a59d63b6ee9df99c5c7e31f1d.ply",
+    parameters: "Fixed-calibration southbound leg · 4k",
+    publication: "experiment",
+    description:
+      "One straight southbound leg, reconstructed separately from the northbound leg that contributes the lower ground layer in the fixed-calibration patch. 20 training views, three evaluation views, and 272,087 Gaussians.",
+    warning: "Single-leg experiment. Compare depth and coverage before composing the passes.",
+    cameraFrame: "bnorthdronesouth4k",
+    overview: {
+      p: [1.0147689640522004, -1.238065281510353, 1.0043416431546213],
+      target: [-0.24005743861198425, 0.2520410716533661, -0.06226079910993576],
+    },
+    source: "drone",
+    generation: {
+      Source: "B North RGB drone, July 13, southbound leg",
+      COLMAP: "Fixed intrinsics, 12,211 retained seeds",
+      Training: "4,000 steps, fixed cameras",
+    },
+  },
   bnorthi360pagersky2k: {
     bytes: 56458793,
     label: "i360 · compact patch · PaGeR raw",

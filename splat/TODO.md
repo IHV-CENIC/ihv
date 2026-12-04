@@ -34,10 +34,11 @@ done.
       views. Keep the earlier verified i360 training recipe and record the trade-offs for
       review. [Results and settings](SKY_MASK_TRIALS.md)
 
-- [ ] Verify that raw DA3 at 0.50 transfers to the separate 144-position i360 walk at 798–834
-      seconds. Reuse the native stitch and compare against the earlier mask recipe with fixed
-      geometry and the same held-out views. Compare residual sky and retained canopy before
-      choosing a default. [Visual review and settings](SKY_MASK_TRIALS.md)
+- [/] Verify that raw DA3 at 0.50 transfers to the separate 144-position i360 walk at 798–834
+  seconds. The CPU cohort verified 496 training and 52 held-out views. Compare DA3, PaGeR, and
+  the earlier SegFormer mask at fixed geometry. Measure residual sky and retained canopy on the
+  same held-out views before changing the recipe.
+  [Visual review and settings](SKY_MASK_TRIALS.md)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -73,7 +74,11 @@ done.
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
   reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and published
   1,366-frame reference. Qualify the clip 0006 and 0007 trajectories before extending beyond
-  the clip 0008 matched patch. Compare common render pixels, coverage, and seams.
+  the clip 0008 matched patch. The clip 0008 transform leaves 6.64 m RMS on 454 time-bracketed
+  cameras in clip 0006 and 4.32 m on 494 in clip 0007. Local fits still leave large residuals
+  in several held-out intervals. Verify ties and coverage before training those sections.
+  Compare common render pixels, coverage, and seams in the full results.
+  [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
   [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
   [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
 
@@ -144,9 +149,11 @@ done.
   [Dagster handoff](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
 
 - [/] Improve perimeter depth in the first B North July 13 drone patch. Select added views by
-  footprint and verify registration links and coverage. Train the straight-leg controls using
-  the terrain-supported relative correction. Compare geometry and appearance before
-  replacement. [Perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/)
+  footprint and verify registration links and coverage. The verified 4k southbound control
+  shows a single row strip with perimeter wisps. Qualify the northbound leg and the
+  terrain-supported relative correction before composition or replacement.
+  [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k)
+  and [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/).
 
 - [ ] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
       output rows back to their source tile, checkpoint and retained seed support. Compare
