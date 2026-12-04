@@ -405,21 +405,20 @@
         history on December 4. Raise a deadline below the period only after such a failure, as
         for PurpleAir. [PurpleAir](tmp/tasks/dev/purpleair-deadline-1203/README.md)
 
-- [/] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
-  the ConfigMap reduction. On December 2 the user directed a permanent end to rollback paths
-  that use large ConfigMaps. Save each object first.
-  [Retirement](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md) and
-  [retained references](tmp/tasks/dev/retained-configmaps-20261130-rlbGZo/README.md)
+- [x] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
+      the ConfigMap reduction. On December 2 the user directed a permanent end to rollback
+      paths that use large ConfigMaps. Save each object first.
+      [Retirement](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md) and
+      [retained references](tmp/tasks/dev/retained-configmaps-20261130-rlbGZo/README.md)
   - Done on December 2: 14 old public API and TiTiler ReplicaSets with their 13 code maps, 17
     old StatefulSet revisions, and 19 unreferenced superseded code maps. The 32 maps held about
     4 MB.
   - Deleting the held `thingsboard-ts-handoff-916-east` cluster also deleted its 10 GiB claim.
-    The operator removes the claim of a deleted cluster. Keep the other two handoff clusters
-    until the user decides.
-  - Suspended video-splat and ODM metadata Jobs from November 15 to 19 still reference maps.
-    Their cleanup needs the user's decision. The runner revisions and the two CASPAR code maps
-    were removed on December 2. Keep the live JupyterHub `hub` map and the suspended ODM
-    activation map.
+    The operator removes the claim of a deleted cluster.
+  - Done on December 4 with the user's approval: the other two handoff clusters, and the 20
+    suspended video-splat and ODM metadata Jobs with their 8 maps. Keep the live JupyterHub
+    `hub` map and the suspended ODM activation map.
+    [Record](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md#held-jobs-and-handoff-clusters-done-december-4)
 
 - [ ] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
       December 2 the user set a West-first rule. Persistent services run in West on West
