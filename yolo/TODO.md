@@ -1,5 +1,9 @@
 # YOLO - Tasklist
 
+Status markers: `[ ]` unstarted, `[/]` in progress, `[WAIT]` waiting (its `Wait:` sentence
+names the trigger), `[SKIP]` blocked (its `Blocker:` sentence names the blocker), and `[x]`
+done.
+
 ## Notes
 
 - shade - quantify sunlight dappling in rgb imagery
