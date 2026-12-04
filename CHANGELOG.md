@@ -2,6 +2,13 @@
 
 ## 2026-12-04
 
+- Repair 36 broken record links in the root, map, and sensors TODO documents. Twenty-two links
+  point to records that a 2026-10-17 cleanup removed. They now use GitLab permalinks at
+  `8e4bf64b`. Three sensors links now resolve from the `sensors/` folder. Eleven links point to
+  local records that were not kept, and their items now say so. Mark the June 8 Big 2 processor
+  approval as waiting. Kubernetes removed its metadata Job after the December 3 TTL, so a new
+  metadata run must complete first.
+
 - Train and publish raw, strict-threshold, and guarded PaGeR sky-mask splats on the matched B
   North i360 patch. Reuse the 19 held-out views to compare all seven PaGeR and DA3 splats.
   Record the prewarmed GPU inference settings and canopy trade-offs.

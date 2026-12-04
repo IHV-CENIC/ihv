@@ -1,5 +1,3 @@
-<!-- working-on: Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission. -->
-
 <!-- working-on: Finish real Big metadata qualification and processing handoff. -->
 
 # Map Application TODO
@@ -23,13 +21,14 @@ done.
 
 - [/] Finish real Big metadata qualification and processing handoff. Verify full metadata
   before each handoff. Preserve immutable inputs, Job identities, prior products, and the
-  three-processor cap.
-  [Activation record](../tmp/tasks/map/big-preparation-policy-2026-10-30/rollout/README.md)
-  - [/] Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission. Obtain
-    approval for the exact completed metadata Job UID and processor plan digest. The metadata
-    Job becomes eligible for cleanup on December 3 at 18:25 UTC. Preserve its frozen admission,
-    retry history, identity checks, and quality holds.
-    [Approval preflight](../tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md)
+  three-processor cap. The local activation record was not kept.
+  - [WAIT] Queue the approved June 8 Big 2 metadata retry for scheduled capacity admission.
+    Obtain approval for the exact completed metadata Job UID and processor plan digest.
+    Preserve its frozen admission, retry history, identity checks, and quality holds.
+    [Approval preflight](../tmp/tasks/dev/june8-big2-approval-1931-20261129/README.md) Wait:
+    the user's approval of a new metadata Job UID and plan digest. Kubernetes removed the Job
+    `5f073d85` after its December 3 TTL and before any approval, so a new metadata run must
+    complete first.
   - [/] Verify the remaining full metadata results, processor handoffs, public products, and
     map views.
   - [/] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Verify the
@@ -47,16 +46,16 @@ done.
     qualification across the discovered physical prefixes. Retain explicit source, coverage and
     attempt holds.
   - [/] Backfill the 31 clear initial products and verify new and previous map products remain
-    available. Continue other clear dates while held cases remain under review. See the
-    [pipeline record](../tmp/tasks/map/big-history-pipeline-2026-10-29/).
+    available. Continue other clear dates while held cases remain under review. The local
+    pipeline record was not kept.
 
 ## Same-day survey-area recovery
 
 - [ ] Resolve held matches before admitting additional sources. Reconcile absent report members
       and unreported sources. Review sparse GPS, MRK timing, duplicate exposure IDs, and scan
       pose. Correct three Big route values in field slots with guarded catalog updates. Qualify
-      complete image families, scan selections, and attempt boundaries for each candidate.
-      Retain the [audit evidence](../tmp/tasks/map/all-set-match-audit-2026-10-27/README.md).
+      complete image families, scan selections, and attempt boundaries for each candidate. The
+      local audit record was not kept.
 
 - [/] Qualify same-day survey-area recovery for new sources. Preserve the published September
   25 Big 1–4 products and their recorded visual acceptance limits.
@@ -149,22 +148,24 @@ done.
         and file classification. Test raw-image, startup-created, and mounted files.
   - [WAIT] Verify the unchanged profile on the next independent eligible RGB and multispectral
     captures. Check source eligibility, spatial overlap, companion scans, row detail, and band
-    alignment. [Cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md) Wait:
-    the next independent eligible RGB and multispectral captures.
+    alignment.
+    [Cross-set review](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md)
+    Wait: the next independent eligible RGB and multispectral captures.
     - [ ] If the temporary source auditor becomes maintained, reuse native transfer selection
           and test plain and suffixed band filenames.
   - [/] Verify admitted Jobs use the deployed dense, calibration, GSD, memory, time, shot,
     GPS-error, and boundary-pixel gates in both modalities.
   - [/] Compare gaps, row geometry, and band alignment with source images and retained
     products. Keep source-position, public-metadata, raster-quality, and checkpoint checks
-    open. [Native qualification](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+    open.
+    [Native qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
     - [ ] Resolve northern NIR support and row variation. Complete RGB and full-scene checks.
   - [ ] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve an
         accuracy threshold before an absolute accuracy claim.
   - [/] Verify that public sorted-ODM STAC metadata marks absolute accuracy as unverified.
     - [ ] Check the first automatically published product for each modality.
   - [/] Add source RTK solution and correction-age summaries to future products.
-    [RTK and GCP audit](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
+    [RTK and GCP audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
     - [WAIT] Verify the summary on the next admitted public RGB and multispectral STAC
       products. Wait: the next admitted public RGB and multispectral STAC products.
 
@@ -173,22 +174,22 @@ done.
       placement and scratch access for an isolated full-source trial. Capture Pod termination
       details before they expire. Preserve the original Jobs, shared logs, source-position
       hold, and final quality gates.
-      [Native failure record](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+      [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
 <!-- working-on: Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial. -->
 
 - [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
   Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row variation.
   Preserve both source folders, the current gates, native output, and retained products.
-  [Spectral qualification](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
+  [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
 
 - [WAIT] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
   only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
   original imagery, outputs, and catalog records. Both products use nadir source
   `DJI_202607031154_002`.
   [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
-  [fixed-crop comparison](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md). Wait:
-  a user request to resume this work.
+  [fixed-crop comparison](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
+  Wait: a user request to resume this work.
   - [WAIT] Resolve surface-model support and source admission before a full-scene trial. Test a
     3D surface from the retained normal-bearing points. Verify visible upper-face labels and UV
     mapping on the retained grid. Exclude hidden faces from visible smear and reject uncovered
@@ -201,7 +202,7 @@ done.
       the failed processor and checkpoint. Trace extreme points from near-parallel rays to the
       final bundle and qualify an isolated full-source repair. Keep the extent guard,
       source-position hold, and public quality checks.
-      [Native geometry evidence](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+      [Native geometry evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
@@ -214,8 +215,9 @@ done.
 - [ ] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep the
       failed and suspended Jobs, events, and claim. Check node and storage access before
       reusing the listed hosts.
-      [Failed preflights](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md) and
-      [reader mount controls](../tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+      [Failed preflights](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+      and
+      [reader mount controls](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
 
 - [ ] Resolve the July 24 F multispectral quality hold before another full reconstruction.
   - [ ] Review field safety and terrain before flying the proposed overlap route. Use the
@@ -224,7 +226,8 @@ done.
         Check native overlap and reconstruction support before another full ODM trial.
   - [ ] Select and verify a trial that closes the central seam, 250 empty rows, west-edge gaps,
         and terrain defect before replacing the held catalog product. Keep the two existing
-        trials isolated. See [JULY24_F_RECOVERY.md](../tmp/tasks/map/JULY24_F_RECOVERY.md).
+        trials isolated. See
+        [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
 
 - [/] Finish sorting acceptance and its pending production work.
   - [ ] Measure native valid pixels inside each assigned boundary where no current quality
@@ -245,7 +248,7 @@ done.
           Cb raster held.
   - [/] Diagnose cross-source pose jumps in the July 27 Big 1–4 mosaic. Verify a complete
     replacement before restoring the held public raster asset. See
-    [JULY27_COMBINED_GEOMETRY_REVIEW.md](../tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
+    [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
     - [/] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
       across all four route boundaries. Verify row shape, band alignment, and native valid
       pixels before removing the public quality hold.
@@ -257,7 +260,7 @@ done.
               independent band check at the exact listed points. Reconcile the earlier 100 m
               `north_road` NIR and `central_road` RedEdge edge shifts with their conflicting
               exact-window SIFT and high-pass results; see
-              [JULY27_COMBINED_GEOMETRY_REVIEW.md](../tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
+              [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
         - [ ] Resolve cross-date position variation before publication. Stable-road or phase
               checks now support the four August 11 windows that lacked broad SIFT support, but
               western Big 4's SIFT and phase offsets differ. August 17 differs from July 27 by
@@ -266,7 +269,7 @@ done.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. Preserve terminal v23 as evidence. Verify nested and
         foreign media stay in their source folders and out of ODM scratch. See `README.md` and
-        [ORIENTATION_SOURCE_AUDIT.md](../tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md).
+        [ORIENTATION_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md).
   - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. A platform operator
         must provision the PV or StorageClass. See `ODM_QUALITY.md`.
     - [ ] Obtain an operator-provisioned NVMe-backed local PV with a usable claim, or a
@@ -277,7 +280,7 @@ done.
           until that proof passes.
   - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
         resolved. Do not count an approved move as a completed move. See `SORTING.md`,
-        [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](../tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md),
+        [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md),
         and the orthomosaic task below.
 
 - [ ] Finish one-product, same-day mosaic views across their assigned boundaries.
@@ -293,19 +296,20 @@ done.
   - [ ] Check source overlap and capture settings before admitting another same-day group. For
         each accepted product, keep one full `All` mosaic, attach typed clips to that item,
         measure native valid pixels, and verify public tiles and saved map views. See
-        [COMBINED_MISSION_RASTER_AUDIT.md](../tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md)
-        and [MISSION_CONTINUATION_REVIEW.md](../tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md).
+        [COMBINED_MISSION_RASTER_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md)
+        and
+        [MISSION_CONTINUATION_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md).
 
 - [ ] Confirm July 27 H4 canopy clearance before another salvage test. Obtain the flight path
       or independent terrain and canopy heights; the May 28 surface model's height reference
       and July fit remain unverified. Then test an isolated RGB-guided or alternate-primary
       approach and verify geometry before replacing the published layer. See
-      [JULY27_H4_FLIGHT_SETTINGS.md](../tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md).
+      [JULY27_H4_FLIGHT_SETTINGS.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md).
 
 - [ ] Reconcile the December 16, 2025 H4 full-resolution COG and recovery record. **Deferred,
       low priority.** Keep pre-2026 work parked and preserve the current public object and
       unqualified recovery state.
-      [Recovery record](../tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md)
+      [Recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md)
   - [/] Define and verify valid-pixel semantics for the four-band float32 orthophoto. Produce a
     native-grid masked COG without repeating the full ODM render.
     - [/] Scan the full native grid and verify base pixels, valid mask, overviews, and boundary
@@ -332,12 +336,12 @@ done.
             before any repair or publication.
   - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
         a verified raster before retrying publication. See
-        [JULY24_F_RECOVERY.md](../tmp/tasks/map/JULY24_F_RECOVERY.md).
+        [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
   - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS
         before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.
         Complete COG conversion, STAC registration, and public map checks before counting a set
         as published. See
-        [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](../tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md).
+        [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md).
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
   this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the

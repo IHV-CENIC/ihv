@@ -13,35 +13,32 @@ in a fresh checkout.
 
 - [SKIP] Obtain supported local readbacks of TEROS22 logger commands, DATACUT, and timing.
   Qualify the 6,371-row source-framing cohort before changing parsing or interpreting those
-  values. Recover only supported temperatures. Preserve missing values and quality flags.
-  [Source control](tmp/tasks/dev/four-blockers-2026-11-15/matric-report.md) Blocker: the
-  readbacks need a person with local access to the installed logger.
+  values. Recover only supported temperatures. Preserve missing values and quality flags. The
+  local source-control record was not kept. Blocker: the readbacks need a person with local
+  access to the installed logger.
 
 - [SKIP] Obtain the four installed TEROS22 configuration readbacks. Verify power and radio
   capacity, qualify complete scheduled capture on one unit, and pass release checks before
   activation. Commission each new unit. Preserve missing-temperature flags, calibration
   uncertainty, and Google reports.
-  [Commissioning procedure](sensors/chirpstack/TEROS22_COMMISSIONING.md) and
-  [prepared fix](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md). Blocker: the
-  readbacks need a person with local access to each installed unit.
+  [Commissioning procedure](chirpstack/TEROS22_COMMISSIONING.md). The local prepared-fix record
+  was not kept. Blocker: the readbacks need a person with local access to each installed unit.
 
 - [SKIP] Investigate PurpleAir A/B particulate disagreement with physical inspection and a
   colocated reference. Keep both channels and estimate variants separate. Preserve Google
-  reports and retained agreement evidence.
-  [Diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md) Blocker: the
-  check needs a physical inspection and a colocated reference instrument at the site.
+  reports and retained agreement evidence. The local diagnosis record was not kept. Blocker:
+  the check needs a physical inspection and a colocated reference instrument at the site.
 
 - [SKIP] Obtain fresh NFC settings and colocated CO2 reference measurements for P, B North, and
   F before interpreting slope effects or applying a correction. Preserve original values and
-  Google reports. [Offset diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md)
-  Blocker: NFC readings and reference measurements need a person at each sensor with a
-  reference instrument.
+  Google reports. The local offset diagnosis record was not kept. Blocker: NFC readings and
+  reference measurements need a person at each sensor with a reference instrument.
 
 - [SKIP] Explain unequal report counts using exact installed timer readbacks. Distinguish RF
   loss from forwarding. Add shared observation-count tables to both report paths. Preserve
-  values, quality exclusions, sampling evidence, and Google reports.
-  [Report-count implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md)
-  Blocker: the timer readbacks need a person with local access to the installed devices.
+  values, quality exclusions, sampling evidence, and Google reports. The local report-count
+  diagnosis record was not kept. Blocker: the timer readbacks need a person with local access
+  to the installed devices.
 
 - [ ] Test a read-only bridge from the Govee account to IHV MQTT for the H5901 timer and H5044
       gateway. Check which events the timer exposes through the
@@ -53,19 +50,18 @@ in a fresh checkout.
       MQTT topic.
 
 - [ ] Add soil probe depth history to the
-      [PostGIS sensor catalog](map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
+      [PostGIS sensor catalog](../map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
       channel, with a stable key for single probes. Add an assigned depth of 18 in (45.72 cm)
       to each probe's historical deployment. At deployment or redeployment, record the new
       depth and the actual UTC timestamp. Use the prior depth before that timestamp and the new
       depth from that timestamp onward. Prevent overlapping depth periods. Expose `depth_cm`
-      through the public API and [export scripts](sensors/sensor-exports/README.md). Join each
-      reading by its observation time. Test both sides of a redeployment and the exact
-      transition time.
+      through the public API and [export scripts](sensor-exports/README.md). Join each reading
+      by its observation time. Test both sides of a redeployment and the exact transition time.
 
 - [ ] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
       Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration
       and prepare rollback before upgrading one device at a time.
-      [Firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
+      [Firmware audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
   - [ ] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
         before updating the fleet. Map the remaining fields and qualify nondefault SDI tables,
         other models, and recovery. See the
@@ -121,17 +117,15 @@ bench checks. Component implementation work stays in the component repository's 
 
 - [ ] Identify what writes invalid Timescale PGDATA permissions and verify prevention after
       startup. Use tenant-owned evidence. Preserve mode `0750`, PVC contents, ownership, SQL
-      readiness, and role guards. A production writer interruption requires approval.
-      [Startup and mount audit](../tmp/tasks/sensors/timescale-qualification-2026-10-17/README.md#permission-follow-up)
-      and
-      [operator startup control](../tmp/tasks/sensors/timescale-operator-startup-2026-10-18/README.md)
+      readiness, and role guards. A production writer interruption requires approval. The local
+      startup, mount, and operator control records were not kept.
 
 - [ ] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
       extra Flux records. Preserve the backup and current data. Prove the delete or index
       mechanism and a safe recovery procedure before relying on restored historical coverage.
       See the [runtime findings](influxdb/runtime/README.md#independent-full-backups) and
-      [restore drill](../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
+      [restore drill](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
 
 ## Analysis and dashboards
 

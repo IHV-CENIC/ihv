@@ -153,8 +153,8 @@ done.
   [Source lineage](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md) and
   [alternate image bindings](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
   Wait: the user's original approval source or a new approval list.
-  - The four superseded Jobs and their two code ConfigMaps were removed on December 2.
-    [Cleanup record](tmp/tasks/dev/caspar-job-retire-20261202/README.md) and
+  - The four superseded Jobs and their two code ConfigMaps were removed on December 2. The
+    local cleanup record was not kept. See the
     [original Job identities](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json).
   - A wider search on December 3 found no approval list on the claim. Every file that covers
     the registered images is a reconstruction output. A new Job needs the original approval
