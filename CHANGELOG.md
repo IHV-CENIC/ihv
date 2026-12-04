@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-04
+
+- Run the PurpleAir sync as a Deployment. The CronJob started a new Pod every 10 minutes, so a
+  node that had to download the images first could fail the run. The service
+  `sensors.purpleair.service` runs the unchanged wrapped sync at start and at each 10-minute
+  boundary. A failed cycle keeps its log under `_logs/deployment/ihv-cenic/ihv-purpleair-sync/`
+  in S3.
+  - A cycle past 300 seconds gets `SIGTERM`, and its process group gets `SIGKILL` 50 seconds
+    later. As PID 1, the service then kills any process that outlives its cycle, so no two
+    cycles overlap.
+  - The rules in `ihv-purpleair-sync-reliability` alert when no cycle succeeded for 30 minutes,
+    when the metrics are missing for 15 minutes, and when the container restarts.
+  - `ihv-purpleair-sync-restart` restarts the Deployment every two days. The CronJob rules
+    cover it in place of the old CronJob.
+  - The first cycle and the 01:30 UTC cycle succeeded in less than 3 seconds, with both sinks.
+    The scrape is up, and the three rules are healthy and inactive. The old CronJob is deleted,
+    and its five Jobs stay for the sweeper.
+
+  [Plan, cutover, and checks](tmp/tasks/dev/purpleair-deployment-1204/README.md)
+
 ## 2026-12-03
 
 - Raise the PurpleAir sync deadline from 300 to 540 seconds. A Pod waited 7 minutes for its

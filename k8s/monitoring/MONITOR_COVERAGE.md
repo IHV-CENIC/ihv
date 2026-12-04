@@ -84,7 +84,6 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `nrp-thingsboard` | `ihv-prometheus-alert-email`            | Every minute     | 420 seconds, dedicated critical rule | External monitor and Alertmanager                                       |
 | `ihv-cenic`       | `cvat-import-worker-autoscaler`         | Every minute     | 10 minutes                           | Generic cluster Job monitoring only                                     |
 | `ihv-cenic`       | `ihv-failed-job-archive`                | Every 5 minutes  | 30 minutes                           | Staleness only, because the next run archives a failed run              |
-| `ihv-cenic`       | `ihv-purpleair-sync`                    | Every 10 minutes | 30 minutes                           | Generic cluster Job monitoring only                                     |
 | `ihv-cenic`       | `map-dagster-run-pod-health`            | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `map-postgis-tls-health`                | Every 15 minutes | 30 minutes                           | Active database certificate expiry                                      |
 | `ihv-cenic`       | `map-postgis-native-reload-health`      | Every 15 minutes | 30 minutes                           | Native certificate reload health                                        |
@@ -118,6 +117,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `cephfs-webdav-restart`                 | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `dagster-webdav-restart`                | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `ihv-mcp-restart`                       | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
+| `ihv-cenic`       | `ihv-purpleair-sync-restart`            | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `jhub-hub-restart`                      | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `map-dagster-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `map-postgis-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
@@ -144,6 +144,16 @@ fields retain the existing 240-minute limit. A recent diagnostic or unrelated po
 missing field telemetry. ATMOS and matric response checks measure packet arrival. They do not
 qualify every decoded scalar or historical completeness. See the
 [monitoring record](incidents/2026-10-07-application-field-monitoring.md).
+
+## PurpleAir collector
+
+`ihv-purpleair-sync` is a Deployment. Its service runs the one-shot sync every 10 minutes and
+publishes cycle metrics. The rules in the `ihv-purpleair-sync-reliability` PrometheusRule alert
+in three cases. No cycle succeeded for 30 minutes, Prometheus has not scraped the metrics for
+15 minutes, or the container restarts. One failed cycle sends no alert. Each failed cycle saves
+its log under `_logs/deployment/ihv-cenic/ihv-purpleair-sync/` in S3. The
+`ihv-purpleair-sync-restart` CronJob restarts the Deployment every two days. See the
+[PurpleAir README](../../sensors/purpleair/README.md).
 
 ## Mac Studio archive checks
 

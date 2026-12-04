@@ -20,7 +20,6 @@ for path, name, ns in [
         "thingsboard-native-postgres-backup",
         "nrp-thingsboard",
     ),
-    ("sensors/purpleair/k8s/purpleair-sync.yaml", "ihv-purpleair-sync", "ihv-cenic"),
     ("ingestion/dagster/k8s/dagster.yaml", "map-dagster-run-pod-health", "ihv-cenic"),
     (
         "yolo/k8s/cvat-import-worker-autoscaler.yaml",
@@ -61,4 +60,16 @@ print(
         for r in data["data"]["result"]
     ],
 )
+# PurpleAir is a Deployment, not a CronJob.
+purpleair = get("deployment", "ihv-purpleair-sync", "ihv-cenic")
+purpleair_source = next(
+    d
+    for d in yaml.safe_load_all(Path("sensors/purpleair/k8s/purpleair-sync.yaml").read_text())
+    if d and d.get("kind") == "Deployment"
+)
+assert (
+    purpleair["spec"]["template"]["spec"]["affinity"]
+    == purpleair_source["spec"]["template"]["spec"]["affinity"]
+), "ihv-purpleair-sync"
+print("ihv-purpleair-sync affinity verified")
 print("PostgreSQL replicas healthy; legacy NodeODM Job suspended.")

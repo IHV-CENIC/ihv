@@ -92,18 +92,20 @@
 
 ### Priority
 
-- [/] Run the PurpleAir sync as a Deployment, with monitoring and maintenance like the other
-  long-running services. On December 3 the user chose a Deployment over the 10-minute CronJob,
-  which starts a new Pod and downloads images for each run.
-  [Plan and evidence](tmp/tasks/dev/purpleair-deployment-1204/README.md)
+- [x] Run the PurpleAir sync as a Deployment, with monitoring and maintenance like the other
+      long-running services. Since 01:21 UTC on December 4 the Deployment runs the sync at
+      start and at each 10-minute boundary. The first cycle and the 01:30 UTC cycle succeeded
+      in less than 3 seconds, with both sinks. Prometheus scrapes the metrics, and the three
+      new rules are healthy and inactive. The old CronJob is deleted, and its five Jobs stay
+      for the sweeper. [Plan and evidence](tmp/tasks/dev/purpleair-deployment-1204/README.md)
   - [x] Add a service loop that runs the existing wrapped one-shot sync every 10 minutes. It
         keeps a failure bundle for each failed cycle, ends a cycle after a time limit, serves
         metrics and a liveness check, and stops cleanly on `SIGTERM`.
-  - [ ] Build the collector image with the loop, then pin its digest.
-  - [ ] Replace the CronJob with a Deployment, a Service, a ServiceMonitor, alert rules for
+  - [x] Build the collector image with the loop, then pin its digest.
+  - [x] Replace the CronJob with a Deployment, a Service, a ServiceMonitor, alert rules for
         stale syncs, missing metrics, and restarts, and a restart CronJob every two days.
-  - [ ] Move the CronJob monitoring lists, coverage document, and tests to the new objects.
-  - [ ] Suspend the CronJob, apply the new objects, verify cycles and the scrape, then remove
+  - [x] Move the CronJob monitoring lists, coverage document, and tests to the new objects.
+  - [x] Suspend the CronJob, apply the new objects, verify cycles and the scrape, then remove
         the CronJob after saving it.
 
 - [ ] Confirm the first idle user server cull after the culler role fix. When a user server
@@ -284,7 +286,8 @@
   runtime fault would therefore reach every sender at once. Each saved live object can restore
   its sender with one apply. Next, verify the first natural runs of `ihv-s3-to-cephfs-nightly`
   and `jhub-proxy-restart` at 02:00 UTC on December 4, the CVAT backups at 06:07 UTC and the
-  sorter at 09:00 UTC on December 4, and the other restart senders on December 5.
+  sorter at 09:00 UTC on December 4, and the other restart senders on December 5. The new
+  `ihv-purpleair-sync-restart` first runs at 03:17 UTC on December 5.
   [Remaining senders and saved live objects](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#remaining-senders-on-ad305d56),
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   and
@@ -377,11 +380,17 @@
 
 ## Deferred
 
+- [ ] Add Deployment support to `rotate-collector-tokens.py` before the next PurpleAir token
+      rotation. The helper suspends only CronJobs, and PurpleAir has run as a Deployment since
+      December 4. Scale the Deployment to 0 in place of the suspension, and restore 1 replica
+      after the token checks pass.
+      [Reuse limit](security/operations/credential_containment/README.md#before-reuse)
+
 - [x] Keep the PurpleAir sync from failing while its node downloads images. At 23:20 UTC on
       December 3 a Pod waited 7 minutes for its node's download queue and failed the 300-second
       deadline. The deadline is now 540 seconds, below the 600-second period, so `Forbid` skips
-      no run. The first run on it passed at 00:00 UTC on December 4. Waits over about 8
-      minutes, as on December 2, still fail.
+      no run. The first run on it passed at 00:00 UTC on December 4. A Deployment replaced the
+      CronJob at 01:21 UTC on December 4, so image downloads no longer delay each run.
       [Deadline change](tmp/tasks/dev/purpleair-deadline-1203/README.md) and
       [December 2 downloads](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
 

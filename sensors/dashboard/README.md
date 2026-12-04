@@ -366,9 +366,9 @@ credentials.
   credential-free evidence for the completed 12,983-point coarse-to-fine replay and exact
   dual-sink value parity
 
-- `sensors/purpleair/k8s/purpleair-sync.yaml`: the bounded, non-root ten-minute PurpleAir
-  collector CronJob deployed in `ihv-cenic`, with every direct package dependency including the
-  shared JSON and time owners stored in its image
+- `sensors/purpleair/k8s/purpleair-sync.yaml`: the non-root PurpleAir collector Deployment in
+  `ihv-cenic`, which runs the sync every 10 minutes. Its image stores every direct package
+  dependency, including the shared JSON and time owners.
 
 - `sensors/chirpstack/`: direct ChirpStack device/profile management, plus guarded Milesight
   history probing and timestamp-preserving reconciliation. It owns separate read-only DR2

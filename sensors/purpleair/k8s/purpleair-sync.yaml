@@ -1,5 +1,13 @@
-apiVersion: batch/v1
-kind: CronJob
+# Long-running PurpleAir collector: one Pod runs the sync every 10 minutes.
+#
+# A failed cycle saves its log under _logs/deployment/ihv-cenic/ihv-purpleair-sync/ in S3.
+# Prometheus scrapes the service metrics. The rules below alert when no cycle succeeded for 30
+# minutes, when the metrics are missing, and when the container restarts. One failed cycle
+# sends no alert. ihv-purpleair-sync-restart restarts the Deployment every two days.
+#
+# Apply with: python -m sensors.purpleair.deployment --apply
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   name: ihv-purpleair-sync
   namespace: ihv-cenic
@@ -7,158 +15,290 @@ metadata:
     app.kubernetes.io/name: ihv-purpleair-sync
     app.kubernetes.io/component: telemetry-ingestion
 spec:
-  schedule: "*/10 * * * *"
-  timeZone: America/Los_Angeles
-  concurrencyPolicy: Forbid
-  startingDeadlineSeconds: 300
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
-  jobTemplate:
+  replicas: 1
+  revisionHistoryLimit: 3
+  # Recreate stops the old Pod before the new one starts, so two syncs never overlap.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ihv-purpleair-sync
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-purpleair-sync
+        app.kubernetes.io/component: telemetry-ingestion
     spec:
-      # A Pod can wait minutes for its node's image download queue. The run itself takes about
-      # 10 seconds. The deadline ends each Job before the next run, so Forbid skips no run.
-      activeDeadlineSeconds: 540
-      backoffLimit: 2
-      ttlSecondsAfterFinished: 86400
-      template:
-        metadata:
-          labels:
-            app.kubernetes.io/name: ihv-purpleair-sync
-            app.kubernetes.io/component: telemetry-ingestion
-        spec:
-          restartPolicy: Never
-          automountServiceAccountToken: false
-          affinity:
-            nodeAffinity:
-              preferredDuringSchedulingIgnoredDuringExecution:
-                - weight: 100
-                  preference:
-                    matchExpressions:
-                      - key: topology.kubernetes.io/region
-                        operator: In
-                        values:
-                          - us-west
-              requiredDuringSchedulingIgnoredDuringExecution:
-                nodeSelectorTerms:
-                  - matchExpressions:
-                      - key: kubernetes.io/hostname
-                        operator: NotIn
-                        values: # node-exclusions: purpleair
-                          - pas.hart2.net.internet2.edu
-                          - hcc-nrp-sec-c1109.unl.edu
-                          - hcc-chase-shor-c4705.unl.edu
+      automountServiceAccountToken: false
+      # The service gives a stopped cycle 50 seconds to save its log before SIGKILL.
+      terminationGracePeriodSeconds: 60
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: purpleair
+                      - pas.hart2.net.internet2.edu
+                      - hcc-nrp-sec-c1109.unl.edu
+                      - hcc-chase-shor-c4705.unl.edu
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: install-failure-archive
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ad305d56b73a4ffc3d817cf5741725586d2c6913eb0faa63a361bffc7c0af53d
+          imagePullPolicy: IfNotPresent
+          command:
+            [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
           securityContext:
-            runAsNonRoot: true
             runAsUser: 65532
             runAsGroup: 65532
-            seccompProfile:
-              type: RuntimeDefault
-          initContainers:
-            - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ad305d56b73a4ffc3d817cf5741725586d2c6913eb0faa63a361bffc7c0af53d
-              imagePullPolicy: IfNotPresent
-              command:
-                [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
-              securityContext:
-                runAsUser: 65532
-                runAsGroup: 65532
-                runAsNonRoot: true
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop: [ALL]
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 64Mi
-                limits:
-                  cpu: 50m
-                  memory: 64Mi
-              volumeMounts:
-                - name: failure-code
-                  mountPath: /failure-code
-          containers:
-            - name: sync
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:0bc7b8ea305eca36b0b3ea14a6492c262c536a9487658b045ab55829fb4471af
-              imagePullPolicy: IfNotPresent
-              workingDir: /app
-              command:
-                - python
-                - /failure-code/failure-logging.pyz
-                - --
-                - python
-                - -m
-                - sensors.purpleair.sync
-              env:
-                - name: PERSIST_COMMAND_LOGS_ONLY
-                  value: "1"
-                - name: PERSIST_FAILURE_LOGS
-                  value: "1"
-                - name: SEND_FAILURE_ALERTS
-                  value: "0"
-                - name: PERSIST_LOG_MAX_BYTES
-                  value: "1048576"
-                - name: PERSIST_LOG_REDACT_ENV
-                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,PURPLEAIR_API_KEY,THINGSBOARD_DEVICE_TOKEN,INFLUXDB_TOKEN
-                - name: PERSIST_HELPER_TIMEOUT_SECONDS
-                  value: "30"
-                - name: LOG_S3_BUCKET
-                  value: ihv-cenic
-                - name: LOG_S3_PREFIX
-                  value: _logs
-                - name: POD_NAME
-                  valueFrom:
-                    fieldRef:
-                      fieldPath: metadata.name
-                - name: POD_NAMESPACE
-                  valueFrom:
-                    fieldRef:
-                      fieldPath: metadata.namespace
-                - name: POD_UID
-                  valueFrom:
-                    fieldRef:
-                      fieldPath: metadata.uid
-                - name: AWS_ACCESS_KEY_ID
-                  valueFrom:
-                    secretKeyRef:
-                      name: s3-credentials
-                      key: AWS_ACCESS_KEY_ID
-                - name: AWS_SECRET_ACCESS_KEY
-                  valueFrom:
-                    secretKeyRef:
-                      name: s3-credentials
-                      key: AWS_SECRET_ACCESS_KEY
-                - name: LOG_S3_ENDPOINT_URL
-                  valueFrom:
-                    secretKeyRef:
-                      name: s3-credentials
-                      key: S3_ENDPOINT_URL
-              envFrom:
-                - secretRef:
-                    name: ihv-purpleair-sync
-              resources:
-                requests:
-                  cpu: "1"
-                  memory: 2Gi
-                limits:
-                  cpu: "1"
-                  memory: 2Gi
-              securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
-                readOnlyRootFilesystem: true
-              volumeMounts:
-                - name: failure-code
-                  mountPath: /failure-code
-                  readOnly: true
-                - name: failure-temporary
-                  mountPath: /tmp
-          volumes:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
             - name: failure-code
-              emptyDir:
-                sizeLimit: 2Mi
+              mountPath: /failure-code
+      containers:
+        - name: sync
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:24b73e479cc236948f04dfbab05b36f9572b4b65be0c5a5ab686290b1c1fa23d
+          imagePullPolicy: IfNotPresent
+          workingDir: /app
+          # The service runs one cycle at start, then one at each 10-minute boundary. Each
+          # cycle runs the one-shot sync in the failure wrapper, so a failed cycle saves its log.
+          command:
+            - python
+            - -m
+            - sensors.purpleair.service
+            - --interval-seconds
+            - "600"
+            - --timeout-seconds
+            - "300"
+            - --term-grace-seconds
+            - "50"
+            - --port
+            - "8080"
+            - --
+            - python
+            - /failure-code/failure-logging.pyz
+            - --
+            - python
+            - -m
+            - sensors.purpleair.sync
+          ports:
+            - name: metrics
+              containerPort: 8080
+          # The check fails only when the service loop stops, not when a sync fails.
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: metrics
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          env:
+            - name: PERSIST_COMMAND_LOGS_ONLY
+              value: "1"
+            - name: PERSIST_FAILURE_LOGS
+              value: "1"
+            - name: SEND_FAILURE_ALERTS
+              value: "0"
+            - name: PERSIST_LOG_MAX_BYTES
+              value: "1048576"
+            - name: PERSIST_LOG_REDACT_ENV
+              value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,PURPLEAIR_API_KEY,THINGSBOARD_DEVICE_TOKEN,INFLUXDB_TOKEN
+            - name: PERSIST_HELPER_TIMEOUT_SECONDS
+              value: "30"
+            - name: LOG_S3_BUCKET
+              value: ihv-cenic
+            - name: LOG_S3_PREFIX
+              value: _logs
+            - name: RESOURCE_TYPE
+              value: deployment
+            - name: RESOURCE_NAME
+              value: ihv-purpleair-sync
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: LOG_S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: S3_ENDPOINT_URL
+          envFrom:
+            - secretRef:
+                name: ihv-purpleair-sync
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: failure-code
+              mountPath: /failure-code
+              readOnly: true
             - name: failure-temporary
-              emptyDir:
-                sizeLimit: 8Mi
+              mountPath: /tmp
+      volumes:
+        - name: failure-code
+          emptyDir:
+            sizeLimit: 2Mi
+        - name: failure-temporary
+          emptyDir:
+            sizeLimit: 8Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-purpleair-sync-metrics
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-purpleair-sync-metrics
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ihv-purpleair-sync
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-purpleair-sync
+  namespace: ihv-cenic
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ihv-purpleair-sync-metrics
+  namespaceSelector:
+    matchNames:
+      - ihv-cenic
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: ihv_purpleair_sync_.*
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-purpleair-sync-reliability
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: ihv-purpleair-sync.reliability
+      interval: 30s
+      rules:
+        # A new Pod reports no success time until its first success. The one-hour range keeps
+        # the previous Pod's value, so a restart or a crash loop does not reset the age.
+        - alert: IHVPurpleAirSyncStale
+          expr: >-
+            (
+              time()
+              - max(max_over_time(ihv_purpleair_sync_last_success_timestamp_seconds{namespace="ihv-cenic"}[1h]))
+              > 1800
+            )
+            or
+            absent_over_time(ihv_purpleair_sync_last_success_timestamp_seconds{namespace="ihv-cenic"}[30m])
+          for: 5m
+          labels:
+            namespace: ihv-cenic
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: PurpleAir sync has no success in 30 minutes
+            description: >-
+              No ihv-purpleair-sync cycle succeeded in the last 30 minutes. Read the Pod log and
+              the failed-cycle logs under _logs/deployment/ihv-cenic/ihv-purpleair-sync/ in S3.
+        - alert: IHVPurpleAirSyncMetricsMissing
+          expr: >-
+            absent(up{namespace="ihv-cenic", job="ihv-purpleair-sync-metrics"} == 1)
+          for: 15m
+          labels:
+            namespace: ihv-cenic
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: PurpleAir sync metrics are missing
+            description: >-
+              Prometheus has not scraped ihv-purpleair-sync for 15 minutes. Check that the Pod
+              runs and that its metrics port answers.
+        - alert: IHVPurpleAirSyncRestarted
+          expr: >-
+            increase(kube_pod_container_status_restarts_total{namespace="ihv-cenic", pod=~"ihv-purpleair-sync-.*", container="sync"}[10m]) > 0
+          labels:
+            namespace: ihv-cenic
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: PurpleAir sync container restarted
+            description: >-
+              {{ $labels.pod }} restarted during the last 10 minutes. A failed liveness check or
+              a crash of the service loop restarts it.

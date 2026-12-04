@@ -19,6 +19,7 @@ SENDER_CRONJOBS = frozenset(
         "dagster-webdav-restart",
         "ihv-cephfs-free-space-health",
         "__CRONJOB_NAME__",
+        "ihv-purpleair-sync-restart",
         "jhub-hub-restart",
         "jhub-proxy-restart",
         "map-dagster-restart",
@@ -194,7 +195,7 @@ def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
 
 
 def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> None:
-    """Keep all twelve core consumers able to archive a future enabled notification."""
+    """Keep all thirteen core consumers able to archive a future enabled notification."""
     from k8s.images.update_failure_runtime_image import DIRECTORIES
 
     expected = set(SENDER_CRONJOBS)

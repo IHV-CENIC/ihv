@@ -29,7 +29,17 @@ out["collectors"] = [
         "status": d.get("status", {}),
     }
     for d in get("ihv-cenic", "cronjobs")
-    if d["metadata"]["name"] in ("ihv-purpleair-sync", "ihv-weather-gov-observation-sync")
+    if d["metadata"]["name"] == "ihv-weather-gov-observation-sync"
+]
+# PurpleAir is a Deployment, not a CronJob.
+out["collector_deployments"] = [
+    {
+        "name": d["metadata"]["name"],
+        "desired": d["spec"]["replicas"],
+        "ready": d.get("status", {}).get("readyReplicas", 0),
+    }
+    for d in get("ihv-cenic", "deployments")
+    if d["metadata"]["name"] == "ihv-purpleair-sync"
 ]
 Path("tmp/task-credential-containment/assurance/kubernetes.json").write_text(
     json.dumps(out, indent=2) + "\n"
@@ -39,3 +49,4 @@ assert all(
     x["ready"] == x["desired"] == x["available"] for x in out["thingsboard_deployments"]
 )
 assert all(not x["suspended"] for x in out["collectors"])
+assert [x["ready"] == x["desired"] == 1 for x in out["collector_deployments"]] == [True]

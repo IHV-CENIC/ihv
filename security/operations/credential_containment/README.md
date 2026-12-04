@@ -50,6 +50,10 @@ contains the local qualification. Completed September rotations remain historica
 
 ## Before reuse
 
+PurpleAir has run as a Deployment since December 4, 2026. The helper suspends only CronJobs, so
+it cannot stop the PurpleAir collector during a rotation. We must add Deployment support before
+we rotate the PurpleAir token with it.
+
 We must qualify the combined helper before we use its results for another credential change. We
 must preserve incomplete inventory as incomplete. We must qualify interrupted collector
 recovery before another collector rotation. We must reconcile server and Secret states before
