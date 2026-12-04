@@ -110,9 +110,11 @@
     December 5. [Plan](tmp/tasks/dev/east-natural-copy-1205/README.md) Expect about 7 batches
     of 512 GiB in each 20-hour run, so the first receipt needs about three runs. Record peak
     memory against the 2 GiB limit, the time to the `reused-proofs` stage, and the two source
-    inventories in each batch. The store load checks each stored destination file. Check that
-    the second run after a receipt reads only changed files and that the independent reader
-    passes.
+    inventories in each batch. Then size the writer CPU from that run. The December 4 early
+    copy used 0.18 cores on average, 0.25 at p95, and 0.64 at peak of its 2-CPU request, so
+    `IHVPodCPUUnderutilized` fired. The store load checks each stored destination file. Check
+    that the second run after a receipt reads only changed files and that the independent
+    reader passes.
   - [/] Measure the published bounded East writer metadata checks during a full native proof
     merge. Preserve proof order and atomic output. Verify independent readback.
     [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
