@@ -12,14 +12,14 @@
 
 - [/] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
   Keep camera poses, initial points, the physical capture split, and the 2,000-step trainer
-  settings fixed. Score sky opacity and foreground coverage on the same 19 held-out views.
-  Export both trained splats for review.
-  [Experiment runs](../tmp/tasks/splat/ground-matching-20261120/sky-foundation-models/README.md)
+  settings fixed. The three DA3 trials completed training, held-out scoring, and publication.
+  The earlier verified sky mask retains the most canopy. Finish the PaGeR baseline and tuning
+  variants with the same 19 held-out views. [Results and settings](SKY_MASK_TRIALS.md)
 
-- [/] Serve verified production and experimental exports in the standalone viewer. Add
-  generation details, persistent public comments, block and source filters, and browser-local
-  visibility toggles. Verify both the catalog and range reads without changing the Map
-  frontend. [Viewer contract](review/README.md)
+- [x] Add generation details, persistent public comments, block and source filters, and
+      browser-local visibility to the standalone viewer. Serve published and experimental PLYs
+      and verify catalog entries against public range reads.
+      [Viewer contract](review/README.md)
 
 - [/] Promote verified drone and Insta360 settings into the shared ingestion workflow. Preserve
   source identity, effective parameters, artifact metadata, and checkpoint recovery. Qualify

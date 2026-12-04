@@ -1,0 +1,44 @@
+# B North July 13 i360 sky-mask trials
+
+Use the same 63 stabilized camera positions, Gaussian seeds, calibrated camera poses, and
+physical-capture split. Each trial uses 207 training views, 19 independent evaluation views,
+and a 640 px training cache. Train Splatfacto for 2,000 steps with seed 42 and fixed poses. Use
+the same person mask and opacity loss weights for all trials. The sky weight is 0.05, the inner
+8 px skyline edge weight is 0.08, and the nearby protected foreground weight is 0.06. Leave the
+3 px band beyond the sky mask out of the RGB loss.
+
+Run Depth Anything 3 Metric Large on the calibrated perspective views at 630 px in FP16. Run
+PaGeR on the stabilized 2,048 × 1,024 panoramas with its configured cube-face size and project
+the sky score into the same calibrated views. PaGeR's sky head requires the depth decoder. The
+comparison uses both heads for sky inference. It leaves terrain and camera geometry fixed. Keep
+the projected scores so tuning can reuse inference.
+
+## Depth Anything 3 results
+
+Select a threshold and a guarded variant using the 207 training views. Sweep cutoffs from 0.50
+through 0.995. The guarded variant preserves the previous verified sky region and adds
+high-confidence pixels near its boundary. Check foliage between 3 and 15 px outside that
+boundary at 640 px. Keep the 19 evaluation views out of parameter selection.
+
+| Variant                                | Sky-edge opacity ↓ | Protected skyline below half opacity ↓ | Foreground PSNR ↑ |
+| -------------------------------------- | -----------------: | -------------------------------------: | ----------------: |
+| Earlier verified sky mask              |              7.78% |                                 24.08% |          17.02 dB |
+| Raw DA3, 0.50                          |              1.62% |                                 84.44% |          15.43 dB |
+| DA3 threshold only, 0.995              |             10.36% |                                 33.56% |          16.70 dB |
+| DA3 guarded, 0.95 with a 4 px boundary |              7.42% |                                 37.45% |          16.71 dB |
+
+The raw mask labels 46.97% of the protected held-out skyline as sky. The guarded variant adds
+fewer false sky labels in training and preserves more foliage than the raw mask. It still
+reduces held-out canopy coverage substantially for a 0.36 percentage-point improvement in
+sky-edge opacity. Keep the earlier verified sky mask as the compact i360 recipe.
+
+[Earlier verified mask](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
+· [Raw DA3](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3sky2k) ·
+[DA3 threshold only](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3thresholdsky2k)
+· [DA3 guarded](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3guardedsky2k)
+
+## Model checkpoints and evidence
+
+- DA3 weights `depth-anything/DA3METRIC-LARGE` at `4010e39f3634a45bc60553321fb49fb760bd594e`.
+- PaGeR weights `prs-eth/PaGeR` at `6b871e97d0d5f1a41800ad76c1f0fe943a3651c6`.
+- [Native run records and commands](../tmp/tasks/splat/ground-matching-20261120/sky-foundation-models/README.md).

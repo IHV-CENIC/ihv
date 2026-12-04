@@ -23,7 +23,7 @@ same registration and overlap checks before composition.
 [P reference in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedcoveragepairfull4k)
 · [Exact training arguments](configs/training/fast-patch-quality.yaml) ·
 [Full-capture qualification](BASELINE.md#complete-capture-patch-qualification-november-19) ·
-[Accepted extraction settings](../tmp/tasks/splat/video-e2e-2026-11-13/start_p_flight_sfm.py) ·
+[Reviewed flight and clip trims](../ingestion/config/reviewed_splat_drone_flights.json) ·
 [Uncapped comparison](../tmp/tasks/splat/p-uncapped-2fps-20261119/)
 
 ## Insta360 reference
@@ -41,9 +41,7 @@ adjacent windows and seams.
 | Review       | Check sky opacity and protected foliage coverage on the same evaluation views. Use a shared camera frame for all mask comparisons. Preserve the separate drone and i360 exports until a shared terrain surface and independent landmarks verify their alignment.                                                |
 
 [Skyline control in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
-·
-[Native i360 settings and sky-mask trials](../tmp/tasks/splat/ground-matching-20261120/sky-foundation-models/README.md)
-·
+· [Matched sky-mask trials and settings](SKY_MASK_TRIALS.md) ·
 [Terrain and horizontal alignment evidence](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md)
 
 ## Parameterized execution and publication
@@ -53,6 +51,10 @@ and overlap, mask policy, and training profile to the existing
 [Splat workflow](DAGSTER_VIDEO_WORKFLOW.md). Record the effective values and model versions
 with each PLY export. Save checkpoint and validation receipts before advancing. Use CPU workers
 for bulk staging and validation, and use local scratch for GPU workers.
+
+The Dagster assets can execute a prepared COLMAP reconstruction plan with phase receipts. Patch
+selection, training, stitching, and viewer registration currently use the qualified phase
+tools. Track their integration and qualification on independent captures in [TODO](TODO.md).
 
 Register an approved production export under the published path. Register verified tests under
 the public experiments path with their settings and review measurements. Preserve the reference

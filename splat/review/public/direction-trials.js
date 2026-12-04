@@ -1,4 +1,74 @@
 export const directionTrials = {
+  bnorthi360da3guardedsky2k: {
+    bytes: 58807601,
+    label: "i360 · compact patch · Depth Anything 3 guarded",
+    steps: "2,000",
+    psnr: "",
+    ssim: "",
+    size: "56.1",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-04",
+    splatCreatedAt: "2026-12-04T17:45:09Z",
+    file: "data/experiments/bnorthi360da3guardedsky2k-47b7824d2337e3356c147dc874d391c5df7045cd51ff51dec8ad11ac9937f1c7.ply",
+    parameters: "i360 · Depth Anything 3 · 0.950 sky cutoff with a 4 px foreground guard · 2k",
+    publication: "experiment",
+    description:
+      "Depth Anything 3 sky-mask comparison on the original B North compact camera poses.",
+    warning: "Sky-edge opacity 7.42%. Protected skyline below half opacity 37.45%.",
+    cameraFrame: "bnorthi360compactboth2k",
+    overview: {
+      p: [1.6833293259143831, -1.7259734908118842, 1.1534321692585947],
+      target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
+    },
+    source: "i360",
+    generation: {
+      Input: "B North July 13 clip 001, 63 stabilized i360 positions",
+      Projection: "Four calibrated 110° views per capture, 20° downward pitch",
+      Split: "207 training views and 19 held-out views",
+      Trainer: "Splatfacto, 2,000 steps, seed 42, fixed poses, 640 px training cache",
+      "Opacity loss": "Sky 0.05, skyline edge 0.08, protected foreground 0.06",
+      Export: "237,121 Gaussians",
+      "Sky mask": "Depth Anything 3, 0.950 sky cutoff with a 4 px foreground guard",
+      "Held-out sky-edge opacity": "7.42%",
+      "Protected skyline below half opacity": "37.45%",
+    },
+  },
+  bnorthi360da3thresholdsky2k: {
+    bytes: 58440809,
+    label: "i360 · compact patch · Depth Anything 3 threshold",
+    steps: "2,000",
+    psnr: "",
+    ssim: "",
+    size: "55.7",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-04",
+    splatCreatedAt: "2026-12-04T17:48:52Z",
+    file: "data/experiments/bnorthi360da3thresholdsky2k-2b160539832e4429f2e426e16ec98b043a6cf4c3773b5101adc50e18dac2eac4.ply",
+    parameters: "i360 · Depth Anything 3 · 0.995 sky cutoff · 2k",
+    publication: "experiment",
+    description:
+      "Depth Anything 3 sky-mask comparison on the original B North compact camera poses.",
+    warning: "Sky-edge opacity 10.36%. Protected skyline below half opacity 33.56%.",
+    cameraFrame: "bnorthi360compactboth2k",
+    overview: {
+      p: [1.6833293259143831, -1.7259734908118842, 1.1534321692585947],
+      target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
+    },
+    source: "i360",
+    generation: {
+      Input: "B North July 13 clip 001, 63 stabilized i360 positions",
+      Projection: "Four calibrated 110° views per capture, 20° downward pitch",
+      Split: "207 training views and 19 held-out views",
+      Trainer: "Splatfacto, 2,000 steps, seed 42, fixed poses, 640 px training cache",
+      "Opacity loss": "Sky 0.05, skyline edge 0.08, protected foreground 0.06",
+      Export: "235,642 Gaussians",
+      "Sky mask": "Depth Anything 3, 0.995 sky cutoff",
+      "Held-out sky-edge opacity": "10.36%",
+      "Protected skyline below half opacity": "33.56%",
+    },
+  },
   bnorthi360da3sky2k: {
     displayName: "Depth Anything 3 Metric Large",
     source: "i360",
@@ -766,6 +836,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastrefine2k: {
+    source: "drone",
     bytes: 40012425,
     label: "Fast Refine · 2,000 steps",
     steps: "2,000",
@@ -811,6 +882,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastfixed2k: {
+    source: "drone",
     bytes: 42829209,
     label: "Fast Fixed · 2,000 steps",
     steps: "2,000",
@@ -856,6 +928,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastfixedreg2k: {
+    source: "drone",
     bytes: 42591129,
     label: "Fast Fixed Reg · 2,000 steps",
     steps: "2,000",
@@ -901,6 +974,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastrefinereg2k: {
+    source: "drone",
     bytes: 39988121,
     label: "Fast Refine Reg · 2,000 steps",
     steps: "2,000",
@@ -946,6 +1020,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   fastarea2fixed4k: {
+    source: "drone",
     bytes: 70241641,
     label: "Fast Area2 Fixed · 4,000 steps",
     steps: "4,000",
@@ -990,6 +1065,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   qualityfull4k: {
+    source: "drone",
     bytes: 70017945,
     label: "Full resolution · same patch · 4,000 steps",
     steps: "4,000",
@@ -1035,6 +1111,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   qualityfull8k: {
+    source: "drone",
     bytes: 69444817,
     label: "Full resolution · same patch · 8,000 steps",
     steps: "8,000",
@@ -1080,6 +1157,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   corrected0804k: {
+    source: "drone",
     bytes: 33314441,
     label: "Corrected geometry 0.80 · full resolution · 4k",
     steps: "4,000",
@@ -1126,6 +1204,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   corrected0808k: {
+    source: "drone",
     bytes: 33124473,
     label: "Corrected geometry 0.80 · full resolution · 8k",
     steps: "8,000",
@@ -1172,6 +1251,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   corrected0754k: {
+    source: "drone",
     bytes: 31445513,
     label: "Corrected geometry 0.75 · full resolution · 4k",
     steps: "4,000",
@@ -1218,6 +1298,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitcheast0804k: {
+    source: "drone",
     bytes: 27916721,
     label: "Adjacent east · 4k",
     steps: "4,000",
@@ -1264,6 +1345,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitched0804k: {
+    source: "drone",
     bytes: 18698312,
     label: "Stitched pair · corrected 0.80 · 4k each",
     steps: "2 × 4,000",
@@ -1309,6 +1391,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitched33x4k: {
+    source: "drone",
     bytes: 340690850,
     label: "Stitched 33 patches · corrected 0.80 · 4k each",
     steps: "33 × 4,000",
@@ -1354,6 +1437,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitchedfull100x4k: {
+    source: "drone",
     bytes: 760855674,
     label: "Stitched 100 patches · corrected 0.80 · 4k each",
     steps: "100 × 4,000",
@@ -1399,6 +1483,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx003y016: {
+    source: "drone",
     bytes: 46257065,
     label: "x003-y016 · unchanged source · 4k",
     steps: "4,000",
@@ -1444,6 +1529,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx003y017: {
+    source: "drone",
     bytes: 50810841,
     label: "x003-y017 · unchanged source · 4k",
     steps: "4,000",
@@ -1489,6 +1575,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx004y016: {
+    source: "drone",
     bytes: 55250537,
     label: "x004-y016 · unchanged source · 4k",
     steps: "4,000",
@@ -1533,6 +1620,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralx004y017: {
+    source: "drone",
     bytes: 57693337,
     label: "x004-y017 · unchanged source · 4k",
     steps: "4,000",
@@ -1578,6 +1666,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   central16slow2k: {
+    source: "drone",
     bytes: 48783689,
     label: "Central 16 · slower means · 2k preview",
     steps: "2,001",
@@ -1623,6 +1712,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   central16scaleprobe: {
+    source: "drone",
     bytes: 46077513,
     label: "Central 16 · size diagnostic · 0.5 m",
     steps: "Source 4,000",
@@ -1668,6 +1758,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   central16slow4k: {
+    source: "drone",
     bytes: 48469969,
     label: "Central 16 · slower means · 4k",
     steps: "4,000",
@@ -1713,6 +1804,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralcoverage16: {
+    source: "drone",
     bytes: 43130033,
     label: "Central 16 · restored seed coverage · 4k",
     steps: "4,000",
@@ -1758,6 +1850,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   stitchedcoverage16full4k: {
+    source: "drone",
     bytes: 763545978,
     label: "Full set · central coverage repair 1 · 100 patches",
     steps: "100 × 4,000",
@@ -1803,6 +1896,7 @@ export const directionTrials = {
     publication: "experiment",
   },
   centralcoverage17: {
+    source: "drone",
     bytes: 43050673,
     label: "Central 17 · coverage repair · 4k",
     steps: "4,000",
