@@ -11,6 +11,10 @@
   median surface separation from 2.55 m to 0.34 m in the local overlap.
   [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k)
 
+- Deploy map frontend image `5383580975e9` from CI job 204702. Colored sensor markers now draw
+  above gray markers at the same position, and the basemap turns gray while **Color by** shows
+  readings. The live check passed for both.
+
 - Add `include_depth=true` to the public readings API. Each soil and matric reading of a
   recorded probe then carries `depth_cm` at its observation time, and other readings carry
   `null`. The flag is opt-in, so older clients keep their strict field checks. The Python

@@ -99,16 +99,18 @@ done.
           adds the same sensors 1, 7, or 28 days earlier as dashed lines.
           [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
   - [/] Add sensor overlays through native MapLibre layers.
-    - [/] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
-      using defined same-unit summaries. **Color by** colors the markers by the latest reading,
-      mean, minimum, or maximum of the last 24 hours. Each block combines the selected
-      statistic across its devices. A table lists each block's value and devices with readings.
-      Block colors and values pass the live check. A gray marker at the same position hid each
-      colored SDI-12 marker. Next: roll out the marker sort key and check the markers live. See
-      the [live check](../tmp/tasks/map/sensor-overlay-live-1204/).
-    - [/] Keep the basemap vineyard green from showing through blocks without readings. These
-      blocks fade to 10% gray, so the green land use can read as a scale color. The basemap now
-      turns gray while an overlay shows. Next: roll it out with the marker sort key.
+    - [x] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
+          using defined same-unit summaries. **Color by** colors the markers by the latest
+          reading, mean, minimum, or maximum of the last 24 hours. Each block combines the
+          selected statistic across its devices. A colored marker draws above a gray marker at
+          the same position. [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
+    - [x] Keep the basemap vineyard green from showing through blocks without readings. The
+          basemap turns gray while an overlay shows, also after a basemap switch, and its
+          colors return when the overlay clears.
+    - [ ] Stop the console errors after a basemap switch. The catalog visibility and opacity
+          effect in `useMapCatalogLayerSync.ts` styles imagery layers before `style.load` adds
+          them again. One switch logged 300 errors. Imagery still shows after the switch. Skip
+          absent layers, like the draw-order effect beside it.
     - [ ] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays.
     - [ ] Connect overlays to the shared time controls. Open matching chart history when a
