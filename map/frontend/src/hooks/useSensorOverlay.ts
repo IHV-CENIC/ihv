@@ -20,8 +20,7 @@ const HOUR = 60 * 60 * 1000;
 /**
  * Read the selected measurement once per selection or reload, then color every map sensor.
  *
- * The color domain uses all map sensors, so it stays the same when a person hides some. Each
- * marker adds its name once, so the model can find a name that two markers share.
+ * The color domain uses all map sensors, so it stays the same when a person hides some.
  */
 export function useSensorOverlay(
   selection: SensorOverlaySelection | null,

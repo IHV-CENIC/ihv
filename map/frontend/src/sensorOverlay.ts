@@ -45,11 +45,11 @@ function rampColor(position: number): string {
  *
  * @param history Validated public readings of one measurement and window.
  * @param statistic The latest reading, or the mean, minimum or maximum in the window.
- * @param devices Inventory device names of the map sensors, one entry for each marker.
+ * @param devices Inventory device names of the map sensors. A node and its probes share one.
  * @param identities The public sensor list, with the inventory device name of each alias.
  * @returns Colored devices by name, names without a reading, and shared names. A name is shared
- *   when more than one alias or marker uses it. Shared names stay uncolored, because a reading
- *   can come from a different device than the marker.
+ *   when more than one alias in the sensor list uses it. Shared names stay uncolored, because a
+ *   reading can come from a different device than the marker.
  * @throws If the history is partial. The API returns the oldest readings first, so a partial
  *   history has no recent readings.
  */
@@ -68,19 +68,13 @@ export function sensorOverlayModel(
       "The window has more readings than one load allows. Colors are not shown.",
     );
   }
-  const markers = countNames(devices);
+  const names = new Set(devices);
   const aliases = countNames([...identities.values()].map(({ device_name }) => device_name));
-  const ambiguous = [...markers.keys()]
-    .filter((name) => markers.get(name)! > 1 || (aliases.get(name) ?? 0) > 1)
-    .sort();
+  const ambiguous = [...names].filter((name) => (aliases.get(name) ?? 0) > 1).sort();
   const shared = new Set(ambiguous);
   const byDevice = new Map<string, { time: string; value: number }[]>();
   for (const row of history.readings) {
-    if (
-      row.device_name === null ||
-      !markers.has(row.device_name) ||
-      shared.has(row.device_name)
-    )
+    if (row.device_name === null || !names.has(row.device_name) || shared.has(row.device_name))
       continue;
     const rows = byDevice.get(row.device_name) ?? [];
     rows.push(row);
@@ -124,9 +118,7 @@ export function sensorOverlayModel(
     devices: new Map(
       [...values].map(([name, value]) => [name, { value, color: rampColor(position(value)) }]),
     ),
-    missing: [...markers.keys()]
-      .filter((name) => !byDevice.has(name) && !shared.has(name))
-      .sort(),
+    missing: [...names].filter((name) => !byDevice.has(name) && !shared.has(name)).sort(),
     ambiguous,
   };
 }

@@ -78,10 +78,10 @@ assert.deepEqual([...shown.devices.keys()].sort(),['D1','D2','D3']);
 assert.deepEqual(shown.missing,['D4']);
 assert.deepEqual(shown.ambiguous,['SDI-6']);
 assert.deepEqual(shown.domain,{min:0,max:30});
-// Two markers with one name cannot both match one reading.
-const twice=model(readings,'latest',['D1','D2','D2']);
-assert.deepEqual(twice.ambiguous,['D2']);
-assert.deepEqual([...twice.devices.keys()],['D1']);
+// A node and its probes are markers with one device name, so they share its color.
+const probes=model(readings,'latest',['D1','D2','D2']);
+assert.deepEqual(probes.ambiguous,[]);
+assert.deepEqual([...probes.devices.keys()].sort(),['D1','D2']);
 const empty=model([],'latest',['D1']);
 assert.equal(empty.domain,null);
 assert.deepEqual(empty.legend,[]);
