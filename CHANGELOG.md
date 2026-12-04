@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+- Pin the `s3-mirror` image `sha256:09bf1032…` from CI job 203852 (`7f5fbb81`) on the East
+  writer and reader manifests. A smoke Job on this image copied two files three times. The
+  second run reused both proofs and read no file contents. After one file changed, the third
+  run read only that file, and the independent verify passed. The Pacific manifests keep the
+  earlier image, because the live Pacific schedule stays suspended with it.
 - Let the shared-media mirror reuse verified file proofs. Each run read all 8.9 TB on West and
   then on East, about 38 hours, so no run could pass its 20-hour deadline. The worker now keeps
   each proof in `.ihv-mirror/proofs.jsonl` with the source and destination file identities

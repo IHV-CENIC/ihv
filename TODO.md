@@ -73,8 +73,8 @@
     4, the third attempt `ihv-data-mirror-east-early-1204c` read the source at 133.6 MB/s. Its
     source checksums end at about 22:10 UTC. It then needs a second full read of the East
     claim, about 18.8 hours, so it fails at its 23:24 UTC deadline. The sequential worker needs
-    about 38 hours per run. A server dry run accepted a longer deadline on the running Job. The
-    user must choose by 23:24 UTC to extend it to 44 hours or let it fail.
+    about 38 hours per run. On December 4 the user chose proof reuse over a longer deadline, so
+    this copy ends at its deadline and keeps its copied files. Record its end.
     [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md) The December 2 copy
     failed when its node went `NotReady` at 14:43 UTC. On December 3 node remediation evicted
     the copy after 32 seconds. [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md) An
@@ -102,13 +102,17 @@
   - [x] Reuse each verified file proof in later mirror runs. Each run started with no proofs,
         so it read all 8.9 TB on the West source and then on the East claim, about 38 hours.
         [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md)
-  - [ ] Pin the `s3-mirror` image that reuses proofs on the East CronJob after its CI receipt.
-        Start the next early copy after the December 4 copy ends at its 23:24 UTC deadline.
-        Expect about 7 batches of 512 GiB in each 20-hour run, so the first receipt needs about
-        three runs. Record peak memory against the 2 GiB limit, the time to the `reused-proofs`
-        stage, and the two source inventories in each batch. The store load checks each stored
-        destination file. Check that the second run after a receipt reads only changed files
-        and that the independent reader passes.
+  - [/] Pin the `s3-mirror` image that reuses proofs on the East CronJob. CI job 203852
+    published `ihv-s3-mirror@sha256:09bf1032…` for `7f5fbb81`, and its smoke Job passed. The
+    East writer and reader manifests pin it. Next: after the December 4 copy ends at its 23:24
+    UTC deadline and its observer removes the suspension, patch only the live CronJob image.
+    Then take new pins and start the observer before the natural run at 10:13 UTC on
+    December 5. [Plan](tmp/tasks/dev/east-natural-copy-1205/README.md) Expect about 7 batches
+    of 512 GiB in each 20-hour run, so the first receipt needs about three runs. Record peak
+    memory against the 2 GiB limit, the time to the `reused-proofs` stage, and the two source
+    inventories in each batch. The store load checks each stored destination file. Check that
+    the second run after a receipt reads only changed files and that the independent reader
+    passes.
   - [/] Measure the published bounded East writer metadata checks during a full native proof
     merge. Preserve proof order and atomic output. Verify independent readback.
     [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
