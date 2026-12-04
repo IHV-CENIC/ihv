@@ -69,7 +69,13 @@
     `concurrencyPolicy: Forbid`. The observer removes the suspension after both end. Check the
     Job within the 20-hour limit, its receipt on the East claim, and an independent
     destination-only readback. If the observer stops early, remove the suspension by hand after
-    the writer ends. [Early copy](tmp/tasks/dev/east-early-copy-1204/) The December 2 copy
+    the writer ends. [Early copy](tmp/tasks/dev/east-early-copy-1204/) At 14:40 UTC on December
+    4, the third attempt `ihv-data-mirror-east-early-1204c` read the source at 133.6 MB/s. Its
+    source checksums end at about 22:10 UTC. It then needs a second full read of the East
+    claim, about 18.8 hours, so it fails at its 23:24 UTC deadline. The sequential worker needs
+    about 38 hours per run. A server dry run accepted a longer deadline on the running Job. The
+    user must choose by 23:24 UTC to extend it to 44 hours or let it fail.
+    [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md) The December 2 copy
     failed when its node went `NotReady` at 14:43 UTC. On December 3 node remediation evicted
     the copy after 32 seconds. [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md) An
     observer saves the Job, Pods, and logs at completion, then starts the reader with the
