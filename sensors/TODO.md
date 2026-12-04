@@ -135,11 +135,12 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Analysis and dashboards
 
-- [ ] Qualify EM500-CO2 temperature correction beside a colocated, aspirated air reference.
-      Confirm local exposure, wind and timestamp meaning. Set the acceptance tolerance before
-      fitting. Reserve whole dates and separate sensors for any transfer claim. Keep raw
-      readings and operational calculations unchanged until qualification. See the
-      [qualification plan](SOLAR_TEMPERATURE.md#qualification-before-derived-readings).
+- [SKIP] Qualify EM500-CO2 temperature correction beside a colocated, aspirated air reference.
+  Confirm local exposure, wind and timestamp meaning. Set the acceptance tolerance before
+  fitting. Reserve whole dates and separate sensors for any transfer claim. Keep raw readings
+  and operational calculations unchanged until qualification. See the
+  [qualification plan](SOLAR_TEMPERATURE.md#qualification-before-derived-readings). Blocker:
+  the site has no colocated, aspirated air reference beside the EM500-CO2 sensors.
 
 - [ ] Consider static `device_meta` enrichment for historical Flux queries through
       `tmp/write_influxdb_device_meta.py`. Preserve ingestion behavior.
