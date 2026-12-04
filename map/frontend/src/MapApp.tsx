@@ -12,6 +12,7 @@ import { ImageryControls } from "./components/ImageryControls";
 import { MapOverlayCard } from "./components/MapOverlayCard";
 import { ScoutPublicMapControls } from "./components/ScoutPublicMapControls";
 import { SensorControls } from "./components/SensorControls";
+import { SensorOverlayControls } from "./components/SensorOverlayControls";
 import { TimelineControl } from "./components/TimelineControl";
 import { VegetationIndexHelpDialog } from "./components/VegetationIndexHelpDialog";
 import { useInitialMapFit } from "./hooks/useInitialMapFit";
@@ -20,6 +21,7 @@ import { useMapAppState } from "./hooks/useMapAppState";
 import { useMapCatalogLayerSync } from "./hooks/useMapCatalogLayerSync";
 import { useMapReferenceLayerSync } from "./hooks/useMapReferenceLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
+import { useSensorOverlay, type SensorOverlaySelection } from "./hooks/useSensorOverlay";
 import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
 import { BASEMAPS } from "./mapBasemap";
 import type { Basemap, SensorHistoryFocus } from "./types";
@@ -35,6 +37,8 @@ export default function MapApp() {
     SensorHistoryFocus | null | undefined
   >(undefined);
   const [vegetationHelpOpen, setVegetationHelpOpen] = useState(false);
+  const [sensorOverlaySelection, setSensorOverlaySelection] =
+    useState<SensorOverlaySelection | null>(null);
   const {
     catalog: {
       boundaries,
@@ -108,6 +112,7 @@ export default function MapApp() {
     opacity: layerDisplay.opacity,
     styleRevision,
   });
+  const sensorOverlay = useSensorOverlay(sensorOverlaySelection, sensors);
   useMapReferenceLayerSync({
     boundaries,
     boundariesVisible: layerDisplay.isVisible("boundaries"),
@@ -116,6 +121,7 @@ export default function MapApp() {
     mapRef,
     sensors,
     sensorsVisible,
+    sensorOverlay: sensorOverlay.overlay,
     sensorOpacity: layerDisplay.opacity("sensors"),
     styleRevision,
     viewport,
@@ -188,6 +194,16 @@ export default function MapApp() {
           />
           <SensorControls
             onOpenHistory={setSensorHistoryFocus}
+            overlayControls={
+              <SensorOverlayControls
+                error={sensorOverlay.error}
+                loading={sensorOverlay.loading}
+                onReload={sensorOverlay.reload}
+                overlay={sensorOverlay.overlay}
+                selection={sensorOverlaySelection}
+                setSelection={setSensorOverlaySelection}
+              />
+            }
             grouping={sensorGrouping}
             setGrouping={setSensorGrouping}
             disclosures={disclosures}

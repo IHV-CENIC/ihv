@@ -9,7 +9,7 @@ import type {
   SymbolLayerSpecification,
 } from "maplibre-gl";
 
-import { SCOUT_PUBLIC_POINT_LAYER_ID, SCOUT_PUBLIC_ROUTE_LAYER_ID } from "./mapScoutLayers";
+import { SCOUT_PUBLIC_POINT_LAYER_ID, SCOUT_PUBLIC_ROUTE_LAYER_ID } from "./mapScoutLayers.ts";
 
 export const BOUNDARY_SOURCE_ID = "ihv-boundaries";
 export const SENSOR_SOURCE_ID = "ihv-sensors";
@@ -137,7 +137,8 @@ export function sensorLayers(): [CircleLayerSpecification, SymbolLayerSpecificat
       type: "circle",
       source: SENSOR_SOURCE_ID,
       paint: {
-        "circle-color": "#f6c453",
+        // An active reading overlay sets each marker's color in its feature properties.
+        "circle-color": ["coalesce", ["get", "overlay_color"], "#f6c453"],
         "circle-opacity": 0.95,
         "circle-radius": 5,
         "circle-stroke-color": "#10231f",

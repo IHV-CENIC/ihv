@@ -142,6 +142,18 @@ export class SensorHistoryClient {
     return [...values];
   }
 
+  private async identities(signal: AbortSignal): Promise<ReadonlyMap<string, SensorIdentity>> {
+    this.sensors ??= sensorIdentities(await this.get("sensors", signal));
+    return this.sensors;
+  }
+
+  /** Return the inventory fields of each public alias. The page reads the list only once. */
+  async sensorList(signal?: AbortSignal): Promise<ReadonlyMap<string, SensorIdentity>> {
+    signal?.throwIfAborted();
+    const deadline = AbortSignal.timeout(60_000);
+    return this.identities(signal ? AbortSignal.any([signal, deadline]) : deadline);
+  }
+
   /** Read up to four serialized pages; a non-null nextOffset means partial history. */
   async read(input: SensorHistorySelection, signal?: AbortSignal): Promise<SensorHistory> {
     signal?.throwIfAborted();
@@ -156,8 +168,7 @@ export class SensorHistoryClient {
     this.cache.delete(key);
     const deadline = AbortSignal.timeout(60_000);
     const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
-    this.sensors ??= sensorIdentities(await this.get("sensors", requestSignal));
-    const identities = this.sensors;
+    const identities = await this.identities(requestSignal);
     const readings: SensorReading[] = [];
     let pages = 0;
     let nextOffset: number | null = 0;
@@ -191,3 +202,6 @@ export class SensorHistoryClient {
     return structuredClone(history);
   }
 }
+
+/** One client for the page, so the chart and the marker overlay share the cache and sensor list. */
+export const sensorHistoryClient = new SensorHistoryClient();

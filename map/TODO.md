@@ -94,9 +94,11 @@ done.
     - [/] Overlay two historical windows of the same sensors in one chart. **Compare with**
       adds the same sensors 1, 7, or 28 days earlier as dashed lines. Next: check it live after
       the API rollout, because the panel now needs `/anonymous/v1/sensors`.
-  - [ ] Add sensor overlays through native MapLibre layers.
-    - [ ] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
-          using defined same-unit summaries.
+  - [/] Add sensor overlays through native MapLibre layers.
+    - [/] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
+      using defined same-unit summaries. **Color by** colors the markers by the latest reading,
+      mean, minimum, or maximum of the last 24 hours. Next: shade the blocks, check the markers
+      live after the API rollout, and list only the measurements that the API advertises.
     - [ ] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays.
     - [ ] Connect overlays to the shared time controls. Open matching chart history when a

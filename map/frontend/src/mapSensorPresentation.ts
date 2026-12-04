@@ -33,14 +33,17 @@ export function sensorName(feature: MapFeature): string {
   );
 }
 
+/** Return the inventory device name that links a map sensor to public readings. */
+export function sensorDeviceName(feature: MapFeature): string {
+  return String(feature.properties?.influx_device_id || "").trim();
+}
+
 /** Link map sensors to public history through their inventory device names. */
 export function sensorHistoryFocus(
   title: string,
   sensors: readonly Sensor[],
 ): SensorHistoryFocus {
-  const devices = sensors
-    .map(({ feature }) => String(feature.properties?.influx_device_id || "").trim())
-    .filter(Boolean);
+  const devices = sensors.map(({ feature }) => sensorDeviceName(feature)).filter(Boolean);
   return { title, devices: [...new Set(devices)].sort() };
 }
 

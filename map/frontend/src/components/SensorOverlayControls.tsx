@@ -1,0 +1,134 @@
+/** Choose the public reading that colors sensor markers, and show its scale and coverage. */
+
+import { Button } from "@/components/ui/button";
+
+import { SENSOR_OVERLAY_HOURS, type SensorOverlaySelection } from "../hooks/useSensorOverlay";
+import { VERIFIED_MEASUREMENTS } from "../sensorChart";
+import {
+  NO_READING_COLOR,
+  SENSOR_OVERLAY_STATISTICS,
+  type SensorOverlay,
+  type SensorOverlayStatistic,
+} from "../sensorOverlay";
+
+const STATISTIC_LABELS: Record<SensorOverlayStatistic, string> = {
+  latest: "Latest reading",
+  mean: "Mean",
+  min: "Minimum",
+  max: "Maximum",
+};
+const formatValue = (value: number) => Number(value.toPrecision(4)).toString();
+const utcTime = (time: string) => `${time.slice(0, 16).replace("T", " ")} UTC`;
+
+type SensorOverlayControlsProps = {
+  selection: SensorOverlaySelection | null;
+  setSelection: (selection: SensorOverlaySelection | null) => void;
+  overlay: SensorOverlay | null;
+  loading: boolean;
+  error: string;
+  onReload: () => void;
+};
+
+/** Select a measurement and statistic, then explain the marker colors in a legend. */
+export function SensorOverlayControls({
+  selection,
+  setSelection,
+  overlay,
+  loading,
+  error,
+  onReload,
+}: SensorOverlayControlsProps) {
+  const statistic = selection?.statistic ?? "latest";
+  return (
+    <div className="sensor-overlay">
+      <label className="imagery-browse-control">
+        <span>Color by</span>
+        <select
+          value={selection?.measurement ?? ""}
+          onChange={(event) =>
+            setSelection(
+              event.target.value ? { measurement: event.target.value, statistic } : null,
+            )
+          }
+        >
+          <option value="">No reading</option>
+          {VERIFIED_MEASUREMENTS.map(({ id, label, unit }) => (
+            <option key={id} value={id}>
+              {label} ({unit})
+            </option>
+          ))}
+        </select>
+      </label>
+      {selection && (
+        <label className="imagery-browse-control">
+          <span>Statistic</span>
+          <select
+            value={statistic}
+            onChange={(event) =>
+              setSelection({
+                ...selection,
+                statistic: event.target.value as SensorOverlayStatistic,
+              })
+            }
+          >
+            {SENSOR_OVERLAY_STATISTICS.map((item) => (
+              <option key={item} value={item}>
+                {STATISTIC_LABELS[item]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {selection && (
+        <div className="sensor-overlay-status">
+          {loading && <p role="status">Loading the last {SENSOR_OVERLAY_HOURS} hours…</p>}
+          {error && (
+            <p role="alert">
+              {error}{" "}
+              <Button onClick={onReload} size="sm" type="button" variant="link">
+                Try again
+              </Button>
+            </p>
+          )}
+          {overlay && (
+            <>
+              <p className="dataset-meta">
+                {STATISTIC_LABELS[overlay.statistic]} from {utcTime(overlay.selection.start)}{" "}
+                to {utcTime(overlay.selection.stop)}.{" "}
+                <Button onClick={onReload} size="sm" type="button" variant="link">
+                  Reload
+                </Button>
+              </p>
+              <ul aria-label="Marker color scale" className="sensor-overlay-legend">
+                {overlay.legend.map(({ value, color }) => (
+                  <li key={value}>
+                    <span
+                      aria-hidden="true"
+                      className="sensor-overlay-swatch"
+                      style={{ backgroundColor: color }}
+                    />
+                    {formatValue(value)} {overlay.measurement.unit}
+                  </li>
+                ))}
+                <li>
+                  <span
+                    aria-hidden="true"
+                    className="sensor-overlay-swatch"
+                    style={{ backgroundColor: NO_READING_COLOR }}
+                  />
+                  No reading
+                </li>
+              </ul>
+              {overlay.ambiguous.length > 0 && (
+                <p className="dataset-meta">
+                  More than one device uses the name {overlay.ambiguous.join(", ")}, so those
+                  markers stay gray.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

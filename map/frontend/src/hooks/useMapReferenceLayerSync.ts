@@ -14,6 +14,7 @@ import {
   sensorLayers,
 } from "../mapReferenceLayers";
 import { sensorLabelsVisibleAtScale } from "../mapSensorPresentation";
+import { sensorOverlayFeatures, type SensorOverlay } from "../sensorOverlay";
 import type { Boundary, Sensor, Viewport } from "../types";
 
 type UseMapReferenceLayerSyncOptions = {
@@ -24,6 +25,7 @@ type UseMapReferenceLayerSyncOptions = {
   mapRef: RefObject<MapLibre.Map | null>;
   sensors: Sensor[];
   sensorsVisible: boolean;
+  sensorOverlay: SensorOverlay | null;
   sensorOpacity: number;
   styleRevision: number;
   viewport: Viewport;
@@ -44,6 +46,7 @@ export function useMapReferenceLayerSync({
   mapRef,
   sensors,
   sensorsVisible,
+  sensorOverlay,
   sensorOpacity,
   styleRevision,
   viewport,
@@ -108,9 +111,10 @@ export function useMapReferenceLayerSync({
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map || !sensors.length) return;
-    const visibleFeatures = sensors
-      .filter(({ enabled }) => enabled)
-      .map(({ feature }) => feature);
+    const visibleFeatures = sensorOverlayFeatures(
+      sensors.filter(({ enabled }) => enabled).map(({ feature }) => feature),
+      sensorOverlay,
+    );
     const source = map.getSource(SENSOR_SOURCE_ID);
     if (source && isGeoJsonSource(source)) {
       source.setData(featureCollection(visibleFeatures));
@@ -140,5 +144,14 @@ export function useMapReferenceLayerSync({
     if (map.getLayer("ihv-sensor-labels")) {
       map.setPaintProperty("ihv-sensor-labels", "text-opacity", sensorOpacity / 100);
     }
-  }, [mapReady, mapRef, sensors, sensorsVisible, sensorOpacity, styleRevision, viewport]);
+  }, [
+    mapReady,
+    mapRef,
+    sensors,
+    sensorsVisible,
+    sensorOverlay,
+    sensorOpacity,
+    styleRevision,
+    viewport,
+  ]);
 }

@@ -497,3 +497,37 @@
   flex: 1;
   min-width: 0;
 }
+
+/* Marker color overlay: reading selection, status, and a discrete color scale. */
+.sensor-overlay {
+  display: grid;
+  gap: 0.4rem;
+}
+.sensor-overlay-status {
+  display: grid;
+  gap: 0.3rem;
+  color: #e7f1e9;
+  font-size: 0.72rem;
+}
+.sensor-overlay-status p {
+  margin: 0;
+}
+.sensor-overlay-legend {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sensor-overlay-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sensor-overlay-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  border: 1.5px solid #10231f;
+  border-radius: 50%;
+}

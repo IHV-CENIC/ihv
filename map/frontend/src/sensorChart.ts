@@ -12,7 +12,7 @@ import type { SensorReading } from "./sensorHistoryContract";
 export type SensorChartStatistic = "mean" | "min" | "max";
 
 // Units are verified in sensors/influxdb/public_api/README.md. Generic names stay unlisted.
-const MEASUREMENTS = [
+export const VERIFIED_MEASUREMENTS = [
   { id: "atmos_air_temperature_c", label: "Air temperature · ATMOS", unit: "°C" },
   { id: "atmos_relative_humidity_percent", label: "Relative humidity · ATMOS", unit: "%" },
   { id: "matric_potential_kpa", label: "Soil matric potential", unit: "kPa" },
@@ -35,7 +35,7 @@ const COLORS = [
 
 /** Return only advertised measurements whose source units have been verified. */
 export function sensorChartMeasurements(available: readonly string[]) {
-  return MEASUREMENTS.filter(({ id }) => available.includes(id));
+  return VERIFIED_MEASUREMENTS.filter(({ id }) => available.includes(id));
 }
 
 function colorFor(sensor: string): string {
@@ -142,7 +142,9 @@ export function sensorChartModel(
   statistic: SensorChartStatistic,
   comparison: SensorChartComparison | null = null,
 ) {
-  const measurement = MEASUREMENTS.find(({ id }) => id === history.selection.measurement);
+  const measurement = VERIFIED_MEASUREMENTS.find(
+    ({ id }) => id === history.selection.measurement,
+  );
   if (!measurement) throw new Error("This measurement has no verified chart unit.");
   if (!["mean", "min", "max"].includes(statistic))
     throw new Error("Select a valid statistic.");

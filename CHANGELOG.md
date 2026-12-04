@@ -8,6 +8,13 @@
 - Show the export time in the Splat date column as `HH:mm` in Pacific Time.
   [Viewer table](splat/review/README.md)
 
+- Color the map sensor markers by a public reading. **Color by** loads the last 24 hours of one
+  measurement and colors each marker by its latest reading, mean, minimum, or maximum. Five
+  viridis stops span the values of all map sensors, and a legend shows them with the unit. A
+  marker stays gray without a reading, or when more than one device uses its name. A partial
+  window shows no colors, because the API returns the oldest readings first. The chart and the
+  overlay share one history client. [Map guide](map/WEBAPP.md#boundaries-and-sensors)
+
 - Close the static InfluxDB `device_meta` proposal without a write. No Flux dashboard reads
   InfluxDB, the export tool joins the device map in Python, and the public API joins inventory
   fields at read time. Mark field-blocked sensor tasks as skip or wait with their blockers.

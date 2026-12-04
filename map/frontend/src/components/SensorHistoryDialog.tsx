@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { SensorHistoryClient } from "../sensorHistory";
+import { sensorHistoryClient } from "../sensorHistory";
 import { aggregateSensorHistory, type SensorDevice } from "../sensorHistoryAggregation";
 import type { SensorHistory } from "../sensorHistoryContract";
 import type { SensorHistoryFocus } from "../types";
@@ -20,7 +20,6 @@ import {
 } from "../sensorChart";
 import { SensorHistoryChart } from "./SensorHistoryChart";
 
-const client = new SensorHistoryClient();
 const HOUR = 60 * 60 * 1000;
 const utcInput = (time: number) => new Date(time).toISOString().slice(0, 16);
 const formatValue = (value: number | null) =>
@@ -124,7 +123,7 @@ export default function SensorHistoryDialog({
   useEffect(() => {
     const controller = new AbortController();
     setDiscoveryError("");
-    client
+    sensorHistoryClient
       .measurements(controller.signal)
       .then((names) => {
         if (controller.signal.aborted) return;
@@ -188,7 +187,7 @@ export default function SensorHistoryDialog({
     const startTime = Date.parse(`${start}Z`);
     const stopTime = Date.parse(`${stop}Z`);
     try {
-      const result = await client.read(
+      const result = await sensorHistoryClient.read(
         {
           measurement,
           start: new Date(startTime).toISOString(),
@@ -205,7 +204,7 @@ export default function SensorHistoryDialog({
         // Show the loaded window first. An earlier-window failure only removes the overlay.
         const shift = offsetDays * DAY;
         try {
-          const before = await client.read(
+          const before = await sensorHistoryClient.read(
             {
               measurement,
               start: new Date(startTime - shift).toISOString(),

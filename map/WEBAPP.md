@@ -112,6 +112,13 @@ sensors** to hide or show the selected locations without losing the selection. S
 are shown only at a useful close map scale to avoid a dense, unreadable map. Their points
 remain visible while the sensor layer is enabled.
 
+Choose a measurement in **Color by** to color the sensor markers by public readings from the
+last 24 hours. Select **Latest reading**, **Mean**, **Minimum**, or **Maximum**. The scale runs
+from the lowest to the highest value among all map sensors, so hidden sensors do not change it.
+The legend shows five values with their unit. A gray marker has no reading in the window. Gray
+also marks a device name that more than one reporting device uses. Select **Reload** to read
+the current window again.
+
 ### Sensor history
 
 Open **Sensors**, then **Open sensor history** to compare public readings without signing in.

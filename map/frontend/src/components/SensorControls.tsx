@@ -1,6 +1,6 @@
 /** Top-bar controls for selecting static sensor features and their map labels. */
 
-import { useMemo, type Dispatch, type SetStateAction } from "react";
+import { useMemo, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { ChartLineIcon } from "lucide-react";
 
 import {
@@ -26,6 +26,7 @@ import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 
 type SensorControlsProps = {
   onOpenHistory: (focus: SensorHistoryFocus | null) => void;
+  overlayControls: ReactNode;
   disclosures: Record<string, boolean>;
   sensors: Sensor[];
   grouping: SensorGrouping;
@@ -39,6 +40,7 @@ type SensorControlsProps = {
 /** Group sensors by block or type and control their visibility in the map source. */
 export function SensorControls({
   onOpenHistory,
+  overlayControls,
   disclosures,
   sensors,
   grouping,
@@ -122,6 +124,7 @@ export function SensorControls({
           </span>
         </span>
       </Label>
+      {overlayControls}
       <div className="sensor-list">
         {groupedSensors.map(([label, group]) => {
           const key = `sensor-${grouping}:${label}`;
