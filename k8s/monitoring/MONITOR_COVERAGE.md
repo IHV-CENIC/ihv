@@ -10,11 +10,11 @@ outside their Kubernetes failure domain.
 
 Independent Splat Jobs use `ihv-batch-job-reliability` in the existing monitoring namespace.
 Coverage includes `video-splat-*`, `colmap-sfm-*`, `train-3dgs-*` and `export-splat-*`.
-`IHVBatchJobFailed` detects new terminal failures. `IHVBatchJobDisappeared` reports an unknown
-outcome when an active Job's metrics vanish without a terminal result.
-`IHVBatchJobNearDeadline` warns after 80 percent of the deadline for one minute. The existing
-email bridge owns delivery and queues external diagnostic capture to S3. Pending captures
-survive alert expiry and retry independently of notification state. See the
+`IHVBatchJobFailed` reports a terminal failure for 6 hours after it occurs, as a warning.
+`IHVBatchJobDisappeared` reports an unknown outcome when an active Job's metrics vanish without
+a terminal result. `IHVBatchJobNearDeadline` warns after 80 percent of the deadline for one
+minute. The existing email bridge owns delivery and queues external diagnostic capture to S3.
+Pending captures survive alert expiry and retry independently of notification state. See the
 [capture contract](README.md#independent-batch-jobs).
 
 Standalone data-protection Jobs use `IHVDataProtectionJobFailed` in the same PrometheusRule.

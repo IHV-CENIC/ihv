@@ -79,6 +79,12 @@ request at or below 2 GiB (2,147,483,648 bytes). Evaluate each resource separate
 be exempt for CPU and eligible for RAM. Any requested NVIDIA GPU is eligible. Completed pods
 and pods marked for deletion do not enter these resource rules.
 
+RAM underuse skips standby databases. A standby keeps the memory budget of the writer that it
+can replace. CNPG gives each instance of a Cluster one budget, so the rule skips a Pod with
+`cnpg_pg_replication_in_recovery` equal to 1. The regional TimescaleDB standbys
+`thingsboard-timescaledb-east` and `thingsboard-timescaledb-pacific` must hold the West
+writer's load after a promotion, so the rule skips them by StatefulSet owner.
+
 Use 1 CPU and 2 GiB RAM as the default workload request floors. Requests below these floors
 need a documented workload reason. Low observed use alone is not a reason to reduce an exempt
 allocation. Keep larger requests when the workload needs them. Set limits at least as high as

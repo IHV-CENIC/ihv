@@ -2,6 +2,15 @@
 
 ## 2026-12-04
 
+- Stop two alerts that asked for no action. `IHVPodMemoryUnderutilized` now skips standby
+  databases: a CNPG instance in recovery and the regional TimescaleDB standbys. Each standby
+  keeps the memory budget of the writer that it can replace, and its load is flat
+  ([evidence](tmp/tasks/dev/memory-alerts-1204/README.md)). `IHVBatchJobFailed` now stops 6
+  hours after a failure, even if the failed Job stays. It and `IHVBatchJobDisappeared` are now
+  warnings. Four Splat Jobs that failed on November 27 kept the critical alert firing for six
+  days. They are archived to S3 and deleted with the user's approval
+  ([record](tmp/tasks/dev/splat-job-archive-1204/)).
+
 - Keep node-review probe copies from sending alerts. Three of the probed health templates load
   the `ihv-failure-slack` Secret, and `k8s.nodes.native_probe` copied their alert settings
   unchanged. Every container of a copy now blanks the Slack and webhook URLs, turns off email
