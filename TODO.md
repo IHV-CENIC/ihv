@@ -30,9 +30,10 @@
   - [x] Keep the first window when the first digest run fails. The first run now saves its
         window start before it reads Prometheus.
   - [ ] Deploy the Slack retry, the first-window fix, the history module, and the two split
-        modules. Build the runtime from the pushed commit, run the quiet digest probe and both
-        wrapper probes, then pin it. Do this with the batch move of the other consumers after
-        the December 4 and 5 checks, so that each consumer changes its image once.
+        modules. Runtime `9e6df983`, built from `f50c8653`, passed the quiet digest probe and
+        both wrapper probes on December 4. Pin it with the batch move of the other consumers
+        after the December 5 checks, so that each consumer changes its image once.
+        [Qualification](tmp/tasks/dev/runtime-batch-qualify-1204/README.md)
   - [x] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
         lists of the bridge and the digest. Neither Pod gets these variables now, so the change
         guards a later Secret edit. A test requires each SMTP, Slack, webhook, and audit
@@ -336,9 +337,10 @@
     [Dagster run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-dagster-run)
     The repository now pins runtime `e445cdde`, which holds the `9d62ee0af657` changes: the
     deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On December 4
-    its wrapper probes passed as on December 3. After the December 4 and 5 checks of
-    `ad305d56`, move these five CronJobs to it live.
-    [Probes](tmp/tasks/dev/alert-digest-qualify-1204/README.md#wrapper-probes)
+    its wrapper probes passed as on December 3. The newer runtime `9e6df983` keeps these
+    changes, and its wrapper probes passed on December 4. After the December 5 checks of
+    `ad305d56`, move these five CronJobs live to `9e6df983` with the batch move.
+    [Probes](tmp/tasks/dev/runtime-batch-qualify-1204/README.md#wrapper-probes)
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
     the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
@@ -360,12 +362,14 @@
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
-- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. On December 4 the 37
+- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. On December 4 the
   repository references moved to `e445cdde` for the alert digest, and tests require that
-  digest. Live, the alert bridge, the digest, and both dead-man checks run it. Every other live
-  consumer and both MCP restart senders still run `ad305d56`. Move them in batches after the
-  December 4 and 5 natural checks of `ad305d56` below.
-  [Qualification](tmp/tasks/dev/alert-digest-qualify-1204/README.md) On December 3 every live
+  digest. The Splat runner made 38 references. Live, the alert bridge, the digest, and both
+  dead-man checks run it. [Qualification](tmp/tasks/dev/alert-digest-qualify-1204/README.md)
+  Every other live consumer and both MCP restart senders still run `ad305d56`. After the
+  December 5 natural checks of `ad305d56` below, pin all 38 references to the qualified runtime
+  `9e6df983` and move every live consumer to it in batches.
+  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) On December 3 every live
   consumer moved to `ad305d56`. The last eight senders moved at 16:43 UTC on December 3, and
   the sorter moved with its template at 17:24 UTC. Before that, a quiet import probe passed,
   and each server diff showed only the runtime, package paths, env order, and one image digest
