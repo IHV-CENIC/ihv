@@ -115,27 +115,13 @@
     `IHVPodCPUUnderutilized` fired. The store load checks each stored destination file. Check
     that the second run after a receipt reads only changed files and that the independent
     reader passes.
-  - [/] Measure the published bounded East writer metadata checks during a full native proof
-    merge. Preserve proof order and atomic output. Verify independent readback.
-    [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
-  - [/] Qualify releasing reader reservations after each checksum report on production data.
-    Bind each relay to the exact writer UID and its remaining time budget. Verify full
-    readback.
-    [Scheduled launcher check](tmp/tasks/dev/mirror-scheduled-1128-y7AsdxG9/README.md)
-  - [/] Qualify bounded directory reads on the full East destination. Preserve path checks,
-    writer ownership, and full validation before transfer. Verify independent readback before
-    changing the schedule.
-    [Destination worker](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md)
   - [/] Qualify the published destination-only memory reduction at the existing limit. Verify
     receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md)
   - [/] Qualify the published readback metadata change from GitLab job 200062 on the full
-    dataset. Verify the destination receipt without source access and record peak memory. Keep
-    the active readback on its pinned digest. The natural East reader uses this image.
+    dataset. Verify the destination receipt without source access and record peak memory. The
+    natural East reader now uses `09bf1032`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-  - [/] Measure the published bounded East reader metadata scan on a full East run. Preserve
-    both fingerprint checks and sorted checksum proofs. Verify independent readback.
-    [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
 
 - [x] Keep the alert-audit backups passing through transient Central S3 responses. From 17:57
       UTC on December 3 the backups run image `32e6285f`. Its Central retry hook repeats a
@@ -533,9 +519,24 @@
 
 ## Deferred
 
-- [ ] Check relay passes in batches if the East writer starts to use `--verification-session`.
-      A relay run now checks each pass as one batch, so a deadline loses that pass's proofs.
-      The sequential East writer saves proofs after each 512 GiB batch.
+- [ ] Qualify the coordinated relay schedule if the East writer starts to use
+      `--verification-session`. The live East CronJob passes no arguments, so it runs the
+      sequential writer. Each check below needs a full production relay run and an independent
+      readback.
+  - Check relay passes in batches. A relay run now checks each pass as one batch, so a deadline
+    loses that pass's proofs. The sequential East writer saves proofs after each 512 GiB batch.
+  - Measure the bounded writer metadata checks during a full proof merge. Preserve proof order
+    and atomic output.
+    [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
+  - Release reader reservations after each checksum report. Bind each relay to the exact writer
+    UID and its remaining time budget.
+    [Scheduled launcher check](tmp/tasks/dev/mirror-scheduled-1128-y7AsdxG9/README.md)
+  - Qualify bounded directory reads (`--parallel-destination-inventory`) on the full East
+    destination. Preserve path checks, writer ownership, and full validation before transfer.
+    [Destination worker](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md)
+  - Measure the bounded East reader metadata scan. Preserve both fingerprint checks and sorted
+    checksum proofs.
+    [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
 - [ ] Add an age limit to mirror proofs if the threat model must cover deliberate edits on the
       East claim. A proof stays valid until a file changes, so a person who writes to East can
       edit a file and its proof line together. The independent reader then passes.
