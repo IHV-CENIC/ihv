@@ -344,16 +344,19 @@
     changes, and its wrapper probes passed on December 4. After the December 5 checks of
     `ad305d56`, move these five CronJobs live to `9e6df983` with the batch move.
     [Probes](tmp/tasks/dev/runtime-batch-qualify-1204/README.md#wrapper-probes)
-    [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
-    that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
-    the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
-    wrapper had the same gap and now uses the same limits, so the pin also carries it to
+    [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Each of the
+    five Pods sets `terminationGracePeriodSeconds: 60`, which holds the 10-second grace, 2
+    seconds, and the 30-second upload. These CronJobs send no alert.
+    [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python wrapper had
+    the same gap and now uses the same limits, so the pin also carries it to
     `qdrant-snapshot-east`. A probe on that runtime, `9c8738e0107c`, saved the log in 12
-    seconds on December 3. Set `PERSIST_HELPER_TIMEOUT_SECONDS` on that CronJob. The evening
-    list also named `cvat-coordinated-backup-east`, because it read only the first command
-    word. That CronJob runs the Python wrapper from its `ihv-alert-audit-backup` image, and its
-    `timeout 1100` ends the command before the 1,200-second deadline. It gets the new wrapper
-    with its next image pin. [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md)
+    seconds on December 3. That CronJob sets `PERSIST_HELPER_TIMEOUT_SECONDS=30`, live and in
+    the repository. [Move plan](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md) The
+    evening list also named `cvat-coordinated-backup-east`, because it read only the first
+    command word. That CronJob runs the Python wrapper from its `ihv-alert-audit-backup` image,
+    and its `timeout 1100` ends the command before the 1,200-second deadline. It gets the new
+    wrapper with its next image pin.
+    [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md)
   - [x] Keep the S3 keys away from the copy commands that do not use S3. With
         `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove the keys from the command's
         environment. The Dagster and Qdrant CronJobs set it live from 22:11 UTC December 3. It
@@ -372,22 +375,24 @@
   Every other live consumer and both MCP restart senders still run `ad305d56`. After the
   December 5 natural checks of `ad305d56` below, pin all 38 references to the qualified runtime
   `9e6df983` and move every live consumer to it in batches.
-  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) On December 3 every live
-  consumer moved to `ad305d56`. The last eight senders moved at 16:43 UTC on December 3, and
-  the sorter moved with its template at 17:24 UTC. Before that, a quiet import probe passed,
-  and each server diff showed only the runtime, package paths, env order, and one image digest
-  pin. Both dead-man checks, the Dagster Pod health check, and the CephFS free-space check
-  passed on `ad305d56` by 17:01 UTC. Every sender posts failures to the IHV Slack through
-  `ihv-failure-slack`, which the email flag does not stop. A probe must therefore set
-  `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the December 4 natural
-  runs that were to gate it, because every sender path had passed a probe on `ad305d56`. A
-  runtime fault would therefore reach every sender at once. Each saved live object can restore
-  its sender with one apply. On December 4 the natural runs on `ad305d56` passed:
-  `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC, the three CVAT backend
-  backups from 06:07 UTC, and `cvat-coordinated-backup-east` at 06:47 UTC. The sorter failed at
-  import for a reason apart from the runtime, and its fix is in the sorter item below. Next,
-  verify the other restart senders on December 5. The new `ihv-purpleair-sync-restart` first
-  runs at 03:17 UTC on December 5.
+  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) At 13:10 UTC on December
+  4, server diffs of all 34 live consumers showed no drift apart from the runtime.
+  [Move plan, groups, and baseline](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md) On
+  December 3 every live consumer moved to `ad305d56`. The last eight senders moved at 16:43 UTC
+  on December 3, and the sorter moved with its template at 17:24 UTC. Before that, a quiet
+  import probe passed, and each server diff showed only the runtime, package paths, env order,
+  and one image digest pin. Both dead-man checks, the Dagster Pod health check, and the CephFS
+  free-space check passed on `ad305d56` by 17:01 UTC. Every sender posts failures to the IHV
+  Slack through `ihv-failure-slack`, which the email flag does not stop. A probe must therefore
+  set `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the December 4
+  natural runs that were to gate it, because every sender path had passed a probe on
+  `ad305d56`. A runtime fault would therefore reach every sender at once. Each saved live
+  object can restore its sender with one apply. On December 4 the natural runs on `ad305d56`
+  passed: `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC, the three CVAT
+  backend backups from 06:07 UTC, and `cvat-coordinated-backup-east` at 06:47 UTC. The sorter
+  failed at import for a reason apart from the runtime, and its fix is in the sorter item
+  below. Next, verify the other restart senders on December 5. The new
+  `ihv-purpleair-sync-restart` first runs at 03:17 UTC on December 5.
   [Remaining senders and saved live objects](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#remaining-senders-on-ad305d56),
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   and
