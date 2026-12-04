@@ -324,13 +324,15 @@
     December 4 the Central copy passed. The East copy failed, because `ucm-fiona01` went
     NotReady at 06:34 UTC and its Pod was evicted. Both failed runs kept complete bundles under
     `_logs/job/ihv-cenic/`. Both regional CronJobs now avoid the `core-services` hosts, and the
-    manual East copy passed at 07:54 UTC with 0 differences. Check
-    `map-dagster-artifacts-east`, which still runs.
-    [Regional copies](tmp/tasks/dev/regional-copy-nodes-1204/README.md) The repository now pins
-    runtime `e445cdde`, which holds the `9d62ee0af657` changes: the deadline upload, the
-    30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On December 4 its wrapper probes
-    passed as on December 3. After the December 4 and 5 checks of `ad305d56`, move these five
-    CronJobs to it live.
+    manual East copy passed at 07:54 UTC with 0 differences.
+    [Regional copies](tmp/tasks/dev/regional-copy-nodes-1204/README.md) The first natural
+    `map-dagster-artifacts-east` run passed at 11:12 UTC on December 4 with 0 differences for
+    142,651 files, so all five CronJobs had a first natural run.
+    [Dagster run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-dagster-run)
+    The repository now pins runtime `e445cdde`, which holds the `9d62ee0af657` changes: the
+    deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On December 4
+    its wrapper probes passed as on December 3. After the December 4 and 5 checks of
+    `ad305d56`, move these five CronJobs to it live.
     [Probes](tmp/tasks/dev/alert-digest-qualify-1204/README.md#wrapper-probes)
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
