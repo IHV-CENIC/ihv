@@ -20,6 +20,10 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Hide the generic webhook URL and token in the saved command logs of the alert bridge and the
+  digest. Neither Pod gets these variables now, so this guards a later Secret edit. A test
+  requires each SMTP, Slack, webhook, and audit credential in both redaction lists. Live since
+  05:58 UTC. ([reconcile log](tmp/tasks/dev/alert-digest-qualify-1204/reconcile-redact.log))
 - Deploy the two-level alert delivery. Runtime `e445cdde` passed a quiet digest probe that
   rendered 24 hours of live warnings, and both wrapper probes. The 37 runtime pins moved to it.
   The alert bridge, the digest CronJob, and both dead-man checks run it live. Other consumers

@@ -26,8 +26,10 @@
         the next slot sends the email again.
   - [ ] Keep the first window when the first digest run fails. Now the next run starts at the
         previous slot, so it can miss warnings before that slot.
-  - [ ] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
-        lists of the bridge and the digest.
+  - [x] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
+        lists of the bridge and the digest. Neither Pod gets these variables now, so the change
+        guards a later Secret edit. A test requires each SMTP, Slack, webhook, and audit
+        credential in both lists. Live since 05:58 UTC on December 4.
   - [ ] Move the range read out of `prometheus_alert_query.py` (529 lines) into its own module.
         It needs a public request helper first. `send_k8s_failure_alert.py` (512 lines) and
         `prometheus_alert_email_bridge.py` (521 lines) are also over 500 lines.

@@ -150,6 +150,27 @@ def test_digest_reuses_the_bridge_delivery_and_audit_settings() -> None:
     }
 
 
+# Every credential that the alert senders can read from their environment.
+DELIVERY_CREDENTIALS = frozenset(
+    {
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "SLACK_WEBHOOK_URL",
+        "FAILURE_ALERT_WEBHOOK_URL",
+        "FAILURE_ALERT_WEBHOOK_TOKEN",
+        "FAILURE_ALERT_AUDIT_TOKEN",
+    }
+)
+
+
+def test_bridge_and_digest_redact_every_delivery_credential() -> None:
+    """Hide each SMTP, Slack, webhook, and audit credential in the saved command log."""
+    for path in (BRIDGE, MANIFEST):
+        env = _env(_pod(path)["containers"][0])
+        redacted = set(env["PERSIST_LOG_REDACT_ENV"]["value"].split(","))
+        assert sorted(DELIVERY_CREDENTIALS - redacted) == [], path.name
+
+
 def test_reconciler_applies_and_checks_the_digest() -> None:
     """Apply the digest manifest with the bridge and confirm its CronJob exists."""
     source = RECONCILER.read_text(encoding="utf-8")
