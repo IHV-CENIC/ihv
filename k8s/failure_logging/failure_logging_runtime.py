@@ -14,6 +14,30 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
+ASSET_PATHS_SCRIPT = ROOT / "k8s/failure_logging/failure_logging_asset_paths.sh"
+# The full list feeds the image and the ZIP. The alert list feeds hosts outside the cluster.
+ASSET_LISTS = ("failure_logging_asset_paths", "failure_alert_asset_paths")
+
+
+def asset_inventory(list_name: str = "failure_logging_asset_paths") -> list[str]:
+    """Return the repository-relative files of one shared failure-logging file list.
+
+    Args:
+        list_name: One of ``ASSET_LISTS``.
+
+    Returns:
+        The paths in list order.
+
+    Raises:
+        ValueError: If ``list_name`` is not a known list.
+    """
+
+    if list_name not in ASSET_LISTS:
+        raise ValueError(f"Unknown failure-logging asset list: {list_name}")
+    return subprocess.check_output(
+        ["bash", "-c", f'source "$1"; {list_name}', "bash", str(ASSET_PATHS_SCRIPT)],
+        text=True,
+    ).splitlines()
 
 
 def build_runtime_archive(
@@ -21,16 +45,7 @@ def build_runtime_archive(
 ) -> bytes:
     """Return a deterministic archive of the staged failure-logging Python modules."""
     if inventory is None:
-        inventory = subprocess.check_output(
-            [
-                "bash",
-                "-c",
-                'source "$1"; failure_logging_asset_paths',
-                "bash",
-                str(ROOT / "k8s/failure_logging/failure_logging_asset_paths.sh"),
-            ],
-            text=True,
-        ).splitlines()
+        inventory = asset_inventory()
     sources = {
         name: (source_root / name).read_bytes() for name in inventory if name.endswith(".py")
     }

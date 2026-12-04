@@ -105,8 +105,10 @@ but it does not isolate them.
 ### 2. Runtime image
 
 The native builder stages the files from `k8s/failure_logging/failure_logging_asset_paths.sh`.
-Build the `failure-runtime` component after changing a file on that list. Pin the published
-digest in the workload. The image provides the same package to development and production.
+The list does not follow imports. When a module gets a new first-party import, add that file to
+the list. `tests/k8s/test_failure_runtime_inventory.py` fails and names the missing file. Build
+the `failure-runtime` component after changing a file on that list. Pin the published digest in
+the workload. The image provides the same package to development and production.
 
 ### 3. Documentation
 

@@ -14,6 +14,7 @@ from urllib.request import Request
 
 import pytest
 
+from k8s.failure_logging.failure_logging_runtime import asset_inventory
 from sensors.chirpstack.local_archive import (
     watchdog,
     watchdog_checks,
@@ -454,21 +455,7 @@ def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path:
         encoding="utf-8"
     )
     assets = re.findall(r"^  ((?:sensors|common|storage)/\S+) \\$", deployer, re.MULTILINE)
-    alert_assets = subprocess.run(
-        [
-            "bash",
-            "-c",
-            (
-                "source k8s/failure_logging/failure_logging_asset_paths.sh; failure_alert_"
-                "asset_paths"
-            ),
-        ],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=15,
-    ).stdout.splitlines()
+    alert_assets = asset_inventory("failure_alert_asset_paths")
     bundle = tmp_path / "bundle"
     for relative_path in set(assets + alert_assets):
         destination = bundle / relative_path

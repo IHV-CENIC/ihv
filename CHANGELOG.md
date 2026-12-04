@@ -20,6 +20,17 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Add `tests/k8s/test_failure_runtime_inventory.py`. It reads both failure runtime file lists
+  the way the deploys do. Each list must hold every first-party module that its files import,
+  name in a string, or run with `python -m`, and every script that its shell files run. Listed
+  Python must need only the standard library, except one reviewed lazy `urllib3` import. The
+  test replaces the bridge-only dependency test.
+  - The test found that `prometheus_failure_capture.py` in the alert list loads four capture
+    and upload modules that only the full list held. The Mac external monitor and the
+    ChirpStack hosts copy the alert list. No host imports that module yet, so no alert failed.
+    The four modules moved to the alert list. The image and the ZIP still get them.
+  - `failure_logging_runtime.asset_inventory()` reads either list by name. The image-context
+    and ChirpStack bundle tests now use it in place of their own `bash` calls.
 - Move the digest's range read from `prometheus_alert_query.py` to the new
   `prometheus_alert_history.py`. The query module went from 528 to 448 lines and keeps only the
   bridge's reads. `request_json` and `source_settings` are now public, so both reads use one

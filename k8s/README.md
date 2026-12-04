@@ -44,7 +44,9 @@ outside this directory.
 
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by the failure runtime and other service-image build contexts that execute those Python
-  modules.
+  modules. `failure_alert_asset_paths` is the smaller list for the Mac external monitor and the
+  ChirpStack hosts. `tests/k8s/test_failure_runtime_inventory.py` requires each list to hold
+  every module that its files import, name, or run.
 
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
   manifests on the shared `alpine/k8s` runtime and recreates the controlled restart validation

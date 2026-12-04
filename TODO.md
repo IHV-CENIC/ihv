@@ -133,6 +133,14 @@
 
 ### Priority
 
+- [x] Check that each failure runtime file list holds every module its files load. The image,
+      the runtime ZIP, the Mac external monitor, and both ChirpStack deploys copy fixed lists
+      from `k8s/failure_logging/failure_logging_asset_paths.sh`. A missing module passes the
+      unit tests and fails only when a Pod or host sends an alert. A test must read both lists
+      and resolve Python imports, module names in strings, shell `-m` calls, and sourced
+      scripts. Done on December 4 with `tests/k8s/test_failure_runtime_inventory.py`. It found
+      four capture and upload modules missing from the alert list, and the list now holds them.
+
 - [x] Run the PurpleAir sync as a Deployment, with monitoring and maintenance like the other
       long-running services. Since 01:21 UTC on December 4 the Deployment runs the sync at
       start and at each 10-minute boundary. The first cycle and the 01:30 UTC cycle succeeded

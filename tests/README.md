@@ -463,6 +463,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_send_k8s_failure_alert_transitions.py`              | typed/file/JSON dispatch and validation pair owner                                |
 | `test_send_k8s_failure_alert_contracts.py`                | notification, state-runtime, and skip-reason ownership                            |
 | `test_send_k8s_failure_alert_packaging.py`                | package-import contract and embedded ConfigMap assets                             |
+| `test_failure_runtime_inventory.py`                       | each failure runtime file list holds every module that its files load             |
 | `test_send_k8s_failure_alert_command.py`                  | CLI suppression, recovery, and annotation state backends                          |
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract                                       |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner                                      |

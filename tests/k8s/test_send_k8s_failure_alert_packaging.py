@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import subprocess
 from importlib.util import find_spec
 from pathlib import Path
 
+from k8s.failure_logging.failure_logging_runtime import asset_inventory
 from tests.support.native_image_context import unpack_native_context
 
 
@@ -52,21 +52,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
 
 def test_failure_logging_image_context_matches_every_declared_asset(tmp_path) -> None:
     """Keep the native image context byte-aligned with its direct source owners."""
-    asset_owner = REPO_ROOT / "k8s/failure_logging/failure_logging_asset_paths.sh"
-    proc = subprocess.run(
-        [
-            "bash",
-            "-c",
-            'source "$1"; failure_logging_asset_paths',
-            "bash",
-            str(asset_owner),
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    assert proc.returncode == 0, proc.stderr
-    declared_assets = proc.stdout.splitlines()
+    declared_assets = asset_inventory()
     assert len(declared_assets) == len(set(declared_assets))
 
     context = unpack_native_context(tmp_path, "failure-runtime")
