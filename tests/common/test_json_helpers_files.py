@@ -149,3 +149,15 @@ def test_write_json_object_atomically_applies_explicit_private_modes(tmp_path: P
     assert S_IMODE(path.parent.stat().st_mode) == 0o700
     assert S_IMODE(path.stat().st_mode) == 0o600
     assert load_json_object(path) == {"healthy": True}
+
+
+def test_write_json_object_atomically_sorts_keys_unless_told_to_keep_their_order(
+    tmp_path: Path,
+) -> None:
+    """Sort keys by default, and keep the payload order for hand-edited documents."""
+
+    path = tmp_path / "record.json"
+    write_json_object_atomically(path, {"unit": "cm", "description": "x"})
+    assert path.read_text() == '{\n  "description": "x",\n  "unit": "cm"\n}\n'
+    write_json_object_atomically(path, {"unit": "cm", "description": "x"}, sort_keys=False)
+    assert path.read_text() == '{\n  "unit": "cm",\n  "description": "x"\n}\n'

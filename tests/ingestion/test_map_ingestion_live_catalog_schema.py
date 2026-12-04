@@ -17,6 +17,7 @@ _CATALOG_RELATIONS = (
     "map_catalog_gis_resources",
     "map_catalog_capture_paths",
     "map_catalog_dataset_footprints",
+    "map_catalog_probe_depths",
     "map_catalog_audit",
 )
 
@@ -58,7 +59,7 @@ def test_schema_plan_orders_objects_before_indexes() -> None:
     object_sql = "\n".join(plan.object_statements)
     index_sql = "\n".join(plan.index_statements)
 
-    assert len(plan.object_statements) == 15
+    assert len(plan.object_statements) == 16
     assert len(plan.index_statements) == 9
     assert plan.statements == (*plan.object_statements, *plan.index_statements)
     assert plan.object_statements[:2] == (

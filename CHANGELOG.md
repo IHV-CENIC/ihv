@@ -31,6 +31,15 @@
   above gray markers at the same position, and the basemap turns gray while **Color by** shows
   readings. The live check passed for both.
 
+- Add the `gis.map_catalog_probe_depths` catalog table and the `load-probe-depths` loader. The
+  loader inserts new depth changes and updates changed depths, with one audit row per write. It
+  never deletes a row, and a table lock lets only one load run at a time.
+  `python3 -m sensors.influxdb.probe_depth_record record` adds a redeployment to
+  `sensors/data/probe_depths.json`. It validates the whole file first and keeps the key order
+  and file mode. The full schema plan passed in a throwaway Pod with the live catalog image
+  (PostGIS 3.6.4, PostgreSQL 18.6). The Dagster image now holds the depth module and file. See
+  [Probe Depth History](map/SCHEMA.md#probe-depth-history).
+
 - Add `include_depth=true` to the public readings API. Each soil and matric reading of a
   recorded probe then carries `depth_cm` at its observation time, and other readings carry
   `null`. The flag is opt-in, so older clients keep their strict field checks. The Python

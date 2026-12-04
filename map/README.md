@@ -1145,9 +1145,11 @@ construction. `GIS.scripts.xml_namespaces` supplies local names shared with GPX 
 recursive geometry conversion and coordinate counts. Catalog persistence consumes the complete
 archive result.
 
-`load-boundaries` and `load-sensors` are live-catalog commands: both require
-`--store-kind live` and initialize the PostGIS/pgSTAC backend before reading their source
-files. They do not write to the local JSON catalog.
+`load-boundaries`, `load-sensors`, and `load-probe-depths` are live-catalog commands. Each
+requires `--store-kind live` and initializes the PostGIS/pgSTAC backend before it writes. They
+do not write to the local JSON catalog. `load-probe-depths` loads the soil probe depth changes
+from `sensors/data/probe_depths.json`. See
+[Probe Depth History](SCHEMA.md#probe-depth-history).
 
 Load the enriched sensor sheet into PostGIS after copying it into the shared report PVC or when
 running locally from the repo root:

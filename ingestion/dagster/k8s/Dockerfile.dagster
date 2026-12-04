@@ -96,6 +96,8 @@ COPY k8s/nodes/cluster_node_exclusions.py /workspace/k8s/nodes/cluster_node_excl
 COPY k8s/config/cluster-node-exclusions.json /workspace/k8s/config/cluster-node-exclusions.json
 COPY k8s/runtime/k8s_service_account.py /workspace/k8s/runtime/k8s_service_account.py
 COPY k8s/runtime/incluster_runtime.py /workspace/k8s/runtime/incluster_runtime.py
+COPY sensors/influxdb/probe_depths.py /workspace/sensors/influxdb/probe_depths.py
+COPY sensors/data/probe_depths.json /workspace/sensors/data/probe_depths.json
 COPY k8s/jobs/kubectl_batch_api.py /workspace/k8s/jobs/kubectl_batch_api.py
 COPY k8s/jobs/kubectl_job_commands.py /workspace/k8s/jobs/kubectl_job_commands.py
 COPY storage/s3/verified_s3_promotion.py /workspace/storage/s3/verified_s3_promotion.py

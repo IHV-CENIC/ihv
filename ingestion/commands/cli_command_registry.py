@@ -30,6 +30,7 @@ COMMAND_ORDER = (
     "publish-report",
     "sorting-approval-plan",
     "load-boundaries",
+    "load-probe-depths",
     "load-sensors",
     "migrate-gis-reference",
 )

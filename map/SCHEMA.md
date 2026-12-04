@@ -284,6 +284,40 @@ Recommended fields:
 - `source_reference`: `GIS/data/IHV Sensors.csv`, `sensors/data/device_block_map.json`,
   `metadata/influxdb device query.csv`, or another import source.
 
+### Probe Depth History
+
+`gis.map_catalog_probe_depths` stores the installed depth of each soil probe as change points.
+Each row has `dev_eui`, `probe_channel`, `effective_from`, and `depth_cm`. Quad nodes use
+channels 1–4, and a single probe uses channel 0. A depth applies from its `effective_from` time
+until the next row of the same probe. The first deployment starts at `'-infinity'`, so a lookup
+takes the latest row of the probe with `effective_from <= time`. The primary key
+`(dev_eui, probe_channel, effective_from)` makes overlapping periods impossible. Checks reject
+an uppercase or short DevEUI, a channel outside 0–4, and a depth that is not a positive finite
+number.
+
+The repository file `sensors/data/probe_depths.json` is the source of this table. The public
+API image and the readings export read the same file. To record a redeployment:
+
+1. Run
+   `python3 -m sensors.influxdb.probe_depth_record record --dev-eui <DevEUI> --channel <0-4> --effective-from <UTC time> --depth-cm <cm>`.
+   Add `--device-name <name>` for a probe that the file does not list.
+2. Commit the changed file.
+3. Deploy the new public API image and the new Dagster image.
+4. In a Dagster Pod, run
+   `python -m ingestion.commands.cli --store-kind live load-probe-depths`.
+
+The command validates the whole file before it writes. A time that is not later than the last
+change of the probe fails, and the file stays as it was. The command keeps the key order and
+the file mode. The loader inserts new changes and updates changed depths, with
+`probe_depth_inserted` or `probe_depth_updated` audit rows. A table lock lets only one load run
+at a time. The loader never deletes a row. It lists the rows that only the catalog has in
+`catalog_only`.
+
+To correct a wrong depth, edit `depth_cm` in the file and load it again. The loader updates the
+row. To correct a wrong time, edit `effective_from` in the file and load it again. The old row
+then stays in `catalog_only`, and catalog lookups disagree with the API until it goes. Removing
+that row deletes stored data, so the data owner must approve each removal first.
+
 ## Time Query
 
 All map layers should accept the same time query shape.

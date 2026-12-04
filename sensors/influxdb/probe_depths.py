@@ -39,7 +39,7 @@ def _change_time(value: Any, name: str) -> datetime | None:
         return None
     if not isinstance(value, str):
         raise ValueError(f"{name}: give each change time as UTC ISO 8601 text.")
-    when = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    when = datetime.fromisoformat(value)
     if when.utcoffset() != timedelta(0):
         raise ValueError(f"{name}: give each change time in UTC.")
     return when
@@ -60,6 +60,17 @@ class ProbeDepths:
     def probes(self) -> set[ProbeKey]:
         """Return each probe key as a lowercase DevEUI and its channel."""
         return set(self._changes)
+
+    def change_rows(self) -> list[tuple[str, int, datetime | None, float]]:
+        """Return each change as (DevEUI, channel, start, depth), with ``None`` for the start.
+
+        Rows come in probe order, then in time order within each probe.
+        """
+        return [
+            (dev_eui, channel, None if when == _START else when, depth)
+            for (dev_eui, channel), (times, depths) in sorted(self._changes.items())
+            for when, depth in zip(times, depths, strict=True)
+        ]
 
     def depth_cm(self, dev_eui: str, channel: int, when: datetime) -> float | None:
         """Return the depth in effect at ``when``, or ``None`` before any recorded depth.
@@ -82,7 +93,7 @@ class ProbeDepths:
         """
         if not dev_eui or not measurement.startswith(_PROBE_FIELD_PREFIXES):
             return None
-        observed = datetime.fromisoformat(time.replace("Z", "+00:00"))
+        observed = datetime.fromisoformat(time)
         if observed.tzinfo is None:
             raise ValueError(f"Give the reading time {time} with its UTC offset.")
         channel = quad_probe_channel(measurement)
