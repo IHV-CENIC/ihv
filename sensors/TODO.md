@@ -121,10 +121,13 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Sensor databases
 
-- [ ] Identify what writes invalid Timescale PGDATA permissions and verify prevention after
-      startup. Use tenant-owned evidence. Preserve mode `0750`, PVC contents, ownership, SQL
-      readiness, and role guards. A production writer interruption requires approval. The local
-      startup, mount, and operator control records were not kept.
+- [WAIT] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
+  mount, the kubelet fsGroup pass writes mode `2770`. Spilo startup repairs it to `2700` on all
+  three Pods. The October 16 outage needs a second change after startup. Wait: the user's
+  choice of a prevention and approval of a writer restart. The operator CRD has no
+  `fsGroupChangePolicy`, so each tenant prevention changes the writer image. Preserve PVC
+  contents, ownership, SQL readiness, and role guards. See the
+  [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md).
 
 - [ ] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
