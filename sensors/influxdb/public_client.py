@@ -50,6 +50,7 @@ def load_public_readings(
     base_url: str = DEFAULT_URL,
     include_metadata: bool = False,
     include_quality: bool = False,
+    include_depth: bool = False,
 ) -> pd.DataFrame:
     """Fetch all pages in one bounded window, retaining only the public response contract.
 
@@ -60,6 +61,7 @@ def load_public_readings(
         sensors: Optional public sensor aliases to select after each page is read.
         include_metadata: Include approved device identity and inventory location fields.
         include_quality: Require and retain the approved packet-quality fields.
+        include_depth: Require and retain each probe reading's installed depth in cm.
         base_url: Anonymous API root. No private credential is used, even if configured.
 
     Returns:
@@ -79,7 +81,11 @@ def load_public_readings(
     if any(not SENSOR_ALIAS.fullmatch(alias) for alias in sensors):
         raise ValueError("Select public sensor aliases, not device identifiers.")
     rows = []
-    contract = PublicReadingsContract(include_metadata, include_quality)
+    contract = PublicReadingsContract(
+        include_metadata=include_metadata,
+        include_quality=include_quality,
+        include_depth=include_depth,
+    )
     for measurement in measurements:
         offset = 0
         while True:
@@ -94,6 +100,8 @@ def load_public_readings(
                 params["include_metadata"] = "true"
             if include_quality:
                 params["include_quality"] = "true"
+            if include_depth:
+                params["include_depth"] = "true"
             page = _get_json(base_url, "readings", params)
             for row in contract.readings(page, measurement):
                 if not sensors or row["sensor"] in sensors:

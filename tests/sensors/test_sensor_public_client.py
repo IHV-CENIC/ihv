@@ -12,7 +12,7 @@ from sensors.influxdb.public_client import load_public_readings
 
 
 @contextmanager
-def anonymous_api(extra_field=False, metadata=False, timestamps=None):
+def anonymous_api(extra_field=False, metadata=False, timestamps=None, depth=False):
     """Serve two pages of fixed public values and retain request headers for assertions."""
     requests = []
 
@@ -47,6 +47,8 @@ def anonymous_api(extra_field=False, metadata=False, timestamps=None):
                         "altitude_asl_m": 40.171,
                     }
                 )
+            if depth:
+                row["depth_cm"] = 45.72 if offset == 0 else None
             if extra_field:
                 row["raw_payload"] = "must-not-leave-api-contract"
             payload = {
@@ -201,3 +203,29 @@ def test_public_reader_exports_metadata_when_requested(metadata):
     assert all(
         parse_qs(urlsplit(path).query)["include_metadata"] == ["true"] for path, _ in requests
     )
+
+
+def test_public_reader_requests_and_keeps_probe_depths():
+    """Request depth_cm only when asked, and keep it as the last column with its nulls."""
+    with anonymous_api(depth=True) as (url, requests):
+        frame = load_public_readings(
+            ("temperature",),
+            start="2026-10-30T00:00:00Z",
+            stop="2026-10-31T00:00:00Z",
+            include_depth=True,
+            base_url=url,
+        )
+    assert list(frame.columns)[-1] == "depth_cm"
+    assert frame["depth_cm"].iloc[0] == 45.72
+    assert frame["depth_cm"].isna().iloc[1]
+    assert all(
+        parse_qs(urlsplit(path).query)["include_depth"] == ["true"] for path, _ in requests
+    )
+    with anonymous_api() as (url, requests):
+        load_public_readings(
+            ("temperature",),
+            start="2026-10-30T00:00:00Z",
+            stop="2026-10-31T00:00:00Z",
+            base_url=url,
+        )
+    assert all("include_depth" not in path for path, _ in requests)

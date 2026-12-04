@@ -32,6 +32,15 @@ METADATA_COLUMNS = (
 SENSOR_ALIAS = re.compile(r"sensor-[0-9a-f]{24}")
 
 
+def _finite_number(value: Any) -> bool:
+    """Accept a finite JSON number, but not a boolean."""
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and math.isfinite(value)
+    )
+
+
 class PublicDeviceMetadata(TypedDict):
     """Approved inventory fields, with nulls for missing values or unknown devices."""
 
@@ -68,6 +77,7 @@ class PublicReading(PublicDeviceMetadata):
     checksum_status: NotRequired[str | None]
     potential_quality: NotRequired[str | None]
     temperature_quality: NotRequired[str | None]
+    depth_cm: NotRequired[float | None]
 
 
 class PublicResponse(TypedDict):
@@ -90,10 +100,12 @@ class PublicReadingsContract:
     Attributes:
         include_metadata: Accept the full inventory field set as well as bare readings.
         include_quality: Require quality fields and validate their approved values.
+        include_depth: Require the installed probe depth in cm, or null for other readings.
     """
 
     include_metadata: bool = False
     include_quality: bool = False
+    include_depth: bool = False
 
     @property
     def columns(self) -> tuple[str, ...]:
@@ -102,6 +114,7 @@ class PublicReadingsContract:
             COLUMNS
             + (METADATA_COLUMNS if self.include_metadata else ())
             + (tuple(QUALITY_VALUES) if self.include_quality else ())
+            + (("depth_cm",) if self.include_depth else ())
         )
 
     def readings(self, page: dict[str, Any], measurement: str) -> Iterator[dict[str, Any]]:
@@ -117,10 +130,11 @@ class PublicReadingsContract:
         Raises:
             ValueError: If row fields, aliases, values, metadata or quality are invalid.
         """
-        selected_columns = COLUMNS + (tuple(QUALITY_VALUES) if self.include_quality else ())
-        schemas = [set(selected_columns)]
+        # Rows can omit inventory metadata even when it is requested.
+        required = set(self.columns) - set(METADATA_COLUMNS)
+        schemas = [required]
         if self.include_metadata:
-            schemas.append(set(selected_columns + METADATA_COLUMNS))
+            schemas.append(required | set(METADATA_COLUMNS))
         readings = page.get("readings")
         if not isinstance(readings, list):
             raise ValueError("Invalid public readings response.")
@@ -132,9 +146,7 @@ class PublicReadingsContract:
                 row["measurement"] != measurement
                 or not isinstance(row["sensor"], str)
                 or not SENSOR_ALIAS.fullmatch(row["sensor"])
-                or isinstance(value, bool)
-                or not isinstance(value, (int, float))
-                or not math.isfinite(value)
+                or not _finite_number(value)
             ):
                 raise ValueError("Invalid public reading values.")
             for key in METADATA_COLUMNS:
@@ -142,11 +154,7 @@ class PublicReadingsContract:
                 if item is None:
                     continue
                 if key in {"latitude", "longitude", "altitude_asl_m"}:
-                    if (
-                        isinstance(item, bool)
-                        or not isinstance(item, (int, float))
-                        or not math.isfinite(item)
-                    ):
+                    if not _finite_number(item):
                         raise ValueError("Invalid public metadata values.")
                 elif not isinstance(item, str):
                     raise ValueError("Invalid public metadata values.")
@@ -158,4 +166,7 @@ class PublicReadingsContract:
                             raise ValueError("Invalid public quality values.")
                     elif item is not None:
                         raise ValueError("Invalid public quality values.")
+            depth = row.get("depth_cm")
+            if depth is not None and (not _finite_number(depth) or depth <= 0):
+                raise ValueError("Invalid public depth values.")
             yield row

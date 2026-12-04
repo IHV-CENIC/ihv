@@ -11,6 +11,11 @@
   median surface separation from 2.55 m to 0.34 m in the local overlap.
   [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k)
 
+- Add `include_depth=true` to the public readings API. Each soil and matric reading of a
+  recorded probe then carries `depth_cm` at its observation time, and other readings carry
+  `null`. The flag is opt-in, so older clients keep their strict field checks. The Python
+  client takes `include_depth=True`, and the API image now holds the probe depth record.
+
 - Record the installed depth of the 24 soil probes in `sensors/data/probe_depths.json`, each at
   the assigned 18 in (45.72 cm). A depth change applies from its UTC time until the next
   change, so one probe's depth periods cannot overlap. `sensors/influxdb/probe_depths.py`

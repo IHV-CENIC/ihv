@@ -71,6 +71,12 @@ Add `include_quality=true` to retain four approved provenance fields: `response_
 be selected together. Non-matric measurements carry `null` quality fields. The default response
 still contains only the original four fields.
 
+Add `include_depth=true` to add `depth_cm`, the installed depth of the soil probe that took
+each reading. Soil and matric readings of a recorded probe get the depth in effect at the
+reading's time. Other readings carry `null`. The depths come from the
+[probe depth record](../../data/probe_depths.json) in the API image. The Python client supports
+`include_depth=True`. A request can select depth, quality, and inventory metadata together.
+
 Serial numbers, radio metadata, arbitrary source tags, and raw payloads remain excluded.
 Upstream errors are replaced with a generic message.
 
@@ -216,7 +222,7 @@ between pages. Live replication can add late records, so pagination is not a dat
 Use completed historical windows for reproducible exports. Offsets above 1,000,000 require a
 smaller time window.
 
-Reuse `include_metadata` and `include_quality` on every page when selected.
+Reuse `include_metadata`, `include_quality`, and `include_depth` on every page when selected.
 
 For decoded packets, offsets count source rows, including omitted error packets. A page can
 contain fewer readings than its limit, or no readings. Continue whenever `next_offset` is not

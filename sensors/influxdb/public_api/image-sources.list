@@ -1,5 +1,7 @@
 sensors/data/device_block_map.json
+sensors/data/probe_depths.json
 sensors/influxdb/matric_response.py
+sensors/influxdb/probe_depths.py
 sensors/influxdb/public_quality.py
 sensors/influxdb/public_readings.py
 sensors/influxdb/sensor_notebook_sources.py

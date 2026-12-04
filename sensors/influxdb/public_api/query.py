@@ -19,6 +19,7 @@ from sensors.influxdb.public_api.decoded_measurements import (
     decode_reading,
     source_devices,
 )
+from sensors.influxdb.probe_depths import load_probe_depths
 from sensors.influxdb.public_quality import PublicReadingQuality
 from sensors.influxdb.public_readings import (
     PublicDeviceMetadata,
@@ -72,6 +73,7 @@ MEASUREMENTS.update({name: RAW_MEASUREMENT for name in DECODED_FIELDS})
 _DEVICE_METADATA = json.loads(
     (Path(__file__).absolute().parents[2] / "data/device_block_map.json").read_text()
 )["by_dev_eui"]
+_PROBE_DEPTHS = load_probe_depths()
 
 
 def timestamp(value: str) -> datetime:
@@ -93,6 +95,7 @@ class Selection:
     offset: int
     include_metadata: bool = False
     include_quality: bool = False
+    include_depth: bool = False
 
     @classmethod
     def parse(cls, query: str, now: datetime | None = None) -> Selection:
@@ -106,6 +109,7 @@ class Selection:
             "offset",
             "include_metadata",
             "include_quality",
+            "include_depth",
         }:
             raise ValueError("Unknown query parameter")
         if any(len(value) != 1 for value in values.values()):
@@ -125,7 +129,7 @@ class Selection:
         limit, offset = int(params.get("limit", "10000")), int(params.get("offset", "0"))
         if not 1 <= limit <= 50000 or not 0 <= offset <= 1000000:
             raise ValueError("Limit must be 1..50000 and offset must be 0..1000000")
-        for flag in ("include_metadata", "include_quality"):
+        for flag in ("include_metadata", "include_quality", "include_depth"):
             if params.get(flag, "false") not in {"true", "false"}:
                 raise ValueError(f"Use true or false for {flag}")
         return cls(
@@ -136,6 +140,7 @@ class Selection:
             offset,
             params.get("include_metadata") == "true",
             params.get("include_quality") == "true",
+            params.get("include_depth") == "true",
         )
 
     @property
@@ -281,6 +286,10 @@ def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicRespo
         }
         if selection.include_quality:
             public.update(quality)
+        if selection.include_depth:
+            public["depth_cm"] = _PROBE_DEPTHS.reading_depth_cm(
+                device, selection.measurement, when
+            )
         rows.append(public)
     return {
         "source": "influxdb-standby",
