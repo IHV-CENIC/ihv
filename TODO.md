@@ -92,6 +92,20 @@
 
 ### Priority
 
+- [/] Run the PurpleAir sync as a Deployment, with monitoring and maintenance like the other
+  long-running services. On December 3 the user chose a Deployment over the 10-minute CronJob,
+  which starts a new Pod and downloads images for each run.
+  [Plan and evidence](tmp/tasks/dev/purpleair-deployment-1204/README.md)
+  - [x] Add a service loop that runs the existing wrapped one-shot sync every 10 minutes. It
+        keeps a failure bundle for each failed cycle, ends a cycle after a time limit, serves
+        metrics and a liveness check, and stops cleanly on `SIGTERM`.
+  - [ ] Build the collector image with the loop, then pin its digest.
+  - [ ] Replace the CronJob with a Deployment, a Service, a ServiceMonitor, alert rules for
+        stale syncs, missing metrics, and restarts, and a restart CronJob every two days.
+  - [ ] Move the CronJob monitoring lists, coverage document, and tests to the new objects.
+  - [ ] Suspend the CronJob, apply the new objects, verify cycles and the scrape, then remove
+        the CronJob after saving it.
+
 - [ ] Confirm the first idle user server cull after the culler role fix. When a user server
       stays idle for one hour, check the hub log for the culler's delete request and a 2xx
       response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md)

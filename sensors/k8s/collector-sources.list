@@ -5,6 +5,7 @@ sensors/purpleair/__init__.py
 sensors/purpleair/api_telemetry.py
 sensors/purpleair/influxdb_sink.py
 sensors/purpleair/request_contract.py
+sensors/purpleair/service.py
 sensors/purpleair/source.py
 sensors/purpleair/sync.py
 sensors/purpleair/telemetry_values.py
