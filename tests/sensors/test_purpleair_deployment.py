@@ -23,7 +23,6 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
         },
     }
     assert payload["spec"]["schedule"] == "*/10 * * * *"
-    assert payload["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
     pod = payload["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     container = pod["containers"][0]
     assert container["command"] == [
@@ -66,6 +65,25 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
         "limits": {"cpu": "1", "memory": "2Gi"},
     }
     assert "ihv-environmental-collectors@sha256:" in container["image"]
+
+
+def test_deadline_outlasts_a_node_download_queue_and_ends_before_the_next_run() -> None:
+    """Let a Pod wait out a 7-minute image queue, but never hold the next run's slot.
+
+    On December 3 a Pod waited 421 seconds for its node's image download queue, so the old
+    300-second deadline failed the run before the command started. The command takes about 10
+    seconds. With ``Forbid``, a Job that outlasts the 600-second period would skip the next
+    run, which could start at once on a node that already holds the images.
+    """
+
+    payload = yaml.safe_load(deployment.CRONJOB_MANIFEST_PATH.read_text())
+    assert payload["spec"]["concurrencyPolicy"] == "Forbid"
+    assert payload["spec"]["schedule"] == "*/10 * * * *"
+    deadline = payload["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"]
+    observed_queue_wait_seconds = 421
+    normal_run_seconds = 15
+    period_seconds = 600
+    assert observed_queue_wait_seconds + normal_run_seconds < deadline < period_seconds
 
 
 def test_deploy_stages_secret_without_rendering_it_to_logs(

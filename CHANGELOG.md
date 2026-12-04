@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+- Raise the PurpleAir sync deadline from 300 to 540 seconds. A Pod waited 7 minutes for its
+  node's image download queue, so the run failed before its command started. The new deadline
+  stays below the 10-minute period, so the next run is never skipped. A test keeps the deadline
+  between the observed wait and the period.
+  [Change and first run](tmp/tasks/dev/purpleair-deadline-1203/README.md)
+
 - Hide the failure-log upload keys from copies that use no S3. With
   `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove `AWS_ACCESS_KEY_ID` and
   `AWS_SECRET_ACCESS_KEY` from the command's environment and keep them for the upload. The

@@ -358,12 +358,13 @@
 
 ## Deferred
 
-- [ ] Keep the PurpleAir sync from failing while its node downloads images. On December 2,
-      registry downloads took 15 to 39 minutes until 21:37 UTC, and two runs passed their
-      300-second deadline. Every run from 21:40 UTC passed. If slow downloads return, read the
-      sweeper bundles for the `Pulling` events. Then choose a longer deadline, a smaller image,
-      or placement on nodes that already hold the image.
-      [Download times](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
+- [x] Keep the PurpleAir sync from failing while its node downloads images. At 23:20 UTC on
+      December 3 a Pod waited 7 minutes for its node's download queue and failed the 300-second
+      deadline. The deadline is now 540 seconds, below the 600-second period, so `Forbid` skips
+      no run. The first run on it passed at 00:00 UTC on December 4. Waits over about 8
+      minutes, as on December 2, still fail.
+      [Deadline change](tmp/tasks/dev/purpleair-deadline-1203/README.md) and
+      [December 2 downloads](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
 
 - [ ] Repeat the alert-audit create-only PUT in code if Central read timeouts recur. On
       December 3 one Central run failed after three 30-second read timeouts. Botocore's own

@@ -15,7 +15,9 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      activeDeadlineSeconds: 300
+      # A Pod can wait minutes for its node's image download queue. The run itself takes about
+      # 10 seconds. The deadline ends each Job before the next run, so Forbid skips no run.
+      activeDeadlineSeconds: 540
       backoffLimit: 2
       ttlSecondsAfterFinished: 86400
       template:
