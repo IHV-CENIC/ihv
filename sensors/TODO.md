@@ -49,14 +49,22 @@ in a fresh checkout.
   water volume with the app history. Publish verified fields on a dedicated IHV MQTT topic.
   Wait: the user's Govee API key and a short watering cycle run from the Govee app.
 
-- [ ] Add soil probe depth history to the
-      [PostGIS sensor catalog](../map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
-      channel, with a stable key for single probes. Add an assigned depth of 18 in (45.72 cm)
-      to each probe's historical deployment. At deployment or redeployment, record the new
-      depth and the actual UTC timestamp. Use the prior depth before that timestamp and the new
-      depth from that timestamp onward. Prevent overlapping depth periods. Expose `depth_cm`
-      through the public API and [export scripts](sensor-exports/README.md). Join each reading
-      by its observation time. Test both sides of a redeployment and the exact transition time.
+- [/] Add soil probe depth history to the
+  [PostGIS sensor catalog](../map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
+  channel, with a stable key for single probes. Add an assigned depth of 18 in (45.72 cm) to
+  each probe's historical deployment. At deployment or redeployment, record the new depth and
+  the actual UTC timestamp. Use the prior depth before that timestamp and the new depth from
+  that timestamp onward. Prevent overlapping depth periods. Expose `depth_cm` through the
+  public API and [export scripts](sensor-exports/README.md). Join each reading by its
+  observation time. Test both sides of a redeployment and the exact transition time. The
+  [design](../tmp/tasks/sensors/probe-depth-history-1204/README.md) stores change points, so
+  periods cannot overlap.
+  - [x] Add one depth lookup and a repository depth file with the 24 probes at 45.72 cm.
+        `sensors/influxdb/probe_depths.py` reads `sensors/data/probe_depths.json`.
+  - [ ] Add the catalog table, its audit rows, and a command that records a redeployment. Check
+        the DDL against a real PostGIS before the next Dagster image deploy.
+  - [ ] Add `depth_cm` to the public API rows and its clients in one release.
+  - [ ] Add `depth_cm` to the export and snapshot commands.
 
 - [SKIP] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration and

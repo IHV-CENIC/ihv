@@ -11,6 +11,11 @@
   median surface separation from 2.55 m to 0.34 m in the local overlap.
   [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k)
 
+- Record the installed depth of the 24 soil probes in `sensors/data/probe_depths.json`, each at
+  the assigned 18 in (45.72 cm). A depth change applies from its UTC time until the next
+  change, so one probe's depth periods cannot overlap. `sensors/influxdb/probe_depths.py`
+  answers the depth at an observation time. Single probes use channel 0.
+
 - Turn the map basemap gray while **Color by** shows readings. The raster basemap draws
   vineyard land use green, and that green showed through the faded blocks without readings.
   Without an overlay, the basemap keeps its colors.
