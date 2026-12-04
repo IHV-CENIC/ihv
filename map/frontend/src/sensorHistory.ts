@@ -14,7 +14,8 @@ import {
 } from "./sensorHistoryContract.ts";
 
 const API = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1";
-const MAX_BYTES = 2 * 1024 * 1024;
+// A full page with inventory metadata is about 2.5 MB, so one page may use up to 4 MiB.
+const MAX_BYTES = 4 * 1024 * 1024;
 const CACHE_MILLISECONDS = 60_000;
 const CACHE_ENTRIES = 8;
 
@@ -157,6 +158,7 @@ export class SensorHistoryClient {
       requestSignal.throwIfAborted();
       const params = new URLSearchParams({
         ...selection,
+        include_metadata: "true",
         limit: String(PAGE_SIZE),
         offset: String(nextOffset),
       });

@@ -22,7 +22,7 @@ import { useMapReferenceLayerSync } from "./hooks/useMapReferenceLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
 import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
 import { BASEMAPS } from "./mapBasemap";
-import type { Basemap } from "./types";
+import type { Basemap, SensorHistoryFocus } from "./types";
 
 const SensorHistoryDialog = lazy(() => import("./components/SensorHistoryDialog"));
 
@@ -30,7 +30,10 @@ export default function MapApp() {
   const mapElement = useRef<HTMLDivElement | null>(null);
   const mapPanelElement = useRef<HTMLElement | null>(null);
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
-  const [sensorHistoryOpen, setSensorHistoryOpen] = useState(false);
+  // Undefined keeps the dialog closed. Null opens it without a map focus.
+  const [sensorHistoryFocus, setSensorHistoryFocus] = useState<
+    SensorHistoryFocus | null | undefined
+  >(undefined);
   const [vegetationHelpOpen, setVegetationHelpOpen] = useState(false);
   const {
     catalog: {
@@ -184,7 +187,7 @@ export default function MapApp() {
             setDisclosures={setDisclosures}
           />
           <SensorControls
-            onOpenHistory={() => setSensorHistoryOpen(true)}
+            onOpenHistory={setSensorHistoryFocus}
             grouping={sensorGrouping}
             setGrouping={setSensorGrouping}
             disclosures={disclosures}
@@ -288,7 +291,7 @@ export default function MapApp() {
             setSelectedDate={setSelectedDate}
           />
         ) : null}
-        {sensorHistoryOpen ? (
+        {sensorHistoryFocus !== undefined ? (
           <Suspense
             fallback={
               <p role="status" className="sensor-history-opening">
@@ -296,7 +299,10 @@ export default function MapApp() {
               </p>
             }
           >
-            <SensorHistoryDialog onClose={() => setSensorHistoryOpen(false)} />
+            <SensorHistoryDialog
+              focus={sensorHistoryFocus}
+              onClose={() => setSensorHistoryFocus(undefined)}
+            />
           </Suspense>
         ) : null}
         <VegetationIndexHelpDialog

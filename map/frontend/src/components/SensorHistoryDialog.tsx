@@ -5,9 +5,13 @@ import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SensorHistoryClient } from "../sensorHistory";
-import { aggregateSensorHistory } from "../sensorHistoryAggregation";
+import { aggregateSensorHistory, type SensorDevice } from "../sensorHistoryAggregation";
 import type { SensorHistory } from "../sensorHistoryContract";
+import type { SensorHistoryFocus } from "../types";
 import {
+  deviceLabel,
+  focusedSensors,
+  MAX_COMPARED_SENSORS,
   sensorChartMeasurements,
   sensorChartModel,
   type SensorChartStatistic,
@@ -19,9 +23,17 @@ const HOUR = 60 * 60 * 1000;
 const utcInput = (time: number) => new Date(time).toISOString().slice(0, 16);
 const formatValue = (value: number | null) =>
   value === null ? "No reading" : Number(value.toPrecision(5)).toString();
+const deviceText = (device: SensorDevice | null) =>
+  device ? ` ${deviceLabel(device)}${device.block ? ` · Block ${device.block}` : ""}` : "";
 
-/** Load explicit UTC windows and compare up to eight public aliases without map-ID guesses. */
-export default function SensorHistoryDialog({ onClose }: { onClose: () => void }) {
+/** Load explicit UTC windows and compare up to eight public aliases, first those of a map focus. */
+export default function SensorHistoryDialog({
+  focus,
+  onClose,
+}: {
+  focus: SensorHistoryFocus | null;
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement | null>(null);
   const pending = useRef<AbortController | null>(null);
   const [available, setAvailable] = useState<ReturnType<typeof sensorChartMeasurements>>([]);
@@ -69,6 +81,12 @@ export default function SensorHistoryDialog({ onClose }: { onClose: () => void }
     return () => controller.abort();
   }, [discoveryAttempt]);
 
+  // Aliases of the focused map sensors in the loaded history, or null without a focus.
+  const focusMatches = useMemo(
+    () => (history && focus ? focusedSensors(history.readings, focus.devices) : null),
+    [history, focus],
+  );
+
   const projection = useMemo(() => {
     if (!history) return null;
     try {
@@ -108,7 +126,9 @@ export default function SensorHistoryDialog({ onClose }: { onClose: () => void }
       );
       if (controller.signal.aborted) return;
       setHistory(result);
-      setSelected([...new Set(result.readings.map((row) => row.sensor))].sort().slice(0, 8));
+      setSelected(
+        focusedSensors(result.readings, focus?.devices ?? null).slice(0, MAX_COMPARED_SENSORS),
+      );
     } catch (failure) {
       if (!controller.signal.aborted)
         setError(failure instanceof Error ? failure.message : "History is unavailable.");
@@ -139,7 +159,11 @@ export default function SensorHistoryDialog({ onClose }: { onClose: () => void }
           <XIcon aria-hidden="true" />
         </Button>
       </header>
-      <p>Compare readings by public sensor alias. Named map links are not available yet.</p>
+      <p>
+        {focus
+          ? `Showing ${focus.title}. Load a measurement that these sensors report.`
+          : "Compare readings by public sensor alias and inventory label."}
+      </p>
       <form className="sensor-history-controls" onSubmit={load}>
         <label>
           Measurement
@@ -244,12 +268,14 @@ export default function SensorHistoryDialog({ onClose }: { onClose: () => void }
             <>
               <fieldset className="sensor-history-selection">
                 <legend>Compare up to eight sensors</legend>
-                {model.availableSensors.map(({ sensor, color }) => (
+                {model.availableSensors.map(({ sensor, device, color }) => (
                   <label key={sensor}>
                     <input
                       type="checkbox"
                       checked={selected.includes(sensor)}
-                      disabled={selected.length >= 8 && !selected.includes(sensor)}
+                      disabled={
+                        selected.length >= MAX_COMPARED_SENSORS && !selected.includes(sensor)
+                      }
                       onChange={(event) =>
                         setSelected((current) =>
                           event.target.checked
@@ -263,9 +289,23 @@ export default function SensorHistoryDialog({ onClose }: { onClose: () => void }
                       style={{ backgroundColor: color }}
                     />
                     <code>{sensor}</code>
+                    {deviceText(device)}
                   </label>
                 ))}
               </fieldset>
+              {focus && focusMatches?.length === 0 ? (
+                <p role="status">
+                  {model.partial
+                    ? `No readings from ${focus.title} in the loaded part of this window. Choose a shorter window.`
+                    : `No readings from ${focus.title} for this measurement in this window. Choose another measurement or window.`}
+                </p>
+              ) : null}
+              {focus && focusMatches && focusMatches.length > MAX_COMPARED_SENSORS ? (
+                <p role="status">
+                  {focusMatches.length} sensors match {focus.title}. The first eight are
+                  selected.
+                </p>
+              ) : null}
               {selected.length ? (
                 <SensorHistoryChart
                   model={model}
@@ -293,6 +333,7 @@ export default function SensorHistoryDialog({ onClose }: { onClose: () => void }
                       <tr key={row.sensor}>
                         <th scope="row">
                           <code>{row.sensor}</code>
+                          {deviceText(row.device)}
                         </th>
                         <td>{row.count}</td>
                         <td>

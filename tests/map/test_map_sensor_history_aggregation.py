@@ -149,6 +149,22 @@ assert.ok(Number.isFinite(point.mean));
 assert.ok(Math.abs(point.mean / (Number.MAX_VALUE / 3) - 1) < 1e-14);
 assert.equal(point.count, 3);
 """,
+    "inventory_identity_follows_each_alias": r"""
+const device = {device_name: "SDI-12-LS-US915-1", block: "P", label: "Soil Matric Sensor - P"};
+const third = "sensor-2123456789abcdef01234567";
+const result = aggregateSensorHistory(history([
+  {...reading("2026-10-26T00:01:00Z", 1), ...device},
+  {...reading("2026-10-26T00:20:00Z", 2), ...device},
+  reading("2026-10-26T00:02:00Z", 3, other),
+  {...reading("2026-10-26T00:03:00Z", 4, third), ...device},
+  {...reading("2026-10-26T00:04:00Z", 5, third), ...device, block: "Q"},
+]), 15 * minute);
+assert.deepEqual(result.series.map(({sensor, device}) => [sensor, device]), [
+  [sensor, {name: "SDI-12-LS-US915-1", block: "P", label: "Soil Matric Sensor - P"}],
+  [other, null],
+  [third, null],
+]);
+""",
     "invalid_readings_do_not_enter_a_summary": r"""
 for (const row of [
   reading(selection.stop, 1), reading("2026-10-25T23:59:59Z", 1),

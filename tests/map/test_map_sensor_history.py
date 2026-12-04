@@ -23,6 +23,9 @@ const row = {
   sensor: "sensor-0123456789abcdef01234567",
   measurement: "temperature",
   value: -3.25,
+  device_name: "SDI-12-LS-US915-3",
+  block: "I",
+  label: "Weather Station - I",
 };
 const requests = [];
 const response = (body, status = 200) =>
@@ -214,10 +217,56 @@ await assert.rejects(
 assert.equal(requests.length, 1);
 """,
     "oversized_and_invalid_response": r"""
-for (const value of ["x".repeat(2 * 1024 * 1024 + 1), "not json"]) {
+for (const value of ["x".repeat(4 * 1024 * 1024 + 1), "not json"]) {
   const client = new SensorHistoryClient(async () => new Response(value));
   await assert.rejects(client.read(selection));
 }
+""",
+    "requests_inventory_metadata_on_every_page": r"""
+const client = new SensorHistoryClient(async (url) => {
+  requests.push(url);
+  return response(page(url, [row], requests.length === 1 ? 5000 : null));
+});
+await client.read(selection);
+assert.equal(requests.length, 2);
+for (const url of requests)
+  assert.equal(new URL(url).searchParams.get("include_metadata"), "true");
+""",
+    "absent_inventory_metadata_is_null": r"""
+const { device_name, block, label, ...bare } = row;
+const client = new SensorHistoryClient(async (url) => response(page(url, [bare])));
+assert.deepEqual((await client.read(selection)).readings, [
+  { ...bare, device_name: null, block: null, label: null },
+]);
+""",
+    "invalid_inventory_metadata_becomes_null": r"""
+for (const [extra, expected] of [
+  [{ device_name: 12 }, { device_name: null }],
+  [{ block: "x".repeat(121) }, { block: null }],
+  [{ block: "x".repeat(120) }, { block: "x".repeat(120) }],
+  [{ label: "Weather\nStation" }, { label: null }],
+  [{ label: "Station \u202e1" }, { label: null }],
+  [{ device_name: "" }, { device_name: null }],
+  [{ device_name: "   " }, { device_name: null }],
+]) {
+  const reading = { ...row, ...extra };
+  const client = new SensorHistoryClient(async (url) => response(page(url, [reading])));
+  assert.deepEqual((await client.read(selection)).readings, [{ ...row, ...expected }]);
+}
+""",
+    "full_metadata_page_fits_the_size_bound": r"""
+const wide = {
+  ...row, dev_eui: "a8404166ab5c5efb", description: "LoRaWAN SDI-12 node ".repeat(15),
+  latitude: 38.4553, longitude: -122.8992, altitude_asl_m: 62.3,
+};
+const client = new SensorHistoryClient(async (url) => {
+  const body = JSON.stringify(page(url, Array(5000).fill(wide)));
+  assert.ok(body.length > 2 * 1024 * 1024);
+  return new Response(body);
+});
+const { readings } = await client.read(selection);
+assert.equal(readings.length, 5000);
+assert.deepEqual(readings[4999], row);
 """,
     "measurement_discovery": r"""
 const client = new SensorHistoryClient(async () =>

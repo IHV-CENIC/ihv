@@ -68,6 +68,9 @@ export type Sensor = {
   feature: MapFeature;
 };
 
+/** Map sensors whose public history opens first: a title and their inventory device names. */
+export type SensorHistoryFocus = { title: string; devices: string[] };
+
 export type Viewport = {
   center: [number, number];
   zoom: number;

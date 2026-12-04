@@ -1,6 +1,7 @@
 /** Top-bar controls for selecting static sensor features and their map labels. */
 
 import { useMemo, type Dispatch, type SetStateAction } from "react";
+import { ChartLineIcon } from "lucide-react";
 
 import {
   Accordion,
@@ -13,13 +14,18 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
-import { sensorBlock, sensorName, sensorType } from "../mapSensorPresentation";
-import type { Sensor, SensorGrouping } from "../types";
+import {
+  sensorBlock,
+  sensorHistoryFocus,
+  sensorName,
+  sensorType,
+} from "../mapSensorPresentation";
+import type { Sensor, SensorGrouping, SensorHistoryFocus } from "../types";
 import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 
 type SensorControlsProps = {
-  onOpenHistory: () => void;
+  onOpenHistory: (focus: SensorHistoryFocus | null) => void;
   disclosures: Record<string, boolean>;
   sensors: Sensor[];
   grouping: SensorGrouping;
@@ -76,7 +82,7 @@ export function SensorControls({
       panelId="panel:sensors"
       setDisclosures={setDisclosures}
     >
-      <Button onClick={onOpenHistory} type="button" variant="outline">
+      <Button onClick={() => onOpenHistory(null)} type="button" variant="outline">
         Open sensor history
       </Button>
       <FeatureSelectionActions
@@ -156,33 +162,41 @@ export function SensorControls({
                       </span>
                     </span>
                   </AccordionTrigger>
+                  <HistoryButton
+                    focus={sensorHistoryFocus(`${label} sensors`, group)}
+                    onOpenHistory={onOpenHistory}
+                  />
                 </div>
                 <AccordionContent className="pb-0">
                   <div className="sensor-list sensor-subgroup-list">
                     {group.map((sensor) => {
                       const controlId = `sensor-${String(sensor.feature.id).replace(/[^a-z0-9_-]/gi, "-")}`;
                       return (
-                        <Label
-                          className="sensor-control"
-                          htmlFor={controlId}
-                          key={String(sensor.feature.id)}
-                        >
-                          <Checkbox
-                            checked={sensor.enabled}
-                            id={controlId}
-                            onCheckedChange={(checked) =>
-                              updateSensor(sensor, checked === true)
-                            }
-                          />
-                          <span>
-                            <span className="dataset-name">{sensorName(sensor.feature)}</span>
-                            <span className="dataset-meta">
-                              {sensor.feature.properties.description ||
-                                sensor.feature.properties.label ||
-                                ""}
+                        <div className="sensor-control-row" key={String(sensor.feature.id)}>
+                          <Label className="sensor-control" htmlFor={controlId}>
+                            <Checkbox
+                              checked={sensor.enabled}
+                              id={controlId}
+                              onCheckedChange={(checked) =>
+                                updateSensor(sensor, checked === true)
+                              }
+                            />
+                            <span>
+                              <span className="dataset-name">
+                                {sensorName(sensor.feature)}
+                              </span>
+                              <span className="dataset-meta">
+                                {sensor.feature.properties.description ||
+                                  sensor.feature.properties.label ||
+                                  ""}
+                              </span>
                             </span>
-                          </span>
-                        </Label>
+                          </Label>
+                          <HistoryButton
+                            focus={sensorHistoryFocus(sensorName(sensor.feature), [sensor])}
+                            onOpenHistory={onOpenHistory}
+                          />
+                        </div>
                       );
                     })}
                   </div>
@@ -193,5 +207,28 @@ export function SensorControls({
         })}
       </div>
     </MapControlPanel>
+  );
+}
+
+/** Open public history for map sensors that have an inventory device name. */
+function HistoryButton({
+  focus,
+  onOpenHistory,
+}: {
+  focus: SensorHistoryFocus;
+  onOpenHistory: (focus: SensorHistoryFocus) => void;
+}) {
+  return (
+    <Button
+      aria-label={`Open history for ${focus.title}`}
+      disabled={!focus.devices.length}
+      onClick={() => onOpenHistory(focus)}
+      size="icon-sm"
+      title={`Open history for ${focus.title}`}
+      type="button"
+      variant="ghost"
+    >
+      <ChartLineIcon aria-hidden="true" />
+    </Button>
   );
 }

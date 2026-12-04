@@ -2,7 +2,12 @@
 
 import type { LineSeriesOption } from "echarts/charts";
 
-import type { AggregatedSensorHistory, SensorHistoryBucket } from "./sensorHistoryAggregation";
+import type {
+  AggregatedSensorHistory,
+  SensorDevice,
+  SensorHistoryBucket,
+} from "./sensorHistoryAggregation";
+import type { SensorReading } from "./sensorHistoryContract";
 
 export type SensorChartStatistic = "mean" | "min" | "max";
 
@@ -39,6 +44,32 @@ function colorFor(sensor: string): string {
   return COLORS[(hash >>> 0) % COLORS.length];
 }
 
+/** Most aliases one chart compares. */
+export const MAX_COMPARED_SENSORS = 8;
+
+/** Name a device by its inventory label, or by its device name when it has no label. */
+export function deviceLabel(device: SensorDevice): string {
+  return device.label ?? device.name;
+}
+
+/**
+ * List the aliases of the focused map devices, or every alias when there is no focus.
+ *
+ * @param readings Validated readings of one loaded history.
+ * @param devices Inventory device names of a map sensor or group, or null for no focus.
+ * @returns Distinct aliases in alias order. Callers select at most `MAX_COMPARED_SENSORS`.
+ */
+export function focusedSensors(
+  readings: readonly SensorReading[],
+  devices: readonly string[] | null,
+): string[] {
+  const wanted = devices && new Set(devices);
+  const aliases = readings
+    .filter((row) => !wanted || (row.device_name !== null && wanted.has(row.device_name)))
+    .map((row) => row.sensor);
+  return [...new Set(aliases)].sort();
+}
+
 /** Keep distinct aliases, stable colors, explicit gaps and source times in the chart projection. */
 export function sensorChartModel(
   history: AggregatedSensorHistory,
@@ -49,7 +80,8 @@ export function sensorChartModel(
   if (!measurement) throw new Error("This measurement has no verified chart unit.");
   if (!["mean", "min", "max"].includes(statistic))
     throw new Error("Select a valid statistic.");
-  if (selected.length > 8) throw new Error("Compare at most eight sensors.");
+  if (selected.length > MAX_COMPARED_SENSORS)
+    throw new Error("Compare at most eight sensors.");
   if (
     new Set(selected).size !== selected.length ||
     selected.some((id) => !history.series.some((s) => s.sensor === id))
@@ -57,9 +89,10 @@ export function sensorChartModel(
     throw new Error("Select distinct sensors from this history.");
   }
   const chosen = history.series.filter(({ sensor }) => selected.includes(sensor));
-  const series: LineSeriesOption[] = chosen.map(({ sensor, points }) => ({
+  const series: LineSeriesOption[] = chosen.map(({ sensor, device, points }) => ({
     id: sensor,
-    name: sensor,
+    // The alias keeps each series name unique when two devices share a label.
+    name: device ? `${deviceLabel(device)} · ${sensor}` : sensor,
     type: "line",
     showSymbol: true,
     symbolSize: 4,
@@ -68,7 +101,7 @@ export function sensorChartModel(
     lineStyle: { color: colorFor(sensor) },
     data: points.map((point) => [Date.parse(point.start), point[statistic]]),
   }));
-  const rows = chosen.map(({ sensor, points }) => {
+  const rows = chosen.map(({ sensor, device, points }) => {
     let latest: SensorHistoryBucket | undefined;
     let count = 0;
     let min: number | null = null;
@@ -81,6 +114,7 @@ export function sensorChartModel(
     }
     return {
       sensor,
+      device,
       color: colorFor(sensor),
       count,
       min,
@@ -96,8 +130,9 @@ export function sensorChartModel(
     rows,
     partial: history.partial,
     fetchedAt: history.fetchedAt,
-    availableSensors: history.series.map(({ sensor }) => ({
+    availableSensors: history.series.map(({ sensor, device }) => ({
       sensor,
+      device,
       color: colorFor(sensor),
     })),
   };

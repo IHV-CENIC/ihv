@@ -129,3 +129,15 @@
     height: 18rem;
   }
 }
+
+/* History buttons beside each sensor group and sensor in the map panel. */
+.sensor-group-heading {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.sensor-control-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem;
+  align-items: start;
+}

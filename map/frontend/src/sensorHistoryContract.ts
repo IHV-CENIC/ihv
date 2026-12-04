@@ -11,6 +11,10 @@ export type SensorReading = {
   sensor: string;
   measurement: string;
   value: number;
+  /** Approved inventory fields from `include_metadata=true`; null when the API has none. */
+  device_name: string | null;
+  block: string | null;
+  label: string | null;
 };
 
 export type SensorHistory = {
@@ -28,6 +32,14 @@ export const MAX_PAGES = 4;
 export const MEASUREMENT_NAME = /^[a-z][a-z0-9_]{0,79}$/;
 const DAY = 24 * 60 * 60 * 1000;
 const ALIAS = /^sensor-[0-9a-f]{24}$/;
+// Visible text only: no control or bidirectional-override characters and not only spaces.
+const INVENTORY_TEXT =
+  /^(?=.*\S)[^\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]{1,120}$/;
+
+/** Keep one display-only inventory field, or null when it is absent or not plain text. */
+function inventoryText(value: unknown): string | null {
+  return typeof value === "string" && INVENTORY_TEXT.test(value) ? value : null;
+}
 
 /** Return epoch milliseconds for a valid source timestamp, or NaN. */
 export function sensorHistoryTimestamp(value: unknown): number {
@@ -105,11 +117,15 @@ export function validateSensorReading(
   ) {
     throw new Error("The sensor response contains an invalid reading.");
   }
-  // Copy only the public contract, even if a future server adds other fields.
+  // Copy only the public contract, even if a future server adds other fields. Inventory fields
+  // only label a reading, so a bad one becomes null and the reading stays public.
   return {
     time: row.time as string,
     sensor: row.sensor,
     measurement: selection.measurement,
     value: row.value,
+    device_name: inventoryText(row.device_name),
+    block: inventoryText(row.block),
+    label: inventoryText(row.label),
   };
 }

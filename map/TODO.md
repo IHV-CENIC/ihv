@@ -76,14 +76,22 @@ done.
 - [/] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
   - [ ] Define the sensor data contract and shared controls. Readings and charts must be
         public. Keep query credentials and the alias key on the server.
-    - [ ] Resolve map inventory IDs and reading identities through an approved public or
-          authenticated contract. Preserve public API privacy limits.
+    - [x] Resolve map inventory IDs and reading identities through an approved public or
+          authenticated contract. Preserve public API privacy limits. The browser reads
+          `include_metadata=true` and keeps only `device_name`, `block`, and `label`. All 41
+          map sensors match an inventory device name.
+    - [ ] Serve alias identities in one small API response, so the browser can omit per-reading
+          metadata. Metadata raises a full page from about 0.7 MB to 2.5 MB.
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
           between charts and overlays.
   - [/] Add Apache ECharts for sensor history and comparison.
-    - [ ] Open a chart panel from a sensor or block selection. Compare sensors and historical
-          windows with clear units.
-    - [ ] Show missing readings as gaps. Mark stale data and show the observation time.
+    - [x] Open a chart panel from a sensor or block selection. Compare sensors and historical
+          windows with clear units. A history button beside each sensor and sensor group
+          selects the matching aliases.
+          [Live check](../tmp/tasks/map/sensor-history-focus-1204/)
+    - [x] Show missing readings as gaps. Mark stale data and show the observation time.
+    - [ ] Overlay two historical windows of the same sensors in one chart. The panel now loads
+          one window at a time.
   - [ ] Add sensor overlays through native MapLibre layers.
     - [ ] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
           using defined same-unit summaries.

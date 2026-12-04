@@ -21,11 +21,27 @@ export type SensorHistoryBucket = {
   lastTime: string | null;
 };
 
+/** One inventory device behind a public alias. */
+export type SensorDevice = { name: string; block: string | null; label: string | null };
+
 export type AggregatedSensorHistory = Omit<SensorHistory, "readings"> & {
   intervalMilliseconds: number;
   partial: boolean;
-  series: { sensor: string; points: SensorHistoryBucket[] }[];
+  series: { sensor: string; device: SensorDevice | null; points: SensorHistoryBucket[] }[];
 };
+
+/** Name the alias's device only when every reading carries the same inventory record. */
+function deviceFor(rows: SensorReading[]): SensorDevice | null {
+  const [first] = rows;
+  if (!first?.device_name) return null;
+  const same = rows.every(
+    (row) =>
+      row.device_name === first.device_name &&
+      row.block === first.block &&
+      row.label === first.label,
+  );
+  return same ? { name: first.device_name, block: first.block, label: first.label } : null;
+}
 
 function nanoseconds(time: string): bigint {
   const fraction = /\.(\d{1,9})/.exec(time)?.[1] ?? "";
@@ -109,7 +125,7 @@ export function aggregateSensorHistory(
           lastTime: last?.time ?? null,
         };
       });
-      return { sensor, points };
+      return { sensor, device: deviceFor(rows), points };
     });
   return {
     selection,

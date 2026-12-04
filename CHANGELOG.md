@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+- Open public sensor history from the map. A history button beside each sensor and sensor group
+  opens the panel and selects only the aliases of those map sensors. The browser reads the
+  approved inventory fields with `include_metadata=true` and keeps only the device name, block,
+  and label. Each alias now shows its inventory label. A page may now use up to 4 MiB, because
+  metadata raises a full page to about 2.5 MB. [Map guide](map/WEBAPP.md#sensor-history)
+
 - Repair 36 broken record links in the root, map, and sensors TODO documents. Twenty-two links
   point to records that a 2026-10-17 cleanup removed. They now use GitLab permalinks at
   `8e4bf64b`. Three sensors links now resolve from the `sensors/` folder. Eleven links point to

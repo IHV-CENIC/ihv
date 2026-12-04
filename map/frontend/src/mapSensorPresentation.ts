@@ -1,6 +1,6 @@
 /** Format sensor catalog features and decide when labels remain legible on the public map. */
 
-import type { MapFeature } from "./types";
+import type { MapFeature, Sensor, SensorHistoryFocus } from "./types";
 
 /** Largest visual scale at which selected sensor labels remain visible. */
 export const SENSOR_LABEL_MAX_SCALE_METERS = 100;
@@ -31,6 +31,17 @@ export function sensorName(feature: MapFeature): string {
     feature.properties?.sensor_id ||
     "Unnamed sensor"
   );
+}
+
+/** Link map sensors to public history through their inventory device names. */
+export function sensorHistoryFocus(
+  title: string,
+  sensors: readonly Sensor[],
+): SensorHistoryFocus {
+  const devices = sensors
+    .map(({ feature }) => String(feature.properties?.influx_device_id || "").trim())
+    .filter(Boolean);
+  return { title, devices: [...new Set(devices)].sort() };
 }
 
 /** Return whether labels are legible at the current latitude and map zoom. */

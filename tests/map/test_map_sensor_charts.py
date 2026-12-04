@@ -10,7 +10,8 @@ ROOT = Path(__file__).parents[2]
 SCRIPT = r"""
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
-const {sensorChartModel, sensorChartMeasurements} = await import(
+const {MAX_COMPARED_SENSORS, focusedSensors, sensorChartModel, sensorChartMeasurements} =
+ await import(
  pathToFileURL(process.cwd() + '/map/frontend/src/sensorChart.ts'));
 const {aggregateSensorHistory} = await import(
  pathToFileURL(process.cwd() + '/map/frontend/src/sensorHistoryAggregation.ts'));
@@ -81,6 +82,34 @@ const empty=aggregateSensorHistory({...input,readings:[]},15*60_000);
 assert.deepEqual(sensorChartModel(empty,[],'mean').rows,[]);
 assert.throws(()=>sensorChartModel(history,['sensor-000000000000000000000000'],'mean'),/sensor/i);
 assert.throws(()=>sensorChartModel(history,[a,a],'mean'),/sensor/i);
+""",
+    "inventory_labels_name_series_and_rows": """
+const device={device_name:'SDI-12-LS-US915-1',block:'P',label:'Soil Matric Sensor - P'};
+const named=aggregateSensorHistory({...input,readings:input.readings.map(
+ r=>r.sensor===a?{...r,...device}:r)},15*60_000);
+const model=sensorChartModel(named,[a,b],'mean');
+assert.equal(model.series.find(s=>s.id===a).name,'Soil Matric Sensor - P · '+a);
+assert.equal(model.series.find(s=>s.id===b).name,b);
+const expected={name:'SDI-12-LS-US915-1',block:'P',label:'Soil Matric Sensor - P'};
+assert.deepEqual(model.rows.find(r=>r.sensor===a).device,expected);
+assert.equal(model.rows.find(r=>r.sensor===b).device,null);
+assert.deepEqual(model.availableSensors.find(s=>s.sensor===a).device,expected);
+""",
+    "focus_selects_only_matching_map_devices": """
+const sensors=Array.from({length:10},(_,i)=>'sensor-'+i.toString(16).padStart(24,'0'));
+const readings=sensors.map((sensor,i)=>({...input.readings[0],sensor,
+ device_name:i?'SE0X-LS-'+(i%3):null}));
+assert.deepEqual(focusedSensors(readings,null),sensors);
+assert.deepEqual(focusedSensors(readings,['SE0X-LS-0']),[sensors[3],sensors[6],sensors[9]]);
+assert.deepEqual(focusedSensors(readings,['SE0X-LS-0','SE0X-LS-1','SE0X-LS-2']),sensors.slice(1));
+assert.deepEqual(focusedSensors(readings,['EM300-DI']),[]);
+assert.deepEqual(focusedSensors([...readings].reverse(),['SE0X-LS-2']),[sensors[2],sensors[5],sensors[8]]);
+assert.equal(MAX_COMPARED_SENSORS,8);
+const {sensorHistoryFocus}=await import(
+ pathToFileURL(process.cwd()+'/map/frontend/src/mapSensorPresentation.ts'));
+const feature=(influx_device_id)=>({enabled:true,feature:{properties:{influx_device_id}}});
+const group=[feature(' B '),feature('A'),feature('A'),feature('')];
+assert.deepEqual(sensorHistoryFocus('P sensors',group),{title:'P sensors',devices:['A','B']});
 """,
     "comparison_has_an_explicit_series_bound": """
 const sensors=Array.from({length:9},(_,i)=>'sensor-'+i.toString(16).padStart(24,'0'));
