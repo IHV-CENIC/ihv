@@ -8,9 +8,7 @@ done.
 
 ## Priority
 
-<!-- working-on: Regenerate the July 24, 2026 P + Q orthomosaic. -->
-
-- [/] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
+- [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.
   Use the verified RootDSP-SIFT model and the frozen comparison grid. The private candidate
   still lacks enough verified source coverage in south P and northeast Q. Require new source
@@ -18,6 +16,9 @@ done.
   [Source and sparse model](../tmp/tasks/map/july24-pq-baseline-20261127-JSODqQ/README.md),
   [remaining source views](../tmp/tasks/map/july24-residual-views-ELgNG3/README.md), and
   [coverage and row controls](../tmp/tasks/map/july24-final-footprint-BSO3hP/README.md).
+  Blocker: no registered source can fill the remaining gaps. All 368 exposure families give no
+  camera footprint for 566 of 579 south P cells and 1,326 of 1,411 northeast Q cells. Only new
+  July 24 source imagery can unblock this item.
 
 - [/] Finish real Big metadata qualification and processing handoff. Verify full metadata
   before each handoff. Preserve immutable inputs, Job identities, prior products, and the
