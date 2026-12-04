@@ -485,11 +485,19 @@
   PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
   on December 3 proposes WAL archiving to regional buckets and recovery drills, with a first
   trial on the alert-audit database that needs the user's approval.
-  [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) Six Pods
-  read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on
-  December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the
-  hub. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At
-  03:58 UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
+  [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) On
+  December 4 the preparation found that the alert-audit image has no `barman-cloud` tools, so
+  the trial first changes it to `ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie`. Both
+  databases use the `C` collation, so the C library change keeps index order. In-tree archiving
+  ends in CloudNativePG 1.31.0, and its plugin needs a cluster-wide install. The archive patch
+  and a drill cluster passed server dry runs. The user must approve the trial and choose
+  in-tree archiving or the plugin.
+  [Trial preparation](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md)
+  Six Pods read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17
+  UTC on December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks,
+  and the hub.
+  [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At 03:58
+  UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
   preference comes from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in
   West. [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
