@@ -11,11 +11,14 @@ export type SensorReading = {
   sensor: string;
   measurement: string;
   value: number;
-  /** Approved inventory fields from `include_metadata=true`; null when the API has none. */
+  /** Approved inventory fields joined from the public sensor list; null when it has none. */
   device_name: string | null;
   block: string | null;
   label: string | null;
 };
+
+/** Display fields of one public sensor alias. */
+export type SensorIdentity = Pick<SensorReading, "device_name" | "block" | "label">;
 
 export type SensorHistory = {
   selection: SensorHistorySelection;
@@ -32,6 +35,10 @@ export const MAX_PAGES = 4;
 export const MEASUREMENT_NAME = /^[a-z][a-z0-9_]{0,79}$/;
 const DAY = 24 * 60 * 60 * 1000;
 const ALIAS = /^sensor-[0-9a-f]{24}$/;
+// The inventory holds a few dozen devices, so a longer list is not a valid response.
+const MAX_SENSORS = 1000;
+// PurpleAir and unmatched devices have no list entry, as the public API documents.
+const UNKNOWN_SENSOR: SensorIdentity = { device_name: null, block: null, label: null };
 // Visible text only: no control or bidirectional-override characters and not only spaces.
 const INVENTORY_TEXT =
   /^(?=.*\S)[^\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]{1,120}$/;
@@ -39,6 +46,15 @@ const INVENTORY_TEXT =
 /** Keep one display-only inventory field, or null when it is absent or not plain text. */
 function inventoryText(value: unknown): string | null {
   return typeof value === "string" && INVENTORY_TEXT.test(value) ? value : null;
+}
+
+/** Keep the display fields of one object. A bad field only loses its label, not the item. */
+function inventoryFields(value: Record<string, unknown>): SensorIdentity {
+  return {
+    device_name: inventoryText(value.device_name),
+    block: inventoryText(value.block),
+    label: inventoryText(value.label),
+  };
 }
 
 /** Return epoch milliseconds for a valid source timestamp, or NaN. */
@@ -98,6 +114,27 @@ export function sensorHistoryObject(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/** Validate the public sensor list and key its display fields by alias. */
+export function sensorIdentities(value: unknown): Map<string, SensorIdentity> {
+  const sensors = sensorHistoryObject(value).sensors;
+  if (!Array.isArray(sensors) || sensors.length > MAX_SENSORS) {
+    throw new Error("The sensor list is invalid.");
+  }
+  const result = new Map<string, SensorIdentity>();
+  for (const item of sensors) {
+    const entry = sensorHistoryObject(item);
+    if (
+      typeof entry.sensor !== "string" ||
+      !ALIAS.test(entry.sensor) ||
+      result.has(entry.sensor)
+    ) {
+      throw new Error("The sensor list is invalid.");
+    }
+    result.set(entry.sensor, inventoryFields(entry));
+  }
+  return result;
+}
+
 /** Validate one source reading and retain only its public fields. */
 export function validateSensorReading(
   value: unknown,
@@ -117,15 +154,23 @@ export function validateSensorReading(
   ) {
     throw new Error("The sensor response contains an invalid reading.");
   }
-  // Copy only the public contract, even if a future server adds other fields. Inventory fields
-  // only label a reading, so a bad one becomes null and the reading stays public.
+  // Copy only the public contract, even if a future server adds other fields.
   return {
     time: row.time as string,
     sensor: row.sensor,
     measurement: selection.measurement,
     value: row.value,
-    device_name: inventoryText(row.device_name),
-    block: inventoryText(row.block),
-    label: inventoryText(row.label),
+    ...inventoryFields(row),
   };
+}
+
+/** Validate one API reading and take its display fields only from the sensor list. */
+export function validateApiReading(
+  value: unknown,
+  selection: SensorHistorySelection,
+  identities: ReadonlyMap<string, SensorIdentity>,
+): SensorReading {
+  const row = sensorHistoryObject(value);
+  const identity = identities.get(row.sensor as string) ?? UNKNOWN_SENSOR;
+  return validateSensorReading({ ...row, ...identity }, selection);
 }

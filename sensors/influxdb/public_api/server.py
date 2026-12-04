@@ -18,6 +18,7 @@ from sensors.influxdb.public_api.query import (
     MEASUREMENTS,
     Selection,
     public_rows,
+    sensor_identities,
 )
 
 
@@ -172,14 +173,19 @@ class PublicAPI:
     def get(self, path: str) -> tuple[int, object]:
         """Handle approved public routes and discard all upstream error details."""
         route = urlsplit(path)
-        if route.path not in ("/anonymous/v1/readings", "/anonymous/v1/measurements"):
+        # These routes read only packaged data, so they never query the standby.
+        fixed = {
+            "/anonymous/v1/measurements": lambda: {"measurements": sorted(MEASUREMENTS)},
+            "/anonymous/v1/sensors": lambda: {"sensors": sensor_identities(self.alias_key)},
+        }
+        if route.path != "/anonymous/v1/readings" and route.path not in fixed:
             return 404, {"error": "Unknown endpoint"}
         if not self.admit():
             return 429, {"error": "Request capacity reached; retry shortly"}
-        if route.path.endswith("/measurements"):
+        if route.path in fixed:
             if route.query:
                 return 400, {"error": "This endpoint takes no parameters"}
-            return 200, {"measurements": sorted(MEASUREMENTS)}
+            return 200, fixed[route.path]()
         try:
             selection = Selection.parse(route.query)
         except (ValueError, OverflowError):
@@ -212,7 +218,7 @@ def handler_for(api: PublicAPI) -> type[BaseHTTPRequestHandler]:
     """Create handlers that never log client queries or upstream credentials."""
 
     class Handler(BaseHTTPRequestHandler):
-        """Expose health and metrics internally, and two public read routes."""
+        """Expose health and metrics internally, and three public read routes."""
 
         def setup(self) -> None:
             """Set an idle socket timeout before parsing request headers."""

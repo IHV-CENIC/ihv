@@ -146,9 +146,11 @@ The applied policy is
 `/anonymous/v1/` on the Influx hostname serves approved numeric measurements from the standby.
 The default response contains timestamps, generated sensor aliases, measurement aliases, and
 numeric values. Since November 5, 2026, `include_metadata=true` also returns eleven approved
-inventory fields, including device names, DevEUIs, and surveyed locations. The API constructs
-fixed Flux queries. Arbitrary query programs, raw payloads, and other source tags remain
-excluded.
+inventory fields, including device names, DevEUIs, and surveyed locations. Since December 4,
+2026, `/anonymous/v1/sensors` gives the device name, block, and label once for each inventory
+alias, without a standby query. It omits DevEUIs, descriptions, and locations. The API
+constructs fixed Flux queries. Arbitrary query programs, raw payloads, and other source tags
+remain excluded.
 
 A dedicated standby authorization grants only read access to `ihv`. Network egress permits only
 standby queries and DNS. There is no primary fallback. The existing authenticated Influx routes

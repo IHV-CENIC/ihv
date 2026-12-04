@@ -48,6 +48,15 @@ class PublicDeviceMetadata(TypedDict):
     altitude_asl_m: NotRequired[float | None]
 
 
+class PublicSensorIdentity(TypedDict):
+    """One public sensor alias with the display fields of its inventory device."""
+
+    sensor: str
+    device_name: str | None
+    block: str | None
+    label: str | None
+
+
 class PublicReading(PublicDeviceMetadata):
     """The complete allowlist of externally visible fields for one observation."""
 

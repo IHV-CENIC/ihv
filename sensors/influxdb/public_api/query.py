@@ -24,6 +24,7 @@ from sensors.influxdb.public_readings import (
     PublicDeviceMetadata,
     PublicReading,
     PublicResponse,
+    PublicSensorIdentity,
 )
 
 # Reviewed numeric environmental measurements only. Device metadata comes from
@@ -198,6 +199,28 @@ def device_metadata(dev_eui: str | None) -> PublicDeviceMetadata:
     }
 
 
+def sensor_alias(device: str, alias_key: bytes) -> str:
+    """Derive the stable public alias of one upstream identity with the private key."""
+    return "sensor-" + hmac.new(alias_key, device.encode(), hashlib.sha256).hexdigest()[:24]
+
+
+def sensor_identities(alias_key: bytes) -> list[PublicSensorIdentity]:
+    """List each inventory alias with the display fields that metadata readings carry."""
+    # Omit DevEUIs, descriptions, and locations, so a device that never reports keeps them.
+    return sorted(
+        (
+            {
+                "sensor": sensor_alias(dev_eui, alias_key),
+                "device_name": record.get("device_name"),
+                "block": record.get("block"),
+                "label": record.get("label"),
+            }
+            for dev_eui, record in _DEVICE_METADATA.items()
+        ),
+        key=lambda item: item["sensor"],
+    )
+
+
 def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicResponse:
     """Construct new response objects without copying tags or upstream error text."""
     rows: list[PublicReading] = []
@@ -249,10 +272,9 @@ def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicRespo
             # Separate provider identities from LoRaWAN EUIs while keeping each
             # PurpleAir sensor alias stable across channels and measurements.
             device = "purpleair:" + device
-        alias = hmac.new(alias_key, device.encode(), hashlib.sha256).hexdigest()[:24]
         public: PublicReading = {
             "time": when,
-            "sensor": f"sensor-{alias}",
+            "sensor": sensor_alias(device, alias_key),
             "measurement": selection.measurement,
             "value": value,
             **metadata,

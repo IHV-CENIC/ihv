@@ -2,6 +2,14 @@
 
 ## 2026-12-04
 
+- Add `/anonymous/v1/sensors` to the public sensor API. It lists each inventory alias once with
+  its device name, block, and label, the same values that `include_metadata=true` adds to
+  readings. It omits DevEUIs, descriptions, and locations. The list comes from the deployed
+  inventory and needs no standby query. The map sensor history reads it once and requests
+  readings without metadata, so a full page drops from about 2.5 MB to about 0.7 MB. The page
+  size bound returns to 2 MiB.
+  [Public API contract](sensors/influxdb/public_api/README.md#sensor-list)
+
 - Move the Splat camera and orbit target together with scroll, middle-drag, and pinch. Forward
   and backward travel can continue past the original orbit target.
   [Viewer controls](splat/review/README.md#camera-and-panel-state)

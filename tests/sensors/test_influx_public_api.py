@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 import threading
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -25,6 +26,11 @@ METADATA_FIELDS = {
     "longitude",
     "altitude_asl_m",
 }
+
+DISPLAY_FIELDS = ("device_name", "block", "label")
+INVENTORY = json.loads(
+    (Path(__file__).parents[2] / "sensors/data/device_block_map.json").read_text()
+)["by_dev_eui"]
 
 NOW = datetime(2026, 9, 17, tzinfo=timezone.utc)
 CSV = (
@@ -266,3 +272,37 @@ def test_unknown_identity_does_not_inherit_upstream_metadata() -> None:
     assert set(row) == {"time", "sensor", "measurement", "value", *METADATA_FIELDS}
     assert all(row[field] is None for field in METADATA_FIELDS)
     assert "private-" not in json.dumps(row)
+
+
+def test_sensor_identities_match_reading_aliases() -> None:
+    """List every inventory alias once with the display fields its readings carry."""
+    status, body = PublicAPI("secret", b"a" * 32).get("/anonymous/v1/sensors")
+    assert status == 200
+    sensors = body["sensors"]
+    aliases = [item["sensor"] for item in sensors]
+    assert aliases == sorted(set(aliases))
+    assert len(sensors) == len(INVENTORY)
+    # DevEUIs, descriptions, and locations stay with readings only.
+    assert all(set(item) == {"sensor", *DISPLAY_FIELDS} for item in sensors)
+    for dev_eui in INVENTORY:
+        raw = CSV.replace("private-eui", dev_eui)
+        reading = public_rows(raw, Selection.parse("include_metadata=true", NOW), b"a" * 32)[
+            "readings"
+        ][0]
+        assert {field: reading[field] for field in ("sensor", *DISPLAY_FIELDS)} in sensors
+    other_key = PublicAPI("secret", b"b" * 32).get("/anonymous/v1/sensors")[1]
+    assert not set(aliases) & {item["sensor"] for item in other_key["sensors"]}
+
+
+def test_sensor_identities_take_no_parameters_or_standby_queries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The alias list comes from the packaged inventory, not from the standby."""
+    api = PublicAPI("secret", b"a" * 32)
+
+    def fail(_selection: Selection) -> dict:
+        raise AssertionError("The alias list must not query the standby")
+
+    monkeypatch.setattr(api, "query", fail)
+    assert api.get("/anonymous/v1/sensors?measurement=co2")[0] == 400
+    assert api.get("/anonymous/v1/sensors")[0] == 200

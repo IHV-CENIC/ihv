@@ -159,7 +159,8 @@ Dashboards and notebooks use their service-specific authenticated read paths. Th
 reads the `ihv` bucket on the InfluxDB standby, with no primary fallback. It constructs
 responses from approved numeric measurements and source timestamps. It exposes stable
 HMAC-derived aliases by default. With `include_metadata=true`, it also exposes eleven approved
-identity, description, and location fields from the deployed sensor inventory. Exact DevEUI
+identity, description, and location fields from the deployed sensor inventory. Its sensor list
+gives only the device name, block, and label once for each inventory alias. Exact DevEUI
 matches own this projection. Missing matches and values remain null. Raw packets and radio
 metadata remain private.
 

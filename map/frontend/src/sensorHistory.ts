@@ -7,15 +7,17 @@ import {
   normalizeSensorHistorySelection,
   sensorHistoryObject,
   sensorHistoryTimestamp,
-  validateSensorReading,
+  sensorIdentities,
+  validateApiReading,
   type SensorHistory,
   type SensorHistorySelection,
+  type SensorIdentity,
   type SensorReading,
 } from "./sensorHistoryContract.ts";
 
 const API = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1";
-// A full page with inventory metadata is about 2.5 MB, so one page may use up to 4 MiB.
-const MAX_BYTES = 4 * 1024 * 1024;
+// A full page without inventory metadata is about 0.7 MB.
+const MAX_BYTES = 2 * 1024 * 1024;
 const CACHE_MILLISECONDS = 60_000;
 const CACHE_ENTRIES = 8;
 
@@ -55,6 +57,7 @@ function pageFor(
   value: unknown,
   selection: SensorHistorySelection,
   offset: number,
+  identities: ReadonlyMap<string, SensorIdentity>,
 ): { readings: SensorReading[]; nextOffset: number | null } {
   const page = sensorHistoryObject(value);
   const start = sensorHistoryTimestamp(selection.start);
@@ -73,7 +76,7 @@ function pageFor(
     throw new Error("The sensor response does not match the selected window.");
   }
   const readings = page.readings.map((value: unknown) =>
-    validateSensorReading(value, selection),
+    validateApiReading(value, selection, identities),
   );
   return { readings, nextOffset: page.next_offset as number | null };
 }
@@ -83,6 +86,8 @@ export class SensorHistoryClient {
   private readonly request: typeof fetch;
   private readonly now: () => number;
   private readonly cache = new Map<string, { expires: number; history: SensorHistory }>();
+  // The sensor list changes only when the API deploys, so keep the first valid copy.
+  private sensors: Map<string, SensorIdentity> | null = null;
 
   constructor(request: typeof fetch = fetch, now: () => number = Date.now) {
     this.request = request;
@@ -151,6 +156,8 @@ export class SensorHistoryClient {
     this.cache.delete(key);
     const deadline = AbortSignal.timeout(60_000);
     const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    this.sensors ??= sensorIdentities(await this.get("sensors", requestSignal));
+    const identities = this.sensors;
     const readings: SensorReading[] = [];
     let pages = 0;
     let nextOffset: number | null = 0;
@@ -158,7 +165,6 @@ export class SensorHistoryClient {
       requestSignal.throwIfAborted();
       const params = new URLSearchParams({
         ...selection,
-        include_metadata: "true",
         limit: String(PAGE_SIZE),
         offset: String(nextOffset),
       });
@@ -166,6 +172,7 @@ export class SensorHistoryClient {
         await this.get(`readings?${params}`, requestSignal),
         selection,
         nextOffset,
+        identities,
       );
       readings.push(...page.readings);
       nextOffset = page.nextOffset;

@@ -77,11 +77,12 @@ done.
   - [ ] Define the sensor data contract and shared controls. Readings and charts must be
         public. Keep query credentials and the alias key on the server.
     - [x] Resolve map inventory IDs and reading identities through an approved public or
-          authenticated contract. Preserve public API privacy limits. The browser reads
-          `include_metadata=true` and keeps only `device_name`, `block`, and `label`. All 41
-          map sensors match an inventory device name.
-    - [ ] Serve alias identities in one small API response, so the browser can omit per-reading
-          metadata. Metadata raises a full page from about 0.7 MB to 2.5 MB.
+          authenticated contract. Preserve public API privacy limits. The browser keeps only
+          `device_name`, `block`, and `label`. All 41 map sensors match an inventory device
+          name.
+    - [/] Serve alias identities in one small API response, so the browser can omit per-reading
+      metadata. `/anonymous/v1/sensors` lists each inventory alias with its device name, block,
+      and label. Next: pin and deploy the new API image, then roll out the map frontend.
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
           between charts and overlays.
   - [/] Add Apache ECharts for sensor history and comparison.

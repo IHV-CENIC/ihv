@@ -38,6 +38,8 @@ CASES = {
     "reader_output_aggregates_without_another_request": r"""
 let calls = 0;
 const client = new SensorHistoryClient(async (url) => {
+  if (new URL(url).pathname.endsWith("/sensors"))
+    return new Response(JSON.stringify({ sensors: [] }));
   calls++;
   const query = new URL(url).searchParams;
   return new Response(JSON.stringify({

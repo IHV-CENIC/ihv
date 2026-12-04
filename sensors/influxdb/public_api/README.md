@@ -6,10 +6,11 @@
 No account or token is needed.
 
 This API reads the `ihv` bucket on the InfluxDB standby. It requires no client account or
-token. It has no fallback to the primary. It returns JSON through two GET endpoints:
+token. It has no fallback to the primary. It returns JSON through three GET endpoints:
 
 - `https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/measurements`
 - `https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings`
+- `https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/sensors`
 
 ## Public data contract
 
@@ -45,6 +46,20 @@ the inventory snapshot at API deployment, not the sensor location at the observa
 Missing values remain `null`. Unmatched devices and PurpleAir readings return `null` for all
 eleven fields. PurpleAir retains its existing provider-based alias. The existing `sensor` alias
 stays unchanged. Reuse `include_metadata=true` on subsequent pages.
+
+### Sensor list
+
+`/anonymous/v1/sensors` gives one entry for each inventory device. Each entry has the `sensor`
+alias, `device_name`, `block`, and `label`. These are the same values that
+`include_metadata=true` adds to each reading of that alias. The list omits DevEUIs,
+descriptions, and locations, so a device that never reports does not publish them. The list
+comes from the deployed inventory, so it needs no standby query. The endpoint takes no
+parameters. PurpleAir aliases are not in the list, because PurpleAir readings have no inventory
+match.
+
+A client can read the list once and then request readings without metadata. A full page of
+5,000 readings then drops from about 2.5 MB to about 0.7 MB. The map sensor history uses this
+method.
 
 The Python client supports `load_public_readings(..., include_metadata=True)`. It exports the
 eleven metadata columns and uses pages of 10,000 readings. The default client keeps its four

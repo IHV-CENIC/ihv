@@ -18,22 +18,45 @@ const selection = {
   start: "2026-10-26T00:00:00Z",
   stop: "2026-10-27T00:00:00Z",
 };
-const row = {
+// Readings arrive without labels. The client takes them from the sensor list.
+const reading = {
   time: "2026-10-26T12:00:00.123456789Z",
   sensor: "sensor-0123456789abcdef01234567",
   measurement: "temperature",
   value: -3.25,
+};
+const identity = {
+  sensor: reading.sensor,
   device_name: "SDI-12-LS-US915-3",
+  dev_eui: "a8404166ab5c5efb",
   block: "I",
   label: "Weather Station - I",
+  latitude: 38.4553,
+};
+const row = {
+  ...reading,
+  device_name: identity.device_name,
+  block: identity.block,
+  label: identity.label,
 };
 const requests = [];
+const sensorRequests = [];
 const response = (body, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
-function page(url, readings = [row], next = null) {
+// Answer the sensor list and pass every other request to the case's handler.
+const api =
+  (handler, sensors = () => response({ sensors: [identity] })) =>
+  function (url, init) {
+    if (new URL(url).pathname.endsWith("/sensors")) {
+      sensorRequests.push(url);
+      return sensors(url);
+    }
+    return handler.call(this, url, init);
+  };
+function page(url, readings = [reading], next = null) {
   const q = new URL(url).searchParams;
   return {
     source: "influxdb-standby",
@@ -46,29 +69,30 @@ function page(url, readings = [row], next = null) {
     readings,
   };
 }
-const good = async (url, init) => {
+const good = api(async (url, init) => {
   requests.push({ url, init });
   return response(page(url));
-};
+});
 CASE_BODY
 """
 
 CASES = {
     "fetch_uses_its_global_receiver": r"""
-const client = new SensorHistoryClient(async function (url) {
+const client = new SensorHistoryClient(api(async function (url) {
   assert.equal(this, undefined);
   return response(new URL(url).pathname.endsWith("/measurements")
     ? { measurements: ["temperature"] }
     : page(url));
-});
+}));
 assert.deepEqual(await client.measurements(), ["temperature"]);
 assert.deepEqual((await client.read(selection)).readings, [row]);
 """,
     "source_precision_and_privacy": r"""
-const client = new SensorHistoryClient(async (url, init) => {
+const client = new SensorHistoryClient(api(async (url, init) => {
   requests.push({ url, init });
-  return response(page(url, [{ ...row, dev_eui: "private", coordinates: [1, 2] }]));
-});
+  const extra = { dev_eui: "private", coordinates: [1, 2], label: "Spoofed label" };
+  return response(page(url, [{ ...reading, ...extra }]));
+}));
 const result = await client.read(selection);
 assert.deepEqual(result.readings, [row]);
 assert.equal(result.nextOffset, null);
@@ -84,12 +108,12 @@ assert.equal(
 );
 """,
     "empty_decoded_page_still_advances": r"""
-const client = new SensorHistoryClient(async (url) => {
+const client = new SensorHistoryClient(api(async (url) => {
   requests.push(url);
   return response(
     page(url, requests.length === 1 ? [] : [row], requests.length === 1 ? 5000 : null),
   );
-});
+}));
 const result = await client.read(selection);
 assert.equal(result.pages, 2);
 assert.deepEqual(result.readings, [row]);
@@ -100,10 +124,10 @@ assert.equal(first.get("start"), second.get("start"));
 assert.equal(first.get("stop"), second.get("stop"));
 """,
     "page_bound_reports_partial": r"""
-const client = new SensorHistoryClient(async (url) => {
+const client = new SensorHistoryClient(api(async (url) => {
   requests.push(url);
   return response(page(url, [], requests.length * 5000));
-});
+}));
 const result = await client.read(selection);
 assert.equal(result.pages, 4);
 assert.equal(requests.length, 4);
@@ -133,25 +157,25 @@ for (const change of [
   (p) => (p.measurement = "co2"),
   (p) => (p.limit = 50000),
 ]) {
-  const client = new SensorHistoryClient(async (url) => {
+  const client = new SensorHistoryClient(api(async (url) => {
     const p = page(url);
     change(p);
     return response(p);
-  });
+  }));
   await assert.rejects(client.read(selection));
 }
 """,
     "reading_contract": r"""
 for (const bad of [
-  { ...row, sensor: "raw-device-name" },
-  { ...row, measurement: "co2" },
-  { ...row, time: selection.stop },
-  { ...row, time: "2026-10-25T00:00:00Z" },
-  { ...row, time: "invalid" },
-  { ...row, value: "3.25" },
-  { ...row, value: null },
+  { ...reading, sensor: "raw-device-name" },
+  { ...reading, measurement: "co2" },
+  { ...reading, time: selection.stop },
+  { ...reading, time: "2026-10-25T00:00:00Z" },
+  { ...reading, time: "invalid" },
+  { ...reading, value: "3.25" },
+  { ...reading, value: null },
 ]) {
-  const client = new SensorHistoryClient(async (url) => response(page(url, [bad])));
+  const client = new SensorHistoryClient(api(async (url) => response(page(url, [bad]))));
   await assert.rejects(client.read(selection));
 }
 """,
@@ -170,10 +194,10 @@ await client.read(selection);
 assert.equal(requests.length, 2);
 """,
     "cache_eviction": r"""
-const client = new SensorHistoryClient(async (url) => {
+const client = new SensorHistoryClient(api(async (url) => {
   requests.push(url);
   return response(page(url, []));
-});
+}));
 await client.read(selection);
 for (let i = 1; i <= 8; i++)
   await client.read({ ...selection, measurement: "value_" + i });
@@ -182,30 +206,30 @@ assert.equal(requests.length, 10);
 """,
     "failures_do_not_cache_or_echo_upstream": r"""
 let attempt = 0;
-const client = new SensorHistoryClient(async (url) => {
+const client = new SensorHistoryClient(api(async (url) => {
   attempt++;
   if (attempt === 1) return response({ error: "private token" }, 502);
   return response(page(url));
-});
+}));
 await assert.rejects(client.read(selection), (e) => !e.message.includes("private"));
 await client.read(selection);
 assert.equal(attempt, 2);
-const throttled = new SensorHistoryClient(async () =>
+const throttled = new SensorHistoryClient(api(async () =>
   response({ error: "private token" }, 429),
-);
+));
 await assert.rejects(throttled.read(selection), /busy/);
-const broken = new SensorHistoryClient(async () => {
+const broken = new SensorHistoryClient(api(async () => {
   throw new Error("private token");
-});
+}));
 await assert.rejects(broken.read(selection), (e) => !e.message.includes("private"));
 """,
     "cancelled_selection_never_caches": r"""
 const controller = new AbortController();
-const client = new SensorHistoryClient(async (url, init) => {
+const client = new SensorHistoryClient(api(async (url, init) => {
   requests.push(url);
   controller.abort();
   return response(page(url));
-});
+}));
 await assert.rejects(
   client.read(selection, controller.signal),
   (e) => e.name === "AbortError",
@@ -217,29 +241,52 @@ await assert.rejects(
 assert.equal(requests.length, 1);
 """,
     "oversized_and_invalid_response": r"""
-for (const value of ["x".repeat(4 * 1024 * 1024 + 1), "not json"]) {
-  const client = new SensorHistoryClient(async () => new Response(value));
+for (const value of ["x".repeat(2 * 1024 * 1024 + 1), "not json"]) {
+  const client = new SensorHistoryClient(api(async () => new Response(value)));
   await assert.rejects(client.read(selection));
 }
 """,
-    "requests_inventory_metadata_on_every_page": r"""
-const client = new SensorHistoryClient(async (url) => {
+    "sensor_list_labels_readings_by_alias": r"""
+const other = { ...reading, sensor: "sensor-ffffffffffffffffffffffff" };
+const client = new SensorHistoryClient(api(async (url) => {
   requests.push(url);
-  return response(page(url, [row], requests.length === 1 ? 5000 : null));
-});
-await client.read(selection);
-assert.equal(requests.length, 2);
-for (const url of requests)
-  assert.equal(new URL(url).searchParams.get("include_metadata"), "true");
-""",
-    "absent_inventory_metadata_is_null": r"""
-const { device_name, block, label, ...bare } = row;
-const client = new SensorHistoryClient(async (url) => response(page(url, [bare])));
-assert.deepEqual((await client.read(selection)).readings, [
-  { ...bare, device_name: null, block: null, label: null },
+  return response(page(url, [reading, other], requests.length === 1 ? 5000 : null));
+}));
+const first = await client.read(selection);
+assert.deepEqual(first.readings.slice(0, 2), [
+  row,
+  { ...other, device_name: null, block: null, label: null },
 ]);
+await client.read({ ...selection, start: "2026-10-26T06:00:00Z" });
+assert.equal(sensorRequests.length, 1);
+assert.equal(requests.length, 3);
+for (const url of requests) assert.equal(new URL(url).searchParams.has("include_metadata"), false);
 """,
-    "invalid_inventory_metadata_becomes_null": r"""
+    "sensor_list_failure_is_not_cached": r"""
+let attempt = 0;
+const failing = new SensorHistoryClient(
+  api(
+    async (url) => response(page(url)),
+    async () => (++attempt === 1 ? response({ error: "private token" }, 502) : response({ sensors: [identity] })),
+  ),
+);
+await assert.rejects(failing.read(selection), (e) => !e.message.includes("private"));
+assert.deepEqual((await failing.read(selection)).readings, [row]);
+assert.equal(attempt, 2);
+""",
+    "invalid_sensor_list_rejects": r"""
+for (const body of [
+  { sensors: [identity, identity] },
+  { sensors: [{ ...identity, sensor: "raw-device-name" }] },
+  { sensors: "all" },
+  { sensors: Array.from({ length: 1001 }, (_, i) => ({ sensor: "sensor-" + i.toString(16).padStart(24, "0") })) },
+  [],
+]) {
+  const client = new SensorHistoryClient(api(async (url) => response(page(url)), async () => response(body)));
+  await assert.rejects(client.read(selection));
+}
+""",
+    "invalid_inventory_text_becomes_null": r"""
 for (const [extra, expected] of [
   [{ device_name: 12 }, { device_name: null }],
   [{ block: "x".repeat(121) }, { block: null }],
@@ -248,22 +295,20 @@ for (const [extra, expected] of [
   [{ label: "Station \u202e1" }, { label: null }],
   [{ device_name: "" }, { device_name: null }],
   [{ device_name: "   " }, { device_name: null }],
+  [{ device_name: undefined, block: undefined, label: undefined }, { device_name: null, block: null, label: null }],
 ]) {
-  const reading = { ...row, ...extra };
-  const client = new SensorHistoryClient(async (url) => response(page(url, [reading])));
+  const client = new SensorHistoryClient(
+    api(async (url) => response(page(url)), async () => response({ sensors: [{ ...identity, ...extra }] })),
+  );
   assert.deepEqual((await client.read(selection)).readings, [{ ...row, ...expected }]);
 }
 """,
-    "full_metadata_page_fits_the_size_bound": r"""
-const wide = {
-  ...row, dev_eui: "a8404166ab5c5efb", description: "LoRaWAN SDI-12 node ".repeat(15),
-  latitude: 38.4553, longitude: -122.8992, altitude_asl_m: 62.3,
-};
-const client = new SensorHistoryClient(async (url) => {
-  const body = JSON.stringify(page(url, Array(5000).fill(wide)));
-  assert.ok(body.length > 2 * 1024 * 1024);
+    "full_page_fits_the_size_bound": r"""
+const client = new SensorHistoryClient(api(async (url) => {
+  const body = JSON.stringify(page(url, Array(5000).fill(reading)));
+  assert.ok(body.length > 512 * 1024);
   return new Response(body);
-});
+}));
 const { readings } = await client.read(selection);
 assert.equal(readings.length, 5000);
 assert.deepEqual(readings[4999], row);

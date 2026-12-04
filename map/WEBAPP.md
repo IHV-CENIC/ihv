@@ -133,12 +133,13 @@ and the latest source timestamp. The panel also shows the loaded window and fetc
 reading in the final interval** identifies an empty final bucket. Check the source time before
 treating a value as current.
 
-Each alias shows its public inventory label and block when the API has them. The history button
-beside a sensor or a sensor group opens the panel for those map sensors. The panel links them
-to aliases through their inventory device names. After a load, it selects only the matching
-aliases, up to eight. If the measurement has no reading from those sensors in the window, the
-panel says so. Choose a measurement that the sensors report. Reading-based marker colors, block
-shading, and shared chart/map time controls remain planned.
+Each alias shows its public inventory label and block when the API sensor list has them. The
+panel reads that list once and then requests readings without per-reading metadata. The history
+button beside a sensor or a sensor group opens the panel for those map sensors. The panel links
+them to aliases through their inventory device names. After a load, it selects only the
+matching aliases, up to eight. If the measurement has no reading from those sensors in the
+window, the panel says so. Choose a measurement that the sensors report. Reading-based marker
+colors, block shading, and shared chart/map time controls remain planned.
 
 ### Public Scout layer
 
