@@ -82,7 +82,8 @@ done.
           name.
     - [/] Serve alias identities in one small API response, so the browser can omit per-reading
       metadata. `/anonymous/v1/sensors` lists each inventory alias with its device name, block,
-      and label. Next: pin and deploy the new API image, then roll out the map frontend.
+      and label. The API serves it from image `ac5efa52` since December 4. Next: roll out the
+      map frontend.
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
           between charts and overlays.
   - [/] Add Apache ECharts for sensor history and comparison.

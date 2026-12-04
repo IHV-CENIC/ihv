@@ -5,6 +5,12 @@
 - Turn the splat camera in place on left-drag or one-finger drag. Scroll to move along the new
   viewing direction. [Viewer controls](splat/review/README.md#camera-and-panel-state)
 
+- Deploy public API image `sha256:ac5efa52…` from CI job 204460 (`c90d00b8`), so
+  `/anonymous/v1/sensors` serves 26 aliases with display fields only. Its aliases and fields
+  match the metadata readings of the last 24 hours for matric potential, ATMOS temperature, and
+  UV-A. PurpleAir has no inventory entry in either path.
+  [API guide](sensors/influxdb/public_api/README.md)
+
 - List each shaded vineyard block in the **Color by** panel with its value, unit, and the
   number of its devices that have readings. The table gives a text equivalent of the block
   colors. [Map guide](map/WEBAPP.md#boundaries-and-sensors)

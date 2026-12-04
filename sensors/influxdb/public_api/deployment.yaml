@@ -41,7 +41,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: api
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-public-api@sha256:5bbe6ba7b18c3ab43469b7fc5298c1eff9d5d36a4cc71efab9286d836c212425
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-public-api@sha256:ac5efa52050c2b8b2a28f6a20aab706ca9688f2ac860b7aff67677678527a61d
           command: [python, -m, sensors.influxdb.public_api.server]
           workingDir: /app
           env:
