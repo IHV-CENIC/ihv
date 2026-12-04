@@ -137,7 +137,8 @@ in `depth_cm`. The depth comes from the [probe depth record](../data/probe_depth
 reading gets the depth in effect at its observation time. A redeployed probe keeps its old
 depth on readings from before the redeployment. The record keys the SE0X-LS four-probe nodes by
 channel 1–4, and the SE01-LS and TEROS 22 single probes by channel 0. The export leaves
-`probe_channel` blank for single probes.
+`probe_channel` blank for single probes. To record a redeployment, follow the steps in
+[Probe Depth History](../../map/SCHEMA.md#probe-depth-history).
 
 ## Read the export columns
 

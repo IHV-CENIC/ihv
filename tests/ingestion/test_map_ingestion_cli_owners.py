@@ -60,10 +60,13 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
             },
         ),
         (cli_derivative_commands, {"derivative-plan", "i360-stitch-jobs"}),
-        (cli_reference_commands, {"load-boundaries", "load-sensors", "migrate-gis-reference"}),
+        (
+            cli_reference_commands,
+            {"load-boundaries", "load-probe-depths", "load-sensors", "migrate-gis-reference"},
+        ),
     )
     registered = cli_command_registry.COMMANDS
-    assert sum(len(owner.COMMANDS) for owner, _ in owners) == len(registered) == 20
+    assert sum(len(owner.COMMANDS) for owner, _ in owners) == len(registered) == 21
     for owner, expected_names in owners:
         assert owner.__all__ == ["COMMANDS"]
         assert {command.name for command in owner.COMMANDS} == expected_names
@@ -98,7 +101,13 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         name
         for name, command in registered.items()
         if isinstance(command, DirectCommand) and not command.requires_catalog
-    } == {"i360-stitch-jobs", "load-boundaries", "load-sensors", "migrate-gis-reference"}
+    } == {
+        "i360-stitch-jobs",
+        "load-boundaries",
+        "load-probe-depths",
+        "load-sensors",
+        "migrate-gis-reference",
+    }
     parser = cli_parser.build_parser()
     subcommands = next(
         action for action in parser._actions if isinstance(action, argparse._SubParsersAction)

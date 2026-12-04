@@ -4,9 +4,11 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
+import stat
 
 import pytest
 
+from sensors.influxdb.probe_depth_record import main, record_probe_depth_change
 from sensors.influxdb.probe_depths import (
     SINGLE_PROBE_CHANNEL,
     load_probe_depths,
@@ -162,3 +164,79 @@ def test_the_repository_file_assigns_18_inches_to_every_soil_probe() -> None:
     assert depths.probes() == expected
     for dev_eui, channel in expected:
         assert depths.depth_cm(dev_eui, channel, datetime.now(timezone.utc)) == 45.72
+
+
+def write_history(path: Path, *probes: dict) -> Path:
+    """Write a depth record file in the repository shape."""
+    path.write_text(json.dumps({"description": "test", **history(*probes)}, indent=2) + "\n")
+    return path
+
+
+def test_recording_a_redeployment_appends_one_change_in_file_order(tmp_path) -> None:
+    """A recorded change applies from its time. Other probes, key order, and mode stay."""
+    path = write_history(
+        tmp_path / "depths.json",
+        probe(QUAD, 2, (None, 45.72)),
+        probe(SINGLE, SINGLE_PROBE_CHANNEL, (None, 45.72)),
+    )
+    # Image builds copy the working tree file, so a private mode would break non-root readers.
+    path.chmod(0o644)
+    record_probe_depth_change(QUAD.upper(), 2, MOVED, 30.48, path=path)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    document = json.loads(path.read_text())
+    assert list(document) == ["description", "unit", "probes"]
+    assert document["probes"][0]["changes"][-1] == {
+        "effective_from": "2027-03-01T17:30:00Z",
+        "depth_cm": 30.48,
+    }
+    depths = load_probe_depths(path)
+    assert depths.depth_cm(QUAD, 2, MOVED - timedelta(microseconds=1)) == 45.72
+    assert depths.depth_cm(QUAD, 2, MOVED) == 30.48
+    assert depths.depth_cm(SINGLE, SINGLE_PROBE_CHANNEL, MOVED) == 45.72
+
+
+def test_recording_rejects_invalid_changes_and_keeps_the_file(tmp_path) -> None:
+    """An earlier time, a bad depth, a non-UTC time, or a nameless new probe keep the file."""
+    path = write_history(
+        tmp_path / "depths.json", probe(QUAD, 2, (None, 45.72), (MOVED.isoformat(), 30.0))
+    )
+    before = path.read_text()
+    for args, message in (
+        ((QUAD, 2, MOVED, 20.0), "later"),
+        ((QUAD, 2, MOVED + timedelta(days=1), 0.0), "depth"),
+        ((QUAD, 3, MOVED, 20.0), "device name"),
+        ((QUAD, 2, datetime(2027, 3, 2), 20.0), "UTC"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            record_probe_depth_change(*args, path=path)
+    assert path.read_text() == before
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_recording_a_first_deployment_adds_the_probe(tmp_path) -> None:
+    """A new probe needs its device name and has no depth before its first change."""
+    path = write_history(tmp_path / "depths.json", probe(QUAD, 2, (None, 45.72)))
+    record_probe_depth_change(QUAD, 3, MOVED, 30.48, path=path, device_name="SE0X-LS-1")
+    entry = json.loads(path.read_text())["probes"][-1]
+    assert (entry["device_name"], entry["probe_channel"]) == ("SE0X-LS-1", 3)
+    depths = load_probe_depths(path)
+    assert depths.depth_cm(QUAD, 3, MOVED - timedelta(seconds=1)) is None
+    assert depths.depth_cm(QUAD, 3, MOVED) == 30.48
+
+
+def test_change_rows_list_each_change_with_a_null_start() -> None:
+    """The catalog loader gets one row per change, with None for the start of history."""
+    depths = parse_probe_depths(
+        history(probe(QUAD, 2, (None, 45.72), ("2027-03-01T17:30:00Z", 30.48)))
+    )
+    assert depths.change_rows() == [(QUAD, 2, None, 45.72), (QUAD, 2, MOVED, 30.48)]
+
+
+def test_the_record_command_reports_the_change(tmp_path, capsys) -> None:
+    """The command line records one change and prints it, or exits 2 with the rule it broke."""
+    path = write_history(tmp_path / "depths.json", probe(QUAD, 2, (None, 45.72)))
+    args = ["record", "--dev-eui", QUAD, "--channel", "2", "--depth-cm", "30.48"]
+    assert main([*args, "--effective-from", "2027-03-01T17:30:00Z", "--file", str(path)]) == 0
+    assert json.loads(capsys.readouterr().out)["depth_cm"] == 30.48
+    assert main([*args, "--effective-from", "2027-03-01T17:00:00Z", "--file", str(path)]) == 2
+    assert "later" in capsys.readouterr().err

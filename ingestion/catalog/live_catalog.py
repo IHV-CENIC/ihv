@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from ingestion.catalog.live_catalog_audit import LiveCatalogAudit
 from ingestion.catalog.live_catalog_dataset_queries import LiveDatasetQuery
 from ingestion.catalog.live_catalog_dataset_writes import LiveDatasetWriter
 from ingestion.catalog.live_catalog_gis_reference import LiveGisReferenceCatalog
+from ingestion.catalog.live_catalog_probe_depths import sync_probe_depths
 from ingestion.catalog.live_catalog_related_record_queries import LiveRelatedRecordQuery
 from ingestion.catalog.live_catalog_related_record_writes import LiveRelatedRecordWriter
 from ingestion.catalog.live_catalog_schema import (
@@ -26,6 +27,9 @@ from ingestion.catalog.live_catalog_spatial import (
 )
 from ingestion.catalog.live_catalog_stac import LiveStacCatalog
 from k8s.runtime.incluster_runtime import require_incluster_runtime
+
+if TYPE_CHECKING:
+    from sensors.influxdb.probe_depths import ProbeDepths
 
 
 def _connect(**kwargs: Any) -> Any:
@@ -205,6 +209,21 @@ class LiveCatalogStore:
             sensor,
             kind="sensor",
         )
+
+    def save_probe_depths(self, depths: ProbeDepths, *, source_uri: str) -> dict[str, Any]:
+        """Insert new probe depth changes and update changed depths, with audit rows.
+
+        Rows that only the catalog has stay, and the result lists them.
+
+        Args:
+            depths: Validated probe depth record.
+            source_uri: Name of the depth record, stored on each written row.
+
+        Returns:
+            Inserted, updated, and unchanged counts, and the catalog-only row identities.
+        """
+
+        return sync_probe_depths(self.connection, self.schema, depths, source_uri=source_uri)
 
 
 __all__ = ["LiveCatalogStore"]

@@ -205,6 +205,19 @@ def build_live_catalog_schema_plan(schema: str) -> LiveCatalogSchemaPlan:
         )
         """,
         f"""
+        create table if not exists {schema}.map_catalog_probe_depths (
+            dev_eui text not null check (dev_eui ~ '^[0-9a-f]{{16}}$'),
+            probe_channel smallint not null check (probe_channel between 0 and 4),
+            effective_from timestamptz not null check (effective_from < 'infinity'),
+            depth_cm double precision not null
+                check (depth_cm > 0 and depth_cm < 'infinity'),
+            source_uri text not null,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now(),
+            primary key (dev_eui, probe_channel, effective_from)
+        )
+        """,
+        f"""
         create table if not exists {schema}.map_catalog_audit (
             audit_id bigserial primary key,
             record_type text not null,

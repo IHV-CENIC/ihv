@@ -8,11 +8,14 @@ not supported by the report-local filesystem backend.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping, Protocol, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Protocol, Sequence
 
 from ingestion.catalog.dataset_contracts import DatasetRecord
 from ingestion.contracts.related_record_contracts import RelatedRecordKind
 from ingestion.catalog.store import CatalogStore as _CatalogStore
+
+if TYPE_CHECKING:
+    from sensors.influxdb.probe_depths import ProbeDepths
 
 
 class DatasetQuery(Protocol):
@@ -147,6 +150,10 @@ class _LiveSpatialCatalogStore(Protocol):
 
     def save_sensor(self, sensor: Mapping[str, Any]) -> str:
         """Persist one parsed sensor and return its live location."""
+        ...
+
+    def save_probe_depths(self, depths: ProbeDepths, *, source_uri: str) -> dict[str, Any]:
+        """Insert and update probe depth changes, and report rows only the catalog has."""
         ...
 
     @property

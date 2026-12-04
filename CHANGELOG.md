@@ -10,6 +10,14 @@
   protected skyline than DA3 0.50 and leaves more sky opacity on the same 52 held-out views.
   [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
+- Check the map layer controls and the overlay legend live. Each layer has a visibility toggle
+  and opacity. The soil matric temperature legend keeps its 10.7–12.9 °C scale with 41, 32, or
+  0 sensors selected. Labels and markers draw above imagery and block shading.
+
+- Skip absent imagery layers when the map applies imagery visibility and opacity. A basemap
+  switch removes them until the new style loads, and one switch logged 300 console errors.
+  `applyCatalogRasterState` in `mapCatalogRaster.ts` now holds this rule.
+
 - Publish the 2k DA3 and PaGeR splats for the adjacent B North i360 walk. Compare the same 52
   held-out views. DA3 clears more sky, while PaGeR keeps more of the protected skyline.
   [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)
@@ -22,6 +30,15 @@
 - Deploy map frontend image `5383580975e9` from CI job 204702. Colored sensor markers now draw
   above gray markers at the same position, and the basemap turns gray while **Color by** shows
   readings. The live check passed for both.
+
+- Add the `gis.map_catalog_probe_depths` catalog table and the `load-probe-depths` loader. The
+  loader inserts new depth changes and updates changed depths, with one audit row per write. It
+  never deletes a row, and a table lock lets only one load run at a time.
+  `python3 -m sensors.influxdb.probe_depth_record record` adds a redeployment to
+  `sensors/data/probe_depths.json`. It validates the whole file first and keeps the key order
+  and file mode. The full schema plan passed in a throwaway Pod with the live catalog image
+  (PostGIS 3.6.4, PostgreSQL 18.6). The Dagster image now holds the depth module and file. See
+  [Probe Depth History](map/SCHEMA.md#probe-depth-history).
 
 - Add `include_depth=true` to the public readings API. Each soil and matric reading of a
   recorded probe then carries `depth_cm` at its observation time, and other readings carry

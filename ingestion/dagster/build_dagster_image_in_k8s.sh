@@ -188,6 +188,8 @@ else
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/config/cluster-node-exclusions.json"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/k8s_service_account.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/incluster_runtime.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/influxdb/probe_depths.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/data/probe_depths.json"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_batch_api.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_job_commands.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/diagnostics/nextcloud_temp_files.py"

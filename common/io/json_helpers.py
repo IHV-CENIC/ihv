@@ -298,14 +298,16 @@ def write_json_object_atomically(
     *,
     parent_mode: int | None = None,
     file_mode: int | None = None,
+    sort_keys: bool = True,
 ) -> None:
-    """Atomically replace an object-shaped JSON document with stable key ordering.
+    """Atomically replace an object-shaped JSON document, with stable key order by default.
 
     Args:
         path: Destination JSON document location.
         payload: Object-shaped content to persist.
         parent_mode: Optional permissions applied to the destination directory.
         file_mode: Optional permissions applied before the temporary file becomes visible.
+        sort_keys: Order object keys lexically. ``False`` keeps the payload's key order.
 
     Side Effects:
         Creates missing parent directories and replaces ``path`` through a unique temporary
@@ -322,7 +324,7 @@ def write_json_object_atomically(
     ) as temporary_file:
         temporary = Path(temporary_file.name)
     try:
-        write_json(temporary, payload, sort_keys=True)
+        write_json(temporary, payload, sort_keys=sort_keys)
         if file_mode is not None:
             temporary.chmod(file_mode)
         temporary.replace(path)
