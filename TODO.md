@@ -67,33 +67,18 @@ done.
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
-  receipt passes an independent destination-only readback. Wait: the early copy ends at its
-  23:24 UTC deadline on December 4. Then patch the East CronJob image before its 10:13 UTC run
-  on December 5. The first receipt needs about three daily runs.
-  - [WAIT] Verify the early East copy `ihv-data-mirror-east-early-1204`. It starts from the
-    CronJob template when the December 4 West refresh ends, about 7 hours before the 10:13 UTC
-    schedule. Its affinity also excludes `ucm-fiona01` and `k8s-chase-ci-07`. The CronJob stays
-    suspended while the copy and its reader run, because a manual Job does not count for
-    `concurrencyPolicy: Forbid`. The observer removes the suspension after both end. Check the
-    Job within the 20-hour limit, its receipt on the East claim, and an independent
-    destination-only readback. If the observer stops early, remove the suspension by hand after
-    the writer ends. [Early copy](tmp/tasks/dev/east-early-copy-1204/) At 14:40 UTC on December
-    4, the third attempt `ihv-data-mirror-east-early-1204c` read the source at 133.6 MB/s. Its
-    source checksums end at about 22:10 UTC. It then needs a second full read of the East
-    claim, about 18.8 hours, so it fails at its 23:24 UTC deadline. The sequential worker needs
-    about 38 hours per run. On December 4 the user chose proof reuse over a longer deadline, so
-    this copy ends at its deadline and keeps its copied files. Record its end.
-    [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md) The December 2 copy
-    failed when its node went `NotReady` at 14:43 UTC. On December 3 node remediation evicted
-    the copy after 32 seconds. [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md) An
-    observer saves the Job, Pods, and logs at completion, then starts the reader with the
-    producer image. A follow-up script then records peak memory, CPU, and the stage timeline
-    for the six measurement subtasks.
-    [Measurements](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/measurements/README.md),
-    [December 4 observer](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/README.md),
-    [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
-    [readback and activation checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
-    Wait: the copy ends at its 23:24 UTC deadline on December 4. Then record its end.
+  receipt passes an independent destination-only readback. Wait: the East CronJob run at 10:13
+  UTC on December 5 with image `09bf1032`, which reuses file proofs. Observer PID 75216 records
+  it. The first receipt needs about three daily runs.
+  [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
+  - [x] Run the early East copy `ihv-data-mirror-east-early-1204c` from the CronJob template.
+        It ended at its 20-hour deadline at 23:23:54 UTC on December 4, as the user chose. It
+        kept its copied files without a receipt. Its last output came at 22:52:55 UTC in the
+        inventory stage, and it then waited on I/O for 31 minutes. The observer released the
+        schedule hold at 23:25:17 UTC. [End](tmp/tasks/dev/east-early-copy-1204/README.md#end),
+        [eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md),
+        [measurements](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/measurements/README.md),
+        and [readback checks](tmp/tasks/dev/east-readback-budget-2256-TVncWT/README.md).
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow

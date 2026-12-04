@@ -31,6 +31,11 @@
   above gray markers at the same position, and the basemap turns gray while **Color by** shows
   readings. The live check passed for both.
 
+- Set the East mirror CronJob to image `09bf1032`, which reuses file proofs, for its 10:13 UTC
+  run on December 5. The early East copy ended at its 20-hour deadline at 23:23:54 UTC, as
+  chosen. It kept its copied files without a receipt. It waited on I/O for its last 31 minutes.
+  [Early copy end](tmp/tasks/dev/east-early-copy-1204/README.md#end)
+
 - Deploy public API image `70c7ca17` with `include_depth=true`. Readings exports now request
   `depth_cm` from the API and no longer read the depth file, so each reading has one depth
   source. `depth_cm` now follows the quality columns. A live one-hour soil export gave 45.72 cm
