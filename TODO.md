@@ -473,7 +473,10 @@
       Ask the user for a time first, because the public API pauses. Keep the south-east claim
       until the user approves its deletion.
       [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md) and
-      [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md)
+      [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md) On December 4 the
+      claim, the copy Job, and the new patch file passed server dry runs, and a test Pod passed
+      the copy script. The stop takes about 10 minutes, from :10 to :35 of one hour.
+      [Prepared files and runbook](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md)
 
 - [/] Apply the West-first rule to the other persistent database Pods outside West. These ran
   on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
