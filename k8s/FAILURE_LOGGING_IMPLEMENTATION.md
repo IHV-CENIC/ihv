@@ -208,19 +208,20 @@ The ThingsBoard/InfluxDB Prometheus bridge uses the shared failure runtime image
 `prometheus-alert` identities use `--state-owner-*` arguments so each alert series retains
 independent transition state on the single `ihv-prometheus-alert-email` CronJob annotation.
 `prometheus_alert_contract.py` owns pure series identity, filtering, prior-state selection, and
-operator reasons; `prometheus_alert_query.py` owns scoped PromQL/rule transport, parsing,
-annotation enrichment, and bounded retries; `prometheus_alert_email_bridge.py` retains SMTP,
-consecutive-failure state, outage, and CLI orchestration. `prometheus_alert_routing.py` sends
-only critical series to immediate messages. `prometheus_alert_digest.py` and
-`send_k8s_alert_digest.py` send the other series in one audited digest every four hours.
-`prometheus_alert_history.py` reads the alert history for that digest. The failure runtime
-image includes all of these owners.
+operator reasons. `prometheus_alert_query.py` owns scoped PromQL/rule transport, parsing,
+annotation enrichment, and bounded retries. `prometheus_alert_email_bridge.py` retains SMTP,
+outage, and CLI orchestration. `prometheus_alert_poll_state.py` keeps the consecutive-failure
+and recovery-confirmation counts. `prometheus_alert_routing.py` sends only critical series to
+immediate messages. `prometheus_alert_digest.py` and `send_k8s_alert_digest.py` send the other
+series in one audited digest every four hours. `prometheus_alert_history.py` reads the alert
+history for that digest. The failure runtime image includes all of these owners.
 
 The Prometheus bridge, Mac external cluster monitor, and local archive watchdog route their
-explicit delivery-test commands through `send_delivery_validation_pair`. That owner forces a
-temporary file state backend, enables the intentional failure and recovery notifications, and
-restores the prior environment afterward, so validation cannot touch production transition
-state or inherit steady-state notification suppression.
+explicit delivery-test commands through `send_delivery_validation_pair` in
+`k8s_failure_alert_monitor.py`. That owner forces a temporary file state backend, enables the
+intentional failure and recovery notifications, and restores the prior environment afterward,
+so validation cannot touch production transition state or inherit steady-state notification
+suppression.
 
 Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key directly to
 `LOG_S3_ENDPOINT_URL`; they do not inherit the generic S3 endpoint setting as a fallback.

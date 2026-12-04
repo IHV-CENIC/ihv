@@ -161,12 +161,12 @@ Kubernetes API capture. The persistence CLI exposes the same mode as `--command-
 requires an included bundle with `stdout.log` and `stderr.log`. The default mode retains
 Kubernetes resource capture. Callers must keep secrets out of command arguments and output.
 
-Seven modules own the alert path: `k8s.failure_logging.k8s_failure_alert_state`,
+Eight modules own the alert path: `k8s.failure_logging.k8s_failure_alert_state`,
 `k8s.failure_logging.k8s_failure_alert_state_runtime`,
 `k8s.failure_logging.k8s_failure_alert_notification`,
 `k8s.failure_logging.k8s_failure_alert_smtp`, `k8s.failure_logging.k8s_failure_alert_audit`,
-`k8s.failure_logging.k8s_failure_alert_delivery`, and
-`k8s.failure_logging.send_k8s_failure_alert`.
+`k8s.failure_logging.k8s_failure_alert_delivery`, `k8s.failure_logging.send_k8s_failure_alert`,
+and `k8s.failure_logging.k8s_failure_alert_monitor`.
 
 They persist transition-aware workload state and select its local or Kubernetes backend. They
 compose notifications and run SMTP delivery. They retain the prepared/SMTP-accepted delivery
@@ -175,9 +175,10 @@ optional wrapper alerts through separate direct owners.
 
 Python monitors submit one typed `AlertTransition` request directly, while shell callers retain
 the stable command-line adapter. Local monitors also share file-backed state/recovery
-environment setup. Four monitors reuse the sender-owned temporary formatted-JSON diagnostic
-lifecycle. They are the local archive watchdog, the external cluster monitor, the cluster
-archive dead-man, and Prometheus bridge firing-series alerts.
+environment setup. Four monitors reuse the temporary formatted-JSON diagnostic lifecycle in
+`k8s_failure_alert_monitor`, which holds these shared monitor helpers. They are the local
+archive watchdog, the external cluster monitor, the cluster archive dead-man, and Prometheus
+bridge firing-series alerts.
 
 The local archive watchdog, the external cluster monitor, and the Prometheus bridge share more.
 They also share delivery-validation parsing and the isolated intentional failure/recovery
@@ -196,9 +197,10 @@ These modules own the Prometheus path:
 - `k8s.monitoring.prometheus_alert_history` reads the alert history for the warning digest.
 - `k8s.monitoring.prometheus_alert_routing` sends only critical series to immediate messages.
   It also clears warning records from before that rule, once.
-- `k8s.monitoring.prometheus_alert_email_bridge` retains SMTP, consecutive-failure and
-  recovery-confirmation state, outage, and CLI orchestration for per-series deduplication on
-  one CronJob.
+- `k8s.monitoring.prometheus_alert_poll_state` keeps the consecutive-failure and
+  recovery-confirmation counts in the bridge state.
+- `k8s.monitoring.prometheus_alert_email_bridge` retains SMTP, outage, and CLI orchestration
+  for per-series deduplication on one CronJob.
 - `k8s.monitoring.prometheus_alert_digest` sends the other series in one digest every four
   hours. See [severity routing](monitoring/README.md#severity-routing-and-the-warning-digest).
 

@@ -367,7 +367,9 @@ These owners split the bridge and the digest:
   migration.
 - `k8s.monitoring.prometheus_terminal_job_alerts` owns terminal Job confirmation and the
   pending delivery queue.
-- The bridge itself retains SMTP, consecutive-failure state, outage, and CLI orchestration.
+- `k8s.monitoring.prometheus_alert_poll_state` keeps the consecutive-failure and
+  recovery-confirmation counts in the bridge state.
+- The bridge itself retains SMTP, outage, and CLI orchestration.
 - `k8s.monitoring.prometheus_alert_digest` owns the digest window, summary, and text.
   `k8s.failure_logging.send_k8s_alert_digest` sends it through the audited path.
 

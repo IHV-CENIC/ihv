@@ -2,6 +2,17 @@
 
 ## 2026-12-04
 
+- Split the two alert modules that were over 500 lines. Behavior is unchanged.
+  - `k8s.failure_logging.k8s_failure_alert_monitor` holds the four helpers that Python monitors
+    use with the sender. They set the file-backed environment, parse the delivery-validation
+    flag, write the JSON diagnostics file, and send the isolated validation pair. The sender
+    went from 519 to 370 lines.
+  - `k8s.monitoring.prometheus_alert_poll_state` holds the bridge's query-failure streak and
+    recovery confirmations behind `record_fetch_failure`, `clear_fetch_failures`, and
+    `confirmed_recoveries`. The bridge went from 521 to 426 lines.
+  - Both modules are in the runtime asset list, so the next `ihv-failure-runtime` image carries
+    them.
+
 - Run the sorter child from its own image folder. The first natural run of the sorter template,
   at 09:00 UTC on December 4, failed at import. The container works in `/scripts`, and the
   failure runtime marks `common` as a regular package there, so Python ignored the image's
