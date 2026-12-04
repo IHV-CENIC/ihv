@@ -464,14 +464,15 @@ restore read all 85 and recovered four buckets. Four of five sampled historical 
 matched the live primary. The July 27–August 3 `ihv` window differed: the restore exposed five
 measurements absent from live, totaling 89,013 extra Flux records. Counts for the 52 shared
 measurements matched exactly, and the archived shard TSM file matched the live file by SHA-256.
-The cause and recovery semantics of the reappearing measurements remain open. See the
-[restore drill](../../../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md) and the
-[sensor TODO](../../TODO.md#sensor-databases).
+See the [restore drill](../../../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
 
-A later read-only listing found only the TSM file inside the July shard 53 archive. It did not
-contain the live TSI index or a tombstone file. TSM index scans found keys for all five
-restored-only measurements. This supports lost delete or index state during restore, but the
-exact mechanism and a safe recovery procedure still need proof.
+The October 4 recovery found the cause. Damaged shard field metadata on the live primary hid
+rows that the TSM files still held. A restore rebuilds that metadata, so the rows came back.
+The restore was correct. An offline field-metadata rebuild with TSM hash checks repaired
+production, and a full-history audit then matched all 55,515,098 valid source field records. On
+December 4, live counts for the July window matched the September restore exactly. See the
+[October 4 recovery record](../../../k8s/monitoring/incidents/2026-10-04-influx-field-recovery.md)
+and the [December 4 check](../../../tmp/tasks/sensors/influx-restore-fidelity-1204/README.md).
 
 ## Central maintenance
 
