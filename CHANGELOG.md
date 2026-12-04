@@ -2,6 +2,9 @@
 
 ## 2026-12-04
 
+- Turn the splat camera in place on left-drag or one-finger drag. Scroll to move along the new
+  viewing direction. [Viewer controls](splat/review/README.md#camera-and-panel-state)
+
 - Use the overview scale for lateral pan even near the orbit point. Slow scrolls make small
   moves, and fast scrolls move the camera farther. [Viewer controls](splat/review/README.md)
 

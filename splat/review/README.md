@@ -58,10 +58,11 @@ same coordinate frame. An independent experiment can declare a camera frame in t
 retain its own position. Panel size and collapse remain shared in the browser tab. Invalid
 saved views are ignored. Controls remain usable when browser storage is unavailable.
 
-Scroll over the scene to move the camera forward or backward along its viewing direction. Slow
-scrolls make small moves, and fast scrolls travel farther. Right-drag uses the overview scale
-for lateral pan, so the drag still works near the orbit point. Middle-drag and pinch also move
-the camera and orbit target together.
+Left-drag or drag with one finger to look around from the current camera position. Scroll over
+the scene to move forward or backward along the new viewing direction. Slow scrolls make small
+moves, and fast scrolls travel farther. Right-drag uses the overview scale for lateral pan at
+any distance from the look target. Middle-drag and pinch also move the camera and look target
+together.
 
 The floater includes **reset pos.**, which returns to the selected model's overview. Its
 collapse button hides all floater content, including controls added by the overlay modules.

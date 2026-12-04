@@ -29,11 +29,16 @@ function attachCameraMovement(camera, controls) {
   const canvas = controls.domElement;
   const overviewDistance = controls.getDistance();
   const movement = camera.position.clone();
+  const lookOffset = movement.clone();
+  const lookUp = movement.clone();
+  const lookRight = movement.clone();
   const touches = new Map();
-  let middleDrag = null;
+  let mouseDrag = null;
   let lastWheelTime = 0;
   let lastWheelDirection = 0;
   controls.enableZoom = false;
+  controls.enableRotate = false;
+  controls.touches.ONE = null;
 
   controls.addEventListener("start", () => {
     // OrbitControls scales pan by the orbit radius. Use the overview scale for every drag.
@@ -51,6 +56,34 @@ function attachCameraMovement(camera, controls) {
       .multiplyScalar((pixels * verticalSpan) / canvas.clientHeight);
     camera.position.add(movement);
     controls.target.add(movement);
+    controls.update();
+  }
+
+  function stopPanMomentum() {
+    if (!controls.enableDamping) return;
+    const position = camera.position.clone();
+    const target = controls.target.clone();
+    // Clear the remaining pan offset and keep the position at the start of the look gesture.
+    controls.enableDamping = false;
+    controls.update();
+    camera.position.copy(position);
+    controls.target.copy(target);
+    controls.update();
+    controls.enableDamping = true;
+  }
+
+  function lookAround(dx, dy) {
+    if (!controls.enabled || (!dx && !dy) || !canvas.clientHeight) return;
+    const radiansPerPixel = (2 * Math.PI * controls.rotateSpeed) / canvas.clientHeight;
+    lookUp.copy(camera.up).normalize();
+    lookOffset.subVectors(controls.target, camera.position);
+    lookOffset.applyAxisAngle(lookUp, -dx * radiansPerPixel);
+    lookRight.crossVectors(lookOffset, lookUp).normalize();
+    const polar = lookOffset.angleTo(lookUp);
+    // Keep the viewing direction clear of the poles, where the right axis is undefined.
+    const nextPolar = Math.max(1e-6, Math.min(Math.PI - 1e-6, polar + dy * radiansPerPixel));
+    lookOffset.applyAxisAngle(lookRight, polar - nextPolar);
+    controls.target.copy(camera.position).add(lookOffset);
     controls.update();
   }
 
@@ -85,21 +118,29 @@ function attachCameraMovement(camera, controls) {
   canvas.addEventListener("pointerdown", (event) => {
     if (!controls.enabled) return;
     if (event.pointerType === "touch") {
+      if (touches.size === 0) stopPanMomentum();
       touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     } else if (event.button === 1) {
-      middleDrag = { id: event.pointerId, y: event.clientY };
+      mouseDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, mode: "travel" };
       event.preventDefault();
+    } else if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      stopPanMomentum();
+      mouseDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, mode: "look" };
     }
   });
   canvas.addEventListener("pointermove", (event) => {
-    if (middleDrag?.id === event.pointerId) {
-      moveForward(middleDrag.y - event.clientY);
-      middleDrag.y = event.clientY;
+    if (mouseDrag?.id === event.pointerId) {
+      if (mouseDrag.mode === "travel") moveForward(mouseDrag.y - event.clientY);
+      else lookAround(event.clientX - mouseDrag.x, event.clientY - mouseDrag.y);
+      mouseDrag.x = event.clientX;
+      mouseDrag.y = event.clientY;
       return;
     }
     const touch = touches.get(event.pointerId);
     if (!touch) return;
-    if (touches.size === 2) {
+    if (touches.size === 1) {
+      lookAround(event.clientX - touch.x, event.clientY - touch.y);
+    } else if (touches.size === 2) {
       const [first, second] = touches.values();
       const other = touch === first ? second : first;
       const previousDistance = Math.hypot(touch.x - other.x, touch.y - other.y);
@@ -111,8 +152,8 @@ function attachCameraMovement(camera, controls) {
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     canvas.addEventListener(type, (event) => {
-      touches.delete(event.pointerId);
-      if (middleDrag?.id === event.pointerId) middleDrag = null;
+      if (touches.delete(event.pointerId) && touches.size === 1) stopPanMomentum();
+      if (mouseDrag?.id === event.pointerId) mouseDrag = null;
     });
   }
 }

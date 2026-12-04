@@ -12,6 +12,9 @@ done.
 
 ## Priority Tasks
 
+- [x] Turn the splat camera in place on left-drag. Verified look direction, scroll travel,
+      reload, and reset in the public viewer.
+
 - [x] Keep lateral pan responsive near the orbit point and scale scroll travel by speed. Verify
       both controls in the public viewer.
 
