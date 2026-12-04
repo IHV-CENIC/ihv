@@ -15,12 +15,13 @@
   [Alert windows](tmp/tasks/dev/health-review-1204/README.md)
   - [x] Write the routing, the bridge migration, the digest CronJob, and their tests. The full
         `tests/k8s` and `tests/dev` run and `make mypy` passed.
-  - [ ] Deploy. Build the `ihv-failure-runtime` image from the pushed commit. Run
-        `python -m k8s.images.update_failure_runtime_image <repo@sha256>` for the 37 pins. Run
-        the quiet sender probes. Then run `reconcile_thingsboard_influxdb_alerts.sh`. Do not
-        run the reconcile script before the pin update, because the digest manifest pins the
-        old image. Check the bridge log for the migration line and the first digest at the next
-        slot.
+  - [x] Deploy. Runtime `e445cdde` passed the quiet digest probe and both wrapper probes. The
+        37 pins moved to it, and the reconcile script ran at 05:41 UTC on December 4. The
+        bridge migration cleared 176 warning records with no recovery message and kept the one
+        critical record.
+        [Qualification and deploy](tmp/tasks/dev/alert-digest-qualify-1204/README.md)
+  - [ ] Check the first digest at 23:00 PST on December 3 (07:00 UTC December 4). Read its Job
+        log and the delivery audit, and confirm one email and one Slack post.
   - [ ] Retry a failed Slack post in the digest. Now a failed post leaves the window open, so
         the next slot sends the email again.
   - [ ] Keep the first window when the first digest run fails. Now the next run starts at the
@@ -302,11 +303,11 @@
     03:43 UTC failed in 5 seconds, because its node `ucm-fiona01` was not Ready and Qdrant was
     down. The wrapper ran and kept the traceback. Check its `_logs` copy with the others.
     [Qdrant run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-qdrant-run)
-    After the December 4 and 5 checks of `ad305d56`, pin runtime `9d62ee0af657` from
-    pipeline 95920. It adds the deadline upload, the 30-second upload limit, and
-    `FAILURE_LOG_HIDE_S3_KEYS`. At 23:54 UTC on December 3, probes of both wrappers on it hid
-    both keys from the command, sent `TERM` to the command at the delete, and read each bundle
-    back from S3. [Probes](tmp/tasks/dev/s3-keys-hidden-1203/README.md#cluster-probe)
+    The repository now pins runtime `e445cdde`, which holds the `9d62ee0af657` changes: the
+    deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On December 4
+    its wrapper probes passed as on December 3. After the December 4 and 5 checks of
+    `ad305d56`, move these five CronJobs to it live.
+    [Probes](tmp/tasks/dev/alert-digest-qualify-1204/README.md#wrapper-probes)
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
     the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python
@@ -328,13 +329,17 @@
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
-- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. All 30 repository
-  references and both MCP restart senders now use `ad305d56`, and tests require that digest.
-  Every live consumer runs it. The last eight senders moved at 16:43 UTC on December 3, and the
-  sorter moved with its template at 17:24 UTC. Before that, a quiet import probe passed, and
-  each server diff showed only the runtime, package paths, env order, and one image digest pin.
-  Both dead-man checks, the Dagster Pod health check, and the CephFS free-space check passed on
-  `ad305d56` by 17:01 UTC. Every sender posts failures to the IHV Slack through
+- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. On December 4 the 37
+  repository references moved to `e445cdde` for the alert digest, and tests require that
+  digest. Live, the alert bridge, the digest, and both dead-man checks run it. Every other live
+  consumer and both MCP restart senders still run `ad305d56`. Move them in batches after the
+  December 4 and 5 natural checks of `ad305d56` below.
+  [Qualification](tmp/tasks/dev/alert-digest-qualify-1204/README.md) On December 3 every live
+  consumer moved to `ad305d56`. The last eight senders moved at 16:43 UTC on December 3, and
+  the sorter moved with its template at 17:24 UTC. Before that, a quiet import probe passed,
+  and each server diff showed only the runtime, package paths, env order, and one image digest
+  pin. Both dead-man checks, the Dagster Pod health check, and the CephFS free-space check
+  passed on `ad305d56` by 17:01 UTC. Every sender posts failures to the IHV Slack through
   `ihv-failure-slack`, which the email flag does not stop. A probe must therefore set
   `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the December 4 natural
   runs that were to gate it, because every sender path had passed a probe on `ad305d56`. A
@@ -347,6 +352,13 @@
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   and
   [wrapper probes](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#python-wrapper-sender-on-ad305d56)
+  - [ ] Put the Splat scene runner under the shared pin. Its `install-submission-archive` init
+        container in `splat/k8s/jobs/scene-runner.job.yaml` still pins `6336a086` from
+        November 26. `k8s/images/update_failure_runtime_image.py` does not read
+        `splat/k8s/jobs`, so the December 3 and 4 moves missed it. The runner calls
+        `run_with_python_failure_logging` from that package. Probe a rejected child Job
+        submission on `e445cdde` first. Then add the folder to the updater, raise its count to
+        38, and pin the template.
 
 - [/] Verify the first natural run of the repository sorter template at 09:00 UTC on
   December 4. The template reads PostGIS boundaries in

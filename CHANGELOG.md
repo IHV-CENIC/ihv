@@ -20,6 +20,13 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Deploy the two-level alert delivery. Runtime `e445cdde` passed a quiet digest probe that
+  rendered 24 hours of live warnings, and both wrapper probes. The 37 runtime pins moved to it.
+  The alert bridge, the digest CronJob, and both dead-man checks run it live. Other consumers
+  keep `ad305d56` until their natural checks pass. The bridge's first poll cleared 176 warning
+  records without recovery messages and kept the one critical record. The first digest runs at
+  23:00 PST. ([qualification and deploy](tmp/tasks/dev/alert-digest-qualify-1204/README.md))
+
 - Move six services off unstable West nodes, with the user's approval. The new `core-services`
   node profile lists the eight West nodes that booted six or more times in seven days, among
   them `ucm-fiona01.ucmerced.edu` (21 boots) and `fiona8-1.calit2.uci.edu` (6). Sensor
