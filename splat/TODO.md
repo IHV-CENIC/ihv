@@ -43,9 +43,10 @@ done.
       more skyline foliage and leaves more sky opacity. Keep both controls.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
-- [/] Train an intermediate PaGeR cutoff on the adjacent walk. Reuse the saved sky scores.
-  Select the cutoff on the 496 training views and compare the same 52 held-out renders against
-  raw PaGeR, raw DA3, DA3 0.90, and SegFormer.
+- [x] Select PaGeR 0.95 on the 496 adjacent-walk training masks, train and publish the 2k
+      export, and score the same 52 held-out views. The higher cutoff preserves more protected
+      skyline and leaves more sky opacity.
+      [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -72,7 +73,9 @@ done.
   48-position solves fail path checks. Freezing accepted overlap poses gives 0.26 m held-out
   GPS RMS with all eight independent overlap positions recovered. The last two new poses jump.
   The preceding 46 new positions pass the path check. Merge them with the 144-position walk and
-  check native training support.
+  check native training support. COLMAP's model merger requires the same feature count on each
+  shared image. Use the verified camera overlap to align both native models and preserve each
+  model's feature observations when building the union.
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
