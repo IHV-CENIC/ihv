@@ -3,7 +3,11 @@
 import { useEffect, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
-import { catalogRasterLayer, catalogRasterSource } from "../mapCatalogRaster";
+import {
+  applyCatalogRasterState,
+  catalogRasterLayer,
+  catalogRasterSource,
+} from "../mapCatalogRaster";
 import { REFERENCE_LAYER_IDS } from "../mapReferenceLayers";
 import type { Dataset } from "../types";
 
@@ -53,18 +57,7 @@ export function useMapCatalogLayerSync({
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    for (const dataset of datasets) {
-      map.setLayoutProperty(
-        dataset.layerId,
-        "visibility",
-        dataset.enabled &&
-          isVisible(dataset.layerId) &&
-          (!selectedDate || dataset.date === selectedDate)
-          ? "visible"
-          : "none",
-      );
-      map.setPaintProperty(dataset.layerId, "raster-opacity", opacity(dataset.layerId) / 100);
-    }
+    applyCatalogRasterState(map, datasets, { isVisible, opacity, selectedDate });
   }, [datasets, isVisible, mapReady, mapRef, opacity, selectedDate, styleRevision]);
 
   useEffect(() => {

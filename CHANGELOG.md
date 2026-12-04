@@ -10,6 +10,10 @@
   protected skyline than DA3 0.50 and leaves more sky opacity on the same 52 held-out views.
   [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
+- Skip absent imagery layers when the map applies imagery visibility and opacity. A basemap
+  switch removes them until the new style loads, and one switch logged 300 console errors.
+  `applyCatalogRasterState` in `mapCatalogRaster.ts` now holds this rule.
+
 - Publish the 2k DA3 and PaGeR splats for the adjacent B North i360 walk. Compare the same 52
   held-out views. DA3 clears more sky, while PaGeR keeps more of the protected skyline.
   [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)

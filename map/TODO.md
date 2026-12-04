@@ -107,10 +107,10 @@ done.
     - [x] Keep the basemap vineyard green from showing through blocks without readings. The
           basemap turns gray while an overlay shows, also after a basemap switch, and its
           colors return when the overlay clears.
-    - [ ] Stop the console errors after a basemap switch. The catalog visibility and opacity
-          effect in `useMapCatalogLayerSync.ts` styles imagery layers before `style.load` adds
-          them again. One switch logged 300 errors. Imagery still shows after the switch. Skip
-          absent layers, like the draw-order effect beside it.
+    - [/] Stop the console errors after a basemap switch. The catalog visibility and opacity
+      effect styled imagery layers before `style.load` added them again. One switch logged 300
+      errors. `applyCatalogRasterState` now skips absent layers. The local build logs no errors
+      on a switch and keeps the imagery. Next: roll it out with the next frontend image.
     - [ ] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays.
     - [ ] Connect overlays to the shared time controls. Open matching chart history when a
