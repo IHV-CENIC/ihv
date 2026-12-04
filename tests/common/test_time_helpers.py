@@ -257,7 +257,6 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
     """Keep report and query boundaries off workflow-local datetime conversion."""
 
     consumers = (
-        "sensors/chirpstack/em300_di_audit_thingsboard.py",
         "sensors/purpleair/verify_historical.py",
         "sensors/chirpstack/sensor_store_frame_identity.py",
         "sensors/chirpstack/sensor_store_parity.py",
@@ -327,7 +326,6 @@ def test_timezone_qualified_runtime_parsing_has_one_shared_owner() -> None:
         "sensors/chirpstack/local_archive/watchdog.py",
         "sensors/chirpstack/local_archive/cutover.py",
         "sensors/chirpstack/local_archive/nextcloud_temp_audit.py",
-        "sensors/chirpstack/em300_di_audit_contract.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")

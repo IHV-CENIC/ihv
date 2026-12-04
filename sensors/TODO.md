@@ -141,10 +141,13 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Legacy devices and shared cleanup
 
-- [ ] Review and clean EM300-DI references in project documentation, inventory and health
+- [x] Review and clean EM300-DI references in project documentation, inventory and health
       audits. The user confirms no current or future deployment at IHV. Remove active-fleet
       expectations from maintained guides and exclude it from IHV missing-device or outage
       findings. Review `CHIRPSTACK.md`, `dashboard/README.md`, audit tooling and related
       inventory entries. Keep dated historical evidence clearly labeled. Retire unused
       integration and inventory entries through the existing retirement scope. Do not schedule
-      further source reconciliation or recovery work for this device.
+      further source reconciliation or recovery work for this device. Result: The repository no
+      longer has EM300-DI tooling or a full-history backfill for it. The shared inventory
+      policy excludes it. The guides label its record historical.
+      [Historical record](CHIRPSTACK.md#historical-em300-di-record)

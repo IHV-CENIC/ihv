@@ -134,16 +134,13 @@ def _plan_backfill(
         device_id = source_matches.get(target)
         if device_id is None:
             continue
-        source_start = (
-            0 if target.device_name in _fleet_reconciliation.FULL_HISTORY_DEVICES else start_ms
-        )
         packets, source_stats = build_packets(
             target,
             read_telemetry_rows(
                 connection,
                 device_id=device_id,
                 key_ids=telemetry_keys,
-                start_ms=source_start,
+                start_ms=start_ms,
                 end_ms=end_ms,
             ),
         )
@@ -158,7 +155,7 @@ def _plan_backfill(
                 "application_name": target.application_name,
                 "device_name": target.device_name,
                 "dev_eui": target.dev_eui,
-                "source_start": format_unix_timestamp_ms(source_start),
+                "source_start": format_unix_timestamp_ms(start_ms),
                 "planned_measurements": _sorted_string_counts(
                     point.measurement for point in source_points
                 ),
@@ -298,7 +295,6 @@ def _build_fleet_backfill_report(
         "target_count": len(plan.targets),
         "matched_source_count": len(plan.source_matches),
         "missing_thingsboard_sources": list(plan.missing_sources),
-        "full_history_devices": sorted(_fleet_reconciliation.FULL_HISTORY_DEVICES),
         "planned_point_count": len(plan.points),
         "planned_measurements": _sorted_string_counts(
             (point.measurement for point in plan.points)

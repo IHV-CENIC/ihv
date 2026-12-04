@@ -8,7 +8,6 @@
 /splat/_vendor/** ihv-lint-exclude
 /map/frontend/src/styles/_vendor/shadcn.css ihv-lint-exclude
 /notebooks/hub_chart_scripts/** ihv-lint-exclude
-/sensors/chirpstack/codecs/em300_di_decoder.js ihv-lint-exclude
 /sensors/chirpstack/codecs/em500_pp_decoder.js ihv-lint-exclude
 /sensors/dragino-gateway/reference-pages/** ihv-lint-exclude
 /sensors/dragino-gateway/source/** ihv-lint-exclude

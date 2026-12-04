@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from sensors.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
     retarget_datasource,
@@ -238,12 +239,17 @@ def generate_dashboard(
         telemetry_inventory: ThingsBoard telemetry-key inventory export.
 
     Returns:
-        Generated ThingsBoard dashboard export for fleet health review.
+        Generated ThingsBoard dashboard export for fleet health review. Devices that the shared
+        sensor-inventory policy excludes from IHV do not appear.
 
     Raises:
         ValueError: If the template configuration is missing or malformed.
     """
-    devices = telemetry_devices(telemetry_inventory)
+    devices = [
+        device
+        for device in telemetry_devices(telemetry_inventory)
+        if not is_ignored_sensor_identity(device_name=device.get("name"))
+    ]
     prepared = _prepare_generated_dashboard_export(
         template,
         title=_DASHBOARD_TITLE,

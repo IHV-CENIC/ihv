@@ -1,12 +1,12 @@
 """Read and reconcile fleet-specific Influx backfill identities.
 
-Frame-time and payload-presence reads share ordinary, selected-device, and forced full-history
-window selection here while retaining separate result aggregation and identity contracts.
+Frame-time and payload-presence reads share ordinary and selected-device read selection here
+while retaining separate result aggregation and identity contracts.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 
 from sensors.influxdb.fleet_backfill_contracts import FleetBackfillSettings
 from sensors.influxdb.fleet_backfill_influx import (
@@ -16,8 +16,6 @@ from sensors.influxdb.fleet_backfill_influx import (
 )
 from sensors.influxdb.fleet_backfill_planning import PlannedPoint
 
-FULL_HISTORY_DEVICES = frozenset({"EM300-DI"})
-
 
 def read_fleet_frame_times(
     settings: FleetBackfillSettings,
@@ -26,7 +24,7 @@ def read_fleet_frame_times(
     start_ms: int,
     end_ms: int,
 ) -> dict[tuple[str, int], list[int]]:
-    """Read ordinary-window and required full-history frame timestamps.
+    """Read frame timestamps for the ordinary or selected-device windows.
 
     Args:
         settings: Influx endpoint, organization, and bucket settings.
@@ -39,11 +37,7 @@ def read_fleet_frame_times(
     """
 
     frames: dict[tuple[str, int], list[int]] = {}
-    for device_name, selected_start_ms, selected_end_ms in _fleet_history_windows(
-        settings,
-        start_ms=start_ms,
-        end_ms=end_ms,
-    ):
+    for device_name in _influx_read_device_names(settings):
         merge_frame_times(
             frames,
             frame_times(
@@ -51,8 +45,8 @@ def read_fleet_frame_times(
                 token,
                 settings.org,
                 settings.bucket,
-                selected_start_ms,
-                selected_end_ms,
+                start_ms,
+                end_ms,
                 device_name=device_name,
             ),
         )
@@ -66,7 +60,7 @@ def read_fleet_payload_presence(
     start_ms: int,
     end_ms: int,
 ) -> set[tuple[str, str, int]]:
-    """Read ordinary-window and required full-history payload identities.
+    """Read payload identities for the ordinary or selected-device windows.
 
     Args:
         settings: Influx endpoint, organization, and bucket settings.
@@ -79,50 +73,33 @@ def read_fleet_payload_presence(
     """
 
     presence: set[tuple[str, str, int]] = set()
-    for device_name, selected_start_ms, selected_end_ms in _fleet_history_windows(
-        settings,
-        start_ms=start_ms,
-        end_ms=end_ms,
-    ):
+    for device_name in _influx_read_device_names(settings):
         presence.update(
             payload_presence(
                 settings.influx_url,
                 token,
                 settings.org,
                 settings.bucket,
-                selected_start_ms,
-                selected_end_ms,
+                start_ms,
+                end_ms,
                 device_name=device_name,
             )
         )
     return presence
 
 
-def _fleet_history_windows(
-    settings: FleetBackfillSettings,
-    *,
-    start_ms: int,
-    end_ms: int,
-) -> Iterator[tuple[str | None, int, int]]:
-    """Yield each Influx history window required by one fleet reconciliation.
+def _influx_read_device_names(settings: FleetBackfillSettings) -> tuple[str | None, ...]:
+    """Return the device filter for each Influx read in one fleet reconciliation.
 
     Args:
         settings: Fleet settings containing an optional exact device subset.
-        start_ms: Inclusive ordinary fleet lower bound.
-        end_ms: Inclusive upper bound for every read.
 
-    Yields:
-        Device name, selected lower bound, and common upper bound. Unbounded fleet reads first
-        cover the ordinary all-device window and then force full history for exceptional
-        devices; explicitly selected exceptional devices use full history directly.
+    Returns:
+        One name for each selected device. An unbounded fleet read returns ``(None,)`` for one
+        all-device read.
     """
 
-    for device_name in settings.device_names or (None,):
-        selected_start_ms = 0 if device_name in FULL_HISTORY_DEVICES else start_ms
-        yield device_name, selected_start_ms, end_ms
-    if not settings.device_names:
-        for device_name in FULL_HISTORY_DEVICES:
-            yield device_name, 0, end_ms
+    return settings.device_names or (None,)
 
 
 def missing_planned_points(
@@ -147,7 +124,6 @@ def missing_planned_points(
 
 
 __all__ = [
-    "FULL_HISTORY_DEVICES",
     "missing_planned_points",
     "read_fleet_frame_times",
     "read_fleet_payload_presence",

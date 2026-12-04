@@ -10,6 +10,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
+from sensors.influxdb.public_api import query as public_query
 from sensors.influxdb.public_api.query import Selection, public_rows
 from sensors.influxdb.public_api.server import PublicAPI, handler_for
 
@@ -243,14 +244,27 @@ def test_reading_publishes_canonical_device_metadata() -> None:
     assert "private-" not in json.dumps(row)
 
 
-def test_registered_device_preserves_missing_inventory_values() -> None:
+def test_registered_device_preserves_missing_inventory_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Do not invent coordinates or a block for a registered but unresolved sensor."""
-    raw = CSV.replace("private-eui", "24e124136f206762")
+    monkeypatch.setitem(
+        public_query._DEVICE_METADATA,
+        "a840410000000099",
+        {
+            "device_name": "Unplaced sensor",
+            "block": None,
+            "latitude": None,
+            "longitude": None,
+            "altitude_asl_m": None,
+        },
+    )
+    raw = CSV.replace("private-eui", "a840410000000099")
     row = public_rows(raw, Selection.parse("include_metadata=true", NOW), b"a" * 32)[
         "readings"
     ][0]
-    assert row["device_name"] == "EM300-DI"
-    assert row["dev_eui"] == "24e124136f206762"
+    assert row["device_name"] == "Unplaced sensor"
+    assert row["dev_eui"] == "a840410000000099"
     assert row["block"] is None
     assert row["latitude"] is None
     assert row["longitude"] is None

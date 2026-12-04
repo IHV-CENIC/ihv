@@ -36,7 +36,6 @@ sensors/influxdb/influxdb-oss-v2-api.yml
 yolo/cvat/database_scripts/
 
 # Pinned byte-for-byte to the reviewed Milesight upstream source hash.
-sensors/chirpstack/codecs/em300_di_decoder.js
 sensors/chirpstack/codecs/em500_pp_decoder.js
 .env
 .env.*

@@ -27,7 +27,7 @@ def test_exports_parent_once_with_no_credentials(tmp_path: Path) -> None:
             ("SE0X-LS-1 Sensor 2", "SE0X-LS-1", "a84041d7245dcd90"),
             ("SE0X-LS-1", "SE0X-LS-1", "A84041D7245DCD90"),
             ("Apogee UV", "SDI-12-LS-US915-6 ( Apogee )", "a8404117585fd05d"),
-            ("Milesight", "EM300-DI", "24e124136f206762"),
+            ("Milesight", "EM500-PP-4842", "24e124126e471477"),
             ("SE01-LS-1", "", "a8404169155dcab2"),
             ("SE01-LS-2", "SE01-LS-2", "a84041e1ad5c46f8"),
         ],
@@ -69,7 +69,7 @@ def test_exports_parent_once_with_no_credentials(tmp_path: Path) -> None:
             ],
             "conflicting DevEUIs",
         ),
-        ([("EM300-DI", "", "24e124136f206762")], "no supported Dragino"),
+        ([("EM500-PP-4842", "", "24e124126e471477")], "no supported Dragino"),
         ([("SE01-LS-1,extra", "", "a8404169155dcab2")], "delimiter"),
     ],
 )

@@ -10,10 +10,7 @@ from typing import Any
 from chirpstack_api.api import device_profile_pb2
 import pytest
 
-from sensors.chirpstack import (
-    sync_em300_di_profile,
-    sync_em500_pp_profile,
-)
+from sensors.chirpstack import sync_em500_pp_profile
 from sensors.chirpstack.milesight_profile_contracts import (
     DecoderValidator,
     MilesightProfileContract,
@@ -28,10 +25,6 @@ from sensors.chirpstack.milesight_profile_sync import prepare_profile
 
 LEGACY_SCRIPT = "function decodeUplink(input) { return {data: {}}; }\n"
 PROFILE_CASES = (
-    (
-        sync_em300_di_profile.PROFILE_CONTRACT,
-        sync_em300_di_profile.validate_decoder,
-    ),
     (
         sync_em500_pp_profile.PROFILE_CONTRACT,
         sync_em500_pp_profile.validate_decoder,
@@ -84,7 +77,7 @@ class _FakeManager:
         return self.response
 
     def tenant_identity(self) -> dict[str, str]:
-        """Return the stable tenant evidence used by both deployed profiles."""
+        """Return the stable tenant evidence used by the deployed profile."""
 
         return {
             "id": "68523723-483d-484e-a36b-8ae3ddc3fcd3",
@@ -129,7 +122,7 @@ def test_dry_run_reports_codec_and_interval_drift(
     contract: MilesightProfileContract,
     validator: DecoderValidator,
 ) -> None:
-    """Report both discrepancies without changing either live profile by default."""
+    """Report both discrepancies without changing the live profile by default."""
 
     manager = _FakeManager(contract)
     report = prepare_profile(manager, contract, validate_decoder=validator, apply=False)
@@ -302,30 +295,6 @@ def test_apply_requires_new_snapshot_and_rolls_back_failed_readback(tmp_path: Pa
 @pytest.mark.parametrize(
     ("module", "broken_sample", "replacement", "message"),
     (
-        (
-            sync_em300_di_profile,
-            "milesight_readme",
-            {"battery": 0},
-            "Milesight README sample did not decode exactly",
-        ),
-        (
-            sync_em300_di_profile,
-            "milesight_readme",
-            {"battery": 92, "temperature": 30.8, "humidity": 50.5, "history": []},
-            "Milesight historical sample did not decode exactly",
-        ),
-        (
-            sync_em300_di_profile,
-            "current_conversion",
-            {},
-            "EM300-DI conversion payload did not decode exactly",
-        ),
-        (
-            sync_em300_di_profile,
-            "reset_status",
-            {},
-            "EM300-DI reboot/status payload did not decode exactly",
-        ),
         (
             sync_em500_pp_profile,
             "milesight_readme",

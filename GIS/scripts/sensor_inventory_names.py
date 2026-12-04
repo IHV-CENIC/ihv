@@ -80,11 +80,6 @@ DEVICE_DESCRIPTION_RULES = (
         match_base_name=False,
     ),
     DeviceDescriptionRule(
-        prefix="EM300-DI",
-        description="Milesight EM300-DI dry-contact / pulse-counter sensor (LoRaWAN).",
-        match_base_name=False,
-    ),
-    DeviceDescriptionRule(
         prefix="RAK12027",
         description="RAK12027 WisBlock seismic / earthquake sensor (LoRaWAN).",
         match_base_name=False,

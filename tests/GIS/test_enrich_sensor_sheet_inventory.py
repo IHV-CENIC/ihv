@@ -59,12 +59,12 @@ def inventory_records() -> list[dict[str, str]]:
         },
         {
             "brand": "Milesight",
-            "inventory_name": "EM300-DI-US915 Pulse Counter",
-            "base_name": "EM300-DI-US915 Pulse Counter",
-            "serial_number": "6136F2067622430",
-            "dev_eui": "24e124136f206762",
-            "description": "Milesight EM300-DI dry-contact / pulse-counter sensor (LoRaWAN).",
-            "family_key": "EM300-DI-US915 Pulse Counter",
+            "inventory_name": "EM500-PP-915M preassure",
+            "base_name": "EM500-PP-915M preassure",
+            "serial_number": "6126E4714776503",
+            "dev_eui": "24e124126e471477",
+            "description": "Milesight EM500 pipe-pressure sensor (LoRaWAN).",
+            "family_key": "EM500-PP-915M preassure",
         },
     ]
 
@@ -151,17 +151,22 @@ def test_merge_rows_with_inventory_appends_missing_records() -> None:
     assert len(merged) == 3
     assert merged[0]["IDB Device Name"] == "SDI-12-LS-US915-2 ( TEROS 22 )"
     assert merged[1]["Device Name"] == "SDI-12-LS-US915-3 ( ATMOS 41 )"
-    assert merged[2]["Device Name"] == "EM300-DI-US915 Pulse Counter"
-    assert merged[2]["euid"] == "24e124136f206762"
+    assert merged[2]["Device Name"] == "EM500-PP-915M preassure"
+    assert merged[2]["euid"] == "24e124126e471477"
 
 
-def test_other_location_devices_are_excluded_by_name_and_immutable_eui() -> None:
-    """Keep both known other-location devices out even when a live name changes."""
+def test_non_ihv_devices_are_excluded_by_name_and_immutable_eui() -> None:
+    """Keep other-location and undeployed devices out even when a live name changes."""
 
     assert is_ignored_sensor_identity(device_name="RS485-LS-US915")
     assert is_ignored_sensor_identity(device_name=" WT201-915M ")
     assert is_ignored_sensor_identity(dev_eui="A84041E1AD5C46F8")
     assert is_ignored_sensor_identity(dev_eui="24-E1-24-71-5D-48-32-00")
+    assert is_ignored_sensor_identity(device_name="EM300-DI")
+    assert is_ignored_sensor_identity(
+        device_name="EM300-DI-US915 Pulse Counter",
+        dev_eui="24e124136f206762",
+    )
     assert not is_ignored_sensor_identity(
         device_name="SE01-LS-1",
         dev_eui="a8404166ab5c5efb",

@@ -484,15 +484,14 @@ credentials.
   credential-free latest ChirpStack/ThingsBoard correlation and the separate InfluxDB token
   probe for the SU-221
 
-- [em300-di-profile-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-rollout.json)
-  and `em300-di-profile-before.json`: pinned Milesight decoder, 600-second interval, exact
-  sample and live readback evidence, plus the pre-apply rollback profile for the legacy
-  EM300-DI
-
-- [em300-di-source-admin-verification.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-source-admin-verification.json):
-  authenticated tenant/application lookup proving the canonical device is assigned to Iron
-  Horse and the live alternate application is absent from the current server. This is retained
-  historical evidence for an out-of-project device scheduled for future removal
+- Historical EM300-DI evidence from August 2026. EM300-DI has no IHV deployment. See the
+  [historical EM300-DI record](../CHIRPSTACK.md#historical-em300-di-record).
+  - [em300-di-profile-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-profile-rollout.json)
+    and `em300-di-profile-before.json`: profile apply, readback and pre-apply rollback profile
+  - [em300-di-source-admin-verification.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-source-admin-verification.json):
+    authenticated tenant and application lookup. It proves that the canonical device was
+    assigned to Iron Horse and that the live alternate application was absent from the current
+    server
 
 - `sensors/chirpstack/milesight_profile_contracts.py`: typed device/profile identity, validator
   contracts shared by isolated Milesight commands
@@ -512,9 +511,6 @@ credentials.
 - `sensors/chirpstack/milesight_profile_sync.py`: rollback-safe mutation, persisted readback,
   evidence report, and dry-run-first CLI composition over the shared resource owner and exact
   Milesight contract
-
-- `sensors/chirpstack/sync_em300_di_profile.py`: EM300-DI identity and retained-payload
-  validator bound directly to the shared profile synchronization command
 
 - [em500-pp-profile-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json)
   and `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight
@@ -1024,9 +1020,11 @@ resolved device entries. The artifact exposes:
 
 This avoids re-parsing the GIS sheet or manually reconciling short EUI suffixes every time a
 dashboard needs block-aware grouping. The `RS485-LS-US915` and `WT201-915M` devices sit at
-another location. The shared sensor-inventory policy therefore excludes them by name or
-immutable DevEUI from the GIS sheet, this mapping, and the ThingsBoard sync. That exclusion
-holds even after a live entity rename.
+another location. The `EM300-DI` registration has no IHV deployment. The shared
+sensor-inventory policy therefore excludes all three by name or immutable DevEUI from the GIS
+sheet, this mapping, the device-health dashboard, and the ThingsBoard sync. That exclusion
+holds even after a live entity rename. The checked-in mapping, GIS sheet and device-health
+dashboard still list `EM300-DI` until their next regeneration.
 
 To add that GIS metadata into ThingsBoard itself, write it as `SERVER_SCOPE` device attributes.
 
@@ -1240,13 +1238,13 @@ sensor-reconciliation image. Primary-device line-protocol replay uses the same s
 retain full nanosecond identity without a second regex contract.
 
 Primitive Influx transport stays in `fleet_backfill_influx.py`.
-`fleet_backfill_reconciliation.py` shares ordinary, selected-device, and forced full-history
-window selection across frame-time and payload-presence reads. It owns exact post-write
-identity comparison. `fleet_backfill_execution.py` retains ThingsBoard orchestration and
-guarded writes, with private source planning and credential-free reports bound to its typed
-execution plan. It closes ThingsBoard before Influx writes. Focused tests keep pure packet,
-source, time, point, and line policy separate from effectful execution, replay admission, and
-direct-owner source guards.
+`fleet_backfill_reconciliation.py` shares ordinary and selected-device read selection across
+frame-time and payload-presence reads. It owns exact post-write identity comparison.
+`fleet_backfill_execution.py` retains ThingsBoard orchestration and guarded writes, with
+private source planning and credential-free reports bound to its typed execution plan. It
+closes ThingsBoard before Influx writes. Focused tests keep pure packet, source, time, point,
+and line policy separate from effectful execution, replay admission, and direct-owner source
+guards.
 
 ### In-cluster sensor-store reconciliation
 
@@ -1366,31 +1364,33 @@ restarts after replacing the pod OOM-killed during the bulk reconciliation.
 
 The fleet-wide 2026-08-04 correlation found all 25 then-active project LoRaWAN devices current
 in both ChirpStack and ThingsBoard, with corresponding latest timestamps under one second
-apart. The seismic device has never joined. EM300-DI is a legacy device outside the IHV project
-scope and will be removed in a future retirement. Its 2026-08-09 refresh found a frame-counter
-reset and decoded ThingsBoard uplinks through `2026-08-09T17:14:51.873Z` at the expected
-ten-minute cadence. The ThingsBoard device retains application
-`2f81b6fd-c77d-433b-b33f-27abbd28effc`. The configured tenant exposes EM300-DI under
-`384349c9-7ae9-4520-90d6-8332c7fe0dd9` and remains last seen in 2025. The audit therefore
-reports `alternate-chirpstack-source-requires-reconciliation` rather than clearing delivery.
+apart. The seismic device has never joined. EM300-DI has no IHV deployment and is not part of
+this fleet result. The
+[sensor-delivery-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json)
+report keeps the fleet evidence.
+
+The following EM300-DI notes are historical and date from August 2026. The
+[historical EM300-DI record](../CHIRPSTACK.md#historical-em300-di-record) owns its current
+status. The 2026-08-09 refresh found a frame-counter reset and decoded ThingsBoard uplinks
+through `2026-08-09T17:14:51.873Z` at a ten-minute cadence. The ThingsBoard device kept
+application `2f81b6fd-c77d-433b-b33f-27abbd28effc`. The configured tenant exposed EM300-DI
+under `384349c9-7ae9-4520-90d6-8332c7fe0dd9`, last seen in 2025. The audit therefore reported
+`alternate-chirpstack-source-requires-reconciliation` rather than clearing delivery.
 
 Its configured profile, OTAA keys, unique ThingsBoard token, empty queue, all three application
-integrations, and HTTP-204 Influx token probe remain healthy. Active traffic bypasses them. The
-isolated Iron Horse profile now uses the Milesight pinned current decoder. It passes documented
-telemetry/history plus deployed conversion and reboot/status payload tests. It declares the
-observed 600-second interval instead of 3,600 seconds.
-
-The repository keeps the existing synchronizer, audit, and credential-redacted reports as
-historical evidence until retirement. Do not schedule further profile or delivery work for this
-device. The reports live in
-[sensor-delivery-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json)
-and [em300-di-audit.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json).
+integrations, and HTTP-204 Influx token probe were healthy. Active traffic bypassed them. The
+isolated Iron Horse profile used the pinned Milesight decoder and declared the observed
+600-second interval instead of 3,600 seconds. The audit report is
+[em300-di-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-audit.json).
 
 Authenticated global-admin readback found one ChirpStack tenant, resolved the canonical DevEUI
 only to Iron Horse, and returned `Object does not exist` for the live ThingsBoard application
-UUID. The device is not unassigned on the current server. A second ChirpStack route owns the
-active session. That proof is retained in
-[em300-di-source-admin-verification.json](../../tmp/tasks/sensors/chirpstack/evidence/em300-di-source-admin-verification.json).
+UUID. The device was not unassigned on the current server. A second ChirpStack route owned the
+active session. That proof is in
+[em300-di-source-admin-verification.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-source-admin-verification.json).
+
+On December 4, 2026, the repository removed the EM300-DI synchronizer and audit. Git history
+keeps them. Do not schedule profile, delivery or reconciliation work for this device.
 
 The Apogee SU-221 audit targets `SDI-12-LS-US915-6` / `a8404117585fd05d`. Its isolated profile
 now preserves the raw SDI-12 response and emits `uv_a_irradiance_w_m2`. The sink keys are
@@ -1411,10 +1411,9 @@ has no earlier source. The current device appeared 47.834 seconds before its fir
 The repaired integration has fresh exact-value/frame-counter correlations for EM500-CO2 unit 6,
 ATMOS 41, and Apogee UV in
 [influxdb-live-recovery.json](../../tmp/tasks/sensors/chirpstack/evidence/influxdb-live-recovery.json).
-EM300-DI has the same verified non-secret integration contract, but active uplinks bypass that
-configured application. The route split is accepted for this out-of-project legacy device.
-Future work is removal of the device and its remaining integration and inventory entries, not
-reconciliation with the Iron Horse application.
+This result excludes EM300-DI, which has no IHV deployment. In August 2026 its active uplinks
+bypassed the configured application. The project accepted that route split and plans no
+reconciliation. Removal of its live registration and integrations needs the user's approval.
 
 The earlier authorized least-privilege token-creation attempt failed safely: the operator
 session can resolve the `ihv` bucket and list the authorization surface, but creation returns

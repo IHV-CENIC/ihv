@@ -380,17 +380,17 @@ restore direct integrations while replay is running.
 
 ## Live Fleet
 
-On November 12, 2026, the user confirms no current or future EM300-DI deployment at IHV.
-Exclude it from IHV deployment health gaps. The Seismic Sensor exists but is dormant and low
-priority. Exclude its silence from active-fleet health gaps and defer activation work until the
-user creates an activation task. These classifications supersede deployment expectations in the
-historical inventory below.
+On November 12, 2026, the user confirms no current or future EM300-DI deployment at IHV. The
+IHV fleet does not include EM300-DI. Exclude it from IHV deployment health gaps, missing-device
+findings and outage findings. The [historical EM300-DI record](#historical-em300-di-record)
+keeps its dated evidence. The Seismic Sensor exists but is dormant and low priority. Exclude
+its silence from active-fleet health gaps and defer activation work until the user creates an
+activation task. These classifications supersede deployment expectations in the historical
+inventory below.
 
-The tenant contained 27 registered devices on 2026-08-03, including the legacy `EM300-DI`. This
-device is outside the IHV project and awaits future retirement. Of the 26 project-scope
-registrations, 25 were actively uplinking and the prototype seismic sensor had never joined.
-EM300-DI later resumed decoded ThingsBoard delivery through an alternate ChirpStack
-application, but no further routing reconciliation is planned for this out-of-scope device.
+The tenant contained 27 registered devices on 2026-08-03. One of them was the EM300-DI
+registration. Of the 26 project-scope registrations, 25 were actively uplinking and the
+prototype seismic sensor had never joined. The table lists only the 26 project-scope devices.
 
 | Application or family          | Devices | Current state                                                            | Stored-history recovery                                                                                                                                  |
 | ------------------------------ | ------: | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -400,7 +400,6 @@ application, but no further routing reconciliation is planned for this out-of-sc
 | Dragino SE01-LS                |       4 | Active. All report 1.3.2                                                 | All four have synchronized datalog and `PNACKMD=1` enabled and behaviorally verified. The current codec still does not preserve replay timestamps        |
 | Dragino SE0X-LS                |       4 | Active. All report 1.0.0                                                 | No datalog or history-query contract is documented for the deployed family                                                                               |
 | SenseCAP S2103                 |       2 | Active                                                                   | Storage cannot be claimed: the guide's offline `0x7f` examples are S2107-specific, while S210X downlinks document only interval changes and reboot       |
-| Milesight EM300-DI             |       1 | Legacy, outside project scope. Scheduled for future removal              | Historical audit evidence is retained. No further source reconciliation or recovery work is planned                                                      |
 | RAK WisBlock seismic prototype |       1 | Dormant. Activate only on a user-created task                            | No source telemetry exists to recover                                                                                                                    |
 
 The
@@ -449,39 +448,45 @@ same frame and value within 87 ms. The credential-free evidence and explicit no-
 decision are in
 [em500-pp-runtime-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json).
 
-## Legacy EM300-DI
+## Historical EM300-DI Record
 
-`EM300-DI` is a legacy device outside the IHV project scope and will be removed in a future
-retirement. Do not schedule further recovery, profile synchronization, or source-routing work
-for it. Its existing audit tooling and credential-redacted evidence remain available only to
-explain the historical state until the device and its integration and inventory entries are
-removed.
+This section is historical. On November 12, 2026, the user confirmed no current or future
+EM300-DI deployment at IHV. Do not schedule recovery, profile synchronization, source-routing
+or reconciliation work for it. The shared sensor-inventory policy excludes its name and DevEUI
+`24e124136f206762` from GIS, dashboard and ThingsBoard sync outputs. The public export and the
+active-field watchdog also exclude it. The checked-in device map, GIS sheet and device-health
+dashboard still list it until their next regeneration. The ThingsBoard telemetry-key snapshot
+lists it while the live device exists.
 
-The retained result is in
-[em300-di-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json). The audit
-found a healthy server contract. The device was enabled and its US915 LoRaWAN 1.0.3 profile
-supported OTAA. Its keys existed. Its ThingsBoard token was unique across all 27 registered
-devices. Its queue was empty. Its application had the expected InfluxDB, MQTT, and ThingsBoard
-integrations. The historical profile apply and rollback state are in
-[em300-di-profile-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-rollout.json)
+On December 4, 2026, the repository removed the EM300-DI audit and profile tooling, its pinned
+decoder and their test fixtures. Git history keeps them. The live ChirpStack and ThingsBoard
+registrations and their integrations still exist. Their removal is a live change that needs the
+user's approval.
+
+The observations below date from August 2026. The audit result is in
+[em300-di-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-audit.json).
+The audit found a healthy server contract. The device was enabled and its US915 LoRaWAN 1.0.3
+profile supported OTAA. Its keys existed. Its ThingsBoard token was unique across all 27
+registered devices. Its queue was empty. Its application had the expected InfluxDB, MQTT, and
+ThingsBoard integrations. The profile apply and rollback state are in
+[em300-di-profile-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-profile-rollout.json)
 and
-[em300-di-profile-before.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-before.json).
+[em300-di-profile-before.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-profile-before.json).
 
-The field node is transmitting again. ThingsBoard retained a frame-counter reset and decoded
-frames 1-22 through `2026-08-09T17:14:51.873Z` at the expected ten-minute cadence. Frame 22
-reported 76% battery, DR3, -104 dBm RSSI, and 9 dB SNR. However, the ThingsBoard device retains
+On August 9, 2026, the field node was transmitting again. ThingsBoard retained a frame-counter
+reset and decoded frames 1-22 through `2026-08-09T17:14:51.873Z` at a ten-minute cadence. Frame
+22 reported 76% battery, DR3, -104 dBm RSSI, and 9 dB SNR. However, the ThingsBoard device kept
 application ID `2f81b6fd-c77d-433b-b33f-27abbd28effc`. The EM300-DI application in the Iron
-Horse tenant is `384349c9-7ae9-4520-90d6-8332c7fe0dd9` and remains last seen on
-`2025-12-20T00:44:32.020145Z`. The Iron Horse application therefore receives no active traffic,
-so its corrected decoder and healthy InfluxDB integration cannot establish live EM300 delivery.
+Horse tenant was `384349c9-7ae9-4520-90d6-8332c7fe0dd9`, last seen on
+`2025-12-20T00:44:32.020145Z`. The Iron Horse application therefore received no active traffic.
 
 Authenticated global-admin readback proved that the configured server had only the Iron Horse
 tenant, resolved the DevEUI only to the canonical application, and returned
 `Object does not exist` for legacy application `2f81b6fd-c77d-433b-b33f-27abbd28effc`. The live
-route therefore originated from a second ChirpStack server. The project accepts that unresolved
-split because the device is outside its scope. Future work is removal, not reconciliation. The
-[em300-di-source-admin-verification.json](../tmp/tasks/sensors/chirpstack/evidence/em300-di-source-admin-verification.json)
-retains evidence.
+route therefore originated from a second ChirpStack server. The project accepted that
+unresolved split. The
+[em300-di-source-admin-verification.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-source-admin-verification.json)
+file keeps that evidence.
 
 ## Apogee SU-221 UV-A
 
@@ -689,14 +694,15 @@ A higher region-wide ADR installation margin remains a less surgical option beca
 every device. A nearer or better-sited second gateway is still the strongest physical fix.
 
 A 72-hour whole-fleet audit on 2026-08-09 classified 13 devices healthy, five marginal, eight
-weak, and the never-joined seismic node inactive. The weak set is EM300-DI, EM500-CO2 units 2,
-5, 6, and 8, SDI-12 unit 4, and SE0X units 2 and 4. The online Kona gateway received 6,201
-packets across all eight US915 uplink frequencies, with per-frequency totals from 671 to 819.
-That balanced channel use and the continued health of strong-link nodes give no fleet-wide
-interference signature, though they are not a spectrum scan. Every assigned profile has an ADR
-algorithm. Actual device output power is not carried by LoRaWAN uplinks or retained ThingsBoard
-telemetry, so exact conducted/radiated power still requires vendor ToolBox readback or physical
-RF measurement. Do not extend the approved unit-5/6/8 DR2 allowlist without a new bounded,
+weak, and the never-joined seismic node inactive. The weak set was EM300-DI, EM500-CO2 units 2,
+5, 6, and 8, SDI-12 unit 4, and SE0X units 2 and 4. EM300-DI has no IHV deployment, so its weak
+link is not a current fleet finding. The online Kona gateway received 6,201 packets across all
+eight US915 uplink frequencies, with per-frequency totals from 671 to 819. That balanced
+channel use and the continued health of strong-link nodes give no fleet-wide interference
+signature, though they are not a spectrum scan. Every assigned profile has an ADR algorithm.
+Actual device output power is not carried by LoRaWAN uplinks or retained ThingsBoard telemetry,
+so exact conducted/radiated power still requires vendor ToolBox readback or physical RF
+measurement. Do not extend the approved unit-5/6/8 DR2 allowlist without a new bounded,
 family-specific transition plan.
 
 The plugin is version-coupled by design. On every ChirpStack upgrade, diff it against that
@@ -868,7 +874,7 @@ zero remaining bytes. The temporary type-normalization proxy is no longer presen
 The fleet timestamp rule remains conservative: use the exact existing Influx event timestamp
 when a device/frame-counter match exists, otherwise use the retained ThingsBoard timestamp
 unchanged. The replay applies no synthetic sink delta. A current comparison of all 49 actively
-emitted payload keys found zero ThingsBoard/Influx type mismatches. EM300-DI remains routed
+emitted payload keys found zero ThingsBoard/Influx type mismatches. EM300-DI was then routed
 through an alternate source, so its two resumed packets at 18:54 and 19:04 UTC required the
 final bounded ThingsBoard reconciliation. Both Influx nodes now contain the 19:04 packet. See
 [dragino-numeric-influx-rebuild.json](../tmp/tasks/sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json),
@@ -1094,9 +1100,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults.
 - `sensors/influxdb/fleet_backfill_contracts.py` owns immutable execution settings plus
   timestamp-window and replay admission. `fleet_backfill_execution.py` owns the ThingsBoard
-  connection lifecycle, target/source orchestration, full-history exception, planning, optional
-  writes, exact identity verification, and credential-free report assembly over its private
-  typed execution plan. It reuses `common.values.summary_values` for deterministic counts.
+  connection lifecycle, target/source orchestration, planning, optional writes, exact identity
+  verification, and credential-free report assembly over its private typed execution plan. It
+  reuses `common.values.summary_values` for deterministic counts.
   `backfill_thingsboard_fleet.py` retains only CLI defaults and arguments, environment
   credentials, report persistence, and diagnostics.
 - `sensors/influxdb/dragino_numeric_schema.py` owns the numeric field names shared by source

@@ -573,8 +573,8 @@ Milesight profile coverage imports typed contracts, ChirpStack gRPC access, revi
 labeled sample-set decoder execution, and guarded transaction/CLI orchestration from their
 direct owners. Boundary tests keep the synchronizer and device commands free of moved
 compatibility exports. `test_chirpstack_profile_rollout_evidence.py` checks retained rollout
-and rollback evidence through explicit EM300-DI and EM500-PP cases. Decoder and runtime payload
-checks remain in the device suites.
+and rollback evidence through an explicit EM500-PP case. Decoder and runtime payload checks
+remain in the device suites.
 
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract

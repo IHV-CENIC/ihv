@@ -26,24 +26,6 @@
       "sha256": "c543ff716e8e8eee34eb3943367574e4b7e47beb7dbcefc72601e62ce85fb607"
     },
     {
-      "source": "tmp/tasks/sensors/chirpstack/evidence/em300-di-audit.json",
-      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-audit.json",
-      "bytes": 4441,
-      "sha256": "d8690d9e40e34cbbf83b3b8e877c1c63946db2e6257bb13a141eccde30778b97"
-    },
-    {
-      "source": "tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-before.json",
-      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-profile-before.json",
-      "bytes": 8647,
-      "sha256": "a07f158b597a47ebae14ff99c61ffc095c89f1fd7aae6b8c84430e9d367494c8"
-    },
-    {
-      "source": "tmp/tasks/sensors/chirpstack/evidence/em300-di-profile-rollout.json",
-      "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-profile-rollout.json",
-      "bytes": 1862,
-      "sha256": "6f3d1622eb73b0df85c898a93cb78f5fd7389e0bc1ff0d144df9fc7d54ec791f"
-    },
-    {
       "source": "tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json",
       "destination": "tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em500-co2-1-history-proof.json",
       "bytes": 1497,

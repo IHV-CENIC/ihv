@@ -16,7 +16,6 @@ from sensors.chirpstack import (
     milesight_profile_contracts,
     milesight_profile_decoder,
     milesight_profile_sync,
-    sync_em300_di_profile,
     sync_em500_pp_profile,
 )
 from sensors.chirpstack.client import (
@@ -62,7 +61,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
 ) -> None:
     """Drive profile discovery, assignment, queue, and updates through the shared owner."""
 
-    contract = sync_em300_di_profile.PROFILE_CONTRACT
+    contract = sync_em500_pp_profile.PROFILE_CONTRACT
     channel = object()
     applications = Mock()
     devices = Mock()
@@ -232,7 +231,9 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     assert profiles.Update.call_args.args[0].device_profile == profile
 
     profiles.List.return_value = SimpleNamespace(result=[])
-    with pytest.raises(ValueError, match="Expected one EM300-DI profile, found 0"):
+    with pytest.raises(
+        ValueError, match=f"Expected one {contract.profile_name} profile, found 0"
+    ):
         manager.profile_response(contract.profile_name)
 
 
@@ -243,8 +244,8 @@ def test_cli_writes_report_and_returns_operational_errors(
 ) -> None:
     """Keep shared report output and device-labeled failure behavior stable."""
 
-    contract = sync_em300_di_profile.PROFILE_CONTRACT
-    validator = sync_em300_di_profile.validate_decoder
+    contract = sync_em500_pp_profile.PROFILE_CONTRACT
+    validator = sync_em500_pp_profile.validate_decoder
     manager = object()
     monkeypatch.setattr(milesight_profile_sync, "load_settings", lambda _path: "settings")
     monkeypatch.setattr(
@@ -284,7 +285,7 @@ def test_cli_writes_report_and_returns_operational_errors(
 
     monkeypatch.setattr(milesight_profile_sync, "prepare_profile", raise_error)
     assert run_profile_sync_cli(contract, validator, []) == 1
-    assert "EM300-DI profile synchronization failed: profile drift" in capsys.readouterr().err
+    assert "EM500-PP profile synchronization failed: profile drift" in capsys.readouterr().err
 
 
 def test_device_commands_do_not_forward_shared_profile_operations() -> None:
@@ -295,20 +296,15 @@ def test_device_commands_do_not_forward_shared_profile_operations() -> None:
         "load_official_decoder",
         "prepare_profile",
         "ProfileManager",
-        "Em300ProfileManager",
         "Em500PpProfileManager",
         "MilesightProfileContract",
         "execute_decoder",
         "execute_decoder_samples",
     }
-    for module in (sync_em300_di_profile, sync_em500_pp_profile):
-        assert removed_names.isdisjoint(vars(module))
+    assert removed_names.isdisjoint(vars(sync_em500_pp_profile))
 
 
-@pytest.mark.parametrize(
-    "module",
-    (sync_em300_di_profile, sync_em500_pp_profile),
-)
+@pytest.mark.parametrize("module", (sync_em500_pp_profile,))
 def test_device_main_delegates_to_shared_cli(
     module: ModuleType,
 ) -> None:

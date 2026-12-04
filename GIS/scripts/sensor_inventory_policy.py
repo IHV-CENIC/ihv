@@ -1,4 +1,8 @@
-"""Shared policy for excluding non-IHV devices from operational sensor surfaces."""
+"""Shared policy for excluding non-IHV devices from operational sensor surfaces.
+
+The policy covers devices that sit at another location. It also covers the EM300-DI
+registration, which has no current or future IHV deployment.
+"""
 
 from __future__ import annotations
 
@@ -9,12 +13,14 @@ from common.values.text_values import collapsed_text as _collapsed_text
 
 IGNORED_SENSOR_DEVICE_NAMES = frozenset(
     {
+        "em300-di",
         "rs485-ls-us915",
         "wt201-915m",
     }
 )
 IGNORED_SENSOR_DEV_EUIS = frozenset(
     {
+        "24e124136f206762",
         "a84041e1ad5c46f8",
         "24e124715d483200",
     }
@@ -22,7 +28,7 @@ IGNORED_SENSOR_DEV_EUIS = frozenset(
 
 
 def is_ignored_sensor_identity(*, device_name: Any = "", dev_eui: Any = "") -> bool:
-    """Return whether an identity belongs to a device deployed outside IHV.
+    """Return whether an identity belongs to a device without an IHV deployment.
 
     Matching either the display name or immutable DevEUI is sufficient so renames in a live
     platform cannot reintroduce an excluded device into GIS, dashboard, or sync outputs.

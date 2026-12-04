@@ -75,7 +75,8 @@ from the pipe-pressure sensor. The public API supplies no block for PurpleAir re
 `--block` to include those readings.
 
 The [field inventory](../../GIS/data/IHV%20Sensors.csv) also lists devices outside the public
-catalog, such as the Milesight EM300-DI pulse counter and RAK12027 seismic sensor. See the
+catalog, such as the RAK12027 seismic sensor. Until its next regeneration, it also lists the
+Milesight EM300-DI pulse counter, which has no IHV deployment. See the
 [API coverage limits](../influxdb/public_api/README.md#coverage-limits) and
 [authenticated export guidance](../influxdb/public_api/README.md#public-credential-boundary)
 for data outside the public catalog.
@@ -119,8 +120,8 @@ python3 sensors/sensor-exports/export_readings.py device-map --output tmp/device
 `device-map` reads the published field inventory through the
 [public GitLab repository files API](https://gitlab.nrp-nautilus.io/api/v4/projects/ihv-cenic1%2Fihv/repository/files/sensors%2Fdata%2Fdevice_block_map.json/raw?ref=main).
 The JSON keeps the checked-in map's structure and the surveyed fields for each numbered SE0X
-probe. The export removes the EM300-DI pulse counter and RAK12027 seismic sensor, then updates
-the counts.
+probe. The export removes the EM300-DI pulse counter, which has no IHV deployment, and the
+RAK12027 seismic sensor. It then updates the counts.
 
 Readings exports join this inventory on `dev_eui` and `probe_channel`. The CSV and JSON Lines
 include `probe_latitude`, `probe_longitude`, and `probe_altitude_asl_m` on matched quad-probe

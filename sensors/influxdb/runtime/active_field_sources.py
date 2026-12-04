@@ -2,7 +2,8 @@
 
 Source measurements reuse the verified notebook contracts. The roster follows the
 25 active LoRaWAN devices in CHIRPSTACK.md. It excludes the uncommissioned RAK
-prototype and out-of-scope EM300-DI. Discovery must not remove missing devices.
+prototype and EM300-DI, which has no IHV deployment. Discovery must not remove missing
+devices.
 """
 
 from __future__ import annotations

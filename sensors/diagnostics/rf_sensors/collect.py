@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 from collections import Counter
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 from sensors.thingsboard.thingsboard_device_queries import load_device_snapshot
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
@@ -35,7 +36,7 @@ for device in old["devices"]:
     inv = inventory.get(eui, {})
     if any(d["dev_eui"] == eui for d in report["devices"]):
         continue
-    if eui == "24e124136f206762":
+    if is_ignored_sensor_identity(device_name=device["name"], dev_eui=eui):
         continue
     candidates = [
         x

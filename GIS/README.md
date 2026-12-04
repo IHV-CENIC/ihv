@@ -247,9 +247,11 @@ its ASL height and coordinates from the co-mounted ATMOS 41. The `EM500-PP-4842`
 
 The CSV writes `unknown` for the two operational devices without field points and for
 unavailable firmware values. The `RS485-LS-US915` and `WT201-915M` devices sit at another
-location. The shared sensor-inventory policy excludes them by name or DevEUI. That exclusion
-covers the operational CSV, PostGIS adapters, dashboard mapping, and ThingsBoard location sync.
-The source workbook still retains them. The command has no KMZ read or fallback path.
+location. The `EM300-DI` registration has no current or future IHV deployment. The shared
+sensor-inventory policy excludes all three by name or DevEUI. That exclusion covers the
+operational CSV, PostGIS adapters, dashboard mapping, and ThingsBoard location sync. The source
+workbook still retains them. The checked-in CSV still lists `EM300-DI` until its next live
+regeneration. The command has no KMZ read or fallback path.
 
 Automatic block inference uses PostGIS coordinates from direct inventory rows. Per-field
 nearest-block suggestions can inspect the other coordinate fields separately.

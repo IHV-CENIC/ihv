@@ -85,6 +85,25 @@ def test_generate_device_health_dashboard_uses_shared_data_key_builder(
     assert "_hash" not in data_key
 
 
+def test_device_health_dashboard_omits_devices_without_ihv_deployment(
+    health_template: dict[str, Any],
+) -> None:
+    """Keep devices that the shared inventory policy excludes out of fleet health charts."""
+
+    telemetry_inventory = {
+        "devices": [
+            {"id": "device-1", "name": "SE01-LS-1", "timeseries_keys": ["rssi"]},
+            {"id": "device-2", "name": "EM300-DI", "timeseries_keys": ["rssi"]},
+        ]
+    }
+
+    generated = generate_dashboard(health_template, telemetry_inventory)
+
+    widgets = list(generated["configuration"]["widgets"].values())
+    assert [widget["config"]["title"] for widget in widgets] == ["RSSI"]
+    assert [source["name"] for source in widgets[0]["config"]["datasources"]] == ["SE01-LS-1"]
+
+
 def test_device_health_command_reuses_generated_dashboard_cli(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

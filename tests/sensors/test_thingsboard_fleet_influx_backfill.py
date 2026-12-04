@@ -27,7 +27,7 @@ TARGET = ChirpStackTarget("soil-app", "soil-1", "a840410000000001")
 
 
 def test_fleet_reconciliation_shares_required_influx_read_windows() -> None:
-    """Select ordinary and exceptional full-history windows once for both readers."""
+    """Select the ordinary or selected-device reads once for both readers."""
 
     settings = FleetBackfillSettings(
         chirpstack_env=Path(".env"),
@@ -45,20 +45,10 @@ def test_fleet_reconciliation_shares_required_influx_read_windows() -> None:
         replay_existing=False,
     )
 
-    assert list(
-        fleet_backfill_reconciliation._fleet_history_windows(
-            settings,
-            start_ms=100,
-            end_ms=200,
-        )
-    ) == [(None, 100, 200), ("EM300-DI", 0, 200)]
-    assert list(
-        fleet_backfill_reconciliation._fleet_history_windows(
-            replace(settings, device_names=("soil-1", "EM300-DI")),
-            start_ms=100,
-            end_ms=200,
-        )
-    ) == [("soil-1", 100, 200), ("EM300-DI", 0, 200)]
+    assert fleet_backfill_reconciliation._influx_read_device_names(settings) == (None,)
+    assert fleet_backfill_reconciliation._influx_read_device_names(
+        replace(settings, device_names=("soil-1", "weather-2"))
+    ) == ("soil-1", "weather-2")
 
 
 def test_fleet_discovery_reuses_shared_chirpstack_device_traversal(
@@ -118,7 +108,7 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
             self.closed = True
 
     connection = _Connection()
-    second = ChirpStackTarget("soil-app", "EM300-DI", "a840410000000002")
+    second = ChirpStackTarget("weather-app", "weather-2", "a840410000000002")
     targets = [TARGET, second]
     read_windows: list[tuple[str, int]] = []
     point = PlannedPoint(
@@ -222,7 +212,7 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
     assert connection.closed is True
     assert [item[0] for item in read_windows] == ["tb-1", "tb-2"]
     assert read_windows[0][1] > 0
-    assert read_windows[1] == ("tb-2", 0)
+    assert read_windows[1] == ("tb-2", read_windows[0][1])
     assert report["planned_point_count"] == 1
     assert report["written_point_count"] == 1
     assert report["write_http_statuses"] == [204]
@@ -305,7 +295,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def missing_planned_points(" not in execution_source
     assert "def read_fleet_frame_times(" in reconciliation_source
     assert "def read_fleet_payload_presence(" in reconciliation_source
-    assert reconciliation_source.count("_fleet_history_windows(") == 3
+    assert reconciliation_source.count("_influx_read_device_names(") == 3
     assert "def missing_planned_points(" in reconciliation_source
     assert "def _build_fleet_backfill_report(" in execution_source
     assert "build_fleet_backfill_report(" in execution_source
@@ -342,7 +332,6 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     ]
     assert fleet_backfill_execution.__all__ == ["execute_fleet_backfill"]
     assert fleet_backfill_reconciliation.__all__ == [
-        "FULL_HISTORY_DEVICES",
         "missing_planned_points",
         "read_fleet_frame_times",
         "read_fleet_payload_presence",

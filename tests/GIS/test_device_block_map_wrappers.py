@@ -81,7 +81,7 @@ def test_enrichment_uses_canonical_shared_device_queries(
                 ),
                 device_infos=[
                     {"id": {"id": "device-1"}, "name": "SE01-LS-1"},
-                    {"id": {"id": "device-2"}, "name": "EM300-DI"},
+                    {"id": {"id": "device-2"}, "name": "EM500-PP-4842"},
                 ],
             ),
             "fetch_device_attributes": lambda _session, *, current_device_id, keys: (
@@ -93,7 +93,7 @@ def test_enrichment_uses_canonical_shared_device_queries(
                 }
                 if current_device_id == "device-1"
                 else {
-                    "device_name": "EM300-DI",
+                    "device_name": "EM500-PP-4842",
                     "dev_eui": "24E1240000000001",
                     "latitude": 38.4602,
                     "longitude": -122.8906,
@@ -111,7 +111,7 @@ def test_enrichment_uses_canonical_shared_device_queries(
     )
     assert enrich_by_name["SE01-LS-1"]["thingsboard_coords"] == ("lat=38.4601, lon=-122.8905")
     assert enrich_by_name["SE01-LS-1"]["firmware_version"] == "1.3.2"
-    assert enrich_by_dev_eui["24e1240000000001"]["device_name"] == "EM300-DI"
+    assert enrich_by_dev_eui["24e1240000000001"]["device_name"] == "EM500-PP-4842"
     assert "load_live_devices" not in sync_thingsboard_device_blocks.__dict__
     assert "api_request" not in sync_thingsboard_device_blocks.__dict__
 

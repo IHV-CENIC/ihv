@@ -2,6 +2,16 @@
 
 ## 2026-12-04
 
+- Retire the EM300-DI from repository tooling and maintained guides. The user confirms no
+  current or future deployment at IHV. Remove its audit, profile synchronizer, pinned decoder
+  and their tests and fixtures. Remove its forced full-history window from the fleet backfill.
+  The shared sensor-inventory policy now excludes its name and DevEUI from GIS, map catalog,
+  device-map, ThingsBoard sync and device-health dashboard generation. The fleet guides no
+  longer list it as a fleet device. They label its August 2026 evidence historical. The
+  checked-in device map, GIS sheet and device-health dashboard still list it until their next
+  live regeneration. Live registrations are unchanged.
+  [Historical record](sensors/CHIRPSTACK.md#historical-em300-di-record)
+
 - Add `/anonymous/v1/sensors` to the public sensor API. It lists each inventory alias once with
   its device name, block, and label, the same values that `include_metadata=true` adds to
   readings. It omits DevEUIs, descriptions, and locations. The list comes from the deployed

@@ -55,7 +55,7 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
             ),
             device_infos=[
                 {"id": {"id": "device-1"}, "name": "SE01-LS-1", "type": "default"},
-                {"id": {"id": "device-2"}, "name": "EM300-DI", "type": "pulse"},
+                {"id": {"id": "device-2"}, "name": "EM500-PP-4842", "type": "pressure"},
             ],
         )
 
@@ -70,7 +70,7 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
         return (
             ["humidity", "temperature"]
             if device_id == "device-1"
-            else ["pulse", "temperature"]
+            else ["pressure", "temperature"]
         )
 
     patch_function_globals(
@@ -100,12 +100,12 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
             },
             {
                 "id": "device-2",
-                "name": "EM300-DI",
-                "timeseries_keys": ["pulse", "temperature"],
-                "type": "pulse",
+                "name": "EM500-PP-4842",
+                "timeseries_keys": ["pressure", "temperature"],
+                "type": "pressure",
             },
         ],
-        "global_timeseries_keys": ["humidity", "pulse", "temperature"],
+        "global_timeseries_keys": ["humidity", "pressure", "temperature"],
         "has_refresh_token": False,
     }
 
