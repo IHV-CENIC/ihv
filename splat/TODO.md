@@ -43,6 +43,10 @@ done.
       more skyline foliage and leaves more sky opacity. Keep both controls.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
+- [/] Train an intermediate PaGeR cutoff on the adjacent walk. Reuse the saved sky scores.
+  Select the cutoff on the 496 training views and compare the same 52 held-out renders against
+  raw PaGeR, raw DA3, DA3 0.90, and SegFormer.
+
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
       and verify catalog entries against public range reads.
@@ -64,8 +68,9 @@ done.
   window has saved features. The inventory gives 71 windows with at least 16 shared captures.
   The fixed-anchor extension reaches five more captures with 0.32 m held-out GPS RMS. The
   strict run registers 29 of 56 captures. The looser run registers 50 but fails GPS and walking
-  speed checks. A new 4 fps extraction adds 48 captures from 834 to 846 seconds. Match those
-  frames with 24 accepted anchors and audit the seam.
+  speed checks. A new 4 fps extraction adds 48 captures from 834 to 846 seconds. GPU matching
+  with 24 accepted anchors finished. Audit the two 48-position windows and their 24-position
+  overlap before extension.
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
 - [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
@@ -77,8 +82,9 @@ done.
   The third window fails the seam check. A 40-position section passes the timed walking-path
   check and produces a ground-only splat with 36 admitted positions. The GPS-guided comparison
   finds no independent landmarks within 0.35 m across 333 candidates. A separate surface fit
-  reduces held-out median height disagreement from 0.20 m to 0.14 m. Confirm horizontal
-  landmark alignment before composition.
+  reduces held-out median height disagreement from 0.20 m to 0.14 m. The wider aerial search
+  reveals a second irrigation pipe near the walk. A two-view fit misses pipe details in
+  withheld aerial views. Confirm the physical landmarks across both sources before composition.
   [Ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k).
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
 
@@ -91,9 +97,14 @@ done.
   recorded camera position. The fixed-anchor reconstruction uses 116 verified RGB frames and
   reserves 36 other exact frames for independent checks. Undo COLMAP's coordinate normalization
   before comparing positions. The 316-camera snapshot has under 0.53 m RMS on nine independent
-  frames. Clip 0007 still needs independent camera coverage. The new mapper run reuses the
-  saved seed and reduces global refinement. Audit it before training.
+  frames. The full anchor run registers 1,610 frames. It fails the independent camera check
+  with RMS errors of 32.21 m, 23.55 m, and 4.29 m across clips 0006, 0007, and 0008. On the
+  original grid it supports 52 of the 100 published cores. Timestamp interpolation from the
+  published camera track gives 0.26–0.39 m RMS on 34 withheld frames, with worse angular
+  agreement. Test native triangulation, then qualify camera support and coverage.
   [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
+  [Full anchored model audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-anchored-cadence-final-audit.json),
+  [Interpolation audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-interpolated-pose-preflight.json),
   [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
   [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
 
@@ -171,7 +182,13 @@ done.
   local seam before applying the method to the remaining passes in the full capture. Fixed
   calibration registers 473 of 527 distinct frames across eight components. The largest
   component fails the global GPS check. Leg-specific fits give provisional support for 366
-  frames. Verify ground agreement and add cross-pass observations before composing a full set.
+  frames. The 3DEP terrain check confirms height agreement within 0.60 m median on eight of 11
+  leg/component candidates. The footprint match worker adds 19 verified pairs and retains all
+  1,003 earlier pairs. The new solve registers 474 of 527 distinct frames across seven
+  components. The largest component still has 8.23 m held-out horizontal GPS RMS. Check each
+  leg and seam, then qualify coverage before composing the full set.
+  [Held-out terrain audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-leg-terrain-audit.json),
+  [Footprint match reconstruction audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-footprint-components-audit.json),
   [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k),
   [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k),
   [northbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronenorth4k),
