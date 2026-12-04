@@ -10,7 +10,8 @@ Window rules:
 
 * The window ends at the latest digest hour at or before the run time.
 * The window starts where the last delivered digest ended, as the state records it. The first
-  run starts at the previous digest hour.
+  run starts at the previous digest hour. It records that start before it reads Prometheus, so
+  a failed first run does not lose its window.
 * A window longer than 24 hours is cut to the last 24 hours. The message says so.
 * A window that the state already covers sends nothing. A rerun is therefore safe.
 
@@ -406,6 +407,9 @@ def run_digest(now: datetime | None = None) -> int:
     if window is None:
         print("The last alert digest already covers this window. Nothing to send.")
         return 0
+    if _covered_until(state) is None:
+        state[STATE_KEY] = {"covered_until": window.start.astimezone(UTC).isoformat()}
+        persist_transition_state(state_owner, state)
     selector = text_env("PROMETHEUS_ALERT_DIGEST_QUERY") or digest_query(namespaces, team)
     history = prometheus_alert_query.fetch_alert_history(
         f"max_over_time({selector}[{STEP_SECONDS}s])",

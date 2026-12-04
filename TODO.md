@@ -22,10 +22,15 @@
         [Qualification and deploy](tmp/tasks/dev/alert-digest-qualify-1204/README.md)
   - [ ] Check the first digest at 23:00 PST on December 3 (07:00 UTC December 4). Read its Job
         log and the delivery audit, and confirm one email and one Slack post.
-  - [ ] Retry a failed Slack post in the digest. Now a failed post leaves the window open, so
-        the next slot sends the email again.
-  - [ ] Keep the first window when the first digest run fails. Now the next run starts at the
-        previous slot, so it can miss warnings before that slot.
+  - [x] Retry a failed Slack post in the digest. The state is saved with the email before the
+        post, so a failed post did not reopen the window. The post was lost instead. Each
+        digest post now gets up to 3 requests, 5 seconds apart, in the same run.
+  - [x] Keep the first window when the first digest run fails. The first run now saves its
+        window start before it reads Prometheus.
+  - [ ] Deploy the Slack retry and the first-window fix. Build the runtime from the pushed
+        commit, run the quiet digest probe and both wrapper probes, then pin it. Do this with
+        the batch move of the other consumers after the December 4 and 5 checks, so that each
+        consumer changes its image once.
   - [x] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
         lists of the bridge and the digest. Neither Pod gets these variables now, so the change
         guards a later Secret edit. A test requires each SMTP, Slack, webhook, and audit

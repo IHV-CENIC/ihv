@@ -1,6 +1,7 @@
 """Deliver optional dashboard webhook alerts with independent transition state.
 
 Digest posts have no transition state. The digest owner records the window it delivered.
+A failed digest post is sent again in the same run, because no later run sends that digest.
 """
 
 from __future__ import annotations
@@ -8,10 +9,12 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from typing import Any
 import urllib.parse
 import urllib.request
 
+from common.config.environment import positive_int_env
 from k8s.failure_logging.k8s_failure_alert_notification import (
     AlertMessageContext,
     select_notification_kind,
@@ -39,6 +42,8 @@ _WEBHOOK_CHANNELS = (
     ("slack", "SLACK_WEBHOOK_URL"),
 )
 _SLACK_BLOCK_CHARACTERS = 3000
+DIGEST_POST_ATTEMPTS = 3
+DIGEST_POST_RETRY_DELAY_SECONDS = 5
 _SLACK_MAX_BLOCKS = 50
 
 
@@ -217,16 +222,55 @@ def notify_webhook(
         )
 
 
+def _post_digest(
+    url: str, payload: dict[str, Any], *, channel_name: str, attempts: int, delay: int
+) -> bool:
+    """Post one digest payload and return whether the receiver accepted it.
+
+    A failed or rejected request is sent again after ``delay`` seconds, up to ``attempts``
+    requests in all. An invalid endpoint or timeout setting gets no request.
+    """
+
+    try:
+        timeout = _endpoint_timeout(url)
+        for attempt in range(attempts):
+            if attempt:
+                time.sleep(delay)
+            try:
+                _post_json(url, payload, timeout=timeout, channel_name=channel_name)
+            except OSError:
+                continue
+            return True
+    except ValueError:
+        pass
+    return False
+
+
 def notify_digest_webhooks(context: AlertMessageContext) -> None:
     """Post one digest to each configured generic and Slack webhook.
 
-    A blank URL disables its channel. A failed post prints a warning and does not stop the
-    other channel. The digest owner does not retry a failed post.
+    A blank URL disables its channel. A failed post is sent again, up to
+    ``FAILURE_ALERT_WEBHOOK_ATTEMPTS`` requests in all (default 3), with
+    ``FAILURE_ALERT_WEBHOOK_RETRY_DELAY_SECONDS`` between them (default 5). These settings
+    apply to digest posts only. A channel that fails every attempt prints one warning and does
+    not stop the other channel. A post can repeat after an ambiguous transport failure.
 
     Args:
         context: Digest identity, with its title as ``reason`` and its text as ``body``.
     """
 
+    attempts = positive_int_env(
+        "FAILURE_ALERT_WEBHOOK_ATTEMPTS",
+        DIGEST_POST_ATTEMPTS,
+        blank_as_missing=True,
+        invalid_as_default=True,
+    )
+    delay = positive_int_env(
+        "FAILURE_ALERT_WEBHOOK_RETRY_DELAY_SECONDS",
+        DIGEST_POST_RETRY_DELAY_SECONDS,
+        blank_as_missing=True,
+        invalid_as_default=True,
+    )
     for channel_name, variable in _WEBHOOK_CHANNELS:
         url = os.environ.get(variable, "").strip()
         if not url:
@@ -252,9 +296,9 @@ def notify_digest_webhooks(context: AlertMessageContext) -> None:
                 "text": context.body,
                 "pod_name": context.pod_name,
             }
-        try:
-            _post_json(url, payload, timeout=_endpoint_timeout(url), channel_name=channel_name)
-        except (OSError, ValueError):
+        if not _post_digest(
+            url, payload, channel_name=channel_name, attempts=attempts, delay=delay
+        ):
             print(
                 f"WARNING: webhook delivery failed for the {channel_name} digest post. "
                 "Check endpoint configuration and receiver health.",

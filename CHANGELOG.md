@@ -20,6 +20,10 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Retry a failed digest post to Slack or the generic webhook in the same run, up to 3 requests
+  5 seconds apart. Before, a failed post was lost, because the email and the window were
+  already saved. Save the first digest window start before the Prometheus read, so a failed
+  first run does not lose that window. Both changes go live with the next runtime pin.
 - Hide the generic webhook URL and token in the saved command logs of the alert bridge and the
   digest. Neither Pod gets these variables now, so this guards a later Secret edit. A test
   requires each SMTP, Slack, webhook, and audit credential in both redaction lists. Live since

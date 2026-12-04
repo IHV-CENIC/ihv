@@ -421,24 +421,35 @@ def test_smtp_failure_keeps_the_window_for_the_next_run(live) -> None:
     with pytest.raises(OSError, match="SMTP unavailable"):
         digest.run_digest(NOW)
     assert live["slack"] == []
-    assert not live["state_file"].exists() or digest.STATE_KEY not in _saved_state(live)
+    assert _saved_state(live)[digest.STATE_KEY] == {
+        "covered_until": "2026-12-03T11:00:00+00:00"
+    }
 
     live["smtp_error"] = None
     assert digest.run_digest(NOW + timedelta(minutes=10)) == 0
     assert len(live["messages"]) == 1 and len(live["slack"]) == 1
 
 
-def test_prometheus_failure_fails_the_run_without_advancing(live, monkeypatch) -> None:
-    """Fail the Job and keep the window when the history read fails."""
+def test_failed_first_run_keeps_its_window_for_the_next_run(live, monkeypatch) -> None:
+    """Record the first window start before the history read, so a failed run loses no time."""
 
     def unavailable(url, parameters, **_kwargs):
         raise OSError("Prometheus unavailable")
 
-    monkeypatch.setattr(query, "_request_json", unavailable)
-    with pytest.raises(OSError, match="Prometheus unavailable"):
-        digest.run_digest(NOW)
+    with monkeypatch.context() as patch:
+        patch.setattr(query, "_request_json", unavailable)
+        with pytest.raises(OSError, match="Prometheus unavailable"):
+            digest.run_digest(NOW)
     assert live["messages"] == [] and live["slack"] == []
-    assert not live["state_file"].exists()
+    assert _saved_state(live)[digest.STATE_KEY] == {
+        "covered_until": "2026-12-03T11:00:00+00:00"
+    }
+
+    assert digest.run_digest(NOW + timedelta(hours=4)) == 0
+    _, parameters = next(r for r in live["requests"] if r[0].endswith("/query_range"))
+    assert parameters["start"] == str(int(_utc("2026-12-03T11:01:00").timestamp()))
+    body = live["messages"][0].get_content()
+    assert "Window: 2026-12-03 03:00 PST to 2026-12-03 11:00 PST" in body
 
 
 def test_replicas_merge_into_one_series(live, monkeypatch) -> None:

@@ -73,9 +73,13 @@ class _Receiver:
     def __init__(self) -> None:
         self.requests: list[Any] = []
         self.status = 200
+        self.next_statuses: list[int] = []
+        self.delays: list[float] = []
 
     def open(self, request: Any, *, timeout: int) -> _Receiver:
         self.requests.append(request)
+        if self.next_statuses:
+            self.status = self.next_statuses.pop(0)
         return self
 
     def __enter__(self) -> _Receiver:
@@ -89,6 +93,7 @@ class _Receiver:
 def receiver(monkeypatch) -> _Receiver:
     result = _Receiver()
     monkeypatch.setattr(webhook.urllib.request, "build_opener", lambda *args: result)
+    monkeypatch.setattr(webhook.time, "sleep", result.delays.append)
     return result
 
 
@@ -118,6 +123,51 @@ def test_digest_webhooks_post_plain_text_once_per_channel(receiver, monkeypatch)
     assert by_url["https://receiver.example.test/alerts"].get_header("Authorization") == (
         "Bearer secret-token"
     )
+
+
+def test_digest_webhook_posts_again_after_a_rejected_post(
+    receiver, monkeypatch, capsys
+) -> None:
+    """Retry a rejected Slack post, and print no warning when a later attempt succeeds."""
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.slack.com/services/test")
+    monkeypatch.delenv("FAILURE_ALERT_WEBHOOK_URL", raising=False)
+    receiver.next_statuses = [500, 503, 200]
+
+    webhook.notify_digest_webhooks(_context())
+
+    assert len(receiver.requests) == 3
+    assert receiver.delays == [5, 5]
+    assert "WARNING" not in capsys.readouterr().err
+
+
+def test_digest_webhook_warns_once_after_the_last_attempt(
+    receiver, monkeypatch, capsys
+) -> None:
+    """Stop after the configured attempts and print one warning for the channel."""
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.slack.com/services/test")
+    monkeypatch.delenv("FAILURE_ALERT_WEBHOOK_URL", raising=False)
+    monkeypatch.setenv("FAILURE_ALERT_WEBHOOK_ATTEMPTS", "2")
+    monkeypatch.setenv("FAILURE_ALERT_WEBHOOK_RETRY_DELAY_SECONDS", "1")
+    receiver.status = 500
+
+    webhook.notify_digest_webhooks(_context())
+
+    assert len(receiver.requests) == 2
+    assert receiver.delays == [1]
+    assert capsys.readouterr().err.count("WARNING: webhook delivery failed") == 1
+
+
+def test_digest_webhook_does_not_retry_an_invalid_endpoint(
+    receiver, monkeypatch, capsys
+) -> None:
+    """Warn at once about a configuration error, because another attempt cannot pass."""
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "http://hooks.slack.com/services/test")
+    monkeypatch.delenv("FAILURE_ALERT_WEBHOOK_URL", raising=False)
+
+    webhook.notify_digest_webhooks(_context())
+
+    assert receiver.requests == [] and receiver.delays == []
+    assert capsys.readouterr().err.count("WARNING: webhook delivery failed") == 1
 
 
 @pytest.fixture
@@ -183,5 +233,6 @@ def test_failed_slack_post_keeps_the_accepted_email(delivery, capsys) -> None:
     send_digest(DIGEST, state=empty_state(), state_owner=delivery["path"], record=_record)
 
     assert len(delivery["sent"]) == 1
+    assert len(delivery["receiver"].requests) == 3
     assert "WARNING: webhook delivery" in capsys.readouterr().err
     assert _saved(delivery["path"])["digest_window"]
