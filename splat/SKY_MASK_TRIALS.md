@@ -24,6 +24,7 @@ boundary at 640 px. Keep the 19 evaluation views out of parameter selection.
 | -------------------------------------- | -----------------: | -------------------------------------: | ----------------: |
 | Earlier verified sky mask              |              7.78% |                                 24.08% |          17.02 dB |
 | Raw DA3, 0.50                          |              1.62% |                                 84.44% |          15.43 dB |
+| DA3 threshold only, 0.90               |              4.08% |                                 54.79% |          16.07 dB |
 | DA3 threshold only, 0.995              |             10.36% |                                 33.56% |          16.70 dB |
 | DA3 guarded, 0.95 with a 4 px boundary |              7.42% |                                 37.45% |          16.71 dB |
 
@@ -32,8 +33,17 @@ fewer false sky labels in training and preserves more foliage than the raw mask.
 reduces held-out canopy coverage substantially for a 0.36 percentage-point improvement in
 sky-edge opacity. Keep the earlier verified sky mask as the compact i360 recipe.
 
+In the viewer, the raw 0.50 run was the user's preferred result in this comparison. They saw
+less blue sky and fewer floating ground artifacts, with thinner canopy. The opacity measures
+quantify the canopy change along the skyline. The follow-up checked intermediate cutoffs on
+training views. The 0.90 cutoff retained 97.41% of the earlier sky mask and labeled 14.50% of
+the protected training band as sky. It recovered 29.65 percentage points of protected held-out
+skyline coverage relative to 0.50. Sky-edge opacity rose to 4.08% and remained below the 7.78%
+of the earlier mask. Compare 0.90 with 0.50 from the same viewpoint.
+
 [Earlier verified mask](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
 · [Raw DA3](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3sky2k) ·
+[DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3midpointsky2k) ·
 [DA3 threshold only](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3thresholdsky2k)
 · [DA3 guarded](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3guardedsky2k)
 

@@ -12,9 +12,11 @@
 
 - [/] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
   Keep camera poses, initial points, the physical capture split, and the 2,000-step trainer
-  settings fixed. The three DA3 trials completed training, held-out scoring, and publication.
-  The earlier verified sky mask retains the most canopy. Finish the PaGeR baseline and tuning
-  variants with the same 19 held-out views. [Results and settings](SKY_MASK_TRIALS.md)
+  settings fixed. All four DA3 trials completed training, held-out scoring, and publication.
+  Viewer review favors the raw DA3 result for its cleaner sky and fewer floating artifacts. The
+  0.90 follow-up retains more of the canopy. PaGeR inference completed on the prewarmed GPU
+  worker. Finish the baseline and tuning variants with the same 19 held-out views.
+  [Results and settings](SKY_MASK_TRIALS.md)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs

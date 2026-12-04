@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+- Publish a DA3 sky mask trial at a 0.90 cutoff on the matched B North i360 patch. It preserves
+  more of the protected skyline than 0.50. Sky-edge opacity remains below the earlier verified
+  mask. [Held-out comparison](splat/SKY_MASK_TRIALS.md#depth-anything-3-results)
+
 - Add block and source filters, browser-local visibility, generation details, and persistent
   public comments to the standalone Splat viewer. Verify public range reads for all 59 catalog
   entries, including the published P drone composition and three new i360 Depth Anything
