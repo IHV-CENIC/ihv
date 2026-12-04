@@ -299,6 +299,11 @@
         CVAT PostgreSQL restart. A test keeps the check on the sidecar's image, `b5181980`.
   - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
         downloads took 1 to 4 seconds, and no run failed.
+  - [ ] At the next runtime pin, watch `ihv-cephfs-free-space-health` (hourly, 300 seconds,
+        runs up to 78 seconds) and `map-dagster-run-pod-health` (every 10 minutes, 300 seconds,
+        `Replace`) for deadline failures during first downloads. Neither has one in its Job
+        history on December 4. Raise a deadline below the period only after such a failure, as
+        for PurpleAir. [PurpleAir](tmp/tasks/dev/purpleair-deadline-1203/README.md)
 
 - [/] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
   the ConfigMap reduction. On December 2 the user directed a permanent end to rollback paths
