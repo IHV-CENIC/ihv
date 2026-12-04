@@ -2,6 +2,14 @@
 
 ## 2026-12-04
 
+- Put the Splat scene runner under the shared failure runtime pin. Its submission archive init
+  container still pinned `6336a086`, because the runtime updater did not read `splat/k8s/jobs`.
+  The updater now reads that folder and counts 38 references, and the template pins `e445cdde`.
+  A fixture on the runner image showed that a rejected child Job submission keeps its exit code
+  and archives four files with the `e445cdde` package. A new test fails when a tracked manifest
+  that names the runtime is outside the updater's folders.
+  [Probe and change](tmp/tasks/dev/splat-runner-pin-1204/README.md)
+
 - Split the two alert modules that were over 500 lines. Behavior is unchanged.
   - `k8s.failure_logging.k8s_failure_alert_monitor` holds the four helpers that Python monitors
     use with the sender. They set the file-backed environment, parse the delivery-validation

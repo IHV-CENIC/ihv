@@ -384,13 +384,12 @@
   [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
   and
   [wrapper probes](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#python-wrapper-sender-on-ad305d56)
-  - [ ] Put the Splat scene runner under the shared pin. Its `install-submission-archive` init
-        container in `splat/k8s/jobs/scene-runner.job.yaml` still pins `6336a086` from
-        November 26. `k8s/images/update_failure_runtime_image.py` does not read
-        `splat/k8s/jobs`, so the December 3 and 4 moves missed it. The runner calls
-        `run_with_python_failure_logging` from that package. Probe a rejected child Job
-        submission on `e445cdde` first. Then add the folder to the updater, raise its count to
-        38, and pin the template.
+  - [x] Put the Splat scene runner under the shared pin. On December 4 the November 26 fixture
+        passed on the runner image with the `e445cdde` package. A rejected child Job submission
+        kept exit 17 and uploaded the four archive files. The updater now reads
+        `splat/k8s/jobs` and counts 38 references, and the template pins `e445cdde`. Scene
+        submissions use it from the next run.
+        [Probe and change](tmp/tasks/dev/splat-runner-pin-1204/README.md)
 
 - [/] Verify the natural run of the repository sorter template at 09:00 UTC on December 5. The
   December 4 run failed at import, and a manual run passed after the fix below. The template

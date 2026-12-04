@@ -18,9 +18,10 @@ DIRECTORIES = (
     "ingestion/sorter/k8s",
     "sensors/purpleair/k8s",
     "sensors/thingsboard/k8s",
+    "splat/k8s/jobs",
     "yolo/k8s",
 )
-IMAGE_REFERENCE_COUNT = 37
+IMAGE_REFERENCE_COUNT = 38
 IMAGE_PATTERN = re.compile(
     rf"(?m)^(\s*image: ){re.escape(IMAGE_REPOSITORY)}@sha256:[0-9a-f]{{64}}(?=\s*$)"
 )

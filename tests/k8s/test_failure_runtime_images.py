@@ -356,6 +356,27 @@ def test_sorter_child_imports_the_image_packages_before_the_runtime(tmp_path: Pa
         assert Path(result.stdout.strip()) == image / "common/io/subprocess_helpers.py", name
 
 
+def test_the_runtime_updater_reads_every_manifest_that_names_the_runtime() -> None:
+    """A manifest outside the updater's folders keeps an old runtime digest after a move."""
+    import subprocess
+
+    from k8s.images.update_failure_runtime_image import DIRECTORIES, IMAGE_REPOSITORY
+
+    files = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.yaml", "*.yml"],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+    missed = [
+        name
+        for name in files
+        if not name.startswith("tmp/")
+        and IMAGE_REPOSITORY in (ROOT / name).read_text()
+        and (Path(name).suffix != ".yaml" or str(Path(name).parent) not in DIRECTORIES)
+    ]
+    assert missed == []
+
+
 def test_managed_consumers_share_one_runtime_pin() -> None:
     """Every managed consumer, sender or not, runs the qualified failure runtime digest."""
     import re
