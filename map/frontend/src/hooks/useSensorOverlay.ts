@@ -1,28 +1,16 @@
-/** Load one public measurement for the last day and project it onto the map sensor markers. */
+/** Load one public measurement for the shared window and project it onto the map sensor markers. */
 
 import { useEffect, useMemo, useState } from "react";
 
 import { sensorDeviceName } from "../mapSensorPresentation";
 import { sensorHistoryClient } from "../sensorHistory";
 import type { SensorHistory, SensorIdentity } from "../sensorHistoryContract";
-import {
-  sensorOverlayBlocks,
-  sensorOverlayModel,
-  type SensorOverlayStatistic,
-} from "../sensorOverlay";
+import { sensorOverlayBlocks, sensorOverlayModel } from "../sensorOverlay";
+import { defaultSensorWindow, type SensorOverlaySelection } from "../sensorView";
 import type { Sensor } from "../types";
-
-export type SensorOverlaySelection = {
-  measurement: string;
-  statistic: SensorOverlayStatistic;
-};
 
 /** The overlay, its block summaries, and its load state for the map and the panel. */
 export type SensorOverlayState = ReturnType<typeof useSensorOverlay>;
-
-/** Hours of readings that the marker colors summarize. */
-export const SENSOR_OVERLAY_HOURS = 24;
-const HOUR = 60 * 60 * 1000;
 
 /**
  * Read the selected measurement once per selection or reload, then color every map sensor.
@@ -41,18 +29,19 @@ export function useSensorOverlay(
     error: string;
   } | null>(null);
   const measurement = selection?.measurement ?? null;
-  const key = `${measurement}:${attempt}`;
+  const fixedWindow = selection?.window ?? null;
+  const key = `${measurement}:${fixedWindow?.start}:${fixedWindow?.stop}:${attempt}`;
 
   useEffect(() => {
     if (!measurement) return;
     const controller = new AbortController();
-    const stop = Math.floor(Date.now() / 60_000) * 60_000;
+    const span = fixedWindow ?? defaultSensorWindow(Date.now());
     sensorHistoryClient
       .read(
         {
           measurement,
-          start: new Date(stop - SENSOR_OVERLAY_HOURS * HOUR).toISOString(),
-          stop: new Date(stop).toISOString(),
+          start: new Date(span.start).toISOString(),
+          stop: new Date(span.stop).toISOString(),
         },
         controller.signal,
       )
@@ -67,7 +56,9 @@ export function useSensorOverlay(
         setResult({ key, loaded: null, error: error || "Sensor readings are unavailable." });
       });
     return () => controller.abort();
-  }, [key, measurement]);
+    // The key holds the measurement and both window ends. A new window object with the same
+    // ends, or a statistic change, makes no read.
+  }, [key]);
 
   const devices = useMemo(
     () => sensors.map(({ feature }) => sensorDeviceName(feature)).filter(Boolean),

@@ -2,6 +2,13 @@
 
 ## 2026-12-04
 
+- Share the measurement, time window, and statistic between the sensor history chart and the
+  map overlay. The chart opens with the map settings. Each load, and each statistic change
+  after a load, moves the map to the chart settings. The map keeps **Latest reading**, and the
+  overlay panel shows a fixed window with a link back to the last 24 hours.
+  `map/frontend/src/sensorView.ts` holds the rules.
+  [Live check](tmp/tasks/map/sensor-overlay-live-1204/)
+
 - Publish the P July 24 i360 ground reference at the lane crossing. Train with 128 views and
   check 16 held-out views. The drone alignment still needs independent horizontal landmarks.
   [P crossing preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k)
