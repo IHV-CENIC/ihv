@@ -222,7 +222,10 @@
         Qdrant, and MCP moved one at a time from 04:56 to 05:18 UTC.
         [Moves](tmp/tasks/dev/unstable-node-move-1204/README.md)
   - Review the `core-services` profile on December 11 with a new seven-day boot count. Four of
-    the moved services now share `exp-19-11.sdsc.optiputer.net`.
+    the moved services now share `exp-19-11.sdsc.optiputer.net`. Count
+    `k8s-haosu-07.sdsc.optiputer.net` too. It booted 4 times in seven days, the last at 10:59
+    UTC on December 4. In the next 80 minutes, two short-deadline Jobs on it failed while the
+    node went not Ready. [Failures](tmp/tasks/dev/haosu07-deadlines-1204/README.md)
   - [x] Keep native probe copies from sending alerts. Three probed templates load the
         `ihv-failure-slack` Secret, and the runner copied their alert settings unchanged. Each
         copy now blanks the Slack and webhook URLs, turns off email and wrapper alerts, and
