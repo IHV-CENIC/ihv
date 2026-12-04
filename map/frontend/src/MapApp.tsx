@@ -21,7 +21,8 @@ import { useMapAppState } from "./hooks/useMapAppState";
 import { useMapCatalogLayerSync } from "./hooks/useMapCatalogLayerSync";
 import { useMapReferenceLayerSync } from "./hooks/useMapReferenceLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
-import { useSensorOverlay, type SensorOverlaySelection } from "./hooks/useSensorOverlay";
+import { useSensorOverlay } from "./hooks/useSensorOverlay";
+import { overlayFromChart, type SensorOverlaySelection } from "./sensorView";
 import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
 import { BASEMAPS } from "./mapBasemap";
 import type { Basemap, SensorHistoryFocus } from "./types";
@@ -316,6 +317,10 @@ export default function MapApp() {
             <SensorHistoryDialog
               focus={sensorHistoryFocus}
               onClose={() => setSensorHistoryFocus(undefined)}
+              onShare={(chart) =>
+                setSensorOverlaySelection((current) => overlayFromChart(current, chart))
+              }
+              overlay={sensorOverlaySelection}
             />
           </Suspense>
         ) : null}

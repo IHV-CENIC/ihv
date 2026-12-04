@@ -7,7 +7,7 @@ and quality vocabulary while retaining their own requests and pagination.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 import math
 import re
 from typing import Any, NotRequired, TypedDict
@@ -116,6 +116,11 @@ class PublicReadingsContract:
             + (tuple(QUALITY_VALUES) if self.include_quality else ())
             + (("depth_cm",) if self.include_depth else ())
         )
+
+    @property
+    def query_flags(self) -> dict[str, str]:
+        """Return the request parameters that select this contract's optional field groups."""
+        return {field.name: "true" for field in fields(self) if getattr(self, field.name)}
 
     def readings(self, page: dict[str, Any], measurement: str) -> Iterator[dict[str, Any]]:
         """Yield validated rows without copying their values or parsing timestamps.

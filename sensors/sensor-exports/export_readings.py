@@ -25,7 +25,6 @@ COLUMNS = (
     *api_capture.CONTRACT.columns,
     "probe_channel",
     *device_inventory.PROBE_LOCATION_COLUMNS,
-    "depth_cm",
 )
 TYPE_PREFIXES = {
     "soil": ("soil_", "matric_"),
@@ -76,17 +75,15 @@ def select_measurements(catalog: list[str], sensor_types: list[str]) -> list[str
 def export_rows(
     readings: Iterable[dict[str, Any]], blocks: set[str]
 ) -> Iterable[dict[str, Any]]:
-    """Filter by deployed block and join soil probe readings to probe positions and depths.
+    """Filter by deployed block and join numbered quad probe readings to probe positions.
 
-    Positions exist for numbered quad probes only. Depths come from the probe depth record.
+    Depths come with each API reading, so every reading has one depth source.
     """
     locations = None
-    depths = probe_depths.load_probe_depths()
     for reading in readings:
         if blocks and (reading["block"] or "").casefold() not in blocks:
             continue
-        measurement = reading["measurement"]
-        channel = probe_depths.quad_probe_channel(measurement)
+        channel = probe_depths.quad_probe_channel(reading["measurement"])
         eui = reading["dev_eui"]
         location = None
         if channel is not None and eui:
@@ -97,7 +94,6 @@ def export_rows(
             **reading,
             "probe_channel": channel,
             **(location or EMPTY_PROBE_LOCATION),
-            "depth_cm": depths.reading_depth_cm(eui, measurement, reading["time"]),
         }
 
 

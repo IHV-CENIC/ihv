@@ -95,13 +95,8 @@ def load_public_readings(
                 "stop": right.astimezone(timezone.utc).isoformat(),
                 "limit": 10000 if include_metadata or include_quality else 50000,
                 "offset": offset,
+                **contract.query_flags,
             }
-            if include_metadata:
-                params["include_metadata"] = "true"
-            if include_quality:
-                params["include_quality"] = "true"
-            if include_depth:
-                params["include_depth"] = "true"
             page = _get_json(base_url, "readings", params)
             for row in contract.readings(page, measurement):
                 if not sensors or row["sensor"] in sensors:

@@ -7,6 +7,11 @@ import { Button } from "@/components/ui/button";
 import { sensorHistoryClient } from "../sensorHistory";
 import { aggregateSensorHistory, type SensorDevice } from "../sensorHistoryAggregation";
 import type { SensorHistory } from "../sensorHistoryContract";
+import {
+  chartSettingsFromOverlay,
+  type SensorChartSettings,
+  type SensorOverlaySelection,
+} from "../sensorView";
 import type { SensorHistoryFocus } from "../types";
 import {
   deviceLabel,
@@ -82,24 +87,37 @@ function ObservationTable({
   );
 }
 
-/** Load explicit UTC windows and compare up to eight public aliases, first those of a map focus. */
+/**
+ * Load explicit UTC windows and compare up to eight public aliases, first those of a map focus.
+ *
+ * While the map colors by a reading, the dialog starts from the map settings. Each load and each
+ * statistic change on loaded readings shares the measurement, window, and statistic through
+ * `onShare`.
+ */
 export default function SensorHistoryDialog({
   focus,
   onClose,
+  onShare,
+  overlay,
 }: {
   focus: SensorHistoryFocus | null;
   onClose: () => void;
+  onShare: (chart: SensorChartSettings) => void;
+  overlay: SensorOverlaySelection | null;
 }) {
+  const [initial] = useState(() => chartSettingsFromOverlay(overlay, Date.now()));
   const dialog = useRef<HTMLDialogElement | null>(null);
   const pending = useRef<AbortController | null>(null);
+  // The settings of the readings on screen, or null before a successful load.
+  const shown = useRef<SensorChartSettings | null>(null);
   const [available, setAvailable] = useState<ReturnType<typeof sensorChartMeasurements>>([]);
-  const [measurement, setMeasurement] = useState("");
+  const [measurement, setMeasurement] = useState(initial.measurement);
   const [discoveryAttempt, setDiscoveryAttempt] = useState(0);
   const [discoveryError, setDiscoveryError] = useState("");
-  const [start, setStart] = useState(() => utcInput(Date.now() - 24 * HOUR));
-  const [stop, setStop] = useState(() => utcInput(Date.now()));
+  const [start, setStart] = useState(() => utcInput(initial.window.start));
+  const [stop, setStop] = useState(() => utcInput(initial.window.stop));
   const [interval, setInterval] = useState(HOUR);
-  const [statistic, setStatistic] = useState<SensorChartStatistic>("mean");
+  const [statistic, setStatistic] = useState<SensorChartStatistic>(initial.statistic);
   const [selected, setSelected] = useState<string[]>([]);
   const [history, setHistory] = useState<SensorHistory | null>(null);
   // Days before the loaded window for the dashed overlay, or 0 for no earlier window.
@@ -184,6 +202,7 @@ export default function SensorHistoryDialog({
     setEarlier(null);
     setSelected([]);
     setBusy(true);
+    shown.current = null;
     const startTime = Date.parse(`${start}Z`);
     const stopTime = Date.parse(`${stop}Z`);
     try {
@@ -197,6 +216,8 @@ export default function SensorHistoryDialog({
       );
       if (controller.signal.aborted) return;
       setHistory(result);
+      shown.current = { measurement, statistic, window: { start: startTime, stop: stopTime } };
+      onShare(shown.current);
       setSelected(
         focusedSensors(result.readings, focus?.devices ?? null).slice(0, MAX_COMPARED_SENSORS),
       );
@@ -226,6 +247,14 @@ export default function SensorHistoryDialog({
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
+  }
+
+  // The chart aggregates the loaded readings again without a read, so the map follows at once.
+  function changeStatistic(next: SensorChartStatistic) {
+    setStatistic(next);
+    if (!shown.current) return;
+    shown.current = { ...shown.current, statistic: next };
+    onShare(shown.current);
   }
 
   const model = projection?.model;
@@ -331,7 +360,7 @@ export default function SensorHistoryDialog({
           <select
             aria-label="History statistic"
             value={statistic}
-            onChange={(event) => setStatistic(event.target.value as SensorChartStatistic)}
+            onChange={(event) => changeStatistic(event.target.value as SensorChartStatistic)}
           >
             <option value="mean">Mean</option>
             <option value="min">Minimum</option>

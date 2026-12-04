@@ -75,7 +75,7 @@ in chart controls.
 Successful results use a 60-second cache with at most eight selections. Returned objects are
 independent copies. Failed and cancelled requests do not enter the cache. Source timestamp
 strings retain their original precision. Anonymous sensor aliases remain anonymous. Named map
-links and map overlays remain pending.
+links remain pending.
 
 `aggregateSensorHistory(history, intervalMilliseconds)` summarizes this bounded history for
 charts and overlays. Buckets start at the selected window's start and exclude their stop time.
@@ -105,12 +105,17 @@ A partial-history notice identifies the existing four-page limit.
 A new load cancels the previous request. Closing the panel cancels active requests and releases
 the chart and size observer. The reader keeps credentials off the client. The content security
 policy permits the existing anonymous sensor origin while retaining strict script and style
-rules. Named sensor links, map overlays and cadence-based stale flags remain pending.
+rules. Named sensor links and cadence-based stale flags remain pending.
 
-Run the reader and chart projection checks with:
+While the map colors sensors by a reading, the panel and the map share the measurement, window,
+and statistic. The pure rules are in `frontend/src/sensorView.ts`. The panel opens with the map
+settings. Each load, and each statistic change after a load, moves the map to the panel
+settings. The map keeps **Latest reading**, which has no interval statistic.
+
+Run the reader, chart projection, overlay, and shared setting checks with:
 
 ```bash
-.venv/bin/python -m pytest -q tests/map/test_map_sensor_history.py tests/map/test_map_sensor_history_aggregation.py tests/map/test_map_sensor_charts.py
+.venv/bin/python -m pytest -q tests/map/test_map_sensor_history.py tests/map/test_map_sensor_history_aggregation.py tests/map/test_map_sensor_charts.py tests/map/test_map_sensor_overlay.py tests/map/test_map_sensor_view.py
 ```
 
 ## Documents

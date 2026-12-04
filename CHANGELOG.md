@@ -2,6 +2,13 @@
 
 ## 2026-12-04
 
+- Share the measurement, time window, and statistic between the sensor history chart and the
+  map overlay. The chart opens with the map settings. Each load, and each statistic change
+  after a load, moves the map to the chart settings. The map keeps **Latest reading**, and the
+  overlay panel shows a fixed window with a link back to the last 24 hours.
+  `map/frontend/src/sensorView.ts` holds the rules.
+  [Live check](tmp/tasks/map/sensor-overlay-live-1204/)
+
 - Publish the P July 24 i360 ground reference at the lane crossing. Train with 128 views and
   check 16 held-out views. The drone alignment still needs independent horizontal landmarks.
   [P crossing preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k)
@@ -30,6 +37,16 @@
 - Deploy map frontend image `5383580975e9` from CI job 204702. Colored sensor markers now draw
   above gray markers at the same position, and the basemap turns gray while **Color by** shows
   readings. The live check passed for both.
+
+- Set the East mirror CronJob to image `09bf1032`, which reuses file proofs, for its 10:13 UTC
+  run on December 5. The early East copy ended at its 20-hour deadline at 23:23:54 UTC, as
+  chosen. It kept its copied files without a receipt. It waited on I/O for its last 31 minutes.
+  [Early copy end](tmp/tasks/dev/east-early-copy-1204/README.md#end)
+
+- Deploy public API image `70c7ca17` with `include_depth=true`. Readings exports now request
+  `depth_cm` from the API and no longer read the depth file, so each reading has one depth
+  source. `depth_cm` now follows the quality columns. A live one-hour soil export gave 45.72 cm
+  on all 628 soil and matric readings.
 
 - Add the `gis.map_catalog_probe_depths` catalog table and the `load-probe-depths` loader. The
   loader inserts new depth changes and updates changed depths, with one audit row per write. It

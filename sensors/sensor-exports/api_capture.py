@@ -12,7 +12,9 @@ from urllib.request import Request, urlopen
 from sensors.influxdb.public_readings import PublicReadingsContract
 
 API = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1"
-CONTRACT = PublicReadingsContract(include_metadata=True, include_quality=True)
+CONTRACT = PublicReadingsContract(
+    include_metadata=True, include_quality=True, include_depth=True
+)
 READING_FIELDS = frozenset(CONTRACT.columns)
 LIMIT = 10_000
 MAX_OFFSET = 1_000_000
@@ -85,7 +87,7 @@ def capture_window(
         }
         page = request_page(
             "readings",
-            {**selection, "include_metadata": "true", "include_quality": "true"},
+            {**selection, **CONTRACT.query_flags},
         )
         if page.get("source") != "influxdb-standby" or any(
             page.get(key) != value for key, value in selection.items()

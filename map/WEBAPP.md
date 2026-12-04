@@ -123,7 +123,8 @@ mean of the device values. Each device counts once, so a node with probe markers
 more. Hidden sensors still count. A block without a reading turns faint gray. The basemap also
 turns gray, so its green land use does not read as a scale color. A table lists each shaded
 block with its value and the number of its devices that have readings. Select **Reload** to
-read the current window again.
+read the current window again. After the sensor history panel sets a different window, the
+panel shows that window. Select **Use the last 24 hours** to go back to the default window.
 
 ### Sensor history
 
@@ -131,6 +132,12 @@ Open **Sensors**, then **Open sensor history** to compare public readings withou
 Choose a measurement with its displayed unit. Set **Start (UTC)** and **Stop (UTC)**, then
 select **Load history**. The initial window covers the previous 24 hours. A query can cover up
 to 31 days.
+
+While **Color by** shows a measurement, the panel opens with the map measurement, window, and
+statistic. A map that shows **Latest reading** opens the chart with **Mean**. Each load, and
+each statistic change after a load, moves the map to the chart measurement, window, and
+statistic. A map that shows **Latest reading** keeps it. With **No reading**, the chart does
+not change the map.
 
 Choose an **Interval** of 5 or 15 minutes, or 1, 6, or 24 hours. Select **Mean**, **Minimum**,
 or **Maximum** for each interval. After loading, compare up to eight public sensor aliases.

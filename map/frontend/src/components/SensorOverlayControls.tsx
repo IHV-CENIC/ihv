@@ -2,17 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 
-import {
-  SENSOR_OVERLAY_HOURS,
-  type SensorOverlaySelection,
-  type SensorOverlayState,
-} from "../hooks/useSensorOverlay";
+import type { SensorOverlayState } from "../hooks/useSensorOverlay";
 import { VERIFIED_MEASUREMENTS } from "../sensorChart";
 import {
   NO_READING_COLOR,
   SENSOR_OVERLAY_STATISTICS,
   type SensorOverlayStatistic,
 } from "../sensorOverlay";
+import { sensorWindowLabel, type SensorOverlaySelection } from "../sensorView";
 
 const STATISTIC_LABELS: Record<SensorOverlayStatistic, string> = {
   latest: "Latest reading",
@@ -44,7 +41,13 @@ export function SensorOverlayControls({
           value={selection?.measurement ?? ""}
           onChange={(event) =>
             setSelection(
-              event.target.value ? { measurement: event.target.value, statistic } : null,
+              event.target.value
+                ? {
+                    measurement: event.target.value,
+                    statistic,
+                    window: selection?.window ?? null,
+                  }
+                : null,
             )
           }
         >
@@ -78,7 +81,20 @@ export function SensorOverlayControls({
       )}
       {selection && (
         <div className="sensor-overlay-status">
-          {loading && <p role="status">Loading the last {SENSOR_OVERLAY_HOURS} hours…</p>}
+          {loading && <p role="status">Loading {sensorWindowLabel(selection.window)}…</p>}
+          {selection.window && (
+            <p className="dataset-meta">
+              The chart set this window.{" "}
+              <Button
+                onClick={() => setSelection({ ...selection, window: null })}
+                size="sm"
+                type="button"
+                variant="link"
+              >
+                Use {sensorWindowLabel(null)}
+              </Button>
+            </p>
+          )}
           {error && (
             <p role="alert">
               {error}{" "}
