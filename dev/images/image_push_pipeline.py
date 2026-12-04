@@ -10,8 +10,10 @@ import os
 import re
 from pathlib import Path, PurePosixPath
 import subprocess
+import sys
 import tarfile
 import tempfile
+import time
 import urllib.error
 
 from dev.images.image_build_lifecycle import NativeBuild, reconcile
@@ -41,6 +43,8 @@ class PreparedImage:
 
 
 _NATIVE_IMAGES = load_native_image_catalog()
+# Waits after a registry request fails before any HTTP status, such as a DNS failure.
+_REGISTRY_RETRY_SECONDS = (5, 10, 20)
 _NATIVE_BUILDERS = {
     "runtime": ("k8s/images/build_runtime_image_in_k8s.sh", "FIELD_CAPTURE_COMPONENT"),
     "cvat": ("yolo/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
@@ -255,14 +259,24 @@ def registry_digest(reference: str) -> str | None:
     )
     username, password = extract_registry_credentials(secret, host)
     url = build_manifest_url(host, path, tag)
-    token, _ = fetch_registry_token(url, username, password)
-    try:
-        return fetch_manifest(url, token)[2]
-    except urllib.error.HTTPError as exc:
-        with exc:
-            if exc.code != 404:
+    waits = iter(_REGISTRY_RETRY_SECONDS)
+    while True:
+        try:
+            token, _ = fetch_registry_token(url, username, password)
+            try:
+                return fetch_manifest(url, token)[2]
+            except urllib.error.HTTPError as exc:
+                with exc:
+                    if exc.code != 404:
+                        raise
+                    return None
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+            # An HTTP status is an answer from the registry, so only a lost request repeats.
+            wait = next(waits, None)
+            if isinstance(exc, urllib.error.HTTPError) or wait is None:
                 raise
-            return None
+            print(f"Registry lookup failed: {exc!r}. Retrying in {wait} s.", file=sys.stderr)
+            time.sleep(wait)
 
 
 def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, object]:

@@ -73,8 +73,8 @@
     4, the third attempt `ihv-data-mirror-east-early-1204c` read the source at 133.6 MB/s. Its
     source checksums end at about 22:10 UTC. It then needs a second full read of the East
     claim, about 18.8 hours, so it fails at its 23:24 UTC deadline. The sequential worker needs
-    about 38 hours per run. A server dry run accepted a longer deadline on the running Job. The
-    user must choose by 23:24 UTC to extend it to 44 hours or let it fail.
+    about 38 hours per run. On December 4 the user chose proof reuse over a longer deadline, so
+    this copy ends at its deadline and keeps its copied files. Record its end.
     [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md) The December 2 copy
     failed when its node went `NotReady` at 14:43 UTC. On December 3 node remediation evicted
     the copy after 32 seconds. [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md) An
@@ -102,34 +102,26 @@
   - [x] Reuse each verified file proof in later mirror runs. Each run started with no proofs,
         so it read all 8.9 TB on the West source and then on the East claim, about 38 hours.
         [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md)
-  - [ ] Pin the `s3-mirror` image that reuses proofs on the East CronJob after its CI receipt.
-        Start the next early copy after the December 4 copy ends at its 23:24 UTC deadline.
-        Expect about 7 batches of 512 GiB in each 20-hour run, so the first receipt needs about
-        three runs. Record peak memory against the 2 GiB limit, the time to the `reused-proofs`
-        stage, and the two source inventories in each batch. The store load checks each stored
-        destination file. Check that the second run after a receipt reads only changed files
-        and that the independent reader passes.
-  - [/] Measure the published bounded East writer metadata checks during a full native proof
-    merge. Preserve proof order and atomic output. Verify independent readback.
-    [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
-  - [/] Qualify releasing reader reservations after each checksum report on production data.
-    Bind each relay to the exact writer UID and its remaining time budget. Verify full
-    readback.
-    [Scheduled launcher check](tmp/tasks/dev/mirror-scheduled-1128-y7AsdxG9/README.md)
-  - [/] Qualify bounded directory reads on the full East destination. Preserve path checks,
-    writer ownership, and full validation before transfer. Verify independent readback before
-    changing the schedule.
-    [Destination worker](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md)
+  - [/] Pin the `s3-mirror` image that reuses proofs on the East CronJob. CI job 203852
+    published `ihv-s3-mirror@sha256:09bf1032…` for `7f5fbb81`, and its smoke Job passed. The
+    East writer and reader manifests pin it. Next: after the December 4 copy ends at its 23:24
+    UTC deadline and its observer removes the suspension, patch only the live CronJob image.
+    Then take new pins and start the observer before the natural run at 10:13 UTC on
+    December 5. [Plan](tmp/tasks/dev/east-natural-copy-1205/README.md) Expect about 7 batches
+    of 512 GiB in each 20-hour run, so the first receipt needs about three runs. Record peak
+    memory against the 2 GiB limit, the time to the `reused-proofs` stage, and the two source
+    inventories in each batch. Then size the writer CPU from that run. The December 4 early
+    copy used 0.18 cores on average, 0.25 at p95, and 0.64 at peak of its 2-CPU request, so
+    `IHVPodCPUUnderutilized` fired. The store load checks each stored destination file. Check
+    that the second run after a receipt reads only changed files and that the independent
+    reader passes.
   - [/] Qualify the published destination-only memory reduction at the existing limit. Verify
     receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md)
   - [/] Qualify the published readback metadata change from GitLab job 200062 on the full
-    dataset. Verify the destination receipt without source access and record peak memory. Keep
-    the active readback on its pinned digest. The natural East reader uses this image.
+    dataset. Verify the destination receipt without source access and record peak memory. The
+    natural East reader now uses `09bf1032`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-  - [/] Measure the published bounded East reader metadata scan on a full East run. Preserve
-    both fingerprint checks and sorted checksum proofs. Verify independent readback.
-    [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
 
 - [x] Keep the alert-audit backups passing through transient Central S3 responses. From 17:57
       UTC on December 3 the backups run image `32e6285f`. Its Central retry hook repeats a
@@ -153,6 +145,13 @@
     [Wider search](tmp/tasks/dev/caspar-list-search-1203-u8ylut/README.md)
 
 ### Priority
+
+- [x] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
+      network error. A DNS lookup failure (`EAI_AGAIN`) failed one image job at 07:00 UTC and
+      another at 17:46 UTC on December 4. The lookup now repeats after 5, 10, and 20 seconds
+      when a request gets no HTTP status. An HTTP status still fails at once.
+      [First log](tmp/tasks/dev/registry-dns-1204/job-203519.log) and
+      [second log](tmp/tasks/dev/registry-dns-1204/job-203916.log)
 
 - [x] Check that each failure runtime file list holds every module its files load. The image,
       the runtime ZIP, the Mac external monitor, and both ChirpStack deploys copy fixed lists
@@ -294,7 +293,7 @@
     mismatch that a later check finds. At 03:17 UTC on December 3, all three sources reported
     the same firing alerts. Only pending alerts on short-lived Dagster step Pods differed. At
     21:34 UTC on December 3 and 00:02 UTC on December 4, all three reported the same 14 alerts.
-    At 12:17 UTC on December 4, all three reported the same 4 alerts.
+    At 12:17 and 17:23 UTC on December 4, all three reported the same 4 and 12 alerts.
     [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
@@ -527,18 +526,27 @@
 
 ## Deferred
 
-- [ ] Check relay passes in batches if the East writer starts to use `--verification-session`.
-      A relay run now checks each pass as one batch, so a deadline loses that pass's proofs.
-      The sequential East writer saves proofs after each 512 GiB batch.
+- [ ] Qualify the coordinated relay schedule if the East writer starts to use
+      `--verification-session`. The live East CronJob passes no arguments, so it runs the
+      sequential writer. Each check below needs a full production relay run and an independent
+      readback.
+  - Check relay passes in batches. A relay run now checks each pass as one batch, so a deadline
+    loses that pass's proofs. The sequential East writer saves proofs after each 512 GiB batch.
+  - Measure the bounded writer metadata checks during a full proof merge. Preserve proof order
+    and atomic output.
+    [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
+  - Release reader reservations after each checksum report. Bind each relay to the exact writer
+    UID and its remaining time budget.
+    [Scheduled launcher check](tmp/tasks/dev/mirror-scheduled-1128-y7AsdxG9/README.md)
+  - Qualify bounded directory reads (`--parallel-destination-inventory`) on the full East
+    destination. Preserve path checks, writer ownership, and full validation before transfer.
+    [Destination worker](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md)
+  - Measure the bounded East reader metadata scan. Preserve both fingerprint checks and sorted
+    checksum proofs.
+    [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
 - [ ] Add an age limit to mirror proofs if the threat model must cover deliberate edits on the
       East claim. A proof stays valid until a file changes, so a person who writes to East can
       edit a file and its proof line together. The independent reader then passes.
-
-- [ ] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
-      network error. At 07:00 UTC on December 4 one DNS lookup failure (`EAI_AGAIN`) in
-      `fetch_registry_token` failed the `dagster` build of pipeline 95971 after the image was
-      built. Do this only if the failure happens again. Keep HTTP errors as failures.
-      [Job log](tmp/tasks/dev/registry-dns-1204/job-203519.log)
 
 - [x] Add Deployment support to `rotate-collector-tokens.py` before the next PurpleAir token
       rotation. The helper now records the PurpleAir replica count, scales the Deployment to 0,
