@@ -25,6 +25,7 @@ k8s/failure_logging/send_k8s_alert_digest.py
 k8s/monitoring/check_delivery_validation.py
 k8s/monitoring/prometheus_alert_contract.py
 k8s/monitoring/prometheus_alert_query.py
+k8s/monitoring/prometheus_alert_history.py
 k8s/monitoring/prometheus_alert_routing.py
 k8s/monitoring/prometheus_alert_email_bridge.py
 k8s/monitoring/prometheus_alert_digest.py

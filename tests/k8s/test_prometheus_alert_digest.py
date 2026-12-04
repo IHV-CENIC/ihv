@@ -13,6 +13,7 @@ from k8s.failure_logging import k8s_failure_alert_audit as audit
 from k8s.failure_logging import k8s_failure_alert_smtp as smtp
 from k8s.failure_logging import k8s_failure_alert_webhook as webhook
 from k8s.monitoring import prometheus_alert_digest as digest
+from k8s.monitoring import prometheus_alert_history
 from k8s.monitoring import prometheus_alert_query as query
 
 
@@ -295,7 +296,7 @@ def live(monkeypatch, tmp_path: Path) -> dict[str, Any]:
 
     receiver = _Receiver()
     harness["slack"] = receiver.requests
-    monkeypatch.setattr(query, "_request_json", prometheus)
+    monkeypatch.setattr(query, "request_json", prometheus)
     monkeypatch.setattr(smtp, "send_message", send)
     monkeypatch.setattr(audit, "record_delivery", lambda _s, r: harness["audits"].append(r))
     monkeypatch.setattr(webhook.urllib.request, "build_opener", lambda *args: receiver)
@@ -437,7 +438,7 @@ def test_failed_first_run_keeps_its_window_for_the_next_run(live, monkeypatch) -
         raise OSError("Prometheus unavailable")
 
     with monkeypatch.context() as patch:
-        patch.setattr(query, "_request_json", unavailable)
+        patch.setattr(query, "request_json", unavailable)
         with pytest.raises(OSError, match="Prometheus unavailable"):
             digest.run_digest(NOW)
     assert live["messages"] == [] and live["slack"] == []
@@ -485,8 +486,8 @@ def test_replicas_merge_into_one_series(live, monkeypatch) -> None:
             },
         }
 
-    monkeypatch.setattr(query, "_request_json", response)
-    history = query.fetch_alert_history(
+    monkeypatch.setattr(query, "request_json", response)
+    history = prometheus_alert_history.fetch_alert_history(
         "ALERTS",
         start=int(WINDOW.start.timestamp()),
         end=int(WINDOW.end.timestamp()),

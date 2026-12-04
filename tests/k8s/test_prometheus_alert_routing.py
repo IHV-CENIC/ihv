@@ -55,7 +55,7 @@ def _rules_api(monkeypatch, rules: list[dict[str, object]], failures: int = 0) -
             raise OSError("rule endpoint unavailable")
         return {"status": "success", "data": {"groups": [{"rules": rules}]}}
 
-    monkeypatch.setattr(bridge.prometheus_alert_query, "_request_json", response)
+    monkeypatch.setattr(bridge.prometheus_alert_query, "request_json", response)
     return requests
 
 

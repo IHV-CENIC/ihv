@@ -144,13 +144,26 @@ def _nonnegative_float_setting(name: str, default: float) -> float:
     return value
 
 
-def _request_json(
+def request_json(
     url: str,
     parameters: Sequence[tuple[str, str]],
     *,
     timeout_seconds: float,
 ) -> dict[str, Any]:
-    """Read and validate one Prometheus JSON API response."""
+    """Read and validate one Prometheus JSON API response.
+
+    Args:
+        url: Prometheus API endpoint. It can already hold query parameters.
+        parameters: Query parameters. ``partial_response=false`` is always added.
+        timeout_seconds: Request timeout.
+
+    Returns:
+        The decoded response document.
+
+    Raises:
+        OSError: If the request fails.
+        ValueError: If the answer is not a complete ``success`` document.
+    """
 
     separator = "&" if "?" in url else "?"
     request = urllib.request.Request(
@@ -175,7 +188,7 @@ def _query_firing_alerts(
 ) -> list[dict[str, Any]]:
     """Return alert-shaped records from the scoped ``ALERTS`` instant vector."""
 
-    payload = _request_json(
+    payload = request_json(
         settings.query_url,
         [
             ("query", settings.query),
@@ -226,7 +239,7 @@ def _scoped_rules(
 ) -> list[dict[str, Any]]:
     """Return the matching IHV alerting rule definitions from one rules endpoint."""
 
-    payload = _request_json(
+    payload = request_json(
         settings.rules_url,
         [("type", "alert"), ("match[]", settings.rule_matcher)],
         timeout_seconds=settings.timeout_seconds,
@@ -283,7 +296,7 @@ def _fetch_once(
         error: Exception | None = None
         with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
             requests = [
-                pool.submit(_fetch_once, source) for source in _source_settings(settings)
+                pool.submit(_fetch_once, source) for source in source_settings(settings)
             ]
             for request in requests:
                 try:
@@ -315,10 +328,18 @@ def _fetch_once(
     return _enrich_alerts(alerts, rule_alerts)
 
 
-def _source_settings(
+def source_settings(
     settings: PrometheusAlertQuerySettings,
 ) -> list[PrometheusAlertQuerySettings]:
-    """Bind each replica's query and rule reads without crossing their backends."""
+    """Bind each replica's query and rule reads without crossing their backends.
+
+    Args:
+        settings: Settings that can name several replica sources.
+
+    Returns:
+        One settings object for each source. The list is empty when no sources are set.
+    """
+
     return [
         replace(settings, query_url=query_url, rules_url=rules_url, sources=())
         for query_url, rules_url in settings.sources
@@ -336,7 +357,7 @@ def confirm_resolved_alerts(
     settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
     if settings.sources:
         with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
-            observations = list(pool.map(_scoped_rule_alerts, _source_settings(settings)))
+            observations = list(pool.map(_scoped_rule_alerts, source_settings(settings)))
         alerts = [alert for group in observations for alert in group]
     else:
         alerts = _scoped_rule_alerts(settings)
@@ -399,108 +420,6 @@ def fetch_firing_alerts(
     raise AssertionError("unreachable Prometheus retry state")
 
 
-_TRANSPORT_LABELS = frozenset({"__name__", "alertstate", "prometheus", "prometheus_replica"})
-
-
-def _range_series(
-    settings: PrometheusAlertQuerySettings,
-    query: str,
-    *,
-    start: int,
-    end: int,
-    step_seconds: int,
-) -> list[tuple[dict[str, str], list[float]]]:
-    """Return labels and sample times for each series of one ``query_range`` read."""
-
-    base, separator, parameters = settings.query_url.partition("?")
-    if not base.endswith("/query"):
-        raise ValueError("A Prometheus query URL must end in /query to derive its range URL")
-    payload = _request_json(
-        f"{base}_range{separator}{parameters}",
-        [
-            ("query", query),
-            ("start", str(start)),
-            ("end", str(end)),
-            ("step", str(step_seconds)),
-            ("timeout", f"{settings.timeout_seconds:g}s"),
-        ],
-        timeout_seconds=settings.timeout_seconds,
-    )
-    data = payload.get("data")
-    if not isinstance(data, dict) or data.get("resultType") != "matrix":
-        raise ValueError("Prometheus range query did not return a matrix")
-    result = data.get("result")
-    if not isinstance(result, list):
-        raise ValueError("Prometheus range query response did not contain a result list")
-    series: list[tuple[dict[str, str], list[float]]] = []
-    for sample in result:
-        metric = sample.get("metric") if isinstance(sample, dict) else None
-        values = sample.get("values") if isinstance(sample, dict) else None
-        if not isinstance(metric, dict) or not isinstance(values, list):
-            continue
-        labels = {
-            key: value
-            for key, value in metric.items()
-            if isinstance(key, str) and isinstance(value, str) and key not in _TRANSPORT_LABELS
-        }
-        stamps = [float(point[0]) for point in values if isinstance(point, list) and point]
-        series.append((labels, stamps))
-    return series
-
-
-def fetch_alert_history(
-    query: str,
-    *,
-    start: int,
-    end: int,
-    step_seconds: int,
-    namespaces: Sequence[str],
-    team: str,
-) -> list[tuple[dict[str, str], list[float]]]:
-    """Read one range query from every configured source and join replica series.
-
-    Each source gets the bounded retry policy. Every source must answer, so one missing
-    replica cannot hide part of the history. Replica labels do not split one series.
-
-    Args:
-        query: PromQL range expression.
-        start: Unix seconds of the first evaluation.
-        end: Unix seconds of the last evaluation.
-        step_seconds: Evaluation step.
-        namespaces: Allowed alert namespace labels.
-        team: Required alert team label.
-
-    Returns:
-        Each series' labels, without transport labels, and its sorted sample times.
-
-    Raises:
-        Exception: The last read error of a source that failed every attempt.
-    """
-
-    settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
-    joined: dict[tuple[str, str], tuple[dict[str, str], set[float]]] = {}
-    for source in _source_settings(settings) or [settings]:
-        for attempt in range(1, source.attempts + 1):
-            try:
-                rows = _range_series(
-                    source, query, start=start, end=end, step_seconds=step_seconds
-                )
-                break
-            except Exception as error:
-                if attempt >= source.attempts:
-                    raise
-                print(
-                    f"WARNING: Prometheus range read attempt {attempt}/{source.attempts} "
-                    f"failed: {type(error).__name__}: {error}",
-                    file=sys.stderr,
-                )
-                time.sleep(source.retry_delay_seconds)
-        for labels, stamps in rows:
-            identity = prometheus_alert_contract.alert_series_key({"labels": labels})
-            joined.setdefault(identity, (labels, set()))[1].update(stamps)
-    return [(labels, sorted(stamps)) for labels, stamps in joined.values()]
-
-
 def fetch_alert_rules(*, namespaces: Sequence[str], team: str) -> list[dict[str, Any]]:
     """Return the scoped alerting rule definitions from every configured source.
 
@@ -513,7 +432,7 @@ def fetch_alert_rules(*, namespaces: Sequence[str], team: str) -> list[dict[str,
     """
 
     settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
-    sources = _source_settings(settings) or [settings]
+    sources = source_settings(settings) or [settings]
     return [rule for source in sources for rule in _scoped_rules(source)]
 
 
@@ -521,8 +440,9 @@ __all__ = [
     "PrometheusAlertQuerySettings",
     "PrometheusAlertQueryUnavailable",
     "confirm_resolved_alerts",
-    "fetch_alert_history",
     "fetch_alert_rules",
     "fetch_firing_alerts",
+    "request_json",
     "scoped_alert_query",
+    "source_settings",
 ]

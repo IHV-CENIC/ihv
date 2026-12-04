@@ -358,7 +358,9 @@ covers a stalled run.
 These owners split the bridge and the digest:
 
 - `k8s.monitoring.prometheus_alert_query` owns scoped query/rule transport, parsing,
-  enrichment, range reads, and retry policy.
+  enrichment, and retry policy.
+- `k8s.monitoring.prometheus_alert_history` owns the digest's range read from every source and
+  joins the series of the replicas.
 - `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, prior-state
   selection, and operator reasons.
 - `k8s.monitoring.prometheus_alert_routing` owns the severity routing and its one-time state

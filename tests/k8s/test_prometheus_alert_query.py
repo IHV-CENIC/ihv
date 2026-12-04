@@ -58,7 +58,7 @@ def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
             },
         }
 
-    monkeypatch.setattr(prometheus_alert_query, "_request_json", fake_request)
+    monkeypatch.setattr(prometheus_alert_query, "request_json", fake_request)
 
     alerts = prometheus_alert_query.fetch_firing_alerts(
         namespaces=("nrp-thingsboard",),

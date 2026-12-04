@@ -27,17 +27,18 @@
         digest post now gets up to 3 requests, 5 seconds apart, in the same run.
   - [x] Keep the first window when the first digest run fails. The first run now saves its
         window start before it reads Prometheus.
-  - [ ] Deploy the Slack retry and the first-window fix. Build the runtime from the pushed
-        commit, run the quiet digest probe and both wrapper probes, then pin it. Do this with
-        the batch move of the other consumers after the December 4 and 5 checks, so that each
-        consumer changes its image once.
+  - [ ] Deploy the Slack retry, the first-window fix, and the history module. Build the runtime
+        from the pushed commit, run the quiet digest probe and both wrapper probes, then pin
+        it. Do this with the batch move of the other consumers after the December 4 and 5
+        checks, so that each consumer changes its image once.
   - [x] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
         lists of the bridge and the digest. Neither Pod gets these variables now, so the change
         guards a later Secret edit. A test requires each SMTP, Slack, webhook, and audit
         credential in both lists. Live since 05:58 UTC on December 4.
-  - [ ] Move the range read out of `prometheus_alert_query.py` (529 lines) into its own module.
-        It needs a public request helper first. `send_k8s_failure_alert.py` (512 lines) and
-        `prometheus_alert_email_bridge.py` (521 lines) are also over 500 lines.
+  - [x] Move the range read out of `prometheus_alert_query.py` into the new
+        `prometheus_alert_history.py`. The query module went from 528 to 448 lines.
+  - [ ] Split `send_k8s_failure_alert.py` (519 lines) and `prometheus_alert_email_bridge.py`
+        (521 lines), which are over 500 lines.
 
 - [x] Finish the remaining November 18 recovery checks for shared Prometheus and East
       shared-media readback. Preserve real failures, notification state, failed evidence,

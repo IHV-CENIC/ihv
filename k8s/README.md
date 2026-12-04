@@ -191,6 +191,7 @@ These modules own the Prometheus path:
   selection, prior firing-state reads, and operator reasons.
 - `k8s.monitoring.prometheus_alert_query` owns scoped PromQL/rule reads, parsing, enrichment,
   and bounded retries.
+- `k8s.monitoring.prometheus_alert_history` reads the alert history for the warning digest.
 - `k8s.monitoring.prometheus_alert_routing` sends only critical series to immediate messages.
   It also clears warning records from before that rule, once.
 - `k8s.monitoring.prometheus_alert_email_bridge` retains SMTP, consecutive-failure and

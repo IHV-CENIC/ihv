@@ -38,7 +38,7 @@ from k8s.failure_logging.k8s_failure_alert_state_runtime import (
     persist_transition_state,
 )
 from k8s.failure_logging.send_k8s_alert_digest import AlertDigest, send_digest
-from k8s.monitoring import prometheus_alert_query
+from k8s.monitoring import prometheus_alert_history, prometheus_alert_query
 from k8s.monitoring.prometheus_alert_routing import IMMEDIATE_SEVERITY
 
 
@@ -360,7 +360,7 @@ def _critical_now(
     )
     moment = int(now.timestamp())
     try:
-        series = prometheus_alert_query.fetch_alert_history(
+        series = prometheus_alert_history.fetch_alert_history(
             query,
             start=moment,
             end=moment,
@@ -411,7 +411,7 @@ def run_digest(now: datetime | None = None) -> int:
         state[STATE_KEY] = {"covered_until": window.start.astimezone(UTC).isoformat()}
         persist_transition_state(state_owner, state)
     selector = text_env("PROMETHEUS_ALERT_DIGEST_QUERY") or digest_query(namespaces, team)
-    history = prometheus_alert_query.fetch_alert_history(
+    history = prometheus_alert_history.fetch_alert_history(
         f"max_over_time({selector}[{STEP_SECONDS}s])",
         start=int(window.start.timestamp()) + STEP_SECONDS,
         end=int(window.end.timestamp()),

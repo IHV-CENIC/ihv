@@ -20,6 +20,10 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Move the digest's range read from `prometheus_alert_query.py` to the new
+  `prometheus_alert_history.py`. The query module went from 528 to 448 lines and keeps only the
+  bridge's reads. `request_json` and `source_settings` are now public, so both reads use one
+  transport and one test fake. The runtime file list and its archive test name the new module.
 - Retry a failed digest post to Slack or the generic webhook in the same run, up to 3 requests
   5 seconds apart. Before, a failed post was lost, because the email and the window were
   already saved. Save the first digest window start before the Prometheus read, so a failed
