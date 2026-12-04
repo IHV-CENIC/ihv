@@ -91,7 +91,6 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: archive-heartbeat
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
@@ -110,6 +109,7 @@ spec:
                         values: # node-exclusions: archive-deadman
                           - nrp-01.laccd.edu
                           - k8s-chase-ci-07.calit2.optiputer.net
+                          - ucm-fiona01.ucmerced.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

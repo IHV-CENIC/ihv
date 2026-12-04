@@ -38,8 +38,6 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
@@ -55,6 +53,7 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
           containers:
             - name: tls-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
@@ -129,8 +128,6 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-cisco1-nautilus.greatplains.net
-                          - gpn-cisco2-nautilus.greatplains.net
                           - gpn-fiona-mizzou-7.rnet.missouri.edu
                           - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
@@ -146,6 +143,7 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
+                          - ucm-fiona01.ucmerced.edu
           nodeSelector:
             topology.kubernetes.io/region: us-west
           containers:

@@ -165,15 +165,22 @@
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md),
     [December 2 review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md), and
     [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
-  - Finish the December 4 review of the ten records due December 4 or 5. Release `gpn-cisco1`
-    and `gpn-cisco2` for the profiles whose copies passed. Check the `starlightdtn108` DNS
-    first. Add holds for `ucm-fiona01.ucmerced.edu`, which had 387 not-Ready minutes in 7 days
-    and four failed Jobs on December 3, and for `fiona8-1.calit2.uci.edu`, which restarted six
-    times from November 29 to December 2. Each restart also restarted the ThingsBoard rule
-    engine and removed its container memory series.
-    [December 4 review](tmp/tasks/dev/node-review-1204/README.md),
-    [health review](tmp/tasks/dev/health-review-1204/README.md), and
-    [memory alerts](tmp/tasks/dev/memory-alerts-1204/README.md)
+  - [x] Review the ten records due December 4 or 5. Every native copy passed on `gpn-cisco1`
+        and `gpn-cisco2`, and both nodes had at most 5 not-Ready minutes in seven days, so
+        their holds are removed. `ucm-fiona01.ucmerced.edu` is added to the monitoring and
+        archive dead-man profiles after 387 not-Ready minutes and four failed Jobs. The others
+        stay: three nodes were cordoned or tainted, two had recent not-Ready minutes, and two
+        have no copy without side effects. An affinity-only patch made 18 live CronJobs match.
+        CNPG Cluster consumers take the change at their next coordinated restart.
+        [December 4 review](tmp/tasks/dev/node-review-1204/README.md)
+  - Recheck the `starlightdtn108` CoreDNS path on December 5 with the Northwestern native Jobs.
+    Its alert bridge, backup dead-man, and PostGIS TLS copies passed on December 4.
+    [DNS check](tmp/tasks/dev/northwestern-dns-0218-20261128-VJUc2WbF/README.md)
+  - Move the services that run on two unstable nodes at a coordinated restart, after the user
+    approves. `ucm-fiona01` runs Qdrant, MCP, and CVAT ClickHouse. `fiona8-1.calit2.uci.edu`
+    restarted six times from November 29 to December 2. Each restart also restarted the
+    ThingsBoard rule engine, Valkey, and sensor ingestion, and removed their container memory
+    series. [Memory alerts](tmp/tasks/dev/memory-alerts-1204/README.md)
   - [x] Keep native probe copies from sending alerts. Three probed templates load the
         `ihv-failure-slack` Secret, and the runner copied their alert settings unchanged. Each
         copy now blanks the Slack and webhook URLs, turns off email and wrapper alerts, and
@@ -194,8 +201,6 @@
     the original workload checks. At 22:34 UTC on December 3, all three still had the
     `nautilus.io/issue` taint, and Haosu-22 also had a `self-node-remediation` taint.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md)
-  - Qualify delivery, capture, and active CVAT import on Cisco1.
-    [Bridge read](tmp/tasks/dev/cisco1-bridge-read-20261125-LHNtTT/README.md)
   - Qualify production delivery and capture on `bak-hpc1.csub.edu`. Review on December 4.
     [CSU retry fixture](tmp/tasks/dev/csub-retry-nPJEGi/README.md)
   - Qualify scheduled backend backup and coordinated cloud capture on Fullerton GPU 06.

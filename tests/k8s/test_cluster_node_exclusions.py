@@ -46,12 +46,9 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
     assert "# node-exclusions: archive-heartbeat" in archive
 
     northwestern = "starlightdtn108.scidmz.northwestern.edu"
-    cisco2 = "gpn-cisco2-nautilus.greatplains.net"
-    for node in (northwestern, cisco2):
-        assert node in data["profiles"]["monitoring"]
-        assert node not in data["profiles"]["archive-heartbeat"]
-        assert node not in archive
-    assert cisco2 in data["profiles"]["dagster-health"]
+    assert northwestern in data["profiles"]["monitoring"]
+    assert northwestern not in data["profiles"]["archive-heartbeat"]
+    assert northwestern not in archive
 
     retained_targets = (
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
@@ -69,7 +66,6 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
         source = (ROOT / target).read_text()
         assert "# node-exclusions: monitoring" in source
         assert northwestern in source
-        assert cisco2 in source
 
 
 def test_december_3_probe_releases_keep_unprobed_holds():

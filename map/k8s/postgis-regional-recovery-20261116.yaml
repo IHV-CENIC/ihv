@@ -45,8 +45,6 @@ spec:
                 operator: NotIn
                 values: # node-exclusions: monitoring
                   - k8s-chase-ci-05.calit2.optiputer.net
-                  - gpn-cisco1-nautilus.greatplains.net
-                  - gpn-cisco2-nautilus.greatplains.net
                   - gpn-fiona-mizzou-7.rnet.missouri.edu
                   - pas.hart2.net.internet2.edu
                   - hcc-chase-shor-c4705.unl.edu
@@ -62,6 +60,7 @@ spec:
                   - hcc-chase-shor-c4709.unl.edu
                   - starlightdtn108.scidmz.northwestern.edu
                   - gdc-mren-dtn.scidmz.northwestern.edu
+                  - ucm-fiona01.ucmerced.edu
   postgresql:
     parameters:
       max_connections: "100"
@@ -283,8 +282,6 @@ spec:
                 operator: NotIn
                 values: # node-exclusions: monitoring
                   - k8s-chase-ci-05.calit2.optiputer.net
-                  - gpn-cisco1-nautilus.greatplains.net
-                  - gpn-cisco2-nautilus.greatplains.net
                   - gpn-fiona-mizzou-7.rnet.missouri.edu
                   - pas.hart2.net.internet2.edu
                   - hcc-chase-shor-c4705.unl.edu
@@ -300,6 +297,7 @@ spec:
                   - hcc-chase-shor-c4709.unl.edu
                   - starlightdtn108.scidmz.northwestern.edu
                   - gdc-mren-dtn.scidmz.northwestern.edu
+                  - ucm-fiona01.ucmerced.edu
   postgresql:
     parameters:
       max_connections: "100"

@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+- Review the ten node exclusions due December 4 or 5. Native copies passed on `gpn-cisco1` and
+  `gpn-cisco2`, so their holds are removed. `ucm-fiona01.ucmerced.edu` now has a hold for the
+  monitoring and archive dead-man profiles after 387 not-Ready minutes in seven days. Seven
+  records stay with new review dates. A patch changed only the hostname exclusions of 18 live
+  CronJobs. ([review](tmp/tasks/dev/node-review-1204/README.md))
+
 - Stop two alerts that asked for no action. `IHVPodMemoryUnderutilized` now skips standby
   databases: a CNPG instance in recovery and the regional TimescaleDB standbys. Each standby
   keeps the memory budget of the writer that it can replace, and its load is flat
