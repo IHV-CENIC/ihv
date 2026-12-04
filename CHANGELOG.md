@@ -2,6 +2,15 @@
 
 ## 2026-12-04
 
+- Run the sorter child from its own image folder. The first natural run of the sorter template,
+  at 09:00 UTC on December 4, failed at import. The container works in `/scripts`, and the
+  failure runtime marks `common` as a regular package there, so Python ignored the image's
+  `common`. The child in both sorter templates now sets `PYTHONPATH=/work/repo` and changes to
+  `/work/repo`. Two guarded patches changed the live CronJob, and a manual Job passed at 11:22
+  UTC with 99 sets. A new test runs each template's preamble against a fake runtime built from
+  the runtime Dockerfile.
+  [Failure and fix](tmp/tasks/dev/sorter-template-qualify-1203/README.md#first-natural-run-on-the-template-december-4)
+
 - Send immediate Prometheus alert messages only for critical alerts. All other IHV alerts go to
   one email and one Slack digest at 03, 07, 11, 15, 19, and 23 o'clock Pacific. Failure capture
   still archives failed Jobs of every severity to S3.

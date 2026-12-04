@@ -6,6 +6,15 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
+
+def _runtime_package_markers() -> list[str]:
+    """Return the package markers that the failure runtime image creates."""
+    import re
+
+    dockerfile = (ROOT / "k8s/images/Dockerfile.failure-runtime").read_text()
+    return re.findall(r"/opt/ihv-runtime/(\S+/__init__\.py)", dockerfile)
+
+
 # Every managed consumer runs this runtime. A release moves the failure-alert senders too, so
 # qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
 QUALIFIED_RUNTIME_IMAGE = (
@@ -250,7 +259,8 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
             ROOT / package, scripts / package, ignore=shutil.ignore_patterns("__pycache__")
         )
     # The copied failure runtime supplies generated root markers before the baked package.
-    (scripts / "k8s/__init__.py").write_text("")
+    for marker in _runtime_package_markers():
+        (scripts / marker).write_text("")
     baked = tmp_path / "work/repo/k8s/failure_logging"
     baked.mkdir(parents=True)
     (baked.parent / "__init__.py").write_text("")
@@ -296,9 +306,54 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     patch_sender = patch["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
     assert patch_sender["workingDir"] == container["workingDir"]
     assert patch_sender["env"][:3] == container["env"][:3]
-    assert (
-        'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in container["args"][0]
-    )
+
+
+def test_sorter_child_imports_the_image_packages_before_the_runtime(tmp_path: Path) -> None:
+    """The sorter child imports its image's packages, not the runtime's packages.
+
+    The runtime image marks some packages as regular packages. Python uses a regular package
+    before a namespace package that comes earlier on the path, so the image's ``common`` hides
+    behind the runtime's copy when the runtime folder is on ``PYTHONPATH`` or is the current
+    folder, which ``python -m`` puts first.
+    """
+    import os
+    import re
+    import subprocess
+    import sys
+
+    markers = _runtime_package_markers()
+    assert "common/__init__.py" in markers
+    sorter_dockerfile = (ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text()
+    image_workdir = re.search(r"^WORKDIR (\S+)", sorter_dockerfile, re.MULTILINE)
+    assert image_workdir is not None
+    image = tmp_path / "work/repo"
+    (image / "common/io").mkdir(parents=True)
+    (image / "common/io/subprocess_helpers.py").write_text("")
+    # -S keeps the virtual environment's editable install off the path.
+    probe = 'exec "$0" -S -c "import common.io.subprocess_helpers as m; print(m.__file__)"'
+    for name in ("sort-unsorted-cronjob.yaml", "sort-unsorted-job.yaml"):
+        document = yaml.safe_load((ROOT / "ingestion/sorter/k8s" / name).read_text())
+        if document["kind"] == "CronJob":
+            document = document["spec"]["jobTemplate"]
+        container = document["spec"]["template"]["spec"]["containers"][0]
+        inherited = next(e["value"] for e in container["env"] if e["name"] == "PYTHONPATH")
+        runtime = tmp_path / inherited.lstrip("/")
+        workdir = tmp_path / container.get("workingDir", image_workdir[1]).lstrip("/")
+        for marker in markers:
+            (runtime / marker).parent.mkdir(parents=True, exist_ok=True)
+            (runtime / marker).write_text("")
+        # The preamble before the first blank line sets up the child's imports.
+        preamble = container["args"][0].split("\n\n", 1)[0].replace("/work/repo", str(image))
+        result = subprocess.run(
+            ["sh", "-c", f"{preamble}\n{probe}", sys.executable],
+            cwd=workdir,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(runtime)},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, (name, result.stderr)
+        assert Path(result.stdout.strip()) == image / "common/io/subprocess_helpers.py", name
 
 
 def test_managed_consumers_share_one_runtime_pin() -> None:

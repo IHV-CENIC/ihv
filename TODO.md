@@ -386,17 +386,24 @@
         submission on `e445cdde` first. Then add the folder to the updater, raise its count to
         38, and pin the template.
 
-- [/] Verify the first natural run of the repository sorter template at 09:00 UTC on
-  December 4. The template reads PostGIS boundaries in
-  `ingestion.sorter.sort_unsorted_media_by_block` and exports no KMZ file. On December 3 the
-  pinned sorter image `e4ce7ced` failed a dry run, because it predates the November 17 move to
-  `ingestion/sorter`. A dry run on the new image `57b7daf2` reused all 99 sets in 43 seconds,
-  and its report matched the live report except for timestamps. Three fresh M3M sets got the
-  same blocks as the live report. At 17:24 UTC the install script applied the template with
-  `57b7daf2` and runtime `ad305d56`. A guarded JSON patch then removed the stale
-  `secure-rclone-failure-wrapper` init container, and the server diff is empty. If the natural
-  run fails, replace the CronJob with the saved object.
+- [/] Verify the natural run of the repository sorter template at 09:00 UTC on December 5. The
+  December 4 run failed at import, and a manual run passed after the fix below. The template
+  reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and exports no
+  KMZ file. On December 3 the pinned sorter image `e4ce7ced` failed a dry run, because it
+  predates the November 17 move to `ingestion/sorter`. A dry run on the new image `57b7daf2`
+  reused all 99 sets in 43 seconds, and its report matched the live report except for
+  timestamps. Three fresh M3M sets got the same blocks as the live report. At 17:24 UTC the
+  install script applied the template with `57b7daf2` and runtime `ad305d56`. A guarded JSON
+  patch then removed the stale `secure-rclone-failure-wrapper` init container, and the server
+  diff is empty. If the natural run fails, replace the CronJob with the saved object.
   [Dry runs and deployment](tmp/tasks/dev/sorter-template-qualify-1203/README.md)
+  - [x] Keep the failure runtime packages out of the sorter's imports. The 09:00 UTC run on
+        December 4 failed with `ModuleNotFoundError: common.io.subprocess_helpers`. The child
+        ran from `/scripts` with `/scripts` on `PYTHONPATH`, and the runtime marks `common` as
+        a regular package, so Python ignored the image's own `common`. The child now sets
+        `PYTHONPATH=/work/repo` and runs `cd /work/repo`. Both live patches applied by 11:21
+        UTC, and a manual Job passed at 11:22 UTC with 99 sets.
+        [Failure and fix](tmp/tasks/dev/sorter-template-qualify-1203/README.md#first-natural-run-on-the-template-december-4)
 
 - [/] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
   3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no check
