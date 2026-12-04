@@ -44,6 +44,11 @@ adjacent windows and seams.
 · [Matched sky-mask trials and settings](SKY_MASK_TRIALS.md) ·
 [Terrain and horizontal alignment evidence](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md)
 
+Use the skyline control as the training reference. For free-view review, keep the canopy-gap
+export as the visual reference. Its source-supported foliage variant is available for
+comparison.
+[Canopy cleanup and foliage retention settings](SKY_MASK_TRIALS.md#reviewed-canopy-cleanup)
+
 ## Parameterized execution and publication
 
 Pass capture identity, usable intervals, source type, frame policy, rig projection, patch size

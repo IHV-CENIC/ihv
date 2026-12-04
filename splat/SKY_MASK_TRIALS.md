@@ -37,6 +37,32 @@ sky-edge opacity. Keep the earlier verified sky mask as the compact i360 recipe.
 [DA3 threshold only](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3thresholdsky2k)
 · [DA3 guarded](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3guardedsky2k)
 
+## Reviewed canopy cleanup
+
+The visual review preferred the canopy-gap export. It starts from the skyline training
+reference and applies two source-view opacity edits to a derived PLY. Keep the untouched
+training export for comparison. Use the same camera frame and a neutral background.
+
+1. For the leaf fringe, check 12 px inside and 16 px outside the reference mask boundary at 640
+   px. Require evidence from at least two physical training captures. On this patch the
+   selected pass scaled opacity to 0.05 for 9,821 Gaussians. Targeted held-out blue pixels fell
+   from 6.97% to 0.05%.
+   [Leaf-fringe settings and results](../tmp/tasks/splat/ground-matching-20261120/sky-leaf-fringe/README.md)
+2. For internal gaps, use the repeated contribution of each Gaussian to blue pixels near
+   source-observed green foliage. Require a gap contribution of at least 0.05 in two captures
+   and more than 0.12 over the cohort. The selected pass scaled opacity to 0.08 for 1,964
+   Gaussians. Held-out blue pixels in likely gaps fell from 543 to 54.
+   [Canopy-gap settings and results](../tmp/tasks/splat/ground-matching-20261120/sky-canopy-gaps/README.md)
+3. For the optional foliage-restore variant, require at least four source captures that place
+   each projected center on green foliage. Restore opacity with half the former scale and fit
+   color to those source samples with 10% of the learned color retained. The selected variant
+   changed 1,584 Gaussians. Below-half opacity on thinned source-green pixels fell from 21.40%
+   to 20.36%, with 52 residual blue pixels in likely gaps.
+   [Foliage retention settings and results](../tmp/tasks/splat/ground-matching-20261120/sky-foreground-restore/README.md)
+
+[Canopy gaps](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360canopysky2k) ·
+[Foliage retention](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360foliage2k)
+
 ## Model checkpoints and evidence
 
 - DA3 weights `depth-anything/DA3METRIC-LARGE` at `4010e39f3634a45bc60553321fb49fb760bd594e`.
