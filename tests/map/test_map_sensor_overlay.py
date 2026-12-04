@@ -10,9 +10,9 @@ SCRIPT = r"""
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const src = (name) => pathToFileURL(process.cwd() + '/map/frontend/src/' + name);
-const {NO_READING_COLOR, sensorOverlayFeatures, sensorOverlayModel} =
- await import(src('sensorOverlay.ts'));
-const {sensorLayers} = await import(src('mapReferenceLayers.ts'));
+const {NO_READING_COLOR, sensorOverlayBlocks, sensorOverlayBoundaries, sensorOverlayFeatures,
+ sensorOverlayModel} = await import(src('sensorOverlay.ts'));
+const {boundaryLayers, sensorLayers} = await import(src('mapReferenceLayers.ts'));
 const {expression} = await import(pathToFileURL(process.cwd() +
  '/map/frontend/node_modules/@maplibre/maplibre-gl-style-spec/dist/index.mjs'));
 const a='sensor-0123456789abcdef01234567';
@@ -107,6 +107,46 @@ assert.deepEqual(output.map(f=>f.properties?.overlay_color),
  ['#fde725',NO_READING_COLOR,NO_READING_COLOR,NO_READING_COLOR]);
 assert.equal(output[0].properties.label,'D1');
 assert.equal(input[0].properties.overlay_color,undefined);
+""",
+    "blocks_average_their_devices": """
+const sensor=(id,block_id)=>({type:'Feature',geometry:{type:'Point',coordinates:[0,0]},
+ properties:{influx_device_id:id,block_id}});
+// D1 has a node and a probe marker in block P. Each device counts once in its block mean.
+const sensors=[sensor('D1','P'),sensor('D1','P'),sensor('D2','P'),sensor('D3','F'),
+ sensor('D4','F'),sensor('D5',''),sensor('D6','Office')];
+const shown=model(readings,'latest',['D1','D2','D3','D4','D5']);
+const blocks=sensorOverlayBlocks(shown,sensors);
+assert.deepEqual(Object.fromEntries(blocks),{
+ P:{value:15,color:'#21918c',devices:2},F:{value:3.75,color:'#402a70',devices:1}});
+// Minimum and maximum keep the block extreme, so a cold device is not averaged away.
+const lowest=sensorOverlayBlocks(model(readings,'min',['D1','D2','D3']),sensors);
+assert.deepEqual(Object.fromEntries([...lowest].map(([block,item])=>[block,item.value])),
+ {P:0,F:3.75});
+const highest=sensorOverlayBlocks(model(readings,'max',['D1','D2','D3']),sensors);
+assert.deepEqual(Object.fromEntries([...highest].map(([block,item])=>[block,item.value])),
+ {P:30,F:3.75});
+assert.equal(sensorOverlayBlocks(model([],'latest',['D1']),sensors).size,0);
+""",
+    "blocks_shade_vineyard_boundaries": """
+const boundary=(boundary_name,boundary_type='vineyard_block')=>({type:'Feature',geometry:null,
+ properties:{boundary_name,boundary_type,display_color:'#123456',display_fill_opacity:0.5}});
+const input=[boundary('P'),boundary('C1'),
+ boundary('Big 1/Still boundary','ugcs_route_boundary')];
+assert.equal(sensorOverlayBoundaries(input,null),input);
+const blocks=new Map([['P',{value:15,color:'#21918c',devices:2}]]);
+const output=sensorOverlayBoundaries(input,blocks);
+assert.equal(output[0].properties.overlay_color,'#21918c');
+assert.equal(output[0].properties.display_fill_opacity,0.5);
+// A block without readings fades, so it does not read as a value on the scale.
+assert.equal(output[1].properties.overlay_color,NO_READING_COLOR);
+assert.ok(output[1].properties.display_fill_opacity<input[1].properties.display_fill_opacity);
+assert.equal(output[2],input[2]);
+assert.equal(input[0].properties.overlay_color,undefined);
+const [fill]=boundaryLayers().filter(layer=>layer.id==='ihv-boundary-fill');
+const color=expression.createExpression(fill.paint['fill-color'],{type:'color'});
+const paint=(properties)=>String(color.value.evaluate({zoom:16},{properties}));
+assert.equal(paint({display_color:'#123456',overlay_color:'#21918c'}),'#21918c');
+assert.equal(paint({display_color:'#123456'}),'#123456');
 """,
     "marker_layer_uses_overlay_colors": """
 const [points]=sensorLayers();

@@ -77,7 +77,8 @@ export function boundaryLayers(): LayerSpecification[] {
     source: BOUNDARY_SOURCE_ID,
     filter: regularBoundaryFilter,
     paint: {
-      "fill-color": ["get", "display_color"],
+      // An active reading overlay shades each vineyard block in its feature properties.
+      "fill-color": ["coalesce", ["get", "overlay_color"], ["get", "display_color"]],
       "fill-opacity": ["get", "display_fill_opacity"],
     },
   };

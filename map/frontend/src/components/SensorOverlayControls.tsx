@@ -119,6 +119,9 @@ export function SensorOverlayControls({
                   No reading
                 </li>
               </ul>
+              <p className="dataset-meta">
+                Each vineyard block shows the same statistic across its sensors on this scale.
+              </p>
               {overlay.ambiguous.length > 0 && (
                 <p className="dataset-meta">
                   More than one device uses the name {overlay.ambiguous.join(", ")}, so those

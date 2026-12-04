@@ -8,6 +8,11 @@
 - Show the export time in the Splat date column as `HH:mm` in Pacific Time.
   [Viewer table](splat/review/README.md)
 
+- Shade vineyard blocks by the marker overlay. Each block shows the lowest minimum, the highest
+  maximum, or the mean of its colored devices on the marker scale. Each device counts once. A
+  block without a reading turns faint gray. A node and its probe markers share one device name,
+  so they share one color. [Map guide](map/WEBAPP.md#boundaries-and-sensors)
+
 - Color the map sensor markers by a public reading. **Color by** loads the last 24 hours of one
   measurement and colors each marker by its latest reading, mean, minimum, or maximum. Five
   viridis stops span the values of all map sensors, and a legend shows them with the unit. A

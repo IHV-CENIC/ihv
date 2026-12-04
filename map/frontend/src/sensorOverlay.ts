@@ -20,10 +20,22 @@ const RAMP = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
 
 export type SensorOverlay = ReturnType<typeof sensorOverlayModel>;
 
+function summarize(values: readonly number[], statistic: "mean" | "min" | "max"): number {
+  if (statistic === "min") return Math.min(...values);
+  if (statistic === "max") return Math.max(...values);
+  return values.reduce((sum, item) => sum + item, 0) / values.length;
+}
+
 function countNames(names: readonly (string | null)[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const name of names) if (name !== null) counts.set(name, (counts.get(name) ?? 0) + 1);
   return counts;
+}
+
+/** Place a value between the domain extremes, or in the middle when the domain has one value. */
+function domainColor(domain: { min: number; max: number }, value: number): string {
+  const span = domain.max - domain.min;
+  return rampColor(span ? (value - domain.min) / span : 0.5);
 }
 
 function rampColor(position: number): string {
@@ -87,20 +99,11 @@ export function sensorOverlayModel(
       sensorHistoryTimestamp(row.time) >= sensorHistoryTimestamp(best.time) ? row : best,
     );
     const numbers = rows.map((row) => row.value);
-    values.set(
-      name,
-      {
-        latest: latest.value,
-        mean: numbers.reduce((sum, item) => sum + item, 0) / numbers.length,
-        min: Math.min(...numbers),
-        max: Math.max(...numbers),
-      }[statistic],
-    );
+    values.set(name, statistic === "latest" ? latest.value : summarize(numbers, statistic));
   }
   const shown = [...values.values()];
   const domain = shown.length ? { min: Math.min(...shown), max: Math.max(...shown) } : null;
   const span = domain ? domain.max - domain.min : 0;
-  const position = (value: number) => (span ? (value - domain!.min) / span : 0.5);
   const legend = !domain
     ? []
     : span
@@ -116,7 +119,10 @@ export function sensorOverlayModel(
     domain,
     legend,
     devices: new Map(
-      [...values].map(([name, value]) => [name, { value, color: rampColor(position(value)) }]),
+      [...values].map(([name, value]) => [
+        name,
+        { value, color: domainColor(domain!, value) },
+      ]),
     ),
     missing: [...names].filter((name) => !byDevice.has(name) && !shared.has(name)).sort(),
     ambiguous,
@@ -132,5 +138,54 @@ export function sensorOverlayFeatures(
   return features.map((feature) => {
     const color = overlay.devices.get(sensorDeviceName(feature))?.color ?? NO_READING_COLOR;
     return { ...feature, properties: { ...feature.properties, overlay_color: color } };
+  });
+}
+
+/**
+ * Summarize each vineyard block with the selected statistic across its colored devices.
+ *
+ * A block shows the lowest device minimum, the highest device maximum, or the mean of the device
+ * values for the latest reading and the mean. All values share one measurement and unit, so the
+ * marker scale applies. Each device counts once, so a node with probe markers does not weigh
+ * more than a single sensor. Sensors without a block are omitted.
+ */
+export function sensorOverlayBlocks(overlay: SensorOverlay, sensors: readonly MapFeature[]) {
+  const { domain } = overlay;
+  if (!domain) return new Map<string, { value: number; color: string; devices: number }>();
+  const members = new Map<string, Set<string>>();
+  for (const feature of sensors) {
+    const name = sensorDeviceName(feature);
+    const block = String(feature.properties?.block_id || "").trim();
+    if (!block || !overlay.devices.has(name)) continue;
+    members.set(block, (members.get(block) ?? new Set()).add(name));
+  }
+  return new Map(
+    [...members].map(([block, names]) => {
+      const values = [...names].map((name) => overlay.devices.get(name)!.value);
+      // Latest readings and means average across devices. Extremes keep the block extreme.
+      const value = summarize(
+        values,
+        overlay.statistic === "latest" ? "mean" : overlay.statistic,
+      );
+      return [block, { value, color: domainColor(domain, value), devices: names.size }];
+    }),
+  );
+}
+
+export type SensorOverlayBlocks = ReturnType<typeof sensorOverlayBlocks>;
+
+/** Shade vineyard blocks by their summaries. Blocks without one fade while an overlay shows. */
+export function sensorOverlayBoundaries(
+  features: MapFeature[],
+  blocks: SensorOverlayBlocks | null,
+): MapFeature[] {
+  if (!blocks) return features;
+  return features.map((feature) => {
+    if (feature.properties?.boundary_type !== "vineyard_block") return feature;
+    const summary = blocks.get(String(feature.properties.boundary_name || "").trim());
+    const shade = summary
+      ? { overlay_color: summary.color }
+      : { overlay_color: NO_READING_COLOR, display_fill_opacity: 0.1 };
+    return { ...feature, properties: { ...feature.properties, ...shade } };
   });
 }

@@ -97,8 +97,10 @@ done.
   - [/] Add sensor overlays through native MapLibre layers.
     - [/] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
       using defined same-unit summaries. **Color by** colors the markers by the latest reading,
-      mean, minimum, or maximum of the last 24 hours. Next: shade the blocks, check the markers
-      live after the API rollout, and list only the measurements that the API advertises.
+      mean, minimum, or maximum of the last 24 hours. Each block combines the selected
+      statistic across its devices. Next: check the markers and blocks live after the API
+      rollout, list only the measurements that the API advertises, and show how many devices
+      each block uses.
     - [ ] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays.
     - [ ] Connect overlays to the shared time controls. Open matching chart history when a
