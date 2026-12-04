@@ -67,10 +67,14 @@ in a fresh checkout.
         before updating the fleet. Map the remaining fields and qualify nondefault SDI tables,
         other models, and recovery. See the
         [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
-  - [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
-        identity. Preserve historical measurements, firmware records and credentials by DevEUI.
-        See the
-        [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
+  - [WAIT] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
+    identity. Preserve historical measurements, firmware records and credentials by DevEUI. See
+    the
+    [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
+    Wait: the user's choice of which device keeps the name. The deployed Apogee UV device
+    (`a8404117585fd05d`) and the bench SDI-12 sensor (DevEUI ending `B1F0`) share it. A rename
+    changes live ChirpStack and ThingsBoard records, and past InfluxDB readings keep the old
+    name.
   - [ ] Configure those three upgraded SDI nodes. Enable synchronized datalog, status
         reporting, and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty
         queues, and a recent locally stored record.

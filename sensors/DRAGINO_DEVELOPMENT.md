@@ -57,10 +57,12 @@ repository.
 
 ## Current qualification boundary
 
-The diagnostic reader completed two matching 256 KiB internal-flash passes on SDI-12-LS-US915-6
-with US915 v1.3.2. The exact vendor application and v1.4 bootloader match. The offline map now
-matches 46 named fields against the saved BLE baseline, including the default-only newline
-result. The default SDI table matches the earlier capture. See the
+The diagnostic reader completed two matching 256 KiB internal-flash passes on the bench SDI-12
+sensor with DevEUI ending `B1F0` and US915 v1.3.2. Its label says SDI-12-LS-US915-6, but the
+deployed Apogee UV device (`a8404117585fd05d`) holds that name in ChirpStack and InfluxDB. The
+exact vendor application and v1.4 bootloader match. The offline map now matches 46 named fields
+against the saved BLE baseline, including the default-only newline result. The default SDI
+table matches the earlier capture. See the
 [qualified scope and evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
 See the
 [field-map guide](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/sdi12-v132-field-map.md)
