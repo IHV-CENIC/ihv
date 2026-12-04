@@ -12,6 +12,9 @@ done.
 
 ## Priority Tasks
 
+- [x] Scroll the viewer table to the active splat when opening a splat or reloading the page.
+      Restore the active row after the panel layout settles. Verified in the public viewer.
+
 - [x] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
       Train and publish four DA3 trials and three PaGeR trials with fixed camera poses, initial
       points, capture split, and trainer settings. Evaluate all seven on the same 19 held-out

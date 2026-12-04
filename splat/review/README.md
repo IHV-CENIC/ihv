@@ -29,6 +29,9 @@ share a date. Set capture date sorts same-day captures by splat date and time. S
 `splatCreatedAt` as an ISO 8601 timestamp with a time zone. Historical timestamps use the
 original local export times.
 
+When a splat opens or the page reloads, the table scrolls to the active row and shows it even
+if saved filters would hide it. Changing a filter applies that filter to the full table again.
+
 ## Publication paths
 
 Publish an approved, verified PLY in

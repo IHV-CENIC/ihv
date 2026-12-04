@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+- Scroll the standalone Splat catalog to the active row on opening or reloading a splat. The
+  row appears on load even when a saved filter would hide it.
+  [Viewer behavior](splat/review/README.md)
+
 - Add **Run a new pass** to the dense SAM3 video launcher. After a run finishes, it starts a
   separate run when the model, runtime, image, or profile revision changed. If the revision is
   unchanged, it reopens the finished run. It never starts while the selection has an active

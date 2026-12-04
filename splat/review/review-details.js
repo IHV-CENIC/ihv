@@ -1,4 +1,4 @@
-import { splatSources } from "./review-catalog.js?v=4";
+import { splatSources } from "./review-catalog.js?v=5";
 
 export function splatDetailRows(trial) {
   const details = [

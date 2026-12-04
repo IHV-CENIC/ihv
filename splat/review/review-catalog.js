@@ -81,6 +81,7 @@ export function attachReviewCatalog(region, trials, activeKey) {
   } catch {
     // The catalog remains usable when browser storage is unavailable.
   }
+  let revealActive = true;
   const table = document.createElement("table");
   table.append(document.createElement("colgroup"));
   const header = table.createTHead().insertRow();
@@ -116,6 +117,7 @@ export function attachReviewCatalog(region, trials, activeKey) {
     visibility.className = "catalog-visibility";
     row.insertCell().append(visibility);
     visibility.addEventListener("click", () => {
+      if (key === activeKey) revealActive = false;
       if (hidden.has(key)) hidden.delete(key);
       else hidden.add(key);
       try {
@@ -200,8 +202,10 @@ export function attachReviewCatalog(region, trials, activeKey) {
       return aHasTime ? sign * (a.splatTime - b.splatTime) : 0;
     });
     const filters = getFilters();
-    const visible = ordered.filter(({ key }) =>
-      matchesCatalogFilters(trials[key], filters, hidden.has(key)),
+    const visible = ordered.filter(
+      ({ key }) =>
+        (revealActive && key === activeKey) ||
+        matchesCatalogFilters(trials[key], filters, hidden.has(key)),
     );
     for (const { key, values, visibility, row } of visible) {
       const isHidden = hidden.has(key);
@@ -224,6 +228,7 @@ export function attachReviewCatalog(region, trials, activeKey) {
   render();
   for (const filter of [publication, block, source, showHidden]) {
     filter.addEventListener("change", () => {
+      revealActive = false;
       try {
         sessionStorage.setItem(filtersKey, JSON.stringify(getFilters()));
       } catch {
@@ -235,7 +240,18 @@ export function attachReviewCatalog(region, trials, activeKey) {
   }
   const active = body.querySelector('[aria-current="page"]')?.closest("tr");
   if (active) {
-    const bottom = active.getBoundingClientRect().bottom;
-    region.scrollTop = Math.max(0, bottom - region.getBoundingClientRect().bottom);
+    const snap = new ResizeObserver(() => {
+      if (!region.clientHeight) return;
+      snap.disconnect();
+      if (!body.contains(active)) return;
+      const headerBottom =
+        region.getBoundingClientRect().top +
+        region.clientTop +
+        header.getBoundingClientRect().height;
+      region.scrollTop += active.getBoundingClientRect().top - headerBottom;
+    });
+    snap.observe(region);
+    // Reapply after the browser restores scroll when showing this page from history.
+    addEventListener("pageshow", () => snap.observe(region));
   }
 }
