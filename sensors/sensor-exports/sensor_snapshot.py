@@ -30,7 +30,6 @@ SNAPSHOT_COLUMNS = (
     *(key for key in CONTRACT.columns if key != "time" and key not in LEGACY_COLUMNS),
     "probe_channel",
     *PROBE_LOCATION_COLUMNS,
-    "depth_cm",
 )
 
 

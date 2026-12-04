@@ -138,6 +138,10 @@ def test_the_client_contract_requires_a_valid_depth_only_when_requested() -> Non
     """The strict client adds depth_cm last, checks it, and rejects it when unrequested."""
     contract = PublicReadingsContract(include_depth=True)
     assert contract.columns == ("time", "sensor", "measurement", "value", "depth_cm")
+    assert contract.query_flags == {"include_depth": "true"}
+    assert PublicReadingsContract(True, True, True).query_flags == dict.fromkeys(
+        ("include_metadata", "include_quality", "include_depth"), "true"
+    )
     base = {"time": "2027-03-01T00:00:00Z", "sensor": ALIAS, "measurement": "soil_water_1"}
     good = [
         {**base, "value": 1.0, "depth_cm": 45.72},

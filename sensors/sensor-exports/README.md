@@ -133,11 +133,13 @@ above sea level.
 Use the resolved `dev_eui` for device joins and `probe_channel` for individual probes.
 
 Readings exports also give each soil and matric reading of a recorded probe its installed depth
-in `depth_cm`. The depth comes from the [probe depth record](../data/probe_depths.json). Each
-reading gets the depth in effect at its observation time. A redeployed probe keeps its old
-depth on readings from before the redeployment. The record keys the SE0X-LS four-probe nodes by
-channel 1–4, and the SE01-LS and TEROS 22 single probes by channel 0. The export leaves
-`probe_channel` blank for single probes. To record a redeployment, follow the steps in
+in `depth_cm`. The export requests the depth from the public API, which reads the
+[probe depth record](../data/probe_depths.json) in its image. A recorded redeployment reaches
+the export after the next API image deploy. Each reading gets the depth in effect at its
+observation time. A redeployed probe keeps its old depth on readings from before the
+redeployment. The record keys the SE0X-LS four-probe nodes by channel 1–4, and the SE01-LS and
+TEROS 22 single probes by channel 0. The export leaves `probe_channel` blank for single probes.
+To record a redeployment, follow the steps in
 [Probe Depth History](../../map/SCHEMA.md#probe-depth-history).
 
 ## Read the export columns

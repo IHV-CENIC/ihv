@@ -9,14 +9,13 @@ import pytest
 from sensors.influxdb.public_readings import PublicReadingsContract
 from tests.support.sensor_export_test_support import exporter as exporter
 
-API_COLUMNS = PublicReadingsContract(True, True).columns
+API_COLUMNS = PublicReadingsContract(True, True, True).columns
 COLUMNS = (
     *API_COLUMNS,
     "probe_channel",
     "probe_latitude",
     "probe_longitude",
     "probe_altitude_asl_m",
-    "depth_cm",
 )
 MEASUREMENTS = ["soil_water_2", "matric_potential_kpa", "temperature"]
 
@@ -46,7 +45,12 @@ def readings_api(monkeypatch, exporter):
             return Response({"measurements": MEASUREMENTS})
         params = {key: values[0] for key, values in parse_qs(url.query).items()}
         requests.append(params)
-        assert params["include_metadata"] == params["include_quality"] == "true"
+        assert (
+            params["include_metadata"]
+            == params["include_quality"]
+            == params["include_depth"]
+            == "true"
+        )
         measurement = params["measurement"]
         limit, offset = int(params["limit"]), int(params["offset"])
         row = dict.fromkeys(API_COLUMNS)
@@ -506,7 +510,7 @@ def test_reading_exports_include_surveyed_quad_probe_locations(
     exporter, monkeypatch, tmp_path
 ):
     """Join positions by DevEUI and channel in CSV, JSON Lines, and the sample map."""
-    reading = dict.fromkeys(PublicReadingsContract(True, True).columns)
+    reading = dict.fromkeys(API_COLUMNS)
     reading.update(
         time="2026-08-25T00:00:00.123456789Z",
         sensor="sensor-" + "a" * 24,

@@ -49,7 +49,7 @@ in a fresh checkout.
   water volume with the app history. Publish verified fields on a dedicated IHV MQTT topic.
   Wait: the user's Govee API key and a short watering cycle run from the Govee app.
 
-- [/] Add soil probe depth history to the
+- [WAIT] Add soil probe depth history to the
   [PostGIS sensor catalog](../map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
   channel, with a stable key for single probes. Add an assigned depth of 18 in (45.72 cm) to
   each probe's historical deployment. At deployment or redeployment, record the new depth and
@@ -58,7 +58,7 @@ in a fresh checkout.
   public API and [export scripts](sensor-exports/README.md). Join each reading by its
   observation time. Test both sides of a redeployment and the exact transition time. The
   [design](../tmp/tasks/sensors/probe-depth-history-1204/README.md) stores change points, so
-  periods cannot overlap.
+  periods cannot overlap. Wait: the two waiting subtasks below.
   - [x] Add one depth lookup and a repository depth file with the 24 probes at 45.72 cm.
         `sensors/influxdb/probe_depths.py` reads `sensors/data/probe_depths.json`.
   - [x] Add `depth_cm` to the export and snapshot commands.
@@ -72,11 +72,12 @@ in a fresh checkout.
   - [WAIT] Load the depth table in the live catalog. Run `load-probe-depths` in a Dagster Pod,
     then check the 24 rows and their audit rows. Wait: a Dagster image deploy that contains the
     `load-probe-depths` commit.
-  - [/] Add `depth_cm` to the public API rows and its clients. The API adds it behind
-    `include_depth=true`, like `include_quality`, so older notebook images and checkouts keep
-    working. Next: deploy the API image. Then make the export request the API value and remove
-    its own depth lookup, so each reading has one depth source. Notebooks can request depths
-    after the next Sensor Data image deploy.
+  - [x] Add `depth_cm` to the public API rows and its clients. The API adds it behind
+        `include_depth=true`, like `include_quality`, so older notebook images and checkouts
+        keep working. API image `70c7ca17` is live, and the export requests the API value, so
+        each reading has one depth source.
+  - [WAIT] Let Sensor Data notebooks request depths with `include_depth=True`. Wait: the user's
+    approval of a Sensor Data notebook image rebuild.
 
 - [SKIP] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration and

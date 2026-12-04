@@ -31,6 +31,11 @@
   above gray markers at the same position, and the basemap turns gray while **Color by** shows
   readings. The live check passed for both.
 
+- Deploy public API image `70c7ca17` with `include_depth=true`. Readings exports now request
+  `depth_cm` from the API and no longer read the depth file, so each reading has one depth
+  source. `depth_cm` now follows the quality columns. A live one-hour soil export gave 45.72 cm
+  on all 628 soil and matric readings.
+
 - Add the `gis.map_catalog_probe_depths` catalog table and the `load-probe-depths` loader. The
   loader inserts new depth changes and updates changed depths, with one audit row per write. It
   never deletes a row, and a table lock lets only one load run at a time.
