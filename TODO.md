@@ -4,6 +4,16 @@
 
 ### Urgent
 
+- [/] Send critical alerts at once and other alerts in a digest every 4 hours. The user chose
+  this on December 4. Alert-pipeline, service-risk, and late-backup alerts
+  (`severity: critical`) keep immediate failing and recovery messages. All warnings go into a
+  digest at 03:00, 07:00, 11:00, 15:00, 19:00, and 23:00 Pacific. The bridge must clear stored
+  warning state without a burst of recovery messages. The digest covers the time since the last
+  digest, up to 24 hours, and sends nothing when no warning fired. The code needs a new
+  `ihv-failure-runtime` image, so deploy it with the next runtime pin. In the 24 hours to 02:22
+  UTC on December 4, our rules had 61 warning windows and 23 critical windows.
+  [Alert windows](tmp/tasks/dev/health-review-1204/README.md)
+
 - [x] Finish the remaining November 18 recovery checks for shared Prometheus and East
       shared-media readback. Preserve real failures, notification state, failed evidence,
       stored versions, and storage holds.
@@ -21,14 +31,19 @@
   and its writers active. Reuse the existing Pacific claim and paths. Retain replaced files and
   disable destination deletions. Keep each regional schedule suspended until its full receipt
   passes an independent destination-only readback.
-  - Verify the natural East copy at 10:13 UTC on December 4. Check its Job within the 20-hour
-    limit, its receipt on the East claim, and an independent destination-only readback. The
-    December 2 copy failed when its node went `NotReady` at 14:43 UTC. On December 3 node
-    remediation evicted the copy after 32 seconds.
-    [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md) An observer saves the Job,
-    Pods, and logs at completion, then starts the reader with the producer image. A follow-up
-    script then records peak memory, CPU, and the stage timeline for the six measurement
-    subtasks.
+  - Verify the early East copy `ihv-data-mirror-east-early-1204`. It starts from the CronJob
+    template when the December 4 West refresh ends, about 7 hours before the 10:13 UTC
+    schedule. Its affinity also excludes `ucm-fiona01` and `k8s-chase-ci-07`. The CronJob stays
+    suspended while the copy and its reader run, because a manual Job does not count for
+    `concurrencyPolicy: Forbid`. The observer removes the suspension after both end. Check the
+    Job within the 20-hour limit, its receipt on the East claim, and an independent
+    destination-only readback. If the observer stops early, remove the suspension by hand after
+    the writer ends. [Early copy](tmp/tasks/dev/east-early-copy-1204/) The December 2 copy
+    failed when its node went `NotReady` at 14:43 UTC. On December 3 node remediation evicted
+    the copy after 32 seconds. [Eviction](tmp/tasks/dev/east-mirror-eviction-1203/README.md) An
+    observer saves the Job, Pods, and logs at completion, then starts the reader with the
+    producer image. A follow-up script then records peak memory, CPU, and the stage timeline
+    for the six measurement subtasks.
     [Measurements](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/measurements/README.md),
     [December 4 observer](tmp/tasks/dev/east-natural-copy-1204-pNyEqWRX/README.md),
     [December 2 failure](tmp/tasks/dev/east-natural-copy-1202-bqdoeLhQ/README.md), and
@@ -150,6 +165,15 @@
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md),
     [December 2 review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md), and
     [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
+  - Finish the December 4 review of the ten records due December 4 or 5. Release `gpn-cisco1`
+    and `gpn-cisco2` for the profiles whose copies passed. Check the `starlightdtn108` DNS
+    first. Add holds for `ucm-fiona01.ucmerced.edu`, which had 387 not-Ready minutes in 7 days
+    and four failed Jobs on December 3, and for `fiona8-1.calit2.uci.edu`, which restarted six
+    times from November 29 to December 2. Each restart also restarted the ThingsBoard rule
+    engine and removed its container memory series.
+    [December 4 review](tmp/tasks/dev/node-review-1204/README.md),
+    [health review](tmp/tasks/dev/health-review-1204/README.md), and
+    [memory alerts](tmp/tasks/dev/memory-alerts-1204/README.md)
   - [x] Keep native probe copies from sending alerts. Three probed templates load the
         `ihv-failure-slack` Secret, and the runner copied their alert settings unchanged. Each
         copy now blanks the Slack and webhook URLs, turns off email and wrapper alerts, and
