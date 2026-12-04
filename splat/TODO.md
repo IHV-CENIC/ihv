@@ -1,4 +1,4 @@
-<!-- working-on: Rerun P July 24 end to end at two frames per second without a clip cap -->
+<!-- working-on: Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch. -->
 
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 

@@ -2,6 +2,13 @@
 
 ## 2026-12-04
 
+- Add block and source filters, browser-local visibility, generation details, and persistent
+  public comments to the standalone Splat viewer. Verify public range reads for all 59 catalog
+  entries, including the published P drone composition and three new i360 Depth Anything
+  experiments. Record the drone and i360 recipes and the 19-view sky-mask comparison.
+  [Viewer](splat/review/README.md) · [Recipes](splat/RECIPES.md) ·
+  [Results](splat/SKY_MASK_TRIALS.md)
+
 - Repeat the registry token and digest lookup of the image publish job after a network error. A
   DNS lookup failure (`EAI_AGAIN`) failed the `dagster` job of pipeline 95971 and the
   `operations` job of pipeline 96048 on December 4. `registry_digest` now waits 5, 10, and 20
