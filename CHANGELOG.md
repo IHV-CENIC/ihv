@@ -2,6 +2,15 @@
 
 ## 2026-12-04
 
+- Publish the 2k DA3 and PaGeR splats for the adjacent B North i360 walk. Compare the same 52
+  held-out views. DA3 clears more sky, while PaGeR keeps more of the protected skyline.
+  [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)
+
+- Publish the B North July 13 northbound drone control and the terrain-aligned two-pass
+  preview. Each pass trains for 4,000 steps. A terrain-derived elevation shift reduces the
+  median surface separation from 2.55 m to 0.34 m in the local overlap.
+  [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k)
+
 - Turn the map basemap gray while **Color by** shows readings. The raster basemap draws
   vineyard land use green, and that green showed through the faded blocks without readings.
   Without an overlay, the basemap keeps its colors.

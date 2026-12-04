@@ -34,11 +34,13 @@ done.
       views. Keep the earlier verified i360 training recipe and record the trade-offs for
       review. [Results and settings](SKY_MASK_TRIALS.md)
 
-- [/] Verify that raw DA3 at 0.50 transfers to the separate 144-position i360 walk at 798–834
-  seconds. The SegFormer reference trained at 640 px for 2,000 steps on 496 training views with
-  52 held-out views. Compare DA3, PaGeR, and SegFormer at fixed geometry. Measure residual sky
-  and retained canopy on the same held-out views before changing the recipe.
-  [Visual review and settings](SKY_MASK_TRIALS.md)
+- [x] Compare raw DA3, raw PaGeR, and SegFormer on the adjacent 144-position i360 walk. Publish
+      all three matched 2k exports and compare the same 52 held-out views.
+      [Adjacent walk results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
+
+- [/] Train the adjacent walk with the DA3 0.90 cutoff from the compact pilot. Reuse the saved
+  scores and keep the cameras, initial points, split, and training schedule fixed. Compare sky
+  and retained foliage on the same 52 views before updating the i360 recipe.
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -58,8 +60,10 @@ done.
   the path check. The calibrated match filter reduced coverage. The single-facing control and
   GPS-prior test each registered two images. At 4 fps, all four opening windows registered 48
   of 48 captures each. All failed the GPS and walking speed checks. The first cross-batch
-  window has features and awaits matching. The inventory gives 71 windows with at least 16
-  shared captures. Extend from a verified camera path and qualify each seam before training.
+  window has saved features. The inventory gives 71 windows with at least 16 shared captures.
+  The fixed-anchor extension reaches five more captures with 0.32 m held-out GPS RMS. The
+  strict run registers 29 of 56 captures. The looser run registers 50 but fails GPS and walking
+  speed checks. Use shorter overlapping sections before the path diverges.
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
 - [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
@@ -67,8 +71,10 @@ done.
   post more than 1.5 m off. The 64-capture revisit has masks and features. Matching its saved
   descriptors to the earlier i360 pass gave six candidate poses with held-out median error
   below 3 px, with support concentrated in small image regions. GPU matching completed for the
-  64-capture revisit. Qualify its mapping windows and verify independent drone landmarks before
-  composition.
+  64-capture revisit. Two windows merge into 48 positions with five independent seam checks.
+  The third window fails the seam check. The footprint-ranked comparison finds no independent
+  drone landmarks within 0.35 m across 43 candidates. Use GPS and terrain to guide landmark
+  selection. Require independent landmarks before composition.
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
@@ -77,9 +83,9 @@ done.
   the clip 0008 matched patch. The clip 0008 transform leaves 6.64 m RMS on 454 time-bracketed
   cameras in clip 0006 and 4.32 m on 494 in clip 0007. Local fits still leave large residuals
   in several held-out intervals. Only two of 8,301 verified pairs exceed 45 m separation in
-  recorded camera position. Verify exact shared frames for fixed camera anchors and keep
-  independent checks before training. Compare common render pixels, coverage, and seams in the
-  full results.
+  recorded camera position. The fixed-anchor reconstruction uses 116 verified RGB frames and
+  reserves 36 other exact frames for independent checks. Save and audit the native result
+  before training. Compare common render pixels, coverage, and seams in the full results.
   [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
   [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
   [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
@@ -152,9 +158,13 @@ done.
 
 - [/] Improve perimeter depth in the first B North July 13 drone patch. Select added views by
   footprint and verify registration links and coverage. The verified 4k southbound control
-  shows a single row strip with perimeter wisps. Qualify the northbound leg and the
-  terrain-supported relative correction before composition or replacement.
-  [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k)
+  shows a single row strip with perimeter wisps. Both straight legs now have separate 4k
+  exports. The composed preview uses a terrain-derived 2.33 m lift on the northbound pass. The
+  median trained surface gap falls from 2.55 m to 0.34 m across 428 shared cells. Verify the
+  local seam before applying the method to the remaining passes in the full capture.
+  [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k),
+  [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k),
+  [northbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronenorth4k),
   and [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/).
 
 - [ ] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
