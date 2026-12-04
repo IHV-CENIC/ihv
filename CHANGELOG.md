@@ -15,6 +15,14 @@
 - Turn the splat camera in place on left-drag or one-finger drag. Scroll to move along the new
   viewing direction. [Viewer controls](splat/review/README.md#camera-and-panel-state)
 
+- Draw a colored sensor marker above a gray marker at the same position. Each live SDI-12 node
+  shares its position with a later SE01 node, so **Color by** hid all four colored markers.
+  [Map guide](map/WEBAPP.md#boundaries-and-sensors)
+
+- Deploy map frontend image `sha256:cc7e94dc…` from CI job 204528 (`2338c3ef`). Sensor history
+  reads labels from `/anonymous/v1/sensors`. **Compare with**, **Color by** block shading, and
+  the block table pass a live check against the public API.
+
 - Deploy public API image `sha256:ac5efa52…` from CI job 204460 (`c90d00b8`), so
   `/anonymous/v1/sensors` serves 26 aliases with display fields only. Its aliases and fields
   match the metadata readings of the last 24 hours for matric potential, ATMOS temperature, and

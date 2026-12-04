@@ -117,12 +117,12 @@ last 24 hours. Select **Latest reading**, **Mean**, **Minimum**, or **Maximum**.
 from the lowest to the highest value among all map sensors, so hidden sensors do not change it.
 The legend shows five values with their unit. A gray marker has no reading in the window. Gray
 also marks a device name that more than one inventory device uses. Where sensors share a
-position, a colored marker draws above a gray marker. Each vineyard block shows
-the selected statistic across its sensors on the same scale: the lowest minimum, the highest
-maximum, or the mean of the device values. Each device counts once, so a node with probe
-markers does not weigh more. Hidden sensors still count. A block without a reading turns faint
-gray. A table lists each shaded block with its value and the number of its devices that have
-readings. Select **Reload** to read the current window again.
+position, a colored marker draws above a gray marker. Each vineyard block shows the selected
+statistic across its sensors on the same scale: the lowest minimum, the highest maximum, or the
+mean of the device values. Each device counts once, so a node with probe markers does not weigh
+more. Hidden sensors still count. A block without a reading turns faint gray. A table lists
+each shaded block with its value and the number of its devices that have readings. Select
+**Reload** to read the current window again.
 
 ### Sensor history
 
