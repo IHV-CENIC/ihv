@@ -10,6 +10,22 @@
 
 ## Priority Tasks
 
+- [/] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
+  Keep camera poses, initial points, the physical capture split, and the 2,000-step trainer
+  settings fixed. Score sky opacity and foreground coverage on the same 19 held-out views.
+  Export both trained splats for review.
+  [Experiment runs](../tmp/tasks/splat/ground-matching-20261120/sky-foundation-models/README.md)
+
+- [/] Serve verified production and experimental exports in the standalone viewer. Add
+  generation details, persistent public comments, block and source filters, and browser-local
+  visibility toggles. Verify both the catalog and range reads without changing the Map
+  frontend. [Viewer contract](review/README.md)
+
+- [/] Promote verified drone and Insta360 settings into the shared ingestion workflow. Preserve
+  source identity, effective parameters, artifact metadata, and checkpoint recovery. Qualify
+  automatic execution on an independent capture for each source.
+  [Reproduction recipes](RECIPES.md)
+
 - [/] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
   terminal frame. All batches have masks and feature checkpoints. The first 480-view batch has

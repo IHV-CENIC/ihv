@@ -10,7 +10,7 @@ RUN npm ci --ignore-scripts \
     && cp node_modules/@sparkjsdev/spark/dist/spark.module.js /viewer/node_modules/@sparkjsdev/spark/dist/ \
     && cp node_modules/@sparkjsdev/spark/LICENSE /viewer/node_modules/@sparkjsdev/spark/
 COPY splat/review/index.html splat/review/review-catalog.css splat/review/review-catalog.js \
-     splat/review/review-controls.js splat/review/camera-path-overlay.js \
+     splat/review/review-details.js splat/review/review-controls.js splat/review/camera-path-overlay.js \
      splat/review/seed-reference-overlay.js splat/review/public/direction-trials.js \
      splat/review/public/bnorth-0713-sky-v1.jpg /viewer/
 

@@ -35,23 +35,6 @@
   overflow-wrap: anywhere;
 }
 
-.review-catalog col:first-child {
-  width: 10%;
-}
-
-.review-catalog col:nth-child(2),
-.review-catalog col:nth-child(3) {
-  width: 20%;
-}
-
-.review-catalog col:nth-child(4) {
-  width: 17%;
-}
-
-.review-catalog td:nth-child(4) {
-  font-variant-numeric: tabular-nums;
-}
-
 .review-catalog th {
   position: sticky;
   top: 0;
@@ -81,7 +64,7 @@
   background: #303f50;
 }
 
-.review-catalog td:last-child {
+.review-catalog td:nth-child(6) {
   padding: 0;
 }
 
@@ -125,4 +108,100 @@
 #trial-publication {
   color: #acd9ff;
   font-weight: 650;
+}
+
+.review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.8rem;
+}
+
+.review-catalog col:first-child {
+  width: 11%;
+}
+
+.review-catalog col:nth-child(2),
+.review-catalog col:nth-child(3) {
+  width: 15%;
+}
+
+.review-catalog col:nth-child(4) {
+  width: 10%;
+}
+
+.review-catalog col:nth-child(5) {
+  width: 12%;
+}
+
+.review-catalog col:last-child {
+  width: 13%;
+}
+
+.review-catalog td:nth-child(5) {
+  font-variant-numeric: tabular-nums;
+}
+
+.review-catalog th:last-child {
+  text-align: left;
+  padding: 0.5rem;
+}
+
+.catalog-visibility {
+  padding: 0.25rem;
+  font: inherit;
+}
+
+.catalog-hidden {
+  opacity: 0.7;
+}
+
+.review-section {
+  border-top: 1px solid #ffffff30;
+  padding: 0.45rem 0;
+}
+
+.review-section summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.review-section dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) 1fr;
+  gap: 0.35rem 0.7rem;
+}
+
+.review-section dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#review-comments label {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+
+#review-comments input,
+#review-comments textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.4rem;
+  background: #1e2933;
+  border: 1px solid #627184;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+}
+
+#review-comments ol {
+  max-height: 12rem;
+  overflow: auto;
+  padding-left: 1.4rem;
+}
+
+#review-comments li p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }

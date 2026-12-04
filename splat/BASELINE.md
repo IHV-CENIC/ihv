@@ -1,5 +1,7 @@
 # Video 3DGS baseline qualification
 
+[Current drone and i360 reproduction recipes](RECIPES.md) summarize the reference settings.
+
 Current local reference, November 19: the user accepts corrected ratio 0.80 at both 4k and 8k,
 with little visible difference. Keep 4k as the efficient default and 8k as an optional
 continuation. Use supported views, repaired geometry and native loss masks. The user also

@@ -1,4 +1,34 @@
 export const directionTrials = {
+  bnorthi360da3sky2k: {
+    displayName: "Depth Anything 3 Metric Large",
+    source: "i360",
+    bytes: 54082457,
+    size: "51.6",
+    file: "data/experiments/bnorthi360da3sky2k-59d345e2ff7d4ba4055027e760c01e64be002e81ffdefe33b212b2811a35470a.ply",
+    label: "i360 \u00b7 compact patch \u00b7 Depth Anything raw",
+    parameters: "i360 \u00b7 DA3 Metric Large \u00b7 0.50 sky cutoff \u00b7 2k",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-04",
+    splatCreatedAt: "2026-12-04T17:15:46+00:00",
+    steps: "2,000",
+    publication: "experiment",
+    description: "Trains the compact 63-position patch with the raw Depth Anything sky mask.",
+    warning: "Clears most sky but removes substantial canopy along the skyline.",
+    cameraFrame: "bnorthi360compactboth2k",
+    overview: {
+      p: [1.6833293259143831, -1.7259734908118842, 1.1534321692585947],
+      target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
+    },
+    generation: {
+      "Source views": "63 stabilized i360 positions, 207 training views, 19 held-out views",
+      "Sky inference": "DA3 Metric Large, 630 px, sky cutoff 0.50",
+      Trainer: "Splatfacto, fixed camera poses, seed 42, 640 px training cache",
+      Loss: "Sky opacity weight 0.05, skyline edge weight 0.08, foreground weight 0.06",
+      "Held-out sky edge opacity": "1.62%",
+      "Protected skyline below half opacity": "84.44%",
+    },
+  },
   bnorthi360foliage2k: {
     bytes: 59221017,
     label: "i360 · compact patch · foliage retained",
@@ -1905,3 +1935,16 @@ export const directionTrials = {
 };
 export const defaultModel = "stitchedcoveragepairfull4k";
 export const includeDiagnostics = false;
+
+if (Object.hasOwn(directionTrials, "stitchedcoveragepairfull4k")) {
+  Object.assign(directionTrials.stitchedcoveragepairfull4k, {
+    source: "drone",
+    generation: {
+      "Source frames": "1,366 RGB images from P July 24 clips 0006–0008",
+      Reconstruction: "Reviewed cross-grid flight, repaired COLMAP geometry, ratio 0.80",
+      "Patch layout": "100 trained patches with 50% context overlap and two central repairs",
+      Trainer: "Splatfacto, 4,000 steps per patch, fixed camera poses, opacity culling 0.005",
+      Composition: "Shared source frame and disjoint output cores",
+    },
+  });
+}

@@ -2,12 +2,37 @@ const columns = [
   ["block", "Block"],
   ["captureDate", "Set capture date"],
   ["splatDate", "Splat date"],
+  ["source", "Source"],
   ["bytes", "PLY size"],
   ["parameters", "Splat parameters"],
 ];
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const bytesPerMiB = 1024 ** 2;
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+
+export function splatSources(trial) {
+  const explicit = Array.isArray(trial.source) ? trial.source : [trial.source];
+  const catalogSource = explicit.filter((source) => source === "drone" || source === "i360");
+  if (catalogSource.length) return [...new Set(catalogSource)];
+  const description = [trial.label, trial.navLabel, trial.parameters]
+    .filter(Boolean)
+    .join(" ");
+  return [
+    /\bdrone\b/i.test(description) ? "drone" : "",
+    /\bi360\b/i.test(description) ? "i360" : "",
+  ].filter(Boolean);
+}
+
+export function matchesCatalogFilters(trial, filters, isHidden) {
+  return (
+    (!isHidden || filters.showHidden === true) &&
+    (!filters.block || trial.block === filters.block) &&
+    (!filters.source || splatSources(trial).includes(filters.source)) &&
+    (!filters.publication || (trial.publication || "experiment") === filters.publication)
+  );
+}
+
+const sourceNames = { drone: "Drone", i360: "i360" };
 
 export function attachReviewCatalog(region, trials, activeKey) {
   const storageKey = "splat-review-sort:" + location.pathname;
@@ -24,7 +49,38 @@ export function attachReviewCatalog(region, trials, activeKey) {
     // Sorting still works without session storage.
   }
 
-  const filter = document.querySelector("#review-publication-filter");
+  const publication = document.querySelector("#review-publication-filter");
+  const block = document.querySelector("#review-block-filter");
+  const source = document.querySelector("#review-source-filter");
+  const showHidden = document.querySelector("#review-show-hidden");
+  const hiddenKey = "splat-review-hidden:" + location.pathname;
+  const filtersKey = "splat-review-filters:" + location.pathname;
+  const blocks = [
+    ...new Set(
+      Object.values(trials)
+        .map((trial) => trial.block)
+        .filter(Boolean),
+    ),
+  ];
+  block.append(...blocks.sort(collator.compare).map((name) => new Option(name, name)));
+  const hidden = new Set();
+  try {
+    const savedHidden = JSON.parse(localStorage.getItem(hiddenKey));
+    if (Array.isArray(savedHidden)) {
+      for (const key of savedHidden) if (Object.hasOwn(trials, key)) hidden.add(key);
+    }
+    const saved = JSON.parse(sessionStorage.getItem(filtersKey));
+    for (const [filter, value] of [
+      [publication, saved?.publication],
+      [block, saved?.block],
+      [source, saved?.source],
+    ]) {
+      if ([...filter.options].some((option) => option.value === value)) filter.value = value;
+    }
+    showHidden.checked = saved?.showHidden === true;
+  } catch {
+    // The catalog remains usable when browser storage is unavailable.
+  }
   const table = document.createElement("table");
   table.append(document.createElement("colgroup"));
   const header = table.createTHead().insertRow();
@@ -35,6 +91,9 @@ export function attachReviewCatalog(region, trials, activeKey) {
       ...trial,
       bytes: Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null,
       splatTime: Date.parse(trial.splatCreatedAt),
+      source: splatSources(trial)
+        .map((name) => sourceNames[name])
+        .join(" + "),
       parameters: trial.parameters || trial.navLabel || trial.label,
     };
     const row = document.createElement("tr");
@@ -52,7 +111,23 @@ export function attachReviewCatalog(region, trials, activeKey) {
     link.textContent = values.parameters;
     if (key === activeKey) link.setAttribute("aria-current", "page");
     row.insertCell().append(link);
-    return { row, values };
+    const visibility = document.createElement("button");
+    visibility.type = "button";
+    visibility.className = "catalog-visibility";
+    row.insertCell().append(visibility);
+    visibility.addEventListener("click", () => {
+      if (hidden.has(key)) hidden.delete(key);
+      else hidden.add(key);
+      try {
+        localStorage.setItem(hiddenKey, JSON.stringify([...hidden]));
+      } catch {
+        // Keep the change for this page when persistent storage is unavailable.
+      }
+      render();
+      if (row.isConnected) visibility.focus();
+      else showHidden.focus();
+    });
+    return { key, row, values, visibility };
   });
 
   const headings = columns.map(([field, label]) => {
@@ -80,6 +155,21 @@ export function attachReviewCatalog(region, trials, activeKey) {
     header.append(cell);
     return { field, cell, arrow };
   });
+
+  table.querySelector("colgroup").append(document.createElement("col"));
+  const visibilityHeading = document.createElement("th");
+  visibilityHeading.scope = "col";
+  visibilityHeading.textContent = "Visibility";
+  header.append(visibilityHeading);
+
+  function getFilters() {
+    return {
+      publication: publication.value,
+      block: block.value,
+      source: source.value,
+      showHidden: showHidden.checked,
+    };
+  }
 
   function render() {
     for (const { field, cell, arrow } of headings) {
@@ -109,18 +199,40 @@ export function attachReviewCatalog(region, trials, activeKey) {
       if (aHasTime !== bHasTime) return aHasTime ? -1 : 1;
       return aHasTime ? sign * (a.splatTime - b.splatTime) : 0;
     });
-    const visible = ordered.filter(
-      ({ values }) => !filter?.value || (values.publication || "experiment") === filter.value,
+    const filters = getFilters();
+    const visible = ordered.filter(({ key }) =>
+      matchesCatalogFilters(trials[key], filters, hidden.has(key)),
     );
+    for (const { key, values, visibility, row } of visible) {
+      const isHidden = hidden.has(key);
+      visibility.textContent = isHidden ? "Hidden" : "Visible";
+      visibility.setAttribute(
+        "aria-label",
+        `${visibility.textContent} in catalog. ${isHidden ? "Show" : "Hide"} ${values.label}`,
+      );
+      row.classList.toggle("catalog-hidden", isHidden);
+    }
     body.replaceChildren(...visible.map(({ row }) => row));
+    if (!visible.length) {
+      const cell = body.insertRow().insertCell();
+      cell.colSpan = columns.length + 1;
+      cell.textContent = "No splats match these filters.";
+    }
   }
 
   region.replaceChildren(table);
   render();
-  filter?.addEventListener("change", () => {
-    render();
-    region.scrollTop = 0;
-  });
+  for (const filter of [publication, block, source, showHidden]) {
+    filter.addEventListener("change", () => {
+      try {
+        sessionStorage.setItem(filtersKey, JSON.stringify(getFilters()));
+      } catch {
+        // Filters still apply in this view.
+      }
+      render();
+      region.scrollTop = 0;
+    });
+  }
   const active = body.querySelector('[aria-current="page"]')?.closest("tr");
   if (active) {
     const bottom = active.getBoundingClientRect().bottom;

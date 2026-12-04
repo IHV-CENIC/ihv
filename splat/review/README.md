@@ -65,3 +65,19 @@ import { attachReviewControls } from "./review-controls.js?v=20261118-controls-v
 selectView("overview");
 attachReviewControls({ camera, controls, selectView });
 ```
+
+## Filters, generation details, and comments
+
+Use **Block** and **Source** together with **Show** to narrow the catalog. A joint capture
+appears under both source filters. **Visibility** hides or restores a row in the current
+browser. **Show hidden** lets the reviewer restore hidden rows. Direct model links still load.
+
+**Generation details** shows the available capture and training settings. Add a `generation`
+object to a catalog row for verified run parameters. Add `source: "drone"`, `source: "i360"`,
+or both values as an array. Older rows retain their existing parameter descriptions.
+
+**Comments** are shared and public on the standalone viewer. They are stored by stable catalog
+model key in the comments service's persistent volume. Build `Dockerfile.comments` in
+Kubernetes and apply `comments-deployment.yaml` with the published digest before deploying the
+viewer proxy. A local static preview needs that backend to post comments. Catalog filters and
+visibility work without the backend.
