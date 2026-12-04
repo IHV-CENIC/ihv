@@ -1,5 +1,9 @@
 # Sensor TODO
 
+Status markers: `[ ]` unstarted, `[/]` in progress, `[WAIT]` waiting (its `Wait:` sentence
+names the trigger), `[SKIP]` blocked (its `Blocker:` sentence names the blocker), and `[x]`
+done.
+
 This file owns current work for `sensors/`. Use the [sensor guide](README.md) for directory
 contents and the [project tracker](../TODO.md) for cross-project work. Completed work belongs
 in the [changelog](../CHANGELOG.md). Evidence links under `../tmp/` are local and unavailable
@@ -7,31 +11,37 @@ in a fresh checkout.
 
 ## Firmware and fleet recovery
 
-- [/] SKIP: Obtain supported local readbacks of TEROS22 logger commands, DATACUT, and timing.
+- [SKIP] Obtain supported local readbacks of TEROS22 logger commands, DATACUT, and timing.
   Qualify the 6,371-row source-framing cohort before changing parsing or interpreting those
   values. Recover only supported temperatures. Preserve missing values and quality flags.
-  [Source control](tmp/tasks/dev/four-blockers-2026-11-15/matric-report.md)
+  [Source control](tmp/tasks/dev/four-blockers-2026-11-15/matric-report.md) Blocker: the
+  readbacks need a person with local access to the installed logger.
 
-- [/] SKIP: Obtain the four installed TEROS22 configuration readbacks. Verify power and radio
+- [SKIP] Obtain the four installed TEROS22 configuration readbacks. Verify power and radio
   capacity, qualify complete scheduled capture on one unit, and pass release checks before
   activation. Commission each new unit. Preserve missing-temperature flags, calibration
   uncertainty, and Google reports.
   [Commissioning procedure](sensors/chirpstack/TEROS22_COMMISSIONING.md) and
-  [prepared fix](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md).
+  [prepared fix](tmp/tasks/sensors/teros22-fix-preparation-2026-11-12/README.md). Blocker: the
+  readbacks need a person with local access to each installed unit.
 
-- [/] SKIP: Investigate PurpleAir A/B particulate disagreement with physical inspection and a
+- [SKIP] Investigate PurpleAir A/B particulate disagreement with physical inspection and a
   colocated reference. Keep both channels and estimate variants separate. Preserve Google
   reports and retained agreement evidence.
-  [Diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md)
+  [Diagnosis](tmp/tasks/sensors/purpleair-channel-agreement-2026-11-12/README.md) Blocker: the
+  check needs a physical inspection and a colocated reference instrument at the site.
 
-- [/] SKIP: Obtain fresh NFC settings and colocated CO2 reference measurements for P, B North,
-  and F before interpreting slope effects or applying a correction. Preserve original values
-  and Google reports. [Offset diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md)
+- [SKIP] Obtain fresh NFC settings and colocated CO2 reference measurements for P, B North, and
+  F before interpreting slope effects or applying a correction. Preserve original values and
+  Google reports. [Offset diagnosis](tmp/tasks/sensors/co2-offset-2026-11-12/README.md)
+  Blocker: NFC readings and reference measurements need a person at each sensor with a
+  reference instrument.
 
-- [/] SKIP: Explain unequal report counts using exact installed timer readbacks. Distinguish RF
+- [SKIP] Explain unequal report counts using exact installed timer readbacks. Distinguish RF
   loss from forwarding. Add shared observation-count tables to both report paths. Preserve
   values, quality exclusions, sampling evidence, and Google reports.
   [Report-count implementation and diagnosis](tmp/tasks/sensors/report-counts-2026-11-12/README.md)
+  Blocker: the timer readbacks need a person with local access to the installed devices.
 
 - [ ] Test a read-only bridge from the Govee account to IHV MQTT for the H5901 timer and H5044
       gateway. Check which events the timer exposes through the
@@ -68,12 +78,14 @@ in a fresh checkout.
         reporting, and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty
         queues, and a recent locally stored record.
 
-- [ ] Resolve the four SE0X-LS devices. Their deployed 1.0.0 firmware has no documented history
-      protocol. Obtain a vendor-supported firmware/protocol and validate it. Undocumented
-      Dragino commands should not be tried on the live fleet.
+- [SKIP] Resolve the four SE0X-LS devices. Their deployed 1.0.0 firmware has no documented
+  history protocol. Obtain a vendor-supported firmware/protocol and validate it. Undocumented
+  Dragino commands should not be tried on the live fleet. Blocker: Dragino has not supplied a
+  supported firmware or history protocol.
 
-- [ ] Resolve the two SenseCAP S2103 devices. The S2107 offline 0x7f protocol does not apply to
-      S2103. Obtain an explicit supported firmware/storage contract.
+- [SKIP] Resolve the two SenseCAP S2103 devices. The S2107 offline 0x7f protocol does not apply
+  to S2103. Obtain an explicit supported firmware/storage contract. Blocker: the vendor has not
+  supplied a supported firmware or storage contract.
 
 - [ ] Qualify the inactive RAK seismic prototype before future deployment. Exclude it from
       active-fleet delivery, RF-loss and recovery completion criteria. Configure its current

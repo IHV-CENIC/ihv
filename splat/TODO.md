@@ -1,5 +1,9 @@
 # TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
+Status markers: `[ ]` unstarted, `[/]` in progress, `[WAIT]` waiting (its `Wait:` sentence
+names the trigger), `[SKIP]` blocked (its `Blocker:` sentence names the blocker), and `[x]`
+done.
+
 \***\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\***
 
 \***\*NEVER USE WAIT/SLEEP COMMANDS >60 SECONDS\*\***
@@ -36,13 +40,14 @@
   shared views with the compact foliage experiment.
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
-- [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
+- [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
   post more than 1.5 m off. The 64-capture revisit has masks and features. Matching its saved
   descriptors to the earlier i360 pass gave six candidate poses with held-out median error
   below 3 px, with support concentrated in small image regions. GPU matching waits for West
   capacity. Verify independent drone landmarks before composition.
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
+  Wait: West GPU capacity for the matching Job, as the item states.
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
   reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and published

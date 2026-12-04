@@ -4,6 +4,10 @@
 
 # Map Application TODO
 
+Status markers: `[ ]` unstarted, `[/]` in progress, `[WAIT]` waiting (its `Wait:` sentence
+names the trigger), `[SKIP]` blocked (its `Blocker:` sentence names the blocker), and `[x]`
+done.
+
 ## Priority
 
 <!-- working-on: Regenerate the July 24, 2026 P + Q orthomosaic. -->
@@ -129,8 +133,9 @@
 
 ## Priority Tasks
 
-- [ ] SKIP Recover the two missing March 25 M3M D videos only if a clip is needed or an
-      original backup surfaces. Preserve the existing chunks and source folders.
+- [SKIP] Recover the two missing March 25 M3M D videos only if a clip is needed or an original
+  backup surfaces. Preserve the existing chunks and source folders. Blocker: the original
+  videos are missing. Only the Nextcloud owner can check the trash or supply a backup.
   - [ ] Obtain an owner-side Nextcloud trash check or a backup for `DJI_202603251241_001` and
         `DJI_202603251254_002`.
   - [ ] Verify complete video bytes and reconcile the second video's four-part upload before
@@ -142,9 +147,10 @@
   absolute accuracy unverified until surveyed checks pass.
   - [ ] If the temporary workspace audit becomes maintained, use one owner for COPY selection
         and file classification. Test raw-image, startup-created, and mounted files.
-  - [/] Verify the unchanged profile on the next independent eligible RGB and multispectral
+  - [WAIT] Verify the unchanged profile on the next independent eligible RGB and multispectral
     captures. Check source eligibility, spatial overlap, companion scans, row detail, and band
-    alignment. [Cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md)
+    alignment. [Cross-set review](../tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md) Wait:
+    the next independent eligible RGB and multispectral captures.
     - [ ] If the temporary source auditor becomes maintained, reuse native transfer selection
           and test plain and suffixed band filenames.
   - [/] Verify admitted Jobs use the deployed dense, calibration, GSD, memory, time, shot,
@@ -159,7 +165,8 @@
     - [ ] Check the first automatically published product for each modality.
   - [/] Add source RTK solution and correction-age summaries to future products.
     [RTK and GCP audit](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
-    - [ ] Verify the summary on the next admitted public RGB and multispectral STAC products.
+    - [WAIT] Verify the summary on the next admitted public RGB and multispectral STAC
+      products. Wait: the next admitted public RGB and multispectral STAC products.
 
 - [ ] Diagnose the concurrent RGB processor and controller failures. Recover termination or
       host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
@@ -175,18 +182,20 @@
   Preserve both source folders, the current gates, native output, and retained products.
   [Spectral qualification](../tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
 
-- [ ] SKIP Resolve July 3 B-North RGB northeast texture stretching before visual release.
-      Resume only on request. Keep the RGB output held and preserve the public Multispectral
-      NDVI layer, original imagery, outputs, and catalog records. Both products use nadir
-      source `DJI_202607031154_002`.
-      [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
-      [fixed-crop comparison](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
-  - [ ] SKIP Resolve surface-model support and source admission before a full-scene trial. Test
-        a 3D surface from the retained normal-bearing points. Verify visible upper-face labels
-        and UV mapping on the retained grid. Exclude hidden faces from visible smear and reject
-        uncovered upper faces. Keep photographic controls and verify correspondence over
-        changed areas. Missing or untextured areas fail repair. Maintain the source-position
-        and publication holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16)
+- [WAIT] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
+  only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
+  original imagery, outputs, and catalog records. Both products use nadir source
+  `DJI_202607031154_002`.
+  [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
+  [fixed-crop comparison](../tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md). Wait:
+  a user request to resume this work.
+  - [WAIT] Resolve surface-model support and source admission before a full-scene trial. Test a
+    3D surface from the retained normal-bearing points. Verify visible upper-face labels and UV
+    mapping on the retained grid. Exclude hidden faces from visible smear and reject uncovered
+    upper faces. Keep photographic controls and verify correspondence over changed areas.
+    Missing or untextured areas fail repair. Maintain the source-position and publication
+    holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16) Wait: a user request
+    to resume the July 3 B-North RGB work.
 
 - [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
       the failed processor and checkpoint. Trace extreme points from near-parallel rays to the
@@ -194,12 +203,13 @@
       source-position hold, and public quality checks.
       [Native geometry evidence](../tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
 
-- [/] SKIP: Qualify conditional replacement on the West S3 gateway after the storage owner
-  deploys the Ceph fix. Verify that a matching ETag permits replacement and that two writers
-  with the same prior ETag yield one accepted write and one rejection. Read back the accepted
-  version. Keep the append-only journal until writer fencing passes.
+- [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
+  the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
+  same prior ETag yield one accepted write and one rejection. Read back the accepted version.
+  Keep the append-only journal until writer fencing passes.
   [Live reproduction](../tmp/tasks/map/odm-conditional-put-20261130-87wu7aaq/result.json) and
-  [Ceph backport](https://github.com/ceph/ceph/pull/65932).
+  [Ceph backport](https://github.com/ceph/ceph/pull/65932). Blocker: the storage owner has not
+  deployed the Ceph fix on the West S3 gateway.
 
 - [ ] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep the
       failed and suspended Jobs, events, and claim. Check node and storage access before
@@ -450,7 +460,8 @@ overlay implementation.
 - [ ] Add metadata and footprints for 3D assets in STAC.
 - [ ] Add anchor geometry for 3D assets in PostGIS.
 - [ ] Add a Cesium 3D/digital-twin view.
-- [ ] Add a Three.js local 3D panel only if a lightweight non-geospatial viewer is needed.
+- [WAIT] Add a Three.js local 3D panel only if a lightweight non-geospatial viewer is needed.
+  Wait: a need for a lightweight non-geospatial viewer.
 - [ ] Add the ability to open a 3D asset in a side panel.
 - [ ] Add an option to overlay a local 3D scene on the map.
 - [ ] Add a transition from map view to local 3D scene view.
