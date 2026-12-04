@@ -84,21 +84,25 @@ views before choosing a default for other captures.
 The 798–834 second walk covers 45.64 m and 144 physical positions. Each mask uses the same 496
 training views, 52 held-out views, initial points, and fixed cameras. Splatfacto trains at 640
 px for 2,000 steps with seed 42 and the same loss weights. The SegFormer mask and person mask
-define the same evaluation regions for all three splats.
+define the same evaluation regions for all four splats.
 
 | Mask                | Sky-edge opacity ↓ | Protected skyline below half opacity ↓ | Foreground PSNR ↑ |
 | ------------------- | -----------------: | -------------------------------------: | ----------------: |
 | SegFormer reference |             37.26% |                                 25.88% |          15.20 dB |
 | Raw PaGeR, 0.50     |             16.20% |                                 72.27% |          14.01 dB |
 | Raw DA3, 0.50       |             10.36% |                                 82.86% |          13.68 dB |
+| DA3, 0.90           |             18.41% |                                 64.19% |          14.15 dB |
 
-Raw DA3 clears more sky than raw PaGeR and thins more of the protected skyline. The two runs
-repeat the compact patch's trade-off. Keep the SegFormer recipe as the foliage-preserving
-reference. Test the preselected DA3 0.90 cutoff on this cohort with the saved scores.
+Raw DA3 clears more sky than raw PaGeR and thins more of the protected skyline. DA3 at 0.90
+recovers 18.67 percentage points of protected skyline coverage relative to raw DA3. Sky-edge
+opacity rises by 8.05 percentage points and remains below the SegFormer reference. The 0.90 run
+reuses the saved DA3 scores and the cutoff selected on the compact patch. Keep SegFormer as the
+foliage-preserving reference.
 
 [SegFormer reference](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjsegformer2k),
-[raw PaGeR](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjpager2k), and
-[raw DA3](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjda32k).
+[raw PaGeR](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjpager2k),
+[raw DA3](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjda32k), and
+[DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjda3mid2k).
 
 ## Reviewed canopy cleanup
 

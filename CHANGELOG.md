@@ -2,6 +2,14 @@
 
 ## 2026-12-04
 
+- Publish the P July 24 i360 ground reference at the lane crossing. Train with 128 views and
+  check 16 held-out views. The drone alignment still needs independent horizontal landmarks.
+  [P crossing preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k)
+
+- Publish the adjacent B North walk with the DA3 0.90 sky cutoff. It keeps more of the
+  protected skyline than DA3 0.50 and leaves more sky opacity on the same 52 held-out views.
+  [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)
+
 - Publish the 2k DA3 and PaGeR splats for the adjacent B North i360 walk. Compare the same 52
   held-out views. DA3 clears more sky, while PaGeR keeps more of the protected skyline.
   [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)

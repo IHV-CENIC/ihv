@@ -38,9 +38,10 @@ done.
       all three matched 2k exports and compare the same 52 held-out views.
       [Adjacent walk results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
-- [/] Train the adjacent walk with the DA3 0.90 cutoff from the compact pilot. Reuse the saved
-  scores and keep the cameras, initial points, split, and training schedule fixed. Compare sky
-  and retained foliage on the same 52 views before updating the i360 recipe.
+- [x] Train the adjacent walk with the DA3 0.90 cutoff from the compact pilot. Keep the
+      cameras, initial points, split, and training schedule fixed. The higher cutoff retains
+      more skyline foliage and leaves more sky opacity. Keep both controls.
+      [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -63,7 +64,8 @@ done.
   window has saved features. The inventory gives 71 windows with at least 16 shared captures.
   The fixed-anchor extension reaches five more captures with 0.32 m held-out GPS RMS. The
   strict run registers 29 of 56 captures. The looser run registers 50 but fails GPS and walking
-  speed checks. Use shorter overlapping sections before the path diverges.
+  speed checks. A new 4 fps extraction adds 48 captures from 834 to 846 seconds. Match those
+  frames with 24 accepted anchors and audit the seam.
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
 - [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
@@ -72,9 +74,12 @@ done.
   descriptors to the earlier i360 pass gave six candidate poses with held-out median error
   below 3 px, with support concentrated in small image regions. GPU matching completed for the
   64-capture revisit. Two windows merge into 48 positions with five independent seam checks.
-  The third window fails the seam check. The footprint-ranked comparison finds no independent
-  drone landmarks within 0.35 m across 43 candidates. Use GPS and terrain to guide landmark
-  selection. Require independent landmarks before composition.
+  The third window fails the seam check. A 40-position section passes the timed walking-path
+  check and produces a ground-only splat with 36 admitted positions. The GPS-guided comparison
+  finds no independent landmarks within 0.35 m across 333 candidates. A separate surface fit
+  reduces held-out median height disagreement from 0.20 m to 0.14 m. Confirm horizontal
+  landmark alignment before composition.
+  [Ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k).
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
@@ -84,8 +89,10 @@ done.
   cameras in clip 0006 and 4.32 m on 494 in clip 0007. Local fits still leave large residuals
   in several held-out intervals. Only two of 8,301 verified pairs exceed 45 m separation in
   recorded camera position. The fixed-anchor reconstruction uses 116 verified RGB frames and
-  reserves 36 other exact frames for independent checks. Save and audit the native result
-  before training. Compare common render pixels, coverage, and seams in the full results.
+  reserves 36 other exact frames for independent checks. Undo COLMAP's coordinate normalization
+  before comparing positions. The 316-camera snapshot has under 0.53 m RMS on nine independent
+  frames. Clip 0007 still needs independent camera coverage. The new mapper run reuses the
+  saved seed and reduces global refinement. Audit it before training.
   [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
   [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
   [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
@@ -161,7 +168,10 @@ done.
   shows a single row strip with perimeter wisps. Both straight legs now have separate 4k
   exports. The composed preview uses a terrain-derived 2.33 m lift on the northbound pass. The
   median trained surface gap falls from 2.55 m to 0.34 m across 428 shared cells. Verify the
-  local seam before applying the method to the remaining passes in the full capture.
+  local seam before applying the method to the remaining passes in the full capture. Fixed
+  calibration registers 473 of 527 distinct frames across eight components. The largest
+  component fails the global GPS check. Leg-specific fits give provisional support for 366
+  frames. Verify ground agreement and add cross-pass observations before composing a full set.
   [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k),
   [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k),
   [northbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronenorth4k),
