@@ -10,6 +10,10 @@
   protected skyline than DA3 0.50 and leaves more sky opacity on the same 52 held-out views.
   [Matched mask results](splat/SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
+- Check the map layer controls and the overlay legend live. Each layer has a visibility toggle
+  and opacity. The soil matric temperature legend keeps its 10.7–12.9 °C scale with 41, 32, or
+  0 sensors selected. Labels and markers draw above imagery and block shading.
+
 - Skip absent imagery layers when the map applies imagery visibility and opacity. A basemap
   switch removes them until the new style loads, and one switch logged 300 console errors.
   `applyCatalogRasterState` in `mapCatalogRaster.ts` now holds this rule.
