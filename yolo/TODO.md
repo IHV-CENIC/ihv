@@ -95,7 +95,8 @@ done.
 
 - [x] Add an explicit CVAT new-pass control for running a later SAM3 model revision on the same
       source and streams. A normal repeat click reopens the completed run. **Run a new pass**
-      starts a separate run only after a finished run and only for a changed revision.
+      starts a separate run only after a finished run and only for a changed revision. The
+      launcher runs it from image `5a8ad901` since December 4.
 
 ## Scout-report trial execution
 

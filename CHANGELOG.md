@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+- Deploy CVAT semantic launcher image `sha256:5a8ad901…` (`6cc63578`), so **Run a new pass** is
+  live. No semantic run was active. The image keeps the qualified worker checksum `c3e6c97e…`,
+  and the profile ConfigMap is unchanged. `/healthz` returns 200.
+  [Launcher guide](yolo/README.md#semantic-launcher-source-ownership)
+
 - Publish the separate B North i360 walk from 798–834 seconds as the SegFormer sky-mask
   reference. The fixed-camera run uses 144 physical positions, 496 training views, and 52
   held-out views.
