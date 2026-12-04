@@ -153,6 +153,10 @@ def load_run(identifier: str) -> tuple[dict, dict, client.V1ConfigMap]:
     )
 
 
+# Run states after which no stage will start again.
+FINISHED_STATES = frozenset({"ready_for_review", "failed"})
+
+
 def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -> dict | None:
     """Reopen a matching selection even after the launcher image changes."""
     maps = kube.CORE.list_namespaced_config_map(
@@ -177,7 +181,7 @@ def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -
         current = status(identifier)
         if latest is None:
             latest = current
-        if current["state"] not in ("ready_for_review", "failed"):
+        if current["state"] not in FINISHED_STATES:
             return current
     return latest
 

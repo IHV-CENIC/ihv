@@ -125,7 +125,8 @@
           <select id="profile">
             <option value="vineyard-11-v1">Vineyard 11 labels</option>
           </select></label
-        ><button id="launch" disabled>Run dense SAM3 pass</button>
+        ><button id="launch" disabled>Run dense SAM3 pass</button
+        ><button id="new-pass" disabled>Run a new pass</button>
       </div>
       <p class="muted">
         Canopy, sky, dirt, ground cover, pole, fence post, vine trunk, pipe, cluster, human,
@@ -135,8 +136,10 @@
     <section>
       <h2>Runs and review tasks</h2>
       <p class="muted">
-        A repeated launch resumes its existing run. Masks remain unreviewed candidates until
-        corrected in CVAT.
+        A repeated launch resumes or reopens its existing run. After a run finishes, use
+        <strong>Run a new pass</strong> to run a later SAM3 model, runtime, or profile on the
+        same source and streams. If nothing changed, it reopens the finished run. Masks remain
+        unreviewed candidates until corrected in CVAT.
       </p>
       <div id="runs"></div>
     </section>
@@ -217,7 +220,7 @@
           state.selectedKey = key;
           $("selected").textContent = "Inspecting " + key + "…";
           $("inspection").replaceChildren();
-          $("launch").disabled = true;
+          $("launch").disabled = $("new-pass").disabled = true;
           const data = await api("/dense-video/api/inspections", {
             method: "POST",
             body: JSON.stringify({ key }),
@@ -283,13 +286,13 @@
             card.append(img);
             parent.append(card);
           }
-          $("launch").disabled = false;
+          $("launch").disabled = $("new-pass").disabled = false;
           message("Choose one or both streams, then launch the run.");
         } catch (e) {
           message(e.message, true);
         }
       }
-      async function launch() {
+      async function launch(newPass) {
         const streams = [...$("inspection").querySelectorAll("input:checked")].map((x) =>
           Number(x.value),
         );
@@ -300,6 +303,7 @@
               inspection_id: state.inspection,
               streams,
               profile: $("profile").value,
+              new_pass: newPass,
             }),
           });
           state.launchedRunId = run.id;
@@ -425,7 +429,8 @@
         browse();
       };
       $("more").onclick = () => browse(false);
-      $("launch").onclick = launch;
+      $("launch").onclick = () => launch(false);
+      $("new-pass").onclick = () => launch(true);
       browse();
       refreshRuns();
     </script>

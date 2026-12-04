@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+- Add **Run a new pass** to the dense SAM3 video launcher. After a run finishes, it starts a
+  separate run when the model, runtime, image, or profile revision changed. If the revision is
+  unchanged, it reopens the finished run. It never starts while the selection has an active
+  run. A normal repeat launch still reopens the existing run.
+  [Launcher behavior](yolo/ARCHITECTURE.md#dense-video-workflow)
+
 - Open public sensor history from the map. A history button beside each sensor and sensor group
   opens the panel and selects only the aliases of those map sensors. The browser reads the
   approved inventory fields with `include_metadata=true` and keeps only the device name, block,

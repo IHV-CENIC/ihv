@@ -93,8 +93,9 @@ done.
         through the supported direct serverless-shim route. Retain model provenance, label map,
         threshold, and checkpoint digest beside every batch annotation result.
 
-- [ ] Add an explicit CVAT new-pass control for running a later SAM3 model revision on the same
-      source and streams. A normal repeat click reopens the completed run.
+- [x] Add an explicit CVAT new-pass control for running a later SAM3 model revision on the same
+      source and streams. A normal repeat click reopens the completed run. **Run a new pass**
+      starts a separate run only after a finished run and only for a changed revision.
 
 ## Scout-report trial execution
 

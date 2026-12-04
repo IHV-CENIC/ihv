@@ -39,7 +39,10 @@ flowchart LR
 
 The source object identity, selected streams, and profile revision identify a run. Repeating
 the same selection reopens its progress, including after a deployment update. The launcher
-retains active runs on their pinned worker, prompt, label, and image versions.
+retains active runs on their pinned worker, prompt, label, and image versions. After a run
+finishes, **Run a new pass** starts a separate run when the model, runtime, image, or profile
+revision changed. If the revision is unchanged, it reopens the finished run. A new pass never
+starts while the selection has an active run.
 
 Results go under `s3://ihv-cenic/_cvat/semantic/selfservice/runs/RUN_ID/`, where `RUN_ID` is
 the identifier shown by the launcher. Source media stays in its original location. Preparation

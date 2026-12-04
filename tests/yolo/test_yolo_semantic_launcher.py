@@ -330,3 +330,93 @@ def test_invalid_saved_run_blocks_control_write(monkeypatch, missing, launcher):
     with pytest.raises(ValueError):
         controller.update_controls("test", {"paused": True})
     assert not writes
+
+
+@pytest.fixture
+def launch_case(monkeypatch, launcher, tmp_path):
+    """Run the launch endpoint with one existing selection and record new runs."""
+    from yolo.semantic_launcher import app as launcher_app, jobs
+
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    for name in ("prompts.json", "labels.json", "worker.py"):
+        (profile / name).write_bytes(b"{}")
+    monkeypatch.setattr(launcher_app, "PROFILE_DIR", profile, raising=False)
+    monkeypatch.setattr(jobs, "IMAGE", "registry.example/launcher@sha256:" + "a" * 64)
+    monkeypatch.setenv("SEMANTIC_WORKER_SOURCE", "configmap")
+    monkeypatch.setattr(launcher_app, "mutation_user", lambda _: None)
+    monkeypatch.setattr(
+        launcher,
+        "inspection_manifest",
+        lambda _: {"source": {"key": "example"}, "streams": [{"ordinal": 0}]},
+    )
+    monkeypatch.setattr(launcher, "reconcile", lambda _: None)
+    monkeypatch.setattr(
+        launcher, "status", lambda identifier: {"id": identifier, "state": "new"}
+    )
+    monkeypatch.setattr(
+        launcher_app,
+        "s3_client",
+        lambda: SimpleNamespace(head_object=lambda **_: {"ETag": "fixture"}),
+    )
+    created = []
+    monkeypatch.setattr(
+        launcher, "create_run", lambda spec, _files: created.append(spec["id"])
+    )
+
+    def launch(existing, *, new_pass):
+        monkeypatch.setattr(launcher, "active_run_for", lambda *_: existing)
+        request = {"inspection_id": "a" * 20, "streams": [0]}
+        if new_pass is not None:
+            request["new_pass"] = new_pass
+        return launcher_app.launch(None, launcher_app.LaunchRequest(**request))
+
+    return launch, created
+
+
+@pytest.mark.parametrize("new_pass", [None, False, True])
+def test_first_launch_starts_a_run(launch_case, new_pass):
+    """Start the first run for a selection with either button."""
+    launch, created = launch_case
+    result = launch(None, new_pass=new_pass)
+    assert len(created) == 1
+    assert result == {"id": created[0], "state": "new"}
+
+
+@pytest.mark.parametrize("new_pass", [None, False, True])
+def test_launch_resumes_an_active_run(launch_case, new_pass):
+    """Never start a second pass while the selection still runs."""
+    launch, created = launch_case
+    active = {"id": "b" * 20, "state": "running"}
+    assert launch(active, new_pass=new_pass) == active
+    assert created == []
+
+
+@pytest.mark.parametrize("state", ["ready_for_review", "failed"])
+def test_repeat_launch_reopens_a_finished_run(launch_case, state):
+    """Reopen the finished run when the request does not ask for a new pass."""
+    launch, created = launch_case
+    finished = {"id": "b" * 20, "state": state}
+    assert launch(finished, new_pass=None) == finished
+    assert launch(finished, new_pass=False) == finished
+    assert created == []
+
+
+@pytest.mark.parametrize("state", ["ready_for_review", "failed"])
+def test_new_pass_starts_a_later_revision_after_a_finished_run(launch_case, state):
+    """Start a separate run when the model or profile revision changed."""
+    launch, created = launch_case
+    result = launch({"id": "b" * 20, "state": state}, new_pass=True)
+    assert len(created) == 1
+    assert created[0] != "b" * 20
+    assert result == {"id": created[0], "state": "new"}
+
+
+def test_new_pass_with_an_unchanged_revision_reopens_the_finished_run(launch_case):
+    """Return the finished run when nothing changed since its pass."""
+    launch, created = launch_case
+    launch(None, new_pass=False)
+    identifier = created.pop()
+    finished = {"id": identifier, "state": "ready_for_review"}
+    assert launch(finished, new_pass=True) == finished
+    assert created == []

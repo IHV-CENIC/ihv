@@ -142,6 +142,8 @@ class LaunchRequest(BaseModel):
     inspection_id: str
     streams: list[int]
     profile: str = PROFILE
+    # A new pass starts a run after a finished one when the model or profile revision changed.
+    new_pass: bool = False
 
 
 class ControlsRequest(BaseModel):
@@ -258,7 +260,10 @@ def launch(request: Request, body: LaunchRequest):
         streams = selected_streams(
             body.streams, [item["ordinal"] for item in inspection["streams"]]
         )
-        if existing := controller.active_run_for(body.inspection_id, streams, body.profile):
+        existing = controller.active_run_for(body.inspection_id, streams, body.profile)
+        if existing and not (
+            body.new_pass and existing["state"] in controller.FINISHED_STATES
+        ):
             return existing
         paths, worker_source = _profile_files()
         files = {name: path.read_bytes() for name, path in paths.items()}
@@ -280,6 +285,9 @@ def launch(request: Request, body: LaunchRequest):
             json.dumps(revision_source, sort_keys=True).encode()
         ).hexdigest()
         identifier = run_id(body.inspection_id, streams, revision, body.profile)
+        if existing and existing["id"] == identifier:
+            # Nothing changed since the finished pass, so reopen it.
+            return existing
         spec = {
             "id": identifier,
             "inspection_id": body.inspection_id,
