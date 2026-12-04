@@ -20,6 +20,15 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Move six services off unstable West nodes, with the user's approval. The new `core-services`
+  node profile lists the eight West nodes that booted six or more times in seven days, among
+  them `ucm-fiona01.ucmerced.edu` (21 boots) and `fiona8-1.calit2.uci.edu` (6). Sensor
+  ingestion, the ThingsBoard rule engine, Valkey, and CVAT ClickHouse use it here. Qdrant uses
+  it in the MCP repository, and MCP follows Qdrant to its host. Each live move patched only the
+  required node affinity. The two-replica services had no outage, and Valkey, ClickHouse,
+  Qdrant, and MCP each stopped for 32 seconds to 6 minutes.
+  ([moves](tmp/tasks/dev/unstable-node-move-1204/README.md))
+
 - Keep the `starlightdtn108.scidmz.northwestern.edu` hold one more week. On December 4 a native
   Job on it timed out over UDP and TCP to the CoreDNS Pod on `ps-sdmz.southalabama.edu` in all
   three rounds. A control Job on another node reached all 16 CoreDNS Pods. The next review is

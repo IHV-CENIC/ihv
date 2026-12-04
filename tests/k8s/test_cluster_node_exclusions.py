@@ -89,7 +89,11 @@ def test_december_3_probe_releases_keep_unprobed_holds():
     patternlab = "patternlab.calit2.optiputer.net"
     assert profiles(patternlab) == {"reference-ingest"}
     assert patternlab not in bridge
-    assert profiles("prp-gpu-2.t2.ucsd.edu") == {"cvat-tls-cephfs-health", "thingsboard-kafka"}
+    assert profiles("prp-gpu-2.t2.ucsd.edu") == {
+        "cvat-tls-cephfs-health",
+        "thingsboard-kafka",
+        "core-services",
+    }
     assert profiles("k8s-3090-01.clemson.edu") == {"monitoring", "archive-heartbeat"}
 
 
@@ -112,6 +116,60 @@ def test_cvat_releases_keep_other_workload_exclusions():
     assert haosu07 not in data["nodes"]
     assert all(haosu07 not in nodes for nodes in data["profiles"].values())
     assert haosu07 not in autoscaler
+
+
+def _required_hostname_exclusions(affinity: dict) -> set[str]:
+    terms = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ]
+    return {
+        node
+        for term in terms
+        for expression in term["matchExpressions"]
+        if expression["key"] == "kubernetes.io/hostname" and expression["operator"] == "NotIn"
+        for node in expression["values"]
+    }
+
+
+def _pod_affinity(path: str, kind: str, name: str) -> dict:
+    documents = yaml.safe_load_all((ROOT / path).read_text())
+    workload = next(
+        doc
+        for doc in documents
+        if doc and doc["kind"] == kind and doc["metadata"]["name"] == name
+    )
+    return workload["spec"]["template"]["spec"]["affinity"]
+
+
+def test_core_services_avoid_the_unstable_west_hosts():
+    """Keep the services that restarted with two unstable nodes off those nodes."""
+    data = load_manifest(MANIFEST)
+    unstable = {"ucm-fiona01.ucmerced.edu", "fiona8-1.calit2.uci.edu"}
+    assert unstable <= set(data["profiles"]["core-services"])
+    assert unstable <= set(data["nodes"])
+    cvat = yaml.safe_load((ROOT / "yolo/k8s/cvat-values.yaml").read_text())
+    affinities = {
+        "rule engine": _pod_affinity(
+            "sensors/thingsboard/k8s/native/04-application.yaml",
+            "Deployment",
+            "thingsboard-native-rule-engine",
+        ),
+        "valkey": _pod_affinity(
+            "sensors/thingsboard/k8s/native/01-coordination.yaml",
+            "StatefulSet",
+            "thingsboard-native-valkey-v3",
+        ),
+        "sensor ingestion": _pod_affinity(
+            "ingestion/sensors/k8s/sensor-ingestion.yaml", "Deployment", "map-sensor-ingestion"
+        ),
+        "clickhouse": cvat["clickhouse"]["affinity"],
+    }
+    for workload, affinity in affinities.items():
+        assert _required_hostname_exclusions(affinity) == set(
+            data["profiles"]["core-services"]
+        ), workload
+    # The Valkey and sensor ingestion moves keep their earlier CSUB storage hold.
+    assert "bak-hpc2.csub.edu" in data["profiles"]["core-services"]
 
 
 def test_render_preserves_other_constraints_and_scopes():

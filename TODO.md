@@ -194,11 +194,13 @@
     Jobs. On December 4 it still could not reach the CoreDNS Pod on `ps-sdmz.southalabama.edu`
     over UDP or TCP, and the control node could. Its hold stays.
     [December 4 check](tmp/tasks/dev/northwestern-dns-1204/README.md)
-  - Move the services that run on two unstable nodes at a coordinated restart, after the user
-    approves. `ucm-fiona01` runs Qdrant, MCP, and CVAT ClickHouse. `fiona8-1.calit2.uci.edu`
-    restarted six times from November 29 to December 2. Each restart also restarted the
-    ThingsBoard rule engine, Valkey, and sensor ingestion, and removed their container memory
-    series. [Memory alerts](tmp/tasks/dev/memory-alerts-1204/README.md)
+  - [x] Move the services that ran on two unstable nodes. The user approved on December 4. The
+        new `core-services` profile lists the eight West nodes that booted six or more times in
+        seven days. Sensor ingestion, the ThingsBoard rule engine, Valkey, CVAT ClickHouse,
+        Qdrant, and MCP moved one at a time from 04:56 to 05:18 UTC.
+        [Moves](tmp/tasks/dev/unstable-node-move-1204/README.md)
+  - Review the `core-services` profile on December 11 with a new seven-day boot count. Four of
+    the moved services now share `exp-19-11.sdsc.optiputer.net`.
   - [x] Keep native probe copies from sending alerts. Three probed templates load the
         `ihv-failure-slack` Secret, and the runner copied their alert settings unchanged. Each
         copy now blanks the Slack and webhook URLs, turns off email and wrapper alerts, and

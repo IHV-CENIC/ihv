@@ -192,7 +192,18 @@
     ],
     "direct-odm-resubmitter": ["k8s-haosu-06.sdsc.optiputer.net"],
     "ci-runner-jobs": ["gdc-mren-dtn.scidmz.northwestern.edu"],
-    "jupyterhub-hub": ["ren-gp-argo-01.madren.org"]
+    "jupyterhub-hub": ["ren-gp-argo-01.madren.org"],
+    "core-services": [
+      "bak-hpc2.csub.edu",
+      "ucm-fiona01.ucmerced.edu",
+      "fiona8-1.calit2.uci.edu",
+      "ry-gpu-08.sdsc.optiputer.net",
+      "prp-gpu-2.t2.ucsd.edu",
+      "k8s-chase-ci-07.calit2.optiputer.net",
+      "k8s-haosu-09.sdsc.optiputer.net",
+      "suncave-14",
+      "k8s-haosu-06.sdsc.optiputer.net"
+    ]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -1116,6 +1127,42 @@
       ],
       "last_reviewed": "2026-12-04",
       "review_due": "2026-12-11"
+    },
+    "ry-gpu-08.sdsc.optiputer.net": {
+      "reason": "Added December 4 for the core-services profile. The node booted 24 times in the seven days to 05:00 UTC on December 4. A single-replica service on it restarts with each boot.",
+      "evidence": [
+        "tmp/tasks/dev/unstable-node-move-1204/README.md",
+        "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json"
+      ],
+      "last_reviewed": "2026-12-04",
+      "review_due": "2026-12-11"
+    },
+    "k8s-haosu-09.sdsc.optiputer.net": {
+      "reason": "Added December 4 for the core-services profile. The node booted 9 times in the seven days to 05:00 UTC on December 4. A single-replica service on it restarts with each boot.",
+      "evidence": [
+        "tmp/tasks/dev/unstable-node-move-1204/README.md",
+        "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json"
+      ],
+      "last_reviewed": "2026-12-04",
+      "review_due": "2026-12-11"
+    },
+    "suncave-14": {
+      "reason": "Added December 4 for the core-services profile. The node booted 7 times in the seven days to 05:00 UTC on December 4. A single-replica service on it restarts with each boot.",
+      "evidence": [
+        "tmp/tasks/dev/unstable-node-move-1204/README.md",
+        "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json"
+      ],
+      "last_reviewed": "2026-12-04",
+      "review_due": "2026-12-11"
+    },
+    "fiona8-1.calit2.uci.edu": {
+      "reason": "Added December 4 with the user's approval. The node rebooted six times from November 29 to December 2. Each reboot restarted the ThingsBoard rule engine, Valkey, and sensor ingestion Pods on it, and removed their container memory series.",
+      "evidence": [
+        "tmp/tasks/dev/memory-alerts-1204/README.md",
+        "tmp/tasks/dev/unstable-node-move-1204/README.md"
+      ],
+      "last_reviewed": "2026-12-04",
+      "review_due": "2026-12-11"
     }
   },
   "targets": [
@@ -1148,6 +1195,7 @@
     "map/k8s/postgis-regional-recovery-20261116.yaml",
     "map/k8s/postgis-west-replica.yaml",
     "yolo/k8s/cvat-values.yaml",
+    "sensors/thingsboard/k8s/native/04-application.yaml",
     "yolo/k8s/cvat-postgres-tls-health.yaml",
     "yolo/k8s/cvat-postgres-regional-replicas.yaml",
     "yolo/k8s/sam3-i360-p-20260724-dense.yaml",
