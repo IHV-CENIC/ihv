@@ -531,3 +531,29 @@
   border: 1.5px solid #10231f;
   border-radius: 50%;
 }
+.sensor-overlay-blocks {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+}
+.sensor-overlay-blocks caption {
+  margin-bottom: 0.2rem;
+  color: #9cb4a2;
+  text-align: left;
+}
+.sensor-overlay-blocks th,
+.sensor-overlay-blocks td {
+  padding: 0.15rem 0.3rem;
+  text-align: left;
+  font-weight: 400;
+}
+.sensor-overlay-blocks thead th {
+  color: #9cb4a2;
+  font-weight: 700;
+}
+/* Keep table cells as cells: an inline swatch avoids display changes on the header cell. */
+.sensor-overlay-blocks .sensor-overlay-swatch {
+  display: inline-block;
+  margin-right: 0.35rem;
+  vertical-align: -0.1rem;
+}

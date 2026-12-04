@@ -2,12 +2,15 @@
 
 import { Button } from "@/components/ui/button";
 
-import { SENSOR_OVERLAY_HOURS, type SensorOverlaySelection } from "../hooks/useSensorOverlay";
+import {
+  SENSOR_OVERLAY_HOURS,
+  type SensorOverlaySelection,
+  type SensorOverlayState,
+} from "../hooks/useSensorOverlay";
 import { VERIFIED_MEASUREMENTS } from "../sensorChart";
 import {
   NO_READING_COLOR,
   SENSOR_OVERLAY_STATISTICS,
-  type SensorOverlay,
   type SensorOverlayStatistic,
 } from "../sensorOverlay";
 
@@ -23,20 +26,14 @@ const utcTime = (time: string) => `${time.slice(0, 16).replace("T", " ")} UTC`;
 type SensorOverlayControlsProps = {
   selection: SensorOverlaySelection | null;
   setSelection: (selection: SensorOverlaySelection | null) => void;
-  overlay: SensorOverlay | null;
-  loading: boolean;
-  error: string;
-  onReload: () => void;
+  state: SensorOverlayState;
 };
 
 /** Select a measurement and statistic, then explain the marker colors in a legend. */
 export function SensorOverlayControls({
   selection,
   setSelection,
-  overlay,
-  loading,
-  error,
-  onReload,
+  state: { overlay, blocks, loading, error, reload },
 }: SensorOverlayControlsProps) {
   const statistic = selection?.statistic ?? "latest";
   return (
@@ -85,7 +82,7 @@ export function SensorOverlayControls({
           {error && (
             <p role="alert">
               {error}{" "}
-              <Button onClick={onReload} size="sm" type="button" variant="link">
+              <Button onClick={reload} size="sm" type="button" variant="link">
                 Try again
               </Button>
             </p>
@@ -95,7 +92,7 @@ export function SensorOverlayControls({
               <p className="dataset-meta">
                 {STATISTIC_LABELS[overlay.statistic]} from {utcTime(overlay.selection.start)}{" "}
                 to {utcTime(overlay.selection.stop)}.{" "}
-                <Button onClick={onReload} size="sm" type="button" variant="link">
+                <Button onClick={reload} size="sm" type="button" variant="link">
                   Reload
                 </Button>
               </p>
@@ -119,9 +116,45 @@ export function SensorOverlayControls({
                   No reading
                 </li>
               </ul>
-              <p className="dataset-meta">
-                Each vineyard block shows the same statistic across its sensors on this scale.
-              </p>
+              {blocks && blocks.size > 0 && (
+                <table className="sensor-overlay-blocks">
+                  <caption>
+                    Each vineyard block shows the same statistic across its sensors on this
+                    scale.
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Block</th>
+                      <th scope="col">{STATISTIC_LABELS[overlay.statistic]}</th>
+                      <th scope="col">Devices</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...blocks]
+                      .sort(([left], [right]) =>
+                        left.localeCompare(right, undefined, { numeric: true }),
+                      )
+                      .map(([block, summary]) => (
+                        <tr key={block}>
+                          <th scope="row">
+                            <span
+                              aria-hidden="true"
+                              className="sensor-overlay-swatch"
+                              style={{ backgroundColor: summary.color }}
+                            />
+                            {block}
+                          </th>
+                          <td>
+                            {formatValue(summary.value)} {overlay.measurement.unit}
+                          </td>
+                          <td>
+                            {summary.devices} of {summary.total}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              )}
               {overlay.ambiguous.length > 0 && (
                 <p className="dataset-meta">
                   More than one device uses the name {overlay.ambiguous.join(", ")}, so those

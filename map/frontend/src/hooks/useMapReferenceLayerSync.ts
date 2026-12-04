@@ -1,6 +1,6 @@
 /** Synchronize vineyard boundary and sensor reference overlays with MapLibre. */
 
-import { useEffect, useMemo, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
 import { featureCollection, mapFeatureSource } from "../mapFeatureSources";
@@ -15,10 +15,10 @@ import {
 } from "../mapReferenceLayers";
 import { sensorLabelsVisibleAtScale } from "../mapSensorPresentation";
 import {
-  sensorOverlayBlocks,
   sensorOverlayBoundaries,
   sensorOverlayFeatures,
   type SensorOverlay,
+  type SensorOverlayBlocks,
 } from "../sensorOverlay";
 import type { Boundary, Sensor, Viewport } from "../types";
 
@@ -31,6 +31,7 @@ type UseMapReferenceLayerSyncOptions = {
   sensors: Sensor[];
   sensorsVisible: boolean;
   sensorOverlay: SensorOverlay | null;
+  sensorOverlayBlocks: SensorOverlayBlocks | null;
   sensorOpacity: number;
   styleRevision: number;
   viewport: Viewport;
@@ -52,27 +53,17 @@ export function useMapReferenceLayerSync({
   sensors,
   sensorsVisible,
   sensorOverlay,
+  sensorOverlayBlocks,
   sensorOpacity,
   styleRevision,
   viewport,
 }: UseMapReferenceLayerSyncOptions) {
-  // Block means use all map sensors, like the marker scale, so hiding sensors keeps the shading.
-  const overlayBlocks = useMemo(
-    () =>
-      sensorOverlay &&
-      sensorOverlayBlocks(
-        sensorOverlay,
-        sensors.map(({ feature }) => feature),
-      ),
-    [sensorOverlay, sensors],
-  );
-
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map || !boundaries.length) return;
     const visibleFeatures = sensorOverlayBoundaries(
       boundaries.filter(({ enabled }) => enabled).map(({ feature }) => feature),
-      overlayBlocks,
+      sensorOverlayBlocks,
     );
     const allFeatures = boundaries.map(({ feature }) => feature);
     const source = map.getSource(BOUNDARY_SOURCE_ID);
@@ -89,7 +80,7 @@ export function useMapReferenceLayerSync({
     );
     addUgcsStipplePattern(map);
     for (const layer of boundaryLayers()) map.addLayer(layer);
-  }, [boundaries, mapReady, mapRef, overlayBlocks, styleRevision]);
+  }, [boundaries, mapReady, mapRef, sensorOverlayBlocks, styleRevision]);
 
   useEffect(() => {
     const map = mapRef.current;

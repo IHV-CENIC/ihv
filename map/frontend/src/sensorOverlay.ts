@@ -147,17 +147,22 @@ export function sensorOverlayFeatures(
  * A block shows the lowest device minimum, the highest device maximum, or the mean of the device
  * values for the latest reading and the mean. All values share one measurement and unit, so the
  * marker scale applies. Each device counts once, so a node with probe markers does not weigh
- * more than a single sensor. Sensors without a block are omitted.
+ * more than a single sensor. Sensors without a block are omitted. Each summary also counts the
+ * devices with readings and all named devices in the block.
  */
 export function sensorOverlayBlocks(overlay: SensorOverlay, sensors: readonly MapFeature[]) {
   const { domain } = overlay;
-  if (!domain) return new Map<string, { value: number; color: string; devices: number }>();
+  type BlockSummary = { value: number; color: string; devices: number; total: number };
+  if (!domain) return new Map<string, BlockSummary>();
   const members = new Map<string, Set<string>>();
+  const totals = new Map<string, Set<string>>();
   for (const feature of sensors) {
     const name = sensorDeviceName(feature);
     const block = String(feature.properties?.block_id || "").trim();
-    if (!block || !overlay.devices.has(name)) continue;
-    members.set(block, (members.get(block) ?? new Set()).add(name));
+    if (!block || !name) continue;
+    totals.set(block, (totals.get(block) ?? new Set()).add(name));
+    if (overlay.devices.has(name))
+      members.set(block, (members.get(block) ?? new Set()).add(name));
   }
   return new Map(
     [...members].map(([block, names]) => {
@@ -167,7 +172,13 @@ export function sensorOverlayBlocks(overlay: SensorOverlay, sensors: readonly Ma
         values,
         overlay.statistic === "latest" ? "mean" : overlay.statistic,
       );
-      return [block, { value, color: domainColor(domain, value), devices: names.size }];
+      const summary: BlockSummary = {
+        value,
+        color: domainColor(domain, value),
+        devices: names.size,
+        total: totals.get(block)!.size,
+      };
+      return [block, summary];
     }),
   );
 }

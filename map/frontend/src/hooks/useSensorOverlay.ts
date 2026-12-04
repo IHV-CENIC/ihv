@@ -5,13 +5,20 @@ import { useEffect, useMemo, useState } from "react";
 import { sensorDeviceName } from "../mapSensorPresentation";
 import { sensorHistoryClient } from "../sensorHistory";
 import type { SensorHistory, SensorIdentity } from "../sensorHistoryContract";
-import { sensorOverlayModel, type SensorOverlayStatistic } from "../sensorOverlay";
+import {
+  sensorOverlayBlocks,
+  sensorOverlayModel,
+  type SensorOverlayStatistic,
+} from "../sensorOverlay";
 import type { Sensor } from "../types";
 
 export type SensorOverlaySelection = {
   measurement: string;
   statistic: SensorOverlayStatistic;
 };
+
+/** The overlay, its block summaries, and its load state for the map and the panel. */
+export type SensorOverlayState = ReturnType<typeof useSensorOverlay>;
 
 /** Hours of readings that the marker colors summarize. */
 export const SENSOR_OVERLAY_HOURS = 24;
@@ -82,8 +89,20 @@ export function useSensorOverlay(
     }
   }, [current, statistic, devices]);
 
+  // Block summaries use all map sensors, like the marker scale, so hiding sensors keeps them.
+  const blocks = useMemo(
+    () =>
+      projection.overlay &&
+      sensorOverlayBlocks(
+        projection.overlay,
+        sensors.map(({ feature }) => feature),
+      ),
+    [projection.overlay, sensors],
+  );
+
   return {
     ...projection,
+    blocks,
     loading: Boolean(measurement) && !current,
     reload: () => setAttempt((value) => value + 1),
   };

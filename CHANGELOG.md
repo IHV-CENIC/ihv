@@ -5,6 +5,10 @@
 - Turn the splat camera in place on left-drag or one-finger drag. Scroll to move along the new
   viewing direction. [Viewer controls](splat/review/README.md#camera-and-panel-state)
 
+- List each shaded vineyard block in the **Color by** panel with its value, unit, and the
+  number of its devices that have readings. The table gives a text equivalent of the block
+  colors. [Map guide](map/WEBAPP.md#boundaries-and-sensors)
+
 - Use the overview scale for lateral pan even near the orbit point. Slow scrolls make small
   moves, and fast scrolls move the camera farther. [Viewer controls](splat/review/README.md)
 

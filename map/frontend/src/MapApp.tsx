@@ -122,6 +122,7 @@ export default function MapApp() {
     sensors,
     sensorsVisible,
     sensorOverlay: sensorOverlay.overlay,
+    sensorOverlayBlocks: sensorOverlay.blocks,
     sensorOpacity: layerDisplay.opacity("sensors"),
     styleRevision,
     viewport,
@@ -196,12 +197,9 @@ export default function MapApp() {
             onOpenHistory={setSensorHistoryFocus}
             overlayControls={
               <SensorOverlayControls
-                error={sensorOverlay.error}
-                loading={sensorOverlay.loading}
-                onReload={sensorOverlay.reload}
-                overlay={sensorOverlay.overlay}
                 selection={sensorOverlaySelection}
                 setSelection={setSensorOverlaySelection}
+                state={sensorOverlay}
               />
             }
             grouping={sensorGrouping}

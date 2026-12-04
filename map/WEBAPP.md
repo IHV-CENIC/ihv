@@ -120,7 +120,8 @@ also marks a device name that more than one inventory device uses. Each vineyard
 the selected statistic across its sensors on the same scale: the lowest minimum, the highest
 maximum, or the mean of the device values. Each device counts once, so a node with probe
 markers does not weigh more. Hidden sensors still count. A block without a reading turns faint
-gray. Select **Reload** to read the current window again.
+gray. A table lists each shaded block with its value and the number of its devices that have
+readings. Select **Reload** to read the current window again.
 
 ### Sensor history
 
