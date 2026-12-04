@@ -80,10 +80,10 @@ done.
           authenticated contract. Preserve public API privacy limits. The browser keeps only
           `device_name`, `block`, and `label`. All 41 map sensors match an inventory device
           name.
-    - [/] Serve alias identities in one small API response, so the browser can omit per-reading
-      metadata. `/anonymous/v1/sensors` lists each inventory alias with its device name, block,
-      and label. The API serves it from image `ac5efa52` since December 4. Next: roll out the
-      map frontend.
+    - [x] Serve alias identities in one small API response, so the browser can omit per-reading
+          metadata. `/anonymous/v1/sensors` lists each inventory alias with its device name,
+          block, and label. The API image `ac5efa52` and the map frontend use it since
+          December 4. [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
     - [ ] Share measurement, time window, aggregation, sensor selection, units, and color scale
           between charts and overlays.
   - [/] Add Apache ECharts for sensor history and comparison.
@@ -92,15 +92,19 @@ done.
           selects the matching aliases.
           [Live check](../tmp/tasks/map/sensor-history-focus-1204/)
     - [x] Show missing readings as gaps. Mark stale data and show the observation time.
-    - [/] Overlay two historical windows of the same sensors in one chart. **Compare with**
-      adds the same sensors 1, 7, or 28 days earlier as dashed lines. Next: check it live after
-      the API rollout, because the panel now needs `/anonymous/v1/sensors`.
+    - [x] Overlay two historical windows of the same sensors in one chart. **Compare with**
+          adds the same sensors 1, 7, or 28 days earlier as dashed lines.
+          [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
   - [/] Add sensor overlays through native MapLibre layers.
     - [/] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
       using defined same-unit summaries. **Color by** colors the markers by the latest reading,
       mean, minimum, or maximum of the last 24 hours. Each block combines the selected
       statistic across its devices. A table lists each block's value and devices with readings.
-      Next: check the markers and blocks live after the API rollout.
+      Block colors and values pass the live check. A gray marker at the same position hid each
+      colored SDI-12 marker. Next: roll out the marker sort key and check the markers live. See
+      the [live check](../tmp/tasks/map/sensor-overlay-live-1204/).
+    - [ ] Keep the basemap vineyard green from showing through blocks without readings. These
+          blocks fade to 10% gray, so the green land use can read as a scale color.
     - [ ] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays.
     - [ ] Connect overlays to the shared time controls. Open matching chart history when a
@@ -381,6 +385,8 @@ done.
 
 - [ ] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
       before using it on the map.
+
+**DON'T WORK ON TASKS PAST THIS POINT**
 
 ## Phase 2: Ingestion tooling
 

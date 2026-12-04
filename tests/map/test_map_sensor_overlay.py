@@ -159,6 +159,16 @@ assert.equal(paint({overlay_color:'#402a70'}),'#402a70');
 // A marker without an overlay color keeps the normal marker color.
 assert.equal(paint({label:'D1'}),'#f6c453');
 """,
+    "colored_markers_draw_above_gray_markers": """
+// Live SDI-12 nodes share a position with a later SE01 marker, which hid their color.
+const [points]=sensorLayers();
+const key=expression.createExpression(points.layout?.['circle-sort-key'],{type:'number'});
+assert.equal(key.result,'success');
+const rank=(properties)=>key.value.evaluate({zoom:16},{properties});
+assert.ok(rank({overlay_color:'#fde725'})>rank({overlay_color:NO_READING_COLOR}));
+// Without a reading or an overlay, markers keep their source order.
+assert.equal(rank({overlay_color:NO_READING_COLOR}),rank({label:'D1'}));
+""",
 }
 
 
