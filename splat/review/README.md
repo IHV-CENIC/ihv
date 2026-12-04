@@ -55,6 +55,9 @@ same coordinate frame. An independent experiment can declare a camera frame in t
 retain its own position. Panel size and collapse remain shared in the browser tab. Invalid
 saved views are ignored. Controls remain usable when browser storage is unavailable.
 
+Scroll over the scene to move the camera forward or backward along its viewing direction.
+Middle-drag and pinch also move the camera and orbit target together.
+
 The floater includes **reset pos.**, which returns to the selected model's overview. Its
 collapse button hides all floater content, including controls added by the overlay modules.
 Only a **>** button remains. The panel state also survives navigation and reload.

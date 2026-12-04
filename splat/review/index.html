@@ -148,13 +148,13 @@
         >Download PLY</a
       >
     </aside>
-    <footer>Drag to orbit · Right-drag to pan · Scroll to zoom</footer>
+    <footer>Drag to orbit · Right-drag to pan · Scroll to move forward or back</footer>
     <script type="module">
       import * as THREE from "three";
       import * as catalog from "./direction-trials.js";
       import { attachSplatDetails, attachSplatComments } from "./review-details.js?v=2";
       import { attachReviewCatalog } from "./review-catalog.js?v=5";
-      import { attachReviewControls } from "./review-controls.js?v=20261120-controls-v3";
+      import { attachReviewControls } from "./review-controls.js?v=20261204-camera-travel";
       import { attachSeedReference } from "./seed-reference-overlay.js?v=20261118-scoped-seed-v1";
       import { attachCameraPath } from "./camera-path-overlay.js?v=20261118-path-off";
       import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -232,9 +232,6 @@
         camera.up.fromArray(reviewUp);
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
-        controls.minDistance = closeInspection ? 0.0005 : 0.005;
-        controls.zoomToCursor = closeInspection;
-        controls.maxDistance = 100;
         scene.add(new SparkRenderer({ renderer }));
         if (showDiagnostics)
           attachCameraPath(scene, {

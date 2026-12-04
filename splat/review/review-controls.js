@@ -25,10 +25,84 @@ function validView(view) {
   );
 }
 
+function attachCameraTravel(camera, controls) {
+  const canvas = controls.domElement;
+  const overviewDistance = controls.getDistance();
+  const movement = camera.position.clone();
+  const touches = new Map();
+  let middleDrag = null;
+  controls.enableZoom = false;
+
+  function moveForward(pixels) {
+    if (!controls.enabled || !pixels || !canvas.clientHeight) return;
+    // Use the overview scale so travel stays responsive at close or restored views.
+    const verticalSpan =
+      2 * overviewDistance * Math.tan((camera.getEffectiveFOV() * Math.PI) / 360);
+    camera
+      .getWorldDirection(movement)
+      .multiplyScalar((pixels * verticalSpan) / canvas.clientHeight);
+    camera.position.add(movement);
+    controls.target.add(movement);
+    controls.update();
+  }
+
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      if (!controls.enabled) return;
+      const unit =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? 16
+          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+            ? canvas.clientHeight
+            : 1;
+      if (event.deltaY === 0) return;
+      event.preventDefault();
+      moveForward(-event.deltaY * unit);
+    },
+    { passive: false },
+  );
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!controls.enabled) return;
+    if (event.pointerType === "touch") {
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    } else if (event.button === 1) {
+      middleDrag = { id: event.pointerId, y: event.clientY };
+      event.preventDefault();
+    }
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (middleDrag?.id === event.pointerId) {
+      moveForward(middleDrag.y - event.clientY);
+      middleDrag.y = event.clientY;
+      return;
+    }
+    const touch = touches.get(event.pointerId);
+    if (!touch) return;
+    if (touches.size === 2) {
+      const [first, second] = touches.values();
+      const other = touch === first ? second : first;
+      const previousDistance = Math.hypot(touch.x - other.x, touch.y - other.y);
+      const nextDistance = Math.hypot(event.clientX - other.x, event.clientY - other.y);
+      moveForward(nextDistance - previousDistance);
+    }
+    touch.x = event.clientX;
+    touch.y = event.clientY;
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(type, (event) => {
+      touches.delete(event.pointerId);
+      if (middleDrag?.id === event.pointerId) middleDrag = null;
+    });
+  }
+}
+
 // Camera coordinates are shared by the aligned models in one reviewer document.
 export function attachReviewControls({ camera, controls, selectView, cameraFrame }) {
   const panel = document.querySelector("aside");
   if (panel.querySelector("#review-panel-toolbar")) return;
+  attachCameraTravel(camera, controls);
   const state = readState();
   const viewKey = cameraFrame ? stateKey + ":" + cameraFrame : stateKey;
   const savedView = cameraFrame ? readState(viewKey).view : state.view;

@@ -12,6 +12,10 @@ done.
 
 ## Priority Tasks
 
+- [x] Make viewer zoom move the camera and orbit target together. Verify travel past the old
+      target in both directions, lateral pan, and camera restore. Verified in the public
+      viewer.
+
 - [x] Scroll the viewer table to the active splat when opening a splat or reloading the page.
       Restore the active row after the panel layout settles. Verified in the public viewer.
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+- Move the Splat camera and orbit target together with scroll, middle-drag, and pinch. Forward
+  and backward travel can continue past the original orbit target.
+  [Viewer controls](splat/review/README.md#camera-and-panel-state)
+
 - Scroll the standalone Splat catalog to the active row on opening or reloading a splat. The
   row appears on load even when a saved filter would hide it.
   [Viewer behavior](splat/review/README.md)
