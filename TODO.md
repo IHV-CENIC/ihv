@@ -190,9 +190,10 @@
         have no copy without side effects. An affinity-only patch made 18 live CronJobs match.
         CNPG Cluster consumers take the change at their next coordinated restart.
         [December 4 review](tmp/tasks/dev/node-review-1204/README.md)
-  - Recheck the `starlightdtn108` CoreDNS path on December 5 with the Northwestern native Jobs.
-    Its alert bridge, backup dead-man, and PostGIS TLS copies passed on December 4.
-    [DNS check](tmp/tasks/dev/northwestern-dns-0218-20261128-VJUc2WbF/README.md)
+  - Recheck the `starlightdtn108` CoreDNS path on December 11 with the Northwestern native
+    Jobs. On December 4 it still could not reach the CoreDNS Pod on `ps-sdmz.southalabama.edu`
+    over UDP or TCP, and the control node could. Its hold stays.
+    [December 4 check](tmp/tasks/dev/northwestern-dns-1204/README.md)
   - Move the services that run on two unstable nodes at a coordinated restart, after the user
     approves. `ucm-fiona01` runs Qdrant, MCP, and CVAT ClickHouse. `fiona8-1.calit2.uci.edu`
     restarted six times from November 29 to December 2. Each restart also restarted the
@@ -293,15 +294,17 @@
     the wrap apart from the runtime. All five run the wrapper from 21:50 UTC on December 3. The
     first natural ChirpStack run on the wrapper passed at 22:30 UTC on December 3.
     [ChirpStack run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-chirpstack-run)
-    Verify the first natural run of `qdrant-snapshot-east` at 03:43,
-    `map-dagster-artifacts-east` at 04:13, and the regional copies at 05:37 and 05:47 UTC on
-    December 4. Check that each run passes and that a failed run leaves its log under
-    `_logs/job/ihv-cenic/<name>/`. After the December 4 and 5 checks of `ad305d56`, pin runtime
-    `9d62ee0af657` from pipeline 95920. It adds the deadline upload, the 30-second upload
-    limit, and `FAILURE_LOG_HIDE_S3_KEYS`. At 23:54 UTC on December 3, probes of both wrappers
-    on it hid both keys from the command, sent `TERM` to the command at the delete, and read
-    each bundle back from S3.
-    [Probes](tmp/tasks/dev/s3-keys-hidden-1203/README.md#cluster-probe)
+    Verify the first natural run of `map-dagster-artifacts-east` at 04:13 and the regional
+    copies at 05:37 and 05:47 UTC on December 4. Check that each run passes and that a failed
+    run leaves its log under `_logs/job/ihv-cenic/<name>/`. The `qdrant-snapshot-east` run at
+    03:43 UTC failed in 5 seconds, because its node `ucm-fiona01` was not Ready and Qdrant was
+    down. The wrapper ran and kept the traceback. Check its `_logs` copy with the others.
+    [Qdrant run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-qdrant-run)
+    After the December 4 and 5 checks of `ad305d56`, pin runtime `9d62ee0af657` from
+    pipeline 95920. It adds the deadline upload, the 30-second upload limit, and
+    `FAILURE_LOG_HIDE_S3_KEYS`. At 23:54 UTC on December 3, probes of both wrappers on it hid
+    both keys from the command, sent `TERM` to the command at the delete, and read each bundle
+    back from S3. [Probes](tmp/tasks/dev/s3-keys-hidden-1203/README.md#cluster-probe)
     [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Make sure
     that each Pod's `terminationGracePeriodSeconds` holds the grace, 2 seconds, the upload, and
     the alert. [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python

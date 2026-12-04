@@ -20,6 +20,11 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Keep the `starlightdtn108.scidmz.northwestern.edu` hold one more week. On December 4 a native
+  Job on it timed out over UDP and TCP to the CoreDNS Pod on `ps-sdmz.southalabama.edu` in all
+  three rounds. A control Job on another node reached all 16 CoreDNS Pods. The next review is
+  December 11. ([check](tmp/tasks/dev/northwestern-dns-1204/README.md))
+
 - Review the ten node exclusions due December 4 or 5. Native copies passed on `gpn-cisco1` and
   `gpn-cisco2`, so their holds are removed. `ucm-fiona01.ucmerced.edu` now has a hold for the
   monitoring and archive dead-man profiles after 387 not-Ready minutes in seven days. Seven
