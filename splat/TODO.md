@@ -12,6 +12,9 @@ done.
 
 ## Priority Tasks
 
+- [x] Keep lateral pan responsive near the orbit point and scale scroll travel by speed. Verify
+      both controls in the public viewer.
+
 - [x] Show export hours and minutes in the Splat date column. Verify display and chronological
       sorting on all 63 public catalog entries.
 

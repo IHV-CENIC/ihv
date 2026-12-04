@@ -25,13 +25,21 @@ function validView(view) {
   );
 }
 
-function attachCameraTravel(camera, controls) {
+function attachCameraMovement(camera, controls) {
   const canvas = controls.domElement;
   const overviewDistance = controls.getDistance();
   const movement = camera.position.clone();
   const touches = new Map();
   let middleDrag = null;
+  let lastWheelTime = 0;
+  let lastWheelDirection = 0;
   controls.enableZoom = false;
+
+  controls.addEventListener("start", () => {
+    // OrbitControls scales pan by the orbit radius. Use the overview scale for every drag.
+    const orbitDistance = controls.getDistance();
+    controls.panSpeed = orbitDistance > 0 ? overviewDistance / orbitDistance : 1;
+  });
 
   function moveForward(pixels) {
     if (!controls.enabled || !pixels || !canvas.clientHeight) return;
@@ -58,7 +66,18 @@ function attachCameraTravel(camera, controls) {
             : 1;
       if (event.deltaY === 0) return;
       event.preventDefault();
-      moveForward(-event.deltaY * unit);
+      const pixels = -event.deltaY * unit;
+      const direction = Math.sign(pixels);
+      // Give the first scroll after a pause or reversal the same fine control as a slow scroll.
+      const interval =
+        direction === lastWheelDirection
+          ? Math.min(100, Math.max(8, event.timeStamp - lastWheelTime))
+          : 100;
+      lastWheelTime = event.timeStamp;
+      lastWheelDirection = direction;
+      const pixelsPerMs = Math.abs(pixels) / interval;
+      const gain = 0.6 + (2.4 * pixelsPerMs) / (6 + pixelsPerMs);
+      moveForward(pixels * gain);
     },
     { passive: false },
   );
@@ -102,7 +121,7 @@ function attachCameraTravel(camera, controls) {
 export function attachReviewControls({ camera, controls, selectView, cameraFrame }) {
   const panel = document.querySelector("aside");
   if (panel.querySelector("#review-panel-toolbar")) return;
-  attachCameraTravel(camera, controls);
+  attachCameraMovement(camera, controls);
   const state = readState();
   const viewKey = cameraFrame ? stateKey + ":" + cameraFrame : stateKey;
   const savedView = cameraFrame ? readState(viewKey).view : state.view;

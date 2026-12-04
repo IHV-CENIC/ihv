@@ -2,6 +2,9 @@
 
 ## 2026-12-04
 
+- Use the overview scale for lateral pan even near the orbit point. Slow scrolls make small
+  moves, and fast scrolls move the camera farther. [Viewer controls](splat/review/README.md)
+
 - Show the export time in the Splat date column as `HH:mm` in Pacific Time.
   [Viewer table](splat/review/README.md)
 
