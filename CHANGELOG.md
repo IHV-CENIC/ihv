@@ -20,13 +20,25 @@
   - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
     10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
 
+- Run the CVAT TLS check and the CVAT PostgreSQL `tls-reload` sidecar on the PostGIS TLS image
+  `b1629f33`, with the `map.postgres` module paths. A node now downloads one TLS image for both
+  databases. The user approved the restart. Helm revision 41 restarted `cvat-postgresql-0` at
+  07:01 UTC. The database was ready again after about 30 seconds, and the East and Pacific
+  replicas streamed again at 07:03 UTC. The full deploy script was not used, because it would
+  move the import autoscaler and the TLS check to runtime `e445cdde` before the batch move. A
+  test now requires one image for the CVAT and PostGIS checks and real module files.
+  ([record](tmp/tasks/dev/cvat-tls-image-1204/README.md))
+- The first warning digest ran at 23:00 PST. It covered 9 warning series, and SMTP accepted the
+  email to the user's three addresses. The Slack post printed no warning.
 - Finish the ConfigMap reduction with the user's approval. At 06:30 UTC the 20 suspended
   video-splat and ODM metadata Jobs from November 15 to 19 and their 8 maps were deleted. The
   `thingsboard-ts-handoff-916-west` and `thingsboard-ts-handoff-930-west-return` clusters were
   deleted with their claims, Certificates, and TLS Secrets. The production TimescaleDB clusters
   kept their Pods. The bootstrap manifests `timescaledb-handoff-east.yaml` and
   `timescaledb-handoff-west-return.yaml` are removed from `storage/k8s/`. Saved copies are in
-  `tmp/tasks/dev/handoff-held-jobs-1204/`.
+  `tmp/tasks/dev/handoff-held-jobs-1204/`. At 06:52 UTC the Certificate and TLS Secret
+  `thingsboard-ts-handoff-916-east-server`, left from the cluster deleted on December 2, were
+  deleted too.
   ([record](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md#held-jobs-and-handoff-clusters-done-december-4))
 - Add `tests/k8s/test_failure_runtime_inventory.py`. It reads both failure runtime file lists
   the way the deploys do. Each list must hold every first-party module that its files import,

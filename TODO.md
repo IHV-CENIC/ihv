@@ -20,8 +20,10 @@
         bridge migration cleared 176 warning records with no recovery message and kept the one
         critical record.
         [Qualification and deploy](tmp/tasks/dev/alert-digest-qualify-1204/README.md)
-  - [ ] Check the first digest at 23:00 PST on December 3 (07:00 UTC December 4). Read its Job
-        log and the delivery audit, and confirm one email and one Slack post.
+  - [x] Check the first digest at 23:00 PST on December 3 (07:00 UTC December 4). Read its Job
+        log and the delivery audit, and confirm one email and one Slack post. It covered 9
+        warning series. SMTP accepted the email at 07:00:25 UTC, the Slack post printed no
+        warning, and the window record ends at 07:00 UTC.
   - [x] Retry a failed Slack post in the digest. The state is saved with the email before the
         post, so a failed post did not reopen the window. The post was lost instead. Each
         digest post now gets up to 3 requests, 5 seconds apart, in the same run.
@@ -395,8 +397,10 @@
   - [x] Deploy the PostGIS TLS image `b1629f33` and module path. The repository pinned them on
         November 17, but the live CronJobs ran `ea0e4fd6`. Native copies of both TLS checks
         passed on `b1629f33`. [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
-  - [ ] Move the CVAT check to `b1629f33` with its TLS reload sidecar at the next coordinated
-        CVAT PostgreSQL restart. A test keeps the check on the sidecar's image, `b5181980`.
+  - [x] Move the CVAT check to `b1629f33` with its TLS reload sidecar. The user approved the
+        CVAT PostgreSQL restart on December 4. Helm revision 41 restarted the source at 07:01
+        UTC, and both replicas streamed again at 07:03 UTC. A test keeps the CVAT and PostGIS
+        checks on one image. [Record](tmp/tasks/dev/cvat-tls-image-1204/README.md)
   - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
         downloads took 1 to 4 seconds, and no run failed.
   - [ ] At the next runtime pin, watch `ihv-cephfs-free-space-health` (hourly, 300 seconds,

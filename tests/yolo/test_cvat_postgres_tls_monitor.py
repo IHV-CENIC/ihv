@@ -22,7 +22,7 @@ def test_cvat_monitor_checks_certificate_without_database_private_credentials():
         == "s3-credentials"
     )
     command = container["command"]
-    assert command[3:6] == ["python", "-m", "map.postgres_tls_probe"]
+    assert command[3:6] == ["python", "-m", "map.postgres.postgres_tls_probe"]
     assert command[command.index("--host") + 1] == "cvat-postgresql.ihv-cenic.svc"
     assert command[command.index("--reload-health-port") + 1] == "8081"
     assert command[command.index("--minimum-validity-days") + 1] == "21"
@@ -38,7 +38,28 @@ def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     reloader = source["sidecars"][0]
     assert not {"readinessProbe", "livenessProbe", "startupProbe"} & reloader.keys()
     assert reloader["image"] == container["image"]
-    assert reloader["args"][:3] == ["python", "-m", "map.postgres_tls_service"]
+    assert reloader["args"][:3] == ["python", "-m", "map.postgres.postgres_tls_service"]
+    assert "--tls-only" in reloader["args"]
+
+
+def test_cvat_tls_check_and_reloader_share_the_postgis_tls_image():
+    """Run the CVAT check and reloader on the PostGIS TLS image and its module paths.
+
+    One digest for both checks means a node downloads the TLS image once.
+    """
+    monitor = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
+    container = monitor["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    postgis_images = {
+        cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["image"]
+        for cronjob in yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text())
+    }
+    assert postgis_images == {container["image"]}
+    command = container["command"]
+    reloader = yaml.safe_load(
+        Path("yolo/k8s/cvat-postgres-regional-source-values.yaml").read_text()
+    )["postgresql"]["primary"]["sidecars"][0]
+    for module in (command[command.index("-m") + 1], reloader["args"][2]):
+        assert Path(*module.split(".")).with_suffix(".py").is_file(), module
 
 
 def test_cvat_source_defaults_to_nautilus_west():

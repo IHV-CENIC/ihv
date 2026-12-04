@@ -56,7 +56,7 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
         "yolo/k8s/cvat-postgres-tls-health.yaml": [
             "python",
             "-m",
-            "map.postgres_tls_probe",
+            "map.postgres.postgres_tls_probe",
         ],
         "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml": [
             "python",
