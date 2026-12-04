@@ -397,24 +397,65 @@ def test_failures_do_not_claim_publication(tmp_path, monkeypatch, failure):
     assert json.loads(report.read_text())["status"] == "pending"
 
 
-@pytest.mark.parametrize("code", [401, 403, 404, 429, 500])
-def test_registry_only_treats_authenticated_manifest_404_as_absent(monkeypatch, code):
+def _registry_calls(monkeypatch, token_errors, manifest_errors):
+    """Fail each registry call with its listed errors, then return a digest."""
     from k8s.dev import gitlab_registry_v2_probe as probe
     from k8s.dev import registry_secret_helpers as secrets
 
     monkeypatch.setattr(secrets, "load_secret", lambda *args: {})
     monkeypatch.setattr(secrets, "extract_registry_credentials", lambda *args: ("u", "p"))
-    monkeypatch.setattr(probe, "fetch_registry_token", lambda *args: ("token", "challenge"))
+    calls = {"token": 0, "manifest": 0, "sleep": []}
 
-    def fetch(*args):
-        raise urllib.error.HTTPError("https://example.test", code, "error", {}, None)
+    def answer(name, errors, value):
+        calls[name] += 1
+        if errors:
+            raise errors.pop(0)
+        return value
 
-    monkeypatch.setattr(probe, "fetch_manifest", fetch)
+    monkeypatch.setattr(
+        probe, "fetch_registry_token", lambda *args: answer("token", token_errors, ("t", "c"))
+    )
+    manifest = ({}, {}, "d")
+    monkeypatch.setattr(
+        probe, "fetch_manifest", lambda *args: answer("manifest", manifest_errors, manifest)
+    )
+    monkeypatch.setattr(pipeline.time, "sleep", calls["sleep"].append)
+    return calls
+
+
+def dns_error():
+    return urllib.error.URLError(OSError(-3, "Try again"))
+
+
+def test_registry_lookup_retries_network_errors_before_any_http_status(monkeypatch):
+    network = [ConnectionResetError(), TimeoutError()]
+    calls = _registry_calls(monkeypatch, [dns_error()], network)
+
+    assert pipeline.registry_digest("registry.test/group/image:tag") == "d"
+    assert calls["token"] == 4 and calls["manifest"] == 3
+    assert calls["sleep"] == [5, 10, 20]
+
+
+def test_registry_lookup_raises_the_last_network_error_after_four_attempts(monkeypatch):
+    calls = _registry_calls(monkeypatch, [], [dns_error() for _ in range(4)])
+
+    with pytest.raises(urllib.error.URLError):
+        pipeline.registry_digest("registry.test/group/image:tag")
+    assert calls["manifest"] == 4 and calls["sleep"] == [5, 10, 20]
+
+
+@pytest.mark.parametrize("code", [401, 403, 404, 429, 500])
+def test_registry_only_treats_authenticated_manifest_404_as_absent(monkeypatch, code):
+    error = urllib.error.HTTPError("https://example.test", code, "error", {}, None)
+    calls = _registry_calls(monkeypatch, [], [error])
+
     if code == 404:
         assert pipeline.registry_digest("registry.test/group/image:tag") is None
     else:
         with pytest.raises(urllib.error.HTTPError):
             pipeline.registry_digest("registry.test/group/image:tag")
+    # An HTTP status is an answer from the registry, so the lookup does not repeat.
+    assert calls["manifest"] == 1 and calls["sleep"] == []
 
 
 def test_pipeline_covers_catalog_and_only_publishes_on_default_branch_pushes():

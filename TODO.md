@@ -146,6 +146,13 @@
 
 ### Priority
 
+- [x] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
+      network error. A DNS lookup failure (`EAI_AGAIN`) failed one image job at 07:00 UTC and
+      another at 17:46 UTC on December 4. The lookup now repeats after 5, 10, and 20 seconds
+      when a request gets no HTTP status. An HTTP status still fails at once.
+      [First log](tmp/tasks/dev/registry-dns-1204/job-203519.log) and
+      [second log](tmp/tasks/dev/registry-dns-1204/job-203916.log)
+
 - [x] Check that each failure runtime file list holds every module its files load. The image,
       the runtime ZIP, the Mac external monitor, and both ChirpStack deploys copy fixed lists
       from `k8s/failure_logging/failure_logging_asset_paths.sh`. A missing module passes the
@@ -540,12 +547,6 @@
 - [ ] Add an age limit to mirror proofs if the threat model must cover deliberate edits on the
       East claim. A proof stays valid until a file changes, so a person who writes to East can
       edit a file and its proof line together. The independent reader then passes.
-
-- [ ] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
-      network error. At 07:00 UTC on December 4 one DNS lookup failure (`EAI_AGAIN`) in
-      `fetch_registry_token` failed the `dagster` build of pipeline 95971 after the image was
-      built. Do this only if the failure happens again. Keep HTTP errors as failures.
-      [Job log](tmp/tasks/dev/registry-dns-1204/job-203519.log)
 
 - [x] Add Deployment support to `rotate-collector-tokens.py` before the next PurpleAir token
       rotation. The helper now records the PurpleAir replica count, scales the Deployment to 0,
