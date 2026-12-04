@@ -179,8 +179,9 @@
 
 - [/] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Recheck
   storage and replication before changing requests and limits. Keep the current copy streaming
-  on its original claims. At 16:36 UTC on December 3, 25 of 1,024 placement groups were still
-  degraded, down from 211 on November 29 and 27 at 08:45 UTC. Recheck once a day.
+  on its original claims. At 12:50 UTC on December 4, 21 of 1,024 placement groups were still
+  degraded, down from 211 on November 29 and 25 at 16:36 UTC on December 3. Recovery needs
+  about four more days at this rate. Recheck once a day.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
 
 - [/] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
@@ -375,7 +376,7 @@
   Every other live consumer and both MCP restart senders still run `ad305d56`. After the
   December 5 natural checks of `ad305d56` below, pin all 38 references to the qualified runtime
   `9e6df983` and move every live consumer to it in batches.
-  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) At 13:10 UTC on December
+  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) At 12:48 UTC on December
   4, server diffs of all 34 live consumers showed no drift apart from the runtime.
   [Move plan, groups, and baseline](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md) On
   December 3 every live consumer moved to `ad305d56`. The last eight senders moved at 16:43 UTC
