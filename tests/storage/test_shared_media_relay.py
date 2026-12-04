@@ -106,6 +106,8 @@ def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None
     mirror.copy_media(source, destination, **kwargs)
     pointer = destination / mirror.CONTROL / "latest-success.json"
     original = pointer.read_bytes()
+    # A changed file has no stored proof, so the run must wait for remote reports.
+    (source / "IHV" / "capture.dat").write_bytes(b"replacement")
     session = proof.RelayConfig(SESSION, "west-uid", "east-uid", 1, 1, timeout=0.1)
     with pytest.raises(TimeoutError, match="checksum reports"):
         mirror.copy_media(source, destination, verification_relay=session, **kwargs)
@@ -206,10 +208,14 @@ def test_parallel_copy_rechecks_only_changed_paths(
     (source / "IHV_UPLOAD").mkdir()
     changed = source / "IHV" / "changed.dat"
     changed.write_bytes(b"older version")
-    (source / "IHV" / "stable.dat").write_bytes(b"verified once")
+    stable = source / "IHV" / "stable.dat"
+    stable.write_bytes(b"verified once")
     first = mirror.copy_media(
         source, destination, minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off"
     )
+    # A rewrite makes each stored proof invalid, so round one must check both paths.
+    for path in (changed, stable):
+        path.write_bytes(path.read_bytes())
     original_receipt = destination / first["receipt"]
     original_bytes = original_receipt.read_bytes()
     session = first["run_id"]
@@ -286,6 +292,11 @@ def test_parallel_copy_rechecks_only_changed_paths(
 
     assert receipt["run_id"] != session
     assert original_receipt.read_bytes() == original_bytes
+    first_plan = relay / session / "1" / "planned.jsonl"
+    assert [json.loads(line)[0] for line in first_plan.read_text().splitlines()] == [
+        "IHV/changed.dat",
+        "IHV/stable.dat",
+    ]
     second_plan = relay / session / "2" / "planned.jsonl"
     assert [json.loads(line)[0] for line in second_plan.read_text().splitlines()] == [
         "IHV/changed.dat"

@@ -4,6 +4,7 @@ FROM python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59
 ENV PYTHONDONTWRITEBYTECODE=1
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 COPY storage/recovery/shared_media_mirror.py /opt/ihv/shared_media_mirror.py
+COPY storage/recovery/shared_media_proofs.py /opt/ihv/shared_media_proofs.py
 COPY storage/recovery/shared_media_verification.py /opt/ihv/shared_media_verification.py
 COPY storage/recovery/regional_s3_artifact_copy.sh storage/recovery/regional_s3_artifact_readback.sh /opt/ihv/
 COPY storage/recovery/regional_s3_artifact_repair.py /opt/ihv/

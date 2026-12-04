@@ -2,6 +2,17 @@
 
 ## 2026-12-04
 
+- Let the shared-media mirror reuse verified file proofs. Each run read all 8.9 TB on West and
+  then on East, about 38 hours, so no run could pass its 20-hour deadline. The worker now keeps
+  each proof in `.ihv-mirror/proofs.jsonl` with the source and destination file identities
+  (size, mtime, ctime, and inode). A later run reuses a proof only while both identities stay
+  the same. Without a verification relay, the worker checks each pass in batches of 512 GiB. It
+  adds the proofs after each batch, so a run that stops at its deadline keeps its finished
+  batches. A damaged line ends the store and keeps the proofs before it. The independent reader
+  still reads every destination file. Two relay tests now change their source files first,
+  because an unchanged second run no longer reads any file. A `_stage` helper replaces six
+  progress prints, and the worker went from 806 to 767 lines.
+  [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md)
 - Put the Splat scene runner under the shared failure runtime pin. Its submission archive init
   container still pinned `6336a086`, because the runtime updater did not read `splat/k8s/jobs`.
   The updater now reads that folder and counts 38 references, and the template pins `e445cdde`.

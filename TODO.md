@@ -99,6 +99,16 @@
     under the writer lock. Namespace access cannot create VolumeSnapshots.
     [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
     [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
+  - [x] Reuse each verified file proof in later mirror runs. Each run started with no proofs,
+        so it read all 8.9 TB on the West source and then on the East claim, about 38 hours.
+        [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md)
+  - [ ] Pin the `s3-mirror` image that reuses proofs on the East CronJob after its CI receipt.
+        Start the next early copy after the December 4 copy ends at its 23:24 UTC deadline.
+        Expect about 7 batches of 512 GiB in each 20-hour run, so the first receipt needs about
+        three runs. Record peak memory against the 2 GiB limit, the time to the `reused-proofs`
+        stage, and the two source inventories in each batch. The store load checks each stored
+        destination file. Check that the second run after a receipt reads only changed files
+        and that the independent reader passes.
   - [/] Measure the published bounded East writer metadata checks during a full native proof
     merge. Preserve proof order and atomic output. Verify independent readback.
     [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
@@ -516,6 +526,13 @@
       Job in its task, with the saved logs. The check sends no message.
 
 ## Deferred
+
+- [ ] Check relay passes in batches if the East writer starts to use `--verification-session`.
+      A relay run now checks each pass as one batch, so a deadline loses that pass's proofs.
+      The sequential East writer saves proofs after each 512 GiB batch.
+- [ ] Add an age limit to mirror proofs if the threat model must cover deliberate edits on the
+      East claim. A proof stays valid until a file changes, so a person who writes to East can
+      edit a file and its proof line together. The independent reader then passes.
 
 - [ ] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
       network error. At 07:00 UTC on December 4 one DNS lookup failure (`EAI_AGAIN`) in

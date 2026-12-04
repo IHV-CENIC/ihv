@@ -1,0 +1,211 @@
+"""Reuse verified file proofs only while the source and destination files stay the same."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+from storage.recovery import shared_media_mirror as mirror
+from storage.recovery import shared_media_proofs as proof_store
+
+ALL_FILES = {
+    "IHV/SORTED/image.dat",
+    "IHV_UPLOAD/# retained.txt",
+    "IHV_UPLOAD/; retained.txt",
+    "IHV_UPLOAD/ leading and trailing ",
+    "IHV_UPLOAD/zero",
+}
+
+
+@pytest.fixture
+def source(tmp_path: Path) -> Path:
+    root = tmp_path / "source"
+    (root / "IHV/SORTED/empty").mkdir(parents=True)
+    (root / "IHV_UPLOAD").mkdir()
+    for name, content in {
+        "IHV/SORTED/image.dat": b"image original",
+        "IHV_UPLOAD/# retained.txt": b"hash name",
+        "IHV_UPLOAD/; retained.txt": b"semicolon name",
+        "IHV_UPLOAD/ leading and trailing ": b"spaces",
+        "IHV_UPLOAD/zero": b"",
+    }.items():
+        (root / name).write_bytes(content)
+    return root
+
+
+@pytest.fixture(autouse=True)
+def real_rclone() -> None:
+    assert shutil.which("rclone"), "The native file-copy tests require rclone."
+
+
+def copy(source: Path, destination: Path, **options) -> dict:
+    return mirror.copy_media(
+        source,
+        destination,
+        minimum_files=1,
+        minimum_bytes=1,
+        reserve_bytes=0,
+        bwlimit="off",
+        **options,
+    )
+
+
+def record_reads(monkeypatch: pytest.MonkeyPatch, *, fail_hashsum: int = 0) -> list:
+    """Record the files that each hash and comparison command reads."""
+    calls: list[tuple[str, set[str]]] = []
+    real = mirror.run_rclone
+
+    def record(command: list[str], *, lock_fd: int) -> None:
+        if command[0] == "hashsum":
+            selection = Path(command[command.index("--files-from-raw") + 1])
+            calls.append(("hashsum", set(selection.read_text().splitlines())))
+            if fail_hashsum and sum(kind == "hashsum" for kind, _ in calls) == fail_hashsum:
+                raise subprocess.CalledProcessError(2, command)
+        elif command[0] == "checksum":
+            listed = Path(command[2]).read_text().splitlines()
+            calls.append(("checksum", {line[66:] for line in listed}))
+        real(command, lock_fd=lock_fd)
+
+    monkeypatch.setattr(mirror, "run_rclone", record)
+    return calls
+
+
+def hashed(calls: list) -> set[str]:
+    return set().union(*(names for kind, names in calls if kind == "hashsum"))
+
+
+def verified_files(destination: Path, result: dict) -> int:
+    receipt = result["receipt_sha256"]
+    return mirror.verify_media(destination, expected_receipt_sha256=receipt)["verified_files"]
+
+
+def test_unchanged_second_run_reads_no_file_contents(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    calls = record_reads(monkeypatch)
+    second = copy(source, destination)
+    assert calls == []
+    assert second["files"] == 5
+    assert verified_files(destination, second) == 5
+
+
+def test_changed_source_file_is_the_only_file_read_again(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    (source / "IHV/SORTED/image.dat").write_bytes(b"image replacement")
+    calls = record_reads(monkeypatch)
+    second = copy(source, destination)
+    assert hashed(calls) == {"IHV/SORTED/image.dat"}
+    compared = [names for kind, names in calls if kind == "checksum"]
+    assert compared and all(names == {"IHV/SORTED/image.dat"} for names in compared)
+    assert (destination / "IHV/SORTED/image.dat").read_bytes() == b"image replacement"
+    assert verified_files(destination, second) == 5
+
+
+def test_destination_rewrite_voids_its_proof(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    path = destination / "IHV/SORTED/image.dat"
+    before = path.stat()
+    path.write_bytes(path.read_bytes())
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+    calls = record_reads(monkeypatch)
+    copy(source, destination)
+    assert hashed(calls) == {"IHV/SORTED/image.dat"}
+
+
+def test_source_rewrite_with_the_same_bytes_and_mtime_is_read_again(
+    source, tmp_path, monkeypatch
+):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    path = source / "IHV_UPLOAD/; retained.txt"
+    before = path.stat()
+    path.write_bytes(path.read_bytes())
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+    calls = record_reads(monkeypatch)
+    copy(source, destination)
+    assert hashed(calls) == {"IHV_UPLOAD/; retained.txt"}
+
+
+def test_invalid_header_falls_back_to_full_verification(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    store = destination / proof_store.STORE
+    store.write_text(store.read_text().replace('{"schema":1}', '{"schema":2}', 1))
+    calls = record_reads(monkeypatch)
+    copy(source, destination)
+    assert hashed(calls) == ALL_FILES
+    calls.clear()
+    copy(source, destination)
+    assert calls == []
+
+
+def test_failed_run_keeps_the_proofs_of_finished_batches(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    calls = record_reads(monkeypatch, fail_hashsum=3)
+    with pytest.raises(subprocess.CalledProcessError):
+        copy(source, destination, proof_batch_bytes=1)
+    finished = set().union(*[names for kind, names in calls if kind == "hashsum"][:2])
+    assert finished and finished < ALL_FILES
+    assert not (destination / mirror.CONTROL / "latest-success.json").exists()
+    calls = record_reads(monkeypatch)
+    result = copy(source, destination)
+    assert hashed(calls) == ALL_FILES - finished
+    assert verified_files(destination, result) == 5
+
+
+def test_cut_off_last_line_keeps_the_earlier_proofs(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    store = destination / proof_store.STORE
+    with store.open("a") as stream:
+        stream.write('["IHV/SORTED/image.dat","')
+    calls = record_reads(monkeypatch)
+    copy(source, destination)
+    assert calls == []
+    assert store.read_text().endswith("]\n")
+
+
+def test_damaged_line_keeps_the_proofs_before_it(source, tmp_path, monkeypatch):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    store = destination / proof_store.STORE
+    header, *lines = store.read_bytes().splitlines(keepends=True)
+    # A node failure during an append can leave a long run of zero bytes.
+    store.write_bytes(header + b"".join(lines[:2]) + b"\0" * 70000 + b"".join(lines[2:]))
+    calls = record_reads(monkeypatch)
+    copy(source, destination)
+    assert hashed(calls) == {json.loads(line)[0] for line in lines[2:]}
+    calls.clear()
+    copy(source, destination)
+    assert calls == []
+
+
+def test_a_destination_size_change_records_no_proof(source, tmp_path):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    files, _ = mirror.scan_source(source)
+    assert set(proof_store.load_proofs(destination, files)) == ALL_FILES
+    (destination / "IHV/SORTED/image.dat").write_bytes(b"longer than the source file")
+    proof = {"IHV/SORTED/image.dat": {"size": 14, "sha256": "0" * 64}}
+    proof_store.record_proofs(destination, proof, files)
+    stored = (destination / proof_store.STORE).read_text().splitlines()[1:]
+    assert [json.loads(line)[0] for line in stored].count("IHV/SORTED/image.dat") == 1
+
+
+def test_failed_load_leaves_no_temporary_file(source, tmp_path):
+    destination = tmp_path / "east"
+    copy(source, destination)
+    store = destination / proof_store.STORE
+    store.unlink()
+    store.mkdir()
+    files, _ = mirror.scan_source(source)
+    with pytest.raises(OSError):
+        proof_store.load_proofs(destination, files)
+    assert not list(store.parent.glob("*.incoming"))

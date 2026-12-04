@@ -23,8 +23,10 @@ from uuid import uuid4
 
 
 if TYPE_CHECKING or __package__:
+    from storage.recovery import shared_media_proofs as proof_store
     from storage.recovery import shared_media_verification as verification
 else:
+    import shared_media_proofs as proof_store
     import shared_media_verification as verification
 
 
@@ -33,6 +35,8 @@ SHA256 = verification.SHA256
 CONTROL = verification.CONTROL
 safe_path = verification.safe_path
 _DESTINATION_INVENTORY_WORKERS = 4
+# At the measured 133 MB/s, each side of a 512 GiB batch reads in about 70 minutes.
+PROOF_BATCH_BYTES = 512 * 1024**3
 
 
 def _inventory_directory(mode: int) -> bool:
@@ -43,11 +47,9 @@ def _inventory_directory(mode: int) -> bool:
     raise ValueError("The source contains a link or special file.")
 
 
-def _inventory_progress(files: int, directories: int) -> None:
-    print(
-        json.dumps({"stage": "inventory", "files": files, "directories": directories}),
-        flush=True,
-    )
+def _stage(stage: str, **fields: Any) -> None:
+    """Print one progress record, with the stage first, for the Job log."""
+    print(json.dumps({"stage": stage, **fields}), flush=True)
 
 
 def scan_source(
@@ -79,7 +81,7 @@ def scan_source(
                     "inode": info.st_ino,
                 }
                 if len(files) % 10000 == 0:
-                    _inventory_progress(len(files), len(directories))
+                    _stage("inventory", files=len(files), directories=len(directories))
     return files, sorted(directories)
 
 
@@ -120,7 +122,7 @@ def _validate_destination_inventory(root: Path) -> None:
                 pending.extend(children)
                 directories += len(children)
                 if (files + count) // 10000 > files // 10000:
-                    _inventory_progress(files + count, directories)
+                    _stage("inventory", files=files + count, directories=directories)
                 files += count
 
 
@@ -266,6 +268,25 @@ def _capture_source_hashes(
     return None
 
 
+def _batches(
+    files: dict[str, dict[str, int]], verified: Collection[str], limit: int | None
+) -> list[list[str]]:
+    """Split the unverified files in path order. A batch ends when it reaches `limit` bytes.
+
+    The result always holds at least one batch, so a pass with no unverified file still
+    checks the source inventory. A batch can pass `limit` by the size of its last file.
+    """
+    batches: list[list[str]] = [[]]
+    size = 0
+    for name in sorted(files.keys() - verified):
+        if limit is not None and size >= limit:
+            batches.append([])
+            size = 0
+        batches[-1].append(name)
+        size += files[name]["size"]
+    return batches
+
+
 def _unchanged(
     proofs: dict[str, dict[str, Any]],
     before: dict[str, dict[str, int]],
@@ -350,6 +371,7 @@ def copy_media(
     bwlimit: str,
     verification_relay: verification.RelayConfig | None = None,
     parallel_destination_inventory: bool = False,
+    proof_batch_bytes: int = PROOF_BATCH_BYTES,
 ) -> dict[str, Any]:
     """Publish a complete stable file cohort only after every destination hash passes."""
     if source.is_symlink() or destination.is_symlink():
@@ -359,6 +381,8 @@ def copy_media(
         raise ValueError("The source and destination must not overlap.")
     if min(minimum_files, minimum_bytes, reserve_bytes) < 0:
         raise ValueError("Mirror limits must not be negative.")
+    if proof_batch_bytes < 1:
+        raise ValueError("The proof batch must hold at least one byte.")
 
     def inventory() -> tuple[dict[str, dict[str, int]], list[str]]:
         try:
@@ -397,16 +421,11 @@ def copy_media(
             def transfer(inventory: dict[str, Any], suffix: str, force: bool) -> None:
                 _file_list(selection, inventory)
                 budget = _space(destination, reserve_bytes)
-                print(
-                    json.dumps(
-                        {
-                            "stage": suffix,
-                            "files": len(inventory),
-                            "bytes": sum(f["size"] for f in inventory.values()),
-                            "run_id": run_id,
-                        }
-                    ),
-                    flush=True,
+                _stage(
+                    suffix,
+                    files=len(inventory),
+                    bytes=sum(f["size"] for f in inventory.values()),
+                    run_id=run_id,
                 )
                 command = [
                     "copy",
@@ -435,117 +454,106 @@ def copy_media(
             # Capture the complete current cohort after the potentially long seed. New
             # arrivals during seeding join this receipt rather than being silently omitted.
             files, directories = inventory()
-            contents: dict[str, dict[str, Any]] = {}
+            # Load proofs after the seed, because the seed can replace destination files.
+            contents = proof_store.load_proofs(destination, files)
+            _stage(
+                "reused-proofs",
+                run_id=run_id,
+                files=len(contents),
+                bytes=sum(row["size"] for row in contents.values()),
+            )
             for attempt in range(1, verification.MAX_VERIFICATION_PASSES + 1):
-                pending = {name: row for name, row in files.items() if name not in contents}
-                repairs: list[str] = []
-                checked: dict[str, dict[str, Any]]
-                rewrite_hashes = False
-                if relay is not None:
-                    checked = {}
-                    if pending:
-                        print(
-                            json.dumps(
-                                {
-                                    "stage": "distributed-checksums",
-                                    "run_id": run_id,
-                                    "files": len(pending),
-                                }
-                            ),
-                            flush=True,
-                        )
-                        plan = relay.collect(
-                            pending, attempt, _space(destination, reserve_bytes)
-                        )
-                        checked_files, checked_directories = inventory()
-                        checked, repairs = verification.reconcile(
-                            relay, plan, attempt, checked_files, workspace
-                        )
+                # The relay plans its own shards, so it checks a whole pass at once.
+                limit = proof_batch_bytes if relay is None else None
+                for batch in _batches(files, contents, limit):
+                    pending = {name: files[name] for name in batch if name in files}
+                    repairs: list[str] = []
+                    checked: dict[str, dict[str, Any]]
+                    rewrite_hashes = False
+                    if relay is not None:
+                        checked = {}
+                        if pending:
+                            _stage("distributed-checksums", run_id=run_id, files=len(pending))
+                            plan = relay.collect(
+                                pending, attempt, _space(destination, reserve_bytes)
+                            )
+                            checked_files, checked_directories = inventory()
+                            checked, repairs = verification.reconcile(
+                                relay, plan, attempt, checked_files, workspace
+                            )
+                        else:
+                            checked_files, checked_directories = inventory()
                     else:
+                        observed = {}
+                        failure = None
+                        if pending:
+                            _file_list(selection, pending)
+                            _stage("source-checksums", run_id=run_id, files=len(pending))
+                            failure = _capture_source_hashes(
+                                source, selection, hashes, lock.fileno()
+                            )
+                            observed = _hashes(hashes, pending)
                         checked_files, checked_directories = inventory()
-                else:
-                    observed = {}
-                    failure = None
-                    if pending:
-                        _file_list(selection, pending)
-                        print(
-                            json.dumps(
-                                {
-                                    "stage": "source-checksums",
-                                    "run_id": run_id,
-                                    "files": len(pending),
-                                }
-                            ),
-                            flush=True,
+                        missing = pending.keys() - observed.keys()
+                        unexplained = any(
+                            checked_files.get(name) == pending[name] for name in missing
                         )
-                        failure = _capture_source_hashes(
-                            source, selection, hashes, lock.fileno()
-                        )
-                        observed = _hashes(hashes, pending)
-                    checked_files, checked_directories = inventory()
-                    missing = pending.keys() - observed.keys()
-                    unexplained = any(
-                        checked_files.get(name) == pending[name] for name in missing
+                        if failure is not None and (not missing or unexplained):
+                            raise failure
+                        if unexplained:
+                            raise RuntimeError("The source checksum receipt is incomplete.")
+                        # Keep proofs only for the same source file versions.
+                        checked = _unchanged(observed, files, checked_files)
+                        rewrite_hashes = len(checked) != len(observed)
+                        del observed, missing
+                    contents = _unchanged(contents, files, checked_files)
+                    files = checked_files
+                    del checked_files, pending
+                    for directory in checked_directories:
+                        (current / directory).mkdir(parents=True, exist_ok=True)
+                    mismatches = []
+                    if checked:
+                        if relay is None:
+                            if rewrite_hashes:
+                                _write_hashes(hashes, checked)
+                            _stage("destination-checksums", run_id=run_id, files=len(checked))
+                            repairs = _compare(
+                                current,
+                                hashes,
+                                checked,
+                                workspace,
+                                lock.fileno(),
+                                allow_repair=True,
+                            )
+                        if repairs:
+                            transfer(
+                                {name: files[name] for name in repairs},
+                                f"reconcile-{attempt}",
+                                True,
+                            )
+                            subset = {name: checked[name] for name in repairs}
+                            _write_hashes(hashes, subset)
+                            mismatches = _compare(
+                                current,
+                                hashes,
+                                subset,
+                                workspace,
+                                lock.fileno(),
+                                allow_repair=True,
+                            )
+                    latest_files, directories = inventory()
+                    if any(files[name] == latest_files.get(name) for name in mismatches):
+                        raise RuntimeError("The destination comparison failed.")
+                    contents.update(checked)
+                    contents = _unchanged(contents, files, latest_files)
+                    files = latest_files
+                    # Keep each finished batch if the run stops at its deadline.
+                    proof_store.record_proofs(
+                        destination,
+                        {name: contents[name] for name in checked if name in contents},
+                        files,
                     )
-                    if failure is not None and (not missing or unexplained):
-                        raise failure
-                    if unexplained:
-                        raise RuntimeError("The source checksum receipt is incomplete.")
-                    # Keep proofs only for the same source file versions.
-                    checked = _unchanged(observed, files, checked_files)
-                    rewrite_hashes = len(checked) != len(observed)
-                    del observed, missing
-                contents = _unchanged(contents, files, checked_files)
-                files = checked_files
-                del checked_files, pending
-                for directory in checked_directories:
-                    (current / directory).mkdir(parents=True, exist_ok=True)
-                mismatches = []
-                if checked:
-                    if relay is None:
-                        if rewrite_hashes:
-                            _write_hashes(hashes, checked)
-                        print(
-                            json.dumps(
-                                {
-                                    "stage": "destination-checksums",
-                                    "run_id": run_id,
-                                    "files": len(checked),
-                                }
-                            ),
-                            flush=True,
-                        )
-                        repairs = _compare(
-                            current,
-                            hashes,
-                            checked,
-                            workspace,
-                            lock.fileno(),
-                            allow_repair=True,
-                        )
-                    if repairs:
-                        transfer(
-                            {name: files[name] for name in repairs},
-                            f"reconcile-{attempt}",
-                            True,
-                        )
-                        subset = {name: checked[name] for name in repairs}
-                        _write_hashes(hashes, subset)
-                        mismatches = _compare(
-                            current,
-                            hashes,
-                            subset,
-                            workspace,
-                            lock.fileno(),
-                            allow_repair=True,
-                        )
-                latest_files, directories = inventory()
-                if any(files[name] == latest_files.get(name) for name in mismatches):
-                    raise RuntimeError("The destination comparison failed.")
-                contents.update(checked)
-                contents = _unchanged(contents, files, latest_files)
-                files = latest_files
-                del latest_files, checked
+                    del latest_files, checked
                 if len(contents) == len(files) and directories == checked_directories:
                     break
             else:
@@ -653,6 +661,7 @@ def main() -> None:
     parser.add_argument("--reserve-bytes", type=int, default=256 * 1024**3)
     parser.add_argument("--bwlimit", default="200M")
     parser.add_argument("--parallel-destination-inventory", action="store_true")
+    parser.add_argument("--proof-batch-bytes", type=int, default=PROOF_BATCH_BYTES)
     parser.add_argument("--expected-receipt-sha256")
     identity = parser.add_mutually_exclusive_group()
     identity.add_argument("--verification-session")
@@ -741,6 +750,7 @@ def main() -> None:
             bwlimit=args.bwlimit,
             verification_relay=config,
             parallel_destination_inventory=args.parallel_destination_inventory,
+            proof_batch_bytes=args.proof_batch_bytes,
         )
     else:
         print(

@@ -27,16 +27,32 @@ exclusive lock before transfer. It checks retained paths outside the current sou
 An unreadable directory or unsupported entry stops the copy.
 
 The worker first copies new or changed files. It then captures the complete current source
-inventory and calculates every SHA-256 checksum. It reads every selected destination file and
-compares the checksum. It repairs missing or different files through a separate retained
-version directory for each pass, then verifies those files again.
+inventory. It reuses each stored proof whose source file and destination file keep the same
+identity: size, modification time, change time, and inode. For every other file, it calculates
+the SHA-256 checksum of the source file, reads the destination file, and compares the checksum.
+It repairs missing or different files through a separate retained version directory for each
+pass, then verifies those files again.
 
 If West changes during verification, the worker keeps proofs for the unchanged files. It checks
 additions and replacements in the next pass. A removed source file stays at the destination and
 leaves the receipt. After three verification passes, the run fails if any current source file
 or directory still needs verification.
 
-The worker stores receipts, its lock and retained versions under `.ihv-mirror/` on each
+Without a verification relay, the worker checks the files of each pass in batches of 512 GiB in
+path order. Set `--proof-batch-bytes` to change the batch size. A relay run checks each pass as
+one batch. After each batch, the worker adds the new proofs to `.ihv-mirror/proofs.jsonl`. A
+run that stops at its deadline keeps the proofs of its finished batches, and the next run
+checks only the other files. A damaged line ends the proof store, and the run checks the files
+of the later lines again. If the store header is invalid, the run uses no stored proofs and
+checks every file. The independent reader still reads every destination file against the
+receipt. To make the next run check one destination file again, change its modification time
+with `touch`.
+
+A run does not read an unchanged West file again after its proof exists. The proofs protect
+against changed files and media errors, but not against a person who writes to the East claim
+and edits both a file and its proof line.
+
+The worker stores receipts, proofs, its lock and retained versions under `.ihv-mirror/` on each
 destination. This path is reserved and must not exist on the West source. Files retain their
 paths, bytes and modification times. These copies do not reproduce filesystem ownership, ACLs
 or an atomic filesystem snapshot.
