@@ -32,11 +32,14 @@ done.
     complete first.
   - [/] Verify the remaining full metadata results, processor handoffs, public products, and
     map views.
-  - [/] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Verify the
+  - [WAIT] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Verify the
     deployed module and compare metadata and I/O against the native control.
     [Deployed image receipt](../tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/image-receipt.json)
     and
     [XMP release checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/release.md).
+    Wait: the next metadata Job. The batch schedule started none after the November 30 deploy.
+    The last two ran at 21:25 and 21:33 UTC on November 29. The approved June 8 Big 2 retry
+    above would start the next one.
 
 - [/] Regenerate historical Big survey areas and activate automatic same-day processing in
   Dagster. Combine compatible captures from each date, then select complete image families for
