@@ -119,7 +119,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert container["resources"]["limits"] == {"cpu": "1", "memory": "256Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (
         'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",'
-        'alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",'
+        'alertname=~"IHV.+",'
         'cronjob!="ihv-prometheus-alert-email"}'
     )
     assert environment["PROMETHEUS_ALERT_QUERY_URLS"]["value"].split(",") == [

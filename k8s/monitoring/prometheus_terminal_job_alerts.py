@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+import json
 import re
+import sys
 from typing import Any
 
+from k8s.failure_logging.k8s_failure_alert_state import (
+    STATUS_FAILING,
+    previous_status,
+    resource_key,
+)
+from k8s.monitoring import prometheus_alert_contract
+from k8s.monitoring import prometheus_alert_query
+from k8s.monitoring.prometheus_alert_routing import is_immediate
 from k8s.monitoring.prometheus_failure_capture import failure_target
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
+
+
+PENDING_STATE_KEY = "prometheus_terminal_job_pending"
 
 
 def confirm_failures(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -57,3 +71,92 @@ def confirm_failures(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def is_terminal_failure(resource_name: str) -> bool:
     """Retain terminal failure acknowledgments when their metric disappears."""
     return resource_name.startswith("IHVBatchJobFailed[")
+
+
+def retain_pending_deliveries(
+    current: dict[tuple[str, str], dict[str, Any]], state: dict[str, Any]
+) -> bool:
+    """Retain verified critical UID failures until accepted, even after the metric goes.
+
+    Only a critical failure waits for an immediate message. A warning failure goes to the
+    digest, so it never enters the queue, and a queued warning entry is dropped. An entry
+    whose delivery the state records as failing is acknowledged and removed. Every other
+    entry is added to ``current`` so that this poll can deliver it.
+
+    Returns:
+        Whether the pending queue changed in ``state``.
+
+    Raises:
+        ValueError: If the stored queue or one of its identities is invalid.
+    """
+    original = state.get(PENDING_STATE_KEY, {})
+    if not isinstance(original, dict):
+        raise ValueError("Terminal pending notification state is invalid")
+    pending = json.loads(json.dumps(original))
+    for identity, alert in current.items():
+        if (
+            is_terminal_failure(identity[1])
+            and alert.get("labels", {}).get("job_uid")
+            and is_immediate(alert)
+        ):
+            key = resource_key(
+                identity[0], prometheus_alert_contract.ALERT_RESOURCE_TYPE, identity[1]
+            )
+            pending.setdefault(key, json.loads(json.dumps(alert)))
+    for key, alert in list(pending.items()):
+        if (
+            not isinstance(alert, dict)
+            or failure_target(alert) is None
+            or alert.get("labels", {}).get("alertname") != "IHVBatchJobFailed"
+            or not isinstance(alert.get("labels", {}).get("job_uid"), str)
+            or not alert["labels"]["job_uid"]
+        ):
+            raise ValueError("Terminal pending notification identity is invalid")
+        namespace, name = prometheus_alert_contract.alert_series_key(alert)
+        if key != resource_key(namespace, prometheus_alert_contract.ALERT_RESOURCE_TYPE, name):
+            raise ValueError("Terminal pending notification key differs from its UID")
+        if not is_immediate(alert) or (
+            previous_status(
+                state,
+                namespace=namespace,
+                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name=name,
+            )
+            == STATUS_FAILING
+        ):
+            del pending[key]
+        else:
+            current[namespace, name] = alert
+    changed = pending != original
+    if changed:
+        if pending:
+            state[PENDING_STATE_KEY] = pending
+        else:
+            state.pop(PENDING_STATE_KEY, None)
+    return changed
+
+
+def outage_failures(
+    error: Exception, *, namespaces: Collection[str], team: str
+) -> list[dict[str, Any]]:
+    """Confirm only owned terminal Job failures from the data an outage still returned."""
+
+    if not isinstance(error, prometheus_alert_query.PrometheusAlertQueryUnavailable):
+        return []
+    available = prometheus_alert_contract.firing_alerts(
+        error.alerts, namespaces=namespaces, team=team
+    )
+    candidates = [
+        alert
+        for alert in available.values()
+        if alert.get("labels", {}).get("alertname") == "IHVBatchJobFailed"
+    ]
+    try:
+        return confirm_failures(candidates)
+    except Exception as exc:
+        print(
+            f"WARNING: Terminal Job confirmation unavailable during Prometheus outage: "
+            f"{type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return []

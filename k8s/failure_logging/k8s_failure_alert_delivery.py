@@ -16,12 +16,13 @@ substitution seam. Notification selection belongs to
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any
 
 from k8s.failure_logging import k8s_failure_alert_audit as _audit
 from k8s.failure_logging import k8s_failure_alert_smtp as _smtp
 from k8s.failure_logging.k8s_failure_alert_notification import (
     AlertMessageContext,
+    NotificationKind,
     build_message as _build_message,
 )
 from k8s.failure_logging.k8s_failure_alert_state import record_status
@@ -34,7 +35,7 @@ from k8s.failure_logging.k8s_failure_alert_state_runtime import (
 def deliver_alert(
     context: AlertMessageContext,
     *,
-    notification_kind: Literal["failure", "recovery"],
+    notification_kind: NotificationKind,
     audit_settings: _audit.AlertDeliveryAuditSettings,
     state: dict[str, Any],
     state_owner: StateOwner,
@@ -43,7 +44,7 @@ def deliver_alert(
 
     Args:
         context: Rendered identity, status, timing, and subject values for the message.
-        notification_kind: Selected ``failure`` or ``recovery`` notification.
+        notification_kind: Selected ``failure``, ``recovery``, or ``digest`` notification.
         audit_settings: Configured audit transport; delivery is never attempted without one.
         state: Mutable transition-state document updated in place.
         state_owner: File path or annotation store that persists ``state``.

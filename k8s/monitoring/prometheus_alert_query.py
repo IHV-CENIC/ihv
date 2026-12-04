@@ -58,26 +58,13 @@ class PrometheusAlertQuerySettings:
 
         if not namespaces:
             raise ValueError("at least one Prometheus alert namespace is required")
-        namespace_pattern = "|".join(re.escape(namespace) for namespace in namespaces)
-        namespace_matcher = (
-            f"namespace={json.dumps(namespaces[0])}"
-            if len(namespaces) == 1
-            else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
-        )
         state_owner_name = text_env(
             "PROMETHEUS_ALERT_STATE_OWNER",
             "ihv-prometheus-alert-email",
         )
 
-        query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or (
-            "ALERTS{"
-            'alertstate="firing",'
-            f"{namespace_matcher},"
-            f"team={json.dumps(team)},"
-            'alertname!="IHVCronJobRunNearDeadline",'
-            'alertname=~"IHV.+",'
-            f"cronjob!={json.dumps(state_owner_name)}"
-            "}"
+        query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or scoped_alert_query(
+            namespaces, team, excluded_cronjob=state_owner_name
         )
         # Generic cross-namespace rules inherit ``namespace`` from their result series, so
         # the rule definition itself has no static namespace label. Team ownership remains a
@@ -110,6 +97,42 @@ class PrometheusAlertQuerySettings:
             ),
             sources=tuple(zip(query_urls, rules_urls, strict=True)),
         )
+
+
+def scoped_alert_query(
+    namespaces: Sequence[str],
+    team: str,
+    *,
+    excluded_cronjob: str,
+    extra_matchers: Sequence[str] = (),
+) -> str:
+    """Build the scoped firing ``ALERTS`` selector that the bridge and digest share.
+
+    Args:
+        namespaces: Allowed alert namespace labels.
+        team: Required alert team label.
+        excluded_cronjob: CronJob whose own alerts stay out of delivery.
+        extra_matchers: More PromQL label matchers, such as a severity filter.
+
+    Returns:
+        The PromQL ``ALERTS`` selector.
+    """
+
+    namespace_pattern = "|".join(re.escape(namespace) for namespace in namespaces)
+    namespace_matcher = (
+        f"namespace={json.dumps(namespaces[0])}"
+        if len(namespaces) == 1
+        else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
+    )
+    matchers = (
+        'alertstate="firing"',
+        namespace_matcher,
+        f"team={json.dumps(team)}",
+        'alertname=~"IHV.+"',
+        f"cronjob!={json.dumps(excluded_cronjob)}",
+        *extra_matchers,
+    )
+    return "ALERTS{" + ",".join(matchers) + "}"
 
 
 def _nonnegative_float_setting(name: str, default: float) -> float:
@@ -198,10 +221,10 @@ def _query_firing_alerts(
     return alerts
 
 
-def _scoped_rule_alerts(
+def _scoped_rules(
     settings: PrometheusAlertQuerySettings,
 ) -> list[dict[str, Any]]:
-    """Return active annotation-rich alerts from matching IHV rule definitions."""
+    """Return the matching IHV alerting rule definitions from one rules endpoint."""
 
     payload = _request_json(
         settings.rules_url,
@@ -212,15 +235,24 @@ def _scoped_rule_alerts(
     groups = data.get("groups") if isinstance(data, dict) else None
     if not isinstance(groups, list):
         raise ValueError("Prometheus scoped-rules response did not contain rule groups")
-    alerts: list[dict[str, Any]] = []
+    rules: list[dict[str, Any]] = []
     for group in groups:
-        rules = group.get("rules") if isinstance(group, dict) else None
-        if not isinstance(rules, list):
-            continue
-        for rule in rules:
-            active = rule.get("alerts") if isinstance(rule, dict) else None
-            if isinstance(active, list):
-                alerts.extend(alert for alert in active if isinstance(alert, dict))
+        group_rules = group.get("rules") if isinstance(group, dict) else None
+        if isinstance(group_rules, list):
+            rules.extend(rule for rule in group_rules if isinstance(rule, dict))
+    return rules
+
+
+def _scoped_rule_alerts(
+    settings: PrometheusAlertQuerySettings,
+) -> list[dict[str, Any]]:
+    """Return active annotation-rich alerts from matching IHV rule definitions."""
+
+    alerts: list[dict[str, Any]] = []
+    for rule in _scoped_rules(settings):
+        active = rule.get("alerts")
+        if isinstance(active, list):
+            alerts.extend(alert for alert in active if isinstance(alert, dict))
     return alerts
 
 
@@ -367,9 +399,130 @@ def fetch_firing_alerts(
     raise AssertionError("unreachable Prometheus retry state")
 
 
+_TRANSPORT_LABELS = frozenset({"__name__", "alertstate", "prometheus", "prometheus_replica"})
+
+
+def _range_series(
+    settings: PrometheusAlertQuerySettings,
+    query: str,
+    *,
+    start: int,
+    end: int,
+    step_seconds: int,
+) -> list[tuple[dict[str, str], list[float]]]:
+    """Return labels and sample times for each series of one ``query_range`` read."""
+
+    base, separator, parameters = settings.query_url.partition("?")
+    if not base.endswith("/query"):
+        raise ValueError("A Prometheus query URL must end in /query to derive its range URL")
+    payload = _request_json(
+        f"{base}_range{separator}{parameters}",
+        [
+            ("query", query),
+            ("start", str(start)),
+            ("end", str(end)),
+            ("step", str(step_seconds)),
+            ("timeout", f"{settings.timeout_seconds:g}s"),
+        ],
+        timeout_seconds=settings.timeout_seconds,
+    )
+    data = payload.get("data")
+    if not isinstance(data, dict) or data.get("resultType") != "matrix":
+        raise ValueError("Prometheus range query did not return a matrix")
+    result = data.get("result")
+    if not isinstance(result, list):
+        raise ValueError("Prometheus range query response did not contain a result list")
+    series: list[tuple[dict[str, str], list[float]]] = []
+    for sample in result:
+        metric = sample.get("metric") if isinstance(sample, dict) else None
+        values = sample.get("values") if isinstance(sample, dict) else None
+        if not isinstance(metric, dict) or not isinstance(values, list):
+            continue
+        labels = {
+            key: value
+            for key, value in metric.items()
+            if isinstance(key, str) and isinstance(value, str) and key not in _TRANSPORT_LABELS
+        }
+        stamps = [float(point[0]) for point in values if isinstance(point, list) and point]
+        series.append((labels, stamps))
+    return series
+
+
+def fetch_alert_history(
+    query: str,
+    *,
+    start: int,
+    end: int,
+    step_seconds: int,
+    namespaces: Sequence[str],
+    team: str,
+) -> list[tuple[dict[str, str], list[float]]]:
+    """Read one range query from every configured source and join replica series.
+
+    Each source gets the bounded retry policy. Every source must answer, so one missing
+    replica cannot hide part of the history. Replica labels do not split one series.
+
+    Args:
+        query: PromQL range expression.
+        start: Unix seconds of the first evaluation.
+        end: Unix seconds of the last evaluation.
+        step_seconds: Evaluation step.
+        namespaces: Allowed alert namespace labels.
+        team: Required alert team label.
+
+    Returns:
+        Each series' labels, without transport labels, and its sorted sample times.
+
+    Raises:
+        Exception: The last read error of a source that failed every attempt.
+    """
+
+    settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+    joined: dict[tuple[str, str], tuple[dict[str, str], set[float]]] = {}
+    for source in _source_settings(settings) or [settings]:
+        for attempt in range(1, source.attempts + 1):
+            try:
+                rows = _range_series(
+                    source, query, start=start, end=end, step_seconds=step_seconds
+                )
+                break
+            except Exception as error:
+                if attempt >= source.attempts:
+                    raise
+                print(
+                    f"WARNING: Prometheus range read attempt {attempt}/{source.attempts} "
+                    f"failed: {type(error).__name__}: {error}",
+                    file=sys.stderr,
+                )
+                time.sleep(source.retry_delay_seconds)
+        for labels, stamps in rows:
+            identity = prometheus_alert_contract.alert_series_key({"labels": labels})
+            joined.setdefault(identity, (labels, set()))[1].update(stamps)
+    return [(labels, sorted(stamps)) for labels, stamps in joined.values()]
+
+
+def fetch_alert_rules(*, namespaces: Sequence[str], team: str) -> list[dict[str, Any]]:
+    """Return the scoped alerting rule definitions from every configured source.
+
+    Args:
+        namespaces: Allowed alert namespace labels.
+        team: Required alert team label.
+
+    Returns:
+        The alerting rules of every source, in source order.
+    """
+
+    settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+    sources = _source_settings(settings) or [settings]
+    return [rule for source in sources for rule in _scoped_rules(source)]
+
+
 __all__ = [
     "PrometheusAlertQuerySettings",
     "PrometheusAlertQueryUnavailable",
     "confirm_resolved_alerts",
+    "fetch_alert_history",
+    "fetch_alert_rules",
     "fetch_firing_alerts",
+    "scoped_alert_query",
 ]

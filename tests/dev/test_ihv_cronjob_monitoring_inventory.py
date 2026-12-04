@@ -37,6 +37,7 @@ EXPECTED_CRONJOBS = {
     "ihv-chirpstack-archive-deadman",
     "ihv-chirpstack-archive-backup-deadman",
     "ihv-mcp-restart",
+    "ihv-prometheus-alert-digest",
     "ihv-prometheus-alert-email",
     "ihv-purpleair-sync-restart",
     "ihv-reference-ingest-coordinator",

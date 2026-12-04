@@ -69,7 +69,7 @@ def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
     query_parameters = dict(calls[0][1])
     assert query_parameters["query"] == (
         'ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",'
-        'alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",'
+        'alertname=~"IHV.+",'
         'cronjob!="ihv-prometheus-alert-email"}'
     )
     assert calls[1][1] == [

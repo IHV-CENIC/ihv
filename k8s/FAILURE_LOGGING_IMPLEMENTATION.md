@@ -208,8 +208,10 @@ independent transition state on the single `ihv-prometheus-alert-email` CronJob 
 `prometheus_alert_contract.py` owns pure series identity, filtering, prior-state selection, and
 operator reasons; `prometheus_alert_query.py` owns scoped PromQL/rule transport, parsing,
 annotation enrichment, and bounded retries; `prometheus_alert_email_bridge.py` retains SMTP,
-consecutive-failure state, outage, and CLI orchestration. The failure runtime image includes
-all three owners.
+consecutive-failure state, outage, and CLI orchestration. `prometheus_alert_routing.py` sends
+only critical series to immediate messages. `prometheus_alert_digest.py` and
+`send_k8s_alert_digest.py` send the other series in one audited digest every four hours. The
+failure runtime image includes all of these owners.
 
 The Prometheus bridge, Mac external cluster monitor, and local archive watchdog route their
 explicit delivery-test commands through `send_delivery_validation_pair`. That owner forces a

@@ -8,7 +8,7 @@ COPY sensors/ /opt/ihv-runtime/sensors/
 COPY failure-logging.pyz /opt/ihv-runtime/failure-logging.pyz
 RUN touch /opt/ihv-runtime/k8s/__init__.py /opt/ihv-runtime/common/__init__.py \
     && python -m compileall -q /opt/ihv-runtime/k8s \
-    && python -c "import k8s.failure_logging.run_with_python_failure_logging; import k8s.failure_logging.archive_failed_jobs; import k8s.monitoring.prometheus_alert_email_bridge; import sensors.chirpstack.chirpstack_archive_deadman" \
+    && python -c "import k8s.failure_logging.run_with_python_failure_logging; import k8s.failure_logging.archive_failed_jobs; import k8s.monitoring.prometheus_alert_email_bridge; import k8s.monitoring.prometheus_alert_digest; import sensors.chirpstack.chirpstack_archive_deadman" \
     && SEND_FAILURE_ALERTS=0 python /opt/ihv-runtime/failure-logging.pyz -- python -c "pass" \
     && chmod -R a+rX /opt/ihv-runtime/k8s \
     && find /opt/ihv-runtime/k8s -type f -name '*.sh' -exec chmod a+rx {} +

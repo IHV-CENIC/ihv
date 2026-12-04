@@ -2,9 +2,12 @@
 
 This table is the runbook selected by the `runbook=ihv-monitoring` alert label. Prometheus is
 the authoritative outage detector. The namespace-owned `ihv-prometheus-alert-email` CronJob
-delivers firing and recovery transitions by email, while central Alertmanager retains its
-cluster-owned routes. The external Mac Studio monitor checks Prometheus and Alertmanager from
-outside their Kubernetes failure domain.
+delivers firing and recovery transitions of critical alerts by email and Slack. The
+`ihv-prometheus-alert-digest` CronJob sends all other IHV alerts in one digest at 03, 07, 11,
+15, 19, and 23 o'clock Pacific. See
+[severity routing](README.md#severity-routing-and-the-warning-digest). Central Alertmanager
+retains its cluster-owned routes. The external Mac Studio monitor checks Prometheus and
+Alertmanager from outside their Kubernetes failure domain.
 
 ## Notification ownership during migration
 
@@ -13,13 +16,13 @@ Coverage includes `video-splat-*`, `colmap-sfm-*`, `train-3dgs-*` and `export-sp
 `IHVBatchJobFailed` reports a terminal failure for 6 hours after it occurs, as a warning.
 `IHVBatchJobDisappeared` reports an unknown outcome when an active Job's metrics vanish without
 a terminal result. `IHVBatchJobNearDeadline` warns after 80 percent of the deadline for one
-minute. The existing email bridge owns delivery and queues external diagnostic capture to S3.
-Pending captures survive alert expiry and retry independently of notification state. See the
+minute. The email bridge sends critical alerts at once, and the digest lists warning alerts.
+The bridge queues external diagnostic capture to S3 for every severity. Pending captures
+survive alert expiry and retry independently of notification state. See the
 [capture contract](README.md#independent-batch-jobs).
 
 Standalone data-protection Jobs use `IHVDataProtectionJobFailed` in the same PrometheusRule.
-The bridge sends an email and a Slack post when the alert fires and when it clears, and it
-saves no failure bundle. See
+This warning goes to the warning digest, and no failure bundle is saved. See
 [standalone data-protection Jobs](README.md#standalone-data-protection-jobs).
 
 | Path                         | Detection             | Notification state                                    | Retained purpose                                                     |
@@ -60,8 +63,8 @@ failed Pod followed by an active or successful retry does not alert.
 `IHVCronJobRunNearDeadline` also covers Jobs with `activeDeadlineSeconds` after they consume 80
 percent of their deadline. It aggregates by CronJob rather than ephemeral Job name. This
 warning excludes the email bridge because its independent freshness monitor owns stalled
-execution. Near-deadline warnings remain Prometheus diagnostics and do not trigger bridge
-email. Latest-run failures and last-success outages retain notification ownership.
+execution. Near-deadline warnings send no immediate message. The 4-hour digest lists them.
+Latest-run failures and last-success outages retain notification ownership.
 
 `IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages. Its grace window
 for a CronJob that has never succeeded equals the listed maximum age. Suspension suppresses the
@@ -82,6 +85,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `nrp-thingsboard` | `ihv-chirpstack-archive-backup-deadman` | Every minute     | 180 seconds, dedicated critical rule | Encrypted archive backup state                                          |
 | `ihv-cenic`       | `chirpstack-archive-backup-east`        | Every hour       | 3 hours, dedicated critical rule     | East CephFS encrypted archive copy                                      |
 | `nrp-thingsboard` | `ihv-prometheus-alert-email`            | Every minute     | 420 seconds, dedicated critical rule | External monitor and Alertmanager                                       |
+| `nrp-thingsboard` | `ihv-prometheus-alert-digest`           | 4-hourly Pacific | 10 hours                             | Warning digest at 03, 07, 11, 15, 19, and 23 o'clock Pacific            |
 | `ihv-cenic`       | `cvat-import-worker-autoscaler`         | Every minute     | 10 minutes                           | Generic cluster Job monitoring only                                     |
 | `ihv-cenic`       | `ihv-failed-job-archive`                | Every 5 minutes  | 30 minutes                           | Staleness only, because the next run archives a failed run              |
 | `ihv-cenic`       | `map-dagster-run-pod-health`            | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics                                         |

@@ -129,6 +129,76 @@ direnv exec . python -m pytest -q tests/k8s/test_pod_resource_alerts.py tests/se
 
 ## Prometheus email bridge
 
+### Severity routing and the warning digest
+
+The bridge sends immediate messages only for alerts with `severity="critical"`. Each critical
+series gets one email and one Slack post when it fires, and the same when it clears. All other
+IHV alerts get no immediate message. This includes alerts without a severity label. They go to
+one digest that `ihv-prometheus-alert-digest` sends at 03, 07, 11, 15, 19, and 23 o'clock
+America/Los_Angeles. `k8s.monitoring.prometheus_alert_routing` holds this rule in one constant,
+`IMMEDIATE_SEVERITY`.
+
+Failure capture does not use this routing. The bridge archives failed Jobs to S3 for every
+severity. Only a critical terminal Job failure enters the pending delivery queue. The bridge
+drops a queued warning entry without a message.
+
+A series that fires as critical and then fires as a warning keeps its failing record. The
+bridge sends its recovery message when the series stops. It sends no immediate message for a
+new warning series.
+
+Before this routing, the bridge sent immediate messages for every severity. Its state can
+therefore hold failing warning records. The first poll with the routing clears those records
+once and sends no recovery message for them. That includes series that still fire, series that
+stopped, and series that wait for recovery confirmation. A firing series uses its own severity
+label. A series that stopped uses the severity of its rule from the scoped rule read. The
+bridge also clears a record whose rule no longer exists. It then writes the
+`prometheus_alert_routing` marker into its state. A failed rule read stops the migration and
+every recovery in that poll. The next poll tries again. A Prometheus query outage also delays
+the migration. Outage messages and the dead-man rules do not change.
+
+`prometheus-alert-digest.yaml` runs the digest with the bridge image pins, node exclusions,
+Secrets, security context, and resources. It keeps its state on its own CronJob annotation. Its
+Role can read and patch only that CronJob. Each digest covers the time since the last delivered
+digest, up to 24 hours:
+
+- The window ends at the latest digest hour at or before the run.
+- The window starts where the last delivered digest ended. The first run starts at the previous
+  digest hour.
+- A window longer than 24 hours keeps only the last 24 hours, and the message says so.
+- A rerun after a delivered digest finds no open window and sends nothing.
+
+The digest reads `max_over_time(ALERTS{...}[60s])` with `query_range` at a 60-second step. Its
+selector is the bridge selector with `severity!="critical"`. It reads both Prometheus replicas.
+Both must answer, and their samples join into one series. One email and one Slack post show
+these values for each warning series:
+
+- The alert name, the namespace, and the target labels. Routing labels are not shown.
+- The rule summary.
+- The first start and the last end, or "still firing".
+- The count of firing windows. A pause of more than five minutes starts a new window.
+- The total firing minutes.
+
+Series that still fire come first. All times are Pacific. One line counts the critical alerts
+that fire at run time by alert name. A failed count read prints "unknown" and does not stop the
+digest.
+
+The email goes through the audited path with the notification kind `digest`. The state records
+the window end with the accepted email in one write. A failed Prometheus read or a failed email
+fails the Job and keeps the state. The next run sends the same window again. A failed Slack
+post prints a warning and is not retried. A window without warning alerts sends nothing and
+still moves the state forward.
+
+`FAILURE_ALERT_NOTIFICATIONS_ENABLED=0` stops the digest email and still records the window. A
+blank `SLACK_WEBHOOK_URL` or `FAILURE_ALERT_WEBHOOK_URL` stops that post. The node-review probe
+copies set all three, so a probe copy sends nothing. They also use a file state backend, so
+they do not change the live state. `SEND_FAILURE_ALERTS=0` in the manifest stops only the
+failure-logging wrapper mail, as in the bridge.
+
+The digest CronJob has its own monitoring. `IHVCronJobRunFailed` reports a failed run in the
+next digest. `IHVCronJobRunNearDeadline` covers its 600-second deadline. The critical
+`IHVCronJobLastSuccessStale` rule fires after 10 hours without a success. That limit allows one
+missed run and the five-hour interval on the day of a time change.
+
 ### Independent batch Jobs
 
 `batch-job-alerts.yaml` adds Splat batch failures, missing outcomes and deadline warnings to
@@ -149,9 +219,10 @@ results. The existing collector saves Job controller events by UID, including an
 `FailedCreate` response. A direct API rejection of the Job create request leaves no Job for
 this warning. The submitter must retain that response.
 
-Confirmed terminal failures enter a durable pending queue before delivery. SMTP rejection
-leaves the event pending across missing metrics, Job deletion and bridge restarts. An accepted
-UID acknowledgment removes its pending entry without rearming the failure. A crash after the
+Confirmed critical terminal failures enter a durable pending queue before delivery. A warning
+terminal failure goes to the digest and does not enter the queue. SMTP rejection leaves the
+event pending across missing metrics, Job deletion and bridge restarts. An accepted UID
+acknowledgment removes its pending entry without rearming the failure. A crash after the
 accepted acknowledgment is persisted cannot resend that UID. Pending events retain the first
 confirmed failure details.
 
@@ -225,8 +296,8 @@ limit. The CPU increase gives capture and notification work room without extendi
 
 The query excludes alerts labeled for `cronjob=ihv-prometheus-alert-email`. The external Mac
 Studio monitor and central Alertmanager own the bridge failure domain, because the bridge
-cannot reliably report itself. Transient `IHVCronJobRunNearDeadline` diagnostics also remain
-queryable in Prometheus without generating email. Actual latest-run failures and stale
+cannot reliably report itself. `IHVCronJobRunNearDeadline` is a warning, so the bridge sends no
+immediate message for it, and the 4-hour digest lists it. Actual latest-run failures and stale
 last-success signals retain delivery.
 
 When the query finds a firing series, a separately scoped rule read preserves its
@@ -244,11 +315,11 @@ Job name families: readback Jobs, `regional-s3-report-*` Jobs, and `ihv-*-seed-*
 requires each labeled Job manifest in `storage/k8s` to match the selector. The IHV CronJob
 alerts cover Jobs that a CronJob owns.
 
-The bridge sends this alert through its generic path and identifies it by Job name. It sends
-one email and one Slack post when the alert fires, and the same when it clears. It saves no
-failure bundle, so save the Pod logs at once. NRP removes finished Pods within hours. The alert
-clears 30 minutes after the failed Job is deleted, so the clear email does not mean a repair. A
-Job that fails again under the same name before that time sends no new email.
+This alert is a warning, so it goes to the warning digest by Job name. The bridge sends no
+immediate message for it. It saves no failure bundle, so save the Pod logs at once. NRP removes
+finished Pods within hours. The alert clears 30 minutes after the failed Job is deleted. The
+digest then shows its last end, which does not mean a repair. A Job that fails again under the
+same name before that time continues the same digest series.
 
 The daily [data-protection Job check](../../storage/README.md#check-data-protection-jobs) still
 finds each labeled Job by its label, including one-off names outside these families.
@@ -284,13 +355,19 @@ remains the authoritative outage signal. Near-deadline alerts aggregate by CronJ
 ephemeral Job name. That warning omits the bridge, because its external freshness owner already
 covers a stalled run.
 
-Three owners split the bridge:
+These owners split the bridge and the digest:
 
 - `k8s.monitoring.prometheus_alert_query` owns scoped query/rule transport, parsing,
-  enrichment, and retry policy.
+  enrichment, range reads, and retry policy.
 - `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, prior-state
   selection, and operator reasons.
+- `k8s.monitoring.prometheus_alert_routing` owns the severity routing and its one-time state
+  migration.
+- `k8s.monitoring.prometheus_terminal_job_alerts` owns terminal Job confirmation and the
+  pending delivery queue.
 - The bridge itself retains SMTP, consecutive-failure state, outage, and CLI orchestration.
+- `k8s.monitoring.prometheus_alert_digest` owns the digest window, summary, and text.
+  `k8s.failure_logging.send_k8s_alert_digest` sends it through the audited path.
 
 ### Job-failure recording rules
 
@@ -519,7 +596,7 @@ Use the public Prometheus API to verify discovery and evaluation without changin
 curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
   --data-urlencode 'query=up{namespace="nrp-thingsboard",service=~"(nrp-thingsboard-influxdb-influxdb2|ihv-influxdb-standby-metrics)"}'
 curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
-  --data-urlencode 'query=ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
+  --data-urlencode 'query=ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
 ```
 
 Healthy steady state has six signals:

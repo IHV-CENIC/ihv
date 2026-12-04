@@ -15,7 +15,8 @@ from k8s.failure_logging.k8s_failure_alert_state import (
 )
 
 
-NotificationKind = Literal["failure", "recovery"]
+NotificationKind = Literal["failure", "recovery", "digest"]
+_DIGEST_BODY_LIMIT = 100_000
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class AlertMessageContext:
         observed_at: Date-bearing UTC observation timestamp.
         pod_name: Pod that observed the workload status.
         subject_prefix: Exact operator-configured email subject prefix.
+        body: Complete message text of a digest. Transitions leave it empty.
     """
 
     namespace: str
@@ -45,6 +47,7 @@ class AlertMessageContext:
     observed_at: str
     pod_name: str
     subject_prefix: str
+    body: str = ""
 
 
 def status_reason(status: str, reason: str) -> str:
@@ -115,15 +118,20 @@ def build_message(
 ) -> EmailMessage:
     """Build the SMTP message for one selected status transition.
 
+    A digest uses its reason as the subject and its body as the text. The body is not cut to
+    the tail limit of stderr details.
+
     Args:
         context: Workload identity, status, diagnostics, and observation values.
-        notification_kind: Selected failure or recovery notification.
+        notification_kind: Selected failure, recovery, or digest notification.
         smtp_settings: Validated sender and recipient envelope settings.
 
     Returns:
         Complete alert message ready for SMTP delivery.
     """
 
+    if notification_kind == "digest":
+        return _digest_message(context, smtp_settings)
     label = resource_label(
         context.namespace,
         context.resource_type,
@@ -156,6 +164,24 @@ def build_message(
             ]
         )
     )
+    return message
+
+
+def _digest_message(context: AlertMessageContext, smtp_settings: SmtpSettings) -> EmailMessage:
+    """Build one digest message with its full text and the sending Pod.
+
+    The body gives its own times in the digest time zone. The UTC observation time stays in
+    the audit record only.
+    """
+
+    body = context.body
+    if len(body) > _DIGEST_BODY_LIMIT:
+        body = body[:_DIGEST_BODY_LIMIT] + "\n\nThe digest text was cut at its size limit."
+    message = EmailMessage()
+    message["Subject"] = f"{context.subject_prefix} {context.reason}"
+    message["From"] = smtp_settings.from_address
+    message["To"] = smtp_settings.to_address
+    message.set_content("\n".join([body, "", f"Pod: {context.pod_name}"]))
     return message
 
 

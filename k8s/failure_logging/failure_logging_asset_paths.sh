@@ -21,10 +21,13 @@ k8s/failure_logging/k8s_failure_alert_notification.py
 k8s/failure_logging/k8s_failure_alert_delivery.py
 k8s/failure_logging/k8s_failure_alert_webhook.py
 k8s/failure_logging/send_k8s_failure_alert.py
+k8s/failure_logging/send_k8s_alert_digest.py
 k8s/monitoring/check_delivery_validation.py
 k8s/monitoring/prometheus_alert_contract.py
 k8s/monitoring/prometheus_alert_query.py
+k8s/monitoring/prometheus_alert_routing.py
 k8s/monitoring/prometheus_alert_email_bridge.py
+k8s/monitoring/prometheus_alert_digest.py
 k8s/monitoring/prometheus_failure_capture.py
 k8s/monitoring/prometheus_terminal_job_alerts.py
 EOF

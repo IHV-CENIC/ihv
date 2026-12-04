@@ -185,15 +185,19 @@ both messages, then restores the caller environment. Ordinary monitor notificati
 remains unchanged. The sender can keep a logical alert identity distinct from the stable
 Kubernetes annotation owner.
 
-Three modules own the Prometheus path:
+These modules own the Prometheus path:
 
 - `k8s.monitoring.prometheus_alert_contract` owns stable series identity, IHV namespace/team
   selection, prior firing-state reads, and operator reasons.
 - `k8s.monitoring.prometheus_alert_query` owns scoped PromQL/rule reads, parsing, enrichment,
   and bounded retries.
+- `k8s.monitoring.prometheus_alert_routing` sends only critical series to immediate messages.
+  It also clears warning records from before that rule, once.
 - `k8s.monitoring.prometheus_alert_email_bridge` retains SMTP, consecutive-failure and
   recovery-confirmation state, outage, and CLI orchestration for per-series deduplication on
   one CronJob.
+- `k8s.monitoring.prometheus_alert_digest` sends the other series in one digest every four
+  hours. See [severity routing](monitoring/README.md#severity-routing-and-the-warning-digest).
 
 ## Cluster diagnostics
 

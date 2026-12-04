@@ -2,6 +2,24 @@
 
 ## 2026-12-04
 
+- Send immediate Prometheus alert messages only for critical alerts. All other IHV alerts go to
+  one email and one Slack digest at 03, 07, 11, 15, 19, and 23 o'clock Pacific. Failure capture
+  still archives failed Jobs of every severity to S3.
+  - `k8s.monitoring.prometheus_alert_routing` holds the rule. Its first bridge poll clears
+    warning records from before the rule and sends no recovery message for them. A failed or
+    empty rule read delays that step and every recovery to the next poll.
+  - Only critical terminal Job failures enter the pending delivery queue. The bridge drops a
+    queued warning entry, so no warning entry stays in the queue.
+  - The new `ihv-prometheus-alert-digest` CronJob reads the warning history with `query_range`.
+    It covers the time since the last delivered digest, up to 24 hours. For each series it
+    shows the target, the rule summary, the first start, the last end, the firing windows, and
+    the firing minutes. It also counts the critical alerts that fire at run time.
+  - The digest email goes through the audited path with the kind `digest`. The covered time is
+    stored with the accepted email, so a failed email sends the same window again. Quiet probe
+    settings send nothing.
+  - The CronJob rules add the digest to the run-failed and near-deadline alerts and give it a
+    10-hour last-success limit. The new code needs a new `ihv-failure-runtime` image.
+
 - Review the ten node exclusions due December 4 or 5. Native copies passed on `gpn-cisco1` and
   `gpn-cisco2`, so their holds are removed. `ucm-fiona01.ucmerced.edu` now has a hold for the
   monitoring and archive dead-man profiles after 387 not-Ready minutes in seven days. Seven

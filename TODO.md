@@ -13,6 +13,23 @@
   `ihv-failure-runtime` image, so deploy it with the next runtime pin. In the 24 hours to 02:22
   UTC on December 4, our rules had 61 warning windows and 23 critical windows.
   [Alert windows](tmp/tasks/dev/health-review-1204/README.md)
+  - [x] Write the routing, the bridge migration, the digest CronJob, and their tests. The full
+        `tests/k8s` and `tests/dev` run and `make mypy` passed.
+  - [ ] Deploy. Build the `ihv-failure-runtime` image from the pushed commit. Run
+        `python -m k8s.images.update_failure_runtime_image <repo@sha256>` for the 37 pins. Run
+        the quiet sender probes. Then run `reconcile_thingsboard_influxdb_alerts.sh`. Do not
+        run the reconcile script before the pin update, because the digest manifest pins the
+        old image. Check the bridge log for the migration line and the first digest at the next
+        slot.
+  - [ ] Retry a failed Slack post in the digest. Now a failed post leaves the window open, so
+        the next slot sends the email again.
+  - [ ] Keep the first window when the first digest run fails. Now the next run starts at the
+        previous slot, so it can miss warnings before that slot.
+  - [ ] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
+        lists of the bridge and the digest.
+  - [ ] Move the range read out of `prometheus_alert_query.py` (529 lines) into its own module.
+        It needs a public request helper first. `send_k8s_failure_alert.py` (512 lines) and
+        `prometheus_alert_email_bridge.py` (521 lines) are also over 500 lines.
 
 - [x] Finish the remaining November 18 recovery checks for shared Prometheus and East
       shared-media readback. Preserve real failures, notification state, failed evidence,

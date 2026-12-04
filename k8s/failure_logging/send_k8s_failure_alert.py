@@ -41,6 +41,7 @@ from k8s.failure_logging.k8s_failure_alert_state import (
     resource_label,
 )
 from k8s.failure_logging.k8s_failure_alert_state_runtime import (
+    StateOwner as _StateOwner,
     load_transition_state as _load_transition_state,
     persist_transition_state as _persist_transition_state,
 )
@@ -196,7 +197,7 @@ def _env_flag(name: str, *, default: bool) -> bool:
     return value.strip().lower() not in {"", "0", "false", "no", "off"}
 
 
-def _observed_at() -> str:
+def observed_at() -> str:
     """Return the alert observation time in a date-bearing UTC format.
 
     Returns:
@@ -235,6 +236,37 @@ def _flush_delivery_audit_outbox(
     return True
 
 
+def prepare_delivery_audit(
+    state: dict[str, Any], state_owner: _StateOwner
+) -> _audit.AlertDeliveryAuditSettings | None:
+    """Return the audit transport after it confirms each accepted record still queued.
+
+    Args:
+        state: Loaded transition state that holds the delivery audit outbox.
+        state_owner: Persistence owner that receives the state after the outbox flush.
+
+    Returns:
+        The configured audit transport, or ``None`` when no audit is configured.
+
+    Raises:
+        ValueError: If the audit transport is required or needed for the queue but missing.
+    """
+
+    settings = _configured_audit_settings()
+    if _flush_delivery_audit_outbox(state, settings):
+        _persist_transition_state(state_owner, state)
+    return settings
+
+
+def email_skip_reason() -> str | None:
+    """Return why this process must not send SMTP mail, or ``None`` when it may."""
+
+    if not _env_flag("FAILURE_ALERT_NOTIFICATIONS_ENABLED", default=True):
+        return "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled."
+    missing = _smtp.missing_required_environment()
+    return "SMTP alerting skipped; missing env: " + ", ".join(missing) if missing else None
+
+
 def send_transition(transition: AlertTransition) -> int:
     """Persist and optionally notify one structured workload transition.
 
@@ -263,9 +295,7 @@ def send_transition(transition: AlertTransition) -> int:
         state_owner=state_owner,
         send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
     )
-    audit_settings = _configured_audit_settings()
-    if _flush_delivery_audit_outbox(state, audit_settings):
-        _persist_transition_state(state_owner, state)
+    audit_settings = prepare_delivery_audit(state, state_owner)
     previous = previous_status(
         state,
         namespace=transition.namespace,
@@ -334,10 +364,7 @@ def _delivery_skip_reason(
     """
 
     if notification_kind:
-        if not _env_flag("FAILURE_ALERT_NOTIFICATIONS_ENABLED", default=True):
-            return "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled."
-        missing = _smtp.missing_required_environment()
-        return "SMTP alerting skipped; missing env: " + ", ".join(missing) if missing else None
+        return email_skip_reason()
     if transition.status == STATUS_FAILING:
         label = resource_label(
             transition.namespace,
@@ -369,7 +396,7 @@ def _message_context(transition: AlertTransition, *, reason: str) -> _AlertMessa
         reason=reason,
         exit_code=transition.exit_code,
         details_file=transition.details_file,
-        observed_at=_observed_at(),
+        observed_at=observed_at(),
         pod_name=os.environ.get("POD_NAME", "unknown"),
         subject_prefix=os.environ.get(
             "ALERT_EMAIL_SUBJECT_PREFIX",
@@ -478,7 +505,10 @@ __all__ = [
     "AlertTransition",
     "configure_file_alert_environment",
     "delivery_validation_requested",
+    "email_skip_reason",
     "main",
+    "observed_at",
+    "prepare_delivery_audit",
     "send_delivery_validation_pair",
     "send_transition",
     "send_transition_with_json_details",

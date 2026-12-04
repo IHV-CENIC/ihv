@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Relay firing IHV Prometheus alerts through the shared SMTP alert harness."""
+"""Relay critical IHV Prometheus alerts through the shared SMTP alert harness.
+
+Only critical series get immediate failing and recovery messages. Warning series go to the
+four-hourly digest in :mod:`k8s.monitoring.prometheus_alert_digest`. Failure capture still
+covers every firing series. :mod:`k8s.monitoring.prometheus_alert_routing` owns that policy.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-import json
 from pathlib import Path
 import sys
 import tempfile
@@ -22,12 +26,12 @@ from k8s.failure_logging.k8s_failure_alert_state_kubernetes import (
 from common.config.environment import comma_separated_env, positive_int_env, text_env
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_query
+from k8s.monitoring import prometheus_alert_routing
 from k8s.monitoring import prometheus_terminal_job_alerts
 from k8s.monitoring.prometheus_failure_capture import (
     capture_job_failure_alerts,
     controller_event_cursor,
     controller_failure_alerts,
-    failure_target,
 )
 from k8s.failure_logging.send_k8s_failure_alert import (
     AlertTransition,
@@ -46,7 +50,6 @@ BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
 BRIDGE_RESOURCE_NAME = "prometheus-api"
 _FETCH_STATE_KEY = "prometheus_alert_fetch"
 _RECOVERY_STATE_KEY = "prometheus_alert_recovery_candidates"
-_TERMINAL_PENDING_KEY = "prometheus_terminal_job_pending"
 
 
 def _namespace() -> str:
@@ -193,53 +196,41 @@ def _confirmed_recoveries(
     return confirmed, changed
 
 
-def _pending_terminal_alerts(
-    current: dict[tuple[str, str], dict[str, Any]], state: dict[str, Any]
+def _migrate_routing_state(
+    store: KubernetesAnnotationStateStore,
+    state: dict[str, Any],
+    *,
+    current: Mapping[tuple[str, str], dict[str, Any]],
+    namespaces: tuple[str, ...],
 ) -> bool:
-    """Retain verified UID failures until accepted, even after their metric disappears."""
-    original = state.get(_TERMINAL_PENDING_KEY, {})
-    if not isinstance(original, dict):
-        raise ValueError("Terminal pending notification state is invalid")
-    pending = json.loads(json.dumps(original))
-    for identity, alert in current.items():
-        if prometheus_terminal_job_alerts.is_terminal_failure(identity[1]) and alert.get(
-            "labels", {}
-        ).get("job_uid"):
-            key = resource_key(
-                identity[0], prometheus_alert_contract.ALERT_RESOURCE_TYPE, identity[1]
-            )
-            pending.setdefault(key, json.loads(json.dumps(alert)))
-    for key, alert in list(pending.items()):
-        if (
-            not isinstance(alert, dict)
-            or failure_target(alert) is None
-            or alert.get("labels", {}).get("alertname") != "IHVBatchJobFailed"
-            or not isinstance(alert.get("labels", {}).get("job_uid"), str)
-            or not alert["labels"]["job_uid"]
-        ):
-            raise ValueError("Terminal pending notification identity is invalid")
-        namespace, name = prometheus_alert_contract.alert_series_key(alert)
-        if key != resource_key(namespace, prometheus_alert_contract.ALERT_RESOURCE_TYPE, name):
-            raise ValueError("Terminal pending notification key differs from its UID")
-        if (
-            previous_status(
-                state,
-                namespace=namespace,
-                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                resource_name=name,
-            )
-            == STATUS_FAILING
-        ):
-            del pending[key]
-        else:
-            current[namespace, name] = alert
-    changed = pending != original
-    if changed:
-        if pending:
-            state[_TERMINAL_PENDING_KEY] = pending
-        else:
-            state.pop(_TERMINAL_PENDING_KEY, None)
-    return changed
+    """Clear warning states from before severity routing once, without recovery messages.
+
+    Returns:
+        Whether recovery may run in this poll. It may not while the migration is pending,
+        because a stopped warning series would otherwise get a recovery message.
+    """
+
+    if not prometheus_alert_routing.migration_pending(state):
+        return True
+    try:
+        cleared = prometheus_alert_routing.migrate_state(
+            state,
+            current=current,
+            namespaces=namespaces,
+            read_rules=lambda: prometheus_alert_query.fetch_alert_rules(
+                namespaces=namespaces, team=_team()
+            ),
+        )
+    except Exception as exc:
+        print(
+            "WARNING: Alert routing migration needs the scoped rule read. Recovery waits for "
+            f"the next poll: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return False
+    store.write(state)
+    print(f"Cleared {len(cleared)} non-critical alert states without recovery messages.")
+    return True
 
 
 def _send_transition(
@@ -365,32 +356,6 @@ def _record_query_outage(
     return transition_exit_code
 
 
-def _terminal_alerts_during_outage(
-    error: Exception, *, namespaces: tuple[str, ...]
-) -> list[dict[str, Any]]:
-    """Confirm only owned terminal Job failures from the available query data."""
-
-    if not isinstance(error, prometheus_alert_query.PrometheusAlertQueryUnavailable):
-        return []
-    available = prometheus_alert_contract.firing_alerts(
-        error.alerts, namespaces=namespaces, team=_team()
-    )
-    candidates = [
-        alert
-        for alert in available.values()
-        if alert.get("labels", {}).get("alertname") == "IHVBatchJobFailed"
-    ]
-    try:
-        return prometheus_terminal_job_alerts.confirm_failures(candidates)
-    except Exception as exc:
-        print(
-            f"WARNING: Terminal Job confirmation unavailable during Prometheus outage: "
-            f"{type(exc).__name__}: {exc}",
-            file=sys.stderr,
-        )
-        return []
-
-
 def run_bridge() -> int:
     """Reconcile Prometheus firing state into transition-aware SMTP notifications."""
 
@@ -405,7 +370,9 @@ def run_bridge() -> int:
         outage = exc
         if not namespaces:
             return _record_query_outage(store, state, exc)
-        alerts = _terminal_alerts_during_outage(exc, namespaces=namespaces)
+        alerts = prometheus_terminal_job_alerts.outage_failures(
+            exc, namespaces=namespaces, team=_team()
+        )
 
     if outage is None:
         if _fetch_failure_count(state):
@@ -434,7 +401,7 @@ def run_bridge() -> int:
         namespaces=namespaces,
         team=_team(),
     )
-    if _pending_terminal_alerts(current, state):
+    if prometheus_terminal_job_alerts.retain_pending_deliveries(current, state):
         store.write(state)
     outage_result = 0
     capture_enabled = text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1"
@@ -463,12 +430,18 @@ def run_bridge() -> int:
         )
     if outage is not None and not current:
         return outage_result or int(capture_failed)
+    recovery_allowed = outage is None and _migrate_routing_state(
+        store, state, current=current, namespaces=namespaces
+    )
+    immediate = prometheus_alert_routing.immediate_alerts(current)
     previous = prometheus_alert_contract.previous_firing_alerts(
         state,
         namespaces=namespaces,
     )
     recoveries: set[tuple[str, str]] = set()
-    if outage is None:
+    if recovery_allowed:
+        # Every firing series counts as present, so a series whose rule became a warning
+        # keeps its failing record and recovers only when it stops.
         recoveries, recovery_state_changed = _confirmed_recoveries(
             state,
             current=set(current),
@@ -489,7 +462,7 @@ def run_bridge() -> int:
         if recovery_state_changed:
             store.write(state)
     new_alerts = [
-        (identity, current[identity]) for identity in sorted(current.keys() - previous)
+        (identity, immediate[identity]) for identity in sorted(immediate.keys() - previous)
     ]
     for (namespace, resource_name), alert in new_alerts:
         _send_transition(
@@ -510,11 +483,14 @@ def run_bridge() -> int:
         )
 
     state = store.load()
-    if _pending_terminal_alerts({}, state):
+    if prometheus_terminal_job_alerts.retain_pending_deliveries({}, state):
         store.write(state)
 
     if outage is None:
-        print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
+        print(
+            f"Prometheus email bridge reconciled {len(current)} firing IHV alert series "
+            f"({len(immediate)} critical)."
+        )
     else:
         print(
             f"Prometheus outage poll processed {len(current)} confirmed terminal Job alerts."
