@@ -527,6 +527,15 @@
       The HTTP 412 check makes a repeated create safe.
       [Read-timeout limit](tmp/tasks/dev/alert-audit-day-1203/README.md#longer-wait-for-central-http-503)
 
+- [ ] Wrap the Central InfluxDB snapshot and check CronJobs if a started command loses its log
+      again. 17 active CronJobs run no failure-logging wrapper, so the failed-Job sweeper is
+      their only capture. A deadline failure deletes the running Pod, so the bundle keeps only
+      events. In the seven days to December 4, 8 of 54 deadline failures started their command
+      and lost its log. Seven were Central InfluxDB Jobs during the December 3 mount stall.
+      Every failure since the sweeper started on December 2 has a bundle. A wrapper needs a new
+      S3 credential in `nrp-thingsboard` and a grace of about 42 seconds, up from 30.
+      [Audit](tmp/tasks/dev/unwrapped-cronjobs-1204/README.md)
+
 - [ ] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap from the runner
       post-renderer at the next runner maintenance. No workload has mounted it since
       December 2.
