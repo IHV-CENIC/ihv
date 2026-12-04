@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+- Keep node-review probe copies from sending alerts. Three of the probed health templates load
+  the `ihv-failure-slack` Secret, and `k8s.nodes.native_probe` copied their alert settings
+  unchanged. Every container of a copy now blanks the Slack and webhook URLs, turns off email
+  and wrapper alerts, and keeps alert state in a file in its own Pod. A failed command still
+  saves its log to S3.
+
 - Let `rotate-collector-tokens.py` rotate the PurpleAir token now that PurpleAir runs as a
   Deployment. The helper records the replica count, scales the Deployment to 0, and waits up to
   90 seconds for its Pod to end. After the token checks pass, it restores the recorded count.

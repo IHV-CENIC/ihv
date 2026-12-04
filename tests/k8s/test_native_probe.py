@@ -87,7 +87,49 @@ def test_pinned_job_changes_only_node_affinity_and_the_named_command():
         }
     }
     assert [c["command"] for c in pod["containers"]] == [["true"], ["sleep"]]
-    assert pod["initContainers"] == [{"name": "install", "command": ["cp"]}]
+    assert [{k: v for k, v in c.items() if k != "env"} for c in pod["initContainers"]] == [
+        {"name": "install", "command": ["cp"]}
+    ]
+
+
+QUIET = {
+    "SLACK_WEBHOOK_URL": "",
+    "FAILURE_ALERT_WEBHOOK_URL": "",
+    "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "0",
+    "SEND_FAILURE_ALERTS": "0",
+    "FAILURE_ALERT_STATE_BACKEND": "file",
+}
+
+
+def test_pinned_job_turns_off_every_alert_route_in_every_container():
+    source = deepcopy(CRONJOB)
+    pod = source["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    check = pod["containers"][0]
+    # Live senders load the Slack webhook from a Secret and turn alerts on in env.
+    check["envFrom"] = [{"secretRef": {"name": "ihv-failure-slack"}}]
+    check["env"] = [
+        {"name": "SEND_FAILURE_ALERTS", "value": "1"},
+        {"name": "FAILURE_ALERT_STATE_BACKEND", "value": "kubernetes"},
+        {"name": "CHECK_TIMEOUT_SECONDS", "value": "30"},
+        {
+            "name": "SLACK_WEBHOOK_URL",
+            "valueFrom": {"secretKeyRef": {"name": "s", "key": "k"}},
+        },
+    ]
+
+    job = pinned_job(source, "held.example", "health-probe-x-0")
+
+    copied = job["spec"]["template"]["spec"]
+    for container in copied["initContainers"] + copied["containers"]:
+        names = [entry["name"] for entry in container["env"]]
+        assert len(names) == len(set(names)), container["name"]
+        values = {entry["name"]: entry.get("value") for entry in container["env"]}
+        assert {name: values.get(name) for name in QUIET} == QUIET, container["name"]
+        assert not any("valueFrom" in e for e in container["env"] if e["name"] in QUIET)
+    check = copied["containers"][0]
+    # Env takes precedence over envFrom, so the Secret stays but cannot route an alert.
+    assert check["envFrom"] == [{"secretRef": {"name": "ihv-failure-slack"}}]
+    assert {"name": "CHECK_TIMEOUT_SECONDS", "value": "30"} in check["env"]
 
 
 def test_creation_delay_moves_creation_off_the_minute_boundary():

@@ -1,9 +1,12 @@
 """Run pinned copies of a live CronJob's Job template on held nodes and keep their evidence.
 
 Each copy keeps the live template, image, deadline, service account, and Pod labels. Only the
-node affinity changes, plus an optional command for one named container. The runner never
-deletes a probe Job, so the failed-Job sweeper can archive a failure. It saves each Job's Pods
-and their events on every poll, because the Job controller deletes a Pod at its deadline.
+node affinity changes, plus an optional command for one named container. Every container also
+gets QUIET_ENV, so a copy sends no email or Slack message. It keeps alert state in a file in
+its own Pod, not on the live CronJob. The failure wrapper still saves a failed command's log.
+The runner never deletes a probe Job, so the failed-Job sweeper can archive a failure. It
+saves each Job's Pods and their events on every poll, because the Job controller deletes a Pod
+at its deadline.
 
 Copies start between 15 and 45 seconds past the minute. Some Jobs write state to their own
 CronJob, and a write at the minute boundary once stopped the controller from scheduling that
@@ -30,6 +33,14 @@ from typing import Any
 
 Kubectl = Callable[[Sequence[str], str | None], str]
 MAX_NAME = 63
+# Env takes precedence over envFrom, so these values also blank the ihv-failure-slack Secret.
+QUIET_ENV = {
+    "SLACK_WEBHOOK_URL": "",
+    "FAILURE_ALERT_WEBHOOK_URL": "",
+    "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "0",
+    "SEND_FAILURE_ALERTS": "0",
+    "FAILURE_ALERT_STATE_BACKEND": "file",
+}
 
 
 def run_kubectl(args: Sequence[str], stdin: str | None = None) -> str:
@@ -64,6 +75,11 @@ def pinned_job(
             ]
         }
     }
+    for each in pod.get("initContainers", []) + pod["containers"]:
+        kept = [entry for entry in each.get("env", []) if entry["name"] not in QUIET_ENV]
+        each["env"] = kept + [
+            {"name": name, "value": value} for name, value in QUIET_ENV.items()
+        ]
     if command is not None:
         matches = [c for c in pod["containers"] if c["name"] == container]
         if len(matches) != 1:

@@ -75,7 +75,9 @@ A Ready node alone does not prove that workload access has recovered. Do not res
 merely because the weekly job failed.
 
 For step 2, `python -m k8s.nodes.native_probe` copies a live CronJob's Job template to one
-standalone Job per held node. Only the node affinity changes. `--container` with
+standalone Job per held node. Only the node affinity changes, and every container gets env
+values that turn off email, Slack, and webhook alerts. Alert state stays in a file in the probe
+Pod, not on the live CronJob. A failed command still saves its log. `--container` with
 `--command-json` replaces one container's command, for example to import a module without
 sending a message. Use it only for a CronJob whose run is read-only or safe to repeat. The
 runner saves each Job, its Pods, their events, and logs below `--out`, and writes

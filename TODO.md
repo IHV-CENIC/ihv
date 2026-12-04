@@ -150,6 +150,10 @@
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md),
     [December 2 review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md), and
     [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
+  - [x] Keep native probe copies from sending alerts. Three probed templates load the
+        `ihv-failure-slack` Secret, and the runner copied their alert settings unchanged. Each
+        copy now blanks the Slack and webhook URLs, turns off email and wrapper alerts, and
+        keeps alert state in a file in its own Pod.
   - [x] Move the pinned CronJob probe runner into `k8s/nodes`. Save Pod events on each poll,
         and keep every probe Job for the failed-Job sweeper. Create copies away from the minute
         boundary. Report whether the source CronJob kept its schedule.
