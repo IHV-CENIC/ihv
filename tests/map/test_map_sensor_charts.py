@@ -10,8 +10,8 @@ ROOT = Path(__file__).parents[2]
 SCRIPT = r"""
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
-const {MAX_COMPARED_SENSORS, focusedSensors, sensorChartModel, sensorChartMeasurements} =
- await import(
+const {EARLIER_WINDOW_DAYS, MAX_COMPARED_SENSORS, focusedSensors, sensorChartModel,
+ sensorChartMeasurements} = await import(
  pathToFileURL(process.cwd() + '/map/frontend/src/sensorChart.ts'));
 const {aggregateSensorHistory} = await import(
  pathToFileURL(process.cwd() + '/map/frontend/src/sensorHistoryAggregation.ts'));
@@ -25,6 +25,11 @@ const input={selection, pages:1, nextOffset:null, fetchedAt:'2026-10-28T01:05:00
  {sensor:b,measurement:selection.measurement,time:'2026-10-28T00:16:00Z',value:-20},
 ]};
 const history=aggregateSensorHistory(input,15*60_000);
+const DAY=24*60*60_000;
+// One window the given number of days before the loaded window.
+const earlier=(days,readings=[],extra={})=>aggregateSensorHistory({...input,readings,
+ selection:{...selection,start:new Date(Date.parse(selection.start)-days*DAY).toISOString(),
+ stop:new Date(Date.parse(selection.stop)-days*DAY).toISOString(),...extra}},15*60_000);
 CASE_BODY
 """
 CASES = {
@@ -117,6 +122,44 @@ const many=aggregateSensorHistory({...input,
  readings:sensors.map(sensor=>({...input.readings[0],sensor}))},15*60_000);
 assert.equal(sensorChartModel(many,sensors.slice(0,8),'mean').series.length,8);
 assert.throws(()=>sensorChartModel(many,sensors,'mean'),/eight/i);
+""",
+    "earlier_window_overlays_as_dashed_shifted_series": """
+const week=earlier(7,[{sensor:a,measurement:selection.measurement,
+ time:'2026-10-21T00:02:00Z',value:-40}]);
+const model=sensorChartModel(history,[a,b],'mean',{history:week,offsetDays:7});
+assert.deepEqual(model.series.map(s=>s.id),[a,b,a+':earlier']);
+const current=model.series[0];
+const dashed=model.series[2];
+assert.equal(dashed.lineStyle.type,'dashed');
+assert.equal(dashed.lineStyle.color,current.lineStyle.color);
+assert.equal(dashed.name,current.name+' · 7 days earlier');
+assert.equal(dashed.connectNulls,false);
+assert.deepEqual(dashed.data,[
+ [Date.parse('2026-10-28T00:00:00Z'),-40],
+ [Date.parse('2026-10-28T00:15:00Z'),null],
+ [Date.parse('2026-10-28T00:30:00Z'),null],
+ [Date.parse('2026-10-28T00:45:00Z'),null],
+]);
+assert.equal(model.comparison.label,'7 days earlier');
+assert.equal(model.comparison.partial,false);
+assert.equal(model.comparison.start,week.selection.start);
+assert.deepEqual(model.comparison.rows.map(r=>[r.sensor,r.count,r.latest,r.lastTime]),
+ [[a,1,-40,'2026-10-21T00:02:00Z']]);
+assert.equal(model.comparison.missing,1);
+assert.equal(sensorChartModel(history,[a],'mean').comparison,null);
+assert.equal(sensorChartModel(history,[a],'mean',{history:earlier(1),offsetDays:1})
+ .comparison.label,'1 day earlier');
+assert.deepEqual([...EARLIER_WINDOW_DAYS],[1,7,28]);
+""",
+    "earlier_window_must_match_the_loaded_window": """
+for (const [window,offsetDays] of [
+ [earlier(7),1],
+ [earlier(3),3],
+ [earlier(7,[],{measurement:'matric_temperature_c'}),7],
+ [earlier(7,[],{stop:'2026-10-21T00:30:00Z'}),7],
+ [{...earlier(7),intervalMilliseconds:5*60_000},7],
+]) assert.throws(()=>sensorChartModel(history,[a],'mean',{history:window,offsetDays}),
+ /earlier window/i);
 """,
 }
 

@@ -8,6 +8,11 @@
 - Show the export time in the Splat date column as `HH:mm` in Pacific Time.
   [Viewer table](splat/review/README.md)
 
+- Overlay an earlier window in the map sensor history. **Compare with** loads the same
+  measurement 1, 7, or 28 days earlier, with the same length and interval. Dashed lines in the
+  same colors show it on the loaded window's times, and a second table summarizes it. A failed
+  earlier load keeps the loaded chart. [Map guide](map/WEBAPP.md#sensor-history)
+
 - Retire the EM300-DI from repository tooling and maintained guides. The user confirms no
   current or future deployment at IHV. Remove its audit, profile synchronizer, pinned decoder
   and their tests and fixtures. Remove its forced full-history window from the fleet backfill.

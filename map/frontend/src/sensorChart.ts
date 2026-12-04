@@ -47,6 +47,71 @@ function colorFor(sensor: string): string {
 /** Most aliases one chart compares. */
 export const MAX_COMPARED_SENSORS = 8;
 
+/** Days between the loaded window and an earlier window that the chart can overlay. */
+export const EARLIER_WINDOW_DAYS = [1, 7, 28] as const;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Name an earlier window by its distance from the loaded window. */
+export function earlierWindowLabel(days: number): string {
+  return `${days} ${days === 1 ? "day" : "days"} earlier`;
+}
+
+/** The same measurement and window length, a whole number of days earlier, same interval. */
+export type SensorChartComparison = {
+  history: AggregatedSensorHistory;
+  offsetDays: number;
+};
+
+type ChartSeries = AggregatedSensorHistory["series"][number];
+
+/** Summarize one alias's buckets for the observation table. */
+function observationRow(
+  { sensor, device, points }: ChartSeries,
+  statistic: SensorChartStatistic,
+) {
+  let latest: SensorHistoryBucket | undefined;
+  let count = 0;
+  let min: number | null = null;
+  let max: number | null = null;
+  for (const point of points) {
+    count += point.count;
+    if (point.count) latest = point;
+    if (point.min !== null) min = min === null ? point.min : Math.min(min, point.min);
+    if (point.max !== null) max = max === null ? point.max : Math.max(max, point.max);
+  }
+  return {
+    sensor,
+    device,
+    color: colorFor(sensor),
+    count,
+    min,
+    max,
+    lastTime: latest?.lastTime ?? null,
+    latest: latest?.[statistic] ?? null,
+    missingFinalInterval: points.at(-1)?.count === 0,
+  };
+}
+
+/** Name a series by inventory label and alias. The alias keeps names unique across devices. */
+function seriesName({ sensor, device }: ChartSeries): string {
+  return device ? `${deviceLabel(device)} · ${sensor}` : sensor;
+}
+
+/** Reject an earlier window that would not align bucket by bucket with the loaded window. */
+function checkComparison(history: AggregatedSensorHistory, comparison: SensorChartComparison) {
+  const offset = comparison.offsetDays * DAY;
+  const earlier = comparison.history;
+  if (
+    !(EARLIER_WINDOW_DAYS as readonly number[]).includes(comparison.offsetDays) ||
+    earlier.selection.measurement !== history.selection.measurement ||
+    earlier.intervalMilliseconds !== history.intervalMilliseconds ||
+    Date.parse(earlier.selection.start) + offset !== Date.parse(history.selection.start) ||
+    Date.parse(earlier.selection.stop) + offset !== Date.parse(history.selection.stop)
+  ) {
+    throw new Error("The earlier window does not match the loaded window.");
+  }
+}
+
 /** Name a device by its inventory label, or by its device name when it has no label. */
 export function deviceLabel(device: SensorDevice): string {
   return device.label ?? device.name;
@@ -75,6 +140,7 @@ export function sensorChartModel(
   history: AggregatedSensorHistory,
   selected: readonly string[],
   statistic: SensorChartStatistic,
+  comparison: SensorChartComparison | null = null,
 ) {
   const measurement = MEASUREMENTS.find(({ id }) => id === history.selection.measurement);
   if (!measurement) throw new Error("This measurement has no verified chart unit.");
@@ -88,46 +154,52 @@ export function sensorChartModel(
   ) {
     throw new Error("Select distinct sensors from this history.");
   }
+  if (comparison) checkComparison(history, comparison);
   const chosen = history.series.filter(({ sensor }) => selected.includes(sensor));
-  const series: LineSeriesOption[] = chosen.map(({ sensor, device, points }) => ({
-    id: sensor,
-    // The alias keeps each series name unique when two devices share a label.
-    name: device ? `${deviceLabel(device)} · ${sensor}` : sensor,
+  const line = (item: ChartSeries, offset: number): LineSeriesOption => ({
     type: "line",
     showSymbol: true,
     symbolSize: 4,
     connectNulls: false,
-    itemStyle: { color: colorFor(sensor) },
-    lineStyle: { color: colorFor(sensor) },
-    data: points.map((point) => [Date.parse(point.start), point[statistic]]),
-  }));
-  const rows = chosen.map(({ sensor, device, points }) => {
-    let latest: SensorHistoryBucket | undefined;
-    let count = 0;
-    let min: number | null = null;
-    let max: number | null = null;
-    for (const point of points) {
-      count += point.count;
-      if (point.count) latest = point;
-      if (point.min !== null) min = min === null ? point.min : Math.min(min, point.min);
-      if (point.max !== null) max = max === null ? point.max : Math.max(max, point.max);
-    }
-    return {
-      sensor,
-      device,
-      color: colorFor(sensor),
-      count,
-      min,
-      max,
-      lastTime: latest?.lastTime ?? null,
-      latest: latest?.[statistic] ?? null,
-      missingFinalInterval: points.at(-1)?.count === 0,
-    };
+    itemStyle: { color: colorFor(item.sensor) },
+    lineStyle: { color: colorFor(item.sensor), type: offset ? "dashed" : "solid" },
+    // An earlier bucket moves forward by the offset, so both windows share one time axis.
+    data: item.points.map((point) => [Date.parse(point.start) + offset, point[statistic]]),
   });
+  const series = chosen.map((item) => ({
+    ...line(item, 0),
+    id: item.sensor,
+    name: seriesName(item),
+  }));
+  let earlier = null;
+  if (comparison) {
+    const label = earlierWindowLabel(comparison.offsetDays);
+    const offset = comparison.offsetDays * DAY;
+    const matches = comparison.history.series.filter(({ sensor }) =>
+      selected.includes(sensor),
+    );
+    series.push(
+      ...matches.map((item) => ({
+        ...line(item, offset),
+        id: `${item.sensor}:earlier`,
+        name: `${seriesName(item)} · ${label}`,
+      })),
+    );
+    earlier = {
+      label,
+      start: comparison.history.selection.start,
+      stop: comparison.history.selection.stop,
+      partial: comparison.history.partial,
+      rows: matches.map((item) => observationRow(item, statistic)),
+      // Selected aliases with no reading in the earlier window.
+      missing: chosen.length - matches.length,
+    };
+  }
   return {
     measurement,
     series,
-    rows,
+    rows: chosen.map((item) => observationRow(item, statistic)),
+    comparison: earlier,
     partial: history.partial,
     fetchedAt: history.fetchedAt,
     availableSensors: history.series.map(({ sensor, device }) => ({

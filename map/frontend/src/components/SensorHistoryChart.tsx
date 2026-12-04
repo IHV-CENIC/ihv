@@ -46,7 +46,7 @@ export function SensorHistoryChart({ model, statistic, start, stop }: Props) {
         aria: {
           enabled: true,
           label: {
-            description: `${model.measurement.label}, ${statistic} in ${model.measurement.unit}. Missing intervals are gaps. Observation summaries follow the chart.`,
+            description: `${model.measurement.label}, ${statistic} in ${model.measurement.unit}. Missing intervals are gaps.${model.comparison ? ` Dashed lines show the window ${model.comparison.label} on the same times.` : ""} Observation summaries follow the chart.`,
           },
         },
         grid: { left: 65, right: 20, top: 30, bottom: 55 },

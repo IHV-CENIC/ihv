@@ -122,8 +122,13 @@ to 31 days.
 Choose an **Interval** of 5 or 15 minutes, or 1, 6, or 24 hours. Select **Mean**, **Minimum**,
 or **Maximum** for each interval. After loading, compare up to eight public sensor aliases.
 Each alias keeps a stable chart color. Changing the interval, statistic, or alias selection
-updates the loaded chart. Select **Load history** again to query a different measurement or
-window.
+updates the loaded chart. Select **Load history** again to query a different measurement,
+window, or earlier window.
+
+Choose **Compare with** to overlay the same sensors 1, 7, or 28 days earlier. The panel loads
+that earlier window after the loaded window, with the same measurement, length, and interval.
+Dashed lines in the same colors show it on the loaded window's times. A second table summarizes
+the earlier readings. If the earlier window does not load, the chart keeps the loaded window.
 
 Empty intervals remain gaps. A **Partial history** warning means the reading limit was reached.
 Some gaps may then reflect missing results. Choose a shorter window for more detail.

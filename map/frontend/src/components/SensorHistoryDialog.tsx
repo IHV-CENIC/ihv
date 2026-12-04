@@ -10,6 +10,8 @@ import type { SensorHistory } from "../sensorHistoryContract";
 import type { SensorHistoryFocus } from "../types";
 import {
   deviceLabel,
+  EARLIER_WINDOW_DAYS,
+  earlierWindowLabel,
   focusedSensors,
   MAX_COMPARED_SENSORS,
   sensorChartMeasurements,
@@ -25,6 +27,61 @@ const formatValue = (value: number | null) =>
   value === null ? "No reading" : Number(value.toPrecision(5)).toString();
 const deviceText = (device: SensorDevice | null) =>
   device ? ` ${deviceLabel(device)}${device.block ? ` · Block ${device.block}` : ""}` : "";
+const DAY = 24 * HOUR;
+
+type ObservationRow = ReturnType<typeof sensorChartModel>["rows"][number];
+
+/** Show reading counts, range, latest statistic and source time for one loaded window. */
+function ObservationTable({
+  caption,
+  rows,
+  statistic,
+}: {
+  caption: string;
+  rows: readonly ObservationRow[];
+  statistic: SensorChartStatistic;
+}) {
+  return (
+    <div className="sensor-history-table">
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th>Sensor</th>
+            <th>Readings</th>
+            <th>Range</th>
+            <th>Latest {statistic}</th>
+            <th>Latest observation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.sensor}>
+              <th scope="row">
+                <code>{row.sensor}</code>
+                {deviceText(row.device)}
+              </th>
+              <td>{row.count}</td>
+              <td>
+                {formatValue(row.min)} to {formatValue(row.max)}
+              </td>
+              <td>{formatValue(row.latest)}</td>
+              <td>
+                <time>{row.lastTime}</time>
+                {row.missingFinalInterval ? (
+                  <span className="sensor-history-warning">
+                    {" "}
+                    No reading in the final interval.
+                  </span>
+                ) : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** Load explicit UTC windows and compare up to eight public aliases, first those of a map focus. */
 export default function SensorHistoryDialog({
@@ -46,6 +103,13 @@ export default function SensorHistoryDialog({
   const [statistic, setStatistic] = useState<SensorChartStatistic>("mean");
   const [selected, setSelected] = useState<string[]>([]);
   const [history, setHistory] = useState<SensorHistory | null>(null);
+  // Days before the loaded window for the dashed overlay, or 0 for no earlier window.
+  const [offsetDays, setOffsetDays] = useState(0);
+  const [earlier, setEarlier] = useState<{
+    history: SensorHistory;
+    offsetDays: number;
+  } | null>(null);
+  const [earlierError, setEarlierError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -95,6 +159,10 @@ export default function SensorHistoryDialog({
           aggregateSensorHistory(history, interval),
           selected,
           statistic,
+          earlier && {
+            history: aggregateSensorHistory(earlier.history, interval),
+            offsetDays: earlier.offsetDays,
+          },
         ),
         error: "",
       };
@@ -104,7 +172,7 @@ export default function SensorHistoryDialog({
         error: failure instanceof Error ? failure.message : "History could not be summarized.",
       };
     }
-  }, [history, interval, selected, statistic]);
+  }, [history, earlier, interval, selected, statistic]);
 
   async function load(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,15 +180,19 @@ export default function SensorHistoryDialog({
     const controller = new AbortController();
     pending.current = controller;
     setError("");
+    setEarlierError("");
     setHistory(null);
+    setEarlier(null);
     setSelected([]);
     setBusy(true);
+    const startTime = Date.parse(`${start}Z`);
+    const stopTime = Date.parse(`${stop}Z`);
     try {
       const result = await client.read(
         {
           measurement,
-          start: new Date(`${start}Z`).toISOString(),
-          stop: new Date(`${stop}Z`).toISOString(),
+          start: new Date(startTime).toISOString(),
+          stop: new Date(stopTime).toISOString(),
         },
         controller.signal,
       );
@@ -129,6 +201,26 @@ export default function SensorHistoryDialog({
       setSelected(
         focusedSensors(result.readings, focus?.devices ?? null).slice(0, MAX_COMPARED_SENSORS),
       );
+      if (offsetDays) {
+        // Show the loaded window first. An earlier-window failure only removes the overlay.
+        const shift = offsetDays * DAY;
+        try {
+          const before = await client.read(
+            {
+              measurement,
+              start: new Date(startTime - shift).toISOString(),
+              stop: new Date(stopTime - shift).toISOString(),
+            },
+            controller.signal,
+          );
+          if (!controller.signal.aborted) setEarlier({ history: before, offsetDays });
+        } catch (failure) {
+          if (!controller.signal.aborted)
+            setEarlierError(
+              `The earlier window is unavailable. ${failure instanceof Error ? failure.message : ""}`.trim(),
+            );
+        }
+      }
     } catch (failure) {
       if (!controller.signal.aborted)
         setError(failure instanceof Error ? failure.message : "History is unavailable.");
@@ -205,6 +297,21 @@ export default function SensorHistoryDialog({
           />
         </label>
         <label>
+          Compare with
+          <select
+            aria-label="Compare with an earlier window"
+            value={offsetDays}
+            onChange={(event) => setOffsetDays(Number(event.target.value))}
+          >
+            <option value={0}>No earlier window</option>
+            {EARLIER_WINDOW_DAYS.map((days) => (
+              <option key={days} value={days}>
+                {earlierWindowLabel(days)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Interval
           <select
             aria-label="History interval"
@@ -247,7 +354,9 @@ export default function SensorHistoryDialog({
           </Button>
         </div>
       ) : null}
-      {busy ? <p role="status">Loading readings…</p> : null}
+      {busy ? (
+        <p role="status">{history ? "Loading the earlier window…" : "Loading readings…"}</p>
+      ) : null}
       {error || projection?.error ? <p role="alert">{error || projection?.error}</p> : null}
       {history && model ? (
         <section aria-label="Loaded sensor history">
@@ -264,6 +373,22 @@ export default function SensorHistoryDialog({
               Choose a shorter window for more detail.
             </p>
           ) : null}
+          {model.comparison ? (
+            <p className="sensor-history-note">
+              Dashed lines show the window {model.comparison.label}:{" "}
+              <time>{model.comparison.start}</time> to <time>{model.comparison.stop}</time>,
+              moved onto the loaded times.
+              {model.comparison.missing
+                ? ` ${model.comparison.missing} selected ${model.comparison.missing === 1 ? "sensor has" : "sensors have"} no reading in it.`
+                : ""}
+            </p>
+          ) : null}
+          {model.comparison?.partial ? (
+            <p role="status" className="sensor-history-warning">
+              Partial earlier window: the page limit was reached. Choose a shorter window.
+            </p>
+          ) : null}
+          {earlierError ? <p role="alert">{earlierError}</p> : null}
           {model.availableSensors.length ? (
             <>
               <fieldset className="sensor-history-selection">
@@ -316,44 +441,18 @@ export default function SensorHistoryDialog({
               ) : (
                 <p role="status">Select a sensor to show its history.</p>
               )}
-              <div className="sensor-history-table">
-                <table>
-                  <caption>Selected sensor observations · {model.measurement.unit}</caption>
-                  <thead>
-                    <tr>
-                      <th>Sensor</th>
-                      <th>Readings</th>
-                      <th>Range</th>
-                      <th>Latest {statistic}</th>
-                      <th>Latest observation</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {model.rows.map((row) => (
-                      <tr key={row.sensor}>
-                        <th scope="row">
-                          <code>{row.sensor}</code>
-                          {deviceText(row.device)}
-                        </th>
-                        <td>{row.count}</td>
-                        <td>
-                          {formatValue(row.min)} to {formatValue(row.max)}
-                        </td>
-                        <td>{formatValue(row.latest)}</td>
-                        <td>
-                          <time>{row.lastTime}</time>
-                          {row.missingFinalInterval ? (
-                            <span className="sensor-history-warning">
-                              {" "}
-                              No reading in the final interval.
-                            </span>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ObservationTable
+                caption={`Selected sensor observations · ${model.measurement.unit}`}
+                rows={model.rows}
+                statistic={statistic}
+              />
+              {model.comparison?.rows.length ? (
+                <ObservationTable
+                  caption={`Observations ${model.comparison.label} · ${model.measurement.unit}`}
+                  rows={model.comparison.rows}
+                  statistic={statistic}
+                />
+              ) : null}
             </>
           ) : (
             <p role="status">No readings in this window.</p>
