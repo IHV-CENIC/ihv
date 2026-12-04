@@ -3,6 +3,7 @@
 import { useEffect, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
+import { BASEMAP_LAYER_ID } from "../mapBasemap";
 import { featureCollection, mapFeatureSource } from "../mapFeatureSources";
 import { ugcsLabelFeatures } from "../mapUgcsLabels";
 import {
@@ -15,6 +16,7 @@ import {
 } from "../mapReferenceLayers";
 import { sensorLabelsVisibleAtScale } from "../mapSensorPresentation";
 import {
+  sensorOverlayBasemapSaturation,
   sensorOverlayBoundaries,
   sensorOverlayFeatures,
   type SensorOverlay,
@@ -162,4 +164,14 @@ export function useMapReferenceLayerSync({
     styleRevision,
     viewport,
   ]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map?.getLayer(BASEMAP_LAYER_ID)) return;
+    map.setPaintProperty(
+      BASEMAP_LAYER_ID,
+      "raster-saturation",
+      sensorOverlayBasemapSaturation(sensorOverlay),
+    );
+  }, [mapReady, mapRef, sensorOverlay, styleRevision]);
 }

@@ -129,6 +129,14 @@ export function sensorOverlayModel(
   };
 }
 
+/**
+ * Return the basemap raster saturation. A shown overlay turns the basemap gray, so green land use
+ * and other basemap colors do not read as values on the scale.
+ */
+export function sensorOverlayBasemapSaturation(overlay: SensorOverlay | null): number {
+  return overlay ? -1 : 0;
+}
+
 /** Add each marker's overlay color, or return the features unchanged without an overlay. */
 export function sensorOverlayFeatures(
   features: MapFeature[],

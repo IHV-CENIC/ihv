@@ -10,8 +10,9 @@ SCRIPT = r"""
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const src = (name) => pathToFileURL(process.cwd() + '/map/frontend/src/' + name);
-const {NO_READING_COLOR, sensorOverlayBlocks, sensorOverlayBoundaries, sensorOverlayFeatures,
- sensorOverlayModel} = await import(src('sensorOverlay.ts'));
+const {NO_READING_COLOR, sensorOverlayBasemapSaturation, sensorOverlayBlocks,
+ sensorOverlayBoundaries, sensorOverlayFeatures, sensorOverlayModel} =
+ await import(src('sensorOverlay.ts'));
 const {boundaryLayers, sensorLayers} = await import(src('mapReferenceLayers.ts'));
 const {expression} = await import(pathToFileURL(process.cwd() +
  '/map/frontend/node_modules/@maplibre/maplibre-gl-style-spec/dist/index.mjs'));
@@ -168,6 +169,20 @@ const rank=(properties)=>key.value.evaluate({zoom:16},{properties});
 assert.ok(rank({overlay_color:'#fde725'})>rank({overlay_color:NO_READING_COLOR}));
 // Without a reading or an overlay, markers keep their source order.
 assert.equal(rank({overlay_color:NO_READING_COLOR}),rank({label:'D1'}));
+""",
+    "basemap_turns_gray_under_an_overlay": """
+// The raster basemap draws vineyard land use green, which can read as a scale color.
+const {basemapStyle,BASEMAP_LAYER_ID}=await import(src('mapBasemap.ts'));
+const {validateStyleMin}=await import(pathToFileURL(process.cwd() +
+ '/map/frontend/node_modules/@maplibre/maplibre-gl-style-spec/dist/index.mjs'));
+const styled=(saturation)=>{const style=basemapStyle('street');
+ style.layers=style.layers.map(layer=>layer.id===BASEMAP_LAYER_ID?
+  {...layer,paint:{'raster-saturation':saturation}}:layer);return style;};
+const shown=sensorOverlayBasemapSaturation(model(readings,'latest',['D1']));
+assert.equal(shown,-1);
+assert.deepEqual(validateStyleMin(styled(shown)),[]);
+// Without an overlay, the basemap keeps its own colors.
+assert.equal(sensorOverlayBasemapSaturation(null),0);
 """,
 }
 

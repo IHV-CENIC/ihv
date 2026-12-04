@@ -103,8 +103,9 @@ done.
       Block colors and values pass the live check. A gray marker at the same position hid each
       colored SDI-12 marker. Next: roll out the marker sort key and check the markers live. See
       the [live check](../tmp/tasks/map/sensor-overlay-live-1204/).
-    - [ ] Keep the basemap vineyard green from showing through blocks without readings. These
-          blocks fade to 10% gray, so the green land use can read as a scale color.
+    - [/] Keep the basemap vineyard green from showing through blocks without readings. These
+      blocks fade to 10% gray, so the green land use can read as a scale color. The basemap now
+      turns gray while an overlay shows. Next: roll it out with the marker sort key.
     - [ ] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays.
     - [ ] Connect overlays to the shared time controls. Open matching chart history when a

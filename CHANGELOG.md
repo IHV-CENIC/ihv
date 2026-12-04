@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+- Turn the map basemap gray while **Color by** shows readings. The raster basemap draws
+  vineyard land use green, and that green showed through the faded blocks without readings.
+  Without an overlay, the basemap keeps its colors.
+  [Map guide](map/WEBAPP.md#boundaries-and-sensors)
+
 - Deploy CVAT semantic launcher image `sha256:5a8ad901…` (`6cc63578`), so **Run a new pass** is
   live. No semantic run was active. The image keeps the qualified worker checksum `c3e6c97e…`,
   and the profile ConfigMap is unchanged. `/healthz` returns 200.
