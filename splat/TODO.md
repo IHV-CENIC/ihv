@@ -62,7 +62,9 @@ done.
       half opacity is 64.38% for DA3 and 41.46% for PaGeR. The first DA3 0.90 worker reaches
       a node that no longer has its pinned image. The replacement uses fresh image probes.
       DA3 0.50 starts after 89 minutes in the GPU queue. Its deadline now gives the worker
-      25 minutes from startup. Train the remaining variants with the same
+      25 minutes from startup. It completes and publishes 266,086 Gaussians. Its 71 matched
+      renders give 12.54% sky-edge opacity and 81.51% protected skyline below half opacity.
+      Train the remaining variants with the same
       650 training views, fixed poses, seeds, and 2,000-step schedule. Score all variants
       on the same 71 held-out renders.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
@@ -110,7 +112,8 @@ done.
   as overlap. The 48 new panoramas produce 192 views. The combined 288 views have prepared
   masks and a native feature checkpoint. Bind the feature input to the new
   prepared hash after the first reuse attempt checks an earlier cohort hash. Keep the
-  matching checkpoints. Freeze 16 exact overlap poses and verify the other eight and the
+  matching checkpoints. GPU matching submits against the verified feature checkpoint.
+  Freeze 16 exact overlap poses and verify the other eight and the
   new segment independently before extending the stitch.
   [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
   [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
@@ -194,8 +197,15 @@ done.
   also admits x006-y007. The inventory now includes 99 of 100 published cores plus five
   additional cores on the original split. The last published core has 99 support-qualified
   points against a floor of 100. An alternate reserve raises that count to 101 and passes
-  native checks using 60 training views and four evaluation views. Requalify 17 cells
-  touched by the swap before combining the alternate split with the other accepted cores.
+  native checks using 60 training views and four evaluation views. All 17 cells touched by
+  the swap pass native admission. Bind the complete 105-core grid to one 44-frame held-out
+  split, covering all 100 published cores and five additional cores. Four trained outputs
+  match the final split and geometry. The bounded queue adopts two already submitted jobs
+  and uses the verified geometry and cache for the remaining cores. A CPU SplatTransform
+  probe checks a real trained PLY, transform and half-open ownership. The composition
+  controller waits for every verified core export.
+  [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
+  [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
   [Uncapped x003-y004](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0044k)
   [Uncapped x003-y005](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0054k)
   [x003-y005 footprint audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-x003-y005-footprint-comparison.json)

@@ -121,18 +121,22 @@ to within 0.11% of pixels at the 0.50 and 0.95 cutoffs.
 
 | Mask         | Sky-edge opacity ↓ | Protected skyline below half opacity ↓ | Foreground PSNR ↑ |
 | ------------ | -----------------: | -------------------------------------: | ----------------: |
+| DA3, 0.50    |             12.54% |                                 81.51% |          13.53 dB |
 | DA3, 0.90    |             20.46% |                                 64.38% |          13.97 dB |
 | PaGeR, 0.95  |             33.82% |                                 41.46% |          14.53 dB |
 
 These measurements use the same 71 poses and the same SegFormer-defined regions.
-DA3 0.90 leaves less sky opacity. PaGeR 0.95 keeps more of the protected skyline,
-with 22.92 percentage points fewer foliage-band pixels below half opacity. The
-foreground scores measure the masked region, which differs from native whole-image PSNR.
+Raising DA3 from 0.50 to 0.90 recovers 17.13 percentage points of protected skyline
+coverage and raises sky-edge opacity by 7.92 points. PaGeR 0.95 keeps more of the
+protected skyline than either DA3 variant. The foreground scores measure the masked
+region, which differs from native whole-image PSNR.
 
-[DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k)
+[DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
+[DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),
 and [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager952k).
+[DA3 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-50-sky-metrics.json).
 [Paired render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-sky-paired-metrics.json).
-Finish the raw 0.50 runs and the SegFormer control before selecting a wider-walk default.
+Finish raw PaGeR 0.50 and the SegFormer control before selecting a wider-walk default.
 
 ## Reviewed canopy cleanup
 
