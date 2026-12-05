@@ -67,8 +67,9 @@ done.
       Raw PaGeR 0.50 also finishes 2,000 steps and renders 289,812 Gaussians in the
       public viewer.
       Its matched renders give 19.56% sky-edge opacity and 68.74% protected skyline below
-      half opacity. The SegFormer reference waits for GPU placement. Keep the 650
-      training views, fixed poses, seeds, and schedule.
+      half opacity. Requeue the never-scheduled SegFormer reference on 27 qualified
+      prewarmed hosts after it waits on a one-host list. Keep the 650 training views,
+      fixed poses, seeds, and schedule.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
@@ -121,12 +122,17 @@ done.
   CPU registration trial based on the triangulated structure and fixed overlap.
   The direct resection returns 12 of 48 new positions and keeps the 24 overlaps. All
   12 new poses and eight withheld overlaps fail the native unit-quaternion check.
-  Keep this candidate held. Verify the next extension against the stable stitch.
+  Keep this candidate held. Run a second CPU mapper using only verified near-time
+  edges from a copy of the saved match database. Limit same-face edges to 12 capture
+  intervals and adjacent-face edges to six. Discard opposing-face edges. Verify
+  the extension against the stable stitch.
   The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and features with
   the last 24 accepted poses as overlap, then apply the same 16-anchor and eight-holdout
-  registration check. Start one CPU process to stage the 26.7 GB source once and prepare
-  the six nearest 48-capture batches across 750–786 s and 858–894 s. Preserve each
-  prepared MediaSDK batch as an independent checkpoint.
+  registration check. Masks and features pass. The matching Job is queued. Start one
+  CPU process to stage the 26.7 GB source once and prepare six 48-capture batches across
+  750–786 s and 858–894 s. The single-window image rejects the batch CLI. Restart with
+  the prior batch image and preflight its flags before staging. Preserve each prepared
+  MediaSDK batch as an independent checkpoint.
   [Earlier extension trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-earlier-v1/trajectory-result.json)
   [Direct resection pose check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-resection-v1/invalid-pose-audit.json)
   [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
@@ -224,6 +230,8 @@ done.
   completes and its 202,606 Gaussians render in the public viewer. The full-comparison
   publisher waits for composition and verifies the
   final grid hash, 105-core inventory and declared footprint area before uploading.
+  Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
+  qualified prewarmed hosts and resume monitoring the exact same training split.
   [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
   [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
   [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
@@ -356,6 +364,11 @@ done.
   p90 height disagreement. The viewer renders the strict 40% stitch with visible
   gaps. Keep it as a seam test. Use the exact trained outputs to check further seam
   settings before selecting a full-flight composition.
+  The coverage comparison ranks each cell's sources by terrain agreement without
+  discarding its best source for exceeding a fixed height tolerance. With a 0.15
+  center-opacity threshold, it retains all 1,155 seed-supported cells and one
+  source per cell. Trained seam height disagreement is 0.44 m median and 0.97 m p90.
+  Prepare an all-section comparison with the same policy after the nine trainers finish.
   A bounded queue advances the remaining admitted legs.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
   viewer renders all 462,918 Gaussians.
@@ -365,6 +378,7 @@ done.
   [Seed overlap height comparison](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-overlap.json)
   [Leg 6 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg64k)
   [Legs 5–6 public seam test](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56terrain4k)
+  [Legs 5–6 coverage comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56coverage4k)
   [Legs 5–6 composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-result.json)
   [Trained terrain sensitivity](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-audit.json)
   [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
