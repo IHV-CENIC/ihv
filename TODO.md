@@ -100,20 +100,19 @@ done.
   - [x] Reuse each verified file proof in later mirror runs. Each run started with no proofs,
         so it read all 8.9 TB on the West source and then on the East claim, about 38 hours.
         [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md)
-  - [WAIT] Pin the `s3-mirror` image that reuses proofs on the East CronJob. CI job 203852
-    published `ihv-s3-mirror@sha256:09bf1032…` for `7f5fbb81`, and its smoke Job passed. The
-    East writer and reader manifests pin it. Next: after the December 4 copy ends at its 23:24
-    UTC deadline and its observer removes the suspension, patch only the live CronJob image.
-    Then take new pins and start the observer before the natural run at 10:13 UTC on
-    December 5. [Plan](tmp/tasks/dev/east-natural-copy-1205/README.md) Expect about 7 batches
-    of 512 GiB in each 20-hour run, so the first receipt needs about three runs. Record peak
-    memory against the 2 GiB limit, the time to the `reused-proofs` stage, and the two source
-    inventories in each batch. Then size the writer CPU from that run. The December 4 early
-    copy used 0.18 cores on average, 0.25 at p95, and 0.64 at peak of its 2-CPU request, so
-    `IHVPodCPUUnderutilized` fired. The store load checks each stored destination file. Check
-    that the second run after a receipt reads only changed files and that the independent
-    reader passes. Wait: the early copy ends at 23:24 UTC on December 4, and its observer
-    removes the suspension at about 23:40 UTC.
+  - [WAIT] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4
+    the live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
+    `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin it.
+    Expect about 7 batches of 512 GiB in each 20-hour run, so the first receipt needs about
+    three runs. Record peak memory against the 2 GiB limit, the time to the `reused-proofs`
+    stage, and the two source inventories in each batch. Then size the writer CPU from that
+    run. The December 4 early copy used 0.18 cores on average, 0.25 at p95, and 0.64 at peak of
+    its 2-CPU request, so `IHVPodCPUUnderutilized` fired. The store load checks each stored
+    destination file. Check that the second run after a receipt reads only changed files and
+    that the independent reader passes.
+    [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Wait: Job
+    `ihv-data-mirror-east-29941093` at 10:13 UTC on December 5. Observer PID 75216 saves its
+    log.
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
@@ -596,7 +595,11 @@ done.
   handler ends a timeout after three requests, so the retry hook cannot extend it. The HTTP 412
   check makes a repeated create safe.
   [Read-timeout limit](tmp/tasks/dev/alert-audit-day-1203/README.md#longer-wait-for-central-http-503)
-  Wait: another Central read timeout failure.
+  At 22:21 UTC on December 4 one Central run stored and verified its archive, then failed the
+  anonymous privacy check with a refused connection. That check repeats only HTTP 503. The next
+  two runs passed. If this recurs, also repeat a refused connection in that check.
+  [Log](tmp/tasks/dev/data-protection-check-1205/README.md) Wait: another Central read timeout
+  or refused connection failure.
 
 - [WAIT] Wrap the Central InfluxDB snapshot and check CronJobs if a started command loses its
   log again. 17 active CronJobs run no failure-logging wrapper, so the failed-Job sweeper is
