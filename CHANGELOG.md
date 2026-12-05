@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Trace the August 7 B-North extreme sparse points through each bundle step of a checkpoint
+  rerun. The rerun split into 13 components, and none of the 72 points became extreme. 36 of
+  them entered at ground level with 15° ray angles, so the extreme points come from the
+  original shot poses. [Bundle trace](tmp/tasks/map/aug7-bundle-trace-1205/README.md)
+
 - Count every pixel of the private July 24 Ca–Cc orthophoto inside each block. Ca has 96.55%
   valid pixels, Cb 94.76%, and Cc 94.63%, so all three fail the 99% gate. A northern gap belt
   holds 69% of the invalid area and contains 9 of the 18 omitted shots. The other gaps are

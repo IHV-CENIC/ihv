@@ -314,11 +314,16 @@ done.
     holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16) Wait: a user request
     to resume the July 3 B-North RGB work.
 
-- [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
-      the failed processor and checkpoint. Trace extreme points from near-parallel rays to the
-      final bundle and qualify an isolated full-source repair. Keep the extent guard,
-      source-position hold, and public quality checks.
-      [Native geometry evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+- [WAIT] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
+  Preserve the failed processor and checkpoint. Qualify an isolated full-source repair. Keep
+  the extent guard, source-position hold, and public quality checks.
+  [Native geometry evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+  On December 5 a rerun of the sparse step on the checkpoint split it into 13 components
+  (largest 103 of 291 shots), and no traced point became extreme. 36 of the 72 tracks entered
+  at ground level with ray angles near 15°. So the extreme points come from the original shot
+  poses, and a point filter cannot repair them.
+  [Bundle trace](../tmp/tasks/map/aug7-bundle-trace-1205/README.md) Wait: the user's approval
+  of an isolated full-source repair trial (32 CPU, 320 GiB, up to 48 hours).
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
