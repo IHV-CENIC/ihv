@@ -51,8 +51,9 @@ done.
 - [/] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
       panorama, and calibration checks qualify reuse of 548 score maps per model. Run the
       pinned inference images on the remaining 173 views across 46 new positions. Both
-      DA3 masks now cover all 721 views. Train DA3 at 0.50 and 0.90 and PaGeR at 0.50 and
-      0.95 with the same 650 training views,
+      DA3 masks now cover all 721 views. Two PaGeR CPU shards reuse the pinned model
+      and check four previously GPU-scored views per shard for mask agreement. Train
+      DA3 at 0.50 and 0.90 and PaGeR at 0.50 and 0.95 with the same 650 training views,
       fixed poses, point seeds, and 2,000-step schedule. Compare residual sky opacity and
       protected canopy coverage on the same 71 held-out renders.
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
@@ -89,8 +90,12 @@ done.
   ran out of memory, including in 80-pair shards. Bounded mutual SIFT matching on the
   saved descriptors, followed by native COLMAP geometric verification, retains 1,232 pairs
   across all 120 captures. Free mapping registers only five captures per surviving
-  component. Reuse the verified pairs and check exact shared image hashes and rig IDs
-  for a fixed seed.
+  component. Decoded-pixel and rig checks identify ten shared positions. A retry freezes
+  seven positions and reserves three, but registers only the anchors. Batch 14 GPU matching
+  completed. Its 48-position window registers all captures but gives 3.41 m held-out GPS RMS
+  and a 13.84 m/s peak. A 16-position component has 0.34 m GPS RMS and insufficient coverage.
+  Keep the match checkpoints and qualify a dense overlap before appending either batch.
+  [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
   [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
@@ -153,9 +158,12 @@ done.
   recovers 13 published cores. Wider contexts on the last three edge cores bring the plan
   to 99 of 100 published cores, plus seven new cores. Six recovered cores pass native
   admission and have trainer caches. The eight cores surrounding the central patch pass
-  native admission and have caches. The next two shards add 15 admitted cores, bringing the
-  total to 29 on the revised split. Run the rest of the planned inventory through the bounded
-  CPU queue and track native per-image support holds before training and full composition.
+  native admission and have caches. The bounded CPU queue finishes ten shards and admits
+  75 cores total on the revised split. Widening the context at x008-y009 to 36% leaves that
+  core unsupported. The first queued trainer rejects the batched cache because its recorded
+  absolute image paths use a different scratch root. Prepare one exact cache at the trainer's
+  canonical scratch root before submitting a replacement GPU job. Resolve held cores and
+  qualify the corrected cache handoff before expanding training and composition.
   [Native admission queue](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-inventory-native-admission-plan.json)
   [Balanced grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-balanced-edge-grid-summary.json)
   [Native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/p-qualified-grid-geometry-5eafa2f4.json)
@@ -257,7 +265,12 @@ done.
   Removing its weakest link still leaves 0.82 m terrain offset. Separate direct fits on
   legs 3, 5, and 7 give 0.41–0.42 m held-out horizontal RMS across 150 cameras. Native
   admission retains 147 cameras after removing one unsupported training view and replacing
-  two unsupported evaluation views in leg 7. Prepare the three caches and train leg 5.
+  two unsupported evaluation views in leg 7. Those three caches are ready. Independent
+  telemetry folds also pass on legs 1, 2, 4, and 8. Leg 1 passes native admission with 31
+  more cameras. Replacing one weak evaluation view admits 24 more in leg 2, for 202 total
+  across five legs. Legs 4 and 8 still each have one weak view after repair. Retain evaluation
+  counts and support thresholds on the next retry. The leg 1 cache is ready. Cache leg 2
+  and train the staged leg 5 patch.
   [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
   [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
   [Short-segment audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-short-subleg-geometry-candidates.json),
