@@ -125,7 +125,11 @@ done.
   Keep this candidate held. Run a second CPU mapper using only verified near-time
   edges from a copy of the saved match database. Limit same-face edges to 12 capture
   intervals and adjacent-face edges to six. Discard opposing-face edges. Verify
-  the extension against the stable stitch.
+  the extension against the stable stitch. The filter retains 2,627 of 3,559 verified
+  edges. The mapper recovers all 48 new poses and lowers their local leave-one-out
+  GPS RMS from 2.77 m to 0.53 m. The short trajectory still implies 36 m/s. A path
+  check anchored to the stable stitch retains 42 positions with a 5.71 m/s peak,
+  but misses five independent GPS fixes by 3.75 m RMS. Keep the extension held.
   The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and features with
   the last 24 accepted poses as overlap, then apply the same 16-anchor and eight-holdout
   registration check. Masks and features pass. The matching Job is queued. Start one
@@ -135,6 +139,8 @@ done.
   MediaSDK batch as an independent checkpoint.
   [Earlier extension trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-earlier-v1/trajectory-result.json)
   [Direct resection pose check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-resection-v1/invalid-pose-audit.json)
+  [Near-time match trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-temporal-v1/trajectory-result.json)
+  [Independent reference trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-temporal-v1/independent-reference-trajectory.json)
   [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
   [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
@@ -232,6 +238,10 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
+  Cores x004-y016 and x001-y016 complete. Seven of 105 cores now have verified
+  exports. The 105 ownership bounds and 55 held cells form a disjoint partition.
+  The checked output cores cover 22,680 m².
+  [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
   [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
   [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
   [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
@@ -368,7 +378,10 @@ done.
   discarding its best source for exceeding a fixed height tolerance. With a 0.15
   center-opacity threshold, it retains all 1,155 seed-supported cells and one
   source per cell. Trained seam height disagreement is 0.44 m median and 0.97 m p90.
-  Prepare an all-section comparison with the same policy after the nine trainers finish.
+  All nine trainers finish. The eight-leg comparison composes 1,848,407 Gaussians and
+  covers all 14,804 m² with admitted seed support. All nine sections contribute. This
+  output still has trained height disagreement, including a 1.43 m p90 at the leg 3–4
+  joins. Preserve the pose-checked coverage and assess the seams in the viewer.
   A bounded queue advances the remaining admitted legs.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
   viewer renders all 462,918 Gaussians.
@@ -379,6 +392,8 @@ done.
   [Leg 6 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg64k)
   [Legs 5–6 public seam test](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56terrain4k)
   [Legs 5–6 coverage comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56coverage4k)
+  [Eight-leg composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-nine-sections-coverage-result.json)
+  [Eight-leg coverage preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdroneeightlegs4k)
   [Legs 5–6 composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-result.json)
   [Trained terrain sensitivity](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-audit.json)
   [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
