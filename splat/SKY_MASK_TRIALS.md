@@ -111,6 +111,29 @@ coverage and leaves more sky opacity than raw PaGeR. Its 2k export contains 294,
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjda3mid2k), and
 [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360adjpagermid2k).
 
+## 190-position stitched walk
+
+Keep the same calibrated poses, seeds, split, loss weights, and 2,000-step 640 px
+Splatfacto schedule for each model. The inputs contain 650 training views and 71
+evaluation views. Reuse 548 source-verified score maps per model and infer 173 new
+views. PaGeR’s two CPU shards agree with their four GPU reference views per shard
+to within 0.11% of pixels at the 0.50 and 0.95 cutoffs.
+
+| Mask         | Sky-edge opacity ↓ | Protected skyline below half opacity ↓ | Foreground PSNR ↑ |
+| ------------ | -----------------: | -------------------------------------: | ----------------: |
+| DA3, 0.90    |             20.46% |                                 64.38% |          13.97 dB |
+| PaGeR, 0.95  |             33.82% |                                 41.46% |          14.53 dB |
+
+These measurements use the same 71 poses and the same SegFormer-defined regions.
+DA3 0.90 leaves less sky opacity. PaGeR 0.95 keeps more of the protected skyline,
+with 22.92 percentage points fewer foliage-band pixels below half opacity. The
+foreground scores measure the masked region, which differs from native whole-image PSNR.
+
+[DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k)
+and [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager952k).
+[Paired render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-sky-paired-metrics.json).
+Finish the raw 0.50 runs and the SegFormer control before selecting a wider-walk default.
+
 ## Reviewed canopy cleanup
 
 The visual review preferred the canopy-gap export. It starts from the skyline training

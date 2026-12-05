@@ -55,10 +55,17 @@ done.
       and four previously GPU-scored views per shard to check mask agreement. The first
       shard finishes 87 new views, with at most 0.11% disagreement on the checks. The
       second originally had no evaluation images and failed the native split check.
-      Its retry uses an evaluation panorama for the cross-device test. Train
-      DA3 at 0.50 and 0.90 and PaGeR at 0.50 and 0.95 with the same 650 training views,
-      fixed poses, point seeds, and 2,000-step schedule. Compare residual sky opacity and
-      protected canopy coverage on the same 71 held-out renders.
+      Its retry uses an evaluation panorama for the cross-device test. Both shards pass,
+      and the PaGeR 0.50 and 0.95 masks cover all 721 views. PaGeR 0.95 and DA3 0.90
+      train, export, and appear in the viewer. Their matched 71-render comparison gives
+      20.46% sky-edge opacity for DA3 and 33.82% for PaGeR. Protected skyline below
+      half opacity is 64.38% for DA3 and 41.46% for PaGeR. The first DA3 0.90 worker reaches
+      a node that no longer has its pinned image. The replacement uses fresh image probes.
+      DA3 0.50 starts after 89 minutes in the GPU queue. Its deadline now gives the worker
+      25 minutes from startup. Train the remaining variants with the same
+      650 training views, fixed poses, seeds, and 2,000-step schedule. Score all variants
+      on the same 71 held-out renders.
+      [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
@@ -100,7 +107,11 @@ done.
   The denser batch 13 seed fixes 74 time-interpolated poses and seven exact poses. It still
   registers none of the 36 earlier captures or the three withheld shared captures.
   Extract the preceding 786–798 s interval at 4 fps and reuse the first 24 accepted captures
-  as overlap. Keep the match checkpoints and qualify the overlap before appending either batch.
+  as overlap. The 48 new panoramas produce 192 views. The combined 288 views have prepared
+  masks and a native feature checkpoint. Bind the feature input to the new
+  prepared hash after the first reuse attempt checks an earlier cohort hash. Keep the
+  matching checkpoints. Freeze 16 exact overlap poses and verify the other eight and the
+  new segment independently before extending the stitch.
   [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
   [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
@@ -172,11 +183,23 @@ done.
   native admission and have caches. The bounded CPU queue finishes ten shards and admits
   75 cores total on the revised split. Widening the context at x008-y009 to 36% leaves that
   core unsupported. The first queued trainer rejects the batched cache because its recorded
-  absolute image paths use a different scratch root. One retry has a cache made at the
-  canonical trainer path. The other uses the original CPU cache and sets the trainer's
-  scratch path to the cache binding. A CPU check verifies its 59 training and four evaluation
-  paths and model hashes. Both trainers await a GPU. Resolve held cores and qualify the
-  corrected cache handoff before expanding training and composition.
+  absolute image paths use a different scratch root. Two 4k retries render in the viewer.
+  The first rebuilds its cache at the canonical path. The second reuses the original
+  cache at its bound scratch path after a CPU check of 59 training and four evaluation
+  paths and the model hashes. Its footprint covers all 219 one-metre cells occupied by
+  the original patch. Held-out PSNR is 8.79 dB versus 8.88 dB on different evaluation sets.
+  Start a bounded trainer queue for admitted cores.
+  An in-cluster image packages the maintained batched view-support diagnostics. Wider
+  contexts and batched replacements admit 28 more cores. Resuming saved replacements
+  also admits x006-y007. The inventory now includes 99 of 100 published cores plus five
+  additional cores on the original split. The last published core has 99 support-qualified
+  points against a floor of 100. An alternate reserve raises that count to 101 and passes
+  native checks using 60 training views and four evaluation views. Requalify 17 cells
+  touched by the swap before combining the alternate split with the other accepted cores.
+  [Uncapped x003-y004](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0044k)
+  [Uncapped x003-y005](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0054k)
+  [x003-y005 footprint audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-x003-y005-footprint-comparison.json)
+  [Last-core reserve audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-outer-eval-reserve-screen.json)
   [Native admission queue](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-inventory-native-admission-plan.json)
   [Balanced grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-balanced-edge-grid-summary.json)
   [Native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/p-qualified-grid-geometry-5eafa2f4.json)
@@ -281,9 +304,13 @@ done.
   two unsupported evaluation views in leg 7. Those three caches are ready. Independent
   telemetry folds also pass on legs 1, 2, 4, and 8. Leg 1 passes native admission with 31
   more cameras. Replacing weak evaluation views admits 24 cameras in leg 2 and 45 in leg 4,
-  for 247 total across six legs. Their caches are ready. Leg 8 still has one weak view after
-  the latest repair. A shorter leg 6 fit reaches 1.11 m horizontal RMS on a fresh check
-  against the 1.0 m threshold. Keep both held and train the staged leg 5 patch.
+  for 247 cameras across six legs. Their caches are ready. A shorter leg 6 interval uses
+  31 cameras with at most 0.83 m held-out horizontal GPS RMS. Native COLMAP track filtering
+  at 3 px admits 30 cameras and reduces the retained reprojection RMS from 2.49 to 0.91 px.
+  This brings the total to 277 across seven legs, and the leg 6 cache is ready.
+  Leg 8 still fails image-support checks. Leg 5 exports a 4k PLY and four evaluation
+  renders with 13.85 dB PSNR. The public viewer renders all 462,918 Gaussians.
+  [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
   [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
   [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
   [Short-segment audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-short-subleg-geometry-candidates.json),
