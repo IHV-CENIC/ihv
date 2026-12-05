@@ -665,7 +665,10 @@ also require deployment and verification entrypoints to consume only their direc
 
 COLMAP helper regressions keep image acquisition/preflight and output persistence in disjoint
 direct owners, prevent the removed aggregate helper from returning, and require the runner,
-container, local archive, and in-cluster build context to stage both owners.
+container, local archive, and in-cluster build context to stage both owners. The reconstruction
+helper tests run bash from `PATH` and need bash 4.4 or later, as in the COLMAP image. macOS
+`/bin/bash` is 3.2, so install a newer bash, for example with `brew install bash`. Each test
+shell stops after 60 seconds.
 
 The metric-dashboard generator test also checks its three direct grouped-layout owners: source
 reading tolerates optional existing exports, ordering preserves matched layout sequence before

@@ -313,15 +313,15 @@ _run_colmap_pair_matching() {
 _run_colmap_gpu_mapper() {
 	local logfile="$1"
 	shift
-	local stream_dir
-	stream_dir="$(mktemp -d "${WORK_DIR:-/work}/logs/gpu-mapper.XXXXXX")"
-	mkfifo "$stream_dir/output"
-	colmap mapper "$@" >"$stream_dir/output" 2>&1 &
-	local mapper_pid=$!
 	local fallback=0
 	local line
+	local mapper_fd
 	: >"$logfile"
-	while IFS= read -r line; do
+	# Read the mapper output through a pipe, not a named FIFO. On macOS a FIFO open can wait
+	# forever when the writer opens, writes, and stops before the reader wakes.
+	exec {mapper_fd}< <(colmap mapper "$@" 2>&1)
+	local mapper_pid=$!
+	while IFS= read -r line <&"$mapper_fd"; do
 		printf '%s\n' "$line"
 		printf '%s\n' "$line" >>"$logfile"
 		case "$line" in
@@ -331,10 +331,10 @@ _run_colmap_gpu_mapper() {
 			break
 			;;
 		esac
-	done <"$stream_dir/output"
+	done
+	exec {mapper_fd}<&-
 	local status=0
 	wait "$mapper_pid" || status=$?
-	rm -rf "$stream_dir"
 	if [[ "$fallback" == "1" ]]; then
 		die "GPU mapping used a CPU fallback; retain snapshots and resume with a CPU allocation"
 	fi

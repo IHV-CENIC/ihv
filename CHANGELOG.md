@@ -16,6 +16,11 @@
   journal products are now complete.
   [Product](tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
 
+- Read the COLMAP GPU mapper output through a pipe instead of a named FIFO. On macOS the FIFO
+  open could fail or wait forever when the mapper stopped before the reader woke, so the stage
+  could miss a CPU fallback or hang. The helper tests now need bash 4.4 or later and stop each
+  shell after 60 seconds. [Failure and fix](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
+
 - Speed up each writer comparison on the East mirror. Without a file list, `rclone checksum`
   opened every directory under the East claim in each batch, and one unreadable directory
   outside the batch failed the comparison. The writer now lists only the directories of the

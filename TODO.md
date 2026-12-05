@@ -182,13 +182,13 @@ done.
 
 ### Priority
 
-- [ ] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
-      parallel test run on macOS failed once in three runs at the CPU-fallback case of
-      `test_gpu_mapping_rejects_unusable_allocation_and_cpu_fallback`. Bash could not open the
-      FIFO for the read loop ("Interrupted system call"), so `_run_colmap_gpu_mapper` missed
-      the fallback line and returned 0. Check the loop status, stop the mapper on a read
-      failure, and test that path. The Splat session owns `splat/images/colmap-runner/`.
-      [Failure](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
+- [x] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
+      parallel test run on macOS failed once in three runs, because the FIFO open returned
+      `EINTR` and `_run_colmap_gpu_mapper` missed the CPU fallback. Under bash 5 the same race
+      made the open wait forever. The mapper output now goes through a process substitution,
+      which uses a pipe and has no open step. Linux has no such race, so production was not
+      affected. The tests need bash 4.4 or later from `PATH` and stop each shell after 60
+      seconds. [Failure and fix](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
 
 - [x] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
       network error. A DNS lookup failure (`EAI_AGAIN`) failed one image job at 07:00 UTC and
