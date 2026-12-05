@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+- Add interval summaries to the public sensor API at `/anonymous/v1/summaries`. For each alias
+  and interval, it returns the count, mean, minimum, maximum, first and last times, and last
+  value. ATMOS and matric frames are decoded first. A 31-day ATMOS window now returns all
+  88,759 readings as 744 hourly intervals in 5.5 seconds. A standby reply that ends early now
+  returns 502 on both routes, not a short page. Image `78648cf0` went live at 06:42 UTC.
+  [Live check](tmp/tasks/dev/map-chart-summaries/README.md)
+
 - Load the soil probe depths into the live map catalog. The table
   `gis.map_catalog_probe_depths` now holds 24 probes on 12 devices at 45.72 cm, each with an
   audit row. [Load](tmp/tasks/sensors/probe-depth-history-1204/README.md#live-load)

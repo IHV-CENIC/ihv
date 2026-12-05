@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 
 import { sensorDeviceName } from "../mapSensorPresentation";
 import { sensorHistoryClient } from "../sensorHistory";
-import type { SensorHistory, SensorIdentity } from "../sensorHistoryContract";
+import {
+  MAX_INTERVAL_SECONDS,
+  type SensorHistory,
+  type SensorIdentity,
+} from "../sensorHistoryContract";
 import { sensorOverlayBlocks, sensorOverlayModel } from "../sensorOverlay";
 import { defaultSensorWindow, type SensorOverlaySelection } from "../sensorView";
 import type { Sensor } from "../types";
@@ -36,13 +40,16 @@ export function useSensorOverlay(
     if (!measurement) return;
     const controller = new AbortController();
     const span = fixedWindow ?? defaultSensorWindow(Date.now());
+    // Each device needs one value for the whole window, so read the longest interval. After
+    // the chart reads this window at a shorter interval, the cache answers this read.
     sensorHistoryClient
-      .read(
+      .summaries(
         {
           measurement,
           start: new Date(span.start).toISOString(),
           stop: new Date(span.stop).toISOString(),
         },
+        MAX_INTERVAL_SECONDS,
         controller.signal,
       )
       .then(async (history) => {

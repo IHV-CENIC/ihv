@@ -1,25 +1,33 @@
-/** Read bounded anonymous history with pagination, cancellation and a success cache. */
+/** Read bounded anonymous interval summaries with cancellation and a success cache. */
 
 import {
-  MAX_PAGES,
-  PAGE_SIZE,
   MEASUREMENT_NAME,
+  checkSummaryInterval,
   normalizeSensorHistorySelection,
   sensorHistoryObject,
-  sensorHistoryTimestamp,
   sensorIdentities,
-  validateApiReading,
+  sensorSummaryHistory,
   type SensorHistory,
   type SensorHistorySelection,
   type SensorIdentity,
-  type SensorReading,
 } from "./sensorHistoryContract.ts";
 
 const API = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1";
-// A full page without inventory metadata is about 0.7 MB.
-const MAX_BYTES = 2 * 1024 * 1024;
+// A response at the chart interval with more than 20,000 intervals cannot be charted. In the
+// API format each interval takes at most about 300 bytes.
+const MAX_BYTES = 8 * 1024 * 1024;
 const CACHE_MILLISECONDS = 60_000;
 const CACHE_ENTRIES = 8;
+
+/** A cached summary of one window. `windowKey` names the window without its interval. */
+type CacheEntry = { windowKey: string; expires: number; history: SensorHistory };
+
+/** A response above the size limit. Its message names the change that makes it smaller. */
+class ResponseTooLarge extends Error {
+  constructor() {
+    super("The sensor response is too large. Select a longer interval or a shorter window.");
+  }
+}
 
 async function boundedJson(response: Response): Promise<unknown> {
   const reader = response.body?.getReader();
@@ -33,7 +41,7 @@ async function boundedJson(response: Response): Promise<unknown> {
       size += value.byteLength;
       if (size > MAX_BYTES) {
         await reader.cancel();
-        throw new Error("The sensor response exceeds the size limit.");
+        throw new ResponseTooLarge();
       }
       chunks.push(value);
     }
@@ -53,39 +61,12 @@ async function boundedJson(response: Response): Promise<unknown> {
   }
 }
 
-function pageFor(
-  value: unknown,
-  selection: SensorHistorySelection,
-  offset: number,
-  identities: ReadonlyMap<string, SensorIdentity>,
-): { readings: SensorReading[]; nextOffset: number | null } {
-  const page = sensorHistoryObject(value);
-  const start = sensorHistoryTimestamp(selection.start);
-  const stop = sensorHistoryTimestamp(selection.stop);
-  if (
-    page.source !== "influxdb-standby" ||
-    page.measurement !== selection.measurement ||
-    sensorHistoryTimestamp(page.start) !== start ||
-    sensorHistoryTimestamp(page.stop) !== stop ||
-    page.limit !== PAGE_SIZE ||
-    page.offset !== offset ||
-    !Array.isArray(page.readings) ||
-    page.readings.length > PAGE_SIZE ||
-    (page.next_offset !== null && page.next_offset !== offset + PAGE_SIZE)
-  ) {
-    throw new Error("The sensor response does not match the selected window.");
-  }
-  const readings = page.readings.map((value: unknown) =>
-    validateApiReading(value, selection, identities),
-  );
-  return { readings, nextOffset: page.next_offset as number | null };
-}
-
-/** Own fixed-window pagination, cancellation, validation and the bounded success cache. */
+/** Own summary requests, cancellation, validation and the bounded success cache. */
 export class SensorHistoryClient {
   private readonly request: typeof fetch;
   private readonly now: () => number;
-  private readonly cache = new Map<string, { expires: number; history: SensorHistory }>();
+  // Keyed by window and interval. A finer copy of a window can answer a coarser request.
+  private readonly cache = new Map<string, CacheEntry>();
   // The sensor list changes only when the API deploys, so keep the first valid copy.
   private sensors: Map<string, SensorIdentity> | null = null;
 
@@ -117,8 +98,9 @@ export class SensorHistoryClient {
       const value = await boundedJson(response);
       signal.throwIfAborted();
       return value;
-    } catch {
+    } catch (failure) {
       signal.throwIfAborted();
+      if (failure instanceof ResponseTooLarge) throw failure;
       throw new Error("The sensor response could not be read.");
     }
   }
@@ -154,50 +136,62 @@ export class SensorHistoryClient {
     return this.identities(signal ? AbortSignal.any([signal, deadline]) : deadline);
   }
 
-  /** Read up to four serialized pages; a non-null nextOffset means partial history. */
-  async read(input: SensorHistorySelection, signal?: AbortSignal): Promise<SensorHistory> {
+  /** Return a cached copy whose interval divides the requested one, the coarsest first. */
+  private cached(windowKey: string, intervalSeconds: number): SensorHistory | null {
+    for (const [key, entry] of this.cache)
+      if (entry.expires <= this.now()) this.cache.delete(key);
+    const [best] = [...this.cache]
+      .filter(
+        ([, entry]) =>
+          entry.windowKey === windowKey &&
+          intervalSeconds % entry.history.intervalSeconds === 0,
+      )
+      .sort(([, a], [, b]) => b.history.intervalSeconds - a.history.intervalSeconds);
+    if (!best) return null;
+    // Move the hit to the end, so eviction removes the least recently used entry.
+    this.cache.delete(best[0]);
+    this.cache.set(...best);
+    return structuredClone(best[1].history);
+  }
+
+  /**
+   * Read the summaries of one window in intervals that divide the requested interval.
+   *
+   * A cached copy at a finer interval of the same window answers without a request, so the
+   * result interval can be finer than the request. Callers merge the intervals they need.
+   */
+  async summaries(
+    input: SensorHistorySelection,
+    intervalSeconds: number,
+    signal?: AbortSignal,
+  ): Promise<SensorHistory> {
     signal?.throwIfAborted();
     const selection = normalizeSensorHistorySelection(input);
-    const key = JSON.stringify(selection);
-    const cached = this.cache.get(key);
-    if (cached && cached.expires > this.now()) {
-      this.cache.delete(key);
-      this.cache.set(key, cached);
-      return structuredClone(cached.history);
-    }
-    this.cache.delete(key);
+    checkSummaryInterval(selection, intervalSeconds);
+    const windowKey = JSON.stringify(selection);
+    const cached = this.cached(windowKey, intervalSeconds);
+    if (cached) return cached;
     const deadline = AbortSignal.timeout(60_000);
     const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
     const identities = await this.identities(requestSignal);
-    const readings: SensorReading[] = [];
-    let pages = 0;
-    let nextOffset: number | null = 0;
-    while (nextOffset !== null && pages < MAX_PAGES) {
-      requestSignal.throwIfAborted();
-      const params = new URLSearchParams({
-        ...selection,
-        limit: String(PAGE_SIZE),
-        offset: String(nextOffset),
-      });
-      const page = pageFor(
-        await this.get(`readings?${params}`, requestSignal),
-        selection,
-        nextOffset,
-        identities,
-      );
-      readings.push(...page.readings);
-      nextOffset = page.nextOffset;
-      pages += 1;
-    }
-    requestSignal.throwIfAborted();
-    const history = {
+    const params = new URLSearchParams({
+      ...selection,
+      interval_seconds: String(intervalSeconds),
+    });
+    const body = await this.get(`summaries?${params}`, requestSignal);
+    const history = sensorSummaryHistory(
+      body,
       selection,
-      readings,
-      pages,
-      nextOffset,
-      fetchedAt: new Date(this.now()).toISOString(),
-    };
-    this.cache.set(key, { history, expires: this.now() + CACHE_MILLISECONDS });
+      intervalSeconds,
+      identities,
+      new Date(this.now()).toISOString(),
+    );
+    requestSignal.throwIfAborted();
+    this.cache.set(JSON.stringify([selection, intervalSeconds]), {
+      windowKey,
+      history,
+      expires: this.now() + CACHE_MILLISECONDS,
+    });
     if (this.cache.size > CACHE_ENTRIES) this.cache.delete(this.cache.keys().next().value!);
     return structuredClone(history);
   }

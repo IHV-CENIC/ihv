@@ -5,8 +5,7 @@ import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { sensorHistoryClient } from "../sensorHistory";
-import { aggregateSensorHistory } from "../sensorHistoryAggregation";
-import type { SensorHistory } from "../sensorHistoryContract";
+import type { SensorHistory, SensorHistorySelection } from "../sensorHistoryContract";
 import { SENSOR_OVERLAY_STATISTIC_LABELS, type SensorOverlay } from "../sensorOverlay";
 import {
   chartedDeviceColors,
@@ -24,7 +23,7 @@ import {
   focusedSensors,
   MAX_COMPARED_SENSORS,
   sensorChartMeasurements,
-  sensorChartModel,
+  sensorChartProjection,
   type SensorChartStatistic,
 } from "../sensorChart";
 import { SensorHistoryChart } from "./SensorHistoryChart";
@@ -39,9 +38,10 @@ const DAY = 24 * HOUR;
  * Load explicit UTC windows and compare up to eight public aliases, first those of a map focus.
  *
  * While the map colors by a reading, the dialog starts from the map settings. Each load and each
- * statistic change on loaded readings shares the measurement, window, and statistic through
+ * statistic change on a loaded window shares the measurement, window, and statistic through
  * `onShare`. Each change of the charted devices goes to the map through `onChartDevices`. When
- * the map colors the loaded window, the observation table shows the map colors.
+ * the map colors the loaded window, the observation table shows the map colors. A coarser
+ * interval merges the loaded intervals. A finer interval reads the loaded window again.
  */
 export default function SensorHistoryDialog({
   focus,
@@ -63,8 +63,10 @@ export default function SensorHistoryDialog({
   );
   const dialog = useRef<HTMLDialogElement | null>(null);
   const pending = useRef<AbortController | null>(null);
-  // The settings of the readings on screen, or null before a successful load.
+  // The settings of the window on screen, or null before a successful load.
   const shown = useRef<SensorChartSettings | null>(null);
+  // Days before the window of the last load, so a repeat read keeps the earlier window.
+  const comparedDays = useRef(0);
   const [available, setAvailable] = useState<ReturnType<typeof sensorChartMeasurements>>([]);
   const [measurement, setMeasurement] = useState(initial.measurement);
   const [discoveryAttempt, setDiscoveryAttempt] = useState(0);
@@ -125,39 +127,32 @@ export default function SensorHistoryDialog({
 
   // Aliases of the focused map sensors in the loaded history, or null without a focus.
   const focusMatches = useMemo(
-    () => (history && focus ? focusedSensors(history.readings, focus.devices) : null),
+    () => (history && focus ? focusedSensors(history.series, focus.devices) : null),
     [history, focus],
   );
 
-  const projection = useMemo(() => {
-    if (!history) return null;
-    try {
-      return {
-        model: sensorChartModel(
-          aggregateSensorHistory(history, interval),
-          selected,
-          statistic,
-          earlier && {
-            history: aggregateSensorHistory(earlier.history, interval),
-            offsetDays: earlier.offsetDays,
-          },
-        ),
-        error: "",
-      };
-    } catch (failure) {
-      return {
-        model: null,
-        error: failure instanceof Error ? failure.message : "History could not be summarized.",
-      };
-    }
-  }, [history, earlier, interval, selected, statistic]);
+  // Null while the loaded windows need a repeat read for a shorter interval.
+  const projection = useMemo(
+    () => history && sensorChartProjection(history, earlier, interval, selected, statistic),
+    [history, earlier, interval, selected, statistic],
+  );
+
+  useEffect(() => {
+    if (history && !busy && !projection) void load({ selection: history.selection, interval });
+  }, [history, busy, projection, interval]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void load();
   }
 
-  async function load() {
+  /**
+   * Read the form window, or with `refine` read the loaded window again at a shorter interval.
+   * A repeat read keeps the shared settings, the selected sensors, and the earlier window.
+   */
+  async function load(
+    refine: { selection: SensorHistorySelection; interval: number } | null = null,
+  ) {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -165,40 +160,58 @@ export default function SensorHistoryDialog({
     setEarlierError("");
     setHistory(null);
     setEarlier(null);
-    setSelected([]);
     setBusy(true);
-    shown.current = null;
-    const startTime = Date.parse(`${start}Z`);
-    const stopTime = Date.parse(`${stop}Z`);
+    if (!refine) {
+      setSelected([]);
+      shown.current = null;
+      comparedDays.current = offsetDays;
+    }
+    const days = comparedDays.current;
     try {
-      const result = await sensorHistoryClient.read(
-        {
-          measurement,
-          start: new Date(startTime).toISOString(),
-          stop: new Date(stopTime).toISOString(),
-        },
+      const startTime = Date.parse(`${start}Z`);
+      const stopTime = Date.parse(`${stop}Z`);
+      const selection = refine?.selection ?? {
+        measurement,
+        start: new Date(startTime).toISOString(),
+        stop: new Date(stopTime).toISOString(),
+      };
+      const seconds = (refine?.interval ?? interval) / 1000;
+      const result = await sensorHistoryClient.summaries(
+        selection,
+        seconds,
         controller.signal,
       );
       if (controller.signal.aborted) return;
       setHistory(result);
-      shown.current = { measurement, statistic, window: { start: startTime, stop: stopTime } };
-      onShare(shown.current);
-      setSelected(
-        focusedSensors(result.readings, focus?.devices ?? null).slice(0, MAX_COMPARED_SENSORS),
-      );
-      if (offsetDays) {
+      if (refine) {
+        setSelected((current) =>
+          current.filter((alias) => result.series.some(({ sensor }) => sensor === alias)),
+        );
+      } else {
+        shown.current = {
+          measurement,
+          statistic,
+          window: { start: startTime, stop: stopTime },
+        };
+        onShare(shown.current);
+        setSelected(
+          focusedSensors(result.series, focus?.devices ?? null).slice(0, MAX_COMPARED_SENSORS),
+        );
+      }
+      if (days) {
         // Show the loaded window first. An earlier-window failure only removes the overlay.
-        const shift = offsetDays * DAY;
+        const shift = days * DAY;
         try {
-          const before = await sensorHistoryClient.read(
+          const before = await sensorHistoryClient.summaries(
             {
-              measurement,
-              start: new Date(startTime - shift).toISOString(),
-              stop: new Date(stopTime - shift).toISOString(),
+              measurement: selection.measurement,
+              start: new Date(Date.parse(selection.start) - shift).toISOString(),
+              stop: new Date(Date.parse(selection.stop) - shift).toISOString(),
             },
+            seconds,
             controller.signal,
           );
-          if (!controller.signal.aborted) setEarlier({ history: before, offsetDays });
+          if (!controller.signal.aborted) setEarlier({ history: before, offsetDays: days });
         } catch (failure) {
           if (!controller.signal.aborted)
             setEarlierError(
@@ -221,7 +234,7 @@ export default function SensorHistoryDialog({
   }, [model, onChartDevices]);
   const chartOverlay = history ? overlayForChart(overlay, history.selection) : null;
 
-  // The chart aggregates the loaded readings again without a read, so the map follows at once.
+  // The chart summarizes the loaded intervals again without a read. The map follows at once.
   function changeStatistic(next: SensorChartStatistic) {
     setStatistic(next);
     if (!shown.current) return;
@@ -366,9 +379,6 @@ export default function SensorHistoryDialog({
             Loaded window: <time>{history.selection.start}</time> to{" "}
             <time>{history.selection.stop}</time>. Fetched <time>{model.fetchedAt}</time>.
           </p>
-          {model.partial ? (
-            <PartialWarning label="Partial history" newestTime={model.newestTime} />
-          ) : null}
           {model.comparison ? (
             <p className="sensor-history-note">
               Dashed lines show the window {model.comparison.label}:{" "}
@@ -378,12 +388,6 @@ export default function SensorHistoryDialog({
                 ? ` ${model.comparison.missing} selected ${model.comparison.missing === 1 ? "sensor has" : "sensors have"} no reading in it.`
                 : ""}
             </p>
-          ) : null}
-          {model.comparison?.partial ? (
-            <PartialWarning
-              label="Partial earlier window"
-              newestTime={model.comparison.newestTime}
-            />
           ) : null}
           {earlierError ? <p role="alert">{earlierError}</p> : null}
           {model.availableSensors.length ? (
@@ -417,9 +421,8 @@ export default function SensorHistoryDialog({
               </fieldset>
               {focus && focusMatches?.length === 0 ? (
                 <p role="status">
-                  {model.partial
-                    ? `No readings from ${focus.title} in the loaded part of this window. Choose a shorter window.`
-                    : `No readings from ${focus.title} for this measurement in this window. Choose another measurement or window.`}
+                  No readings from {focus.title} for this measurement in this window. Choose
+                  another measurement or window.
                 </p>
               ) : null}
               {focus && focusMatches && focusMatches.length > MAX_COMPARED_SENSORS ? (
@@ -472,20 +475,5 @@ export default function SensorHistoryDialog({
         </section>
       ) : null}
     </dialog>
-  );
-}
-
-/** Name the end of a partial load. The API returns the oldest readings first. */
-function PartialWarning({ label, newestTime }: { label: string; newestTime: string | null }) {
-  return (
-    <p role="status" className="sensor-history-warning">
-      {label}: the page limit was reached.{" "}
-      {newestTime ? (
-        <>
-          Readings after <time>{newestTime}</time> are not loaded.{" "}
-        </>
-      ) : null}
-      Choose a shorter window to load all readings.
-    </p>
   );
 }

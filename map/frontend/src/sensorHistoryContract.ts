@@ -6,32 +6,46 @@ export type SensorHistorySelection = {
   stop: string;
 };
 
-export type SensorReading = {
-  time: string;
-  sensor: string;
-  measurement: string;
-  value: number;
-  /** Approved inventory fields joined from the public sensor list; null when it has none. */
+/** Approved inventory fields of one alias from the sensor list, or null without them. */
+export type SensorIdentity = {
   device_name: string | null;
   block: string | null;
   label: string | null;
 };
 
-/** Display fields of one public sensor alias. */
-export type SensorIdentity = Pick<SensorReading, "device_name" | "block" | "label">;
-
-export type SensorHistory = {
-  selection: SensorHistorySelection;
-  readings: SensorReading[];
-  fetchedAt: string;
-  pages: number;
-  nextOffset: number | null;
+/** Mergeable statistics of the readings of one alias in one or more whole intervals. */
+export type SensorSummary = {
+  count: number;
+  mean: number;
+  min: number;
+  max: number;
+  /** Source times of the first and last reading, with their full precision and offset. */
+  firstTime: string;
+  lastTime: string;
+  /** The last reading. At an equal time the API puts the larger value last. */
+  lastValue: number;
 };
 
-/** Maximum readings in one anonymous API page. */
-export const PAGE_SIZE = 5000;
-/** Maximum serialized pages retained in one history result. */
-export const MAX_PAGES = 4;
+/** One interval with at least one reading. It starts a whole number of intervals after the
+ * window start. */
+export type SensorSummaryBucket = SensorSummary & { start: string };
+
+/** The non-empty intervals of one alias in time order, with its inventory fields. */
+export type SensorSeries = SensorIdentity & { sensor: string; buckets: SensorSummaryBucket[] };
+
+/** Interval summaries of one measurement and window. */
+export type SensorHistory = {
+  selection: SensorHistorySelection;
+  intervalSeconds: number;
+  series: SensorSeries[];
+  fetchedAt: string;
+};
+
+/** The longest interval of the public summaries endpoint. */
+export const MAX_INTERVAL_SECONDS = 24 * 60 * 60;
+const MIN_INTERVAL_SECONDS = 60;
+// The endpoint returns at most this many intervals of one alias.
+const MAX_INTERVALS = 10_000;
 export const MEASUREMENT_NAME = /^[a-z][a-z0-9_]{0,79}$/;
 const DAY = 24 * 60 * 60 * 1000;
 const ALIAS = /^sensor-[0-9a-f]{24}$/;
@@ -80,6 +94,15 @@ export function sensorHistoryTimestamp(value: unknown): number {
   )
     return NaN;
   return Date.parse(value);
+}
+
+/** Order source times at full precision. Date values stop at milliseconds. */
+function nanoseconds(time: string): bigint {
+  const fraction = /\.(\d{1,9})/.exec(time)?.[1] ?? "";
+  return (
+    BigInt(sensorHistoryTimestamp(time)) * 1_000_000n +
+    BigInt(fraction.padEnd(9, "0").slice(3))
+  );
 }
 
 /** Validate and normalize one bounded measurement window. */
@@ -135,42 +158,121 @@ export function sensorIdentities(value: unknown): Map<string, SensorIdentity> {
   return result;
 }
 
-/** Validate one source reading and retain only its public fields. */
-export function validateSensorReading(
-  value: unknown,
+/** Reject an interval that the API does not accept for this window. */
+export function checkSummaryInterval(
   selection: SensorHistorySelection,
-): SensorReading {
-  const row = sensorHistoryObject(value);
-  const time = sensorHistoryTimestamp(row.time);
+  intervalSeconds: number,
+): void {
+  const span =
+    sensorHistoryTimestamp(selection.stop) - sensorHistoryTimestamp(selection.start);
   if (
-    typeof row.sensor !== "string" ||
-    !ALIAS.test(row.sensor) ||
-    row.measurement !== selection.measurement ||
-    !Number.isFinite(time) ||
-    time < sensorHistoryTimestamp(selection.start) ||
-    time >= sensorHistoryTimestamp(selection.stop) ||
-    typeof row.value !== "number" ||
-    !Number.isFinite(row.value)
+    !Number.isSafeInteger(intervalSeconds) ||
+    intervalSeconds < MIN_INTERVAL_SECONDS ||
+    intervalSeconds > MAX_INTERVAL_SECONDS
   ) {
-    throw new Error("The sensor response contains an invalid reading.");
+    throw new Error("Select an interval of 1 minute to 1 day.");
   }
-  // Copy only the public contract, even if a future server adds other fields.
+  if (Math.ceil(span / (intervalSeconds * 1000)) > MAX_INTERVALS) {
+    throw new Error("Select a longer interval or a shorter window.");
+  }
+}
+
+const invalidSummary = () => new Error("The sensor response contains an invalid summary.");
+
+/** Return a finite number, or throw for an invalid summary. */
+function finite(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) throw invalidSummary();
+  return value;
+}
+
+/** Validate one API interval of the window and copy only its public fields. */
+function summaryBucket(
+  value: unknown,
+  windowStart: number,
+  windowStop: number,
+  intervalMilliseconds: number,
+): SensorSummaryBucket {
+  const item = sensorHistoryObject(value);
+  const start = sensorHistoryTimestamp(item.start);
+  const stop = Math.min(windowStop, start + intervalMilliseconds);
+  const first = sensorHistoryTimestamp(item.first_time);
+  const last = sensorHistoryTimestamp(item.last_time);
+  const [mean, min, max, lastValue] = [item.mean, item.min, item.max, item.last_value].map(
+    finite,
+  );
+  if (
+    (start - windowStart) % intervalMilliseconds !== 0 ||
+    start < windowStart ||
+    start >= windowStop ||
+    !Number.isSafeInteger(item.count) ||
+    (item.count as number) < 1 ||
+    min > max ||
+    lastValue < min ||
+    lastValue > max ||
+    !(first >= start && last < stop) ||
+    nanoseconds(item.first_time as string) > nanoseconds(item.last_time as string)
+  ) {
+    throw invalidSummary();
+  }
   return {
-    time: row.time as string,
-    sensor: row.sensor,
-    measurement: selection.measurement,
-    value: row.value,
-    ...inventoryFields(row),
+    start: item.start as string,
+    count: item.count as number,
+    mean,
+    min,
+    max,
+    firstTime: item.first_time as string,
+    lastTime: item.last_time as string,
+    lastValue,
   };
 }
 
-/** Validate one API reading and take its display fields only from the sensor list. */
-export function validateApiReading(
+/**
+ * Validate one summaries response of the requested window and interval.
+ *
+ * Each alias takes its display fields only from the sensor list, never from the response.
+ */
+export function sensorSummaryHistory(
   value: unknown,
   selection: SensorHistorySelection,
+  intervalSeconds: number,
   identities: ReadonlyMap<string, SensorIdentity>,
-): SensorReading {
-  const row = sensorHistoryObject(value);
-  const identity = identities.get(row.sensor as string) ?? UNKNOWN_SENSOR;
-  return validateSensorReading({ ...row, ...identity }, selection);
+  fetchedAt: string,
+): SensorHistory {
+  const body = sensorHistoryObject(value);
+  const windowStart = sensorHistoryTimestamp(selection.start);
+  const windowStop = sensorHistoryTimestamp(selection.stop);
+  if (
+    body.source !== "influxdb-standby" ||
+    body.measurement !== selection.measurement ||
+    sensorHistoryTimestamp(body.start) !== windowStart ||
+    sensorHistoryTimestamp(body.stop) !== windowStop ||
+    body.interval_seconds !== intervalSeconds ||
+    !Array.isArray(body.series) ||
+    body.series.length > MAX_SENSORS
+  ) {
+    throw new Error("The sensor response does not match the selected window.");
+  }
+  const seen = new Set<string>();
+  const series = body.series.map((value: unknown): SensorSeries => {
+    const item = sensorHistoryObject(value);
+    const sensor = item.sensor;
+    if (
+      typeof sensor !== "string" ||
+      !ALIAS.test(sensor) ||
+      seen.has(sensor) ||
+      !Array.isArray(item.buckets) ||
+      !item.buckets.length
+    ) {
+      throw invalidSummary();
+    }
+    seen.add(sensor);
+    const buckets = item.buckets.map((bucket: unknown) =>
+      summaryBucket(bucket, windowStart, windowStop, intervalSeconds * 1000),
+    );
+    // Intervals arrive in time order, each at most once.
+    const starts = buckets.map(({ start }) => sensorHistoryTimestamp(start));
+    if (starts.some((start, i) => i && start <= starts[i - 1])) throw invalidSummary();
+    return { sensor, ...(identities.get(sensor) ?? UNKNOWN_SENSOR), buckets };
+  });
+  return { selection, intervalSeconds, series, fetchedAt };
 }
