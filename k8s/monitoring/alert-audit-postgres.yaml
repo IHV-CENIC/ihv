@@ -49,7 +49,8 @@ metadata:
     app.kubernetes.io/part-of: ihv-observability
 spec:
   instances: 1
-  imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+  # Dockerfile.alert-audit-postgres adds barman-cloud and keeps the Alpine data owner, 70:70.
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:461c0cb1cfc3557dacf82436bd847e04f9fe684772b163487728de5ffd7dd1b8
   postgresUID: 70
   postgresGID: 70
   enableSuperuserAccess: false
@@ -93,6 +94,23 @@ spec:
   walStorage:
     storageClass: rook-ceph-block
     size: 5Gi
+  # Archive WAL off-region. No retentionPolicy: removing archived objects needs approval.
+  backup:
+    barmanObjectStore:
+      destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal-trial/ihv-alert-audit-postgres
+      endpointURL: https://s3-east.nrp-nautilus.io
+      s3Credentials:
+        accessKeyId:
+          name: s3-credentials
+          key: AWS_ACCESS_KEY_ID
+        secretAccessKey:
+          name: s3-credentials
+          key: AWS_SECRET_ACCESS_KEY
+      wal:
+        compression: gzip
+        maxParallel: 2
+      data:
+        compression: gzip
   # Both names permit a guarded return from East. West remains the global primary.
   replica:
     primary: ihv-alert-audit-postgres

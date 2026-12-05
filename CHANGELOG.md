@@ -2,6 +2,35 @@
 
 ## 2026-12-05
 
+- Finish the move to failure runtime `9e6df983`. The natural sorter run at 09:00 UTC passed in
+  78 seconds and reused all 99 sets. The install script then moved the sorter at 09:01 UTC.
+  Server diffs of all 34 consumers were then empty. The first runs of the restart senders and
+  one daily copy come on December 6 and 7.
+  [Group 5](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#group-5-and-final-diffs)
+
+- Run the East alert-audit mirror on the same archive image as West. A failover makes it the
+  writer, and it had no archive tools on Alpine PostgreSQL 18.6. It restarted at 08:57 UTC, was
+  down about 30 seconds, and streams again on PostgreSQL 18.7. A test now requires the same
+  image and data owner in both manifests.
+  [East mirror](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#east-mirror-on-the-archive-image)
+
+- Admit the approved June 8 Big 2 processor. Metadata Job `555e749d` read all 3,728 images, and
+  the user approved the retry. The deployed code queued it after a server dry run of the
+  processor. A guarded write between scheduled ticks added the queued entry to the survey
+  journal. The 08:50 UTC tick created processor `…-big-d70c2349` (UID `333da5e1`) at 08:53 UTC
+  on a West node, and the journal shows `local_odm_submitted`.
+  [Retry](tmp/tasks/dev/june8-big2-retry-20261205/README.md)
+
+- Archive WAL from the West alert-audit database, and prove a restore from the archive. CI
+  published `ihv-alert-audit-postgres`, and tag `18.7-ihv.1` names its digest, because
+  CloudNativePG reads the PostgreSQL version from the tag. The cluster moved to that image at
+  08:42 UTC with archiving and no retention policy, and the database was down for about 3
+  minutes. The first base backup completed at 08:48 UTC. Drill cluster
+  `ihv-alert-audit-wal-drill-east` recovered in East and matched the West rows at 08:47 UTC.
+  `IHVAlertAuditWALArchiveFailing` now fires only while the newest archive attempt failed, so a
+  three-minute S3 outage that recovers does not page. The cluster manifest matches live.
+  [Repeat](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#repeat-on-december-5-with-the-uid-70-image)
+
 - Move the InfluxDB standby to West storage and West nodes. The standby stopped at 08:07:51
   UTC, a copy Job moved its 730 MB data directory to claim `influxdb-standby-west-data` and
   matched all 2,839 files, and the standby was ready at about 08:24:50 UTC. The registry now

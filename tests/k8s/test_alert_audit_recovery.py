@@ -651,23 +651,38 @@ def test_mirror_alert_rejects_unknown_roles_without_requiring_writer_receivers(
 
 
 @pytest.mark.parametrize(
-    ("failed", "fires"),
+    ("failed", "failed_at", "archived_at", "eval_time", "fires"),
     [
-        pytest.param("0+0x30", False, id="archiving"),
-        pytest.param("0+0x5 1+0x25", False, id="one-failure-then-recovery"),
-        pytest.param("0+0x5 1+1x25", True, id="failing-for-ten-minutes"),
+        pytest.param("0+0x30", "0+0x30", "300+0x30", "28m", False, id="archiving"),
+        # A three-minute S3 outage that recovers must not page ten minutes later.
+        pytest.param(
+            "0+0x5 1 2 3+0x22",
+            "0+0x5 360 420 480+0x22",
+            "300+0x8 540+0x21",
+            "16m",
+            False,
+            id="burst-then-recovery",
+        ),
+        pytest.param(
+            "0+0x5 1+1x25",
+            "0+0x5 360+60x25",
+            "300+0x30",
+            "28m",
+            True,
+            id="failing-for-ten-minutes",
+        ),
     ],
 )
 def test_wal_archive_failures_alert_before_the_wal_volume_fills(
-    tmp_path: Path, failed: str, fires: bool
+    tmp_path: Path, failed: str, failed_at: str, archived_at: str, eval_time: str, fires: bool
 ) -> None:
     """A failed archiver keeps WAL on the volume, which fills in about 20 hours."""
     resources = _documents("alert-audit-monitoring.yaml")
     monitor = next(item for item in resources if item["kind"] == "ServiceMonitor")
     metrics_regex = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
     for name in (
-        "cnpg_pg_stat_archiver_failed_count",
-        "cnpg_pg_stat_archiver_archived_count",
+        "cnpg_pg_stat_archiver_last_failed_time",
+        "cnpg_pg_stat_archiver_last_archived_time",
         "cnpg_pg_stat_archiver_seconds_since_last_archival",
         "cnpg_collector_pg_wal_archive_status",
     ):
@@ -678,17 +693,18 @@ def test_wal_archive_failures_alert_before_the_wal_volume_fills(
         if item.get("alert") == "IHVAlertAuditWALArchiveFailing"
     )
     assert rule["labels"]["severity"] == "critical"
-    series = (
-        'cnpg_pg_stat_archiver_failed_count{namespace="ihv-cenic",ihv_audit_region="west",'
+    labels = (
+        '{namespace="ihv-cenic",ihv_audit_region="west",'
         'service="ihv-alert-audit-postgres-metrics",pod="ihv-alert-audit-postgres-1"}'
     )
+    other = labels.replace('namespace="ihv-cenic"', 'namespace="other"')
     inputs = [
-        {"series": series, "values": failed},
+        {"series": "cnpg_pg_stat_archiver_failed_count" + labels, "values": failed},
+        {"series": "cnpg_pg_stat_archiver_last_failed_time" + labels, "values": failed_at},
+        {"series": "cnpg_pg_stat_archiver_last_archived_time" + labels, "values": archived_at},
         # Another namespace must not alert.
-        {
-            "series": series.replace('namespace="ihv-cenic"', 'namespace="other"'),
-            "values": "0+1x30",
-        },
+        {"series": "cnpg_pg_stat_archiver_last_failed_time" + other, "values": "360+60x30"},
+        {"series": "cnpg_pg_stat_archiver_last_archived_time" + other, "values": "300+0x30"},
     ]
     annotations = {
         name: text.replace("{{ $labels.ihv_audit_region }}", "west")
@@ -708,4 +724,4 @@ def test_wal_archive_failures_alert_before_the_wal_volume_fills(
         if fires
         else []
     )
-    _replay_rule(tmp_path, rule, inputs, expected, "28m")
+    _replay_rule(tmp_path, rule, inputs, expected, eval_time)

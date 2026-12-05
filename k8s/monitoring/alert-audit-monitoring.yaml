@@ -239,9 +239,11 @@ spec:
               space, or its capacity statistics are missing for five minutes. Check actual
               usage and expand capacity before the reserve is exhausted. Preserve claims.
         - alert: IHVAlertAuditWALArchiveFailing
+          # The newest attempt failed and no segment was archived after it.
           expr: >-
             max by (namespace, ihv_audit_region) (
-              increase(cnpg_pg_stat_archiver_failed_count{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}[10m]) > 0
+              cnpg_pg_stat_archiver_last_failed_time{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}
+              > cnpg_pg_stat_archiver_last_archived_time{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}
             )
           for: 10m
           labels:

@@ -354,8 +354,8 @@ done.
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
-  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the batch move to
-  `9e6df983` after the December 5 gate checks.
+  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the subtask below,
+  and the user's decision about the East writer and reader.
   - [WAIT] Wrap the five other data-protection CronJobs: `chirpstack-archive-backup-east`,
     `map-dagster-artifacts-east`, `qdrant-snapshot-east`, `regional-s3-artifacts-central`, and
     `regional-s3-artifacts-east`. At 09:30 UTC on December 3,
@@ -404,8 +404,12 @@ done.
     command word. That CronJob runs the Python wrapper from its `ihv-alert-audit-backup` image,
     and its `timeout 1100` ends the command before the 1,200-second deadline. It gets the new
     wrapper with its next image pin.
-    [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md) Wait: the batch move to
-    `9e6df983` after the December 5 gate checks.
+    [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md) The batch move put all
+    five on runtime `9e6df983` at 05:28 UTC on December 5. The ChirpStack backup and both
+    regional copies passed on it the same morning.
+    [Move](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#move-december-5) Wait: the
+    first runs on `9e6df983` of `qdrant-snapshot-east` at 03:43 UTC and
+    `map-dagster-artifacts-east` at 04:13 UTC on December 6.
   - [x] Keep the S3 keys away from the copy commands that do not use S3. With
         `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove the keys from the command's
         environment. The Dagster and Qdrant CronJobs set it live from 22:11 UTC December 3. It
@@ -417,14 +421,17 @@ done.
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
-- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5 gate
-  checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on December
-  5, all 38 references and both MCP restart senders were pinned to the qualified runtime
-  `9e6df983`. Server diffs of all 34 live consumers changed only the runtime. Next, apply the
-  move groups in order and check the first runs of each group. The sorter moves after its 09:00
-  UTC natural run. Every sender posts failures to the IHV Slack through `ihv-failure-slack`,
-  which the email flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an
-  empty value in `env`. Each saved live object can restore its sender with one apply.
+- [WAIT] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5
+  gate checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on
+  December 5, all 38 references and both MCP restart senders were pinned to the qualified
+  runtime `9e6df983`. Groups 1 to 4 moved from 05:11 to 05:50 UTC. The sorter moved at 09:01
+  UTC after its natural run passed, and at 09:02 UTC the server diffs of all 34 consumers were
+  empty. [Final diffs](tmp/tasks/dev/runtime-batch-qualify-1204/move/diff-final-0902.txt) Wait:
+  the first runs on `9e6df983` of `jhub-proxy-restart` and `ihv-s3-to-cephfs-nightly` at 02:00
+  UTC on December 6, and of the eight other restart senders from 02:00 to 05:00 UTC on
+  December 7. Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which
+  the email flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty
+  value in `env`. Each saved live object can restore its sender with one apply.
   [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md),
   [move plan, gate results, and saved objects](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md),
   and
@@ -436,18 +443,20 @@ done.
         submissions use it from the next run.
         [Probe and change](tmp/tasks/dev/splat-runner-pin-1204/README.md)
 
-- [WAIT] Verify the natural run of the repository sorter template at 09:00 UTC on December 5.
-  The December 4 run failed at import, and a manual run passed after the fix below. The
-  template reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and
-  exports no KMZ file. On December 3 the pinned sorter image `e4ce7ced` failed a dry run,
-  because it predates the November 17 move to `ingestion/sorter`. A dry run on the new image
-  `57b7daf2` reused all 99 sets in 43 seconds, and its report matched the live report except
-  for timestamps. Three fresh M3M sets got the same blocks as the live report. At 17:24 UTC the
-  install script applied the template with `57b7daf2` and runtime `ad305d56`. A guarded JSON
-  patch then removed the stale `secure-rclone-failure-wrapper` init container, and the server
-  diff is empty. If the natural run fails, replace the CronJob with the saved object.
-  [Dry runs and deployment](tmp/tasks/dev/sorter-template-qualify-1203/README.md) Wait: the
-  09:00 UTC run on December 5. The gate watcher saves its Job and logs.
+- [x] Verify the natural run of the repository sorter template at 09:00 UTC on December 5. The
+      December 4 run failed at import, and a manual run passed after the fix below. The
+      template reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and
+      exports no KMZ file. On December 3 the pinned sorter image `e4ce7ced` failed a dry run,
+      because it predates the November 17 move to `ingestion/sorter`. A dry run on the new
+      image `57b7daf2` reused all 99 sets in 43 seconds, and its report matched the live report
+      except for timestamps. Three fresh M3M sets got the same blocks as the live report. At
+      17:24 UTC the install script applied the template with `57b7daf2` and runtime `ad305d56`.
+      A guarded JSON patch then removed the stale `secure-rclone-failure-wrapper` init
+      container, and the server diff is empty. If the natural run fails, replace the CronJob
+      with the saved object.
+      [Dry runs and deployment](tmp/tasks/dev/sorter-template-qualify-1203/README.md) The 09:00
+      UTC run on December 5 passed in 78 seconds. It reused all 99 sets and uploaded both
+      reports. [Run log](tmp/tasks/dev/sorter-template-qualify-1203/natural-1205/run.log)
   - [x] Keep the failure runtime packages out of the sorter's imports. The 09:00 UTC run on
         December 4 failed with `ModuleNotFoundError: common.io.subprocess_helpers`. The child
         ran from `/scripts` with `/scripts` on `PYTHONPATH`, and the runtime marks `common` as
@@ -547,9 +556,15 @@ done.
   Image `ihv-alert-audit-postgres` adds that account and passed a local build and a peer
   authentication check.
   [UID 70 image](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#uid-70-image)
-  Next: publish the image, then repeat the trial without `retentionPolicy`. Six Pods read West
-  claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December 3
-  moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
+  The repeat at 08:42 UTC used the published image with the tag `18.7-ihv.1` and no
+  `retentionPolicy`. The database was down for about 3 minutes. WAL archiving works, and the
+  first base backup completed at 08:48 UTC. A drill cluster in East recovered from the archive
+  and matched the West rows at 08:47 UTC. The failure alert now fires only while the newest
+  archive attempt failed, so a short S3 outage does not page.
+  [Repeat](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#repeat-on-december-5-with-the-uid-70-image)
+  Next: apply WAL archiving to the next database in the design. Six Pods read West claims from
+  nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December 3 moved five of
+  them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
   [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At 03:58
   UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
   preference comes from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in
@@ -557,6 +572,13 @@ done.
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without the user's approval for that object, because an operator can delete its
   claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
+  - [WAIT] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
+    `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
+    `rook-ceph-block-east`. Wait: the user's approval of each deletion.
+  - [x] Move the East mirror `ihv-alert-audit-postgres-east` to the archive image. A failover
+        makes it the writer. It ran Alpine PostgreSQL 18.6 and had no archive tools. At 08:57
+        UTC it restarted on the West image, was down about 30 seconds, and streams again.
+        [East mirror](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#east-mirror-on-the-archive-image)
 
 ### Maintenance
 
