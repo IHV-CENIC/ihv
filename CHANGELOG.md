@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+- Qualify the bounded XMP reader on scheduled metadata Job `555e749d`. The Job ran the module
+  from deployed image `1012e1ef`. Its metadata matched the November 26 native control on the
+  same 3,728 images. Four reports are byte-identical, and the image cache differs only in entry
+  order. The dataset stage loaded all images in 58 seconds and read at most 0.67 GB from disk.
+  A full read of each image is 37.7 GB.
+  [Qualification](tmp/tasks/dev/june8-big2-retry-20261205/README.md#xmp-reader-qualification)
+
 - Finish the move to failure runtime `9e6df983`. The natural sorter run at 09:00 UTC passed in
   78 seconds and reused all 99 sets. The install script then moved the sorter at 09:01 UTC.
   Server diffs of all 34 consumers were then empty. The first runs of the restart senders and
