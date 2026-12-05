@@ -193,24 +193,28 @@ done.
 - [SKIP] Recover the two missing March 25 M3M D videos only if a clip is needed or an original
   backup surfaces. Preserve the existing chunks and source folders. Blocker: the original
   videos are missing. Only the Nextcloud owner can check the trash or supply a backup.
-  - [ ] Obtain an owner-side Nextcloud trash check or a backup for `DJI_202603251241_001` and
-        `DJI_202603251254_002`.
-  - [ ] Verify complete video bytes and reconcile the second video's four-part upload before
-        clearing the integrity holds or moving folders.
-        [Recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md)
+  - [SKIP] Obtain an owner-side Nextcloud trash check or a backup for `DJI_202603251241_001`
+    and `DJI_202603251254_002`. Blocker: only the Nextcloud owner can check the trash or supply
+    a backup.
+  - [WAIT] Verify complete video bytes and reconcile the second video's four-part upload before
+    clearing the integrity holds or moving folders.
+    [Recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md)
+    Wait: the owner-side trash check or backup above.
 
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work. Record RTK
   solution and correction age. Base holds on position conflicts and the quality gates. Keep
   absolute accuracy unverified until surveyed checks pass.
-  - [ ] If the temporary workspace audit becomes maintained, use one owner for COPY selection
-        and file classification. Test raw-image, startup-created, and mounted files.
+  - [WAIT] If the temporary workspace audit becomes maintained, use one owner for COPY
+    selection and file classification. Test raw-image, startup-created, and mounted files.
+    Wait: a decision to maintain the temporary workspace audit.
   - [WAIT] Verify the unchanged profile on the next independent eligible RGB and multispectral
     captures. Check source eligibility, spatial overlap, companion scans, row detail, and band
     alignment.
     [Cross-set review](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_CROSS_SET_REVIEW_2026-10-16.md)
     Wait: the next independent eligible RGB and multispectral captures.
-    - [ ] If the temporary source auditor becomes maintained, reuse native transfer selection
-          and test plain and suffixed band filenames.
+    - [WAIT] If the temporary source auditor becomes maintained, reuse native transfer
+      selection and test plain and suffixed band filenames. Wait: a decision to maintain the
+      temporary source auditor.
   - [/] Verify admitted Jobs use the deployed dense, calibration, GSD, memory, time, shot,
     GPS-error, and boundary-pixel gates in both modalities.
   - [/] Compare gaps, row geometry, and band alignment with source images and retained
@@ -218,10 +222,12 @@ done.
     open.
     [Native qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
     - [ ] Resolve northern NIR support and row variation. Complete RGB and full-scene checks.
-  - [ ] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve an
-        accuracy threshold before an absolute accuracy claim.
+  - [SKIP] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve
+    an accuracy threshold before an absolute accuracy claim. Blocker: surveyed checkpoints need
+    a survey at the site.
   - [/] Verify that public sorted-ODM STAC metadata marks absolute accuracy as unverified.
-    - [ ] Check the first automatically published product for each modality.
+    - [WAIT] Check the first automatically published product for each modality. Wait: the first
+      automatically published RGB and multispectral products.
   - [/] Add source RTK solution and correction-age summaries to future products.
     [RTK and GCP audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
     - [WAIT] Verify the summary on the next admitted public RGB and multispectral STAC
@@ -280,15 +286,19 @@ done.
       and
       [reader mount controls](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
 
-- [ ] Resolve the July 24 F multispectral quality hold before another full reconstruction.
-  - [ ] Review field safety and terrain before flying the proposed overlap route. Use the
-        [archived capture plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
-  - [ ] Obtain the original new F capture, with complete five-image families and RTK evidence.
-        Check native overlap and reconstruction support before another full ODM trial.
-  - [ ] Select and verify a trial that closes the central seam, 250 empty rows, west-edge gaps,
-        and terrain defect before replacing the held catalog product. Keep the two existing
-        trials isolated. See
-        [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
+- [SKIP] Resolve the July 24 F multispectral quality hold before another full reconstruction.
+  Blocker: the field review and new F capture below.
+  - [SKIP] Review field safety and terrain before flying the proposed overlap route. Use the
+    [archived capture plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
+    Blocker: the review and the flight need a pilot at the site.
+  - [SKIP] Obtain the original new F capture, with complete five-image families and RTK
+    evidence. Check native overlap and reconstruction support before another full ODM trial.
+    Blocker: only the field team can fly the new capture.
+  - [WAIT] Select and verify a trial that closes the central seam, 250 empty rows, west-edge
+    gaps, and terrain defect before replacing the held catalog product. Keep the two existing
+    trials isolated. See
+    [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
+    Wait: the new F capture above.
 
 - [/] Finish sorting acceptance and its pending production work.
   - [ ] Measure native valid pixels inside each assigned boundary where no current quality
@@ -327,22 +337,25 @@ done.
               western Big 4's SIFT and phase offsets differ. August 17 differs from July 27 by
               about 1–3 m in supported Big 2–4 windows and supplies no surveyed control. Check
               stable landmarks across dates and record any remaining placement conflict.
-  - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
-        the historical controller overlay. Preserve terminal v23 as evidence. Verify nested and
-        foreign media stay in their source folders and out of ODM scratch. See `README.md` and
-        [ORIENTATION_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md).
-  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. A platform operator
-        must provision the PV or StorageClass. See `ODM_QUALITY.md`.
-    - [ ] Obtain an operator-provisioned NVMe-backed local PV with a usable claim, or a
-          provisioner that can create those PVs. Confirm node affinity, capacity, and the
-          reclaim and cleanup policy before using it for ODM stages.
-    - [ ] Run separate writer and reader Pods on the claim. Verify byte persistence, the NVMe
-          mount, and cleanup only after a checked upload. Keep the current single-Pod workspace
-          until that proof passes.
-  - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
-        resolved. Do not count an approved move as a completed move. See `SORTING.md`,
-        [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md),
-        and the orthomosaic task below.
+  - [WAIT] On the next approved acceptance batch, use the tested root-depth transfer owner
+    without the historical controller overlay. Preserve terminal v23 as evidence. Verify nested
+    and foreign media stay in their source folders and out of ODM scratch. See `README.md` and
+    [ORIENTATION_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md).
+    Wait: the next approved acceptance batch.
+  - [SKIP] Provide a local PVC or provisioner for separate ODM stage Pods. A platform operator
+    must provision the PV or StorageClass. See `ODM_QUALITY.md`. Blocker: only a platform
+    operator can provision the PV or StorageClass.
+    - [SKIP] Obtain an operator-provisioned NVMe-backed local PV with a usable claim, or a
+      provisioner that can create those PVs. Confirm node affinity, capacity, and the reclaim
+      and cleanup policy before using it for ODM stages. Blocker: only a platform operator can
+      provision the PV.
+    - [WAIT] Run separate writer and reader Pods on the claim. Verify byte persistence, the
+      NVMe mount, and cleanup only after a checked upload. Keep the current single-Pod
+      workspace until that proof passes. Wait: the operator-provisioned claim above.
+  - [WAIT] Recompute the current sorted-set count and the 90% target after the holds and moves
+    are resolved. Do not count an approved move as a completed move. See `SORTING.md`,
+    [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md),
+    and the orthomosaic task below. Wait: the resolved holds and moves above.
 
 - [ ] Finish one-product, same-day mosaic views across their assigned boundaries.
   - [ ] Review August 4 Big 4's 2,472,297 missing pixels inside the source grid. Hold its clip
@@ -412,13 +425,15 @@ done.
   - [ ] public SDK stabilization-output method was invoked but emitted no separate native
         payload. Investigate and fix.
 
-- [ ] Complete CILogon sign-in for the field workspace.
-  - [ ] Register the map callback with CILogon for client
-        `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`:
-        `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon`. Preserve the
-        JupyterHub callback on the shared client.
-  - [ ] Verify live sign-in, private session and note writes, public Scout data, and media
-        access after the callback is registered.
+- [SKIP] Complete CILogon sign-in for the field workspace. Blocker: the callback registration
+  below.
+  - [SKIP] Register the map callback with CILogon for client
+    `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`:
+    `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon`. Preserve the
+    JupyterHub callback on the shared client. Blocker: only the CILogon client administrator
+    can register the callback.
+  - [WAIT] Verify live sign-in, private session and note writes, public Scout data, and media
+    access after the callback is registered. Wait: the callback registration above.
 
 ## Phase 1: Foundation follow-up
 
