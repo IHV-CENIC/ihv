@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+- Publish the June 8 Big 2 map product, the last of the 31 initial Big products. The approved
+  retry processor ran ODM for 3.6 hours and uploaded 299 GiB. The COG and map readback steps
+  passed, and the product completed at 14:54 UTC. Through the public map host, the tile gave
+  the recorded PNG bytes, the 7.8 GB COG answered, and STAC listed the product once. All 57
+  journal products are now complete.
+  [Product](tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
+
 - Create only the missing destination directories in each mirror proof batch. The writer called
   `mkdir` on all 40,879 East directories in each batch. On December 5 batch 1 waited 41 minutes
   on East metadata with almost no CPU. The writer now keeps the directory list from its
