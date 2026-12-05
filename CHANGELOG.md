@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+- Add the approved source capture path to each Big survey product. An ODM product now keeps
+  the path of its source selection, and a derived raster shows it in public STAC as
+  `ihv:capture_path`. Its item geometry stays the raster outline, and source sets do not show
+  the property. A one-time Job added the paths to the 57 live products, and the replica and
+  public STAC readback passed for all 57. Dagster now runs image `da3cd9d9`.
+  [Record](tmp/tasks/map/capture-paths-1205/README.md)
+
 - Publish the June 8 Big 2 map product, the last of the 31 initial Big products. The approved
   retry processor ran ODM for 3.6 hours and uploaded 299 GiB. The COG and map readback steps
   passed, and the product completed at 14:54 UTC. Through the public map host, the tile gave

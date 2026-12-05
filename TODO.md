@@ -525,8 +525,8 @@ done.
       public API and the read proxy use the standby again. The typed-row compare from 08:07 to
       09:24 UTC was exact, with 4,954 rows on both sides.
       [Move and compare](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#one-hour-typed-row-compare)
-  - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. Wait:
-    the user's approval of that deletion.
+  - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. On
+    December 5 the user answered "not yet". Wait: the user's approval of that deletion.
 
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,

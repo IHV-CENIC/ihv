@@ -443,13 +443,18 @@ done.
 
 ## Phase 1: Foundation follow-up
 
-- [WAIT] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
-  before using it on the map. On December 5 the side tables held 51 valid capture paths and 78
-  valid footprints, all written before October 28. None of the 57 survey-area products has a
-  capture path, although each journal entry holds the path of its approved source selection.
-  Public STAC shows products only, so a path on a product row can become public.
-  [Recheck](../tmp/tasks/map/capture-paths-1205/README.md) Wait: the user's choice whether the
-  57 Big products carry their source capture paths, and whether public STAC shows them.
+- [x] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
+      before using it on the map. On December 5 the user approved paths on the 57 Big products
+      and in public STAC. Commit `0199d286` makes each ODM product keep its source path, and a
+      derived raster shows it as `ihv:capture_path`. A Job added the 57 paths, and the replica
+      and public STAC readback passed. Dagster runs image `da3cd9d9`. Product footprints are
+      the raster outlines in `geom`. Every future ODM product, Big or not, carries its source
+      path. [Record](../tmp/tasks/map/capture-paths-1205/README.md)
+- [WAIT] Decide whether public STAC shows source-set flight paths. All 51 source sets with
+  stored paths are public STAC items. Their items show no path property, but five of them use
+  the path as the item geometry. Wait: the user's choice whether source-set items show the
+  path, and whether those five keep it as their geometry.
+  [Side tables](../tmp/tasks/map/capture-paths-1205/README.md#side-tables)
 
 **DON'T WORK ON TASKS PAST THIS POINT**
 
