@@ -124,6 +124,7 @@ to within 0.11% of pixels at the 0.50 and 0.95 cutoffs.
 | SegFormer control |             38.82% |                                 28.53% |          14.93 dB |
 | DA3, 0.50         |             12.54% |                                 81.51% |          13.53 dB |
 | DA3, 0.90         |             20.46% |                                 64.38% |          13.97 dB |
+| DA3, boundary     |             22.26% |                                 59.88% |          14.07 dB |
 | PaGeR, 0.50       |             19.56% |                                 68.74% |          13.86 dB |
 | PaGeR, 0.95       |             33.82% |                                 41.46% |          14.53 dB |
 
@@ -136,15 +137,21 @@ four settings. The SegFormer control retains more of the skyline band and leaves
 sky opacity. The foreground scores measure the masked region, which differs from
 native whole-image PSNR.
 
+The DA3 boundary mask uses 0.50 inside the SegFormer sky and 0.95 outside it. Compared
+with DA3 0.90, it leaves 1.80 percentage points more sky-edge opacity and 4.50 points
+less protected skyline below half opacity. The PaGeR boundary trial is pending.
+
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),
+[DA3 boundary](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3boundary2k),
 [PaGeR 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager502k),
 and [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager952k).
 [DA3 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-50-sky-metrics.json).
 [PaGeR 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-50-sky-metrics.json).
 [Paired render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-sky-paired-metrics.json).
 [SegFormer render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-segformer-sky-metrics.json).
+[DA3 boundary render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-boundary-sky-metrics.json).
 Compare the paired boundary renders before selecting a wider-walk default.
 
 A boundary trial uses a 0.50 cutoff inside the existing SegFormer sky mask. Outside it,

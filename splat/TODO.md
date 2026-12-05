@@ -88,7 +88,12 @@ done.
       deadlines from 95 to 180 minutes while they are unassigned. Keep the same Pods,
       training settings, and 300-second soft and 900-second hard worker idle limits.
       Reattach both export monitors to the original Jobs.
-      The DA3 boundary trainer starts after about 79 minutes in the queue.
+      The DA3 boundary trainer starts after about 79 minutes in the queue. It completes
+      2,000 steps, exports 290,542 Gaussians, and renders all 71 held-out views. The public
+      viewer serves the 72,056,009-byte PLY. The matched renders give 22.26% sky-edge
+      opacity and 59.88% protected skyline below half opacity. Both measures fall between
+      the results for DA3 0.90 and the SegFormer control.
+      [DA3 boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3boundary2k)
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
@@ -317,7 +322,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Twenty-eight of 105 cores have verified exports in the composition queue. Core x004-y016
+  Twenty-nine of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
