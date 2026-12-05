@@ -19,7 +19,12 @@ import numpy as np
 from PIL import Image
 import yaml
 
-from yolo.scripts.cvat_image_export import CvatImageExport, decode_mask, load_label_profile
+from yolo.scripts.cvat_image_export import (
+    CvatImageExport,
+    decode_mask,
+    load_label_profile,
+    staged_dataset,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_LABEL_PROFILE = REPO_ROOT / "yolo/config/vineyard-semantic-v2.cvat-labels.json"
@@ -94,38 +99,36 @@ def main() -> None:
     labels = load_label_profile(args.labels)
     if len(labels) >= IGNORED_PIXEL:
         raise ValueError(f"label profile {args.labels} has too many labels for 8-bit masks")
-    if args.dataset.exists() and any(args.dataset.iterdir()):
-        raise SystemExit("dataset directory must be empty")
-    args.dataset.mkdir(parents=True, exist_ok=True)
-    summaries = [
-        convert_export(args.train_export, args.dataset, "train", labels),
-        convert_export(args.val_export, args.dataset, "val", labels),
-    ]
-    configuration = {
-        "path": str(args.dataset.resolve()),
-        "train": "images/train",
-        "val": "images/val",
-        "masks_dir": "masks",
-        "names": dict(enumerate(labels)),
-    }
-    (args.dataset / "data.yaml").write_text(yaml.safe_dump(configuration, sort_keys=False))
-    (args.dataset / "manifest.json").write_text(
-        json.dumps(
-            {
-                "kind": "cvat_accepted_semantic_trial",
-                "labels": labels,
-                "label_profile": {
-                    "path": str(args.labels),
-                    "sha256": hashlib.sha256(args.labels.read_bytes()).hexdigest(),
+    with staged_dataset(args.dataset) as staging:
+        summaries = [
+            convert_export(args.train_export, staging, "train", labels),
+            convert_export(args.val_export, staging, "val", labels),
+        ]
+        configuration = {
+            "path": str(args.dataset.resolve()),
+            "train": "images/train",
+            "val": "images/val",
+            "masks_dir": "masks",
+            "names": dict(enumerate(labels)),
+        }
+        (staging / "data.yaml").write_text(yaml.safe_dump(configuration, sort_keys=False))
+        (staging / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "kind": "cvat_accepted_semantic_trial",
+                    "labels": labels,
+                    "label_profile": {
+                        "path": str(args.labels),
+                        "sha256": hashlib.sha256(args.labels.read_bytes()).hexdigest(),
+                    },
+                    "overlap_policy": "larger regions first; smaller regions override",
+                    "uncovered_pixel": IGNORED_PIXEL,
+                    "exports": summaries,
                 },
-                "overlap_policy": "larger regions first; smaller regions override",
-                "uncovered_pixel": IGNORED_PIXEL,
-                "exports": summaries,
-            },
-            indent=2,
+                indent=2,
+            )
+            + "\n"
         )
-        + "\n"
-    )
     print(json.dumps(summaries, indent=2))
 
 

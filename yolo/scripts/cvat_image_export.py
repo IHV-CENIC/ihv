@@ -2,16 +2,20 @@
 
 The caller verifies the CVAT jobs are accepted before exporting. This module checks the
 task identity, the label profile, the image count, safe image paths, and image dimensions.
+``staged_dataset`` gives the converters a dataset folder that appears only when they succeed.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import io
 import json
 from pathlib import Path
+import secrets
+import shutil
 from types import TracebackType
 import xml.etree.ElementTree as ET
 import zipfile
@@ -75,6 +79,35 @@ def decode_mask(shape: ET.Element, image_size: tuple[int, int]) -> tuple[np.ndar
         raise ValueError("CVAT mask RLE does not cover its bounding box")
     pixels = np.repeat(np.arange(len(counts)) % 2, counts).astype(bool)
     return pixels.reshape(mask_height, mask_width), left, top
+
+
+@contextmanager
+def staged_dataset(dataset: Path) -> Iterator[Path]:
+    """Write a dataset in a staging folder that gets the dataset name only at the end.
+
+    Args:
+        dataset: Target dataset folder. It must be missing or empty.
+
+    Yields:
+        A new hidden folder next to ``dataset``. If the block fails, the folder is removed,
+        so no partial dataset stays on disk.
+
+    Raises:
+        SystemExit: If ``dataset`` holds files.
+    """
+    if dataset.exists() and any(dataset.iterdir()):
+        raise SystemExit("dataset directory must be empty")
+    dataset.parent.mkdir(parents=True, exist_ok=True)
+    staging = dataset.with_name(f".{dataset.name}.staging-{secrets.token_hex(6)}")
+    staging.mkdir()
+    try:
+        yield staging
+    except BaseException:
+        shutil.rmtree(staging)
+        raise
+    if dataset.exists():
+        dataset.rmdir()
+    staging.rename(dataset)
 
 
 @dataclass(frozen=True)

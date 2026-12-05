@@ -112,6 +112,43 @@ def test_semantic_export_rejects_a_profile_too_large_for_8_bit_masks(
     assert not dataset.exists()
 
 
+def test_a_failed_semantic_export_leaves_no_partial_dataset(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep no files when the second export fails after the first one converts."""
+    labels = ("canopy", "pipe")
+    train, val = tmp_path / "train.zip", tmp_path / "val.zip"
+    _write_export(train, labels, "canopy")
+    _write_export(val, labels, "trunk")
+    profile = tmp_path / "labels.json"
+    profile.write_text(json.dumps([{"name": name} for name in labels]))
+    dataset = tmp_path / "dataset"
+    dataset.mkdir()
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "cvat_semantic_export_to_yolo",
+            "--train-export",
+            str(train),
+            "--val-export",
+            str(val),
+            "--dataset",
+            str(dataset),
+            "--labels",
+            str(profile),
+        ],
+    )
+    with pytest.raises(ValueError, match="unsupported CVAT semantic shape"):
+        main()
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "dataset",
+        "labels.json",
+        "train.zip",
+        "val.zip",
+    ]
+    assert not any(dataset.iterdir())
+
+
 def test_maintained_profile_matches_the_semantic_detector_labels() -> None:
     """Keep the default export profile equal to the detector's semantic labels."""
     profile = REPO_ROOT / "yolo/config/vineyard-semantic-v2.cvat-labels.json"

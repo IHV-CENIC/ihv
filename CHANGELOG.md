@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- Write CVAT YOLO datasets through a staging folder. Both exporters give the folder the dataset
+  name only after both exports and the manifest succeed, so a failed export leaves no partial
+  dataset.
+
 - Let the API server filter the native build idle check. It reads only Jobs that have not
   succeeded and only live Pods, and a live Pod of a succeeded build Job still blocks. The reads
   fall from 54 MB of Jobs and 60 MB of Pods to 6.6 MB, and the live check takes 2.2 seconds.

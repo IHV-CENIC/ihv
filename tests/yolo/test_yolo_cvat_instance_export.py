@@ -159,6 +159,7 @@ def test_main_records_the_label_profile_and_instance_rule(
     )
     main()
     configuration = yaml.safe_load((dataset / "data.yaml").read_text())
+    assert configuration["path"] == str(dataset.resolve())
     assert configuration["names"] == {0: "trunk", 1: "grape_cluster"}
     assert (configuration["train"], configuration["val"]) == ("images/train", "images/val")
     manifest = json.loads((dataset / "manifest.json").read_text())
@@ -170,6 +171,41 @@ def test_main_records_the_label_profile_and_instance_rule(
     }
     assert "separate parts fails" in manifest["instance_rule"]
     assert [summary["split"] for summary in manifest["exports"]] == ["train", "val"]
+
+
+def test_a_failed_export_leaves_no_partial_dataset(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep no files when the second export fails after the first one converts."""
+    train, val = tmp_path / "train.zip", tmp_path / "val.zip"
+    _write_export(train, "")
+    _write_export(
+        val, '<mask label="trunk" left="0" top="0" width="4" height="1" rle="0, 1, 2, 1" />'
+    )
+    profile = tmp_path / "labels.json"
+    profile.write_text(json.dumps([{"name": name} for name in LABELS]))
+    dataset = tmp_path / "dataset"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "cvat_instance_export_to_yolo",
+            "--train-export",
+            str(train),
+            "--val-export",
+            str(val),
+            "--dataset",
+            str(dataset),
+            "--labels",
+            str(profile),
+        ],
+    )
+    with pytest.raises(ValueError, match="separate parts"):
+        main()
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "labels.json",
+        "train.zip",
+        "val.zip",
+    ]
 
 
 def test_draft_instance_profile_matches_the_instance_detector_labels() -> None:

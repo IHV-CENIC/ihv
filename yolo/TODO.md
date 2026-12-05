@@ -105,9 +105,10 @@ done.
           detector's five `INSTANCE_LABELS`. Keep each CVAT mask as one instance.
           `cvat_instance_export_to_yolo` rejects a mask with separate parts and counts filled
           holes. `vineyard-instance-v1-draft.cvat-labels.json` is the draft profile.
-    - [ ] Make both CVAT exporters check every mask before they write a file. Today a failed
+    - [x] Make both CVAT exporters check every mask before they write a file. Today a failed
           export keeps the images and labels it already wrote, and the empty-directory check
-          then stops the next run.
+          then stops the next run. Both exporters now write into a staging folder that gets the
+          dataset name only after both exports and the manifest succeed.
     - [WAIT] Freeze the instance label names and the review rule with the domain reviewer. The
       pilot plan names `grape_cluster` and `vine_trunk`, and the detector uses `trunk`. Also
       decide whether an occluded object with separate parts stays one instance, whether holes

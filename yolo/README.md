@@ -661,8 +661,9 @@ Each CVAT mask is one instance and becomes one YOLO segmentation polygon in `lab
 with separate parts stops the conversion and names its image, so a reviewer can split or fix
 it. An empty mask, or a mask too thin for a three-point outline, also stops the conversion. The
 outer outline fills a hole inside a mask, and the manifest counts each filled hole. An image
-with no mask gets an empty label file. A stopped conversion keeps the files it already wrote,
-so use a new dataset directory for the next run. The
+with no mask gets an empty label file. Both converters write into a hidden staging folder next
+to the dataset directory. The folder gets the dataset name only after every check passes, so a
+stopped conversion leaves no partial dataset. The
 [draft instance profile](config/vineyard-instance-v1-draft.cvat-labels.json) holds the
 detector's five instance labels until the domain reviewer freezes the names. The fixed-source
 training Job and script in
