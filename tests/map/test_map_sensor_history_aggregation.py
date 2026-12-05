@@ -96,6 +96,8 @@ assert.equal(result.series[0].points[0].firstTime, first);
 assert.equal(result.series[0].points[0].lastTime, last);
 assert.equal(input.readings[0].time, last);
 assert.equal(input.readings[1].time, first);
+// The newest reading is chosen by instant, not by its text.
+assert.equal(result.newestTime, last);
 """,
     "partial_history_and_fetch_metadata_remain_visible": r"""
 const input = history([], {pages: 4, nextOffset: 20000});
@@ -106,6 +108,7 @@ assert.equal(result.nextOffset, 20000);
 assert.equal(result.fetchedAt, input.fetchedAt);
 assert.equal(result.intervalMilliseconds, 15 * minute);
 assert.deepEqual(result.series, []);
+assert.equal(result.newestTime, null);
 assert.equal(aggregateSensorHistory(history([]), 15 * minute).partial, false);
 """,
     "input_and_output_are_independent": r"""

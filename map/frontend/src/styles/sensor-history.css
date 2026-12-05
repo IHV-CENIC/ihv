@@ -104,6 +104,9 @@
   border-bottom: 1px solid var(--border);
   text-align: start;
   vertical-align: top;
+}
+/* Long aliases and times can break anywhere. Headers break only between words. */
+.sensor-history-table td {
   overflow-wrap: anywhere;
 }
 .sensor-history-table code {

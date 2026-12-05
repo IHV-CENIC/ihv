@@ -27,6 +27,8 @@ export type SensorDevice = { name: string; block: string | null; label: string |
 export type AggregatedSensorHistory = Omit<SensorHistory, "readings"> & {
   intervalMilliseconds: number;
   partial: boolean;
+  /** The source time of the newest loaded reading, or null without readings. */
+  newestTime: string | null;
   series: { sensor: string; device: SensorDevice | null; points: SensorHistoryBucket[] }[];
 };
 
@@ -75,8 +77,10 @@ export function aggregateSensorHistory(
   const stop = sensorHistoryTimestamp(selection.stop);
   const bucketCount = Math.ceil((stop - start) / intervalMilliseconds);
   const bySensor = new Map<string, SensorReading[]>();
+  let newest: SensorReading | undefined;
   for (const value of history.readings) {
     const row = validateSensorReading(value, selection);
+    if (!newest || nanoseconds(row.time) > nanoseconds(newest.time)) newest = row;
     const rows = bySensor.get(row.sensor) ?? [];
     rows.push(row);
     bySensor.set(row.sensor, rows);
@@ -134,6 +138,7 @@ export function aggregateSensorHistory(
     nextOffset: history.nextOffset,
     intervalMilliseconds,
     partial: history.nextOffset !== null,
+    newestTime: newest?.time ?? null,
     series,
   };
 }

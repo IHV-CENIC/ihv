@@ -82,6 +82,7 @@ assert.throws(()=>sensorChartModel(history,[a],'sum'),/statistic/i);
     "partial_history_and_empty_series_stay_explicit": """
 const model=sensorChartModel({...history,partial:true,nextOffset:20000,pages:4},[a],'mean');
 assert.equal(model.partial,true);
+assert.equal(model.newestTime,'2026-10-28T00:46:00.123456789Z');
 assert.equal(model.fetchedAt,'2026-10-28T01:05:00Z');
 const empty=aggregateSensorHistory({...input,readings:[]},15*60_000);
 assert.deepEqual(sensorChartModel(empty,[],'mean').rows,[]);
@@ -142,6 +143,7 @@ assert.deepEqual(dashed.data,[
 ]);
 assert.equal(model.comparison.label,'7 days earlier');
 assert.equal(model.comparison.partial,false);
+assert.equal(model.comparison.newestTime,'2026-10-21T00:02:00Z');
 assert.equal(model.comparison.start,week.selection.start);
 assert.deepEqual(model.comparison.rows.map(r=>[r.sensor,r.count,r.latest,r.lastTime]),
  [[a,1,-40,'2026-10-21T00:02:00Z']]);

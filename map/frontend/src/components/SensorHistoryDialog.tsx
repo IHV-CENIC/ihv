@@ -367,10 +367,7 @@ export default function SensorHistoryDialog({
             <time>{history.selection.stop}</time>. Fetched <time>{model.fetchedAt}</time>.
           </p>
           {model.partial ? (
-            <p role="status" className="sensor-history-warning">
-              Partial history: the page limit was reached. Missing results may look like gaps.
-              Choose a shorter window for more detail.
-            </p>
+            <PartialWarning label="Partial history" newestTime={model.newestTime} />
           ) : null}
           {model.comparison ? (
             <p className="sensor-history-note">
@@ -383,9 +380,10 @@ export default function SensorHistoryDialog({
             </p>
           ) : null}
           {model.comparison?.partial ? (
-            <p role="status" className="sensor-history-warning">
-              Partial earlier window: the page limit was reached. Choose a shorter window.
-            </p>
+            <PartialWarning
+              label="Partial earlier window"
+              newestTime={model.comparison.newestTime}
+            />
           ) : null}
           {earlierError ? <p role="alert">{earlierError}</p> : null}
           {model.availableSensors.length ? (
@@ -474,5 +472,20 @@ export default function SensorHistoryDialog({
         </section>
       ) : null}
     </dialog>
+  );
+}
+
+/** Name the end of a partial load. The API returns the oldest readings first. */
+function PartialWarning({ label, newestTime }: { label: string; newestTime: string | null }) {
+  return (
+    <p role="status" className="sensor-history-warning">
+      {label}: the page limit was reached.{" "}
+      {newestTime ? (
+        <>
+          Readings after <time>{newestTime}</time> are not loaded.{" "}
+        </>
+      ) : null}
+      Choose a shorter window to load all readings.
+    </p>
   );
 }

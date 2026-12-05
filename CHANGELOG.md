@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-05
+
+- Verify the sensor charts and overlays with real readings. Identity, units, aggregation, stale
+  flags, mobile layout, keyboard close, loading and error states, and query volume passed. A
+  partial history warning now names the time of the newest loaded reading, because the API
+  returns the oldest readings first. Table headers on a narrow screen now break only between
+  words. [Evidence](tmp/tasks/map/sensor-verify-1205/README.md)
+
 ## 2026-12-04
 
 - Open sensor history from the map. A click on a sensor marker opens the chart for all linked

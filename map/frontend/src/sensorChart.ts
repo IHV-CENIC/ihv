@@ -199,6 +199,7 @@ export function sensorChartModel(
       start: comparison.history.selection.start,
       stop: comparison.history.selection.stop,
       partial: comparison.history.partial,
+      newestTime: comparison.history.newestTime,
       rows: matches.map((item) => observationRow(item, statistic)),
       // Selected aliases with no reading in the earlier window.
       missing: chosen.length - matches.length,
@@ -210,6 +211,7 @@ export function sensorChartModel(
     rows: chosen.map((item) => observationRow(item, statistic)),
     comparison: earlier,
     partial: history.partial,
+    newestTime: history.newestTime,
     fetchedAt: history.fetchedAt,
     availableSensors: history.series.map(({ sensor, device }) => ({
       sensor,

@@ -72,11 +72,10 @@ done.
         without double-counting overlap. Verify native geometry and valid coverage for each
         bounded area plan before catalog publication.
 
-<!-- working-on: Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre. -->
-
 ## Sensor charts and map overlays
 
-- [/] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
+- [WAIT] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
+  Wait: the per-alias ring and the later spatial overlays below.
   - [x] Define the sensor data contract and shared controls. Readings and charts must be
         public. Keep query credentials and the alias key on the server.
     - [x] Resolve map inventory IDs and reading identities through an approved public or
@@ -110,7 +109,7 @@ done.
     - [x] Overlay two historical windows of the same sensors in one chart. **Compare with**
           adds the same sensors 1, 7, or 28 days earlier as dashed lines.
           [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
-  - [/] Add sensor overlays through native MapLibre layers.
+  - [WAIT] Add sensor overlays through native MapLibre layers. Wait: the per-alias ring below.
     - [x] Color sensor markers by the selected reading or statistic. Shade vineyard blocks
           using defined same-unit summaries. **Color by** colors the markers by the latest
           reading, mean, minimum, or maximum of the last 24 hours. Each block combines the
@@ -151,12 +150,16 @@ done.
     - [WAIT] Evaluate deck.gl only when native MapLibre layers cannot meet a defined overlay
       requirement. Check MapLibre compatibility and layer order. Wait: such a requirement. The
       current overlays use native circle and fill layers.
-  - [ ] Verify the charts and overlays with real sensor data.
-    - [ ] Check sensor identity, units, aggregation, missing readings, stale readings, and
-          chart/map selection across representative time windows.
-    - [ ] Check mobile layouts, accessible controls, loading and error states, query volume,
-          and rendering performance.
-    - [ ] Update the map guide with verified chart and overlay capabilities after
+  - [x] Verify the charts and overlays with real sensor data.
+        [Evidence](../tmp/tasks/map/sensor-verify-1205/)
+    - [x] Check sensor identity, units, aggregation, missing readings, stale readings, and
+          chart/map selection across representative time windows. The check found the matric
+          decoder fault in `sensors/TODO.md`. P and Cc lost readings below 10 °C.
+    - [x] Check mobile layouts, accessible controls, loading and error states, query volume,
+          and rendering performance. Table headers now break only between words. A partial
+          history warning now names its newest loaded reading, because the API returns the
+          oldest readings first.
+    - [x] Update the map guide with verified chart and overlay capabilities after
           implementation.
 
 ## MVP Checklist
