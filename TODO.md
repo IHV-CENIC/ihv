@@ -313,7 +313,9 @@ done.
     sources reported the same firing alerts. Only pending alerts on short-lived Dagster step
     Pods differed. At 21:34 UTC on December 3 and 00:02 UTC on December 4, all three reported
     the same 14 alerts. At 12:17 and 17:23 UTC on December 4, all three reported the same 4 and
-    12 alerts. [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
+    12 alerts. At 06:59 UTC on December 5, replica 0 lacked one firing alert for a Job that
+    failed one minute before. Forty-two seconds later all three had it.
+    [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
