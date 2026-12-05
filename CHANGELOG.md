@@ -9,8 +9,8 @@
 
 - Count every pixel of the private July 24 Ca–Cc orthophoto inside each block. Ca has 96.55%
   valid pixels, Cb 94.76%, and Cc 94.63%, so all three fail the 99% gate. A northern gap belt
-  holds 69% of the invalid area and contains 9 of the 18 omitted shots. The other gaps are
-  edge notches. [Pixel count](tmp/tasks/map/july24-cacc-pixels-1205/README.md)
+  holds 69% of the invalid area and contains 9 of the 18 omitted shots. The other gaps are edge
+  notches. [Pixel count](tmp/tasks/map/july24-cacc-pixels-1205/README.md)
 
 - Qualify discovery's detection of incomplete captures, continuations, and restarted attempts
   against the July 13 and March 26 checks. Discovery held each case for a selection and
@@ -186,8 +186,8 @@
   returns the oldest readings first. Table headers on a narrow screen now break only between
   words. [Evidence](tmp/tasks/map/sensor-verify-1205/README.md)
 
-- Continue the B North i360 corridor splat to 4,000 steps. The export keeps zero visible
-  high centers and reduces sky-edge opacity. Fine-texture retention falls.
+- Continue the B North i360 corridor splat to 4,000 steps. The export keeps zero visible high
+  centers and reduces sky-edge opacity. Fine-texture retention falls.
   [Comparison](splat/SKY_MASK_TRIALS.md#corridor-continuation-to-4000-steps)
 
 ## 2026-12-04
