@@ -473,17 +473,25 @@ done.
         mixed, and the rule does not let a run drop the oblique images. Their sources stay
         preserved.
         [Orientation audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md)
-  - [ ] Diagnose and retry the three nadir-screened failures: July 24 Ca–Cc, August 7 B North,
-        and May 25 Big 1. Their all-image metadata preflights passed, but the old failed Jobs
-        have no retained checkpoint objects at their configured paths. Persist processor logs
-        and verify raster quality and live catalog items before completion. May 25 Big 1 is
-        done: survey-area product `83ac45a2` replaced it and is public. The August 7 B North
-        hold has its own task above. [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
-    - [ ] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
+  - [WAIT] Diagnose and retry the three nadir-screened failures: July 24 Ca–Cc, August 7 B
+    North, and May 25 Big 1. Their all-image metadata preflights passed, but the old failed
+    Jobs have no retained checkpoint objects at their configured paths. Persist processor logs
+    and verify raster quality and live catalog items before completion. May 25 Big 1 is done:
+    survey-area product `83ac45a2` replaced it and is public. The August 7 B North hold has its
+    own task above. [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: the user's
+    approval of a July 24 Ca–Cc retry that registers the omitted shots or adds a source over
+    the gap belt.
+    - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
-      - [ ] Count native valid pixels across Ca, Cb, and Cc; map the internal gaps and edge
-            defects. Check the omitted shots and compare all bands with native source images
-            before any repair or publication.
+      - [x] Count native valid pixels across Ca, Cb, and Cc; map the internal gaps and edge
+            defects. Check the omitted shots. On December 5 Ca had 96.55% valid pixels, Cb
+            94.76%, and Cc 94.63%, so all three fail the 99% gate. A northern gap belt holds
+            69% of the invalid area, crosses all three blocks, and contains 9 of the 18 omitted
+            shots. The other gaps are edge notches. No band has a zero or non-finite value
+            where alpha is valid.
+            [Pixel count](../tmp/tasks/map/july24-cacc-pixels-1205/README.md)
+      - [WAIT] Compare all bands with native source images before any repair or publication.
+        Wait: a repair candidate, because this raster fails the gate in all three blocks.
   - [SKIP] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence
     and a verified raster before retrying publication. See
     [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).

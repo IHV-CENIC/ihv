@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Count every pixel of the private July 24 Ca–Cc orthophoto inside each block. Ca has 96.55%
+  valid pixels, Cb 94.76%, and Cc 94.63%, so all three fail the 99% gate. A northern gap belt
+  holds 69% of the invalid area and contains 9 of the 18 omitted shots. The other gaps are
+  edge notches. [Pixel count](tmp/tasks/map/july24-cacc-pixels-1205/README.md)
+
 - Qualify discovery's detection of incomplete captures, continuations, and restarted attempts
   against the July 13 and March 26 checks. Discovery held each case for a selection and
   admitted no partial capture as a complete area.
