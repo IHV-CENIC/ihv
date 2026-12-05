@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Run the production boundary review on all 159 public derived rasters. All 57 survey-area
+  products pass. Of the other 102, 57 pass and 45 fail the 99% gate, and 42 of those have no
+  quality hold. Most come from flights that covered only part of a block.
+  [Audit](tmp/tasks/map/derived-raster-audit-1205/README.md)
+
 - Trace the August 7 B-North extreme sparse points through each bundle step of a checkpoint
   rerun. The rerun split into 13 components, and none of the 72 points became extreme. 36 of
   them entered at ground level with 15° ray angles, so the extreme points come from the

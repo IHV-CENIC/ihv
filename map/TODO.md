@@ -359,20 +359,27 @@ done.
     [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
     Wait: the new F capture above.
 
-- [/] Finish sorting acceptance and its pending production work.
-  - [/] Measure native valid pixels inside each assigned boundary where no current quality
+- [WAIT] Finish sorting acceptance and its pending production work. Wait: the subtasks below.
+  - [WAIT] Measure native valid pixels inside each assigned boundary where no current quality
     audit exists. Resolve each of the 21 processing holds by source recovery, verified video
     frames with GPS, or a recorded scope decision. Track ODM failures under the orthomosaic
-    task below.
+    task below. Wait: the subtasks below.
     - [x] Resolve the 21 processing holds. On December 5 the discovery journal recorded a
           decision for each one. 17 hold no native images, so they wait for verified video
           frames with GPS (the video-only task below). The other 4 (`DJI_202603251241_001`,
           `DJI_202603251254_002`, `DJI_202606031141_001`, and `DJI_202606031209_002`) are held
           because their MRK exposures are not unique and timed.
           [Journal snapshot](../tmp/tasks/map/product-availability-1205/README.md)
-    - [ ] Measure native valid pixels for each public derived raster that has no boundary
+    - [x] Measure native valid pixels for each public derived raster that has no boundary
           audit. The public STAC API lists 159 derived rasters, and the 57 survey-area products
-          passed the 99% gate.
+          passed the 99% gate. On December 5 the production review passed 57 of the other 102
+          and failed 45. Three of those already have a quality hold. Most others come from
+          flights that covered only part of a block.
+          [Audit](../tmp/tasks/map/derived-raster-audit-1205/README.md)
+    - [WAIT] Decide how to show the 42 public rasters that fail the 99% gate and have no hold:
+      add a quality hold, label them as partial block coverage, or keep them as they are. Give
+      the June 1 NDVI and Pix4D rasters a boundary and H4 `DJI_202512161333_007` a validity
+      mask before a review. Wait: the user's choice, because it changes public records.
     - [SKIP] Check the March 3 repair and N-only positions against independent control. Revisit
       their visual scopes and the two retired standalone G COG objects after the position
       audit. Do not claim precise ground position from the current raster comparisons. Blocker:
