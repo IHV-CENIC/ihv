@@ -75,7 +75,9 @@ def test_terminal_job_with_a_running_owned_pod_still_blocks(monkeypatch, build):
                 {
                     "metadata": {
                         "name": "terminating-build",
-                        "ownerReferences": [{"uid": "original"}],
+                        "ownerReferences": [
+                            {"kind": "Job", "name": build.name, "uid": "original"}
+                        ],
                     },
                     "status": {"phase": "Running"},
                 }
@@ -84,6 +86,56 @@ def test_terminal_job_with_a_running_owned_pod_still_blocks(monkeypatch, build):
 
     monkeypatch.setattr(lifecycle, "_kubectl", kubectl)
     with pytest.raises(RuntimeError, match="require reconciliation"):
+        build.require_idle()
+
+
+def test_idle_check_asks_the_server_for_unsucceeded_jobs_and_live_pods(monkeypatch, build):
+    """Ask the API server to filter, so the reads stay small in a busy namespace."""
+    requests = []
+
+    def kubectl(namespace, *args, **kwargs):
+        requests.append(args)
+        return {"items": []}
+
+    monkeypatch.setattr(lifecycle, "_kubectl", kubectl)
+    build.require_idle()
+    selectors = [
+        next(a for a in request if a.startswith("--field-selector=")) for request in requests
+    ]
+    assert [request[1] for request in requests] == ["jobs", "pods"]
+    assert selectors == [
+        "--field-selector=status.successful!=1",
+        "--field-selector=status.phase!=Succeeded,status.phase!=Failed",
+    ]
+
+
+def test_a_succeeded_job_with_a_live_pod_still_blocks(monkeypatch, build):
+    """Block on a live build Pod even when the server left its succeeded Job out."""
+
+    def kubectl(namespace, *args, **kwargs):
+        if args[1] == "jobs":
+            return {"items": []}
+        return {
+            "items": [
+                {
+                    "metadata": {
+                        "name": "stuck-terminating-build",
+                        "ownerReferences": [{"kind": "Job", "name": f"{build.prefix}122"}],
+                    },
+                    "status": {"phase": "Running"},
+                },
+                {
+                    "metadata": {
+                        "name": "other-project-build",
+                        "ownerReferences": [{"kind": "Job", "name": "ihv-review-60661-5"}],
+                    },
+                    "status": {"phase": "Running"},
+                },
+            ]
+        }
+
+    monkeypatch.setattr(lifecycle, "_kubectl", kubectl)
+    with pytest.raises(RuntimeError, match=r"\['ihv-review-6066-122'\]"):
         build.require_idle()
 
 

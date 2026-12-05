@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Let the API server filter the native build idle check. It reads only Jobs that have not
+  succeeded and only live Pods, and a live Pod of a succeeded build Job still blocks. The reads
+  fall from 54 MB of Jobs and 60 MB of Pods to 6.6 MB, and the live check takes 2.2 seconds.
+  [Timeout](tmp/tasks/dev/image-build-inventory-1205/README.md)
+
 - Propose source selections for the held July 13 and March 26 captures. July 13 Big 2 is a
   continuation of two flights, and Big 3 is a restart that one flight covers in full. Both
   proposals pass the gate. March 26 is one Big 3 + Big 4 route flown twice, and the second

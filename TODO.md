@@ -182,11 +182,15 @@ done.
 
 ### Priority
 
-- [ ] Bound the native build Job inventory in `NativeBuild.require_idle`. It reads all 2,147
+- [x] Bound the native build Job inventory in `NativeBuild.require_idle`. It reads all 2,147
       Jobs in `ihv-cenic` (54 MB of JSON on December 5) to find the `ihv-review-` build Jobs.
       On December 5 the read passed its 60-second limit once and failed CI job 206673. Label
       new build Jobs and select them by label, or read only the fields the check needs. Keep
-      the check strict for an unfinished build Job that has no label.
+      the check strict for an unfinished build Job that has no label. The Job read now uses the
+      field selector `status.successful!=1` (231 Jobs, 5.4 MB), and the Pod read returns only
+      live Pods (53 Pods, 1.2 MB). A live Pod of a succeeded build Job still blocks. The live
+      check took 2.2 seconds. The Job read is ten times smaller, but it still grows with the
+      failed Jobs that the namespace keeps.
       [Timeout](tmp/tasks/dev/image-build-inventory-1205/README.md)
 
 - [x] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
