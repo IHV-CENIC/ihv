@@ -122,6 +122,8 @@ export cell's `load_public_readings` call for eleven approved device identity, d
 location fields. This applies across all inventory devices and supported measurements. Missing
 values, unmatched devices and PurpleAir inventory metadata remain null. The HTTP API uses
 `include_metadata=true`. Arbitrary series tags, radio metadata and raw packets remain excluded.
+Add `include_depth=True` for `depth_cm`, the installed probe depth at the time of each reading.
+Readings without a probe get null.
 
 Select measurements and a window of at most 31 days. The client follows pagination with fixed
 time boundaries and writes after loading the full selection. Use a shorter window for large

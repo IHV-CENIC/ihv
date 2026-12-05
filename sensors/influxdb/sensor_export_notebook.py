@@ -43,6 +43,10 @@ the inventory snapshot at API deployment. Missing values remain null. Unmatched 
 PurpleAir readings return null inventory metadata. Existing sensor aliases stay unchanged.
 The HTTP API uses `include_metadata=true`. Raw packets and radio metadata remain excluded.
 
+For soil probe depths, add `include_depth=True` to the same call. This adds `depth_cm`, the
+installed probe depth at the time of each reading. Readings without a probe get null. The HTTP
+API uses `include_depth=true`.
+
 Run the setup cell to list approved measurements. Select measurements and an inclusive
 `start` and exclusive `stop`, with timezone-aware timestamps and a window of at most 31 days.
 Leave `sensor_aliases` empty for all public sensors, or select aliases from returned readings.
