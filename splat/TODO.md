@@ -92,7 +92,11 @@ done.
       foreground regions. Use the same poses and texture measure for the 1280 px output.
       Monitor the assigned worker for loss of the pinned image before its container starts.
       The assigned V100 starts the pinned container. Copying the 5.2 GiB cache to
-      local scratch crosses the five-minute idle warning. Keep the 15-minute stop.
+      local scratch takes 758 seconds and crosses the five-minute idle warning. The V100
+      passes the forward and backward check before the 15-minute stop. The container then
+      reaches its 18 GiB RAM limit while loading the training data. The retry keeps the same
+      input cache and settings and reserves 28 GiB. It logs cgroup memory during training.
+      [Native trainer failure](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-bn-dense-da3-native-res-train-v1-terminal.json)
       [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
       [Native resolution preflight](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-native-res-preflight.json)
       [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
@@ -176,8 +180,12 @@ done.
   cause speed jumps. The remaining 44 pass the unchanged speed and gap limits.
   Five independent fixes give 2.20 m RMS in the accepted frame. The native stitch
   preserves all 190 existing camera positions and contains 234 positions total.
-  The merged trajectory gives 1.34 m RMS across 26 fixes. Prepare native geometry
-  and a training cache for the expanded section.
+  The merged trajectory gives 1.34 m RMS across 26 fixes. Native geometry admits 212
+  positions with enough seed support for a training cache. This includes 191
+  training positions and 21 evaluation positions. Bind the next 48 earlier positions
+  to 24 accepted overlap positions. Reuse the saved panoramas and person masks, and
+  check their exact frame IDs against the extraction manifest.
+  [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
   [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
   [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
   [234-position native stitch](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-track-union-v1/trajectory-result.json)
@@ -446,7 +454,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Eighty-four of 105 cores have verified exports in the composition queue. Core x004-y016
+  Eighty-nine of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
