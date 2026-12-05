@@ -110,9 +110,11 @@ done.
     its 2-CPU request, so `IHVPodCPUUnderutilized` fired. The store load checks each stored
     destination file. Check that the second run after a receipt reads only changed files and
     that the independent reader passes.
-    [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Wait: Job
-    `ihv-data-mirror-east-29941093` at 10:13 UTC on December 5. Observer PID 75216 saves its
-    log.
+    [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Job
+    `ihv-data-mirror-east-29941093` started at 10:13 UTC on December 5 on image `09bf1032`.
+    [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Wait: its
+    `reused-proofs` stage, then its deadline at 06:13 UTC on December 6. Observer PID 75216
+    saves its log.
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
