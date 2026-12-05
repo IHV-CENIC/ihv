@@ -157,6 +157,15 @@ between cleaner sky edges and canopy coverage before adopting the longer schedul
 [DA3 0.90 · 4k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
 [4k render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-detail-sky-metrics.json)
 
+With DA3 0.90 fixed, doubling the input width and height preserves the 190 positions,
+sky-mask regions, seed geometry and 2,000-step schedule. The 1280 px run exports 316,095
+Gaussians. Across the same 71 views, foreground texture retention falls from 17.5% to
+16.1%, and sky-edge opacity increases from 20.46% to 21.92%. The extra input pixels
+alone give no measured texture gain. Open the matched renders before choosing the
+next training or geometry change.
+[DA3 0.90 · 1280 px · 2k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3native2k)
+[1280 px render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-native-res-sky-metrics.json)
+
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),

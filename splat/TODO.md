@@ -95,7 +95,12 @@ done.
       local scratch takes 758 seconds and crosses the five-minute idle warning. The V100
       passes the forward and backward check before the 15-minute stop. The container then
       reaches its 18 GiB RAM limit while loading the training data. The retry keeps the same
-      input cache and settings and reserves 28 GiB. It logs cgroup memory during training.
+      input cache and settings and reserves 28 GiB. It finishes 2,000 steps and
+      71 evaluation renders with no cgroup OOM events. Staging takes 375 seconds.
+      The 78.4 MB PLY is public. Median foreground texture retention falls from 17.5% at
+      640 px to 16.1% at 1280 px on the same evaluation views. PaGeR 0.50 passes the
+      native-resolution preflight and starts its matched trial with 32 GiB reserved.
+      [DA3 1280 px viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3native2k)
       [Native trainer failure](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-bn-dense-da3-native-res-train-v1-terminal.json)
       [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
       [Native resolution preflight](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-native-res-preflight.json)
@@ -184,7 +189,12 @@ done.
   positions with enough seed support for a training cache. This includes 191
   training positions and 21 evaluation positions. Bind the next 48 earlier positions
   to 24 accepted overlap positions. Reuse the saved panoramas and person masks, and
-  check their exact frame IDs against the extraction manifest.
+  check their exact frame IDs against the extraction manifest. All 72 positions have
+  verified feature matches. The fixed-anchor mapper registers none of the new or
+  withheld positions. Reverse optical flow gives two rig fits for frame 23556 that
+  agree within 0.8 mm. It is 3.9 cm from the closest accepted camera. The flow checks
+  recover no independent withheld camera poses. Keep this frame out of the stitch.
+  [Earlier seam check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-older-bridge-agreement.json)
   [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
   [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
   [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
@@ -454,7 +464,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Ninety of 105 cores have verified exports in the composition queue. Core x007-y012
+  The composition queue has verified exports for 104 of 105 cores. Core x007-y012
   completes, but Kubernetes cannot return its container log. A CPU worker reads the saved
   result and verifies the PLY hash, the final training step and all four evaluation
   renders before reuse. The composition queue resumes from verified exports.
