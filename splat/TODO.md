@@ -73,7 +73,10 @@ done.
       Raw PaGeR 0.50 also finishes 2,000 steps and renders 289,812 Gaussians in the
       public viewer.
       Its matched renders give 19.56% sky-edge opacity and 68.74% protected skyline below
-      half opacity. Visual review finds strong sky removal with a stippled appearance.
+      half opacity. Visual review finds stippling at both DA3 and both PaGeR cutoffs.
+      PaGeR 0.95 leaves more visible blue. Verify the DA3 0.90 checkpoint with 288,361
+      Gaussians, then queue a 4k continuation with more growth. Keep the 640 px images,
+      camera poses, masks, and 71 evaluation views fixed for the comparison.
       The SegFormer reference finishes 2,000 steps and is published in the viewer.
       Its 71 matched renders give 38.82% sky-edge opacity and 28.53% protected skyline below
       half opacity. A CPU sweep on
@@ -85,6 +88,7 @@ done.
       deadlines from 95 to 180 minutes while they are unassigned. Keep the same Pods,
       training settings, and 300-second soft and 900-second hard worker idle limits.
       Reattach both export monitors to the original Jobs.
+      The DA3 boundary trainer starts after about 79 minutes in the queue.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
@@ -176,7 +180,8 @@ done.
   Batches 11 and 15 map all 48 positions in seven windows. Each window fails the independent
   trajectory checks. The best GPS RMS is 6.25 m in batch 11 and 4.59 m in batch 15.
   Keep them out of the stitch. A two-worker CPU queue tests the remaining full-video
-  match checkpoints with the same global mapper and trajectory gates.
+  match checkpoints with the same global mapper and trajectory gates. All 14 match workers
+  finish. The 14-batch scan returns 51 windows, with zero passing the trajectory checks.
 
   Drone legs 3 and 4 cover the later extension. Rectifying their images and the i360 images
   onto independent 3DEP terrain gives candidate shifts that differ by 3.25–9.54 m across
@@ -193,6 +198,9 @@ done.
   across the join. Cross-seam observations rise from 1,936 to 35,401 and reach 12 instead
   of eight positions. Carrying the verified anchor structure into this wider graph still
   registers only the 16 fixed positions. Keep this join out of the stitch.
+  A direct 2D–3D registration audit finds at most five unambiguous links to anchored
+  points per image in the 12 new positions. Withheld anchor views reach 42 inliers at 3 px.
+  The new verified image matches provide too little connection to existing 3D structure.
   [Optical-flow trajectory audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-tracked-keypoint-window/pose-receipt/audit.json)
   [Global mapper batch 6](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b06-global-v2/trajectory-audit.json)
   [Global mapper batch 12](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v2/trajectory-audit.json)
@@ -242,6 +250,11 @@ done.
   interleaved cells, but its 90th-percentile error stays above 1.1 m on contiguous
   strips held out in either direction. Keep the single drone terrain layer while
   improving trained surfaces and source overlap.
+  Review confirms the retained 4.2 m² i360 region still shows visible sky. A source-pixel
+  check flags only four conservative blue centers and one projects onto green foreground
+  in the held-out views. Keep the original PLY. Save the same 128 training and 16 evaluation
+  views for a DA3 mask comparison before changing the composite. The inference controller
+  waits for a compatible GPU.
   [Spatial height correction check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-local-height-cv.json)
   [Independent pipe-base check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-second-landmark-proof.json)
   [Combined canopy preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopy)
@@ -304,7 +317,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Twenty-four of 105 cores have verified exports in the composition queue. Core x004-y016
+  Twenty-eight of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
@@ -465,7 +478,7 @@ done.
   joins. Preserve the pose-checked coverage and assess the seams in the viewer.
   A bounded queue advances the remaining admitted legs.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
-  viewer renders all 462,918 Gaussians.
+  viewer renders all 462,918 Gaussians. Visual review finds uneven sharpness within leg 5.
   A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells
   in the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components.
   The strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area.
@@ -474,6 +487,9 @@ done.
   seeds use only context frames than have observations from two primary frames. The late
   leg 8 section has one connected region on this occupancy check. Test co-visible views for
   the leg 6 gaps and constrain leg 8 context by target support before increasing resolution.
+  Adding six telemetry-checked views raises the upper gap's three-view seed count from
+  2,936 to 5,963. The lower gap stays at 593. Both gaps still fail the minimum training
+  and evaluation view counts. Keep them out of training and look for other crossing views.
   [Drone gap audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-review-gap-audit.json)
   [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
   [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
