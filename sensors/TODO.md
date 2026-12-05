@@ -150,12 +150,14 @@ bench checks. Component implementation work stays in the component repository's 
   contents, ownership, SQL readiness, and role guards. See the
   [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md).
 
-- [ ] Explain and qualify InfluxDB full-restore behavior for the five restored-only
+- [x] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
       extra Flux records. Preserve the backup and current data. Prove the delete or index
       mechanism and a safe recovery procedure before relying on restored historical coverage.
-      See the [runtime findings](influxdb/runtime/README.md#independent-full-backups) and
-      [restore drill](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
+      Result: damaged live field metadata hid the rows, and the restore was correct. The
+      October 4 recovery proved this and repaired production. On December 4 the live July
+      counts matched the restore exactly.
+      [Check](../tmp/tasks/sensors/influx-restore-fidelity-1204/README.md)
 
 ## Analysis and dashboards
 

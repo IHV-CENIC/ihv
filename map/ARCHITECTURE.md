@@ -284,8 +284,8 @@ server-side.
 interface discovers measurement names and reads one fixed time window. It validates each page,
 keeps source timestamp strings, limits response size and page count, and caches only successful
 results. A non-null next offset marks partial history. Anonymous aliases do not resolve
-physical map identities. Named identity links, aggregation, chart rendering and overlays remain
-pending. The reader does not change current map requests or expose a new server route.
+physical map identities. `/anonymous/v1/sensors` gives the inventory device of each alias, and
+named identity links remain pending. The reader does not expose a new server route.
 
 The public frontend restores and persists map preferences through `uiStateStorage.ts`, the sole
 browser local-storage owner. `uiStateSchema.ts` owns current-version validation and safe
@@ -363,8 +363,10 @@ and ECharts. `frontend/src/MapApp.tsx` mounts `components/SensorHistoryDialog.ts
 renders `components/SensorHistoryChart.tsx`. `sensorHistory.ts` owns bounded transport and its
 success cache. `sensorHistoryAggregation.ts` owns pure buckets and precision rules. Both use
 `sensorHistoryContract.ts` for public reading validation and limits. Chart callers import the
-aggregation owner directly. Named sensor-point links and map overlays remain separate work in
-[the sensor-chart task](TODO.md#sensor-charts-and-map-overlays).
+aggregation owner directly. `sensorOverlay.ts` projects one reading statistic onto the sensor
+markers and blocks. `sensorView.ts` holds the rules that the chart and the map share: settings,
+charted device rings, and map colors in the chart table. Named sensor-point links remain
+separate work in [the sensor-chart task](TODO.md#sensor-charts-and-map-overlays).
 
 A dedicated 360 viewer and 3D/3DGS/NeRF delivery remain planned application capabilities. They
 require serving and frontend work beyond catalog registration. Dataset processing alone cannot

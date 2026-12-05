@@ -5,16 +5,20 @@ import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { sensorHistoryClient } from "../sensorHistory";
-import { aggregateSensorHistory, type SensorDevice } from "../sensorHistoryAggregation";
+import { aggregateSensorHistory } from "../sensorHistoryAggregation";
 import type { SensorHistory } from "../sensorHistoryContract";
+import { SENSOR_OVERLAY_STATISTIC_LABELS, type SensorOverlay } from "../sensorOverlay";
 import {
+  chartedDeviceColors,
   chartSettingsFromOverlay,
+  overlayForChart,
+  type ChartedDeviceColors,
   type SensorChartSettings,
   type SensorOverlaySelection,
 } from "../sensorView";
 import type { SensorHistoryFocus } from "../types";
 import {
-  deviceLabel,
+  deviceText,
   EARLIER_WINDOW_DAYS,
   earlierWindowLabel,
   focusedSensors,
@@ -24,88 +28,37 @@ import {
   type SensorChartStatistic,
 } from "../sensorChart";
 import { SensorHistoryChart } from "./SensorHistoryChart";
+import { SensorObservationTable } from "./SensorObservationTable";
+import { SensorOverlayLegend } from "./SensorOverlayLegend";
 
 const HOUR = 60 * 60 * 1000;
 const utcInput = (time: number) => new Date(time).toISOString().slice(0, 16);
-const formatValue = (value: number | null) =>
-  value === null ? "No reading" : Number(value.toPrecision(5)).toString();
-const deviceText = (device: SensorDevice | null) =>
-  device ? ` ${deviceLabel(device)}${device.block ? ` · Block ${device.block}` : ""}` : "";
 const DAY = 24 * HOUR;
-
-type ObservationRow = ReturnType<typeof sensorChartModel>["rows"][number];
-
-/** Show reading counts, range, latest statistic and source time for one loaded window. */
-function ObservationTable({
-  caption,
-  rows,
-  statistic,
-}: {
-  caption: string;
-  rows: readonly ObservationRow[];
-  statistic: SensorChartStatistic;
-}) {
-  return (
-    <div className="sensor-history-table">
-      <table>
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            <th>Sensor</th>
-            <th>Readings</th>
-            <th>Range</th>
-            <th>Latest {statistic}</th>
-            <th>Latest observation</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.sensor}>
-              <th scope="row">
-                <code>{row.sensor}</code>
-                {deviceText(row.device)}
-              </th>
-              <td>{row.count}</td>
-              <td>
-                {formatValue(row.min)} to {formatValue(row.max)}
-              </td>
-              <td>{formatValue(row.latest)}</td>
-              <td>
-                <time>{row.lastTime}</time>
-                {row.missingFinalInterval ? (
-                  <span className="sensor-history-warning">
-                    {" "}
-                    No reading in the final interval.
-                  </span>
-                ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 /**
  * Load explicit UTC windows and compare up to eight public aliases, first those of a map focus.
  *
  * While the map colors by a reading, the dialog starts from the map settings. Each load and each
  * statistic change on loaded readings shares the measurement, window, and statistic through
- * `onShare`.
+ * `onShare`. Each change of the charted devices goes to the map through `onChartDevices`. When
+ * the map colors the loaded window, the observation table shows the map colors.
  */
 export default function SensorHistoryDialog({
   focus,
+  onChartDevices,
   onClose,
   onShare,
   overlay,
+  overlaySelection,
 }: {
   focus: SensorHistoryFocus | null;
+  onChartDevices: (charted: ChartedDeviceColors) => void;
   onClose: () => void;
   onShare: (chart: SensorChartSettings) => void;
-  overlay: SensorOverlaySelection | null;
+  overlay: SensorOverlay | null;
+  overlaySelection: SensorOverlaySelection | null;
 }) {
-  const [initial] = useState(() => chartSettingsFromOverlay(overlay, Date.now()));
+  const [initial] = useState(() => chartSettingsFromOverlay(overlaySelection, Date.now()));
   const dialog = useRef<HTMLDialogElement | null>(null);
   const pending = useRef<AbortController | null>(null);
   // The settings of the readings on screen, or null before a successful load.
@@ -249,6 +202,13 @@ export default function SensorHistoryDialog({
     }
   }
 
+  const model = projection?.model;
+  // The map puts a ring on each charted device. A pending or failed load keeps the last rings.
+  useEffect(() => {
+    if (model) onChartDevices(chartedDeviceColors(model.rows));
+  }, [model, onChartDevices]);
+  const chartOverlay = history ? overlayForChart(overlay, history.selection) : null;
+
   // The chart aggregates the loaded readings again without a read, so the map follows at once.
   function changeStatistic(next: SensorChartStatistic) {
     setStatistic(next);
@@ -257,7 +217,6 @@ export default function SensorHistoryDialog({
     onShare(shown.current);
   }
 
-  const model = projection?.model;
   return (
     <dialog
       className="sensor-history-dialog"
@@ -469,13 +428,28 @@ export default function SensorHistoryDialog({
               ) : (
                 <p role="status">Select a sensor to show its history.</p>
               )}
-              <ObservationTable
+              {chartOverlay ? (
+                <>
+                  <p className="sensor-history-note">
+                    The map colors this window by the{" "}
+                    {SENSOR_OVERLAY_STATISTIC_LABELS[chartOverlay.statistic].toLowerCase()} of
+                    each device.
+                  </p>
+                  <SensorOverlayLegend overlay={chartOverlay} />
+                </>
+              ) : overlay ? (
+                <p className="sensor-history-note">
+                  The map colors another measurement or window, so the table has no map colors.
+                </p>
+              ) : null}
+              <SensorObservationTable
                 caption={`Selected sensor observations · ${model.measurement.unit}`}
+                overlay={chartOverlay}
                 rows={model.rows}
                 statistic={statistic}
               />
               {model.comparison?.rows.length ? (
-                <ObservationTable
+                <SensorObservationTable
                   caption={`Observations ${model.comparison.label} · ${model.measurement.unit}`}
                   rows={model.comparison.rows}
                   statistic={statistic}

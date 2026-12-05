@@ -1,13 +1,18 @@
 /**
- * Share the measurement, time window, and statistic between the sensor chart and the map.
+ * Share settings, sensors, and colors between the sensor chart and the map.
  *
- * The rules apply only while the map colors its sensors by a reading. Then a chart opens with
- * the map settings, and the chart settings move the map after each load and each statistic
- * change. **Latest** has no chart interval statistic, so the map keeps it.
+ * The setting rules apply only while the map colors its sensors by a reading. Then a chart opens
+ * with the map settings, and the chart settings move the map after each load and each statistic
+ * change. **Latest** has no chart interval statistic, so the map keeps it. Each charted device
+ * gets a ring in its chart color on the map, and the chart rows show the map colors.
  */
 
+import { sensorDeviceName } from "./mapSensorPresentation.ts";
 import type { SensorChartStatistic } from "./sensorChart";
-import type { SensorOverlayStatistic } from "./sensorOverlay";
+import type { SensorDevice } from "./sensorHistoryAggregation";
+import type { SensorHistorySelection } from "./sensorHistoryContract";
+import type { SensorOverlay, SensorOverlayStatistic } from "./sensorOverlay";
+import type { MapFeature } from "./types";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -73,4 +78,45 @@ export function sensorWindowLabel(span: SensorWindow | null): string {
   return span
     ? `${utcMinute(span.start)} to ${utcMinute(span.stop)} UTC`
     : `the last ${DEFAULT_WINDOW_HOURS} hours`;
+}
+
+/** Chart line colors by inventory device name. */
+export type ChartedDeviceColors = ReadonlyMap<string, string>;
+
+/** Return the chart color of each charted device, from its first charted alias. */
+export function chartedDeviceColors(
+  rows: readonly { device: SensorDevice | null; color: string }[],
+): ChartedDeviceColors {
+  const colors = new Map<string, string>();
+  for (const { device, color } of rows)
+    if (device && !colors.has(device.name)) colors.set(device.name, color);
+  return colors;
+}
+
+/** Add the chart color to the markers of each charted device. */
+export function chartedDeviceFeatures(
+  features: MapFeature[],
+  charted: ChartedDeviceColors,
+): MapFeature[] {
+  if (!charted.size) return features;
+  return features.map((feature) => {
+    const color = charted.get(sensorDeviceName(feature));
+    return color
+      ? { ...feature, properties: { ...feature.properties, chart_color: color } }
+      : feature;
+  });
+}
+
+/** Return the overlay when it colors the same measurement and window as the chart, or null. */
+export function overlayForChart(
+  overlay: SensorOverlay | null,
+  selection: SensorHistorySelection,
+): SensorOverlay | null {
+  if (!overlay) return null;
+  const shown = overlay.selection;
+  const same =
+    shown.measurement === selection.measurement &&
+    shown.start === selection.start &&
+    shown.stop === selection.stop;
+  return same ? overlay : null;
 }

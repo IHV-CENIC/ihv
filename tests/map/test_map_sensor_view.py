@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const {
   DEFAULT_WINDOW_HOURS, defaultSensorWindow, chartSettingsFromOverlay, overlayFromChart,
-  sensorWindowLabel,
+  sensorWindowLabel, chartedDeviceColors, chartedDeviceFeatures, overlayForChart,
 } = await import(pathToFileURL(process.cwd() + '/map/frontend/src/sensorView.ts'));
 const HOUR = 3_600_000;
 const now = Date.parse('2026-12-04T23:31:42.500Z');
@@ -41,6 +41,32 @@ assert.deepEqual(overlayFromChart({...rolling, statistic: 'latest'}, chart),
 // The overlay panel names a custom window, and the default as the last 24 hours.
 assert.equal(sensorWindowLabel(null), 'the last 24 hours');
 assert.equal(sensorWindowLabel(week), '2026-11-27 00:00 to 2026-12-04 00:00 UTC');
+
+// Each charted device keeps the color of its first charted alias. Aliases without a device skip.
+const device = (name) => ({name, block: null, label: null});
+const charted = chartedDeviceColors([
+  {device: device('D1'), color: '#4e79a7'}, {device: device('D1'), color: '#f28e2b'},
+  {device: null, color: '#e15759'}, {device: device('D2'), color: '#76b7b2'},
+]);
+assert.deepEqual([...charted], [['D1', '#4e79a7'], ['D2', '#76b7b2']]);
+
+// Markers of a charted device get its chart color. Other markers stay unchanged.
+const marker = (name) => ({type: 'Feature', geometry: null, properties: {influx_device_id: name}});
+const [node, probe, other] = chartedDeviceFeatures([marker('D1'), marker('D1'), marker('D3')], charted);
+assert.equal(node.properties.chart_color, '#4e79a7');
+assert.equal(probe.properties.chart_color, '#4e79a7');
+assert.equal('chart_color' in other.properties, false);
+const plain = [marker('D1')];
+assert.equal(chartedDeviceFeatures(plain, new Map()), plain);
+
+// Map colors apply to chart rows only when the map shows the same measurement and window.
+const history = {measurement: 'matric_potential_kpa', start: '2026-12-03T23:31:00.000Z',
+  stop: '2026-12-04T23:31:00.000Z'};
+const overlay = {selection: {...history}, devices: new Map()};
+assert.equal(overlayForChart(overlay, history), overlay);
+assert.equal(overlayForChart(overlay, {...history, measurement: 'matric_temperature_c'}), null);
+assert.equal(overlayForChart(overlay, {...history, start: '2026-12-02T23:31:00.000Z'}), null);
+assert.equal(overlayForChart(null, history), null);
 console.log('ok');
 """
 

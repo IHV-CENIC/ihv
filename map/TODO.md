@@ -77,8 +77,8 @@ done.
 ## Sensor charts and map overlays
 
 - [/] Add linked sensor charts and optional map overlays with Apache ECharts and MapLibre.
-  - [/] Define the sensor data contract and shared controls. Readings and charts must be
-    public. Keep query credentials and the alias key on the server.
+  - [x] Define the sensor data contract and shared controls. Readings and charts must be
+        public. Keep query credentials and the alias key on the server.
     - [x] Resolve map inventory IDs and reading identities through an approved public or
           authenticated contract. Preserve public API privacy limits. The browser keeps only
           `device_name`, `block`, and `label`. All 41 map sensors match an inventory device
@@ -87,8 +87,8 @@ done.
           metadata. `/anonymous/v1/sensors` lists each inventory alias with its device name,
           block, and label. The API image `ac5efa52` and the map frontend use it since
           December 4. [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
-    - [/] Share measurement, time window, aggregation, sensor selection, units, and color scale
-      between charts and overlays.
+    - [x] Share measurement, time window, aggregation, sensor selection, units, and color scale
+          between charts and overlays.
       - [x] Share the measurement, time window, and statistic. While the map colors by a
             reading, a chart opens with its settings. Each load, and each statistic change
             after a load, moves the map to the chart settings. The map keeps **Latest**, which
@@ -96,8 +96,11 @@ done.
             and the map take them from one list. The map summarizes the whole window, so the
             chart interval has no map setting.
             [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
-      - [ ] Share sensor selection and the color scale. Highlight the charted sensors on the
-            map, and show the map color scale beside the chart values.
+      - [x] Share sensor selection and the color scale. Highlight the charted sensors on the
+            map, and show the map color scale beside the chart values. A ring in its chart line
+            color marks each charted device until **Clear the rings**. When the map colors the
+            loaded window, the chart shows the map legend and each device's map value and
+            color. [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
   - [/] Add Apache ECharts for sensor history and comparison.
     - [x] Open a chart panel from a sensor or block selection. Compare sensors and historical
           windows with clear units. A history button beside each sensor and sensor group
@@ -125,6 +128,9 @@ done.
           The legend scale comes from all map sensors, so it stays the same when sensors are
           hidden. Labels and markers draw above imagery and block shading.
           [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
+    - [ ] Give each charted alias its own map mark. A device with more than one charted alias
+          gets one ring in the color of its first alias, so its other chart lines have no
+          matching map color.
     - [ ] Connect overlays to the shared time controls. Open matching chart history when a
           sensor or block is selected. A chart load with the unchanged default window now fixes
           the map window. Keep the map on the rolling window in that case.

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const src = (name) => pathToFileURL(process.cwd() + '/map/frontend/src/' + name);
 const {NO_READING_COLOR, sensorOverlayBasemapSaturation, sensorOverlayBlocks,
- sensorOverlayBoundaries, sensorOverlayFeatures, sensorOverlayModel} =
+ sensorOverlayBoundaries, sensorOverlayDeviceValue, sensorOverlayFeatures, sensorOverlayModel} =
  await import(src('sensorOverlay.ts'));
 const {boundaryLayers, sensorLayers} = await import(src('mapReferenceLayers.ts'));
 const {expression} = await import(pathToFileURL(process.cwd() +
@@ -87,6 +87,19 @@ const empty=model([],'latest',['D1']);
 assert.equal(empty.domain,null);
 assert.deepEqual(empty.legend,[]);
 assert.deepEqual(empty.missing,['D1']);
+""",
+    "chart_rows_show_the_map_value_of_their_device": """
+// D3 reads but has no map marker, D4 is a map device without a reading, and SDI-6 is shared.
+const shown=model([...readings,row(d,'2026-12-04T01:00:00Z',500)],'latest',
+ ['D1','D2','D4','SDI-6']);
+assert.deepEqual(sensorOverlayDeviceValue(shown,'D1'),
+ {text:'30 kPa',color:shown.devices.get('D1').color});
+assert.deepEqual(sensorOverlayDeviceValue(shown,'D4'),{text:'No reading',color:NO_READING_COLOR});
+assert.deepEqual(sensorOverlayDeviceValue(shown,'SDI-6'),
+ {text:'Shared name',color:NO_READING_COLOR});
+// A device without a map marker, or an alias without a device, has no map color.
+assert.deepEqual(sensorOverlayDeviceValue(shown,'D3'),{text:'Not on the map',color:null});
+assert.deepEqual(sensorOverlayDeviceValue(shown,null),{text:'Not on the map',color:null});
 """,
     "partial_history_rejects": """
 // The API returns the oldest readings first, so a partial window has no recent readings.
@@ -169,6 +182,26 @@ const rank=(properties)=>key.value.evaluate({zoom:16},{properties});
 assert.ok(rank({overlay_color:'#fde725'})>rank({overlay_color:NO_READING_COLOR}));
 // Without a reading or an overlay, markers keep their source order.
 assert.equal(rank({overlay_color:NO_READING_COLOR}),rank({label:'D1'}));
+""",
+    "charted_markers_have_a_ring_in_the_chart_color": """
+// The history chart marks its sensors on the map with a ring in each chart line color.
+const [points]=sensorLayers();
+const evaluate=(property,type,properties)=>{
+ const compiled=expression.createExpression(points.paint[property],{type});
+ assert.equal(compiled.result,'success');
+ return compiled.value.evaluate({zoom:16},{properties});};
+assert.equal(String(evaluate('circle-stroke-color','color',{chart_color:'#e15759'})),'#e15759');
+assert.equal(String(evaluate('circle-stroke-color','color',{label:'D1'})),'#10231f');
+assert.ok(evaluate('circle-stroke-width','number',{chart_color:'#e15759'})>
+ evaluate('circle-stroke-width','number',{label:'D1'}));
+assert.ok(evaluate('circle-radius','number',{chart_color:'#e15759'})>
+ evaluate('circle-radius','number',{label:'D1'}));
+// A charted marker draws above a colored marker at the same position.
+const key=expression.createExpression(points.layout?.['circle-sort-key'],{type:'number'});
+const rank=(properties)=>key.value.evaluate({zoom:16},{properties});
+assert.ok(rank({chart_color:'#e15759',overlay_color:NO_READING_COLOR})>
+ rank({overlay_color:'#fde725'}));
+assert.ok(rank({chart_color:'#e15759'})>rank({label:'D1'}));
 """,
     "basemap_turns_gray_under_an_overlay": """
 // The raster basemap draws vineyard land use green, which can read as a scale color.

@@ -3,6 +3,7 @@
 import type * as MapLibre from "maplibre-gl";
 import type {
   CircleLayerSpecification,
+  ExpressionSpecification,
   FillLayerSpecification,
   LayerSpecification,
   LineLayerSpecification,
@@ -131,6 +132,9 @@ export function boundaryLayers(): LayerSpecification[] {
   ];
 }
 
+// The history chart marks its charted devices with a ring in each chart line color.
+const CHARTED: ExpressionSpecification = ["has", "chart_color"];
+
 /** Return the static sensor point and label layers in their required visual order. */
 export function sensorLayers(): [CircleLayerSpecification, SymbolLayerSpecification] {
   return [
@@ -139,21 +143,26 @@ export function sensorLayers(): [CircleLayerSpecification, SymbolLayerSpecificat
       type: "circle",
       source: SENSOR_SOURCE_ID,
       layout: {
-        // Sensors can share a position, so a colored marker draws above a gray one.
+        // Sensors can share a position, so a charted marker draws above a colored one, and a
+        // colored marker draws above a gray one.
         "circle-sort-key": [
-          "case",
-          ["==", ["coalesce", ["get", "overlay_color"], NO_READING_COLOR], NO_READING_COLOR],
-          0,
-          1,
+          "+",
+          ["case", CHARTED, 2, 0],
+          [
+            "case",
+            ["==", ["coalesce", ["get", "overlay_color"], NO_READING_COLOR], NO_READING_COLOR],
+            0,
+            1,
+          ],
         ],
       },
       paint: {
         // An active reading overlay sets each marker's color in its feature properties.
         "circle-color": ["coalesce", ["get", "overlay_color"], "#f6c453"],
         "circle-opacity": 0.95,
-        "circle-radius": 5,
-        "circle-stroke-color": "#10231f",
-        "circle-stroke-width": 1.5,
+        "circle-radius": ["case", CHARTED, 7, 5],
+        "circle-stroke-color": ["coalesce", ["get", "chart_color"], "#10231f"],
+        "circle-stroke-width": ["case", CHARTED, 3, 1.5],
       },
     },
     {

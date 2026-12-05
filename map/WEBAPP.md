@@ -139,6 +139,11 @@ each statistic change after a load, moves the map to the chart measurement, wind
 statistic. A map that shows **Latest reading** keeps it. With **No reading**, the chart does
 not change the map.
 
+A ring in the chart line color marks each charted device on the map. The rings stay after you
+close the panel. Select **Clear the rings** in **Sensors** to remove them. When the map colors
+the loaded measurement and window, the panel also shows the map color scale. A map column then
+gives the map value and marker color of each charted device.
+
 Choose an **Interval** of 5 or 15 minutes, or 1, 6, or 24 hours. Select **Mean**, **Minimum**,
 or **Maximum** for each interval. After loading, compare up to eight public sensor aliases.
 Each alias keeps a stable chart color. Changing the interval, statistic, or alias selection

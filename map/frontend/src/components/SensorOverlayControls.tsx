@@ -5,19 +5,14 @@ import { Button } from "@/components/ui/button";
 import type { SensorOverlayState } from "../hooks/useSensorOverlay";
 import { VERIFIED_MEASUREMENTS } from "../sensorChart";
 import {
-  NO_READING_COLOR,
+  formatOverlayValue,
+  SENSOR_OVERLAY_STATISTIC_LABELS,
   SENSOR_OVERLAY_STATISTICS,
   type SensorOverlayStatistic,
 } from "../sensorOverlay";
 import { sensorWindowLabel, type SensorOverlaySelection } from "../sensorView";
+import { OverlaySwatch, SensorOverlayLegend } from "./SensorOverlayLegend";
 
-const STATISTIC_LABELS: Record<SensorOverlayStatistic, string> = {
-  latest: "Latest reading",
-  mean: "Mean",
-  min: "Minimum",
-  max: "Maximum",
-};
-const formatValue = (value: number) => Number(value.toPrecision(4)).toString();
 const utcTime = (time: string) => `${time.slice(0, 16).replace("T", " ")} UTC`;
 
 type SensorOverlayControlsProps = {
@@ -73,7 +68,7 @@ export function SensorOverlayControls({
           >
             {SENSOR_OVERLAY_STATISTICS.map((item) => (
               <option key={item} value={item}>
-                {STATISTIC_LABELS[item]}
+                {SENSOR_OVERLAY_STATISTIC_LABELS[item]}
               </option>
             ))}
           </select>
@@ -106,32 +101,13 @@ export function SensorOverlayControls({
           {overlay && (
             <>
               <p className="dataset-meta">
-                {STATISTIC_LABELS[overlay.statistic]} from {utcTime(overlay.selection.start)}{" "}
-                to {utcTime(overlay.selection.stop)}.{" "}
+                {SENSOR_OVERLAY_STATISTIC_LABELS[overlay.statistic]} from{" "}
+                {utcTime(overlay.selection.start)} to {utcTime(overlay.selection.stop)}.{" "}
                 <Button onClick={reload} size="sm" type="button" variant="link">
                   Reload
                 </Button>
               </p>
-              <ul aria-label="Marker color scale" className="sensor-overlay-legend">
-                {overlay.legend.map(({ value, color }) => (
-                  <li key={value}>
-                    <span
-                      aria-hidden="true"
-                      className="sensor-overlay-swatch"
-                      style={{ backgroundColor: color }}
-                    />
-                    {formatValue(value)} {overlay.measurement.unit}
-                  </li>
-                ))}
-                <li>
-                  <span
-                    aria-hidden="true"
-                    className="sensor-overlay-swatch"
-                    style={{ backgroundColor: NO_READING_COLOR }}
-                  />
-                  No reading
-                </li>
-              </ul>
+              <SensorOverlayLegend overlay={overlay} />
               {blocks && blocks.size > 0 && (
                 <table className="sensor-overlay-blocks">
                   <caption>
@@ -141,7 +117,7 @@ export function SensorOverlayControls({
                   <thead>
                     <tr>
                       <th scope="col">Block</th>
-                      <th scope="col">{STATISTIC_LABELS[overlay.statistic]}</th>
+                      <th scope="col">{SENSOR_OVERLAY_STATISTIC_LABELS[overlay.statistic]}</th>
                       <th scope="col">Devices</th>
                     </tr>
                   </thead>
@@ -153,15 +129,11 @@ export function SensorOverlayControls({
                       .map(([block, summary]) => (
                         <tr key={block}>
                           <th scope="row">
-                            <span
-                              aria-hidden="true"
-                              className="sensor-overlay-swatch"
-                              style={{ backgroundColor: summary.color }}
-                            />
+                            <OverlaySwatch color={summary.color} />
                             {block}
                           </th>
                           <td>
-                            {formatValue(summary.value)} {overlay.measurement.unit}
+                            {formatOverlayValue(summary.value)} {overlay.measurement.unit}
                           </td>
                           <td>
                             {summary.devices} of {summary.total}

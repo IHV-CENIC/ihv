@@ -112,6 +112,11 @@ and statistic. The pure rules are in `frontend/src/sensorView.ts`. The panel ope
 settings. Each load, and each statistic change after a load, moves the map to the panel
 settings. The map keeps **Latest reading**, which has no interval statistic.
 
+After each change of the charted sensors, the map draws a ring in the chart line color around
+each charted device. The rings stay after the panel closes, until **Clear the rings** in
+**Sensors**. When the map colors the loaded measurement and window, the panel shows the map
+legend and a map value column with the marker color of each device.
+
 Run the reader, chart projection, overlay, and shared setting checks with:
 
 ```bash

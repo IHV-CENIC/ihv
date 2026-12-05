@@ -2,6 +2,16 @@
 
 ## 2026-12-04
 
+- Share the charted sensors and the color scale between the sensor history chart and the map. A
+  ring in its chart line color marks each charted device on the map until **Clear the rings**.
+  When the map colors the loaded window, the chart shows the map legend and each device's map
+  value and marker color. [Live check](tmp/tasks/map/sensor-overlay-live-1204/README.md)
+
+- Close the InfluxDB full-restore question for July 27 to August 3. Damaged live field metadata
+  hid 89,013 rows that the TSM files still held, and the restore was correct. The October 4
+  repair fixed production. Live counts now match the September restore exactly.
+  [Check](tmp/tasks/sensors/influx-restore-fidelity-1204/README.md)
+
 - Share the measurement, time window, and statistic between the sensor history chart and the
   map overlay. The chart opens with the map settings. Each load, and each statistic change
   after a load, moves the map to the chart settings. The map keeps **Latest reading**, and the
