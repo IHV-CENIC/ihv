@@ -119,21 +119,24 @@ evaluation views. Reuse 548 source-verified score maps per model and infer 173 n
 views. PaGeR’s two CPU shards agree with their four GPU reference views per shard
 to within 0.11% of pixels at the 0.50 and 0.95 cutoffs.
 
-| Mask         | Sky-edge opacity ↓ | Protected skyline below half opacity ↓ | Foreground PSNR ↑ |
-| ------------ | -----------------: | -------------------------------------: | ----------------: |
-| DA3, 0.50    |             12.54% |                                 81.51% |          13.53 dB |
-| DA3, 0.90    |             20.46% |                                 64.38% |          13.97 dB |
-| PaGeR, 0.50  |             19.56% |                                 68.74% |          13.86 dB |
-| PaGeR, 0.95  |             33.82% |                                 41.46% |          14.53 dB |
+| Mask              | Sky-edge opacity ↓ | Protected skyline below half opacity ↓ | Foreground PSNR ↑ |
+| ----------------- | -----------------: | -------------------------------------: | ----------------: |
+| SegFormer control |             38.82% |                                 28.53% |          14.93 dB |
+| DA3, 0.50         |             12.54% |                                 81.51% |          13.53 dB |
+| DA3, 0.90         |             20.46% |                                 64.38% |          13.97 dB |
+| PaGeR, 0.50       |             19.56% |                                 68.74% |          13.86 dB |
+| PaGeR, 0.95       |             33.82% |                                 41.46% |          14.53 dB |
 
 These measurements use the same 71 poses and the same SegFormer-defined regions.
 Raw DA3 leaves 7.02 percentage points less sky-edge opacity than raw PaGeR and
 loses 12.77 points more protected skyline coverage. DA3 0.90 and raw PaGeR differ
 by 0.90 points in sky-edge opacity, with 4.36 points more protected skyline
 coverage for DA3 0.90. PaGeR 0.95 retains the most protected skyline of these
-four settings. The foreground scores measure the masked region, which differs
-from native whole-image PSNR.
+four settings. The SegFormer control retains more of the skyline band and leaves more
+sky opacity. The foreground scores measure the masked region, which differs from
+native whole-image PSNR.
 
+[SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),
 [PaGeR 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager502k),
@@ -141,7 +144,8 @@ and [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360d
 [DA3 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-50-sky-metrics.json).
 [PaGeR 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-50-sky-metrics.json).
 [Paired render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-sky-paired-metrics.json).
-Finish the SegFormer control before selecting a wider-walk default.
+[SegFormer render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-segformer-sky-metrics.json).
+Compare the paired boundary renders before selecting a wider-walk default.
 
 A boundary trial uses a 0.50 cutoff inside the existing SegFormer sky mask. Outside it,
 a sweep on the 650 training views selects 0.95 for both models. At that setting, the DA3

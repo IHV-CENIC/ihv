@@ -67,8 +67,10 @@ done.
       Raw PaGeR 0.50 also finishes 2,000 steps and renders 289,812 Gaussians in the
       public viewer.
       Its matched renders give 19.56% sky-edge opacity and 68.74% protected skyline below
-      half opacity. Requeue the never-scheduled SegFormer reference on 27 qualified
-      prewarmed hosts after it waits on a one-host list. A CPU sweep on the 650 training views
+      half opacity. The SegFormer reference finishes 2,000 steps and is published in the viewer.
+      Its 71 matched renders give 38.82% sky-edge opacity and 28.53% protected skyline below
+      half opacity. A CPU sweep on
+      the 650 training views
       selects 0.50 inside the SegFormer reference sky and 0.95 outside it for both models.
       Both masks cover more than 99.8% of the reference sky on these views. The paired 2k
       trainers are queued with the same seeds, poses, and 71 held-out views.
@@ -143,9 +145,24 @@ done.
 
   The six 4 fps batches across 750–786 s and 858–894 s have masks and native features.
   CPU matching reuses the 2 fps features in batches 6 and 12 and verifies 1,145 and 1,368
-  pairs. Free mapping still reaches only two or three positions per component. Verified
-  drone legs 3 and 4 cover the area near all five later GPS fixes. The image contact sheet
-  identifies candidate aerial views for checking cross-view landmarks.
+  pairs. Incremental mapping reaches only two or three positions per component. The native
+  global mapper registers all 48 positions in each of eight windows on the same matches.
+  Every window fails timed GPS. The best RMS is 6.11 m in batch 6 and 4.98 m in batch 12.
+  Gravity from the stabilized views leaves batch 12 held at 4.37 m best RMS. A new run
+  reserves five fixes and refines the best window with six timed GPS priors. COLMAP cannot
+  fit its output to the priors. A two-worker CPU queue fills the remaining 14 match
+  checkpoints so mapper trials can reuse them.
+
+  Drone legs 3 and 4 cover the later extension. Rectifying their images and the i360 images
+  onto independent 3DEP terrain gives candidate shifts that differ by 3.25–9.54 m across
+  the held-out comparisons. No shift passes. Keep the 846–858 s join held. The 858–870 s
+  provisional bridge binds the last 24 poses to 48 new positions using the saved masks.
+  Bind the exact prepared frame indices after the timestamp-derived list fails validation.
+  [Global mapper batch 6](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b06-global-v2/trajectory-audit.json)
+  [Global mapper batch 12](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v2/trajectory-audit.json)
+  [GPS-prior refinement receipt](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-gps-refinement/audit.json)
+  [Batch 12 gravity trial](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v3/trajectory-audit.json)
+  [Held-out aerial alignment](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-right-ortho-crosscheck.json)
   [Later structure-backed trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-later-structure-backed-v1/trajectory-result.json)
   [Later fixed-frame GPS check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-later-structure-backed-v1/independent-reference-trajectory.json)
   [Aerial landmark scout](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-right-aerial-landmark-views.json)
@@ -251,13 +268,15 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Eleven of 105 cores have verified exports in the composition queue. Core x004-y016
+  Seventeen of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
-  The four-core batch starts on one GPU and exports its first core. It uses the existing
-  4k trainer and keeps separate scratch paths and receipts for each core. The three-core
-  batch awaits GPU placement. The dispatcher keeps at most three batch Jobs in flight.
-  Existing model settings, holdout splits and GPU idle guards stay fixed.
+  The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
+  total. No idle warning fires. The CPU composer checks an actual batch export and retains
+  14,330 Gaussians in the x001-y018 output core. The dispatcher keeps at most three batch
+  Jobs in flight. Existing model settings, holdout splits and idle guards stay fixed.
+  [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
+  [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
   [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
   [Uncapped x004-y016](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
   [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
