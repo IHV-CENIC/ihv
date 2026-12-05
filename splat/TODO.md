@@ -82,6 +82,12 @@ done.
       selecting a density schedule. The PaGeR boundary trial completes and publishes
       305,121 Gaussians. Across the same 71 renders, PaGeR gives 31.76% sky-edge opacity
       and 43.92% protected skyline below half opacity.
+      Prepare a matched 1280 px DA3 0.90 trial. Reuse the camera poses, seeds,
+      masks, 2,000 steps and 71 evaluation views. Preserve the silhouette bands in
+      source image coordinates. The CPU worker prepares and validates 721 native images.
+      The first preflight binds all 650 training masks and exceeds its 12 GiB budget.
+      The cache and mask estimate is 14.51 GiB. Retry the preflight and reserve
+      18 GiB for the trainer, including headroom for the GPU worker.
       [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
       [PaGeR boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepgboundary2k)
       The SegFormer reference finishes 2,000 steps and is published in the viewer.
@@ -244,8 +250,14 @@ done.
   reaches 141 links per view, with no pose passing the checks. Build DA3-BASE in the cluster
   and test its multi-view poses on the accepted path and the 846–858 s extension. Use
   separate fit and held-out cameras, then compare the new poses to timed GPS and the other
-  viewing direction. Start a lower-resolution single-direction CPU check while the
-  two-direction GPU worker image prewarms.
+  viewing direction. Restore six aliases of shared LayerNorm parameters and load the
+  checkpoint with strict validation. CPU inference at 280 and 392 px completes without a
+  GPU. At 392 px the ray-pose head misses the five independent GPS fixes by 7.20 and 13.27 m
+  RMS. Its two directions disagree by 7.50 m RMS. Keep the extension held and suspend the
+  unassigned GPU duplicate. The camera decoder also fails on the same 392 px inputs.
+  One direction misses GPS by 7.96 m RMS. The other returns a negative fit scale.
+  [DA3 camera decoder audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-da3-base-pose-cpu-full-decoder-audit.json)
+  [DA3 ray-pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-da3-base-pose-cpu-full-audit.json)
   [12 fps pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-12fps-fit.json)
   [Fixed-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fixed-rotation-fit.json)
   [Bounded-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-bounded-rotation-fit.json)
@@ -381,7 +393,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Sixty-seven of 105 cores have verified exports in the composition queue. Core x004-y016
+  Seventy of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
@@ -403,7 +415,10 @@ done.
   Viewer review finds low detail in the small x003-y004 and x003-y005 patches.
   The x003-y005 patch looks slightly sharper. Each final-grid cell spans about 17 m
   by 13 m. The reviewed x004-y013 and central patches look good with limited detail.
-  Finish the fixed-setting coverage comparison before raising training resolution.
+  Each retains about one quarter of its source's fine texture at the median
+  across four saved evaluation views. Finish the fixed-setting coverage comparison
+  before raising training resolution.
+  [Held-out texture measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/drone-render-detail-audit.json)
   [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
   [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
   [16-core composition proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-load-proof.json)
@@ -553,7 +568,11 @@ done.
   A bounded queue advances the remaining admitted legs.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
   viewer renders all 462,918 Gaussians. The full-leg preview looks blurry across most
-  of its area, with sharper local sections.
+  of its area, with sharper local sections. Its four held-out 1920 × 1080 renders
+  retain 2.8–8.2% of the source images' fine texture in the center crop. The images
+  still contain visible texture. Check view support and pose consistency before
+  changing the trainer settings.
+  [Leg 5 held-out texture](../tmp/tasks/splat/four-viewable-20261204/evidence/drone-render-detail-audit.json)
   A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells
   in the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components.
   The strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area.
