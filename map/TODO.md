@@ -142,12 +142,15 @@ done.
           once. This also applies to the group buttons in **Sensors**. A chart load of the
           window that the map shows keeps the map on the default window.
           [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
-  - [ ] Keep support for later spatial overlays.
-    - [ ] Define optional interpolated surfaces and contours with an explicit spatial method,
-          coverage limits, and uncertainty. Label estimated values separately from
-          measurements.
-    - [ ] Evaluate deck.gl only when native MapLibre layers cannot meet a defined overlay
-          requirement. Check MapLibre compatibility and layer order.
+  - [WAIT] Keep support for later spatial overlays. Wait: the two subitems below.
+    - [WAIT] Define optional interpolated surfaces and contours with an explicit spatial
+      method, coverage limits, and uncertainty. Label estimated values separately from
+      measurements. Draw a surface only inside one vineyard block, from at least three sensors
+      of one measurement at separate positions. Wait: a block that meets this rule. On
+      2026-12-05 no block had more than two public devices of one type.
+    - [WAIT] Evaluate deck.gl only when native MapLibre layers cannot meet a defined overlay
+      requirement. Check MapLibre compatibility and layer order. Wait: such a requirement. The
+      current overlays use native circle and fill layers.
   - [ ] Verify the charts and overlays with real sensor data.
     - [ ] Check sensor identity, units, aggregation, missing readings, stale readings, and
           chart/map selection across representative time windows.
