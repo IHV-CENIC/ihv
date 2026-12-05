@@ -121,22 +121,22 @@ done.
     [Batches and projection](tmp/tasks/dev/east-natural-copy-1205/README.md#batches-1-and-2)
     Wait: the deadline at 06:13 UTC on December 6, then the `reused-proofs` stage of the
     December 6 run. Observer PID 75216 saves the log of this run. The December 6 run uses image
-    `a5f0750b`, and observer PID 4782 saves its log.
-  - [/] Speed up each writer comparison on East. Without a file list, `rclone checksum` opens
-    every directory under `/mirror`, so each batch walked all 40,879 East directories from the
-    West node, and one unreadable directory outside the batch failed the comparison. The writer
-    now lists only the directories of the batch paths and uses 32 checkers. Two probes on the
-    writer node read East 1.4 to 2 times faster with 32 checkers than with 8, and rclone used
-    less than 123 MiB. One stream reads about 5.2 MB/s, so a 27.8 GB file still takes about 89
-    minutes. The readback keeps its walk and 8 checkers on its East node. Next: publish the
-    image, run its smoke Job, and pin it on the live CronJob before 10:13 UTC on December 6.
-    [Probe](tmp/tasks/dev/east-checker-probe-1205/README.md) and
-    [projection](tmp/tasks/dev/east-natural-copy-1205/README.md#projection)
+    `9d505b8a`, and observer PID 64559 saves its log.
+  - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
+        every directory under `/mirror`, so each batch walked all 40,879 East directories from
+        the West node, and one unreadable directory outside the batch failed the comparison.
+        Commit `e6f4a741` lists only the directories of the batch paths and uses 32 checkers.
+        Two probes on the writer node read East 1.4 to 2 times faster with 32 checkers than
+        with 8, and rclone used less than 123 MiB. One stream reads about 5.2 MB/s, so a 27.8
+        GB file still takes about 89 minutes. The readback keeps its walk and 8 checkers. Image
+        `9d505b8a` passed its smoke Job, and the live CronJob uses it from the December 6 run.
+        [Probe](tmp/tasks/dev/east-checker-probe-1205/README.md) and
+        [image](tmp/tasks/dev/east-compare-image-1205/README.md)
   - [x] Create only the missing destination directories in each proof batch. On December 5
         batch 1 waited 41 minutes with almost no CPU before `destination-checksums`, because
         the writer called `mkdir` on all 40,879 directories. The writer now keeps the directory
-        list from its start-up walk. Image `a5f0750b` passed its smoke Job, and the live
-        CronJob uses it from the December 6 run.
+        list from its start-up walk. Image `a5f0750b` passed its smoke Job. Image `9d505b8a`,
+        which the live CronJob uses from the December 6 run, also carries this fix.
         [Gap](tmp/tasks/dev/east-natural-copy-1205/README.md#batch-1-directory-gap) and
         [image](tmp/tasks/dev/east-mkdir-image-1205/README.md)
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
