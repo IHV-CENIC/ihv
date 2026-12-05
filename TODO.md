@@ -116,14 +116,15 @@ done.
     store. Thus this run writes the first proofs, and the December 6 run is the first that
     reuses them. [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Wait:
     the batches of this run until its deadline at 06:13 UTC on December 6, then the
-    `reused-proofs` stage of the December 6 run. Observer PID 75216 saves its log.
-  - [/] Create only the missing destination directories in each proof batch. On December 5
-    batch 1 waited 41 minutes with almost no CPU before `destination-checksums`, because the
-    writer called `mkdir` on all 40,879 directories. A cold East directory lookup from the UCI
-    node takes about 65 ms. The start-up destination walk already lists the directories. The
-    code change keeps that list. Next: build the `s3-mirror` image, run the smoke Job, and pin
-    the image on the East writer before its run at 10:13 UTC on December 6.
-    [Gap](tmp/tasks/dev/east-natural-copy-1205/README.md#batch-1-directory-gap)
+    `reused-proofs` stage of the December 6 run. Observer PID 75216 saves the log of this run.
+    The December 6 run uses image `a5f0750b`, and observer PID 4782 saves its log.
+  - [x] Create only the missing destination directories in each proof batch. On December 5
+        batch 1 waited 41 minutes with almost no CPU before `destination-checksums`, because
+        the writer called `mkdir` on all 40,879 directories. The writer now keeps the directory
+        list from its start-up walk. Image `a5f0750b` passed its smoke Job, and the live
+        CronJob uses it from the December 6 run.
+        [Gap](tmp/tasks/dev/east-natural-copy-1205/README.md#batch-1-directory-gap) and
+        [image](tmp/tasks/dev/east-mkdir-image-1205/README.md)
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
