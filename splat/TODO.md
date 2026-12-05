@@ -132,11 +132,13 @@ done.
   but misses five independent GPS fixes by 3.75 m RMS. Keep the extension held.
   The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and features with
   the last 24 accepted poses as overlap, then apply the same 16-anchor and eight-holdout
-  registration check. Masks and features pass. The matching Job is queued. Start one
-  CPU process to stage the 26.7 GB source once and prepare six 48-capture batches across
-  750–786 s and 858–894 s. The single-window image rejects the batch CLI. Restart with
-  the prior batch image and preflight its flags before staging. Preserve each prepared
-  MediaSDK batch as an independent checkpoint.
+  registration check. Masks, features and CUDA matching pass. The fixed-pose CPU mapper
+  is submitted. One CPU worker stages the 26.7 GB source once and prepares six 48-capture
+  batches across 750–786 s and 858–894 s, with 192 views per batch. The first image rejects
+  the batch CLI. The retry verifies its flags before staging. The two nearest batches enter
+  person masking and native feature preparation through the existing CPU workers. The
+  controller admits at most two batches at once.
+  [Six adjacent panorama batches](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-neighbor-preparations.json)
   [Earlier extension trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-earlier-v1/trajectory-result.json)
   [Direct resection pose check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-resection-v1/invalid-pose-audit.json)
   [Near-time match trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-temporal-v1/trajectory-result.json)
@@ -238,10 +240,15 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Cores x004-y016 and x001-y016 complete. Seven of 105 cores now have verified
-  exports. The 105 ownership bounds and 55 held cells form a disjoint partition.
-  The checked output cores cover 22,680 m².
+  Nine of 105 cores now have verified exports. Core x004-y016 renders all 198,290 Gaussians
+  in the public viewer. The 105 ownership bounds and 55 held cells form a disjoint partition.
+  The checked output cores cover 22,680 m². A three-core batch is submitted after an in-cluster
+  image build, CPU runtime preflight and exact input checks. It keeps one GPU allocation and
+  runs the existing 4k trainer once per core with separate local scratch and output receipts.
+  Model settings, the global holdout split and GPU idle guards stay fixed. The first batch
+  still awaits GPU placement.
   [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
+  [Uncapped x004-y016](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
   [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
   [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
   [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
