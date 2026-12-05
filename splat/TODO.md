@@ -233,13 +233,22 @@ done.
   worse to 3.1% better than zero rotation on held-out RMS. The raw angular velocity lacks
   a reliable mapping to the stabilized camera orientations.
   Timed GPS identifies three separate passes near the accepted walk. The strongest revisit
-  spans 61 m of the accepted path, with 1.63 m median separation. Test direct links to the
-  accepted 3D points with saved features from this revisit and independent control views.
+  spans 61 m of the accepted path, with 1.63 m median separation. Direct mutual SIFT matching
+  finds up to 15 links per repeat-pass view. The 28 held-out control views also fail, so the
+  test cannot rule out a connection. A pinned in-cluster LightGlue trial matches up to
+  164 repeat-pass and 170 control links per view on the saved keypoints. Neither group
+  passes the pose checks. Against known cameras, 90 of 98 high-confidence same-image
+  matches project within 3 px. The corresponding count across nearby images is 16 of 40.
+  The first revisit traveled in the opposite direction. Test the shorter pass at
+  421–439 s, which follows the accepted walk's direction within two degrees.
   [12 fps pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-12fps-fit.json)
   [Fixed-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fixed-rotation-fit.json)
   [Bounded-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-bounded-rotation-fit.json)
   [Inertial cross-check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-stabilized-imu-cross-check.json)
   [GPS revisit scout](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-scout.json)
+  [SIFT revisit audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-match-audit.json)
+  [LightGlue revisit audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-lightglue-match-audit.json)
+  [Known-camera match checks](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-lightglue-isolation.json)
   [Shared camera pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fit.json)
   [Denser source audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-local-structure-audit.json)
   [Optical-flow bridge audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-intermediate-audit.json)
@@ -380,8 +389,14 @@ done.
   It releases the stalled `8ea72fce16` batch before the limit and returns four cores to the
   queue. The dispatcher now prefers GPUs with compute capability major above 7 and keeps
   the older qualified nodes eligible.
+  The CPU composer checks 16 large verified inputs. It stages 866 MB in 41 seconds and
+  composes 1.03 million Gaussians in 11 seconds. Peak child memory is 1.09 GiB. The release
+  worker verifies the complete public object and samples its bounds in one cluster-side read.
+  A 49 MB public patch reproduces the previous bounds and SHA-256 in 4.44 seconds.
   [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
   [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
+  [16-core composition proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-load-proof.json)
+  [Cluster-side public verification](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-puncappedbalancedx004y0164k-verify-probe-mapping-v1-proof.json)
   [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
   [Uncapped x004-y016](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
   [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
