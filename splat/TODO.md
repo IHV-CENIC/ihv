@@ -115,11 +115,20 @@ done.
   masks and a native feature checkpoint. Bind the feature input to the new
   prepared hash after the first reuse attempt checks an earlier cohort hash. Keep the
   matching checkpoints. GPU matching completes against the verified feature checkpoint.
-  The fixed-pose worker starts with 16 exact overlap poses. Verify the other eight and
-  the new segment independently before extending the stitch.
-  Start the 846–858 s MediaSDK capture at 4 fps in parallel. Use the last 24 accepted
-  positions from the current stitch as overlap. Reuse the person-mask and feature
-  stages, and apply the same 16-anchor and eight-holdout registration check.
+  The fixed-pose worker places all 72 captures and recovers all eight withheld overlaps.
+  A pose at 790.86 s jumps far from the path, and even the suffix exceeds the walking
+  speed limit. Keep the stitch at 190 positions. Reuse the saved match database for a
+  CPU registration trial based on the triangulated structure and fixed overlap.
+  The direct resection returns 12 of 48 new positions and keeps the 24 overlaps. All
+  12 new poses and eight withheld overlaps fail the native unit-quaternion check.
+  Keep this candidate held. Verify the next extension against the stable stitch.
+  The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and features with
+  the last 24 accepted poses as overlap, then apply the same 16-anchor and eight-holdout
+  registration check. Start one CPU process to stage the 26.7 GB source once and prepare
+  the six nearest 48-capture batches across 750–786 s and 858–894 s. Preserve each
+  prepared MediaSDK batch as an independent checkpoint.
+  [Earlier extension trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-earlier-v1/trajectory-result.json)
+  [Direct resection pose check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-resection-v1/invalid-pose-audit.json)
   [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
   [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
@@ -338,14 +347,26 @@ done.
   and their trainers are submitted. The exact admitted seeds give held-out median
   height errors of 0.16–0.56 m against independent 3DEP terrain across the nine sections.
   The leg 5 to leg 6 overlap has 0.20 m median and 0.52 m p90 seed-height disagreement
-  after the height correction. Leg 6 starts training. A bounded queue advances the
-  remaining admitted legs. Check ownership and trained-surface seams before composing.
+  after the height correction. The public leg 6 preview renders 223,235 Gaussians.
+  The two-leg trained stitch retains 1,832 m² of 4,620 m² with seed support. At the
+  shared boundaries its height difference is 0.29 m median and 0.80 m p90. All 697
+  held cells contain enough trained splat centers, but their surface heights fail
+  the comparison to bare-earth terrain. Lowering the center-opacity cutoff from 0.50
+  to 0.05 at the same 0.75 m height tolerance retains 770 of 1,155 cells, with 0.86 m
+  p90 height disagreement. The viewer renders the strict 40% stitch with visible
+  gaps. Keep it as a seam test. Use the exact trained outputs to check further seam
+  settings before selecting a full-flight composition.
+  A bounded queue advances the remaining admitted legs.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
   viewer renders all 462,918 Gaussians.
   [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
   [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
   [Direct-section 3DEP check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-audit.json)
   [Seed overlap height comparison](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-overlap.json)
+  [Leg 6 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg64k)
+  [Legs 5–6 public seam test](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56terrain4k)
+  [Legs 5–6 composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-result.json)
+  [Trained terrain sensitivity](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-audit.json)
   [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
   [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
   [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
