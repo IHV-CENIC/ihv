@@ -9,6 +9,13 @@
   returns 502 on both routes, not a short page. Image `78648cf0` went live at 06:42 UTC.
   [Live check](tmp/tasks/dev/map-chart-summaries/README.md)
 
+- Load the map sensor chart from interval summaries. A 31-day ATMOS window now shows all 88,759
+  readings from one read, with no partial-history warning. A coarser interval merges the loaded
+  intervals without a new read. A finer interval reads again. A chart with more than 20,000
+  intervals asks for a longer interval and makes no read. Map colors merge the daily intervals
+  of each alias. Image `72c2f3cc` went live at 06:49 UTC.
+  [Live check](tmp/tasks/dev/map-chart-summaries/README.md#frontend-deploy-december-5)
+
 - Load the soil probe depths into the live map catalog. The table
   `gis.map_catalog_probe_depths` now holds 24 probes on 12 devices at 45.72 cm, each with an
   audit row. [Load](tmp/tasks/sensors/probe-depth-history-1204/README.md#live-load)
