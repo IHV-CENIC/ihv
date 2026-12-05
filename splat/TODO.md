@@ -454,7 +454,12 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Eighty-nine of 105 cores have verified exports in the composition queue. Core x004-y016
+  Ninety of 105 cores have verified exports in the composition queue. Core x007-y012
+  completes, but Kubernetes cannot return its container log. A CPU worker reads the saved
+  result and verifies the PLY hash, the final training step and all four evaluation
+  renders before reuse. The composition queue resumes from verified exports.
+  [Recovered tile receipt](../tmp/tasks/splat/four-viewable-20261204/evidence/p-checked-balanced-x007-y012-trainer-result.json)
+  Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
@@ -475,11 +480,11 @@ done.
   A 49 MB public patch reproduces the previous bounds and SHA-256 in 4.44 seconds.
   Viewer review finds low detail in the small x003-y004 and x003-y005 patches.
   The x003-y005 patch looks slightly sharper. Each final-grid cell spans about 17 m
-  by 13 m. The reviewed x004-y013 and central patches look good with limited detail.
-  Each retains about one quarter of its source's fine texture at the median
-  across four saved evaluation views. Finish the fixed-setting coverage comparison
-  before raising training resolution.
-  [Held-out texture measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/drone-render-detail-audit.json)
+  by 13 m. The median render-to-source texture ratio across four held-out views is 0.11
+  at x003-y004 and 0.23 at x003-y005. The x004-y013 and central patches score 0.24 and
+  0.27. Each score uses the source images for its own tile. Finish the fixed-setting
+  coverage comparison before raising training resolution.
+  [Held-out texture measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/p-reviewed-render-detail-audit.json)
   [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
   [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
   [16-core composition proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-load-proof.json)
