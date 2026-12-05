@@ -372,9 +372,11 @@ done.
       their visual scopes and the two retired standalone G COG objects after the position
       audit. Do not claim precise ground position from the current raster comparisons. Blocker:
       no independent ground control exists. Surveyed checkpoints need a survey at the site.
-    - [ ] Verify May 25 Big 3 D-video intrinsics independently and screen full-route geometry.
-          Select sharp crop-only frames before a raster trial; the file-boundary model is
-          local.
+    - [SKIP] Verify May 25 Big 3 D-video intrinsics independently and screen full-route
+      geometry. Select sharp crop-only frames before a raster trial. The file-boundary model is
+      local. Same-day stills and SRT support the 640 px focal setting, but not the video crop
+      or distortion. Blocker: an independent check needs a calibration video in the same D
+      video mode or surveyed ground control, and the field team must capture either one.
     - [WAIT] If the camera and full-route checks pass, run an isolated multi-pass RGB raster
       trial. Check native valid pixels, row geometry, and optical crop coverage before any
       public raster. Keep F TIFFs out of the native multispectral path. Wait: the May 25 Big 3
@@ -479,7 +481,8 @@ done.
     replacement. Repair the failed approval state and write the completion report after
     verification. Wait: the deferral above.
 
-- [/] Finish processing and publication for the September 18 sorted assignments.
+- [WAIT] Finish processing and publication for the September 18 sorted assignments. Wait: the
+  subtasks below.
   - [x] Resolve the four orientation-held entries without retrying their combined failed Jobs:
         February 8 Cb, Cb+Cc, and P, plus August 7 P+Q. Keep separately reviewed Cc products
         under their physical source and actual capture scope. All four stay excluded under the
