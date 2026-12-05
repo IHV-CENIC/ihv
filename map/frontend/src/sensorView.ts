@@ -3,8 +3,9 @@
  *
  * The setting rules apply only while the map colors its sensors by a reading. Then a chart opens
  * with the map settings, and the chart settings move the map after each load and each statistic
- * change. **Latest** has no chart interval statistic, so the map keeps it. Each charted device
- * gets a ring in its chart color on the map, and the chart rows show the map colors.
+ * change. A chart load of the window that the map shows keeps the map on the default window.
+ * **Latest** has no chart interval statistic, so the map keeps it. Each charted device gets a
+ * ring in its chart color on the map, and the chart rows show the map colors.
  */
 
 import { sensorDeviceName } from "./mapSensorPresentation.ts";
@@ -42,31 +43,56 @@ export function defaultSensorWindow(now: number): SensorWindow {
   return { start: stop - DEFAULT_WINDOW_HOURS * HOUR, stop };
 }
 
+/** Return the window that the overlay shows, when it shows the selected measurement. */
+function shownWindow(
+  selection: SensorOverlaySelection | null,
+  overlay: SensorOverlay | null,
+): SensorWindow | null {
+  if (!selection || overlay?.selection.measurement !== selection.measurement) return null;
+  return {
+    start: Date.parse(overlay.selection.start),
+    stop: Date.parse(overlay.selection.stop),
+  };
+}
+
 /**
- * Return the first chart settings. Without a map reading, the chart opens on the default window,
- * and an empty measurement selects the first one that the API gives.
+ * Return the first chart settings. A map on the default window opens the chart on the window
+ * that the map shows. Without a map reading, the chart opens on the default window, and an empty
+ * measurement selects the first one that the API gives.
  */
 export function chartSettingsFromOverlay(
   selection: SensorOverlaySelection | null,
+  overlay: SensorOverlay | null,
   now: number,
 ): SensorChartSettings {
   return {
     measurement: selection?.measurement ?? "",
     statistic: !selection || selection.statistic === "latest" ? "mean" : selection.statistic,
-    window: selection?.window ?? defaultSensorWindow(now),
+    window: selection?.window ?? shownWindow(selection, overlay) ?? defaultSensorWindow(now),
   };
 }
 
-/** Return the overlay for new chart settings. Without a reading on the map, the map stays off. */
+/**
+ * Return the overlay for new chart settings. Without a reading on the map, the map stays off.
+ * A chart load of the measurement and window that the map shows keeps the map on the default
+ * window. Any other load fixes the map window.
+ */
 export function overlayFromChart(
   selection: SensorOverlaySelection | null,
   chart: SensorChartSettings,
+  overlay: SensorOverlay | null,
 ): SensorOverlaySelection | null {
   if (!selection) return null;
+  const shown = selection.window ? null : shownWindow(selection, overlay);
+  const keepsDefault =
+    shown !== null &&
+    chart.measurement === selection.measurement &&
+    chart.window.start === shown.start &&
+    chart.window.stop === shown.stop;
   return {
     measurement: chart.measurement,
     statistic: selection.statistic === "latest" ? "latest" : chart.statistic,
-    window: chart.window,
+    window: keepsDefault ? null : chart.window,
   };
 }
 

@@ -131,9 +131,14 @@ done.
     - [ ] Give each charted alias its own map mark. A device with more than one charted alias
           gets one ring in the color of its first alias, so its other chart lines have no
           matching map color.
-    - [ ] Connect overlays to the shared time controls. Open matching chart history when a
-          sensor or block is selected. A chart load with the unchanged default window now fixes
-          the map window. Keep the map on the rolling window in that case.
+    - [x] Connect overlays to the shared time controls. Open matching chart history when a
+          sensor or block is selected. A click on a sensor marker opens the history of all
+          linked devices at that point. A click on a vineyard block opens the history of its
+          sensors, but only while **Color by** shades the blocks. While the map colors by a
+          reading, a history panel with a map focus loads the map measurement and window at
+          once. This also applies to the group buttons in **Sensors**. A chart load of the
+          window that the map shows keeps the map on the default window.
+          [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
   - [ ] Keep support for later spatial overlays.
     - [ ] Define optional interpolated surfaces and contours with an explicit spatial method,
           coverage limits, and uncertainty. Label estimated values separately from

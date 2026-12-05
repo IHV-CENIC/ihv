@@ -58,7 +58,9 @@ export default function SensorHistoryDialog({
   overlay: SensorOverlay | null;
   overlaySelection: SensorOverlaySelection | null;
 }) {
-  const [initial] = useState(() => chartSettingsFromOverlay(overlaySelection, Date.now()));
+  const [initial] = useState(() =>
+    chartSettingsFromOverlay(overlaySelection, overlay, Date.now()),
+  );
   const dialog = useRef<HTMLDialogElement | null>(null);
   const pending = useRef<AbortController | null>(null);
   // The settings of the readings on screen, or null before a successful load.
@@ -115,6 +117,12 @@ export default function SensorHistoryDialog({
     return () => controller.abort();
   }, [discoveryAttempt]);
 
+  // A map focus opened while the map colors by a reading loads the matching chart at once.
+  const [loadsMapReading] = useState(() => Boolean(focus && overlaySelection));
+  useEffect(() => {
+    if (loadsMapReading && available.some(({ id }) => id === initial.measurement)) void load();
+  }, [available]);
+
   // Aliases of the focused map sensors in the loaded history, or null without a focus.
   const focusMatches = useMemo(
     () => (history && focus ? focusedSensors(history.readings, focus.devices) : null),
@@ -144,8 +152,12 @@ export default function SensorHistoryDialog({
     }
   }, [history, earlier, interval, selected, statistic]);
 
-  async function load(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    void load();
+  }
+
+  async function load() {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -240,10 +252,10 @@ export default function SensorHistoryDialog({
       </header>
       <p>
         {focus
-          ? `Showing ${focus.title}. Load a measurement that these sensors report.`
+          ? `Showing ${focus.title}. ${loadsMapReading ? "The chart loads the measurement that colors the map." : "Load a measurement that these sensors report."}`
           : "Compare readings by public sensor alias and inventory label."}
       </p>
-      <form className="sensor-history-controls" onSubmit={load}>
+      <form className="sensor-history-controls" onSubmit={submit}>
         <label>
           Measurement
           <select

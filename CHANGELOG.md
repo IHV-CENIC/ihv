@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+- Open sensor history from the map. A click on a sensor marker opens the chart for all linked
+  devices at that point. While **Color by** shades the vineyard blocks, a click on a block
+  opens the chart for its sensors. While the map colors by a reading, the chart loads the map
+  measurement and window at once. A load of the window that the map shows keeps the map on the
+  last 24 hours. [Live check](tmp/tasks/map/sensor-overlay-live-1204/README.md)
+
 - Share the charted sensors and the color scale between the sensor history chart and the map. A
   ring in its chart line color marks each charted device on the map until **Clear the rings**.
   When the map colors the loaded window, the chart shows the map legend and each device's map

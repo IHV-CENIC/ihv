@@ -136,8 +136,14 @@ to 31 days.
 While **Color by** shows a measurement, the panel opens with the map measurement, window, and
 statistic. A map that shows **Latest reading** opens the chart with **Mean**. Each load, and
 each statistic change after a load, moves the map to the chart measurement, window, and
-statistic. A map that shows **Latest reading** keeps it. With **No reading**, the chart does
-not change the map.
+statistic. A map that shows **Latest reading** keeps it. A load of the window that the map
+shows keeps the map on the last 24 hours. With **No reading**, the chart does not change the
+map.
+
+Select a sensor marker on the map to open the panel for the sensors at that point. While
+**Color by** shades the vineyard blocks, select a block to open the panel for its sensors. The
+pointer shows each marker and block that opens the panel. While **Color by** shows a
+measurement, the panel loads it at once. Otherwise, select **Load history**.
 
 A ring in the chart line color marks each charted device on the map. The rings stay after you
 close the panel. Select **Clear the rings** in **Sensors** to remove them. When the map colors
