@@ -96,12 +96,19 @@ done.
     - [x] Make the CVAT semantic exporter take a versioned label profile. `--labels` selects a
           `yolo/config/*.cvat-labels.json` file, the task labels must equal it, and the
           manifest records its path and SHA-256. The default stays the 11-label v2 profile.
-    - [ ] Add an instance-mask exporter that writes YOLO segmentation polygons from accepted
+    - [x] Add an instance-mask exporter that writes YOLO segmentation polygons from accepted
           CVAT masks under a versioned instance profile. Start the draft profile from the
           detector's five `INSTANCE_LABELS`. Keep each CVAT mask as one instance.
+          `cvat_instance_export_to_yolo` rejects a mask with separate parts and counts filled
+          holes. `vineyard-instance-v1-draft.cvat-labels.json` is the draft profile.
+    - [ ] Make both CVAT exporters check every mask before they write a file. Today a failed
+          export keeps the images and labels it already wrote, and the empty-directory check
+          then stops the next run.
     - [WAIT] Freeze the instance label names and the review rule with the domain reviewer. The
-      pilot plan names `grape_cluster` and `vine_trunk`, and the detector uses `trunk`. Wait:
-      the domain reviewer.
+      pilot plan names `grape_cluster` and `vine_trunk`, and the detector uses `trunk`. Also
+      decide whether an occluded object with separate parts stays one instance, whether holes
+      stay filled, how to label an object one pixel wide, and whether the export keeps the CVAT
+      `occluded` flag. Wait: the domain reviewer.
   - [WAIT] Validate semantic and instance checkpoints by block and capture date, never by
     adjacent video frames. Promote only the measured checkpoint that meets per-class review
     thresholds. Wait: candidate checkpoints.

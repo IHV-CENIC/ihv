@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- Add a CVAT instance-mask exporter for YOLO segmentation training. Each accepted CVAT mask
+  becomes one polygon under a versioned label profile. A mask with separate parts, no pixels,
+  or a one-pixel width stops the conversion, and the manifest counts filled holes. A draft
+  instance profile holds the detector's five instance labels. The semantic and instance
+  exporters now share one reader that checks the CVAT export.
+
 - Let the CVAT semantic exporter use a versioned label profile. `--labels` selects a profile in
   `yolo/config`, so the four-label seed tasks can be exported. The manifest records the profile
   path and SHA-256, and the default stays the 11-label profile.

@@ -647,7 +647,25 @@ approval or split independence. Use the generated `data.yaml` with the matching 
 training environment.
 
 Hand-reviewed object masks are the separate input for the `yolo26m-seg.pt` instance detector.
-The fixed-source training Job and script in
+Export accepted instance tasks the same way and convert them with:
+
+```bash
+./.venv/bin/python -m yolo.scripts.cvat_instance_export_to_yolo \
+  --train-export "YOUR_EXPORT_DIRECTORY/train.zip" \
+  --val-export "YOUR_EXPORT_DIRECTORY/val.zip" \
+  --dataset "tmp/YOUR_DATASET_NAME" \
+  --labels yolo/config/vineyard-instance-v1-draft.cvat-labels.json
+```
+
+Each CVAT mask is one instance and becomes one YOLO segmentation polygon in `labels/`. A mask
+with separate parts stops the conversion and names its image, so a reviewer can split or fix
+it. An empty mask, or a mask too thin for a three-point outline, also stops the conversion. The
+outer outline fills a hole inside a mask, and the manifest counts each filled hole. An image
+with no mask gets an empty label file. A stopped conversion keeps the files it already wrote,
+so use a new dataset directory for the next run. The
+[draft instance profile](config/vineyard-instance-v1-draft.cvat-labels.json) holds the
+detector's five instance labels until the domain reviewer freezes the names. The fixed-source
+training Job and script in
 [TRIALS.md](TRIALS.md#yolo26-semantic-training-and-annotation-september-26-27) record a
 technical experiment and are not a general training command.
 

@@ -10,12 +10,8 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from yolo.scripts.cvat_semantic_export_to_yolo import (
-    convert_export,
-    decode_mask,
-    load_label_profile,
-    semantic_map,
-)
+from yolo.scripts.cvat_image_export import decode_mask, load_label_profile
+from yolo.scripts.cvat_semantic_export_to_yolo import convert_export, main, semantic_map
 from yolo.yolo26_shim.cvat import SEMANTIC_LABELS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -88,6 +84,32 @@ def test_label_profile_rejects_duplicate_names(tmp_path: Path) -> None:
     profile.write_text(json.dumps([{"name": "canopy"}, {"name": "canopy"}]))
     with pytest.raises(ValueError, match="unique"):
         load_label_profile(profile)
+
+
+def test_semantic_export_rejects_a_profile_too_large_for_8_bit_masks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reject 255 or more labels before the dataset directory is made."""
+    profile = tmp_path / "labels.json"
+    profile.write_text(json.dumps([{"name": f"class{index}"} for index in range(255)]))
+    dataset = tmp_path / "dataset"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "cvat_semantic_export_to_yolo",
+            "--train-export",
+            str(tmp_path / "train.zip"),
+            "--val-export",
+            str(tmp_path / "val.zip"),
+            "--dataset",
+            str(dataset),
+            "--labels",
+            str(profile),
+        ],
+    )
+    with pytest.raises(ValueError, match=r"labels\.json has too many labels for 8-bit masks"):
+        main()
+    assert not dataset.exists()
 
 
 def test_maintained_profile_matches_the_semantic_detector_labels() -> None:
