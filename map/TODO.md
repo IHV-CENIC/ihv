@@ -519,13 +519,21 @@ done.
     [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md).
     Wait: a video-only set with verified frames and GPS is proposed for a mosaic.
 
-- [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
-  this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
-  stitched videos. For sets with multiple videos, merge the stitched mp4s into a single video.
-  Split resource-heavy operations from file moves/etc. so we're not tying up resources idling
-  during those phases
-  - [ ] public SDK stabilization-output method was invoked but emitted no separate native
-        payload. Investigate and fix.
+- [WAIT] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make
+  sure this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
+  the stitched videos. For sets with multiple videos, merge the stitched mp4s into a single
+  video. Split resource-heavy operations from file moves/etc. so we're not tying up resources
+  idling during those phases. Wait: the subtask below.
+  - [WAIT] public SDK stabilization-output method was invoked but emitted no separate native
+    payload. Investigate and fix. On December 5 the public MediaSDK reference gave
+    `SetStabDataOutputPath` one sentence, with no file format, prerequisite, or camera support.
+    MediaSDK 3.1.5 (August 28) adds a file-trailer parser for IMU data. The processor builds
+    from MediaSDK 3.1.1, and the archive comes from the Insta360 developer portal. The ExifTool
+    trailer attachment keeps the raw GPS and gyroscope data until then.
+    [MediaSDK reference](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)
+    and
+    [changelog](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/changelog)
+    Wait: the user's download of the Linux MediaSDK 3.1.5 or later archive.
 
 - [SKIP] Complete CILogon sign-in for the field workspace. Blocker: the callback registration
   below.
