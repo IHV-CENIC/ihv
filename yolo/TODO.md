@@ -41,10 +41,13 @@ done.
     source disease classes. These are different roles. Do not classify whole vineyard scenes.
     Wait: expert healthy and abnormal leaf references.
 
-- [/] Add label text prompts to the interactive SAM3 workflow.
-  - [ ] Finish native polygon conversion and click-only checks. Confirm preview cancellation
-        and restore local tool settings.
-        [Text-prompt acceptance](TRIALS.md#sam3-text-prompts-october-9)
+- [WAIT] Add label text prompts to the interactive SAM3 workflow. Wait: the subtask below.
+  - [WAIT] Finish native polygon conversion and click-only checks. Confirm preview cancellation
+    and restore local tool settings.
+    [Text-prompt acceptance](TRIALS.md#sam3-text-prompts-october-9) Wait: a restart of the
+    `cvat-backend-server` Pod, which needs the user's approval. Since December 5 it cannot read
+    its data folder, so a check now would not test a healthy server.
+    [Mount fault](../tmp/tasks/yolo/cvat-node-mount-1205/README.md)
 
 - [WAIT] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
   Wait: the text-prompt checks above and the user's choice of target versions.
@@ -94,9 +97,10 @@ done.
     direct instance labels. Record uncertainty. Select samples across block, date, lighting,
     and growth stage for the next review cycle. Wait: a checkpoint trained on reviewed semantic
     labels.
-  - [/] Define the separate YOLO26m-seg instance-label contract for operational objects such as
-    individual vines, trunks, grape clusters, trellis posts, and disease regions. Require
-    manual review of every instance mask before it enters the instance-training split.
+  - [WAIT] Define the separate YOLO26m-seg instance-label contract for operational objects such
+    as individual vines, trunks, grape clusters, trellis posts, and disease regions. Require
+    manual review of every instance mask before it enters the instance-training split. Wait:
+    the label freeze below.
     - [x] Make the CVAT semantic exporter take a versioned label profile. `--labels` selects a
           `yolo/config/*.cvat-labels.json` file, the task labels must equal it, and the
           manifest records its path and SHA-256. The default stays the 11-label v2 profile.
