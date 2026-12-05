@@ -113,6 +113,7 @@ metadata/Windows_CameraSDK-2.1.1_MediaSDK-3.1.3.zip
 
 .qwen*
 .playwright-cli/
+.playwright-mcp/
 
 # Local task records, evidence, and scratch files stay untracked.
 /tmp/
