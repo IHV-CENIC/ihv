@@ -2,6 +2,15 @@
 
 ## 2026-12-05
 
+- Watch WAL archiving on the West alert-audit database, and add an archive image for it. The
+  metrics now keep the archiver series, and critical alert `IHVAlertAuditWALArchiveFailing`
+  fires after ten minutes of archive failures, long before the WAL volume fills. The first
+  trial at 07:36 UTC archived WAL, but the CloudNativePG image had no account for UID 70, which
+  owns the data, so the cluster went back to its Alpine image at 07:57 UTC. New image
+  `ihv-alert-audit-postgres` gives `postgres` that UID and GID, and a local build passed a peer
+  authentication check.
+  [Trial and image](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#uid-70-image)
+
 - Serve the Sensor Data notebooks from image `f4a5977e`. The export notebook now explains
   `include_depth=True`, which adds `depth_cm`, the installed probe depth at each reading. The
   image also carries the matric parser fix for local decoding. JupyterHub release 51 went live

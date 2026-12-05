@@ -35,6 +35,7 @@ publish-review-image:
           - collectors
           - operations
           - alert-audit-backup
+          - alert-audit-postgres
           - failure-runtime
           - s3-mirror
           - influx-runtime

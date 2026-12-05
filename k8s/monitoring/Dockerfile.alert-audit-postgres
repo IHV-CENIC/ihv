@@ -1,0 +1,21 @@
+# Give the CloudNativePG image's postgres account the UID and GID that own the alert-audit data.
+# The Alpine PostGIS image created the data as 70:70. CloudNativePG connects over the local
+# socket with peer authentication, so the running UID needs a named account.
+FROM ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f
+
+USER root
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN test -z "$(getent passwd 70)" \
+    && test -z "$(getent group 70)" \
+    && old_uid="$(id -u postgres)" \
+    && old_gid="$(id -g postgres)" \
+    && groupmod --gid 70 postgres \
+    && usermod --uid 70 --gid 70 postgres \
+    && find / -xdev -uid "${old_uid}" -exec chown --no-dereference 70 {} + \
+    && find / -xdev -gid "${old_gid}" -exec chgrp --no-dereference 70 {} + \
+    && test "$(id -u postgres):$(id -g postgres)" = 70:70 \
+    && test -z "$(find / -xdev \( -uid "${old_uid}" -o -gid "${old_gid}" \) -print -quit)" \
+    && test "$(postgres --version)" = 'postgres (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)' \
+    && test "$(barman-cloud-wal-archive --version)" = 'barman-cloud-wal-archive 3.20.1'
+
+USER 70:70

@@ -7,6 +7,7 @@ runtime	sensor-notebook	notebooks/images/Dockerfile.sensor-jupyterhub	ihv-sensor
 runtime	collectors	sensors/k8s/Dockerfile.collectors	ihv-environmental-collectors	ENVIRONMENTAL_COLLECTORS_IMAGE	sensors/k8s/collector-sources.list	collectors
 runtime	operations	k8s/images/Dockerfile.operations	ihv-operations	IHV_OPERATIONS_IMAGE	k8s/images/operations-sources.list	operations
 runtime	alert-audit-backup	storage/recovery/Dockerfile.alert-audit-backup	ihv-alert-audit-backup	ALERT_AUDIT_BACKUP_IMAGE	storage/recovery/alert-audit-backup-sources.list	alert-audit-backup
+runtime	alert-audit-postgres	k8s/monitoring/Dockerfile.alert-audit-postgres	ihv-alert-audit-postgres	ALERT_AUDIT_POSTGRES_IMAGE	-	alert-audit-postgres
 runtime	failure-runtime	k8s/images/Dockerfile.failure-runtime	ihv-failure-runtime	FAILURE_RUNTIME_IMAGE	-	failure-runtime
 runtime	s3-mirror	storage/k8s/Dockerfile.s3-mirror	ihv-s3-mirror	S3_MIRROR_IMAGE	storage/k8s/s3-mirror-sources.list	s3-mirror
 runtime	influx-runtime	sensors/influxdb/runtime/Dockerfile.python	ihv-influx-runtime	INFLUX_RUNTIME_IMAGE	sensors/influxdb/runtime/image-sources.list	influx-runtime

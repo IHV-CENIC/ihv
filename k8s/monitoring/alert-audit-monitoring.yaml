@@ -88,7 +88,7 @@ spec:
         - action: keep
           sourceLabels:
             - __name__
-          regex: cnpg_collector_pg_wal|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_database_size_bytes|cnpg_ihv_audit_replay_backlog_bytes
+          regex: cnpg_collector_pg_wal|cnpg_collector_pg_wal_archive_status|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_stat_archiver_.*|cnpg_pg_database_size_bytes|cnpg_ihv_audit_replay_backlog_bytes
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -238,6 +238,23 @@ spec:
               WAL claim {{ $labels.persistentvolumeclaim }} has less than 30 percent free
               space, or its capacity statistics are missing for five minutes. Check actual
               usage and expand capacity before the reserve is exhausted. Preserve claims.
+        - alert: IHVAlertAuditWALArchiveFailing
+          expr: >-
+            max by (namespace, ihv_audit_region) (
+              increase(cnpg_pg_stat_archiver_failed_count{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}[10m]) > 0
+            )
+          for: 10m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Independent audit WAL archiving is failing
+            description: >-
+              The {{ $labels.ihv_audit_region }} audit database failed to archive WAL for ten
+              minutes. Check the S3 endpoint, its credentials, and the archive path. The WAL
+              volume fills in about 20 hours while archiving fails. Preserve claims and
+              archived objects.
         - alert: IHVAlertAuditBackupStale
           expr:
             (time() - kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob=~"ihv-alert-audit-backup-(west|central|east)"}

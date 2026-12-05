@@ -648,3 +648,64 @@ def test_mirror_alert_rejects_unknown_roles_without_requiring_writer_receivers(
             }
         )
     _replay_rule(tmp_path, rule, inputs, expected, eval_time)
+
+
+@pytest.mark.parametrize(
+    ("failed", "fires"),
+    [
+        pytest.param("0+0x30", False, id="archiving"),
+        pytest.param("0+0x5 1+0x25", False, id="one-failure-then-recovery"),
+        pytest.param("0+0x5 1+1x25", True, id="failing-for-ten-minutes"),
+    ],
+)
+def test_wal_archive_failures_alert_before_the_wal_volume_fills(
+    tmp_path: Path, failed: str, fires: bool
+) -> None:
+    """A failed archiver keeps WAL on the volume, which fills in about 20 hours."""
+    resources = _documents("alert-audit-monitoring.yaml")
+    monitor = next(item for item in resources if item["kind"] == "ServiceMonitor")
+    metrics_regex = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
+    for name in (
+        "cnpg_pg_stat_archiver_failed_count",
+        "cnpg_pg_stat_archiver_archived_count",
+        "cnpg_pg_stat_archiver_seconds_since_last_archival",
+        "cnpg_collector_pg_wal_archive_status",
+    ):
+        assert re.fullmatch(metrics_regex, name), name
+    rule = next(
+        item
+        for item in resources[-1]["spec"]["groups"][0]["rules"]
+        if item.get("alert") == "IHVAlertAuditWALArchiveFailing"
+    )
+    assert rule["labels"]["severity"] == "critical"
+    series = (
+        'cnpg_pg_stat_archiver_failed_count{namespace="ihv-cenic",ihv_audit_region="west",'
+        'service="ihv-alert-audit-postgres-metrics",pod="ihv-alert-audit-postgres-1"}'
+    )
+    inputs = [
+        {"series": series, "values": failed},
+        # Another namespace must not alert.
+        {
+            "series": series.replace('namespace="ihv-cenic"', 'namespace="other"'),
+            "values": "0+1x30",
+        },
+    ]
+    annotations = {
+        name: text.replace("{{ $labels.ihv_audit_region }}", "west")
+        for name, text in rule["annotations"].items()
+    }
+    expected = (
+        [
+            {
+                "exp_labels": {
+                    **rule["labels"],
+                    "namespace": "ihv-cenic",
+                    "ihv_audit_region": "west",
+                },
+                "exp_annotations": annotations,
+            }
+        ]
+        if fires
+        else []
+    )
+    _replay_rule(tmp_path, rule, inputs, expected, "28m")

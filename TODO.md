@@ -518,8 +518,8 @@ done.
   [Prepared files and runbook](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md)
   Wait: the user's choice of a time for the 10-minute stop.
 
-- [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
-  ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
+- [/] Apply the West-first rule to the other persistent database Pods outside West. These ran
+  on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
   PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
@@ -530,20 +530,26 @@ done.
   the trial first changes it to `ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie`. Both
   databases use the `C` collation, so the C library change keeps index order. In-tree archiving
   ends in CloudNativePG 1.31.0, and its plugin needs a cluster-wide install. The archive patch
-  and a drill cluster passed server dry runs. The user must approve the trial and choose
-  in-tree archiving or the plugin.
+  and a drill cluster passed server dry runs.
   [Trial preparation](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md)
-  Six Pods read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17
-  UTC on December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks,
-  and the hub.
+  The user approved the trial on December 5. It used in-tree archiving, because namespace
+  access cannot install the plugin. At 07:40 UTC the cluster archived WAL, but the
+  CloudNativePG image has no account for UID 70, which owns the data. Peer authentication
+  failed, so the cluster went back to the Alpine image at 07:57 UTC with the same claims.
+  [Trial](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#trial-on-december-5-rolled-back)
+  Image `ihv-alert-audit-postgres` adds that account and passed a local build and a peer
+  authentication check.
+  [UID 70 image](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#uid-70-image)
+  Next: publish the image, then repeat the trial without `retentionPolicy`. Six Pods read West
+  claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December 3
+  moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
   [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At 03:58
   UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
   preference comes from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in
   West. [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without the user's approval for that object, because an operator can delete its
-  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) Wait: the
-  user's approval of the WAL trial, and the choice of in-tree archiving or the plugin.
+  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
 
 ### Maintenance
 
