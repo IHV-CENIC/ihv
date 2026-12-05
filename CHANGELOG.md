@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Propose source selections for the held July 13 and March 26 captures. July 13 Big 2 is a
+  continuation of two flights, and Big 3 is a restart that one flight covers in full. Both
+  proposals pass the gate. March 26 is one Big 3 + Big 4 route flown twice, and the second
+  attempt has a blur run. [Selections](tmp/tasks/map/source-selection-1205/README.md)
+
 - Hold two copies of one capture as absent, not as an identity conflict, when neither copy has
   native images. The June 26 Ca–Cc captures hold only video, so they need no source selection.
   [Comparison](tmp/tasks/map/june26-copies-1205/README.md)

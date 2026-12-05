@@ -58,19 +58,26 @@ done.
 
 ## Same-day survey-area recovery
 
-- [ ] Resolve the discovery holds that need a source selection. On December 5 the journal held
-      175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
-      coverage, 1 with no physical copy, and 7 that need a selection. Qualify complete image
-      families, scan selections, and attempt boundaries for each candidate. Admitting a product
-      and removing a duplicate copy each need the user's approval. The October 27 record of the
-      three Big route values was not kept.
-      [Journal snapshot](../tmp/tasks/map/product-availability-1205/README.md)
-  - [ ] July 13 Big 2 and Big 3: `DJI_202607131059_002` and `DJI_202607131134_003` overlap 98%
+- [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
+  held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
+  coverage, 1 with no physical copy, and 7 that need a selection. Qualify complete image
+  families, scan selections, and attempt boundaries for each candidate. Admitting a product and
+  removing a duplicate copy each need the user's approval. The October 27 record of the three
+  Big route values was not kept. Wait: the user's approval of the proposed selections.
+  [Journal snapshot](../tmp/tasks/map/product-availability-1205/README.md)
+  [Selections](../tmp/tasks/map/source-selection-1205/README.md)
+  - [x] July 13 Big 2 and Big 3: `DJI_202607131059_002` and `DJI_202607131134_003` overlap 98%
         and 100%, a possible repeated attempt. Their union covers 97.6% and 97.7%. Compare
-        completeness and image quality, and propose one capture for each Big.
-  - [ ] March 26 Big 3 and Big 4: `DJI_202603261335_001` and `DJI_202603261402_002` visit both
+        completeness and image quality, and propose one capture for each Big. Proposal: Big 2
+        from `1007_001` and `1059_002` (route 97.6%, 9 of 12 fields complete), and Big 3 from
+        `1134_003` alone (route 97.6%, all five fields complete). Both pass the gate.
+  - [x] March 26 Big 3 and Big 4: `DJI_202603261335_001` and `DJI_202603261402_002` visit both
         areas in turns. Find the attempt boundaries. The pair covers 0.6% of Big 2, so Big 2 is
-        not a candidate for that date.
+        not a candidate for that date. Each capture is one whole attempt of one Big 3 + Big 4
+        route. `1402_002` has a blur run, so `1335_001` is the better attempt. Neither has RTK.
+  - [WAIT] Admit the July 13 Big 2 and Big 3 selections, and decide whether March 26 gets a
+    combined Big 3 + Big 4 field product from `1335_001`. Launch exclusions cannot apply these
+    selections, so build a reviewed source-selection record first. Wait: the user's approval.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping
