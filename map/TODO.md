@@ -101,7 +101,7 @@ done.
             color marks each charted device until **Clear the rings**. When the map colors the
             loaded window, the chart shows the map legend and each device's map value and
             color. [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
-  - [/] Add Apache ECharts for sensor history and comparison.
+  - [x] Add Apache ECharts for sensor history and comparison.
     - [x] Open a chart panel from a sensor or block selection. Compare sensors and historical
           windows with clear units. A history button beside each sensor and sensor group
           selects the matching aliases.
@@ -129,9 +129,11 @@ done.
           The legend scale comes from all map sensors, so it stays the same when sensors are
           hidden. Labels and markers draw above imagery and block shading.
           [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
-    - [ ] Give each charted alias its own map mark. A device with more than one charted alias
-          gets one ring in the color of its first alias, so its other chart lines have no
-          matching map color.
+    - [WAIT] Give each charted alias its own map mark. A device with more than one charted
+      alias gets one ring in the color of its first alias, so its other chart lines have no
+      matching map color. Aliases carry no probe key, and probes share a position, so use one
+      concentric ring for each extra alias. Wait: a public device with more than one alias. On
+      2026-12-05 each of the 26 public aliases had its own device name.
     - [x] Connect overlays to the shared time controls. Open matching chart history when a
           sensor or block is selected. A click on a sensor marker opens the history of all
           linked devices at that point. A click on a vineyard block opens the history of its
