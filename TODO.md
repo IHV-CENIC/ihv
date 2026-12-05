@@ -514,9 +514,16 @@ done.
   approves its deletion. [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md)
   and [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md) On December 4 the
   claim, the copy Job, and the new patch file passed server dry runs, and a test Pod passed the
-  copy script. The stop takes about 10 minutes, from :10 to :35 of one hour.
+  copy script.
   [Prepared files and runbook](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md)
-  Wait: the user's choice of a time for the 10-minute stop.
+  On December 5 the standby stopped from 08:07:51 to about 08:24:50 UTC and now runs on West
+  claim `influxdb-standby-west-data` on a West node. The copy matched every file. The public
+  API and the read proxy use the standby again, and the stop window has the same 1,101 typed
+  rows on both sides.
+  [Move](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#move-on-december-5)
+  Wait: the typed-row compare from 08:07 to 09:24 UTC, which runs at 09:24 UTC.
+  - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. Wait:
+    the user's approval of that deletion.
 
 - [/] Apply the West-first rule to the other persistent database Pods outside West. These ran
   on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,

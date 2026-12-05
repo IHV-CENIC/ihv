@@ -2,6 +2,14 @@
 
 ## 2026-12-05
 
+- Move the InfluxDB standby to West storage and West nodes. The standby stopped at 08:07:51
+  UTC, a copy Job moved its 730 MB data directory to claim `influxdb-standby-west-data` and
+  matched all 2,839 files, and the standby was ready at about 08:24:50 UTC. The registry now
+  keeps the standby patch off `core-services` hosts. The public API and the read proxy use the
+  standby again, and the stop window has the same 1,101 typed rows on the primary and the
+  standby. The old south-east claim stays until the user approves its deletion.
+  [Move](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#move-on-december-5)
+
 - Watch WAL archiving on the West alert-audit database, and add an archive image for it. The
   metrics now keep the archiver series, and critical alert `IHVAlertAuditWALArchiveFailing`
   fires after ten minutes of archive failures, long before the WAL volume fills. The first

@@ -1,9 +1,32 @@
 spec:
   template:
     spec:
-      # Keep the volume on its last healthy node after a mount timeout during the resize.
+      # West-first: run on West block storage and West nodes, away from unstable hosts.
       nodeSelector:
-        kubernetes.io/hostname: nrp-c16.nysernet.org
+        kubernetes.io/hostname: null
+        kubernetes.io/arch: amd64
+        topology.kubernetes.io/region: us-west
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: core-services
+                      - bak-hpc2.csub.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - fiona8-1.calit2.uci.edu
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
+                      - suncave-14
+                      - k8s-haosu-06.sdsc.optiputer.net
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: influxdb-standby-west-data
       containers:
         - name: influxdb2
           env:

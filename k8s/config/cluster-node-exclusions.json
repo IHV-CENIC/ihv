@@ -1191,6 +1191,7 @@
   },
   "targets": [
     "notebooks/k8s/config.yaml",
+    "sensors/influxdb/influxdb-standby-resource-patch.yaml",
     "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
     "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
     "storage/k8s/chirpstack-archive-backup-east.yaml",
