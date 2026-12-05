@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Qualify discovery's detection of incomplete captures, continuations, and restarted attempts
+  against the July 13 and March 26 checks. Discovery held each case for a selection and
+  admitted no partial capture as a complete area.
+  [Selections](tmp/tasks/map/source-selection-1205/README.md)
+
 - Write CVAT YOLO datasets through a staging folder. Both exporters give the folder the dataset
   name only after both exports and the manifest succeed, so a failed export leaves no partial
   dataset.

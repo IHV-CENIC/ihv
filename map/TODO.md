@@ -88,13 +88,17 @@ done.
     GiB partial chunk of that video. Wait: the user's re-upload of the two videos and approval
     to delete each partial chunk.
 
-- [/] Qualify same-day survey-area recovery for new sources. Preserve the published September
-  25 Big 1–4 products and their recorded visual acceptance limits.
-  [Published products](../CHANGELOG.md#2026-10-29)
-  - [ ] Qualify detection of incomplete captures, continuations, and restarted attempts.
+- [WAIT] Qualify same-day survey-area recovery for new sources. Preserve the published
+  September 25 Big 1–4 products and their recorded visual acceptance limits.
+  [Published products](../CHANGELOG.md#2026-10-29) Wait: a new Big source.
+  - [x] Qualify detection of incomplete captures, continuations, and restarted attempts.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
         repeated attempts separate until selection. Keep missing evidence unknown and reject
-        partial captures as complete areas.
+        partial captures as complete areas. On December 5 a capture-by-capture check of July 13
+        and March 26 found a continuation, a restart, and two whole repeated attempts.
+        Discovery held each one for a selection and admitted no partial capture as a complete
+        area. A 1 m raster check matched the journal coverage within 0.01 points.
+        [Selections](../tmp/tasks/map/source-selection-1205/README.md)
   - [WAIT] Review edge images and source compatibility. Measure individual and union coverage
     without double-counting overlap. Verify native geometry and valid coverage for each bounded
     area plan before catalog publication. Wait: a new Big source. The newest source is from
