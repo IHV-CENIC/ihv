@@ -404,37 +404,18 @@ done.
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
-- [WAIT] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. On December 4 the
-  repository references moved to `e445cdde` for the alert digest, and tests require that
-  digest. The Splat runner made 38 references. Live, the alert bridge, the digest, and both
-  dead-man checks run it. [Qualification](tmp/tasks/dev/alert-digest-qualify-1204/README.md)
-  Every other live consumer and both MCP restart senders still run `ad305d56`. After the
-  December 5 natural checks of `ad305d56` below, pin all 38 references to the qualified runtime
-  `9e6df983` and move every live consumer to it in batches.
-  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) At 12:48 UTC on December
-  4, server diffs of all 34 live consumers showed no drift apart from the runtime.
-  [Move plan, groups, and baseline](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md) On
-  December 3 every live consumer moved to `ad305d56`. The last eight senders moved at 16:43 UTC
-  on December 3, and the sorter moved with its template at 17:24 UTC. Before that, a quiet
-  import probe passed, and each server diff showed only the runtime, package paths, env order,
-  and one image digest pin. Both dead-man checks, the Dagster Pod health check, and the CephFS
-  free-space check passed on `ad305d56` by 17:01 UTC. Every sender posts failures to the IHV
-  Slack through `ihv-failure-slack`, which the email flag does not stop. A probe must therefore
-  set `SLACK_WEBHOOK_URL` to an empty value in `env`. This move came before the December 4
-  natural runs that were to gate it, because every sender path had passed a probe on
-  `ad305d56`. A runtime fault would therefore reach every sender at once. Each saved live
-  object can restore its sender with one apply. On December 4 the natural runs on `ad305d56`
-  passed: `ihv-s3-to-cephfs-nightly` and `jhub-proxy-restart` at 02:00 UTC, the three CVAT
-  backend backups from 06:07 UTC, and `cvat-coordinated-backup-east` at 06:47 UTC. The sorter
-  failed at import for a reason apart from the runtime, and its fix is in the sorter item
-  below. Next, verify the other restart senders on December 5. The new
-  `ihv-purpleair-sync-restart` first runs at 03:17 UTC on December 5.
-  [Remaining senders and saved live objects](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#remaining-senders-on-ad305d56),
-  [Bash restart move](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#bash-restart-senders-on-ad305d56),
+- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5 gate
+  checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on December
+  5, all 38 references and both MCP restart senders were pinned to the qualified runtime
+  `9e6df983`. Server diffs of all 34 live consumers changed only the runtime. Next, apply the
+  move groups in order and check the first runs of each group. The sorter moves after its 09:00
+  UTC natural run. Every sender posts failures to the IHV Slack through `ihv-failure-slack`,
+  which the email flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an
+  empty value in `env`. Each saved live object can restore its sender with one apply.
+  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md),
+  [move plan, gate results, and saved objects](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md),
   and
-  [wrapper probes](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#python-wrapper-sender-on-ad305d56)
-  Wait: the December 5 gate checks from 02:00 to 09:00 UTC. A watcher saves each gate Job and
-  its logs. [Gate watcher](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#gates)
+  [December 3 move to `ad305d56`](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
   - [x] Put the Splat scene runner under the shared pin. On December 4 the November 26 fixture
         passed on the runner image with the `e445cdde` package. A rejected child Job submission
         kept exit 17 and uploaded the four archive files. The updater now reads

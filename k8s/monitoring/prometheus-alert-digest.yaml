@@ -123,7 +123,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:e445cdde1b22ec3c6948fbfe16e4b33c3925067315124f005bce725a1747ff03
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9e6df983c11070becaf1dc0f0c7765316c025d533603470edfa2eecba93c7375
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
