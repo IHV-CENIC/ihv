@@ -212,12 +212,12 @@ done.
 
 - [WAIT] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers.
   Recheck storage and replication before changing requests and limits. Keep the current copy
-  streaming on its original claims. At 12:50 UTC on December 4, 21 of 1,024 placement groups
-  were still degraded, down from 211 on November 29 and 25 at 16:36 UTC on December 3. Recovery
-  needs about four more days at this rate. Recheck once a day.
+  streaming on its original claims. At 11:20 UTC on December 5, 18 of 1,024 placement groups
+  were still degraded, down from 211 on November 29 and 21 at 12:50 UTC on December 4. Recovery
+  needs about six more days at this rate. Recheck once a day.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
-  Wait: the West RBD pool recovery, about four more days. Recheck daily, next at about 12:50
-  UTC on December 5.
+  Wait: the West RBD pool recovery, about six more days. Recheck daily, next at about 11:20 UTC
+  on December 6.
 
 - [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
