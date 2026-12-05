@@ -86,8 +86,12 @@ done.
       masks, 2,000 steps and 71 evaluation views. Preserve the silhouette bands in
       source image coordinates. The CPU worker prepares and validates 721 native images.
       The first preflight binds all 650 training masks and exceeds its 12 GiB budget.
-      The cache and mask estimate is 14.51 GiB. Retry the preflight and reserve
-      18 GiB for the trainer, including headroom for the GPU worker.
+      The cache and mask estimate is 14.51 GiB. The retry passes with 18 GiB reserved
+      and 12.03 GiB peak process memory. Queue the trainer on 17 qualified, prewarmed hosts.
+      The 640 px control retains 17.5% of source texture at the median across 71 held-out
+      foreground regions. Use the same poses and texture measure for the 1280 px output.
+      [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
+      [Native resolution preflight](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-native-res-preflight.json)
       [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
       [PaGeR boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepgboundary2k)
       The SegFormer reference finishes 2,000 steps and is published in the viewer.
@@ -393,7 +397,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Seventy of 105 cores have verified exports in the composition queue. Core x004-y016
+  Seventy-one of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
