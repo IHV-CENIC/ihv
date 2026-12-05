@@ -421,14 +421,17 @@ done.
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
-- [/] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5 gate
-  checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on December
-  5, all 38 references and both MCP restart senders were pinned to the qualified runtime
-  `9e6df983`. Server diffs of all 34 live consumers changed only the runtime. Next, apply the
-  move groups in order and check the first runs of each group. The sorter moves after its 09:00
-  UTC natural run. Every sender posts failures to the IHV Slack through `ihv-failure-slack`,
-  which the email flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an
-  empty value in `env`. Each saved live object can restore its sender with one apply.
+- [WAIT] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5
+  gate checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on
+  December 5, all 38 references and both MCP restart senders were pinned to the qualified
+  runtime `9e6df983`. Groups 1 to 4 moved from 05:11 to 05:50 UTC. The sorter moved at 09:01
+  UTC after its natural run passed, and at 09:02 UTC the server diffs of all 34 consumers were
+  empty. [Final diffs](tmp/tasks/dev/runtime-batch-qualify-1204/move/diff-final-0902.txt) Wait:
+  the first runs on `9e6df983` of `jhub-proxy-restart` and `ihv-s3-to-cephfs-nightly` at 02:00
+  UTC on December 6, and of the eight other restart senders from 02:00 to 05:00 UTC on
+  December 7. Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which
+  the email flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty
+  value in `env`. Each saved live object can restore its sender with one apply.
   [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md),
   [move plan, gate results, and saved objects](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md),
   and
@@ -440,18 +443,20 @@ done.
         submissions use it from the next run.
         [Probe and change](tmp/tasks/dev/splat-runner-pin-1204/README.md)
 
-- [WAIT] Verify the natural run of the repository sorter template at 09:00 UTC on December 5.
-  The December 4 run failed at import, and a manual run passed after the fix below. The
-  template reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and
-  exports no KMZ file. On December 3 the pinned sorter image `e4ce7ced` failed a dry run,
-  because it predates the November 17 move to `ingestion/sorter`. A dry run on the new image
-  `57b7daf2` reused all 99 sets in 43 seconds, and its report matched the live report except
-  for timestamps. Three fresh M3M sets got the same blocks as the live report. At 17:24 UTC the
-  install script applied the template with `57b7daf2` and runtime `ad305d56`. A guarded JSON
-  patch then removed the stale `secure-rclone-failure-wrapper` init container, and the server
-  diff is empty. If the natural run fails, replace the CronJob with the saved object.
-  [Dry runs and deployment](tmp/tasks/dev/sorter-template-qualify-1203/README.md) Wait: the
-  09:00 UTC run on December 5. The gate watcher saves its Job and logs.
+- [x] Verify the natural run of the repository sorter template at 09:00 UTC on December 5. The
+      December 4 run failed at import, and a manual run passed after the fix below. The
+      template reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and
+      exports no KMZ file. On December 3 the pinned sorter image `e4ce7ced` failed a dry run,
+      because it predates the November 17 move to `ingestion/sorter`. A dry run on the new
+      image `57b7daf2` reused all 99 sets in 43 seconds, and its report matched the live report
+      except for timestamps. Three fresh M3M sets got the same blocks as the live report. At
+      17:24 UTC the install script applied the template with `57b7daf2` and runtime `ad305d56`.
+      A guarded JSON patch then removed the stale `secure-rclone-failure-wrapper` init
+      container, and the server diff is empty. If the natural run fails, replace the CronJob
+      with the saved object.
+      [Dry runs and deployment](tmp/tasks/dev/sorter-template-qualify-1203/README.md) The 09:00
+      UTC run on December 5 passed in 78 seconds. It reused all 99 sets and uploaded both
+      reports. [Run log](tmp/tasks/dev/sorter-template-qualify-1203/natural-1205/run.log)
   - [x] Keep the failure runtime packages out of the sorter's imports. The 09:00 UTC run on
         December 4 failed with `ModuleNotFoundError: common.io.subprocess_helpers`. The child
         ran from `/scripts` with `/scripts` on `PYTHONPATH`, and the runtime marks `common` as

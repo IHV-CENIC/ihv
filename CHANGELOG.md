@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- Finish the move to failure runtime `9e6df983`. The natural sorter run at 09:00 UTC passed in
+  78 seconds and reused all 99 sets. The install script then moved the sorter at 09:01 UTC.
+  Server diffs of all 34 consumers were then empty. The first runs of the restart senders and
+  one daily copy come on December 6 and 7.
+  [Group 5](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#group-5-and-final-diffs)
+
 - Run the East alert-audit mirror on the same archive image as West. A failover makes it the
   writer, and it had no archive tools on Alpine PostgreSQL 18.6. It restarted at 08:57 UTC, was
   down about 30 seconds, and streams again on PostgreSQL 18.7. A test now requires the same
