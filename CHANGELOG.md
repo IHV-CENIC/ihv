@@ -2,8 +2,8 @@
 
 ## 2026-12-05
 
-- Add the approved source capture path to each Big survey product. An ODM product now keeps
-  the path of its source selection, and a derived raster shows it in public STAC as
+- Add the approved source capture path to each Big survey product. An ODM product now keeps the
+  path of its source selection, and a derived raster shows it in public STAC as
   `ihv:capture_path`. Its item geometry stays the raster outline, and source sets do not show
   the property. A one-time Job added the paths to the 57 live products, and the replica and
   public STAC readback passed for all 57. Dagster now runs image `da3cd9d9`.
@@ -15,6 +15,13 @@
   the recorded PNG bytes, the 7.8 GB COG answered, and STAC listed the product once. All 57
   journal products are now complete.
   [Product](tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
+
+- Speed up each writer comparison on the East mirror. Without a file list, `rclone checksum`
+  opened every directory under the East claim in each batch, and one unreadable directory
+  outside the batch failed the comparison. The writer now lists only the directories of the
+  batch paths and uses 32 checkers. On the writer node, 32 checkers read East 1.4 to 2 times
+  faster than 8, and rclone used less than 123 MiB. The East readback keeps its walk and 8
+  checkers. [Probe](tmp/tasks/dev/east-checker-probe-1205/README.md)
 
 - Create only the missing destination directories in each mirror proof batch. The writer called
   `mkdir` on all 40,879 East directories in each batch. On December 5 batch 1 waited 41 minutes

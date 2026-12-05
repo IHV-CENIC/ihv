@@ -478,6 +478,60 @@ def test_readback_rejects_tampered_or_unsafe_receipt(source, tmp_path):
         mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
 
 
+def test_batch_comparison_opens_only_batch_directories(source, tmp_path, monkeypatch):
+    """A batch comparison must not walk the whole East tree. Each directory costs a round trip.
+
+    The test blocks a retained directory outside the batch during the comparison. A walk of
+    the tree then fails the run.
+    """
+    destination = tmp_path / "east"
+    retained = destination / "IHV/retained-only"
+    retained.mkdir(parents=True)
+    (retained / "old.txt").write_bytes(b"retained")
+    original = mirror.run_rclone
+    comparisons = 0
+
+    def compare_while_blocked(command, *, lock_fd):
+        nonlocal comparisons
+        if command[0] != "checksum":
+            return original(command, lock_fd=lock_fd)
+        comparisons += 1
+        retained.chmod(0)
+        try:
+            with pytest.raises(PermissionError):
+                os.listdir(retained)
+            return original(command, lock_fd=lock_fd)
+        finally:
+            retained.chmod(0o755)
+
+    monkeypatch.setattr(mirror, "run_rclone", compare_while_blocked)
+    assert copy(source, destination)["files"] == 5
+    assert comparisons == 1
+    assert (retained / "old.txt").read_bytes() == b"retained"
+
+
+def test_writer_comparison_reads_more_files_at_once_than_the_readback(
+    source, tmp_path, monkeypatch
+):
+    """The West writer compares East files with 32 checkers. The East readback keeps 8.
+
+    On December 5, 32 checkers read East from the writer node 1.4 to 2 times faster than 8.
+    """
+    destination = tmp_path / "east"
+    original = mirror.run_rclone
+    checkers = []
+
+    def record(command, *, lock_fd):
+        if command[0] == "checksum":
+            checkers.append(command[command.index("--checkers") + 1])
+        return original(command, lock_fd=lock_fd)
+
+    monkeypatch.setattr(mirror, "run_rclone", record)
+    copy(source, destination)
+    mirror.verify_media(destination)
+    assert checkers == ["32", "8"]
+
+
 def test_readback_checks_receipt_paths_once_before_checksum(source, tmp_path, monkeypatch):
     destination = tmp_path / "east"
     result = copy(source, destination)

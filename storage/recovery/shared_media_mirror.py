@@ -187,7 +187,7 @@ def _floor(files: dict[str, dict[str, int]], minimum_files: int, minimum_bytes: 
         raise ValueError("The source inventory is below its required floor.")
 
 
-def _file_list(path: Path, files: dict[str, Any]) -> None:
+def _file_list(path: Path, files: Collection[str]) -> None:
     with path.open("w") as output:
         for name in sorted(files):
             output.write(name + "\n")
@@ -320,9 +320,19 @@ def _compare(
         "--download",
         "--combined",
         str(report),
-        "--checkers",
-        "8",
     ]
+    if isinstance(expected_paths, _StagedPaths):
+        # The readback runs on an East node and writes no list. Its staged paths stay out of
+        # memory, and there one listing for each directory costs less than one lookup for each
+        # file.
+        command += ["--checkers", "8"]
+    else:
+        # The West writer reads East across the country. List only the directories that hold
+        # batch paths, because each directory costs one round trip. One stream reads about
+        # 5 MB/s, and 32 checkers read 1.4 to 2 times faster than 8.
+        listing = workspace / "comparison-files.txt"
+        _file_list(listing, expected_paths)
+        command += ["--checkers", "32", "--files-from-raw", str(listing)]
     failed = False
     try:
         run_rclone(command, lock_fd=lock_fd)
