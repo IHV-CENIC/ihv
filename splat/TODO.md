@@ -129,11 +129,11 @@ done.
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
 - [/] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat.
-      Compare the aligned sparse seeds with the trained centers and trace their source
-      observations. The sampled tracks land on distant treeline. Qualify a 10 m
-      walking-corridor COLMAP input with the original poses and all 190 positions.
-      Compare its 2,000-step splat with the original DA3 boundary splat and measure
-      high-center counts at saved training steps.
+      The aligned seeds and source observations identify distant treeline tracks
+      with small triangulation angles. The replay measures high-center growth at
+      steps 500, 1,000, 1,500, and 1,999. The qualified 10 m walking-corridor model
+      retains the original poses and all 190 positions. Retry the 2,000-step
+      comparison at 10 GiB host RAM and review the near-field foreground in the viewer.
       [Floater diagnosis and COLMAP validation](SKY_MASK_TRIALS.md#high-floaters-in-the-da3-boundary-trial)
 
 - [x] Add generation details, persistent public comments, block and source filters, and

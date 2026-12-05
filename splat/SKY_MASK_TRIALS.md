@@ -188,19 +188,38 @@ Trace the nearby centers to 133 seed tracks. Two sky masks agree on zero
 sky-only tracks in that set, and 125 have clear non-sky observations. Sampled
 keypoints land on the distant treeline. In 71 held-out renders, the high centers
 contribute 176 times as much opacity to the measured foreground as to the
-measured sky. The geometry and rendered support both point to distant background
-as a source of the high clusters.
+measured sky. The median maximum triangulation angle for the 133 tracks is 3.83°,
+compared with 11.29° for 300 sampled tracks near the walk. The smaller angle
+makes depth more sensitive to pixel and pose errors.
 [Point comparison](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/cloud-comparison.json)
 [Source view samples](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/high-seed-track-observations.jpg)
+[Native track angles](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/high-track-parallax.json)
 [Held-out view attribution](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/held-out-floater-view-attribution.json)
+
+Replay the baseline with the same settings and save intermediate checkpoints.
+Training expands the high-center population from 852 seeds to 1,648 centers.
+The opacity reset at step 1,000 temporarily puts every center below 0.20 opacity.
+Every high center above that opacity threshold stays more than 25 m from the walk.
+
+| Checkpoint | Centers above 6 m | At opacity 0.20 or above |
+| ---------: | ----------------: | -----------------------: |
+|        500 |             1,054 |                      135 |
+|      1,000 |             1,215 |                        0 |
+|      1,500 |             1,381 |                      775 |
+|      1,999 |             1,648 |                      891 |
+
+[Replay checkpoints](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/replay-growth-timeline.json)
 
 The diagnostic COLMAP input removes tracks outside a 10 m horizontal corridor
 and tracks that meet the two-mask sky-only rule on training views. Keep the
-original poses and intrinsics. The existing view-support checks retain 629
-training and 68 evaluation views across all 190 walking positions. The model
+original poses and intrinsics. This removes all 852 high seeds. The existing
+view-support checks retain 629 training and 68 evaluation views across all
+190 walking positions. The model
 retains 63,547 points with 1.20 px native reprojection RMS and a minimum 2°
 triangulation angle. Use the original DA3 boundary masks for the retained images
 and the same training schedule. The 10 m corridor tests near-field geometry.
+The first 6 GiB Pod exhausts host memory after loading the training masks. The
+retry reserves 10 GiB and reuses the qualified model, cache, and mask archive.
 [COLMAP validation receipt](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/qualified-corridor-colmap.json)
 
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
