@@ -100,10 +100,11 @@ in a fresh checkout.
   prepare rollback before upgrading one device at a time. Blocker: each upgrade needs a person
   at the device with the LA66 OTA adapter.
   [Firmware audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
-  - [ ] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
-        before updating the fleet. Map the remaining fields and qualify nondefault SDI tables,
-        other models, and recovery. See the
-        [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
+  - [SKIP] Qualify full decoded configuration capture on bench SDI-12, SE01 and SE0X sensors
+    before updating the fleet. Map the remaining fields and qualify nondefault SDI tables,
+    other models, and recovery. See the
+    [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
+    Blocker: the bench sensors need a person with the LA66 adapter.
   - [WAIT] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
     identity. Preserve historical measurements, firmware records and credentials by DevEUI. See
     the
@@ -112,9 +113,9 @@ in a fresh checkout.
     (`a8404117585fd05d`) and the bench SDI-12 sensor (DevEUI ending `B1F0`) share it. A rename
     changes live ChirpStack and ThingsBoard records, and past InfluxDB readings keep the old
     name.
-  - [ ] Configure those three upgraded SDI nodes. Enable synchronized datalog, status
-        reporting, and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty
-        queues, and a recent locally stored record.
+  - [WAIT] Configure those three upgraded SDI nodes. Enable synchronized datalog, status
+    reporting, and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty
+    queues, and a recent locally stored record. Wait: the three firmware upgrades above.
 
 - [SKIP] Resolve the four SE0X-LS devices. Their deployed 1.0.0 firmware has no documented
   history protocol. Obtain a vendor-supported firmware/protocol and validate it. Undocumented
