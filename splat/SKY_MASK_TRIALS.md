@@ -219,8 +219,22 @@ retains 63,547 points with 1.20 px native reprojection RMS and a minimum 2°
 triangulation angle. Use the original DA3 boundary masks for the retained images
 and the same training schedule. The 10 m corridor tests near-field geometry.
 The first 6 GiB Pod exhausts host memory after loading the training masks. The
-retry reserves 10 GiB and reuses the qualified model, cache, and mask archive.
+10 GiB retry reuses the qualified model, cache, and masks and completes 2,000
+steps. The export contains 294,830 Gaussians. None of the four saved checkpoints
+has a center more than 6 m above the local walking-camera height. At opacity
+0.20 or above, the highest exported center is 2.62 m above that reference,
+and no Gaussian extends past 6 m within two standard deviations.
 [COLMAP validation receipt](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/qualified-corridor-colmap.json)
+[Corridor PLY geometry](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/qualified-corridor-ply-geometry.json)
+[Corridor checkpoints](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/corridor-growth-timeline.json)
+
+On the same 71 held-out source views, foreground PSNR stays at 14.07 dB.
+Fine-texture retention falls from 17.19% to 16.43%. Sky-edge opacity increases
+from 22.26% to 27.15%. The corridor clears the high floaters and leaves the fine
+texture and sky-edge defects for separate comparisons.
+[Corridor viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor2k)
+[Paired height plot](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/corridor-height-comparison.png)
+[Common-view measurements](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/corridor-common-view-comparison.json)
 
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),

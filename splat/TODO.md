@@ -128,13 +128,15 @@ done.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
-- [/] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat.
+- [x] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat.
       The aligned seeds and source observations identify distant treeline tracks
       with small triangulation angles. The replay measures high-center growth at
       steps 500, 1,000, 1,500, and 1,999. The qualified 10 m walking-corridor model
-      retains the original poses and all 190 positions. Retry the 2,000-step
-      comparison at 10 GiB host RAM and review the near-field foreground in the viewer.
+      retains the original poses and all 190 positions. The 10 GiB retry exports
+      294,830 Gaussians with zero high centers above 6 m. On 71 common holdout views,
+      foreground PSNR stays at 14.07 dB and sky-edge opacity increases to 27.15%.
       [Floater diagnosis and COLMAP validation](SKY_MASK_TRIALS.md#high-floaters-in-the-da3-boundary-trial)
+      [Corridor viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor2k)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
