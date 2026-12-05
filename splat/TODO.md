@@ -64,9 +64,11 @@ done.
       DA3 0.50 starts after 89 minutes in the GPU queue. Its deadline now gives the worker
       25 minutes from startup. It completes and publishes 266,086 Gaussians. Its 71 matched
       renders give 12.54% sky-edge opacity and 81.51% protected skyline below half opacity.
-      Raw PaGeR 0.50 also finishes 2,000 steps and exports with 71 evaluation renders.
-      Publish it and score the same held-out regions. The SegFormer reference waits for
-      GPU placement. Keep the 650 training views, fixed poses, seeds, and schedule.
+      Raw PaGeR 0.50 also finishes 2,000 steps and renders 289,812 Gaussians in the
+      public viewer.
+      Its matched renders give 19.56% sky-edge opacity and 68.74% protected skyline below
+      half opacity. The SegFormer reference waits for GPU placement. Keep the 650
+      training views, fixed poses, seeds, and schedule.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
@@ -112,9 +114,9 @@ done.
   as overlap. The 48 new panoramas produce 192 views. The combined 288 views have prepared
   masks and a native feature checkpoint. Bind the feature input to the new
   prepared hash after the first reuse attempt checks an earlier cohort hash. Keep the
-  matching checkpoints. GPU matching submits against the verified feature checkpoint.
-  Freeze 16 exact overlap poses and verify the other eight and the
-  new segment independently before extending the stitch.
+  matching checkpoints. GPU matching completes against the verified feature checkpoint.
+  The fixed-pose worker starts with 16 exact overlap poses. Verify the other eight and
+  the new segment independently before extending the stitch.
   Start the 846–858 s MediaSDK capture at 4 fps in parallel. Use the last 24 accepted
   positions from the current stitch as overlap. Reuse the person-mask and feature
   stages, and apply the same 16-anchor and eight-holdout registration check.
@@ -210,8 +212,10 @@ done.
   and uses the verified geometry and cache for the remaining cores. A CPU SplatTransform
   probe checks a real trained PLY, transform and half-open ownership. The composition
   controller waits for every verified core export. The first new trainer, x003-y017,
-  completes. The public comparison publisher waits for composition and verifies the
+  completes and its 202,606 Gaussians render in the public viewer. The full-comparison
+  publisher waits for composition and verifies the
   final grid hash, 105-core inventory and declared footprint area before uploading.
+  [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
   [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
   [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
   [Uncapped x003-y004](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0044k)
@@ -331,12 +335,17 @@ done.
   places their cameras within 1 m horizontally, 0.8 m vertically and 8 degrees of
   telemetry. The two scoped models now pass native admission at 0.90 and 1.04 px
   reprojection RMS with 33 and 29 cameras, including context views. Both caches pass
-  and their trainers are submitted. Check the exact admitted seeds against 3DEP
-  terrain, then verify ownership and seams before composing. Leg 6 training is queued.
+  and their trainers are submitted. The exact admitted seeds give held-out median
+  height errors of 0.16–0.56 m against independent 3DEP terrain across the nine sections.
+  The leg 5 to leg 6 overlap has 0.20 m median and 0.52 m p90 seed-height disagreement
+  after the height correction. Leg 6 starts training. A bounded queue advances the
+  remaining admitted legs. Check ownership and trained-surface seams before composing.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
   viewer renders all 462,918 Gaussians.
   [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
   [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
+  [Direct-section 3DEP check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-audit.json)
+  [Seed overlap height comparison](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-overlap.json)
   [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
   [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
   [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)

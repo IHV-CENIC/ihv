@@ -123,20 +123,25 @@ to within 0.11% of pixels at the 0.50 and 0.95 cutoffs.
 | ------------ | -----------------: | -------------------------------------: | ----------------: |
 | DA3, 0.50    |             12.54% |                                 81.51% |          13.53 dB |
 | DA3, 0.90    |             20.46% |                                 64.38% |          13.97 dB |
+| PaGeR, 0.50  |             19.56% |                                 68.74% |          13.86 dB |
 | PaGeR, 0.95  |             33.82% |                                 41.46% |          14.53 dB |
 
 These measurements use the same 71 poses and the same SegFormer-defined regions.
-Raising DA3 from 0.50 to 0.90 recovers 17.13 percentage points of protected skyline
-coverage and raises sky-edge opacity by 7.92 points. PaGeR 0.95 keeps more of the
-protected skyline than either DA3 variant. The foreground scores measure the masked
-region, which differs from native whole-image PSNR.
+Raw DA3 leaves 7.02 percentage points less sky-edge opacity than raw PaGeR and
+loses 12.77 points more protected skyline coverage. DA3 0.90 and raw PaGeR differ
+by 0.90 points in sky-edge opacity, with 4.36 points more protected skyline
+coverage for DA3 0.90. PaGeR 0.95 retains the most protected skyline of these
+four settings. The foreground scores measure the masked region, which differs
+from native whole-image PSNR.
 
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),
+[PaGeR 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager502k),
 and [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager952k).
 [DA3 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-50-sky-metrics.json).
+[PaGeR 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-50-sky-metrics.json).
 [Paired render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-sky-paired-metrics.json).
-Finish raw PaGeR 0.50 and the SegFormer control before selecting a wider-walk default.
+Finish the SegFormer control before selecting a wider-walk default.
 
 ## Reviewed canopy cleanup
 
