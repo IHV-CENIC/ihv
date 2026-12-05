@@ -31,14 +31,10 @@ done.
     processor run, then its upload and map readback.
   - [/] Verify the remaining full metadata results, processor handoffs, public products, and
     map views.
-  - [ ] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Verify the
-        deployed module and compare metadata and I/O against the native control.
-        [Deployed image receipt](../tmp/tasks/map/dagster-strict-tls-ci-20261130-3f5RBaKE/image-receipt.json)
-        and
-        [XMP release checks](../tmp/tasks/dev/big1-activation-20261129-hyNSJi6m/xmp-prefix/release.md).
-        Use metadata Job `555e749d` from December 5. Its download ran from 08:05 to 08:21 UTC,
-        and its check ran from 08:22 to 08:31 UTC. Its Pod log is saved, and the Job keeps
-        until December 12. [Log](../tmp/tasks/dev/june8-big2-retry-20261205/metadata-job.log)
+  - [x] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Metadata Job
+        `555e749d` ran the deployed module. Its metadata matched the November 26 native
+        control, and its dataset stage read at most 0.67 GB from disk in 58 seconds.
+        [Qualification](../tmp/tasks/dev/june8-big2-retry-20261205/README.md#xmp-reader-qualification)
 
 - [/] Regenerate historical Big survey areas and activate automatic same-day processing in
   Dagster. Combine compatible captures from each date, then select complete image families for
