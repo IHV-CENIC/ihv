@@ -156,8 +156,12 @@ done.
   and retry on CPU nodes that have both exact worker images. Batches 10, 11, 15, and 16
   finish and save their match checkpoints. A separate test adds 279 same-direction image
   pairs in batch 12 using forward and backward optical flow on the existing SIFT keypoints.
-  Native COLMAP verifies the pairs and runs global mapping. The trajectory check still
-  determines whether the result can train.
+  Native COLMAP verifies all 279 pairs and maps all 48 positions. A CPU readback from the
+  saved model checks the trajectory after the full binary pose log loses its header.
+  GPS RMS falls from 5.39 to 4.99 m on the same window. Estimated peak walking speed
+  rises from 15.68 to 32.47 m/s. Keep this model out of training. Start global mapping
+  in batches 11 and 15 from their saved match databases. The first retry corrects the
+  runtime to include the existing window planner and pose reporter.
 
   Drone legs 3 and 4 cover the later extension. Rectifying their images and the i360 images
   onto independent 3DEP terrain gives candidate shifts that differ by 3.25–9.54 m across
@@ -165,6 +169,10 @@ done.
   provisional bridge binds the last 24 poses to 48 new positions using the saved masks.
   Bind the exact prepared frame indices after the timestamp-derived list fails validation.
   Feature extraction saves a 288-view checkpoint. CUDA matching is queued from that checkpoint.
+  While the GPU matcher waits for capacity, run the qualified bounded CPU match on the same
+  feature database. Route its result to the same structure-backed registration and check it
+  against the independent overlap before using it.
+  [Optical-flow trajectory audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-tracked-keypoint-window/pose-receipt/audit.json)
   [Global mapper batch 6](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b06-global-v2/trajectory-audit.json)
   [Global mapper batch 12](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v2/trajectory-audit.json)
   [GPS-prior refinement receipt](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-gps-refinement/audit.json)
@@ -287,6 +295,9 @@ done.
   timings separately from queue and container startup. When a scheduled Pod cannot find
   its pinned image, prewarm the exact digest with a CPU worker. The batch monitor can
   release the allocation before the 15-minute idle limit if the container has never started.
+  It releases the stalled `8ea72fce16` batch before the limit and returns four cores to the
+  queue. The dispatcher now prefers GPUs with compute capability major above 7 and keeps
+  the older qualified nodes eligible.
   [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
   [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
   [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
