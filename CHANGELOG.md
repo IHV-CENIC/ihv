@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+- Create only the missing destination directories in each mirror proof batch. The writer called
+  `mkdir` on all 40,879 East directories in each batch. On December 5 batch 1 waited 41 minutes
+  on East metadata with almost no CPU. The writer now keeps the directory list from its
+  start-up destination walk. Tests cover the serial and parallel walks and the failure for a
+  file at a source directory path.
+  [Directory gap](tmp/tasks/dev/east-natural-copy-1205/README.md#batch-1-directory-gap)
+
 - Qualify the bounded XMP reader on scheduled metadata Job `555e749d`. The Job ran the module
   from deployed image `1012e1ef`. Its metadata matched the November 26 native control on the
   same 3,728 images. Four reports are byte-identical, and the image cache differs only in entry

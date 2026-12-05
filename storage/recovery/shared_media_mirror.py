@@ -105,11 +105,15 @@ def _read_destination_directory(root: Path, directory: Path) -> tuple[list[Path]
     return directories, files
 
 
-def _validate_destination_inventory(root: Path) -> None:
-    """Check the entire destination with bounded reads while the caller owns the lock."""
+def _validate_destination_inventory(root: Path) -> set[str]:
+    """Check the entire destination with bounded reads while the caller owns the lock.
+
+    Return the relative path of each destination directory.
+    """
     pending = deque([root])
     active: set[Future[tuple[list[Path], int]]] = set()
-    files = directories = 0
+    directories: set[str] = set()
+    files = 0
     with ThreadPoolExecutor(max_workers=_DESTINATION_INVENTORY_WORKERS) as workers:
         while pending or active:
             while pending and len(active) < _DESTINATION_INVENTORY_WORKERS:
@@ -120,10 +124,11 @@ def _validate_destination_inventory(root: Path) -> None:
             for result in done:
                 children, count = result.result()
                 pending.extend(children)
-                directories += len(children)
+                directories.update(child.relative_to(root).as_posix() for child in children)
                 if (files + count) // 10000 > files // 10000:
-                    _stage("inventory", files=files + count, directories=directories)
+                    _stage("inventory", files=files + count, directories=len(directories))
                 files += count
+    return directories
 
 
 @contextmanager
@@ -409,10 +414,11 @@ def copy_media(
                 raise ValueError("Mirror directories must not be symbolic links.")
             path.mkdir(exist_ok=True)
         current = destination
+        # List the destination directories once. Only this writer changes them under the lock.
         if parallel_destination_inventory:
-            _validate_destination_inventory(current)
+            destination_directories = _validate_destination_inventory(current)
         else:
-            scan_source(current, ignore_control=True)
+            destination_directories = set(scan_source(current, ignore_control=True)[1])
         _space(destination, reserve_bytes)
         with tempfile.TemporaryDirectory(prefix="ihv-media-mirror-") as temporary:
             workspace = Path(temporary)
@@ -509,8 +515,11 @@ def copy_media(
                     contents = _unchanged(contents, files, checked_files)
                     files = checked_files
                     del checked_files, pending
+                    # A cold East lookup costs one metadata round trip for each directory.
                     for directory in checked_directories:
-                        (current / directory).mkdir(parents=True, exist_ok=True)
+                        if directory not in destination_directories:
+                            (current / directory).mkdir(parents=True, exist_ok=True)
+                            destination_directories.add(directory)
                     mismatches = []
                     if checked:
                         if relay is None:
