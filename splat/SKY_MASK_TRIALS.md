@@ -160,11 +160,19 @@ between cleaner sky edges and canopy coverage before adopting the longer schedul
 With DA3 0.90 fixed, doubling the input width and height preserves the 190 positions,
 sky-mask regions, seed geometry and 2,000-step schedule. The 1280 px run exports 316,095
 Gaussians. Across the same 71 views, foreground texture retention falls from 17.5% to
-16.1%, and sky-edge opacity increases from 20.46% to 21.92%. The extra input pixels
-alone give no measured texture gain. Open the matched renders before choosing the
-next training or geometry change.
+16.1%, and sky-edge opacity increases from 20.46% to 21.92%. Texture retention is 15.6% for the 640 px DA3 4k continuation and
+16.5% for the 640 px PaGeR 0.50 control on the same 71 views. Check camera and seed
+support before increasing resolution or training steps again.
 [DA3 0.90 · 1280 px · 2k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3native2k)
 [1280 px render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-native-res-sky-metrics.json)
+
+PaGeR 0.50 at 1280 px exports 320,046 Gaussians after 2,000 steps on the same
+positions. Fine-texture retention is 15.4%, compared with 16.5% at 640 px.
+Sky-edge opacity is 20.61%, and 66.19% of the protected skyline is below half
+opacity. At 1280 px, DA3 0.90 retains more protected skyline and leaves slightly
+more sky-edge opacity. These results apply to the tested cutoffs.
+[PaGeR 0.50 · 1280 px · 2k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepagernative2k)
+[PaGeR 1280 px render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-native-res-sky-metrics.json)
 
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),

@@ -98,8 +98,10 @@ done.
       input cache and settings and reserves 28 GiB. It finishes 2,000 steps and
       71 evaluation renders with no cgroup OOM events. Staging takes 375 seconds.
       The 78.4 MB PLY is public. Median foreground texture retention falls from 17.5% at
-      640 px to 16.1% at 1280 px on the same evaluation views. PaGeR 0.50 passes the
-      native-resolution preflight and starts its matched trial with 32 GiB reserved.
+      640 px to 16.1% at 1280 px on the same evaluation views. PaGeR 0.50 also finishes
+      2,000 steps with 32 GiB reserved and no cgroup OOM events. Its 1280 px output
+      retains 15.4% of fine texture, down from 16.5% at 640 px on the same 71 views.
+      [PaGeR 1280 px viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepagernative2k)
       [DA3 1280 px viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3native2k)
       [Native trainer failure](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-bn-dense-da3-native-res-train-v1-terminal.json)
       [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
@@ -187,13 +189,18 @@ done.
   preserves all 190 existing camera positions and contains 234 positions total.
   The merged trajectory gives 1.34 m RMS across 26 fixes. Native geometry admits 212
   positions with enough seed support for a training cache. This includes 191
-  training positions and 21 evaluation positions. Bind the next 48 earlier positions
+  training positions and 21 evaluation positions. The preview finishes 2,000 steps,
+  renders 76 evaluation views and is public. It covers part of Clip 001.
+  [Expanded 212-position preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360earliermotion2342k)
+  Bind the next 48 earlier positions
   to 24 accepted overlap positions. Reuse the saved panoramas and person masks, and
   check their exact frame IDs against the extraction manifest. All 72 positions have
   verified feature matches. The fixed-anchor mapper registers none of the new or
   withheld positions. Reverse optical flow gives two rig fits for frame 23556 that
   agree within 0.8 mm. It is 3.9 cm from the closest accepted camera. The flow checks
   recover no independent withheld camera poses. Keep this frame out of the stitch.
+  Queue a 12 fps extraction from 783 to 789 seconds on a CPU worker to shorten the
+  gaps between optical-flow inputs. Keep the same independent controls.
   [Earlier seam check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-older-bridge-agreement.json)
   [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
   [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
@@ -464,7 +471,13 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  The composition queue has verified exports for 104 of 105 cores. Core x007-y012
+  All 105 cores have verified exports. The public P stitch contains 3,029,560 Gaussians
+  across 22,680 m². It uses 1,670 RGB frames at 2 fps with the clip cap removed. The
+  composer excludes 55 cells that did not pass geometry admission. A cluster CPU worker
+  verifies the complete 751 MB public PLY and its SHA-256.
+  [Uncapped P stitch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedfull1054k)
+  [Composition and coverage proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-composition-result.json)
+  Core x007-y012
   completes, but Kubernetes cannot return its container log. A CPU worker reads the saved
   result and verifies the PLY hash, the final training step and all four evaluation
   renders before reuse. The composition queue resumes from verified exports.
