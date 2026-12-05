@@ -1,5 +1,3 @@
-<!-- working-on: Finish real Big metadata qualification and processing handoff. -->
-
 # Map Application TODO
 
 Status markers: `[ ]` unstarted, `[/]` in progress, `[WAIT]` waiting (its `Wait:` sentence
@@ -20,17 +18,21 @@ done.
   camera footprint for 566 of 579 south P cells and 1,326 of 1,411 northeast Q cells. Only new
   July 24 source imagery can unblock this item.
 
-- [/] Finish real Big metadata qualification and processing handoff. Verify full metadata
+- [WAIT] Finish real Big metadata qualification and processing handoff. Verify full metadata
   before each handoff. Preserve immutable inputs, Job identities, prior products, and the
-  three-processor cap. The local activation record was not kept.
+  three-processor cap. The local activation record was not kept. Wait: the June 8 Big 2
+  processor, its upload, and its map readback.
   - [WAIT] Verify the approved June 8 Big 2 processor and its products. On December 5 metadata
     Job `555e749d` (UID `8e6218a4`) read all 3,728 images, and the user approved the retry. The
     08:50 UTC tick admitted processor
     `map-odm-retry-drone-multispectral-20260608-mission-big-d70c2349` (UID `333da5e1`) at 08:53
     UTC on a West node. [Retry](../tmp/tasks/dev/june8-big2-retry-20261205/README.md) Wait: the
     processor run, then its upload and map readback.
-  - [/] Verify the remaining full metadata results, processor handoffs, public products, and
-    map views.
+  - [x] Verify the other full metadata results, processor handoffs, public products, and map
+        views. On December 5 the journal had 56 completed products and one submitted product,
+        the June 8 Big 2 retry. Public STAC listed each completed product once with its COG,
+        and each recorded map tile gave the same PNG bytes.
+        [Recheck](../tmp/tasks/map/product-availability-1205/README.md)
   - [x] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Metadata Job
         `555e749d` ran the deployed module. Its metadata matched the November 26 native
         control, and its dataset stage read at most 0.67 GB from disk in 58 seconds.
@@ -43,10 +45,13 @@ done.
   explicit holds for ambiguity.
   - [/] Extend discovery across all historical and future Big captures. Complete native
     qualification across the discovered physical prefixes. Retain explicit source, coverage and
-    attempt holds.
-  - [/] Backfill the 31 clear initial products and verify new and previous map products remain
-    available. Continue other clear dates while held cases remain under review. The local
-    pipeline record was not kept.
+    attempt holds. On December 5 each of the 210 discovered sources had a decision: 54
+    qualified, 103 held with a named reason, and 53 absent.
+  - [WAIT] Backfill the 31 clear initial products and verify new and previous map products
+    remain available. Continue other clear dates while held cases remain under review. On
+    December 5, 30 of the 31 and all 26 later products were complete and public.
+    [Recheck](../tmp/tasks/map/product-availability-1205/README.md) Wait: the last initial
+    product, the June 8 Big 2 retry above.
 
 ## Same-day survey-area recovery
 
