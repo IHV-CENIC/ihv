@@ -240,7 +240,12 @@ done.
   passes the pose checks. Against known cameras, 90 of 98 high-confidence same-image
   matches project within 3 px. The corresponding count across nearby images is 16 of 40.
   The first revisit traveled in the opposite direction. Test the shorter pass at
-  421–439 s, which follows the accepted walk's direction within two degrees.
+  421–439 s, which follows the accepted walk's direction within two degrees. That pass
+  reaches 141 links per view, with no pose passing the checks. Build DA3-BASE in the cluster
+  and test its multi-view poses on the accepted path and the 846–858 s extension. Use
+  separate fit and held-out cameras, then compare the new poses to timed GPS and the other
+  viewing direction. Start a lower-resolution single-direction CPU check while the
+  two-direction GPU worker image prewarms.
   [12 fps pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-12fps-fit.json)
   [Fixed-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fixed-rotation-fit.json)
   [Bounded-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-bounded-rotation-fit.json)
@@ -249,6 +254,7 @@ done.
   [SIFT revisit audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-match-audit.json)
   [LightGlue revisit audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-lightglue-match-audit.json)
   [Known-camera match checks](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-lightglue-isolation.json)
+  [Same-direction revisit audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-lightglue-pass-3-match-audit.json)
   [Shared camera pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fit.json)
   [Denser source audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-local-structure-audit.json)
   [Optical-flow bridge audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-intermediate-audit.json)
@@ -374,7 +380,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Sixty-three of 105 cores have verified exports in the composition queue. Core x004-y016
+  Sixty-seven of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
