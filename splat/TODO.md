@@ -90,6 +90,7 @@ done.
       and 12.03 GiB peak process memory. Queue the trainer on 17 qualified, prewarmed hosts.
       The 640 px control retains 17.5% of source texture at the median across 71 held-out
       foreground regions. Use the same poses and texture measure for the 1280 px output.
+      Monitor the assigned worker for loss of the pinned image before its container starts.
       [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
       [Native resolution preflight](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-native-res-preflight.json)
       [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
@@ -163,7 +164,15 @@ done.
   CPU registration trial based on the triangulated structure and fixed overlap.
   The direct resection returns 12 of 48 new positions and keeps the 24 overlaps. All
   12 new poses and eight withheld overlaps fail the native unit-quaternion check.
-  Keep this candidate held. Run a second CPU mapper using only verified near-time
+  On a copy of the pose data, normalization recovers the eight overlap controls
+  at 0.03 m RMS and 1.33 degrees maximum rotation error. The 12 new poses still include
+  a 2.30 s gap and a 10.49 m/s speed estimate. Keep this candidate held. The first
+  earlier-side anchor-track retry finds an ambiguous keypoint slot. Dropping slots
+  that bind to different points leaves too few exact tracks. Use the same verified
+  source image bytes and admit unambiguous keypoint pairs within 0.75 px. The mapper
+  starts with 5,792 anchor tracks. Keep the accepted-frame and withheld-pose checks.
+  [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
+  Run a second CPU mapper using only verified near-time
   edges from a copy of the saved match database. Limit same-face edges to 12 capture
   intervals and adjacent-face edges to six. Discard opposing-face edges. Verify
   the extension against the stable stitch. The filter retains 2,627 of 3,559 verified
@@ -272,8 +281,17 @@ done.
   0.75 to 11.98 px. Both refinements fail the join checks. The native model has
   26,106 extension-only tracks and 257 tracks across the join. Only nine tracks
   across the join span four or more camera positions. None reaches the last 30
-  new positions. Carry existing tracks into the 846–858 s solve with exact keypoint
-  bindings. Apply the original reference frame check to the new output.
+  new positions. The 846–858 s retry rebinds 8,309 anchor tracks by exact keypoint
+  coordinates. It recovers 42 new positions and all eight withheld overlap positions.
+  In the accepted reference frame it misses five independent GPS fixes by 3.80 m RMS.
+  Keep the join held. Extract a 12 fps window from 843.75 to 847.75 s. Compare its
+  optical-flow support with the existing 4 fps inputs and the same anchor points.
+  The 4 fps control recovers both tested overlap poses. A consensus fit also admits
+  the first new rig pose at frame 25355, with held-out matches in three directions.
+  It agrees with the carried-track solve within 1.54 cm and 0.19 degrees.
+  Check both rig fit methods on the 12 fps inputs before extending this pose sequence.
+  [First new rig pose agreement](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-later-bridge-rig-consensus-agreement.json)
+  [Carried later tracks in the accepted frame](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-later-carried-anchor-tracks-v1/original-frame-audit.json)
   [Track support across the join](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-position-ba-track-audit.json)
   [GPS clock audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-position-clock-audit.json)
   [GPS prior bundle adjustment](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-position-ba-audit.json)
@@ -417,7 +435,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Seventy-six of 105 cores have verified exports in the composition queue. Core x004-y016
+  Eighty-four of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
