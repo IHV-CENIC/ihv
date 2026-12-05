@@ -6,11 +6,12 @@
 No account or token is needed.
 
 This API reads the `ihv` bucket on the InfluxDB standby. It requires no client account or
-token. It has no fallback to the primary. It returns JSON through three GET endpoints:
+token. It has no fallback to the primary. It returns JSON through four GET endpoints:
 
 - `https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/measurements`
 - `https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings`
 - `https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/sensors`
+- `https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/summaries`
 
 ## Public data contract
 
@@ -235,6 +236,36 @@ The API permits browser GET requests through `Access-Control-Allow-Origin: *`. P
 PATCH, and DELETE return `405`. Unknown query parameters return `400`. A standby error returns
 `502`. A response above 16 MiB also returns `502`; reduce the page size.
 
+## Interval summaries
+
+`/anonymous/v1/summaries` returns statistics of each sensor alias in fixed intervals. Use it
+for windows that hold more readings than a client can page. The aliases are the same as in
+`/anonymous/v1/readings`.
+
+```bash
+curl --fail --get \
+  https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/summaries \
+  --data-urlencode 'measurement=atmos_air_temperature_c' \
+  --data-urlencode 'start=2026-11-01T00:00:00Z' \
+  --data-urlencode 'stop=2026-12-01T00:00:00Z' \
+  --data-urlencode 'interval_seconds=3600'
+```
+
+`measurement`, `start`, and `stop` work as for readings. `interval_seconds` defaults to 3600
+and must be from 60 to 86,400. A window can hold at most 10,000 intervals. A response with more
+than 100,000 non-empty intervals across all aliases returns `502`. Intervals start at `start`,
+and the last interval ends at `stop`.
+
+Each series has a `sensor` alias and its `buckets`. A bucket is present only when the interval
+has a reading. Each bucket gives `start`, `count`, `mean`, `min`, `max`, `first_time`,
+`last_time`, and `last_value`. The two times are source timestamps with their full precision.
+The API decodes ATMOS and matric frames before it summarizes them, and it omits the same
+malformed frames as the readings endpoint.
+
+A client can merge buckets into a longer interval. Add the counts, and weight each mean by its
+count. Keep the smallest minimum and the largest maximum. Keep the earliest first time, and the
+latest last time with its value.
+
 ## Capacity and monitoring
 
 Each replica requests 850 millicores and 1,728 MiB. Each replica has a limit of one CPU and 2
@@ -243,8 +274,11 @@ largest two-minute CPU sample was 238 millicores, and total memory peaked at 83 
 [capacity and rollout record](../../../tmp/tasks/dev/readings-api-requests-1938-20261129/README.md).
 
 Each of the two replicas allows 10 requests per second with a burst of 120 requests. Each
-replica permits eight concurrent standby queries with a 60-second upstream timeout. These are
-shared capacity limits, not per-user quotas. A rejected request returns `429` and
+replica permits eight concurrent reading queries and two concurrent summary queries, with a
+60-second timeout for each upstream read. A summary streams the standby response. Each of its
+reads waits at most 15 seconds, and it stops 50 seconds after the request starts. It then
+returns `502`, before the 70-second Ingress server timeout. It also returns `502` above 64 MiB.
+These are shared capacity limits, not per-user quotas. A rejected request returns `429` and
 `Retry-After: 5`. Retry after that delay and reduce parallel requests if rejection continues.
 
 The private `/metrics` endpoint exports status counters without client addresses or sensor IDs.
