@@ -68,8 +68,8 @@ done.
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
-  which save file proofs in each batch. At 8 checkers one batch takes about 6 hours, so the
-  first receipt comes at about 01:00 UTC on December 11.
+  which save file proofs in each batch. With 32 checkers one batch takes about 4 to 5 hours, so
+  the first receipt comes in the December 8 or December 9 run.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [x] Run the early East copy `ihv-data-mirror-east-early-1204c` from the CronJob template.
         It ended at its 20-hour deadline at 23:23:54 UTC on December 4, as the user chose. It
@@ -96,7 +96,7 @@ done.
     change under the writer lock. Namespace access cannot create VolumeSnapshots.
     [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
     [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
-    Wait: a full East run that publishes a receipt, about December 11 at 8 checkers.
+    Wait: a full East run that publishes a receipt, about December 9 or 10.
   - [x] Reuse each verified file proof in later mirror runs. Each run started with no proofs,
         so it read all 8.9 TB on the West source and then on the East claim, about 38 hours.
         [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md)
