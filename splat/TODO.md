@@ -52,7 +52,10 @@ done.
       panorama, and calibration checks qualify reuse of 548 score maps per model. Run the
       pinned inference images on the remaining 173 views across 46 new positions. Both
       DA3 masks now cover all 721 views. Two PaGeR CPU shards reuse the pinned model
-      and check four previously GPU-scored views per shard for mask agreement. Train
+      and four previously GPU-scored views per shard to check mask agreement. The first
+      shard finishes 87 new views, with at most 0.11% disagreement on the checks. The
+      second originally had no evaluation images and failed the native split check.
+      Its retry uses an evaluation panorama for the cross-device test. Train
       DA3 at 0.50 and 0.90 and PaGeR at 0.50 and 0.95 with the same 650 training views,
       fixed poses, point seeds, and 2,000-step schedule. Compare residual sky opacity and
       protected canopy coverage on the same 71 held-out renders.
@@ -94,7 +97,10 @@ done.
   seven positions and reserves three, but registers only the anchors. Batch 14 GPU matching
   completed. Its 48-position window registers all captures but gives 3.41 m held-out GPS RMS
   and a 13.84 m/s peak. A 16-position component has 0.34 m GPS RMS and insufficient coverage.
-  Keep the match checkpoints and qualify a dense overlap before appending either batch.
+  The denser batch 13 seed fixes 74 time-interpolated poses and seven exact poses. It still
+  registers none of the 36 earlier captures or the three withheld shared captures.
+  Extract the preceding 786–798 s interval at 4 fps and reuse the first 24 accepted captures
+  as overlap. Keep the match checkpoints and qualify the overlap before appending either batch.
   [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
   [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
@@ -122,8 +128,13 @@ done.
   trial still leaves 0.48 m median height disagreement on held-out boundary cells. Publish
   a canopy composition with continuous drone terrain and i360 foliage limited to 10
   supported cells spanning 4.2 m². The installed viewer renders all 18,991 Gaussians.
-  Blue fringe remains visible on the i360 foliage. Confirm a second shared landmark and
-  test wider ownership before expanding the crossing coverage.
+  Blue fringe remains visible on the i360 foliage. A separate irrigation-pipe base agrees
+  within 0.312 m horizontally on the trellis-post alignment. Its worst independent errors
+  are 7.39 px in aerial images and 4.72 px in i360 images. Its full 3D residual is 0.365 m.
+  Allowing canopy ownership near either landmark produces the same ten cells and identical
+  staged Gaussian inputs. Keep the current pilot while improving trained surfaces and
+  source overlap.
+  [Independent pipe-base check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-second-landmark-proof.json)
   [Combined canopy preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopy)
   [Composition evidence](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-composition.json)
   [Trained surface check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-trained-surfaces-vertical-cv.json)
@@ -161,9 +172,11 @@ done.
   native admission and have caches. The bounded CPU queue finishes ten shards and admits
   75 cores total on the revised split. Widening the context at x008-y009 to 36% leaves that
   core unsupported. The first queued trainer rejects the batched cache because its recorded
-  absolute image paths use a different scratch root. Prepare one exact cache at the trainer's
-  canonical scratch root before submitting a replacement GPU job. Resolve held cores and
-  qualify the corrected cache handoff before expanding training and composition.
+  absolute image paths use a different scratch root. One retry has a cache made at the
+  canonical trainer path. The other uses the original CPU cache and sets the trainer's
+  scratch path to the cache binding. A CPU check verifies its 59 training and four evaluation
+  paths and model hashes. Both trainers await a GPU. Resolve held cores and qualify the
+  corrected cache handoff before expanding training and composition.
   [Native admission queue](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-inventory-native-admission-plan.json)
   [Balanced grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-balanced-edge-grid-summary.json)
   [Native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/p-qualified-grid-geometry-5eafa2f4.json)
@@ -267,10 +280,10 @@ done.
   admission retains 147 cameras after removing one unsupported training view and replacing
   two unsupported evaluation views in leg 7. Those three caches are ready. Independent
   telemetry folds also pass on legs 1, 2, 4, and 8. Leg 1 passes native admission with 31
-  more cameras. Replacing one weak evaluation view admits 24 more in leg 2, for 202 total
-  across five legs. Legs 4 and 8 still each have one weak view after repair. Retain evaluation
-  counts and support thresholds on the next retry. The leg 1 cache is ready. Cache leg 2
-  and train the staged leg 5 patch.
+  more cameras. Replacing weak evaluation views admits 24 cameras in leg 2 and 45 in leg 4,
+  for 247 total across six legs. Their caches are ready. Leg 8 still has one weak view after
+  the latest repair. A shorter leg 6 fit reaches 1.11 m horizontal RMS on a fresh check
+  against the 1.0 m threshold. Keep both held and train the staged leg 5 patch.
   [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
   [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
   [Short-segment audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-short-subleg-geometry-candidates.json),
