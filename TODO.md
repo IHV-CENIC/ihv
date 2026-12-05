@@ -507,30 +507,12 @@ done.
     `hub` map and the suspended ODM activation map.
     [Record](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md#held-jobs-and-handoff-clusters-done-december-4)
 
-- [WAIT] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
-  December 2 the user set a West-first rule. Persistent services run in West on West storage.
-  Other pools keep scheduled storage mirrors, and a Pod starts there only to fail over. The
-  standby serves the anonymous public API and the read proxy, so it stays a running service.
-  Its data used 734 MB on December 2. A standby write timeout failed the InfluxDB watchdog at
-  01:37 UTC on December 3. The standby was also out from 06:44 to 07:08 UTC on December 3,
-  while its node `nrp-c16.nysernet.org` restarted.
-  [Watchdog bundle](tmp/tasks/dev/ntb-bundles-1203/README.md) and
-  [observer end](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#window-end-on-december-3)
-  Plan: create a West claim, stop the standby for a few minutes, copy the data directory, and
-  start it on a West node with the new claim. The primary queues replication writes during the
-  stop, and the read proxy fails over to the primary. Then compare typed rows. Ask the user for
-  a time first, because the public API pauses. Keep the south-east claim until the user
-  approves its deletion. [Move plan](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/README.md)
-  and [typed rows](tmp/tasks/dev/influx-typed-rows-1202-Wq4nT8sz/README.md) On December 4 the
-  claim, the copy Job, and the new patch file passed server dry runs, and a test Pod passed the
-  copy script.
-  [Prepared files and runbook](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md)
-  On December 5 the standby stopped from 08:07:51 to about 08:24:50 UTC and now runs on West
-  claim `influxdb-standby-west-data` on a West node. The copy matched every file. The public
-  API and the read proxy use the standby again, and the stop window has the same 1,101 typed
-  rows on both sides.
-  [Move](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#move-on-december-5)
-  Wait: the typed-row compare from 08:07 to 09:24 UTC, which runs at 09:24 UTC.
+- [x] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
+      December 5 the standby stopped from 08:07:51 to about 08:24:50 UTC. It now runs on West
+      claim `influxdb-standby-west-data` on a West node. The copy matched every file. The
+      public API and the read proxy use the standby again. The typed-row compare from 08:07 to
+      09:24 UTC was exact, with 4,954 rows on both sides.
+      [Move and compare](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#one-hour-typed-row-compare)
   - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. Wait:
     the user's approval of that deletion.
 
