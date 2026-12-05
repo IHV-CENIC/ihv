@@ -448,10 +448,9 @@ done.
         UTC, and a manual Job passed at 11:22 UTC with 99 sets.
         [Failure and fix](tmp/tasks/dev/sorter-template-qualify-1203/README.md#first-natural-run-on-the-template-december-4)
 
-- [WAIT] Keep short-deadline CronJobs from failing while a node downloads a new image. On
-  December 3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no
-  check ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the
-  batch move to `9e6df983`, which is the next runtime pin.
+- [x] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
+      3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no
+      check ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
   - [x] Set a 600-second deadline for the three TLS CronJobs, live and in the repository.
   - [x] Deploy the PostGIS TLS image `b1629f33` and module path. The repository pinned them on
         November 17, but the live CronJobs ran `ea0e4fd6`. Native copies of both TLS checks
@@ -462,12 +461,19 @@ done.
         checks on one image. [Record](tmp/tasks/dev/cvat-tls-image-1204/README.md)
   - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
         downloads took 1 to 4 seconds, and no run failed.
-  - [WAIT] At the next runtime pin, watch `ihv-cephfs-free-space-health` (hourly, 300 seconds,
-    runs up to 78 seconds) and `map-dagster-run-pod-health` (every 10 minutes, 300 seconds,
-    `Replace`) for deadline failures during first downloads. Neither has one in its Job history
-    on December 4. Raise a deadline below the period only after such a failure, as for
-    PurpleAir. [PurpleAir](tmp/tasks/dev/purpleair-deadline-1203/README.md) Wait: the batch
-    move to `9e6df983`.
+  - [x] At the next runtime pin, watch `ihv-cephfs-free-space-health` (hourly, 300 seconds,
+        runs up to 78 seconds) and `map-dagster-run-pod-health` (every 10 minutes, 300 seconds,
+        `Replace`) for deadline failures during first downloads. After the move to `9e6df983`
+        on December 5, their 3 and 14 runs to 07:20 UTC passed, so neither deadline changes.
+        [PurpleAir](tmp/tasks/dev/purpleair-deadline-1203/README.md)
+  - [x] Keep the minute alert senders off `k8s-haosu-07` and `k8s-haosu-03`. On December 5 ten
+        sender runs failed from 05:20 to 06:40 UTC, and five more from 02:06 UTC. The downloads
+        were short, but container creation or the node's image pull queue waited for minutes.
+        Consecutive runs landed on the same node, so the critical dead-man and bridge stale
+        alerts fired. Both nodes failed in more than one episode. At 07:20 UTC the registry
+        exclusions went live on the two dead-man checks, the bridge, and the digest. Review
+        them on December 11.
+        [Bundles and apply](tmp/tasks/dev/haosu07-deadlines-1204/README.md#december-5-sender-exclusion)
 
 - [x] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
       the ConfigMap reduction. On December 2 the user directed a permanent end to rollback

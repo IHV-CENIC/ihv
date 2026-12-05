@@ -112,10 +112,22 @@ def test_cvat_releases_keep_other_workload_exclusions():
     assert hartford in data["profiles"]["cvat-autoscaler"]
     assert hartford in autoscaler
 
+    # The September 29 release covers the CVAT autoscaler. The alert senders hold the node
+    # separately, after their own December 5 failures there.
     haosu07 = "k8s-haosu-07.sdsc.optiputer.net"
-    assert haosu07 not in data["nodes"]
-    assert all(haosu07 not in nodes for nodes in data["profiles"].values())
+    assert haosu07 not in data["profiles"]["cvat-autoscaler"]
     assert haosu07 not in autoscaler
+
+
+def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
+    # The sync check above keeps each sender manifest in step with these profiles.
+    data = load_manifest(MANIFEST)
+    for host in ("k8s-haosu-07.sdsc.optiputer.net", "k8s-haosu-03.sdsc.optiputer.net"):
+        assert host in data["nodes"]
+        assert {name for name, nodes in data["profiles"].items() if host in nodes} == {
+            "archive-deadman",
+            "email-bridge",
+        }
 
 
 def _required_hostname_exclusions(affinity: dict) -> set[str]:

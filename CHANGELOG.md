@@ -2,6 +2,14 @@
 
 ## 2026-12-05
 
+- Keep the minute alert senders off `k8s-haosu-07` and `k8s-haosu-03`. On December 5, fifteen
+  runs of the two archive dead-man checks and the email bridge failed by deadline. Their image
+  pulls or container creation waited minutes on a few nodes, and consecutive runs landed on the
+  same node. The critical stale alerts then fired. The node registry now excludes both nodes
+  from the dead-man, bridge, and digest CronJobs until a review on December 11. The four live
+  CronJobs changed at 07:20 UTC, and the next runs passed.
+  [Failures and apply](tmp/tasks/dev/haosu07-deadlines-1204/README.md#december-5-sender-exclusion)
+
 - Finish the alert digest deploy. The bridge and the digest run on runtime `9e6df983`, with the
   Slack retry and the first-window fix. The 07:00 UTC digest covered 92 warning series, emailed
   the user's three addresses, and moved its window to 07:00 UTC.
