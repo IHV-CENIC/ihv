@@ -251,7 +251,9 @@ done.
     Four of the moved services now share `exp-19-11.sdsc.optiputer.net`. Count
     `k8s-haosu-07.sdsc.optiputer.net` too. It booted 4 times in seven days, the last at 10:59
     UTC on December 4. In the next 80 minutes, two short-deadline Jobs on it failed while the
-    node went not Ready. [Failures](tmp/tasks/dev/haosu07-deadlines-1204/README.md) Wait:
+    node went not Ready. On December 5 three alert senders on it and two on
+    `k8s-haosu-03.sdsc.optiputer.net` failed by deadline, after image pulls waited 1 to 9
+    minutes in the node queue. [Failures](tmp/tasks/dev/haosu07-deadlines-1204/README.md) Wait:
     December 11, for a full seven-day boot count.
   - [x] Keep native probe copies from sending alerts. Three probed templates load the
         `ihv-failure-slack` Secret, and the runner copied their alert settings unchanged. Each
