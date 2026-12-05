@@ -91,6 +91,8 @@ done.
       The 640 px control retains 17.5% of source texture at the median across 71 held-out
       foreground regions. Use the same poses and texture measure for the 1280 px output.
       Monitor the assigned worker for loss of the pinned image before its container starts.
+      The assigned V100 starts the pinned container. Copying the 5.2 GiB cache to
+      local scratch crosses the five-minute idle warning. Keep the 15-minute stop.
       [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
       [Native resolution preflight](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-native-res-preflight.json)
       [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
@@ -170,8 +172,15 @@ done.
   earlier-side anchor-track retry finds an ambiguous keypoint slot. Dropping slots
   that bind to different points leaves too few exact tracks. Use the same verified
   source image bytes and admit unambiguous keypoint pairs within 0.75 px. The mapper
-  starts with 5,792 anchor tracks. Keep the accepted-frame and withheld-pose checks.
+  starts with 5,792 anchor tracks and recovers 47 new poses. Drop three poses that
+  cause speed jumps. The remaining 44 pass the unchanged speed and gap limits.
+  Five independent fixes give 2.20 m RMS in the accepted frame. The native stitch
+  preserves all 190 existing camera positions and contains 234 positions total.
+  The merged trajectory gives 1.34 m RMS across 26 fixes. Prepare native geometry
+  and a training cache for the expanded section.
   [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
+  [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
+  [234-position native stitch](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-track-union-v1/trajectory-result.json)
   Run a second CPU mapper using only verified near-time
   edges from a copy of the saved match database. Limit same-face edges to 12 capture
   intervals and adjacent-face edges to six. Discard opposing-face edges. Verify
