@@ -2,12 +2,15 @@
 
 import type { LineSeriesOption } from "echarts/charts";
 
-import type {
-  AggregatedSensorHistory,
-  SensorDevice,
-  SensorHistoryBucket,
-} from "./sensorHistoryAggregation";
-import type { SensorReading } from "./sensorHistoryContract";
+import {
+  aggregateSensorHistory,
+  checkChartSize,
+  mergesInto,
+  type AggregatedSensorHistory,
+  type SensorDevice,
+  type SensorHistoryBucket,
+} from "./sensorHistoryAggregation.ts";
+import type { SensorHistory, SensorSeries } from "./sensorHistoryContract.ts";
 
 export type SensorChartStatistic = "mean" | "min" | "max";
 
@@ -127,18 +130,18 @@ export function deviceText(device: SensorDevice | null): string {
 /**
  * List the aliases of the focused map devices, or every alias when there is no focus.
  *
- * @param readings Validated readings of one loaded history.
+ * @param series The aliases of one loaded history with their inventory device names.
  * @param devices Inventory device names of a map sensor or group, or null for no focus.
  * @returns Distinct aliases in alias order. Callers select at most `MAX_COMPARED_SENSORS`.
  */
 export function focusedSensors(
-  readings: readonly SensorReading[],
+  series: readonly Pick<SensorSeries, "sensor" | "device_name">[],
   devices: readonly string[] | null,
 ): string[] {
   const wanted = devices && new Set(devices);
-  const aliases = readings
-    .filter((row) => !wanted || (row.device_name !== null && wanted.has(row.device_name)))
-    .map((row) => row.sensor);
+  const aliases = series
+    .filter((item) => !wanted || (item.device_name !== null && wanted.has(item.device_name)))
+    .map((item) => item.sensor);
   return [...new Set(aliases)].sort();
 }
 
@@ -198,8 +201,6 @@ export function sensorChartModel(
       label,
       start: comparison.history.selection.start,
       stop: comparison.history.selection.stop,
-      partial: comparison.history.partial,
-      newestTime: comparison.history.newestTime,
       rows: matches.map((item) => observationRow(item, statistic)),
       // Selected aliases with no reading in the earlier window.
       missing: chosen.length - matches.length,
@@ -210,8 +211,6 @@ export function sensorChartModel(
     series,
     rows: chosen.map((item) => observationRow(item, statistic)),
     comparison: earlier,
-    partial: history.partial,
-    newestTime: history.newestTime,
     fetchedAt: history.fetchedAt,
     availableSensors: history.series.map(({ sensor, device }) => ({
       sensor,
@@ -219,4 +218,45 @@ export function sensorChartModel(
       color: colorFor(sensor),
     })),
   };
+}
+
+/**
+ * Chart the loaded windows at one interval, or return null when they need a repeat read.
+ *
+ * Both windows must merge into the interval. A chart above the bucket bound returns its error
+ * instead, because a repeat read cannot make it smaller. Other failures also return an error.
+ */
+export function sensorChartProjection(
+  history: SensorHistory,
+  earlier: { history: SensorHistory; offsetDays: number } | null,
+  intervalMilliseconds: number,
+  selected: readonly string[],
+  statistic: SensorChartStatistic,
+) {
+  try {
+    if (
+      !mergesInto(history, intervalMilliseconds) ||
+      (earlier && !mergesInto(earlier.history, intervalMilliseconds))
+    ) {
+      checkChartSize(history.selection, intervalMilliseconds, history.series.length);
+      return null;
+    }
+    return {
+      model: sensorChartModel(
+        aggregateSensorHistory(history, intervalMilliseconds),
+        selected,
+        statistic,
+        earlier && {
+          history: aggregateSensorHistory(earlier.history, intervalMilliseconds),
+          offsetDays: earlier.offsetDays,
+        },
+      ),
+      error: "",
+    };
+  } catch (failure) {
+    return {
+      model: null,
+      error: failure instanceof Error ? failure.message : "History could not be summarized.",
+    };
+  }
 }

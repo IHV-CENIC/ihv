@@ -161,10 +161,11 @@ that earlier window after the loaded window, with the same measurement, length, 
 Dashed lines in the same colors show it on the loaded window's times. A second table summarizes
 the earlier readings. If the earlier window does not load, the chart keeps the loaded window.
 
-Empty intervals remain gaps. A **Partial history** warning means the limit of 20,000 readings
-was reached. The API returns the oldest readings first, so the warning names the time of the
-newest loaded reading. Readings after that time are not loaded. Choose a shorter window to load
-them. ATMOS reports every 30 seconds, so ATMOS windows longer than about 7 days load in part.
+Empty intervals remain gaps. The API summarizes the readings of each interval, so every window
+of up to 31 days loads in full. A longer **Interval** merges the loaded intervals without a new
+read. A shorter **Interval** reads the window again. One chart shows at most 20,000 intervals
+for all aliases together, empty intervals included. For a larger chart, the panel asks for a
+longer interval or a shorter window.
 
 The observation table shows reading counts, the observed range, the latest selected statistic,
 and the latest source timestamp. The panel also shows the loaded window and fetch time. **No
@@ -173,7 +174,7 @@ treating a value as current.
 
 Each alias shows its public inventory label and block when the API sensor list has them. The
 PurpleAir alias is not in that list, so its chart shows no label or block, and the map has no
-marker for it. The panel reads that list once and then requests readings without per-reading
+marker for it. The panel reads that list once and then requests summaries without inventory
 metadata. The history button beside a sensor or a sensor group opens the panel for those map
 sensors. The panel links them to aliases through their inventory device names. After a load, it
 selects only the matching aliases, up to eight. If the measurement has no reading from those

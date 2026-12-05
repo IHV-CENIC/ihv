@@ -11,8 +11,8 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const src = (name) => pathToFileURL(process.cwd() + '/map/frontend/src/' + name);
 const {NO_READING_COLOR, sensorOverlayBasemapSaturation, sensorOverlayBlocks,
- sensorOverlayBoundaries, sensorOverlayDeviceValue, sensorOverlayFeatures, sensorOverlayModel} =
- await import(src('sensorOverlay.ts'));
+ sensorOverlayBoundaries, sensorOverlayDeviceValue, sensorOverlayFeatures,
+ sensorOverlayModel} = await import(src('sensorOverlay.ts'));
 const {boundaryLayers, sensorLayers} = await import(src('mapReferenceLayers.ts'));
 const {expression} = await import(pathToFileURL(process.cwd() +
  '/map/frontend/node_modules/@maplibre/maplibre-gl-style-spec/dist/index.mjs'));
@@ -27,34 +27,48 @@ const identities=new Map([[a,identity('D1')],[b,identity('D2')],[c,identity('D3'
  [d,identity('SDI-6')],[e,identity('SDI-6')]]);
 const selection={measurement:'matric_potential_kpa',
  start:'2026-12-03T20:00:00Z',stop:'2026-12-04T20:00:00Z'};
-// One validated reading of the selected measurement for an alias and its inventory device.
-const row=(sensor,time,value)=>({sensor,...identities.get(sensor),
- measurement:selection.measurement,time,value});
-const history=(readings,nextOffset=null)=>({selection,readings,pages:1,nextOffset,
+// One loaded hour with one reading at the given source time.
+const one=(start,value,time=start)=>({start,count:1,mean:value,min:value,max:value,
+ firstTime:time,lastTime:time,lastValue:value});
+// The loaded hours of an alias with the inventory fields of its sensor list entry.
+const series=(sensor,buckets)=>({sensor,...(identities.get(sensor)??identity(null)),buckets});
+const history=(items)=>({selection,intervalSeconds:3600,series:items,
  fetchedAt:'2026-12-04T20:00:05Z'});
-const readings=[
- row(a,'2026-12-04T01:00:00Z',10),
- row(a,'2026-12-04T03:00:00.5Z',30),
- row(a,'2026-12-04T02:00:00Z',20),
- row(b,'2026-12-04T01:00:00Z',0),
- row(c,'2026-12-04T01:00:00Z',3.75),
+const loaded=[
+ series(a,[one('2026-12-04T01:00:00Z',10),one('2026-12-04T02:00:00Z',20),
+  one('2026-12-04T03:00:00Z',30,'2026-12-04T03:00:00.5Z')]),
+ series(b,[one('2026-12-04T01:00:00Z',0)]),
+ series(c,[one('2026-12-04T01:00:00Z',3.75)]),
 ];
-const model=(rows,statistic,devices)=>sensorOverlayModel(history(rows),statistic,devices,
+const model=(items,statistic,devices)=>sensorOverlayModel(history(items),statistic,devices,
  identities);
 CASE_BODY
 """
 CASES = {
     "statistics_follow_each_device": """
-const values=(statistic)=>Object.fromEntries([...model(readings,statistic,['D1','D2','D3'])
+const values=(statistic)=>Object.fromEntries([...model(loaded,statistic,['D1','D2','D3'])
  .devices].map(([name,item])=>[name,item.value]));
 assert.deepEqual(values('latest'),{D1:30,D2:0,D3:3.75});
 assert.deepEqual(values('mean'),{D1:20,D2:0,D3:3.75});
 assert.deepEqual(values('min'),{D1:10,D2:0,D3:3.75});
 assert.deepEqual(values('max'),{D1:30,D2:0,D3:3.75});
-assert.equal(model(readings,'latest',['D1']).measurement.unit,'kPa');
+assert.equal(model(loaded,'latest',['D1']).measurement.unit,'kPa');
+""",
+    "statistics_merge_the_loaded_intervals": """
+// Three readings in the first hour and one in the last. The mean weights each hour by its
+// count.
+const hours=[series(a,[
+ {...one('2026-12-04T01:00:00Z',10),count:3,min:5,max:15,lastValue:12,
+  lastTime:'2026-12-04T01:59:00Z'},
+ one('2026-12-04T05:00:00Z',30,'2026-12-04T05:10:00Z')])];
+const value=(statistic)=>model(hours,statistic,['D1']).devices.get('D1').value;
+assert.equal(value('mean'),15);
+assert.equal(value('min'),5);
+assert.equal(value('max'),30);
+assert.equal(value('latest'),30);
 """,
     "colors_scale_between_the_shown_extremes": """
-const shown=model(readings,'latest',['D1','D2','D3']);
+const shown=model(loaded,'latest',['D1','D2','D3']);
 assert.deepEqual(shown.domain,{min:0,max:30});
 assert.equal(shown.devices.get('D2').color,'#440154');
 assert.equal(shown.devices.get('D1').color,'#fde725');
@@ -65,22 +79,23 @@ assert.deepEqual(shown.legend,[
  {value:22.5,color:'#5ec962'},{value:30,color:'#fde725'}]);
 """,
     "one_value_uses_the_middle_color": """
-const shown=model([row(b,'2026-12-04T01:00:00Z',-12)],'mean',['D2']);
+const shown=model([series(b,[one('2026-12-04T01:00:00Z',-12)])],'mean',['D2']);
 assert.deepEqual(shown.domain,{min:-12,max:-12});
 assert.equal(shown.devices.get('D2').color,'#21918c');
 assert.deepEqual(shown.legend,[{value:-12,color:'#21918c'}]);
 """,
     "names_without_one_device_stay_uncolored": """
 // Only one SDI-6 device reports, but its reading can belong to either marker device.
-const shown=model([...readings,row(d,'2026-12-04T01:00:00Z',500),
- {...row(c,'2026-12-04T01:00:00Z',-500),device_name:null}],'latest',
+// The last alias is not in the sensor list, so it has no device name.
+const shown=model([...loaded,series(d,[one('2026-12-04T01:00:00Z',500)]),
+ series('sensor-5123456789abcdef01234567',[one('2026-12-04T01:00:00Z',-500)])],'latest',
  ['D1','D2','D3','D4','SDI-6']);
 assert.deepEqual([...shown.devices.keys()].sort(),['D1','D2','D3']);
 assert.deepEqual(shown.missing,['D4']);
 assert.deepEqual(shown.ambiguous,['SDI-6']);
 assert.deepEqual(shown.domain,{min:0,max:30});
 // A node and its probes are markers with one device name, so they share its color.
-const probes=model(readings,'latest',['D1','D2','D2']);
+const probes=model(loaded,'latest',['D1','D2','D2']);
 assert.deepEqual(probes.ambiguous,[]);
 assert.deepEqual([...probes.devices.keys()].sort(),['D1','D2']);
 const empty=model([],'latest',['D1']);
@@ -90,33 +105,29 @@ assert.deepEqual(empty.missing,['D1']);
 """,
     "chart_rows_show_the_map_value_of_their_device": """
 // D3 reads but has no map marker, D4 is a map device without a reading, and SDI-6 is shared.
-const shown=model([...readings,row(d,'2026-12-04T01:00:00Z',500)],'latest',
+const shown=model([...loaded,series(d,[one('2026-12-04T01:00:00Z',500)])],'latest',
  ['D1','D2','D4','SDI-6']);
 assert.deepEqual(sensorOverlayDeviceValue(shown,'D1'),
  {text:'30 kPa',color:shown.devices.get('D1').color});
-assert.deepEqual(sensorOverlayDeviceValue(shown,'D4'),{text:'No reading',color:NO_READING_COLOR});
+assert.deepEqual(sensorOverlayDeviceValue(shown,'D4'),
+ {text:'No reading',color:NO_READING_COLOR});
 assert.deepEqual(sensorOverlayDeviceValue(shown,'SDI-6'),
  {text:'Shared name',color:NO_READING_COLOR});
 // A device without a map marker, or an alias without a device, has no map color.
 assert.deepEqual(sensorOverlayDeviceValue(shown,'D3'),{text:'Not on the map',color:null});
 assert.deepEqual(sensorOverlayDeviceValue(shown,null),{text:'Not on the map',color:null});
 """,
-    "partial_history_rejects": """
-// The API returns the oldest readings first, so a partial window has no recent readings.
-assert.throws(()=>sensorOverlayModel(history(readings,20000),'latest',['D1'],identities),
- /more readings/);
-""",
     "invalid_selections_reject": """
-assert.throws(()=>sensorOverlayModel({...history(readings),
+assert.throws(()=>sensorOverlayModel({...history(loaded),
  selection:{...selection,measurement:'temperature'}},'latest',['D1'],identities),/unit/i);
-assert.throws(()=>model(readings,'median',['D1']),/statistic/i);
+assert.throws(()=>model(loaded,'median',['D1']),/statistic/i);
 """,
     "features_carry_marker_colors": """
 const feature=(id,extra={})=>({type:'Feature',geometry:{type:'Point',coordinates:[0,0]},
  properties:{influx_device_id:id,label:id,...extra}});
 const input=[feature('D1'),feature('D4'),feature(''),{...feature('D2'),properties:null}];
 assert.equal(sensorOverlayFeatures(input,null),input);
-const output=sensorOverlayFeatures(input,model(readings,'latest',['D1','D2','D4']));
+const output=sensorOverlayFeatures(input,model(loaded,'latest',['D1','D2','D4']));
 assert.deepEqual(output.map(f=>f.properties?.overlay_color),
  ['#fde725',NO_READING_COLOR,NO_READING_COLOR,NO_READING_COLOR]);
 assert.equal(output[0].properties.label,'D1');
@@ -128,17 +139,17 @@ const sensor=(id,block_id)=>({type:'Feature',geometry:{type:'Point',coordinates:
 // D1 has a node and a probe marker in block P. Each device counts once in its block mean.
 const sensors=[sensor('D1','P'),sensor('D1','P'),sensor('D2','P'),sensor('D3','F'),
  sensor('D4','F'),sensor('D5',''),sensor('D6','Office')];
-const shown=model(readings,'latest',['D1','D2','D3','D4','D5']);
+const shown=model(loaded,'latest',['D1','D2','D3','D4','D5']);
 const blocks=sensorOverlayBlocks(shown,sensors);
 // F has a reporting device and a device without readings, so its summary covers 1 of 2.
 assert.deepEqual(Object.fromEntries(blocks),{
  P:{value:15,color:'#21918c',devices:2,total:2},
  F:{value:3.75,color:'#402a70',devices:1,total:2}});
 // Minimum and maximum keep the block extreme, so a cold device is not averaged away.
-const lowest=sensorOverlayBlocks(model(readings,'min',['D1','D2','D3']),sensors);
+const lowest=sensorOverlayBlocks(model(loaded,'min',['D1','D2','D3']),sensors);
 assert.deepEqual(Object.fromEntries([...lowest].map(([block,item])=>[block,item.value])),
  {P:0,F:3.75});
-const highest=sensorOverlayBlocks(model(readings,'max',['D1','D2','D3']),sensors);
+const highest=sensorOverlayBlocks(model(loaded,'max',['D1','D2','D3']),sensors);
 assert.deepEqual(Object.fromEntries([...highest].map(([block,item])=>[block,item.value])),
  {P:30,F:3.75});
 assert.equal(sensorOverlayBlocks(model([],'latest',['D1']),sensors).size,0);
@@ -211,7 +222,7 @@ const {validateStyleMin}=await import(pathToFileURL(process.cwd() +
 const styled=(saturation)=>{const style=basemapStyle('street');
  style.layers=style.layers.map(layer=>layer.id===BASEMAP_LAYER_ID?
   {...layer,paint:{'raster-saturation':saturation}}:layer);return style;};
-const shown=sensorOverlayBasemapSaturation(model(readings,'latest',['D1']));
+const shown=sensorOverlayBasemapSaturation(model(loaded,'latest',['D1']));
 assert.equal(shown,-1);
 assert.deepEqual(validateStyleMin(styled(shown)),[]);
 // Without an overlay, the basemap keeps its own colors.

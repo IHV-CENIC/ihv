@@ -1,11 +1,12 @@
 /** Project one public reading statistic onto map sensor markers with a unit-aware color scale. */
 
 import { sensorChartMeasurements } from "./sensorChart.ts";
-import {
-  sensorHistoryTimestamp,
-  type SensorHistory,
-  type SensorIdentity,
+import type {
+  SensorHistory,
+  SensorIdentity,
+  SensorSummaryBucket,
 } from "./sensorHistoryContract.ts";
+import { mergeSensorSummaries } from "./sensorHistoryAggregation.ts";
 import { sensorDeviceName } from "./mapSensorPresentation.ts";
 import type { MapFeature } from "./types";
 
@@ -66,15 +67,13 @@ function rampColor(position: number): string {
 /**
  * Summarize each map device's readings and color it between the shown extremes.
  *
- * @param history Validated public readings of one measurement and window.
+ * @param history Validated interval summaries of one measurement and window.
  * @param statistic The latest reading, or the mean, minimum or maximum in the window.
  * @param devices Inventory device names of the map sensors. A node and its probes share one.
  * @param identities The public sensor list, with the inventory device name of each alias.
  * @returns Colored devices by name, names without a reading, and shared names. A name is shared
  *   when more than one alias in the sensor list uses it. Shared names stay uncolored, because a
  *   reading can come from a different device than the marker.
- * @throws If the history is partial. The API returns the oldest readings first, so a partial
- *   history has no recent readings.
  */
 export function sensorOverlayModel(
   history: SensorHistory,
@@ -86,31 +85,19 @@ export function sensorOverlayModel(
   if (!measurement) throw new Error("This measurement has no verified unit.");
   if (!SENSOR_OVERLAY_STATISTICS.includes(statistic))
     throw new Error("Select a valid statistic.");
-  if (history.nextOffset !== null) {
-    throw new Error(
-      "The window has more readings than one load allows. Colors are not shown.",
-    );
-  }
   const names = new Set(devices);
   const aliases = countNames([...identities.values()].map(({ device_name }) => device_name));
   const ambiguous = [...names].filter((name) => (aliases.get(name) ?? 0) > 1).sort();
   const shared = new Set(ambiguous);
-  const byDevice = new Map<string, { time: string; value: number }[]>();
-  for (const row of history.readings) {
-    if (row.device_name === null || !names.has(row.device_name) || shared.has(row.device_name))
-      continue;
-    const rows = byDevice.get(row.device_name) ?? [];
-    rows.push(row);
-    byDevice.set(row.device_name, rows);
-  }
+  // A name outside the shared set has one alias in the sensor list, so it has one series.
+  const byDevice = new Map<string, SensorSummaryBucket[]>();
+  for (const { device_name: name, buckets } of history.series)
+    if (name !== null && names.has(name) && !shared.has(name) && buckets.length)
+      byDevice.set(name, buckets);
   const values = new Map<string, number>();
-  for (const [name, rows] of byDevice) {
-    // Later rows win ties, so equal timestamps resolve to the API's last row.
-    const latest = rows.reduce((best, row) =>
-      sensorHistoryTimestamp(row.time) >= sensorHistoryTimestamp(best.time) ? row : best,
-    );
-    const numbers = rows.map((row) => row.value);
-    values.set(name, statistic === "latest" ? latest.value : summarize(numbers, statistic));
+  for (const [name, buckets] of byDevice) {
+    const total = mergeSensorSummaries(buckets)!;
+    values.set(name, statistic === "latest" ? total.lastValue : total[statistic]);
   }
   const shown = [...values.values()];
   const domain = shown.length ? { min: Math.min(...shown), max: Math.max(...shown) } : null;

@@ -11,7 +11,7 @@ SCRIPT = r"""
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const {EARLIER_WINDOW_DAYS, MAX_COMPARED_SENSORS, focusedSensors, sensorChartModel,
- sensorChartMeasurements} = await import(
+ sensorChartMeasurements, sensorChartProjection} = await import(
  pathToFileURL(process.cwd() + '/map/frontend/src/sensorChart.ts'));
 const {aggregateSensorHistory} = await import(
  pathToFileURL(process.cwd() + '/map/frontend/src/sensorHistoryAggregation.ts'));
@@ -19,15 +19,20 @@ const a='sensor-0123456789abcdef01234567';
 const b='sensor-1123456789abcdef01234567';
 const selection={measurement:'matric_potential_kpa',
  start:'2026-10-28T00:00:00Z',stop:'2026-10-28T01:00:00Z'};
-const input={selection, pages:1, nextOffset:null, fetchedAt:'2026-10-28T01:05:00Z', readings:[
- {sensor:a,measurement:selection.measurement,time:'2026-10-28T00:01:00.123456789Z',value:-30},
- {sensor:a,measurement:selection.measurement,time:'2026-10-28T00:46:00.123456789Z',value:-10},
- {sensor:b,measurement:selection.measurement,time:'2026-10-28T00:16:00Z',value:-20},
+// One loaded minute with one reading at the given source time.
+const one=(start,value,time=start)=>({start,count:1,mean:value,min:value,max:value,
+ firstTime:time,lastTime:time,lastValue:value});
+const series=(sensor,buckets,identity={})=>({sensor,device_name:null,block:null,label:null,
+ ...identity,buckets});
+const input={selection,intervalSeconds:60,fetchedAt:'2026-10-28T01:05:00Z',series:[
+ series(a,[one('2026-10-28T00:01:00Z',-30,'2026-10-28T00:01:00.123456789Z'),
+  one('2026-10-28T00:46:00Z',-10,'2026-10-28T00:46:00.123456789Z')]),
+ series(b,[one('2026-10-28T00:16:00Z',-20)]),
 ]};
 const history=aggregateSensorHistory(input,15*60_000);
 const DAY=24*60*60_000;
 // One window the given number of days before the loaded window.
-const earlier=(days,readings=[],extra={})=>aggregateSensorHistory({...input,readings,
+const earlier=(days,items=[],extra={})=>aggregateSensorHistory({...input,series:items,
  selection:{...selection,start:new Date(Date.parse(selection.start)-days*DAY).toISOString(),
  stop:new Date(Date.parse(selection.stop)-days*DAY).toISOString(),...extra}},15*60_000);
 CASE_BODY
@@ -79,20 +84,18 @@ assert.equal(sensorChartModel(changed,[a],'max').series[0].data[0][1],-20);
 assert.equal(JSON.stringify(history),before);
 assert.throws(()=>sensorChartModel(history,[a],'sum'),/statistic/i);
 """,
-    "partial_history_and_empty_series_stay_explicit": """
-const model=sensorChartModel({...history,partial:true,nextOffset:20000,pages:4},[a],'mean');
-assert.equal(model.partial,true);
-assert.equal(model.newestTime,'2026-10-28T00:46:00.123456789Z');
+    "fetch_time_and_empty_series_stay_explicit": """
+const model=sensorChartModel(history,[a],'mean');
 assert.equal(model.fetchedAt,'2026-10-28T01:05:00Z');
-const empty=aggregateSensorHistory({...input,readings:[]},15*60_000);
+const empty=aggregateSensorHistory({...input,series:[]},15*60_000);
 assert.deepEqual(sensorChartModel(empty,[],'mean').rows,[]);
 assert.throws(()=>sensorChartModel(history,['sensor-000000000000000000000000'],'mean'),/sensor/i);
 assert.throws(()=>sensorChartModel(history,[a,a],'mean'),/sensor/i);
 """,
     "inventory_labels_name_series_and_rows": """
 const device={device_name:'SDI-12-LS-US915-1',block:'P',label:'Soil Matric Sensor - P'};
-const named=aggregateSensorHistory({...input,readings:input.readings.map(
- r=>r.sensor===a?{...r,...device}:r)},15*60_000);
+const named=aggregateSensorHistory({...input,series:input.series.map(
+ s=>s.sensor===a?{...s,...device}:s)},15*60_000);
 const model=sensorChartModel(named,[a,b],'mean');
 assert.equal(model.series.find(s=>s.id===a).name,'Soil Matric Sensor - P · '+a);
 assert.equal(model.series.find(s=>s.id===b).name,b);
@@ -103,13 +106,12 @@ assert.deepEqual(model.availableSensors.find(s=>s.sensor===a).device,expected);
 """,
     "focus_selects_only_matching_map_devices": """
 const sensors=Array.from({length:10},(_,i)=>'sensor-'+i.toString(16).padStart(24,'0'));
-const readings=sensors.map((sensor,i)=>({...input.readings[0],sensor,
- device_name:i?'SE0X-LS-'+(i%3):null}));
-assert.deepEqual(focusedSensors(readings,null),sensors);
-assert.deepEqual(focusedSensors(readings,['SE0X-LS-0']),[sensors[3],sensors[6],sensors[9]]);
-assert.deepEqual(focusedSensors(readings,['SE0X-LS-0','SE0X-LS-1','SE0X-LS-2']),sensors.slice(1));
-assert.deepEqual(focusedSensors(readings,['EM300-DI']),[]);
-assert.deepEqual(focusedSensors([...readings].reverse(),['SE0X-LS-2']),[sensors[2],sensors[5],sensors[8]]);
+const loaded=sensors.map((sensor,i)=>series(sensor,[],{device_name:i?'SE0X-LS-'+(i%3):null}));
+assert.deepEqual(focusedSensors(loaded,null),sensors);
+assert.deepEqual(focusedSensors(loaded,['SE0X-LS-0']),[sensors[3],sensors[6],sensors[9]]);
+assert.deepEqual(focusedSensors(loaded,['SE0X-LS-0','SE0X-LS-1','SE0X-LS-2']),sensors.slice(1));
+assert.deepEqual(focusedSensors(loaded,['EM300-DI']),[]);
+assert.deepEqual(focusedSensors([...loaded].reverse(),['SE0X-LS-2']),[sensors[2],sensors[5],sensors[8]]);
 assert.equal(MAX_COMPARED_SENSORS,8);
 const {sensorHistoryFocus}=await import(
  pathToFileURL(process.cwd()+'/map/frontend/src/mapSensorPresentation.ts'));
@@ -120,13 +122,12 @@ assert.deepEqual(sensorHistoryFocus('P sensors',group),{title:'P sensors',device
     "comparison_has_an_explicit_series_bound": """
 const sensors=Array.from({length:9},(_,i)=>'sensor-'+i.toString(16).padStart(24,'0'));
 const many=aggregateSensorHistory({...input,
- readings:sensors.map(sensor=>({...input.readings[0],sensor}))},15*60_000);
+ series:sensors.map(sensor=>series(sensor,[one('2026-10-28T00:01:00Z',-30)]))},15*60_000);
 assert.equal(sensorChartModel(many,sensors.slice(0,8),'mean').series.length,8);
 assert.throws(()=>sensorChartModel(many,sensors,'mean'),/eight/i);
 """,
     "earlier_window_overlays_as_dashed_shifted_series": """
-const week=earlier(7,[{sensor:a,measurement:selection.measurement,
- time:'2026-10-21T00:02:00Z',value:-40}]);
+const week=earlier(7,[series(a,[one('2026-10-21T00:02:00Z',-40)])]);
 const model=sensorChartModel(history,[a,b],'mean',{history:week,offsetDays:7});
 assert.deepEqual(model.series.map(s=>s.id),[a,b,a+':earlier']);
 const current=model.series[0];
@@ -142,8 +143,6 @@ assert.deepEqual(dashed.data,[
  [Date.parse('2026-10-28T00:45:00Z'),null],
 ]);
 assert.equal(model.comparison.label,'7 days earlier');
-assert.equal(model.comparison.partial,false);
-assert.equal(model.comparison.newestTime,'2026-10-21T00:02:00Z');
 assert.equal(model.comparison.start,week.selection.start);
 assert.deepEqual(model.comparison.rows.map(r=>[r.sensor,r.count,r.latest,r.lastTime]),
  [[a,1,-40,'2026-10-21T00:02:00Z']]);
@@ -162,6 +161,27 @@ for (const [window,offsetDays] of [
  [{...earlier(7),intervalMilliseconds:5*60_000},7],
 ]) assert.throws(()=>sensorChartModel(history,[a],'mean',{history:window,offsetDays}),
  /earlier window/i);
+""",
+    "projection_merges_or_asks_for_a_repeat_read": """
+const MINUTE=60_000;
+const minutes=(seconds,extra={})=>({...input,intervalSeconds:seconds,...extra});
+// One-minute intervals merge into 15 minutes, so the chart needs no read.
+const merged=sensorChartProjection(minutes(60),null,15*MINUTE,[a],'mean');
+assert.equal(merged.error,'');
+assert.equal(merged.model.series[0].data[3][1],-10);
+// A loaded 15-minute window cannot show 5 minutes. Null asks for a repeat read.
+assert.equal(sensorChartProjection(minutes(900),null,5*MINUTE,[a],'mean'),null);
+// The earlier window must also merge into the chart interval.
+const week={history:minutes(900,{series:[],selection:{...selection,
+ start:'2026-10-21T00:00:00Z',stop:'2026-10-21T01:00:00Z'}}),offsetDays:7};
+assert.equal(sensorChartProjection(minutes(60),week,5*MINUTE,[a],'mean'),null);
+assert.equal(sensorChartProjection(minutes(60),week,15*MINUTE,[a],'mean').error,'');
+// A chart over the bucket bound keeps the loaded intervals and makes no read.
+const month=minutes(3600,{selection:{...selection,stop:'2026-11-28T00:00:00Z'},
+ series:Array.from({length:6},(_,i)=>series('sensor-'+i.toString(16).padStart(24,'0'),[]))});
+assert.match(sensorChartProjection(month,null,5*MINUTE,[],'mean').error,/longer interval/);
+// Other failures stay visible as errors.
+assert.match(sensorChartProjection(minutes(60),null,15*MINUTE,[a,a],'mean').error,/sensor/i);
 """,
     "map_clicks_open_markers_first_then_shaded_blocks": """
 const {mapClickSensorFocus}=await import(

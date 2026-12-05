@@ -1,13 +1,12 @@
-/** Aggregate validated public readings into bounded buckets without owning transport. */
+/** Merge loaded interval summaries into chart buckets without owning transport. */
 
 import {
-  MAX_PAGES,
-  PAGE_SIZE,
   normalizeSensorHistorySelection,
   sensorHistoryTimestamp,
-  validateSensorReading,
   type SensorHistory,
-  type SensorReading,
+  type SensorHistorySelection,
+  type SensorIdentity,
+  type SensorSummary,
 } from "./sensorHistoryContract.ts";
 
 export type SensorHistoryBucket = {
@@ -24,121 +23,142 @@ export type SensorHistoryBucket = {
 /** One inventory device behind a public alias. */
 export type SensorDevice = { name: string; block: string | null; label: string | null };
 
-export type AggregatedSensorHistory = Omit<SensorHistory, "readings"> & {
+export type AggregatedSensorHistory = {
+  selection: SensorHistorySelection;
+  fetchedAt: string;
   intervalMilliseconds: number;
-  partial: boolean;
-  /** The source time of the newest loaded reading, or null without readings. */
-  newestTime: string | null;
   series: { sensor: string; device: SensorDevice | null; points: SensorHistoryBucket[] }[];
 };
 
-/** Name the alias's device only when every reading carries the same inventory record. */
-function deviceFor(rows: SensorReading[]): SensorDevice | null {
-  const [first] = rows;
-  if (!first?.device_name) return null;
-  const same = rows.every(
-    (row) =>
-      row.device_name === first.device_name &&
-      row.block === first.block &&
-      row.label === first.label,
-  );
-  return same ? { name: first.device_name, block: first.block, label: first.label } : null;
+/** Most chart buckets of all aliases together, empty buckets included. */
+const MAX_CHART_BUCKETS = 20_000;
+
+/** Throw when a chart of every loaded alias at this interval passes the bucket bound. */
+export function checkChartSize(
+  selection: SensorHistorySelection,
+  intervalMilliseconds: number,
+  aliases: number,
+): void {
+  const span =
+    sensorHistoryTimestamp(selection.stop) - sensorHistoryTimestamp(selection.start);
+  if (Math.ceil(span / intervalMilliseconds) * Math.max(1, aliases) > MAX_CHART_BUCKETS) {
+    throw new Error("Select a longer interval or a shorter window.");
+  }
 }
 
-function nanoseconds(time: string): bigint {
-  const fraction = /\.(\d{1,9})/.exec(time)?.[1] ?? "";
+function deviceFor({ device_name, block, label }: SensorIdentity): SensorDevice | null {
+  return device_name ? { name: device_name, block, label } : null;
+}
+
+/**
+ * Return whether the loaded intervals merge into whole chart buckets of this length.
+ *
+ * Both start at the window start, so a whole multiple of the loaded interval merges exactly. A
+ * finer chart interval needs a new read.
+ */
+export function mergesInto(history: SensorHistory, intervalMilliseconds: number): boolean {
   return (
-    BigInt(sensorHistoryTimestamp(time)) * 1_000_000n +
-    BigInt(fraction.padEnd(9, "0").slice(3))
+    Number.isSafeInteger(intervalMilliseconds) &&
+    intervalMilliseconds > 0 &&
+    intervalMilliseconds % (history.intervalSeconds * 1000) === 0
   );
 }
 
-/** Summarize each alias in fixed buckets; empty buckets stay null and history stays partial. */
+/**
+ * Merge the summaries of consecutive intervals of one alias, or return null without one.
+ *
+ * The summaries must be in time order. Each loaded interval covers its own time range, so the
+ * first summary holds the first reading and the last summary holds the last reading.
+ */
+export function mergeSensorSummaries(
+  summaries: readonly SensorSummary[],
+): SensorSummary | null {
+  const [first] = summaries;
+  const last = summaries.at(-1);
+  if (!first || !last) return null;
+  let count = 0;
+  let mean = 0;
+  let min = Infinity;
+  let max = -Infinity;
+  for (const summary of summaries) {
+    count += summary.count;
+    // Move toward the summary mean by its share of the count in two half steps. Each sum lies
+    // between two finite means, so it cannot overflow, and equal means stay exact.
+    const step = (summary.mean / 2 - mean / 2) * (summary.count / count);
+    mean = mean + step + step;
+    min = Math.min(min, summary.min);
+    max = Math.max(max, summary.max);
+  }
+  return {
+    count,
+    mean,
+    min,
+    max,
+    firstTime: first.firstTime,
+    lastTime: last.lastTime,
+    lastValue: last.lastValue,
+  };
+}
+
+/** Merge each alias into fixed buckets of the window. Empty buckets stay null. */
 export function aggregateSensorHistory(
   history: SensorHistory,
   intervalMilliseconds: number,
 ): AggregatedSensorHistory {
   const selection = normalizeSensorHistorySelection(history.selection);
-  if (!Number.isSafeInteger(intervalMilliseconds) || intervalMilliseconds <= 0) {
-    throw new Error("Select a positive whole-millisecond time interval.");
-  }
   if (
-    !Array.isArray(history.readings) ||
-    history.readings.length > PAGE_SIZE * MAX_PAGES ||
-    !Number.isInteger(history.pages) ||
-    history.pages < 1 ||
-    history.pages > MAX_PAGES ||
-    (history.nextOffset !== null && history.nextOffset !== history.pages * PAGE_SIZE) ||
+    !Number.isSafeInteger(history.intervalSeconds) ||
+    history.intervalSeconds <= 0 ||
+    !Array.isArray(history.series) ||
     !Number.isFinite(sensorHistoryTimestamp(history.fetchedAt))
   ) {
     throw new Error("The sensor history is invalid.");
   }
+  if (!mergesInto(history, intervalMilliseconds)) {
+    throw new Error("Select a chart interval that is a multiple of the loaded interval.");
+  }
   const start = sensorHistoryTimestamp(selection.start);
   const stop = sensorHistoryTimestamp(selection.stop);
   const bucketCount = Math.ceil((stop - start) / intervalMilliseconds);
-  const bySensor = new Map<string, SensorReading[]>();
-  let newest: SensorReading | undefined;
-  for (const value of history.readings) {
-    const row = validateSensorReading(value, selection);
-    if (!newest || nanoseconds(row.time) > nanoseconds(newest.time)) newest = row;
-    const rows = bySensor.get(row.sensor) ?? [];
-    rows.push(row);
-    bySensor.set(row.sensor, rows);
-  }
   // Bound the complete output before allocating buckets, including explicit gaps.
-  if (bucketCount * Math.max(1, bySensor.size) > 20_000) {
-    throw new Error("Select a larger time interval or fewer sensors.");
-  }
-  const series = [...bySensor]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([sensor, rows]) => {
-      const buckets: SensorReading[][] = Array.from({ length: bucketCount }, () => []);
-      for (const row of rows) {
-        buckets[
-          Math.floor((sensorHistoryTimestamp(row.time) - start) / intervalMilliseconds)
-        ].push(row);
-      }
-      const points = buckets.map((readings, index): SensorHistoryBucket => {
-        let min = Infinity;
-        let max = -Infinity;
-        let first: SensorReading | undefined;
-        let last: SensorReading | undefined;
-        for (const row of readings) {
-          min = Math.min(min, row.value);
-          max = Math.max(max, row.value);
-          if (!first || nanoseconds(row.time) < nanoseconds(first.time)) first = row;
-          if (!last || nanoseconds(row.time) > nanoseconds(last.time)) last = row;
+  checkChartSize(selection, intervalMilliseconds, history.series.length);
+  const loaded = history.intervalSeconds * 1000;
+  const aliases = new Set(history.series.map(({ sensor }) => sensor));
+  if (aliases.size !== history.series.length)
+    throw new Error("The sensor history is invalid.");
+  const series = [...history.series]
+    .sort((a, b) => a.sensor.localeCompare(b.sensor))
+    .map((item) => {
+      const parts: SensorSummary[][] = Array.from({ length: bucketCount }, () => []);
+      let previous = -1;
+      for (const bucket of item.buckets) {
+        const offset = sensorHistoryTimestamp(bucket.start) - start;
+        // Loaded intervals lie in the window, start on its grid, and arrive in time order.
+        if (
+          !(offset >= 0 && offset < stop - start) ||
+          offset % loaded !== 0 ||
+          offset <= previous
+        ) {
+          throw new Error("The sensor history is invalid.");
         }
-        // Scale before summing so a finite mean cannot overflow on large finite readings.
-        const scale = Math.max(Math.abs(min), Math.abs(max));
-        const mean = readings.length
-          ? scale === 0
-            ? 0
-            : (readings.reduce((sum, row) => sum + row.value / scale, 0) / readings.length) *
-              scale
-          : null;
+        previous = offset;
+        parts[Math.floor(offset / intervalMilliseconds)].push(bucket);
+      }
+      const points = parts.map((summaries, index): SensorHistoryBucket => {
+        const merged = mergeSensorSummaries(summaries);
         const bucketStart = start + index * intervalMilliseconds;
         return {
           start: new Date(bucketStart).toISOString(),
           stop: new Date(Math.min(stop, bucketStart + intervalMilliseconds)).toISOString(),
-          count: readings.length,
-          mean,
-          min: readings.length ? min : null,
-          max: readings.length ? max : null,
-          firstTime: first?.time ?? null,
-          lastTime: last?.time ?? null,
+          count: merged?.count ?? 0,
+          mean: merged?.mean ?? null,
+          min: merged?.min ?? null,
+          max: merged?.max ?? null,
+          firstTime: merged?.firstTime ?? null,
+          lastTime: merged?.lastTime ?? null,
         };
       });
-      return { sensor, device: deviceFor(rows), points };
+      return { sensor: item.sensor, device: deviceFor(item), points };
     });
-  return {
-    selection,
-    fetchedAt: history.fetchedAt,
-    pages: history.pages,
-    nextOffset: history.nextOffset,
-    intervalMilliseconds,
-    partial: history.nextOffset !== null,
-    newestTime: newest?.time ?? null,
-    series,
-  };
+  return { selection, fetchedAt: history.fetchedAt, intervalMilliseconds, series };
 }
