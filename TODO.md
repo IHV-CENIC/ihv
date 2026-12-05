@@ -520,8 +520,8 @@ done.
   - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. Wait:
     the user's approval of that deletion.
 
-- [/] Apply the West-first rule to the other persistent database Pods outside West. These ran
-  on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
+- [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
+  ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
   PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
@@ -548,16 +548,17 @@ done.
   and matched the West rows at 08:47 UTC. The failure alert now fires only while the newest
   archive attempt failed, so a short S3 outage does not page.
   [Repeat](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#repeat-on-december-5-with-the-uid-70-image)
-  Next: apply WAL archiving to the next database in the design. Six Pods read West claims from
-  nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December 3 moved five of
-  them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
-  [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At 03:58
-  UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
+  Each further database restarts a production writer, so it needs the user's decision. Six Pods
+  read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on
+  December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the
+  hub. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At
+  03:58 UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
   preference comes from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in
   West. [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without the user's approval for that object, because an operator can delete its
-  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
+  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) Wait: the
+  user's choice of the next database for WAL archiving and its restart window.
   - [WAIT] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
     `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
     `rook-ceph-block-east`. Wait: the user's approval of each deletion.
