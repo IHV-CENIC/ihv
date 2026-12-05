@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Finish the alert digest deploy. The bridge and the digest run on runtime `9e6df983`, with the
+  Slack retry and the first-window fix. The 07:00 UTC digest covered 92 warning series, emailed
+  the user's three addresses, and moved its window to 07:00 UTC.
+  [Later runs](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#later-runs)
+
 - Add interval summaries to the public sensor API at `/anonymous/v1/summaries`. For each alias
   and interval, it returns the count, mean, minimum, maximum, first and last times, and last
   value. ATMOS and matric frames are decoded first. A 31-day ATMOS window now returns all

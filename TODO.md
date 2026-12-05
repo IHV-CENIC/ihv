@@ -8,16 +8,15 @@ done.
 
 ### Urgent
 
-- [WAIT] Send critical alerts at once and other alerts in a digest every 4 hours. The user
-  chose this on December 4. Alert-pipeline, service-risk, and late-backup alerts
-  (`severity: critical`) keep immediate failing and recovery messages. All warnings go into a
-  digest at 03:00, 07:00, 11:00, 15:00, 19:00, and 23:00 Pacific. The bridge must clear stored
-  warning state without a burst of recovery messages. The digest covers the time since the last
-  digest, up to 24 hours, and sends nothing when no warning fired. The code needs a new
-  `ihv-failure-runtime` image, so deploy it with the next runtime pin. In the 24 hours to 02:22
-  UTC on December 4, our rules had 61 warning windows and 23 critical windows.
-  [Alert windows](tmp/tasks/dev/health-review-1204/README.md) Wait: the December 5 gate checks
-  of runtime `ad305d56` (02:00 to 09:00 UTC), then the batch move to `9e6df983`.
+- [x] Send critical alerts at once and other alerts in a digest every 4 hours. The user chose
+      this on December 4. Alert-pipeline, service-risk, and late-backup alerts
+      (`severity: critical`) keep immediate failing and recovery messages. All warnings go into
+      a digest at 03:00, 07:00, 11:00, 15:00, 19:00, and 23:00 Pacific. The bridge must clear
+      stored warning state without a burst of recovery messages. The digest covers the time
+      since the last digest, up to 24 hours, and sends nothing when no warning fired. The code
+      needs a new `ihv-failure-runtime` image, so deploy it with the next runtime pin. In the
+      24 hours to 02:22 UTC on December 4, our rules had 61 warning windows and 23 critical
+      windows. [Alert windows](tmp/tasks/dev/health-review-1204/README.md)
   - [x] Write the routing, the bridge migration, the digest CronJob, and their tests. The full
         `tests/k8s` and `tests/dev` run and `make mypy` passed.
   - [x] Deploy. Runtime `e445cdde` passed the quiet digest probe and both wrapper probes. The
@@ -34,12 +33,13 @@ done.
         digest post now gets up to 3 requests, 5 seconds apart, in the same run.
   - [x] Keep the first window when the first digest run fails. The first run now saves its
         window start before it reads Prometheus.
-  - [WAIT] Deploy the Slack retry, the first-window fix, the history module, and the two split
-    modules. Runtime `9e6df983`, built from `f50c8653`, passed the quiet digest probe and both
-    wrapper probes on December 4. Pin it with the batch move of the other consumers after the
-    December 5 checks, so that each consumer changes its image once.
-    [Qualification](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) Wait: the batch move to
-    `9e6df983` after the December 5 gate checks.
+  - [x] Deploy the Slack retry, the first-window fix, the history module, and the two split
+        modules. Runtime `9e6df983`, built from `f50c8653`, passed the quiet digest probe and
+        both wrapper probes on December 4. The batch move pinned the bridge and the digest to
+        it at 05:18 UTC on December 5. The 07:00 UTC digest ran on it, covered 92 warning
+        series, emailed the user's three addresses, and moved its window to 07:00 UTC.
+        [Qualification](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) and
+        [later runs](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#later-runs)
   - [x] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
         lists of the bridge and the digest. Neither Pod gets these variables now, so the change
         guards a later Secret edit. A test requires each SMTP, Slack, webhook, and audit
