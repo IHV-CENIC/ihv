@@ -200,6 +200,11 @@ def build_orthomosaic_product(
             else {}
         ),
         "capture_end": _capture_end(extracted, str(candidate["capture_date"])),
+        **(
+            {"capture_path": copy.deepcopy(geometry["capture_path"])}
+            if isinstance(geometry.get("capture_path"), Mapping)
+            else {}
+        ),
         "capture_start": _capture_start(extracted, str(candidate["capture_date"])),
         "dataset_id": _derived_dataset_id(prepared_set),
         "ihv_storage_prefix": output_prefix + "/",

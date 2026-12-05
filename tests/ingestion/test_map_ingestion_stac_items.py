@@ -14,6 +14,7 @@ from ingestion.catalog.stac_items import dataset_to_stac_item
 
 
 FIXTURES = Path("map/fixtures/datasets")
+CAPTURE_PATH = {"type": "LineString", "coordinates": [[-122.899, 38.454], [-122.897, 38.456]]}
 
 
 def test_stac_collections_and_items_have_direct_owners() -> None:
@@ -164,6 +165,32 @@ def test_stac_item_preserves_derived_from_source_dataset_ids() -> None:
     item = dataset_to_stac_item(record)
 
     assert item["properties"]["ihv:derived_from"] == ["drone-multispectral-20260108-h4"]
+
+
+def test_stac_item_shows_the_stored_capture_path() -> None:
+    """A product with a flight path shows it beside its raster outline."""
+
+    payload = load_metadata(FIXTURES / "derived_rgb_20260601_orthomosaic.json")
+    outline_only = dataset_to_stac_item(validate_dataset_record(payload))
+    assert "ihv:capture_path" not in outline_only["properties"]
+    payload["capture_path"] = CAPTURE_PATH
+
+    item = dataset_to_stac_item(validate_dataset_record(payload))
+
+    assert item["properties"]["ihv:capture_path"] == CAPTURE_PATH
+    assert item["geometry"] == outline_only["geometry"]
+    assert item["geometry"]["type"] == "Polygon"
+
+
+def test_stac_item_keeps_a_source_set_capture_path_out_of_its_properties() -> None:
+    """Only a derived raster shows a flight path as a property."""
+
+    payload = load_metadata(FIXTURES / "drone_multispectral_p_20260318.json")
+    payload["capture_path"] = CAPTURE_PATH
+
+    item = dataset_to_stac_item(validate_dataset_record(payload))
+
+    assert "ihv:capture_path" not in item["properties"]
 
 
 def test_stac_item_rejects_non_http_published_asset_urls() -> None:

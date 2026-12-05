@@ -193,6 +193,7 @@ def _derived_dataset_metadata(
             "block_id",
             "route_boundary_id",
             "capture_end",
+            "capture_path",
             "capture_start",
             "dataset_id",
             "derived_from",
