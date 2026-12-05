@@ -3,22 +3,34 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Buffer, Callable
+from dataclasses import dataclass
+from functools import partial
+from http.client import HTTPException, HTTPResponse, IncompleteRead
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import csv
+import io
 import json
 import os
 import threading
 import time
 from urllib.error import HTTPError, URLError
+from typing import TypeVar
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from sensors.influxdb.public_readings import PublicResponse
 from sensors.influxdb.public_api.query import (
     MEASUREMENTS,
+    ResponseLimit,
     Selection,
     public_rows,
     sensor_identities,
+)
+from sensors.influxdb.public_api.summaries import (
+    PublicSummaryResponse,
+    SummarySelection,
+    summarize,
 )
 
 
@@ -32,6 +44,49 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
+# A summary streams its standby body and keeps only its buckets in memory.
+SUMMARY_MAX_RESPONSE_BYTES = 64 * 1024 * 1024
+# The API answers only after a summary ends, and the Ingress waits 70 seconds for an answer.
+# A summary stops reading 50 seconds after its request starts, and each read waits at most 15.
+SUMMARY_DEADLINE_SECONDS = 50.0
+SUMMARY_READ_TIMEOUT_SECONDS = 15.0
+T = TypeVar("T")
+U = TypeVar("U")
+
+
+class CappedBody(io.RawIOBase):
+    """Stream a response body and fail past a byte limit or an optional total deadline."""
+
+    def __init__(self, source: HTTPResponse, limit: int, deadline: float | None = None):
+        self.source, self.limit, self.total, self.deadline = source, limit, 0, deadline
+
+    def readable(self) -> bool:
+        """Mark the stream readable for the buffered and text wrappers."""
+        return True
+
+    def readinto(self, buffer: Buffer, /) -> int:
+        """Count each read and stop the stream at its limit."""
+        if self.deadline is not None and time.monotonic() > self.deadline:
+            raise TimeoutError("Upstream response exceeded the summary deadline")
+        view = memoryview(buffer)
+        count = self.source.readinto(view)
+        # The standard reader returns 0 at an early end. Fail when a declared length is unmet.
+        if not count and len(view) and self.source.length:
+            raise IncompleteRead(b"", self.source.length)
+        self.total += count
+        if self.total > self.limit:
+            raise ResponseLimit("Upstream response exceeded the response limit")
+        return count
+
+
+@dataclass(frozen=True)
+class StandbyRoute:
+    """A route that queries the standby: its parser, its query capacity, and its guidance."""
+
+    # Parse the query into a call that runs the standby query.
+    prepare: Callable[[str], Callable[[], object]]
+    slots: threading.BoundedSemaphore
+    guidance: str
 
 
 class PublicAPI:
@@ -46,17 +101,34 @@ class PublicAPI:
         rate: float = 10,
         burst: int = 120,
         concurrency: int = 8,
+        summary_concurrency: int = 2,
     ) -> None:
         """Require credentials before serving and bound concurrent upstream queries."""
         if not token or len(alias_key) < 32:
             raise ValueError("A read token and an alias key of at least 32 bytes are required")
-        if rate <= 0 or burst < 1 or concurrency < 1:
+        if rate <= 0 or burst < 1 or concurrency < 1 or summary_concurrency < 1:
             raise ValueError("Rate, burst, and concurrency must be positive")
         self.token, self.alias_key, self.host = token, alias_key, host.rstrip("/")
         self.rate, self.burst = rate, burst
         self.tokens, self.updated = float(burst), time.monotonic()
         self.lock = threading.Lock()
         self.slots = threading.BoundedSemaphore(concurrency)
+        # Summaries decode a whole window in this process, so fewer run at once.
+        self.summary_slots = threading.BoundedSemaphore(summary_concurrency)
+        self.routes = {
+            "/anonymous/v1/readings": StandbyRoute(
+                lambda query: partial(self.query, Selection.parse(query)),
+                self.slots,
+                "Invalid selection: use measurement, timezone-aware start/stop, limit, "
+                "and offset",
+            ),
+            "/anonymous/v1/summaries": StandbyRoute(
+                lambda query: partial(self.summaries, SummarySelection.parse(query)),
+                self.summary_slots,
+                "Invalid selection: use measurement, timezone-aware start/stop, and "
+                "interval_seconds",
+            ),
+        }
         self.counts: Counter[int] = Counter()
         self.upstream_failures: Counter[tuple[str, str]] = Counter()
         self.upstream_active = 0
@@ -116,9 +188,40 @@ class PublicAPI:
             return ("\n".join(lines) + "\n").encode()
 
     def query(self, selection: Selection) -> PublicResponse:
-        """Read a bounded CSV response with no redirects or primary fallback configured."""
+        """Read one bounded page of readings."""
+
+        return self._upstream(
+            selection.flux(),
+            lambda response: CappedBody(response, MAX_RESPONSE_BYTES).readall(),
+            lambda raw: public_rows(raw.decode(), selection, self.alias_key),
+        )
+
+    def summaries(self, selection: SummarySelection) -> PublicSummaryResponse:
+        """Summarize the streamed window. Its decode failures count in the body stage."""
+
+        deadline = time.monotonic() + SUMMARY_DEADLINE_SECONDS
+
+        def read(response: HTTPResponse) -> PublicSummaryResponse:
+            body = io.BufferedReader(
+                CappedBody(response, SUMMARY_MAX_RESPONSE_BYTES, deadline)
+            )
+            lines = io.TextIOWrapper(body, encoding="utf-8", newline="")
+            return summarize(lines, selection, self.alias_key)
+
+        return self._upstream(
+            selection.flux(), read, lambda summary: summary, SUMMARY_READ_TIMEOUT_SECONDS
+        )
+
+    def _upstream(
+        self,
+        flux: str,
+        read: Callable[[HTTPResponse], U],
+        decode: Callable[[U], T],
+        timeout: float = 60,
+    ) -> T:
+        """Run one standby query with no redirects or primary fallback configured."""
         payload = {
-            "query": selection.flux(),
+            "query": flux,
             "type": "flux",
             "dialect": {"annotations": [], "header": True},
         }
@@ -137,24 +240,23 @@ class PublicAPI:
             self.upstream_active += 1
         try:
             try:
-                with build_opener(NoRedirect()).open(request, timeout=60) as response:
+                with build_opener(NoRedirect()).open(request, timeout=timeout) as response:
                     stage = "body"
-                    raw = response.read(MAX_RESPONSE_BYTES + 1)
+                    body = read(response)
             except HTTPError as error:
                 error.close()
                 reason = "http"
                 raise ValueError("Standby query failed") from None
-            if len(raw) > MAX_RESPONSE_BYTES:
-                reason = "response_limit"
-                raise ValueError("Upstream response exceeded the response limit")
             stage = "decode"
-            return public_rows(raw.decode(), selection, self.alias_key)
+            return decode(body)
         except Exception as error:
             if reason is None:
                 underlying = error.reason if isinstance(error, URLError) else error
-                if isinstance(underlying, TimeoutError):
+                if isinstance(error, ResponseLimit):
+                    reason = "response_limit"
+                elif isinstance(underlying, TimeoutError):
                     reason = "timeout"
-                elif isinstance(error, (URLError, OSError)):
+                elif isinstance(error, (URLError, OSError, HTTPException)):
                     reason = "transport"
                 elif isinstance(error, (ValueError, KeyError, csv.Error, OverflowError)):
                     reason = "invalid_response"
@@ -178,28 +280,27 @@ class PublicAPI:
             "/anonymous/v1/measurements": lambda: {"measurements": sorted(MEASUREMENTS)},
             "/anonymous/v1/sensors": lambda: {"sensors": sensor_identities(self.alias_key)},
         }
-        if route.path != "/anonymous/v1/readings" and route.path not in fixed:
+        standby = self.routes.get(route.path)
+        if route.path not in fixed and standby is None:
             return 404, {"error": "Unknown endpoint"}
         if not self.admit():
             return 429, {"error": "Request capacity reached; retry shortly"}
-        if route.path in fixed:
+        if standby is None:
             if route.query:
                 return 400, {"error": "This endpoint takes no parameters"}
             return 200, fixed[route.path]()
         try:
-            selection = Selection.parse(route.query)
+            run = standby.prepare(route.query)
         except (ValueError, OverflowError):
-            return 400, {
-                "error": "Invalid selection: use measurement, timezone-aware start/stop, "
-                "limit, and offset"
-            }
-        if not self.slots.acquire(blocking=False):
+            return 400, {"error": standby.guidance}
+        if not standby.slots.acquire(blocking=False):
             return 429, {"error": "Query capacity reached; retry shortly"}
         try:
-            return 200, self.query(selection)
+            return 200, run()
         except (
             HTTPError,
             URLError,
+            HTTPException,
             TimeoutError,
             OSError,
             ValueError,
@@ -211,14 +312,14 @@ class PublicAPI:
                 "error": "Standby query unavailable; retry or select a smaller time window"
             }
         finally:
-            self.slots.release()
+            standby.slots.release()
 
 
 def handler_for(api: PublicAPI) -> type[BaseHTTPRequestHandler]:
     """Create handlers that never log client queries or upstream credentials."""
 
     class Handler(BaseHTTPRequestHandler):
-        """Expose health and metrics internally, and three public read routes."""
+        """Expose health and metrics internally, and four public read routes."""
 
         def setup(self) -> None:
             """Set an idle socket timeout before parsing request headers."""

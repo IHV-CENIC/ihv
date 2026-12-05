@@ -8,3 +8,4 @@ sensors/influxdb/sensor_notebook_sources.py
 sensors/influxdb/public_api/decoded_measurements.py
 sensors/influxdb/public_api/query.py
 sensors/influxdb/public_api/server.py
+sensors/influxdb/public_api/summaries.py

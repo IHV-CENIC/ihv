@@ -39,6 +39,8 @@ def test_failure_metrics_preserve_phase_and_private_response(
         def read(self, *args):
             raise error
 
+        readinto = read
+
     class Opener:
         def open(self, *args, **kwargs):
             if where == "open":
@@ -85,19 +87,14 @@ def test_success_counts_latency_without_failure(monkeypatch):
         ",result,table,_time,_value,dev_eui\n,,0,2026-01-01T01:00:00Z,12.5,PRIVATE\n"
     ).encode()
 
-    class Response:
-        def __enter__(self):
-            return self
+    class Response(BytesIO):
+        """A complete body with no declared length, as a chunked standby reply."""
 
-        def __exit__(self, *a):
-            pass
-
-        def read(self, *a):
-            return raw
+        length = None
 
     class Opener:
         def open(self, *a, **kw):
-            return Response()
+            return Response(raw)
 
     monkeypatch.setattr("sensors.influxdb.public_api.server.build_opener", lambda *a: Opener())
     api = PublicAPI("PRIVATE", b"a" * 32)
@@ -119,19 +116,14 @@ def test_success_counts_latency_without_failure(monkeypatch):
     "raw,reason", [(b"\xff", "invalid_response"), (b"x" * 11, "response_limit")]
 )
 def test_body_validation_failure_has_bounded_reason(monkeypatch, raw, reason):
-    class Response:
-        def __enter__(self):
-            return self
+    class Response(BytesIO):
+        """A complete body with no declared length, as a chunked standby reply."""
 
-        def __exit__(self, *a):
-            pass
-
-        def read(self, *a):
-            return raw
+        length = None
 
     class Opener:
         def open(self, *a, **kw):
-            return Response()
+            return Response(raw)
 
     monkeypatch.setattr("sensors.influxdb.public_api.server.build_opener", lambda *a: Opener())
     monkeypatch.setattr("sensors.influxdb.public_api.server.MAX_RESPONSE_BYTES", 10)
@@ -150,21 +142,19 @@ def test_active_query_is_visible_until_upstream_finishes(monkeypatch):
     entered, release = threading.Event(), threading.Event()
     raw = b",result,table,_time,_value,dev_eui\n,,0,2026-01-01T01:00:00Z,12.5,PRIVATE\n"
 
-    class Response:
-        def __enter__(self):
-            return self
+    class Response(BytesIO):
+        """Hold the body read until the test has seen the active query."""
 
-        def __exit__(self, *a):
-            pass
+        length = None
 
-        def read(self, *a):
+        def readinto(self, buffer):
             entered.set()
             assert release.wait(2)
-            return raw
+            return super().readinto(buffer)
 
     class Opener:
         def open(self, *a, **kw):
-            return Response()
+            return Response(raw)
 
     monkeypatch.setattr("sensors.influxdb.public_api.server.build_opener", lambda *a: Opener())
     api = PublicAPI("PRIVATE", b"a" * 32)

@@ -11,6 +11,7 @@ import io
 import json
 import math
 from pathlib import Path
+from typing import Iterable, Iterator
 from urllib.parse import parse_qs
 
 from sensors.influxdb.public_api.decoded_measurements import (
@@ -76,12 +77,42 @@ _DEVICE_METADATA = json.loads(
 _PROBE_DEPTHS = load_probe_depths()
 
 
+class ResponseLimit(ValueError):
+    """A standby result passed a size limit of its route."""
+
+
 def timestamp(value: str) -> datetime:
     """Parse an explicit timezone-aware timestamp without accepting Flux expressions."""
     result = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if result.tzinfo is None:
         raise ValueError("Timestamps require a timezone")
     return result.astimezone(timezone.utc)
+
+
+def query_parameters(query: str, allowed: set[str]) -> dict[str, str]:
+    """Return one value for each allowed parameter, rejecting unknown or repeated ones."""
+    values = parse_qs(query, keep_blank_values=True, max_num_fields=len(allowed))
+    if set(values) - allowed:
+        raise ValueError("Unknown query parameter")
+    if any(len(value) != 1 for value in values.values()):
+        raise ValueError("Duplicate query parameter")
+    return {key: value[0] for key, value in values.items()}
+
+
+def measurement_window(
+    params: dict[str, str], now: datetime | None = None
+) -> tuple[str, datetime, datetime]:
+    """Validate the measurement and a window of at most 31 days, by default the last day."""
+    measurement = params.get("measurement", "temperature")
+    if measurement not in MEASUREMENTS:
+        raise ValueError("Select a measurement from /anonymous/v1/measurements")
+    stop = (
+        timestamp(params["stop"]) if "stop" in params else (now or datetime.now(timezone.utc))
+    )
+    start = timestamp(params["start"]) if "start" in params else stop - timedelta(days=1)
+    if not timedelta(0) < stop - start <= timedelta(days=31):
+        raise ValueError("Select a positive time window of at most 31 days")
+    return measurement, start, stop
 
 
 @dataclass(frozen=True)
@@ -100,32 +131,20 @@ class Selection:
     @classmethod
     def parse(cls, query: str, now: datetime | None = None) -> Selection:
         """Reject extra fields, duplicate parameters, and excessive query sizes."""
-        values = parse_qs(query, keep_blank_values=True, max_num_fields=8)
-        if set(values) - {
-            "measurement",
-            "start",
-            "stop",
-            "limit",
-            "offset",
-            "include_metadata",
-            "include_quality",
-            "include_depth",
-        }:
-            raise ValueError("Unknown query parameter")
-        if any(len(value) != 1 for value in values.values()):
-            raise ValueError("Duplicate query parameter")
-        params = {key: value[0] for key, value in values.items()}
-        measurement = params.get("measurement", "temperature")
-        if measurement not in MEASUREMENTS:
-            raise ValueError("Select a measurement from /anonymous/v1/measurements")
-        stop = (
-            timestamp(params["stop"])
-            if "stop" in params
-            else (now or datetime.now(timezone.utc))
+        params = query_parameters(
+            query,
+            {
+                "measurement",
+                "start",
+                "stop",
+                "limit",
+                "offset",
+                "include_metadata",
+                "include_quality",
+                "include_depth",
+            },
         )
-        start = timestamp(params["start"]) if "start" in params else stop - timedelta(days=1)
-        if not timedelta(0) < stop - start <= timedelta(days=31):
-            raise ValueError("Select a positive time window of at most 31 days")
+        measurement, start, stop = measurement_window(params, now)
         limit, offset = int(params.get("limit", "10000")), int(params.get("offset", "0"))
         if not 1 <= limit <= 50000 or not 0 <= offset <= 1000000:
             raise ValueError("Limit must be 1..50000 and offset must be 0..1000000")
@@ -143,47 +162,56 @@ class Selection:
             params.get("include_depth") == "true",
         )
 
-    @property
-    def identity_column(self) -> str:
-        """Select the upstream identity used for aliases and inventory lookup."""
-        return "sensor_index" if self.measurement in PURPLEAIR_FIELDS else "dev_eui"
-
     def flux(self) -> str:
         """Generate one fixed-bucket read query; no client code reaches Flux."""
-        measurement = json.dumps(MEASUREMENTS[self.measurement])
-        decoded = self.measurement in DECODED_FIELDS
-        field = json.dumps(PURPLEAIR_FIELDS.get(self.measurement, "value"))
-        devices: tuple[str, ...] = ()
-        if decoded:
-            devices = source_devices(self.measurement)
-        elif self.measurement in PURPLEAIR_FIELDS:
-            devices = ("PurpleAir-IHV",)
-        elif self.measurement == "uv_a_irradiance_w_m2":
-            devices = ("SDI-12-LS-US915-6",)
-        identity = self.identity_column
-        device_filter = (
-            f"|> filter(fn: (r) => contains(value: r.device_name, set: {json.dumps(devices)}))"
-            if devices
-            else ""
-        )
-        # Retain identity for keyed aliases and the approved inventory lookup.
-        # A single measurement avoids mixed numeric types across measurements.
+        identity = identity_column(self.measurement)
         return "\n".join(
             [
-                'from(bucket: "ihv")',
-                f"|> range(start: time(v: {json.dumps(self.start)}), "
-                f"stop: time(v: {json.dumps(self.stop)}))",
-                f"|> filter(fn: (r) => r._measurement == {measurement} "
-                f"and r._field == {field})",
-                f"|> filter(fn: (r) => exists r.{identity})",
-                device_filter,
-                f'|> keep(columns: ["_time", "_value", "{identity}"])',
-                "" if decoded else "|> toFloat()",
-                "|> group()",
+                source_flux(self.measurement, self.start, self.stop),
                 f'|> sort(columns: ["_time", "{identity}", "_value"])',
                 f"|> limit(n: {self.limit + 1}, offset: {self.offset})",
             ]
         )
+
+
+def identity_column(measurement: str) -> str:
+    """Select the upstream identity used for aliases and inventory lookup."""
+    return "sensor_index" if measurement in PURPLEAIR_FIELDS else "dev_eui"
+
+
+def source_flux(measurement: str, start: str, stop: str) -> str:
+    """Read one approved measurement as a single table of time, value, and identity."""
+    decoded = measurement in DECODED_FIELDS
+    field = json.dumps(PURPLEAIR_FIELDS.get(measurement, "value"))
+    devices: tuple[str, ...] = ()
+    if decoded:
+        devices = source_devices(measurement)
+    elif measurement in PURPLEAIR_FIELDS:
+        devices = ("PurpleAir-IHV",)
+    elif measurement == "uv_a_irradiance_w_m2":
+        devices = ("SDI-12-LS-US915-6",)
+    identity = identity_column(measurement)
+    device_filter = (
+        f"|> filter(fn: (r) => contains(value: r.device_name, set: {json.dumps(devices)}))"
+        if devices
+        else ""
+    )
+    # Retain identity for keyed aliases and the approved inventory lookup.
+    # A single measurement avoids mixed numeric types across measurements.
+    return "\n".join(
+        [
+            'from(bucket: "ihv")',
+            f"|> range(start: time(v: {json.dumps(start)}), "
+            f"stop: time(v: {json.dumps(stop)}))",
+            f"|> filter(fn: (r) => r._measurement == {json.dumps(MEASUREMENTS[measurement])} "
+            f"and r._field == {field})",
+            f"|> filter(fn: (r) => exists r.{identity})",
+            device_filter,
+            f'|> keep(columns: ["_time", "_value", "{identity}"])',
+            "" if decoded else "|> toFloat()",
+            "|> group()",
+        ]
+    )
 
 
 def device_metadata(dev_eui: str | None) -> PublicDeviceMetadata:
@@ -226,69 +254,98 @@ def sensor_identities(alias_key: bytes) -> list[PublicSensorIdentity]:
     )
 
 
-def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicResponse:
-    """Construct new response objects without copying tags or upstream error text."""
-    rows: list[PublicReading] = []
-    reader = csv.DictReader(io.StringIO(raw))
-    scanned = 0
-    has_more = False
-    for row in reader:
+@dataclass(frozen=True)
+class SourceReading:
+    """One validated upstream reading before its public projection."""
+
+    device: str
+    time: str
+    value: float
+    quality: PublicReadingQuality
+
+
+def source_rows(lines: Iterable[str]) -> Iterator[dict[str, str]]:
+    """Yield upstream CSV data rows, failing closed on an upstream error row."""
+    for row in csv.DictReader(lines):
         if row.get("error") or None in row:
             raise ValueError("Invalid upstream result")
         # Empty lines are ignored by DictReader. Repeated headers are not data.
         if row.get("_time") == "_time":
             continue
+        yield row
+
+
+def source_reading(row: dict[str, str], measurement: str) -> SourceReading | None:
+    """Validate one upstream row, or return None for a frame that the decoder omits."""
+    device = row.get(identity_column(measurement), "")
+    if not device:
+        raise ValueError("Missing upstream sensor identity")
+    when = row["_time"]
+    timestamp(when)  # Validate without discarding source nanoseconds.
+    quality: PublicReadingQuality = {
+        "response_format": None,
+        "checksum_status": None,
+        "potential_quality": None,
+        "temperature_quality": None,
+    }
+    if measurement in DECODED_FIELDS:
+        decoded = decode_reading(
+            measurement,
+            row["_value"],
+            device_name=_DEVICE_METADATA.get(device, {}).get("device_name"),
+        )
+        if decoded is None:
+            return None
+        value, quality = decoded.value, decoded.quality
+    else:
+        value = float(row["_value"])
+    if not math.isfinite(value):
+        raise ValueError("Non-finite upstream reading")
+    return SourceReading(device, when, value, quality)
+
+
+def public_identity(device: str, measurement: str) -> str:
+    """Return the identity behind a public alias."""
+    # Separate provider identities from LoRaWAN EUIs while keeping each
+    # PurpleAir sensor alias stable across channels and measurements.
+    return "purpleair:" + device if measurement in PURPLEAIR_FIELDS else device
+
+
+def public_rows(raw: str, selection: Selection, alias_key: bytes) -> PublicResponse:
+    """Construct new response objects without copying tags or upstream error text."""
+    rows: list[PublicReading] = []
+    scanned = 0
+    has_more = False
+    for row in source_rows(io.StringIO(raw)):
         # The cursor counts source rows, including omitted decoder errors. This
         # permits an empty filtered page to advance without skipping valid rows.
         if scanned == selection.limit:
             has_more = True
             break
         scanned += 1
-        device = row.get(selection.identity_column, "")
-        if not device:
-            raise ValueError("Missing upstream sensor identity")
-        when = row["_time"]
-        timestamp(when)  # Validate without discarding source nanoseconds.
-        quality: PublicReadingQuality = {
-            "response_format": None,
-            "checksum_status": None,
-            "potential_quality": None,
-            "temperature_quality": None,
-        }
-        if selection.measurement in DECODED_FIELDS:
-            decoded = decode_reading(
-                selection.measurement,
-                row["_value"],
-                device_name=_DEVICE_METADATA.get(device, {}).get("device_name"),
-            )
-            if decoded is None:
-                continue
-            value, quality = decoded.value, decoded.quality
-        else:
-            value = float(row["_value"])
-        if not math.isfinite(value):
-            raise ValueError("Non-finite upstream reading")
+        reading = source_reading(row, selection.measurement)
+        if reading is None:
+            continue
         metadata: PublicDeviceMetadata = (
-            device_metadata(None if selection.measurement in PURPLEAIR_FIELDS else device)
+            device_metadata(
+                None if selection.measurement in PURPLEAIR_FIELDS else reading.device
+            )
             if selection.include_metadata
             else {}
         )
-        if selection.measurement in PURPLEAIR_FIELDS:
-            # Separate provider identities from LoRaWAN EUIs while keeping each
-            # PurpleAir sensor alias stable across channels and measurements.
-            device = "purpleair:" + device
+        device = public_identity(reading.device, selection.measurement)
         public: PublicReading = {
-            "time": when,
+            "time": reading.time,
             "sensor": sensor_alias(device, alias_key),
             "measurement": selection.measurement,
-            "value": value,
+            "value": reading.value,
             **metadata,
         }
         if selection.include_quality:
-            public.update(quality)
+            public.update(reading.quality)
         if selection.include_depth:
             public["depth_cm"] = _PROBE_DEPTHS.reading_depth_cm(
-                device, selection.measurement, when
+                device, selection.measurement, reading.time
             )
         rows.append(public)
     return {
