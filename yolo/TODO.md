@@ -90,9 +90,18 @@ done.
     direct instance labels. Record uncertainty. Select samples across block, date, lighting,
     and growth stage for the next review cycle. Wait: a checkpoint trained on reviewed semantic
     labels.
-  - [ ] Define the separate YOLO26m-seg instance-label contract for operational objects such as
-        individual vines, trunks, grape clusters, trellis posts, and disease regions. Require
-        manual review of every instance mask before it enters the instance-training split.
+  - [/] Define the separate YOLO26m-seg instance-label contract for operational objects such as
+    individual vines, trunks, grape clusters, trellis posts, and disease regions. Require
+    manual review of every instance mask before it enters the instance-training split.
+    - [x] Make the CVAT semantic exporter take a versioned label profile. `--labels` selects a
+          `yolo/config/*.cvat-labels.json` file, the task labels must equal it, and the
+          manifest records its path and SHA-256. The default stays the 11-label v2 profile.
+    - [ ] Add an instance-mask exporter that writes YOLO segmentation polygons from accepted
+          CVAT masks under a versioned instance profile. Start the draft profile from the
+          detector's five `INSTANCE_LABELS`. Keep each CVAT mask as one instance.
+    - [WAIT] Freeze the instance label names and the review rule with the domain reviewer. The
+      pilot plan names `grape_cluster` and `vine_trunk`, and the detector uses `trunk`. Wait:
+      the domain reviewer.
   - [WAIT] Validate semantic and instance checkpoints by block and capture date, never by
     adjacent video frames. Promote only the measured checkpoint that meets per-class review
     thresholds. Wait: candidate checkpoints.

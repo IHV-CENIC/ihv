@@ -622,22 +622,29 @@ growth stage, camera view, projection, and uncertainty. Keep block and date grou
 between training and validation. Adjacent frames or two streams of one capture do not provide
 an independent field holdout.
 
-For the 11-label contract, review the masks in CVAT first. Export separate training and
-validation image tasks as **CVAT for images 1.1**, including images. Convert them with:
+Review the masks in CVAT first. Export separate training and validation image tasks as **CVAT
+for images 1.1**, including images. Convert them with:
 
 ```bash
 ./.venv/bin/python -m yolo.scripts.cvat_semantic_export_to_yolo \
   --train-export "YOUR_EXPORT_DIRECTORY/train.zip" \
   --val-export "YOUR_EXPORT_DIRECTORY/val.zip" \
-  --dataset "tmp/YOUR_DATASET_NAME"
+  --dataset "tmp/YOUR_DATASET_NAME" \
+  --labels yolo/config/vineyard-semantic-v2.cvat-labels.json
 ```
 
 `--train-export` and `--val-export` select the CVAT ZIP files. `--dataset` selects an empty
-output directory. The converter checks image counts, dimensions, mask bounds, and the exact
-11-label contract. It writes images, single-channel PNG masks, `data.yaml`, and a provenance
-manifest. Smaller regions override larger regions at overlaps. Uncovered pixels remain ignored
-at value 255. The converter does not establish annotation approval or split independence. Use
-the generated `data.yaml` with the matching semantic training environment.
+output directory. `--labels` selects a versioned CVAT label profile in `yolo/config`. The
+position of each label is its class ID. The default is the 11-label
+[v2 profile](config/vineyard-semantic-v2.cvat-labels.json), and the four-label seed tasks use
+[vineyard-semantic.cvat-labels.json](config/vineyard-semantic.cvat-labels.json). Add a new
+profile file for a new label set. Do not edit a profile that an export already used. The
+converter checks image counts, dimensions, mask bounds, and that the task labels equal the
+profile. It writes images, single-channel PNG masks, `data.yaml`, and a provenance manifest
+with the profile path and SHA-256. Smaller regions override larger regions at overlaps.
+Uncovered pixels remain ignored at value 255. The converter does not establish annotation
+approval or split independence. Use the generated `data.yaml` with the matching semantic
+training environment.
 
 Hand-reviewed object masks are the separate input for the `yolo26m-seg.pt` instance detector.
 The fixed-source training Job and script in

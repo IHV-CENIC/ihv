@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- Let the CVAT semantic exporter use a versioned label profile. `--labels` selects a profile in
+  `yolo/config`, so the four-label seed tasks can be exported. The manifest records the profile
+  path and SHA-256, and the default stays the 11-label profile.
+
 - Add the approved source capture path to each Big survey product. An ODM product now keeps the
   path of its source selection, and a derived raster shows it in public STAC as
   `ihv:capture_path`. Its item geometry stays the raster outline, and source sets do not show

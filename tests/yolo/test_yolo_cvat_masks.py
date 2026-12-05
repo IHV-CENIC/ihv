@@ -1,10 +1,24 @@
 """Protect accepted CVAT mask conversion, overlap and ignored pixels."""
 
+import io
+import json
+from pathlib import Path
 import xml.etree.ElementTree as ET
+import zipfile
 
+import numpy as np
+from PIL import Image
 import pytest
 
-from yolo.scripts.cvat_semantic_export_to_yolo import decode_mask, semantic_map
+from yolo.scripts.cvat_semantic_export_to_yolo import (
+    convert_export,
+    decode_mask,
+    load_label_profile,
+    semantic_map,
+)
+from yolo.yolo26_shim.cvat import SEMANTIC_LABELS
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_smaller_cvat_mask_wins_overlap_and_unknown_pixels_stay_ignored():
@@ -13,7 +27,7 @@ def test_smaller_cvat_mask_wins_overlap_and_unknown_pixels_stay_ignored():
       <mask label="canopy" left="0" top="0" width="2" height="2" rle="0, 4" />
       <mask label="pipe" left="0" top="0" width="1" height="1" rle="0, 1" />
     </image>""")
-    classes, stats = semantic_map(image)
+    classes, stats = semantic_map(image, SEMANTIC_LABELS)
     assert classes.tolist() == [[7, 0, 255], [0, 0, 255]]
     assert stats == {"regions": 2, "overlap_pixels": 1, "ignored_pixels": 2}
 
@@ -23,3 +37,60 @@ def test_cvat_mask_decoder_rejects_invalid_extent():
     mask = ET.fromstring('<mask left="1" top="0" width="2" height="1" rle="0, 2" />')
     with pytest.raises(ValueError, match="bounds"):
         decode_mask(mask, (2, 2))
+
+
+def _write_export(path: Path, labels: tuple[str, ...], mask_label: str) -> None:
+    """Write a one-image CVAT 1.1 export with one full-image mask."""
+    image = io.BytesIO()
+    Image.new("RGB", (2, 1)).save(image, format="PNG")
+    label_xml = "".join(f"<label><name>{name}</name></label>" for name in labels)
+    annotations = (
+        "<annotations><meta><task><id>41</id><size>1</size>"
+        f"<labels>{label_xml}</labels></task></meta>"
+        '<image id="0" name="frame.png" width="2" height="1">'
+        f'<mask label="{mask_label}" left="0" top="0" width="2" height="1" rle="0, 2" />'
+        "</image></annotations>"
+    )
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("annotations.xml", annotations)
+        archive.writestr("images/frame.png", image.getvalue())
+
+
+def test_export_uses_the_selected_label_profile(tmp_path: Path) -> None:
+    """Convert a four-class seed export when its versioned profile is selected."""
+    profile = REPO_ROOT / "yolo/config/vineyard-semantic.cvat-labels.json"
+    labels = load_label_profile(profile)
+    assert labels == ("canopy", "ground_soil", "sky_road", "trellis_row")
+    export = tmp_path / "task41.zip"
+    _write_export(export, labels, "sky_road")
+    summary = convert_export(export, tmp_path / "dataset", "train", labels)
+    assert summary["counts"] == {
+        "regions": 1,
+        "overlap_pixels": 0,
+        "ignored_pixels": 0,
+        "images": 1,
+    }
+    with Image.open(tmp_path / "dataset/masks/train/task41-frame000000.png") as mask:
+        assert np.asarray(mask).tolist() == [[2, 2]]
+
+
+def test_export_rejects_labels_outside_the_selected_profile(tmp_path: Path) -> None:
+    """Reject an export whose task labels differ from the selected profile."""
+    export = tmp_path / "task41.zip"
+    _write_export(export, ("canopy", "sky"), "sky")
+    with pytest.raises(ValueError, match="do not match the selected label profile"):
+        convert_export(export, tmp_path / "dataset", "train", ("canopy", "ground_soil"))
+
+
+def test_label_profile_rejects_duplicate_names(tmp_path: Path) -> None:
+    """Reject a profile that would give one name two class IDs."""
+    profile = tmp_path / "labels.json"
+    profile.write_text(json.dumps([{"name": "canopy"}, {"name": "canopy"}]))
+    with pytest.raises(ValueError, match="unique"):
+        load_label_profile(profile)
+
+
+def test_maintained_profile_matches_the_semantic_detector_labels() -> None:
+    """Keep the default export profile equal to the detector's semantic labels."""
+    profile = REPO_ROOT / "yolo/config/vineyard-semantic-v2.cvat-labels.json"
+    assert load_label_profile(profile) == SEMANTIC_LABELS
