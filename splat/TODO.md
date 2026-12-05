@@ -226,14 +226,20 @@ done.
   views. The first new position reaches 572 links and 59 fit inliers. No new position
   passes the same held-out checks. Fixing orientation and fitting translation by consensus
   raises the first position to 106 fit and 32 held-out inliers. No new position passes the
-  spatial and reprojection checks. Refit the consensus with up to two degrees of rotation.
+  spatial and reprojection checks. Allowing up to two degrees of rotation raises the first
+  fit to 111 inliers, with no new position passing.
   The source trailer contains 1,132,528 IMU samples near 1 kHz and 33,877 exposure times.
   Across 47 verified FlowState pose intervals, a calibrated raw-gyro fit ranges from 5.5%
   worse to 3.1% better than zero rotation on held-out RMS. The raw angular velocity lacks
   a reliable mapping to the stabilized camera orientations.
+  Timed GPS identifies three separate passes near the accepted walk. The strongest revisit
+  spans 61 m of the accepted path, with 1.63 m median separation. Test direct links to the
+  accepted 3D points with saved features from this revisit and independent control views.
   [12 fps pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-12fps-fit.json)
   [Fixed-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fixed-rotation-fit.json)
+  [Bounded-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-bounded-rotation-fit.json)
   [Inertial cross-check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-stabilized-imu-cross-check.json)
+  [GPS revisit scout](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-walk-revisit-scout.json)
   [Shared camera pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fit.json)
   [Denser source audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-local-structure-audit.json)
   [Optical-flow bridge audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-intermediate-audit.json)
@@ -359,7 +365,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Fifty-four of 105 cores have verified exports in the composition queue. Core x004-y016
+  Sixty-three of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
