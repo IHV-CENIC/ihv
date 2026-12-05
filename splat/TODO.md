@@ -74,6 +74,10 @@ done.
       selects 0.50 inside the SegFormer reference sky and 0.95 outside it for both models.
       Both masks cover more than 99.8% of the reference sky on these views. The paired 2k
       trainers are queued with the same seeds, poses, and 71 held-out views.
+      GPU capacity remains unavailable to both Pods after 58 minutes. Extend their Job
+      deadlines from 95 to 180 minutes while they are unassigned. Keep the same Pods,
+      training settings, and 300-second soft and 900-second hard worker idle limits.
+      Reattach both export monitors to the original Jobs.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
@@ -164,7 +168,8 @@ done.
   runtime to include the existing window planner and pose reporter.
   Batches 11 and 15 map all 48 positions in seven windows. Each window fails the independent
   trajectory checks. The best GPS RMS is 6.25 m in batch 11 and 4.59 m in batch 15.
-  Keep them out of the stitch.
+  Keep them out of the stitch. A two-worker CPU queue tests the remaining full-video
+  match checkpoints with the same global mapper and trajectory gates.
 
   Drone legs 3 and 4 cover the later extension. Rectifying their images and the i360 images
   onto independent 3DEP terrain gives candidate shifts that differ by 3.25–9.54 m across
@@ -174,7 +179,11 @@ done.
   Feature extraction saves a 288-view checkpoint. CUDA matching is queued from that checkpoint.
   While the GPU matcher waits for capacity, run the qualified bounded CPU match on the same
   feature database. It saves 829 verified pairs covering all 72 positions. The strict
-  structure-backed mapper retains 676 pairs and runs the independent overlap check.
+  structure-backed mapper retains 676 pairs, finds 113 points, and registers only the
+  16 fixed positions. Rebind 7,682 existing tracks through exact keypoint coordinates
+  at the fixed anchors. The mapper retains 7,361 points at 0.72 px mean reprojection error
+  and still registers no additional positions. A new match pass adds 3,388 candidate pairs
+  across the join. It compares verified links at the seam before retrying registration.
   [Optical-flow trajectory audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-tracked-keypoint-window/pose-receipt/audit.json)
   [Global mapper batch 6](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b06-global-v2/trajectory-audit.json)
   [Global mapper batch 12](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v2/trajectory-audit.json)
