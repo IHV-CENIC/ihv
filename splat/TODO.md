@@ -298,7 +298,9 @@ done.
   The 4 fps control recovers both tested overlap poses. A consensus fit also admits
   the first new rig pose at frame 25355, with held-out matches in three directions.
   It agrees with the carried-track solve within 1.54 cm and 0.19 degrees.
-  Check both rig fit methods on the 12 fps inputs before extending this pose sequence.
+  Both rig fit methods recover two overlap poses at 12 fps. Neither admits a new
+  pose on the same held-out checks. Keep the 4 fps result for the first new pose.
+  [12 fps consensus audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-later-bridge-rig-consensus-12fps-fit.json)
   [First new rig pose agreement](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-later-bridge-rig-consensus-agreement.json)
   [Carried later tracks in the accepted frame](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-later-carried-anchor-tracks-v1/original-frame-audit.json)
   [Track support across the join](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-position-ba-track-audit.json)
