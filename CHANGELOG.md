@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- Serve the Sensor Data notebooks from image `f4a5977e`. The export notebook now explains
+  `include_depth=True`, which adds `depth_cm`, the installed probe depth at each reading. The
+  image also carries the matric parser fix for local decoding. JupyterHub release 51 went live
+  at 08:00 UTC, and a check Pod found the option in the notebook and the client.
+  [Deploy check](tmp/tasks/sensors/probe-depth-history-1204/README.md#notebook-image)
+
 - Keep the minute alert senders off `k8s-haosu-07` and `k8s-haosu-03`. On December 5, fifteen
   runs of the two archive dead-man checks and the email bridge failed by deadline. Their image
   pulls or container creation waited minutes on a few nodes, and consecutive runs landed on the
