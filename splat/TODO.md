@@ -48,10 +48,14 @@ done.
       skyline and leaves more sky opacity.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
-- [ ] Compare DA3 and PaGeR on the 190-position stitched i360 section. Reuse score maps
-      where source frames and inference settings match. Use the same camera poses, training
-      split, point seeds, and trainer settings for the two models. Compare sky-edge opacity
-      and protected canopy coverage on the same held-out renders.
+- [/] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
+      panorama, and calibration checks qualify reuse of 548 score maps per model. Run the
+      pinned inference images on the remaining 173 views across 46 new positions. Both
+      DA3 masks now cover all 721 views. Train DA3 at 0.50 and 0.90 and PaGeR at 0.50 and
+      0.95 with the same 650 training views,
+      fixed poses, point seeds, and 2,000-step schedule. Compare residual sky opacity and
+      protected canopy coverage on the same 71 held-out renders.
+      [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -81,6 +85,9 @@ done.
   retain separate observation indices. The 190-position stitch keeps all 144 original poses
   unchanged and gives 0.94 m held-out GPS RMS. Native geometry admits 170 training and 20
   evaluation positions. Train the extended section and map the neighboring full-video batches.
+  Batch 14 GPU matching is queued with saved features. Two CPU trials on batch 13 ran
+  out of memory while matching large blocks. Retry with the same saved descriptors and
+  pairs in 80-pair shards, and retain the GPU job on the separate batch.
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
@@ -99,8 +106,12 @@ done.
   two aerial passes with 1.75 px median error on other aerial views. Seven consecutive ground
   markings agree on the post. Shift the ground model 0.34 m east and 0.44 m north and refit its
   height. On the same 64 held-out terrain cells, median and 90th-percentile height disagreement
-  fall from 0.16 m and 0.62 m to 0.13 m and 0.52 m. Check an independent shared landmark before
-  composing the two sources.
+  fall from 0.16 m and 0.62 m to 0.13 m and 0.52 m. On 238 common 0.65 m cells from the
+  trained Gaussian surfaces, median absolute disagreement rises from 0.54 m to 0.57 m.
+  Fit a constant height offset on alternating 2 m spatial groups. Held-out disagreement
+  remains 0.49 m at the median and 1.23 m at the 90th percentile. Locate residual ground
+  error and confirm a second shared landmark before composition.
+  [Trained surface check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-trained-surfaces-vertical-cv.json)
   [Post alignment and held-out terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-post-aligned-surface-proof.json)
   [Aerial and ground post audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-independent-post-proof.json)
   [Ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k).
@@ -125,9 +136,18 @@ done.
   cores and six additional cores. Register 38 more gap candidates and retain 15 after the
   trajectory check. The additional cameras leave the eligible footprint unchanged. Train and
   publish the checked central core at 4,000 steps using 64 training views and four held-out
-  views. Run native geometry checks on the eight surrounding cores. Recover the remaining 16
-  published cores before comparing full splats.
+  views. Publish a second checked 4,000-step patch at core x004-y013. Run native geometry
+  checks on the eight cores around the first patch. The footprint audit
+  finds insufficient evaluation views in 15 of the 16 remaining published cores. Reserve
+  eight additional cameras globally and keep all previously held-out cameras. The planner
+  recovers 13 published cores. Wider contexts on the last three edge cores bring the plan
+  to 99 of 100 published cores, plus seven new cores. Six recovered cores pass native
+  admission and have trainer caches. The other tested cores still have too few retained
+  points in individual views. Resolve those holds before making a full comparison.
+  [Balanced grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-balanced-edge-grid-summary.json)
+  [Native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/p-qualified-grid-geometry-5eafa2f4.json)
   [Checked central patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedcentral4k)
+  [Checked x004-y013 patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedx004y0134k)
   [Gap pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-coverage-gap-pose-audit.json),
   [Independent registration](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-independent-registered-holdouts.json),
   [Checked grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-checked-grid-summary.json),
@@ -217,7 +237,12 @@ done.
   components. The largest component still has 8.23 m held-out horizontal GPS RMS. Twenty-five
   shorter segments cover 438 frames across all eight legs in two telemetry folds. Two tested
   cross-leg seams have independent horizontal p90 error of 2.01 and 1.48 m before translation,
-  and 0.20 and 0.22 m after translation. Confirm the other seams and native patch coverage.
+  and 0.20 and 0.22 m after translation. Bind the saved match database to the native
+  feature indices and confirm 13 of 20 segment links. Two more links pass after fitting
+  height shifts on alternating spatial groups. Six connected groups pass the terrain
+  check. The largest 130-camera group still has 0.54 m horizontal disagreement around
+  its loop and 1.09 m terrain offset. Resolve that group and qualify native patch coverage.
+  [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
   [Short-segment audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-short-subleg-geometry-candidates.json),
   [Independent horizontal seam checks](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-subleg-corrected-seams.json),
   [Held-out terrain audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-leg-terrain-audit.json),
