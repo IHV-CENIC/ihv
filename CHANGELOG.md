@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Recheck the CVAT, YOLO, and SAM stable releases for the planned upgrade. The proposed targets
+  are CVAT 2.84.0, Ultralytics 8.4.227, and torch 2.15.0 with transformers 5.26.0 for the SAM3
+  shim. SAM 3.1 stays a separate video trial. The upgrade waits for the user's choice of
+  versions. [Version research](tmp/tasks/yolo/stack-versions-1205/README.md)
+
 - Add a CVAT instance-mask exporter for YOLO segmentation training. Each accepted CVAT mask
   becomes one polygon under a versioned label profile. A mask with separate parts, no pixels,
   or a one-pixel width stops the conversion, and the manifest counts filled holes. A draft

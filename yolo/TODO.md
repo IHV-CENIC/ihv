@@ -48,9 +48,13 @@ done.
 
 - [WAIT] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
   Wait: the text-prompt checks above and the user's choice of target versions.
-  - [/] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
-    Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
-    Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow.
+  - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
+        Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
+        Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On
+        December 5 the proposed targets are CVAT 2.84.0 for all six parts, Ultralytics 8.4.227,
+        and torch 2.15.0 with transformers 5.26.0 for the SAM3 shim. SAM 3.1 has no
+        transformers support, so it stays a separate trial for the dense video worker.
+        [Version research](../tmp/tasks/yolo/stack-versions-1205/README.md)
   - [WAIT] Back up CVAT data and record rollback images. Build candidate images in Kubernetes.
     Preserve annotations, cloud storage paths, model provenance, and parked replica counts.
     Wait: the version choice and the user's approval of the upgrade.
