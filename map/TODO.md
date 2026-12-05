@@ -39,15 +39,17 @@ done.
         control, and its dataset stage read at most 0.67 GB from disk in 58 seconds.
         [Qualification](../tmp/tasks/dev/june8-big2-retry-20261205/README.md#xmp-reader-qualification)
 
-- [/] Regenerate historical Big survey areas and activate automatic same-day processing in
-  Dagster. Combine compatible captures from each date, then select complete image families for
-  each Big. Measure union coverage with overlap counted once. Preserve prior products and
-  physical sources. Use separate immutable product versions. Admit clear cases and retain
-  explicit holds for ambiguity.
-  - [/] Extend discovery across all historical and future Big captures. Complete native
-    qualification across the discovered physical prefixes. Retain explicit source, coverage and
-    attempt holds. On December 5 each of the 210 discovered sources had a decision: 54
-    qualified, 103 held with a named reason, and 53 absent.
+- [x] Regenerate historical Big survey areas and activate automatic same-day processing in
+      Dagster. Combine compatible captures from each date, then select complete image families
+      for each Big. Measure union coverage with overlap counted once. Preserve prior products
+      and physical sources. Use separate immutable product versions. Admit clear cases and
+      retain explicit holds for ambiguity.
+  - [x] Extend discovery across all historical and future Big captures. Complete native
+        qualification across the discovered physical prefixes. Retain explicit source, coverage
+        and attempt holds. On December 5 each of the 210 discovered sources had a decision: 54
+        qualified, 103 held with a named reason, and 53 absent. The crawl starts again from the
+        survey roots after each pass, and `map_direct_odm_batch_schedule` runs every 10
+        minutes, so new captures enter the same review.
   - [x] Backfill the 31 clear initial products and verify new and previous map products remain
         available. Continue other clear dates while held cases remain under review. On December
         5 all 31 initial and 26 later products were complete and public.
@@ -56,11 +58,21 @@ done.
 
 ## Same-day survey-area recovery
 
-- [ ] Resolve held matches before admitting additional sources. Reconcile absent report members
-      and unreported sources. Review sparse GPS, MRK timing, duplicate exposure IDs, and scan
-      pose. Correct three Big route values in field slots with guarded catalog updates. Qualify
-      complete image families, scan selections, and attempt boundaries for each candidate. The
-      local audit record was not kept.
+- [ ] Resolve the discovery holds that need a source selection. On December 5 the journal held
+      175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
+      coverage, 1 with no physical copy, and 7 that need a selection. Qualify complete image
+      families, scan selections, and attempt boundaries for each candidate. Admitting a product
+      and removing a duplicate copy each need the user's approval. The October 27 record of the
+      three Big route values was not kept.
+      [Journal snapshot](../tmp/tasks/map/product-availability-1205/README.md)
+  - [ ] July 13 Big 2 and Big 3: `DJI_202607131059_002` and `DJI_202607131134_003` overlap 98%
+        and 100%, a possible repeated attempt. Their union covers 97.6% and 97.7%. Compare
+        completeness and image quality, and propose one capture for each Big.
+  - [ ] March 26 Big 3 and Big 4: `DJI_202603261335_001` and `DJI_202603261402_002` visit both
+        areas in turns. Find the attempt boundaries. The pair covers 0.6% of Big 2, so Big 2 is
+        not a candidate for that date.
+  - [ ] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
+        `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object.
 
 - [/] Qualify same-day survey-area recovery for new sources. Preserve the published September
   25 Big 1–4 products and their recorded visual acceptance limits.
@@ -69,9 +81,10 @@ done.
         Compare ordered captures, route progress, coverage, overlap, and image quality. Keep
         repeated attempts separate until selection. Keep missing evidence unknown and reject
         partial captures as complete areas.
-  - [ ] Review edge images and source compatibility. Measure individual and union coverage
-        without double-counting overlap. Verify native geometry and valid coverage for each
-        bounded area plan before catalog publication.
+  - [WAIT] Review edge images and source compatibility. Measure individual and union coverage
+    without double-counting overlap. Verify native geometry and valid coverage for each bounded
+    area plan before catalog publication. Wait: a new Big source. The newest source is from
+    September 25.
 
 ## Sensor charts and map overlays
 
@@ -216,8 +229,14 @@ done.
     - [WAIT] If the temporary source auditor becomes maintained, reuse native transfer
       selection and test plain and suffixed band filenames. Wait: a decision to maintain the
       temporary source auditor.
-  - [/] Verify admitted Jobs use the deployed dense, calibration, GSD, memory, time, shot,
-    GPS-error, and boundary-pixel gates in both modalities.
+  - [WAIT] Verify admitted Jobs use the deployed dense, calibration, GSD, memory, time, shot,
+    GPS-error, and boundary-pixel gates in both modalities. Multispectral passed on December 5.
+    The June 8 Big 2 ODM log shows `feature_quality: high`, `pc_quality: high`,
+    `radiometric_calibration: camera`, `orthophoto_resolution: 0.1`, `ignore_gsd: False`, and
+    `gps_accuracy: 3`. The kept June 17 Big 1 Job has 32 CPUs, 320 GiB memory, and a 48-hour
+    deadline. The 99% boundary-pixel gate passed for all 57 products.
+    [ODM log](../tmp/tasks/dev/june8-big2-retry-20261205/processor.log) Wait: the first
+    admitted RGB Job.
   - [/] Compare gaps, row geometry, and band alignment with source images and retained
     products. Keep source-position, public-metadata, raster-quality, and checkpoint checks
     open.
@@ -226,13 +245,19 @@ done.
   - [SKIP] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve
     an accuracy threshold before an absolute accuracy claim. Blocker: surveyed checkpoints need
     a survey at the site.
-  - [/] Verify that public sorted-ODM STAC metadata marks absolute accuracy as unverified.
-    - [WAIT] Check the first automatically published product for each modality. Wait: the first
-      automatically published RGB and multispectral products.
-  - [/] Add source RTK solution and correction-age summaries to future products.
+  - [WAIT] Verify that public sorted-ODM STAC metadata marks absolute accuracy as unverified.
+    Wait: the RGB check below.
+    - [WAIT] Check the first automatically published RGB product. On December 5 three public
+      multispectral items had `absolute_accuracy_status: unverified`.
+      [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: the first automatically
+      published RGB product.
+  - [WAIT] Add source RTK solution and correction-age summaries to future products. Wait: the
+    RGB check below.
     [RTK and GCP audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
-    - [WAIT] Verify the summary on the next admitted public RGB and multispectral STAC
-      products. Wait: the next admitted public RGB and multispectral STAC products.
+    - [WAIT] Verify the summary on the next admitted public RGB STAC product. On December 5
+      three public multispectral items had `source_rtk_summary`.
+      [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: the next admitted public
+      RGB product.
 
 - [WAIT] Diagnose the concurrent RGB processor and controller failures. Recover termination or
   host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
@@ -243,8 +268,6 @@ done.
   Wait: the user's approval of an isolated full-source RGB trial. On December 4 no October 15
   Pod remained, and the namespace cannot read host logs. Only a new trial with failure capture
   can supply evidence.
-
-<!-- working-on: Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial. -->
 
 - [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
   Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row variation.
@@ -311,38 +334,47 @@ done.
         audit exists. Resolve each of the 21 processing holds by source recovery, verified
         video frames with GPS, or a recorded scope decision. Track ODM failures under the
         orthomosaic task below.
-    - [ ] Check the March 3 repair and N-only positions against independent control. Revisit
-          their visual scopes and the two retired standalone G COG objects after the position
-          audit. Do not claim precise ground position from the current raster comparisons.
+    - [SKIP] Check the March 3 repair and N-only positions against independent control. Revisit
+      their visual scopes and the two retired standalone G COG objects after the position
+      audit. Do not claim precise ground position from the current raster comparisons. Blocker:
+      no independent ground control exists. Surveyed checkpoints need a survey at the site.
     - [ ] Verify May 25 Big 3 D-video intrinsics independently and screen full-route geometry.
           Select sharp crop-only frames before a raster trial; the file-boundary model is
           local.
-    - [ ] If the camera and full-route checks pass, run an isolated multi-pass RGB raster
-          trial. Check native valid pixels, row geometry, and optical crop coverage before any
-          public raster. Keep F TIFFs out of the native multispectral path.
-    - [ ] Fix May 29 Cb's SW3 path. Check the video camera settings and independent ground
-          control, then estimate the roof-pair geometry again and test the full path. Keep the
-          Cb raster held.
-  - [/] Diagnose cross-source pose jumps in the July 27 Big 1–4 mosaic. Verify a complete
-    replacement before restoring the held public raster asset. See
+    - [WAIT] If the camera and full-route checks pass, run an isolated multi-pass RGB raster
+      trial. Check native valid pixels, row geometry, and optical crop coverage before any
+      public raster. Keep F TIFFs out of the native multispectral path. Wait: the May 25 Big 3
+      camera and route checks above.
+    - [SKIP] Fix May 29 Cb's SW3 path. Check the video camera settings and independent ground
+      control, then estimate the roof-pair geometry again and test the full path. Keep the Cb
+      raster held. Blocker: independent ground control needs a survey at the site.
+  - [WAIT] Diagnose cross-source pose jumps in the July 27 Big 1–4 mosaic. Verify a complete
+    replacement before restoring the held public raster asset. Four separate July 27 products,
+    one for each Big (`784d6a64`, `f0b377f5`, `7ec7c7bd`, `ac93e0b0`), are complete and public.
+    Wait: the user's decision whether the held combined mosaic still needs a replacement. See
     [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
-    - [/] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
-      across all four route boundaries. Verify row shape, band alignment, and native valid
-      pixels before removing the public quality hold.
-      - [ ] Restore Big 1 coverage in a separate candidate using the early 465-shot `1158_001`
-            group without reopening the held camera jump. Keep the public hold.
-      - [ ] Qualify the private July 27 disjoint mosaic before any public replacement.
-        - [ ] Resolve the 22 NIR and four RedEdge grid points without reliable band matches,
-              concentrated in Big 3 and Big 4. Inspect stable edges or obtain another
-              independent band check at the exact listed points. Reconcile the earlier 100 m
-              `north_road` NIR and `central_road` RedEdge edge shifts with their conflicting
-              exact-window SIFT and high-pass results; see
-              [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
-        - [ ] Resolve cross-date position variation before publication. Stable-road or phase
-              checks now support the four August 11 windows that lacked broad SIFT support, but
-              western Big 4's SIFT and phase offsets differ. August 17 differs from July 27 by
-              about 1–3 m in supported Big 2–4 windows and supplies no surveyed control. Check
-              stable landmarks across dates and record any remaining placement conflict.
+    - [WAIT] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks
+      and across all four route boundaries. Verify row shape, band alignment, and native valid
+      pixels before removing the public quality hold. Wait: the decision above.
+      - [x] Restore Big 1 coverage in a separate candidate using the early 465-shot `1158_001`
+            group without reopening the held camera jump. Keep the public hold. Product
+            `784d6a64` uses only `DJI_202607271158_001` (2,320 images) and is public.
+            [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
+      - [WAIT] Qualify the private July 27 disjoint mosaic before any public replacement. Wait:
+        the decision above.
+        - [WAIT] Resolve the 22 NIR and four RedEdge grid points without reliable band matches,
+          concentrated in Big 3 and Big 4. Inspect stable edges or obtain another independent
+          band check at the exact listed points. Reconcile the earlier 100 m `north_road` NIR
+          and `central_road` RedEdge edge shifts with their conflicting exact-window SIFT and
+          high-pass results; see
+          [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
+          Wait: the decision above.
+        - [WAIT] Resolve cross-date position variation before publication. Stable-road or phase
+          checks now support the four August 11 windows that lacked broad SIFT support, but
+          western Big 4's SIFT and phase offsets differ. August 17 differs from July 27 by
+          about 1–3 m in supported Big 2–4 windows and supplies no surveyed control. Check
+          stable landmarks across dates and record any remaining placement conflict. Wait: the
+          decision above.
   - [WAIT] On the next approved acceptance batch, use the tested root-depth transfer owner
     without the historical controller overlay. Preserve terminal v23 as evidence. Verify nested
     and foreign media stay in their source folders and out of ODM scratch. See `README.md` and
@@ -363,65 +395,87 @@ done.
     [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md),
     and the orthomosaic task below. Wait: the resolved holds and moves above.
 
-- [ ] Finish one-product, same-day mosaic views across their assigned boundaries.
-  - [ ] Review August 4 Big 4's 2,472,297 missing pixels inside the source grid. Hold its clip
+- [WAIT] Finish one-product, same-day mosaic views across their assigned boundaries. Wait: the
+  July 27 decision and the next same-day group below.
+  - [x] Review August 4 Big 4's 2,472,297 missing pixels inside the source grid. Hold its clip
         until source quality and valid coverage pass; Big 1–3 are already public.
-    - [ ] Find original same-day source coverage for the southern strip or verify an alternate
+    - [x] Find original same-day source coverage for the southern strip or verify an alternate
           reconstruction from the selected frames. If neither can fill the gap, record the Big
           4 view as unavailable for August 4. Repeat native valid-pixel and optical review
           before any publication. Do not use the separate August 7 capture as August 4 source.
-  - [ ] Complete the held July 27 combined product and its boundary views only after its
-        geometry passes. Keep August 7 separate from August 4 and separate survey sessions
-        distinct.
-  - [ ] Check source overlap and capture settings before admitting another same-day group. For
-        each accepted product, keep one full `All` mosaic, attach typed clips to that item,
-        measure native valid pixels, and verify public tiles and saved map views. See
-        [COMBINED_MISSION_RASTER_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md)
-        and
-        [MISSION_CONTINUATION_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md).
+          Product `b21785df` uses one August 4 capture (`DJI_202608041242_006`). All 8 of its
+          eligible fields pass the 99% native valid-pixel gate, and the item is public with
+          `coverage: partial` (route union 92.1%).
+          [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
+  - [WAIT] Complete the held July 27 combined product and its boundary views only after its
+    geometry passes. Keep August 7 separate from August 4 and separate survey sessions
+    distinct. Wait: the July 27 decision above.
+  - [WAIT] Check source overlap and capture settings before admitting another same-day group.
+    For each accepted product, keep one full `All` mosaic, attach typed clips to that item,
+    measure native valid pixels, and verify public tiles and saved map views. See
+    [COMBINED_MISSION_RASTER_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/COMBINED_MISSION_RASTER_AUDIT.md)
+    and
+    [MISSION_CONTINUATION_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MISSION_CONTINUATION_REVIEW.md).
+    Wait: the next same-day group.
 
-- [ ] Confirm July 27 H4 canopy clearance before another salvage test. Obtain the flight path
-      or independent terrain and canopy heights; the May 28 surface model's height reference
-      and July fit remain unverified. Then test an isolated RGB-guided or alternate-primary
-      approach and verify geometry before replacing the published layer. See
-      [JULY27_H4_FLIGHT_SETTINGS.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md).
+- [SKIP] Confirm July 27 H4 canopy clearance before another salvage test. Obtain the flight
+  path or independent terrain and canopy heights; the May 28 surface model's height reference
+  and July fit remain unverified. Then test an isolated RGB-guided or alternate-primary
+  approach and verify geometry before replacing the published layer. See
+  [JULY27_H4_FLIGHT_SETTINGS.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_H4_FLIGHT_SETTINGS.md).
+  Blocker: no flight log or canopy survey for July 27 was found. Only the field team can supply
+  either.
 
-- [ ] Reconcile the December 16, 2025 H4 full-resolution COG and recovery record. **Deferred,
-      low priority.** Keep pre-2026 work parked and preserve the current public object and
-      unqualified recovery state.
-      [Recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md)
-  - [/] Define and verify valid-pixel semantics for the four-band float32 orthophoto. Produce a
-    native-grid masked COG without repeating the full ODM render.
-    - [/] Scan the full native grid and verify base pixels, valid mask, overviews, and boundary
-      coverage.
-      - [/] Rerun the corrected mask and verify native H4 valid pixels and S3 readback.
-        - [ ] Select an isolated conversion trial. Verify TIFF bytes and retain the saved Job
-              definition, diagnostics, and reviewed-range failure.
-              [Failed workload review](../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md)
-  - [ ] Verify the public COG, coverage, preview, STAC item, and source URI before replacement.
-        Repair the failed approval state and write the completion report after verification.
+- [WAIT] Reconcile the December 16, 2025 H4 full-resolution COG and recovery record.
+  **Deferred, low priority.** Keep pre-2026 work parked and preserve the current public object
+  and unqualified recovery state. Wait: the user resumes pre-2026 work.
+  [Recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md)
+  - [WAIT] Define and verify valid-pixel semantics for the four-band float32 orthophoto.
+    Produce a native-grid masked COG without repeating the full ODM render. Wait: the deferral
+    above.
+    - [WAIT] Scan the full native grid and verify base pixels, valid mask, overviews, and
+      boundary coverage. Wait: the deferral above.
+      - [WAIT] Rerun the corrected mask and verify native H4 valid pixels and S3 readback.
+        Wait: the deferral above.
+        - [WAIT] Select an isolated conversion trial. Verify TIFF bytes and retain the saved
+          Job definition, diagnostics, and reviewed-range failure.
+          [Failed workload review](../k8s/monitoring/incidents/2026-10-04-completed-failed-followup.md)
+          Wait: the deferral above.
+  - [WAIT] Verify the public COG, coverage, preview, STAC item, and source URI before
+    replacement. Repair the failed approval state and write the completion report after
+    verification. Wait: the deferral above.
 
 - [/] Finish processing and publication for the September 18 sorted assignments.
-  - [ ] Resolve the four orientation-held entries without retrying their combined failed Jobs:
+  - [x] Resolve the four orientation-held entries without retrying their combined failed Jobs:
         February 8 Cb, Cb+Cc, and P, plus August 7 P+Q. Keep separately reviewed Cc products
-        under their physical source and actual capture scope.
+        under their physical source and actual capture scope. All four stay excluded under the
+        September 20 capture-eligibility rule in
+        [ODM_QUALITY.md](ODM_QUALITY.md#capture-eligibility). Cb (513 of 513 RGB headers near
+        −65°) and P (302 of 303) are oblique. Cb+Cc (298 of 697) and P+Q (123 of 348) are
+        mixed, and the rule does not let a run drop the oblique images. Their sources stay
+        preserved.
+        [Orientation audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md)
   - [ ] Diagnose and retry the three nadir-screened failures: July 24 Ca–Cc, August 7 B North,
         and May 25 Big 1. Their all-image metadata preflights passed, but the old failed Jobs
         have no retained checkpoint objects at their configured paths. Persist processor logs
-        and verify raster quality and live catalog items before completion.
+        and verify raster quality and live catalog items before completion. May 25 Big 1 is
+        done: survey-area product `83ac45a2` replaced it and is public. The August 7 B North
+        hold has its own task above. [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
     - [ ] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
       - [ ] Count native valid pixels across Ca, Cb, and Cc; map the internal gaps and edge
             defects. Check the omitted shots and compare all bands with native source images
             before any repair or publication.
-  - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
-        a verified raster before retrying publication. See
-        [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
-  - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS
-        before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.
-        Complete COG conversion, STAC registration, and public map checks before counting a set
-        as published. See
-        [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md).
+  - [SKIP] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence
+    and a verified raster before retrying publication. See
+    [JULY24_F_RECOVERY.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY24_F_RECOVERY.md).
+    Blocker: a new F capture from the field team.
+  - [WAIT] For video-only or insufficient-photo inputs, require verified frame extraction and
+    GPS before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.
+    Complete COG conversion, STAC registration, and public map checks before counting a set as
+    published. See
+    [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md).
+    Wait: a video-only set with verified frames and GPS is proposed for a mosaic.
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
   this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the

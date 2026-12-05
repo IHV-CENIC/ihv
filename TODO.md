@@ -8,6 +8,15 @@ done.
 
 ### Urgent
 
+- [WAIT] Restore CVAT data access on the backend server. On December 5 the West CVAT data claim
+  `cvat-backend-data-west-v1` had a broken mount on `k8s-gpu-2.ucsc.edu` and `fiona8.ucsc.edu`.
+  The running server on `k8s-gpu-2.ucsc.edu` gets "Permission denied" on `/home/django/data`.
+  The annotation, export, and utils workers could not start for up to 6 days. At 21:55 UTC the
+  three stopped worker Pods were saved and deleted. Their new Pods run on other nodes and pass
+  read and write checks. [Evidence](tmp/tasks/yolo/cvat-node-mount-1205/README.md) Wait: the
+  user's approval to restart the `cvat-backend-server` Deployment, which stops CVAT for about
+  one minute.
+
 - [x] Send critical alerts at once and other alerts in a digest every 4 hours. The user chose
       this on December 4. Alert-pipeline, service-risk, and late-backup alerts
       (`severity: critical`) keep immediate failing and recovery messages. All warnings go into
@@ -591,8 +600,10 @@ done.
 
 ### Maintenance
 
-- [ ] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or late
-      Job in its task, with the saved logs. The check sends no message.
+- [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
+  late Job in its task, with the saved logs. The check sends no message. The December 5 rerun
+  at 16:30 UTC found the same 5 failures and no late Job.
+  [Rerun](tmp/tasks/dev/data-protection-check-1205/README.md) Wait: the December 6 run.
 
 ## Deferred
 
