@@ -119,10 +119,11 @@ done.
     - [x] Keep the basemap vineyard green from showing through blocks without readings. The
           basemap turns gray while an overlay shows, also after a basemap switch, and its
           colors return when the overlay clears.
-    - [/] Stop the console errors after a basemap switch. The catalog visibility and opacity
-      effect styled imagery layers before `style.load` added them again. One switch logged 300
-      errors. `applyCatalogRasterState` now skips absent layers. The local build logs no errors
-      on a switch and keeps the imagery. Next: roll it out with the next frontend image.
+    - [x] Stop the console errors after a basemap switch. The catalog visibility and opacity
+          effect styled imagery layers before `style.load` added them again. One switch logged
+          300 errors. `applyCatalogRasterState` now skips absent layers. Production image
+          `sha256:5e024955` logged no errors or warnings in five switches on 2026-12-05 00:22
+          UTC, also with **Color by** on.
     - [x] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays. Each layer has a visibility toggle and opacity.
           The legend scale comes from all map sensors, so it stays the same when sensors are
