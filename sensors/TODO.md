@@ -178,19 +178,20 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Analysis and dashboards
 
-- [/] Load long chart windows in full. ATMOS reports every 30 seconds, so a window longer than
-  about 7 days exceeds the 20,000 readings that the map chart reads in four pages. The API
-  returns the oldest readings first, so the chart loses the newest readings and warns. Return
-  interval summaries from the public API for the chart interval, and decode matric frames
-  before they are summarized.
-  [Window check](../tmp/tasks/map/sensor-verify-1205/README.md#partial-history)
+- [x] Load long chart windows in full. ATMOS reports every 30 seconds, so a window longer than
+      about 7 days exceeds the 20,000 readings that the map chart reads in four pages. The API
+      returns the oldest readings first, so the chart loses the newest readings and warns.
+      Return interval summaries from the public API for the chart interval, and decode matric
+      frames before they are summarized.
+      [Window check](../tmp/tasks/map/sensor-verify-1205/README.md#partial-history)
   - [x] Add `/anonymous/v1/summaries` to the public API. Return the count, mean, minimum,
         maximum, and first and last times of each alias in each interval, aligned to the window
         start. Decode ATMOS and matric frames before they are summarized. Stream the standby
         response, and give summaries a separate, smaller query limit.
         [Live check](../tmp/tasks/dev/map-chart-summaries/README.md)
-  - [ ] Load the map chart from summaries. Merge the loaded intervals into a coarser interval
+  - [x] Load the map chart from summaries. Merge the loaded intervals into a coarser interval
         without a new read, and read again for a finer one.
+        [Live check](../tmp/tasks/dev/map-chart-summaries/README.md#frontend-deploy-december-5)
 
 - [SKIP] Qualify EM500-CO2 temperature correction beside a colocated, aspirated air reference.
   Confirm local exposure, wind and timestamp meaning. Set the acceptance tolerance before
