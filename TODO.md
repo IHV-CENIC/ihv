@@ -551,9 +551,15 @@ done.
   Image `ihv-alert-audit-postgres` adds that account and passed a local build and a peer
   authentication check.
   [UID 70 image](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#uid-70-image)
-  Next: publish the image, then repeat the trial without `retentionPolicy`. Six Pods read West
-  claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December 3
-  moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
+  The repeat at 08:42 UTC used the published image with the tag `18.7-ihv.1` and no
+  `retentionPolicy`. The database was down for about 3 minutes. WAL archiving works, and the
+  first base backup completed at 08:48 UTC. A drill cluster in East recovered from the archive
+  and matched the West rows at 08:47 UTC. The failure alert now fires only while the newest
+  archive attempt failed, so a short S3 outage does not page.
+  [Repeat](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#repeat-on-december-5-with-the-uid-70-image)
+  Next: apply WAL archiving to the next database in the design. Six Pods read West claims from
+  nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December 3 moved five of
+  them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
   [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At 03:58
   UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
   preference comes from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in
@@ -561,6 +567,11 @@ done.
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without the user's approval for that object, because an operator can delete its
   claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
+  - [WAIT] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
+    `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
+    `rook-ceph-block-east`. Wait: the user's approval of each deletion.
+  - [ ] Move the East mirror `ihv-alert-audit-postgres-east` to the archive image. It still
+        runs Alpine PostgreSQL 18.6, and it cannot archive WAL after a failover to East.
 
 ### Maintenance
 

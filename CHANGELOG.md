@@ -2,6 +2,16 @@
 
 ## 2026-12-05
 
+- Archive WAL from the West alert-audit database, and prove a restore from the archive. CI
+  published `ihv-alert-audit-postgres`, and tag `18.7-ihv.1` names its digest, because
+  CloudNativePG reads the PostgreSQL version from the tag. The cluster moved to that image at
+  08:42 UTC with archiving and no retention policy, and the database was down for about 3
+  minutes. The first base backup completed at 08:48 UTC. Drill cluster
+  `ihv-alert-audit-wal-drill-east` recovered in East and matched the West rows at 08:47 UTC.
+  `IHVAlertAuditWALArchiveFailing` now fires only while the newest archive attempt failed, so a
+  three-minute S3 outage that recovers does not page. The cluster manifest matches live.
+  [Repeat](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#repeat-on-december-5-with-the-uid-70-image)
+
 - Move the InfluxDB standby to West storage and West nodes. The standby stopped at 08:07:51
   UTC, a copy Job moved its 730 MB data directory to claim `influxdb-standby-west-data` and
   matched all 2,839 files, and the standby was ready at about 08:24:50 UTC. The registry now
