@@ -182,6 +182,13 @@ done.
 
 ### Priority
 
+- [ ] Bound the native build Job inventory in `NativeBuild.require_idle`. It reads all 2,147
+      Jobs in `ihv-cenic` (54 MB of JSON on December 5) to find the `ihv-review-` build Jobs.
+      On December 5 the read passed its 60-second limit once and failed CI job 206673. Label
+      new build Jobs and select them by label, or read only the fields the check needs. Keep
+      the check strict for an unfinished build Job that has no label.
+      [Timeout](tmp/tasks/dev/image-build-inventory-1205/README.md)
+
 - [x] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
       parallel test run on macOS failed once in three runs, because the FIFO open returned
       `EINTR` and `_run_colmap_gpu_mapper` missed the CPU fallback. Under bash 5 the same race
