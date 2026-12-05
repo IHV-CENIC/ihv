@@ -82,7 +82,8 @@ done.
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping
         source. Discovery held them as a conflict because neither copy had images. The fix
-        holds them as absent after the next Dagster deploy.
+        holds them as absent after the next Dagster deploy. Its verified review image is
+        `ihv-map-dagster@sha256:7c7efc1637c8…`.
         [Comparison](../tmp/tasks/map/june26-copies-1205/README.md)
   - [WAIT] Each June 26 sorted copy is missing one `F` video. The unsorted copy holds only a 1
     GiB partial chunk of that video. Wait: the user's re-upload of the two videos and approval
@@ -233,9 +234,9 @@ done.
     [Recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md)
     Wait: the owner-side trash check or backup above.
 
-- [/] Validate the quality-focused ODM policy on new RGB and multispectral work. Record RTK
+- [WAIT] Validate the quality-focused ODM policy on new RGB and multispectral work. Record RTK
   solution and correction age. Base holds on position conflicts and the quality gates. Keep
-  absolute accuracy unverified until surveyed checks pass.
+  absolute accuracy unverified until surveyed checks pass. Wait: the subtasks below.
   - [WAIT] If the temporary workspace audit becomes maintained, use one owner for COPY
     selection and file classification. Test raw-image, startup-created, and mounted files.
     Wait: a decision to maintain the temporary workspace audit.
@@ -255,11 +256,13 @@ done.
     deadline. The 99% boundary-pixel gate passed for all 57 products.
     [ODM log](../tmp/tasks/dev/june8-big2-retry-20261205/processor.log) Wait: the first
     admitted RGB Job.
-  - [/] Compare gaps, row geometry, and band alignment with source images and retained
+  - [WAIT] Compare gaps, row geometry, and band alignment with source images and retained
     products. Keep source-position, public-metadata, raster-quality, and checkpoint checks
     open.
     [Native qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
-    - [ ] Resolve northern NIR support and row variation. Complete RGB and full-scene checks.
+    Wait: the subtask below.
+    - [WAIT] Resolve northern NIR support and row variation. Complete RGB and full-scene
+      checks. Wait: the June 22 Big 2 grouped trial below and the first admitted RGB Job.
   - [SKIP] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve
     an accuracy threshold before an absolute accuracy claim. Blocker: surveyed checkpoints need
     a survey at the site.
@@ -287,10 +290,14 @@ done.
   Pod remained, and the namespace cannot read host logs. Only a new trial with failure capture
   can supply evidence.
 
-- [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
-  Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row variation.
-  Preserve both source folders, the current gates, native output, and retained products.
+- [WAIT] Resolve June 22 Big 2 shot loss and raster variation before another full spectral
+  trial. Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row
+  variation. Preserve both source folders, the current gates, native output, and retained
+  products. The grouped plan's metadata preflight passed on October 15, and the journal keeps
+  the June 22 Big 2 operator hold. The next step is a full grouped trial with 32 CPUs, 320 GiB,
+  and up to 48 hours.
   [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
+  Wait: the user's approval of the full grouped trial.
 
 - [WAIT] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
   only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
