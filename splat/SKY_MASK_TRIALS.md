@@ -138,6 +138,12 @@ four settings. The SegFormer control retains more of the skyline band and leaves
 sky opacity. The foreground scores measure the masked region, which differs from
 native whole-image PSNR.
 
+Viewer review finds stippled foreground in the DA3 0.50, DA3 0.90, PaGeR 0.50,
+and PaGeR 0.95 exports. PaGeR 0.95 leaves more visible blue. All four exports share
+the same geometry and 640 px input images. Keep them as sky-mask controls. The
+shared texture defect needs a separate comparison of camera coverage, seed support,
+and input resolution.
+
 The DA3 boundary mask uses 0.50 inside the SegFormer sky and 0.95 outside it. Compared
 with DA3 0.90, it leaves 1.80 percentage points more sky-edge opacity and 4.50 points
 less protected skyline below half opacity. With the same boundary rule, PaGeR retains

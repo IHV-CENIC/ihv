@@ -307,7 +307,8 @@ done.
   interleaved cells, but its 90th-percentile error stays above 1.1 m on contiguous
   strips held out in either direction. Keep the single drone terrain layer while
   improving trained surfaces and source overlap.
-  Review confirms the retained 4.2 m² i360 region still shows visible sky. A source-pixel
+  The reviewed composite shows a small, low-detail aerial patch and a narrow
+  i360 contribution with visible sky in the retained 4.2 m². A source-pixel
   check flags only four conservative blue centers and one projects onto green foreground
   in the held-out views. Keep the original PLY. Save the same 128 training and 16 evaluation
   views for a DA3 mask comparison before changing the composite. DA3 scores all 144 views.
@@ -399,6 +400,10 @@ done.
   composes 1.03 million Gaussians in 11 seconds. Peak child memory is 1.09 GiB. The release
   worker verifies the complete public object and samples its bounds in one cluster-side read.
   A 49 MB public patch reproduces the previous bounds and SHA-256 in 4.44 seconds.
+  Viewer review finds low detail in the small x003-y004 and x003-y005 patches.
+  The x003-y005 patch looks slightly sharper. Each final-grid cell spans about 17 m
+  by 13 m. The reviewed x004-y013 and central patches look good with limited detail.
+  Finish the fixed-setting coverage comparison before raising training resolution.
   [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
   [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
   [16-core composition proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-load-proof.json)
@@ -547,7 +552,8 @@ done.
   joins. Preserve the pose-checked coverage and assess the seams in the viewer.
   A bounded queue advances the remaining admitted legs.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
-  viewer renders all 462,918 Gaussians. Visual review finds uneven sharpness within leg 5.
+  viewer renders all 462,918 Gaussians. The full-leg preview looks blurry across most
+  of its area, with sharper local sections.
   A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells
   in the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components.
   The strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area.
