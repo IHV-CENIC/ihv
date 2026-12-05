@@ -162,6 +162,9 @@ done.
   rises from 15.68 to 32.47 m/s. Keep this model out of training. Start global mapping
   in batches 11 and 15 from their saved match databases. The first retry corrects the
   runtime to include the existing window planner and pose reporter.
+  Batches 11 and 15 map all 48 positions in seven windows. Each window fails the independent
+  trajectory checks. The best GPS RMS is 6.25 m in batch 11 and 4.59 m in batch 15.
+  Keep them out of the stitch.
 
   Drone legs 3 and 4 cover the later extension. Rectifying their images and the i360 images
   onto independent 3DEP terrain gives candidate shifts that differ by 3.25–9.54 m across
@@ -170,8 +173,8 @@ done.
   Bind the exact prepared frame indices after the timestamp-derived list fails validation.
   Feature extraction saves a 288-view checkpoint. CUDA matching is queued from that checkpoint.
   While the GPU matcher waits for capacity, run the qualified bounded CPU match on the same
-  feature database. Route its result to the same structure-backed registration and check it
-  against the independent overlap before using it.
+  feature database. It saves 829 verified pairs covering all 72 positions. The strict
+  structure-backed mapper retains 676 pairs and runs the independent overlap check.
   [Optical-flow trajectory audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-tracked-keypoint-window/pose-receipt/audit.json)
   [Global mapper batch 6](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b06-global-v2/trajectory-audit.json)
   [Global mapper batch 12](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v2/trajectory-audit.json)
@@ -283,7 +286,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Twenty of 105 cores have verified exports in the composition queue. Core x004-y016
+  Twenty-four of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
