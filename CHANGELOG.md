@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+- Admit the approved June 8 Big 2 processor. Metadata Job `555e749d` read all 3,728 images, and
+  the user approved the retry. The deployed code queued it after a server dry run of the
+  processor. A guarded write between scheduled ticks added the queued entry to the survey
+  journal. The 08:50 UTC tick created processor `…-big-d70c2349` (UID `333da5e1`) at 08:53 UTC
+  on a West node, and the journal shows `local_odm_submitted`.
+  [Retry](tmp/tasks/dev/june8-big2-retry-20261205/README.md)
+
 - Archive WAL from the West alert-audit database, and prove a restore from the archive. CI
   published `ihv-alert-audit-postgres`, and tag `18.7-ihv.1` names its digest, because
   CloudNativePG reads the PostgreSQL version from the tag. The cluster moved to that image at
