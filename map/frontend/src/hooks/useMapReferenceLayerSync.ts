@@ -22,12 +22,14 @@ import {
   type SensorOverlay,
   type SensorOverlayBlocks,
 } from "../sensorOverlay";
+import { chartedDeviceFeatures, type ChartedDeviceColors } from "../sensorView";
 import type { Boundary, Sensor, Viewport } from "../types";
 
 type UseMapReferenceLayerSyncOptions = {
   boundaries: Boundary[];
   boundariesVisible: boolean;
   boundaryOpacity: number;
+  chartedDevices: ChartedDeviceColors;
   mapReady: boolean;
   mapRef: RefObject<MapLibre.Map | null>;
   sensors: Sensor[];
@@ -50,6 +52,7 @@ export function useMapReferenceLayerSync({
   boundaries,
   boundariesVisible,
   boundaryOpacity,
+  chartedDevices,
   mapReady,
   mapRef,
   sensors,
@@ -121,9 +124,12 @@ export function useMapReferenceLayerSync({
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map || !sensors.length) return;
-    const visibleFeatures = sensorOverlayFeatures(
-      sensors.filter(({ enabled }) => enabled).map(({ feature }) => feature),
-      sensorOverlay,
+    const visibleFeatures = chartedDeviceFeatures(
+      sensorOverlayFeatures(
+        sensors.filter(({ enabled }) => enabled).map(({ feature }) => feature),
+        sensorOverlay,
+      ),
+      chartedDevices,
     );
     const source = map.getSource(SENSOR_SOURCE_ID);
     if (source && isGeoJsonSource(source)) {
@@ -155,6 +161,7 @@ export function useMapReferenceLayerSync({
       map.setPaintProperty("ihv-sensor-labels", "text-opacity", sensorOpacity / 100);
     }
   }, [
+    chartedDevices,
     mapReady,
     mapRef,
     sensors,

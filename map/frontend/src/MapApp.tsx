@@ -22,7 +22,11 @@ import { useMapCatalogLayerSync } from "./hooks/useMapCatalogLayerSync";
 import { useMapReferenceLayerSync } from "./hooks/useMapReferenceLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
 import { useSensorOverlay } from "./hooks/useSensorOverlay";
-import { overlayFromChart, type SensorOverlaySelection } from "./sensorView";
+import {
+  overlayFromChart,
+  type ChartedDeviceColors,
+  type SensorOverlaySelection,
+} from "./sensorView";
 import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
 import { BASEMAPS } from "./mapBasemap";
 import type { Basemap, SensorHistoryFocus } from "./types";
@@ -114,6 +118,8 @@ export default function MapApp() {
     styleRevision,
   });
   const sensorOverlay = useSensorOverlay(sensorOverlaySelection, sensors);
+  // Chart colors of the devices in the last loaded history chart, by inventory device name.
+  const [chartedDevices, setChartedDevices] = useState<ChartedDeviceColors>(() => new Map());
   useMapReferenceLayerSync({
     boundaries,
     boundariesVisible: layerDisplay.isVisible("boundaries"),
@@ -122,6 +128,7 @@ export default function MapApp() {
     mapRef,
     sensors,
     sensorsVisible,
+    chartedDevices,
     sensorOverlay: sensorOverlay.overlay,
     sensorOverlayBlocks: sensorOverlay.blocks,
     sensorOpacity: layerDisplay.opacity("sensors"),
@@ -195,6 +202,8 @@ export default function MapApp() {
             setDisclosures={setDisclosures}
           />
           <SensorControls
+            hasChartedDevices={chartedDevices.size > 0}
+            onClearChartedDevices={() => setChartedDevices(new Map())}
             onOpenHistory={setSensorHistoryFocus}
             overlayControls={
               <SensorOverlayControls
@@ -316,11 +325,13 @@ export default function MapApp() {
           >
             <SensorHistoryDialog
               focus={sensorHistoryFocus}
+              onChartDevices={setChartedDevices}
               onClose={() => setSensorHistoryFocus(undefined)}
               onShare={(chart) =>
                 setSensorOverlaySelection((current) => overlayFromChart(current, chart))
               }
-              overlay={sensorOverlaySelection}
+              overlay={sensorOverlay.overlay}
+              overlaySelection={sensorOverlaySelection}
             />
           </Suspense>
         ) : null}

@@ -12,6 +12,17 @@ import type { MapFeature } from "./types";
 export const SENSOR_OVERLAY_STATISTICS = ["latest", "mean", "min", "max"] as const;
 export type SensorOverlayStatistic = (typeof SENSOR_OVERLAY_STATISTICS)[number];
 
+/** Control and heading names of the overlay statistics. */
+export const SENSOR_OVERLAY_STATISTIC_LABELS: Record<SensorOverlayStatistic, string> = {
+  latest: "Latest reading",
+  mean: "Mean",
+  min: "Minimum",
+  max: "Maximum",
+};
+
+/** Show an overlay value with four significant digits. */
+export const formatOverlayValue = (value: number) => Number(value.toPrecision(4)).toString();
+
 /** Marker color for a map sensor without a reading, or with a name that is not unique. */
 export const NO_READING_COLOR = "#8b9590";
 
@@ -127,6 +138,29 @@ export function sensorOverlayModel(
     missing: [...names].filter((name) => !byDevice.has(name) && !shared.has(name)).sort(),
     ambiguous,
   };
+}
+
+/**
+ * Return the map value text and marker color of one device for a chart row.
+ *
+ * A device without a map marker, or an alias without a device, has no map color. A map device
+ * without a reading, or with a shared name, shows the gray marker color.
+ */
+export function sensorOverlayDeviceValue(
+  overlay: SensorOverlay,
+  deviceName: string | null,
+): { text: string; color: string | null } {
+  const shown = deviceName === null ? undefined : overlay.devices.get(deviceName);
+  if (shown)
+    return {
+      text: `${formatOverlayValue(shown.value)} ${overlay.measurement.unit}`,
+      color: shown.color,
+    };
+  if (deviceName !== null && overlay.missing.includes(deviceName))
+    return { text: "No reading", color: NO_READING_COLOR };
+  if (deviceName !== null && overlay.ambiguous.includes(deviceName))
+    return { text: "Shared name", color: NO_READING_COLOR };
+  return { text: "Not on the map", color: null };
 }
 
 /**

@@ -25,6 +25,8 @@ import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 
 type SensorControlsProps = {
+  hasChartedDevices: boolean;
+  onClearChartedDevices: () => void;
   onOpenHistory: (focus: SensorHistoryFocus | null) => void;
   overlayControls: ReactNode;
   disclosures: Record<string, boolean>;
@@ -39,6 +41,8 @@ type SensorControlsProps = {
 
 /** Group sensors by block or type and control their visibility in the map source. */
 export function SensorControls({
+  hasChartedDevices,
+  onClearChartedDevices,
   onOpenHistory,
   overlayControls,
   disclosures,
@@ -87,6 +91,14 @@ export function SensorControls({
       <Button onClick={() => onOpenHistory(null)} type="button" variant="outline">
         Open sensor history
       </Button>
+      {hasChartedDevices && (
+        <p className="dataset-meta">
+          A ring in its chart color marks each charted device on the map.{" "}
+          <Button onClick={onClearChartedDevices} size="sm" type="button" variant="link">
+            Clear the rings
+          </Button>
+        </p>
+      )}
       <FeatureSelectionActions
         ariaLabel="Sensor selection actions"
         className="sensor-selection-actions"

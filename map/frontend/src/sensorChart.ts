@@ -117,6 +117,13 @@ export function deviceLabel(device: SensorDevice): string {
   return device.label ?? device.name;
 }
 
+/** Return the label and block that follow an alias, with a leading space, or an empty string. */
+export function deviceText(device: SensorDevice | null): string {
+  return device
+    ? ` ${deviceLabel(device)}${device.block ? ` · Block ${device.block}` : ""}`
+    : "";
+}
+
 /**
  * List the aliases of the focused map devices, or every alias when there is no focus.
  *
