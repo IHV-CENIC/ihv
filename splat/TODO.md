@@ -262,6 +262,22 @@ done.
   One direction misses GPS by 7.96 m RMS. The other returns a negative fit scale.
   [DA3 camera decoder audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-da3-base-pose-cpu-full-decoder-audit.json)
   [DA3 ray-pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-da3-base-pose-cpu-full-audit.json)
+  Test a constant GPS clock offset on 20 fixes from the accepted path. The best offset
+  leaves 3.91 m RMS on four later fixes, compared with 4.01 m at zero offset.
+  Run PyCOLMAP 4.0.4 bundle adjustment on the saved 45-position extension with 24 fixed
+  shared capture poses. Use the 851.4 s fix as a position prior. Reserve four GPS fixes and
+  610 image observations during refinement. The position prior leaves GPS RMS at
+  3.55 m. A linear position correction lowers GPS RMS to 1.08 m. With the corrected
+  poses fixed, point refinement raises median held-out reprojection error from
+  0.75 to 11.98 px. Both refinements fail the join checks. The native model has
+  26,106 extension-only tracks and 257 tracks across the join. Only nine tracks
+  across the join span four or more camera positions. None reaches the last 30
+  new positions. Carry existing tracks into the 846–858 s solve with exact keypoint
+  bindings. Apply the original reference frame check to the new output.
+  [Track support across the join](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-position-ba-track-audit.json)
+  [GPS clock audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-position-clock-audit.json)
+  [GPS prior bundle adjustment](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-position-ba-audit.json)
+  [Linear position correction](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-fixed-drift-ba-audit.json)
   [12 fps pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-12fps-fit.json)
   [Fixed-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fixed-rotation-fit.json)
   [Bounded-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-bounded-rotation-fit.json)
@@ -401,7 +417,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Seventy-one of 105 cores have verified exports in the composition queue. Core x004-y016
+  Seventy-six of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
