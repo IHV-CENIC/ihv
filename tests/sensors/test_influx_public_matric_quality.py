@@ -39,6 +39,11 @@ def source_csv(raw: str, device: str = "SDI-12-LS-US915-1") -> str:
         ("0.0 14.7\rv", 0.0, 14.7),
         (r"0.0 14.7\rv", 0.0, 14.7),
         (r"-1.1 14.5\r", -1.1, 14.5),
+        # Firmware 1.2.0 sends 10 characters, so the checksum fits only after short fields.
+        (r"0.0 9.5\rv6", 0.0, 9.5),
+        (r"0.0 9.9\rv:", 0.0, 9.9),
+        ("0.0 9.3\rv4", 0.0, 9.3),
+        (r"a0.0 9.5\rv6", 0.0, 9.5),
     ],
 )
 def test_public_matric_accepts_canonical_historical_frames(raw, potential, temp):
@@ -59,6 +64,9 @@ def test_public_matric_accepts_canonical_historical_frames(raw, potential, temp)
         r"0.0 14.7\rv7",
         r"0.0 14.7\rjunkv",
         r"0.0 -9992\rv",
+        r"0.0 9.5\rv7",
+        "0.0 9.5\rv7",
+        r"a0.0 9.5\rv7",
     ],
 )
 def test_public_matric_preserves_checksum_and_fault_rejection(raw):
@@ -75,6 +83,8 @@ def test_public_matric_preserves_checksum_and_fault_rejection(raw):
         ("0.0 9.5v6", "meter_partial_frame", "legacy_verified_crc_unavailable"),
         ("-536.5 26.0", "original_pair", "not_present"),
         (r"0.0 14.7\rv", "historical_v_terminated_pair", "unavailable"),
+        (r"0.0 9.5\rv6", "meter_partial_frame", "legacy_verified_crc_unavailable"),
+        ("0.0 9.5\rv6", "meter_partial_frame", "legacy_verified_crc_unavailable"),
         (r"-1.1 14.5\r", "original_pair", "not_present"),
     ],
 )
