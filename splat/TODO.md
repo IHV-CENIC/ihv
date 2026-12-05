@@ -85,9 +85,13 @@ done.
   retain separate observation indices. The 190-position stitch keeps all 144 original poses
   unchanged and gives 0.94 m held-out GPS RMS. Native geometry admits 170 training and 20
   evaluation positions. Train the extended section and map the neighboring full-video batches.
-  Batch 14 GPU matching is queued with saved features. Two CPU trials on batch 13 ran
-  out of memory while matching large blocks. Retry with the same saved descriptors and
-  pairs in 80-pair shards, and retain the GPU job on the separate batch.
+  Batch 14 GPU matching resumed from saved features. Batch 13 native CPU matching
+  ran out of memory, including in 80-pair shards. Bounded mutual SIFT matching on the
+  saved descriptors, followed by native COLMAP geometric verification, retains 1,232 pairs
+  across all 120 captures. Free mapping registers only five captures per surviving
+  component. Reuse the verified pairs and check exact shared image hashes and rig IDs
+  for a fixed seed.
+  [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
@@ -109,8 +113,14 @@ done.
   fall from 0.16 m and 0.62 m to 0.13 m and 0.52 m. On 238 common 0.65 m cells from the
   trained Gaussian surfaces, median absolute disagreement rises from 0.54 m to 0.57 m.
   Fit a constant height offset on alternating 2 m spatial groups. Held-out disagreement
-  remains 0.49 m at the median and 1.23 m at the 90th percentile. Locate residual ground
-  error and confirm a second shared landmark before composition.
+  remains 0.49 m at the median and 1.23 m at the 90th percentile. An exclusive XY seam
+  trial still leaves 0.48 m median height disagreement on held-out boundary cells. Publish
+  a canopy composition with continuous drone terrain and i360 foliage limited to 10
+  supported cells spanning 4.2 m². The installed viewer renders all 18,991 Gaussians.
+  Blue fringe remains visible on the i360 foliage. Confirm a second shared landmark and
+  test wider ownership before expanding the crossing coverage.
+  [Combined canopy preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopy)
+  [Composition evidence](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-composition.json)
   [Trained surface check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-trained-surfaces-vertical-cv.json)
   [Post alignment and held-out terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-post-aligned-surface-proof.json)
   [Aerial and ground post audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-independent-post-proof.json)
@@ -142,8 +152,11 @@ done.
   eight additional cameras globally and keep all previously held-out cameras. The planner
   recovers 13 published cores. Wider contexts on the last three edge cores bring the plan
   to 99 of 100 published cores, plus seven new cores. Six recovered cores pass native
-  admission and have trainer caches. The other tested cores still have too few retained
-  points in individual views. Resolve those holds before making a full comparison.
+  admission and have trainer caches. The eight cores surrounding the central patch pass
+  native admission and have caches. The next two shards add 15 admitted cores, bringing the
+  total to 29 on the revised split. Run the rest of the planned inventory through the bounded
+  CPU queue and track native per-image support holds before training and full composition.
+  [Native admission queue](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-inventory-native-admission-plan.json)
   [Balanced grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-balanced-edge-grid-summary.json)
   [Native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/p-qualified-grid-geometry-5eafa2f4.json)
   [Checked central patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedcentral4k)
@@ -240,8 +253,12 @@ done.
   and 0.20 and 0.22 m after translation. Bind the saved match database to the native
   feature indices and confirm 13 of 20 segment links. Two more links pass after fitting
   height shifts on alternating spatial groups. Six connected groups pass the terrain
-  check. The largest 130-camera group still has 0.54 m horizontal disagreement around
-  its loop and 1.09 m terrain offset. Resolve that group and qualify native patch coverage.
+  check. The largest 130-camera group has 0.54 m horizontal disagreement around its loop.
+  Removing its weakest link still leaves 0.82 m terrain offset. Separate direct fits on
+  legs 3, 5, and 7 give 0.41–0.42 m held-out horizontal RMS across 150 cameras. Native
+  admission retains 147 cameras after removing one unsupported training view and replacing
+  two unsupported evaluation views in leg 7. Prepare the three caches and train leg 5.
+  [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
   [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
   [Short-segment audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-short-subleg-geometry-candidates.json),
   [Independent horizontal seam checks](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-subleg-corrected-seams.json),
