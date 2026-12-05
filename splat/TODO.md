@@ -79,8 +79,11 @@ done.
       camera poses, masks, and 71 evaluation views fixed for the comparison. The DA3 4k
       continuation exports 621,578 Gaussians and completes the 71 evaluation renders.
       Whole-image PSNR rises from 10.91 to 11.22 dB. Review the visual texture before
-      selecting a density schedule. The PaGeR boundary trial starts on GPU.
+      selecting a density schedule. The PaGeR boundary trial completes and publishes
+      305,121 Gaussians. Across the same 71 renders, PaGeR gives 31.76% sky-edge opacity
+      and 43.92% protected skyline below half opacity.
       [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
+      [PaGeR boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepgboundary2k)
       The SegFormer reference finishes 2,000 steps and is published in the viewer.
       Its 71 matched renders give 38.82% sky-edge opacity and 28.53% protected skyline below
       half opacity. A CPU sweep on
@@ -219,8 +222,18 @@ done.
   Fit all four calibrated panorama directions with one shared camera pose. The first new
   position has 214 links, with 53 reserved. Median error on the two tested directions is
   16.18 and 4.53 px. One withheld overlap passes, while no new position passes.
-  Start a CPU extraction at 12 fps for 856.5–859.5 s. Use these frames to shorten the
-  gaps between tracked observations before repeating the same shared pose check.
+  The CPU extraction at 12 fps for 856.5–859.5 s produces 36 panoramas and 144 masked
+  views. The first new position reaches 572 links and 59 fit inliers. No new position
+  passes the same held-out checks. Fixing orientation and fitting translation by consensus
+  raises the first position to 106 fit and 32 held-out inliers. No new position passes the
+  spatial and reprojection checks. Refit the consensus with up to two degrees of rotation.
+  The source trailer contains 1,132,528 IMU samples near 1 kHz and 33,877 exposure times.
+  Across 47 verified FlowState pose intervals, a calibrated raw-gyro fit ranges from 5.5%
+  worse to 3.1% better than zero rotation on held-out RMS. The raw angular velocity lacks
+  a reliable mapping to the stabilized camera orientations.
+  [12 fps pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-12fps-fit.json)
+  [Fixed-rotation pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fixed-rotation-fit.json)
+  [Inertial cross-check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-stabilized-imu-cross-check.json)
   [Shared camera pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fit.json)
   [Denser source audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-local-structure-audit.json)
   [Optical-flow bridge audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-intermediate-audit.json)
@@ -346,7 +359,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Forty-one of 105 cores have verified exports in the composition queue. Core x004-y016
+  Fifty-four of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in

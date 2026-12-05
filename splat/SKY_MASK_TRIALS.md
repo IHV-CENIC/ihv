@@ -127,6 +127,7 @@ to within 0.11% of pixels at the 0.50 and 0.95 cutoffs.
 | DA3, boundary     |             22.26% |                                 59.88% |          14.07 dB |
 | PaGeR, 0.50       |             19.56% |                                 68.74% |          13.86 dB |
 | PaGeR, 0.95       |             33.82% |                                 41.46% |          14.53 dB |
+| PaGeR, boundary   |             31.76% |                                 43.92% |          14.47 dB |
 
 These measurements use the same 71 poses and the same SegFormer-defined regions.
 Raw DA3 leaves 7.02 percentage points less sky-edge opacity than raw PaGeR and
@@ -139,25 +140,31 @@ native whole-image PSNR.
 
 The DA3 boundary mask uses 0.50 inside the SegFormer sky and 0.95 outside it. Compared
 with DA3 0.90, it leaves 1.80 percentage points more sky-edge opacity and 4.50 points
-less protected skyline below half opacity. The PaGeR boundary trial is pending.
+less protected skyline below half opacity. With the same boundary rule, PaGeR retains
+more protected skyline and leaves 9.50 percentage points more sky-edge opacity than DA3.
 
 The 4,000-step DA3 0.90 continuation uses the same masks, camera poses, input resolution,
 and 71 evaluation views. It increases exported Gaussians from 284,996 to 621,578 and
-whole-image PSNR from 10.91 to 11.22 dB. Compare visible texture before adopting the
-longer schedule. [DA3 0.90 · 4k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
+whole-image PSNR from 10.91 to 11.22 dB. Sky-edge opacity falls from 20.46% to 14.79%.
+Protected skyline below half opacity rises from 64.38% to 72.75%. Check the trade-off
+between cleaner sky edges and canopy coverage before adopting the longer schedule.
+[DA3 0.90 · 4k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
+[4k render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-detail-sky-metrics.json)
 
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),
 [DA3 boundary](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3boundary2k),
 [PaGeR 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager502k),
-and [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager952k).
+[PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepager952k),
+and [PaGeR boundary](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepgboundary2k).
 [DA3 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-50-sky-metrics.json).
 [PaGeR 0.50 render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-50-sky-metrics.json).
 [Paired render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-sky-paired-metrics.json).
 [SegFormer render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-segformer-sky-metrics.json).
 [DA3 boundary render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-boundary-sky-metrics.json).
-Compare the paired boundary renders before selecting a wider-walk default.
+[PaGeR boundary render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-boundary-sky-metrics.json).
+Review the paired boundary splats before selecting a wider-walk default.
 
 A boundary trial uses a 0.50 cutoff inside the existing SegFormer sky mask. Outside it,
 a sweep on the 650 training views selects 0.95 for both models. At that setting, the DA3
