@@ -279,12 +279,17 @@ done.
   [Ceph backport](https://github.com/ceph/ceph/pull/65932). Blocker: the storage owner has not
   deployed the Ceph fix on the West S3 gateway.
 
-- [ ] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep the
-      failed and suspended Jobs, events, and claim. Check node and storage access before
-      reusing the listed hosts.
-      [Failed preflights](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
-      and
-      [reader mount controls](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+- [WAIT] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep
+  the failed and suspended Jobs, events, and claim. Check node and storage access before
+  reusing the listed hosts.
+  [Failed preflights](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+  and
+  [reader mount controls](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-isolation-2026-10-15/README.md).
+  On December 5 the two failed October 14 metadata Jobs and their events were gone. Three
+  suspended Jobs from October 14 and 15 remain, and none of them started a container. The ODM
+  metadata and processor Jobs of November 29 passed. The `ihv-failed-job-archive` sweeper now
+  saves each failed Job with its Pods, logs, and events. A suspended Job does not fail, so save
+  its events before you suspend it. Wait: the next metadata eviction or scratch mount failure.
 
 - [SKIP] Resolve the July 24 F multispectral quality hold before another full reconstruction.
   Blocker: the field review and new F capture below.

@@ -73,12 +73,16 @@
       "nrp-01.laccd.edu",
       "k8s-haosu-21.sdsc.optiputer.net",
       "k8s-chase-ci-07.calit2.optiputer.net",
-      "node-2-6.sdsc.optiputer.net"
+      "node-2-6.sdsc.optiputer.net",
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-03.sdsc.optiputer.net"
     ],
     "archive-deadman": [
       "nrp-01.laccd.edu",
       "k8s-chase-ci-07.calit2.optiputer.net",
-      "ucm-fiona01.ucmerced.edu"
+      "ucm-fiona01.ucmerced.edu",
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-03.sdsc.optiputer.net"
     ],
     "cvat-tls-cephfs-health": ["prp-gpu-2.t2.ucsd.edu"],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
@@ -1162,6 +1166,26 @@
         "tmp/tasks/dev/unstable-node-move-1204/README.md"
       ],
       "last_reviewed": "2026-12-04",
+      "review_due": "2026-12-11"
+    },
+    "k8s-haosu-07.sdsc.optiputer.net": {
+      "reason": "Minute-interval alert senders failed by deadline here 7 times on December 5, in three episodes from 02:06, 04:18, and 05:35 UTC. Container creation and image pulls waited minutes, and the node went not Ready. Two other Jobs failed here on December 4. Keep the email bridge, the digest, and the archive dead-man checks off this node until each passes normal startup and completion there.",
+      "evidence": [
+        "tmp/tasks/dev/haosu07-deadlines-1204/README.md",
+        "tmp/tasks/dev/haosu07-deadlines-1204/sender-stalls-0705.txt",
+        "tmp/tasks/dev/runtime-batch-qualify-1204/move/apply-0505/sender-deadline-bundles.txt"
+      ],
+      "last_reviewed": "2026-12-05",
+      "review_due": "2026-12-11"
+    },
+    "k8s-haosu-03.sdsc.optiputer.net": {
+      "reason": "Minute-interval alert senders failed here 3 times on December 5. At 02:47 UTC two runs waited more than 5 minutes in the image pull queue. At 06:40 UTC the bridge Pod was evicted for DiskPressure. Keep the email bridge, the digest, and the archive dead-man checks off this node until each passes normal startup and completion there.",
+      "evidence": [
+        "tmp/tasks/dev/haosu07-deadlines-1204/README.md",
+        "tmp/tasks/dev/haosu07-deadlines-1204/sender-stalls-0705.txt",
+        "tmp/tasks/dev/runtime-batch-qualify-1204/move/apply-0505/sender-deadline-bundles.txt"
+      ],
+      "last_reviewed": "2026-12-05",
       "review_due": "2026-12-11"
     }
   },

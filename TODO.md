@@ -8,16 +8,15 @@ done.
 
 ### Urgent
 
-- [WAIT] Send critical alerts at once and other alerts in a digest every 4 hours. The user
-  chose this on December 4. Alert-pipeline, service-risk, and late-backup alerts
-  (`severity: critical`) keep immediate failing and recovery messages. All warnings go into a
-  digest at 03:00, 07:00, 11:00, 15:00, 19:00, and 23:00 Pacific. The bridge must clear stored
-  warning state without a burst of recovery messages. The digest covers the time since the last
-  digest, up to 24 hours, and sends nothing when no warning fired. The code needs a new
-  `ihv-failure-runtime` image, so deploy it with the next runtime pin. In the 24 hours to 02:22
-  UTC on December 4, our rules had 61 warning windows and 23 critical windows.
-  [Alert windows](tmp/tasks/dev/health-review-1204/README.md) Wait: the December 5 gate checks
-  of runtime `ad305d56` (02:00 to 09:00 UTC), then the batch move to `9e6df983`.
+- [x] Send critical alerts at once and other alerts in a digest every 4 hours. The user chose
+      this on December 4. Alert-pipeline, service-risk, and late-backup alerts
+      (`severity: critical`) keep immediate failing and recovery messages. All warnings go into
+      a digest at 03:00, 07:00, 11:00, 15:00, 19:00, and 23:00 Pacific. The bridge must clear
+      stored warning state without a burst of recovery messages. The digest covers the time
+      since the last digest, up to 24 hours, and sends nothing when no warning fired. The code
+      needs a new `ihv-failure-runtime` image, so deploy it with the next runtime pin. In the
+      24 hours to 02:22 UTC on December 4, our rules had 61 warning windows and 23 critical
+      windows. [Alert windows](tmp/tasks/dev/health-review-1204/README.md)
   - [x] Write the routing, the bridge migration, the digest CronJob, and their tests. The full
         `tests/k8s` and `tests/dev` run and `make mypy` passed.
   - [x] Deploy. Runtime `e445cdde` passed the quiet digest probe and both wrapper probes. The
@@ -34,12 +33,13 @@ done.
         digest post now gets up to 3 requests, 5 seconds apart, in the same run.
   - [x] Keep the first window when the first digest run fails. The first run now saves its
         window start before it reads Prometheus.
-  - [WAIT] Deploy the Slack retry, the first-window fix, the history module, and the two split
-    modules. Runtime `9e6df983`, built from `f50c8653`, passed the quiet digest probe and both
-    wrapper probes on December 4. Pin it with the batch move of the other consumers after the
-    December 5 checks, so that each consumer changes its image once.
-    [Qualification](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) Wait: the batch move to
-    `9e6df983` after the December 5 gate checks.
+  - [x] Deploy the Slack retry, the first-window fix, the history module, and the two split
+        modules. Runtime `9e6df983`, built from `f50c8653`, passed the quiet digest probe and
+        both wrapper probes on December 4. The batch move pinned the bridge and the digest to
+        it at 05:18 UTC on December 5. The 07:00 UTC digest ran on it, covered 92 warning
+        series, emailed the user's three addresses, and moved its window to 07:00 UTC.
+        [Qualification](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) and
+        [later runs](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#later-runs)
   - [x] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
         lists of the bridge and the digest. Neither Pod gets these variables now, so the change
         guards a later Secret edit. A test requires each SMTP, Slack, webhook, and audit
@@ -146,6 +146,14 @@ done.
     [Wider search](tmp/tasks/dev/caspar-list-search-1203-u8ylut/README.md)
 
 ### Priority
+
+- [ ] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
+      parallel test run on macOS failed once in three runs at the CPU-fallback case of
+      `test_gpu_mapping_rejects_unusable_allocation_and_cpu_fallback`. Bash could not open the
+      FIFO for the read loop ("Interrupted system call"), so `_run_colmap_gpu_mapper` missed
+      the fallback line and returned 0. Check the loop status, stop the mapper on a read
+      failure, and test that path. The Splat session owns `splat/images/colmap-runner/`.
+      [Failure](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
 
 - [x] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
       network error. A DNS lookup failure (`EAI_AGAIN`) failed one image job at 07:00 UTC and
@@ -313,7 +321,9 @@ done.
     sources reported the same firing alerts. Only pending alerts on short-lived Dagster step
     Pods differed. At 21:34 UTC on December 3 and 00:02 UTC on December 4, all three reported
     the same 14 alerts. At 12:17 and 17:23 UTC on December 4, all three reported the same 4 and
-    12 alerts. [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
+    12 alerts. At 06:59 UTC on December 5, replica 0 lacked one firing alert for a Job that
+    failed one minute before. Forty-two seconds later all three had it.
+    [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
@@ -446,10 +456,9 @@ done.
         UTC, and a manual Job passed at 11:22 UTC with 99 sets.
         [Failure and fix](tmp/tasks/dev/sorter-template-qualify-1203/README.md#first-natural-run-on-the-template-december-4)
 
-- [WAIT] Keep short-deadline CronJobs from failing while a node downloads a new image. On
-  December 3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no
-  check ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the
-  batch move to `9e6df983`, which is the next runtime pin.
+- [x] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
+      3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no
+      check ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
   - [x] Set a 600-second deadline for the three TLS CronJobs, live and in the repository.
   - [x] Deploy the PostGIS TLS image `b1629f33` and module path. The repository pinned them on
         November 17, but the live CronJobs ran `ea0e4fd6`. Native copies of both TLS checks
@@ -460,12 +469,19 @@ done.
         checks on one image. [Record](tmp/tasks/dev/cvat-tls-image-1204/README.md)
   - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
         downloads took 1 to 4 seconds, and no run failed.
-  - [WAIT] At the next runtime pin, watch `ihv-cephfs-free-space-health` (hourly, 300 seconds,
-    runs up to 78 seconds) and `map-dagster-run-pod-health` (every 10 minutes, 300 seconds,
-    `Replace`) for deadline failures during first downloads. Neither has one in its Job history
-    on December 4. Raise a deadline below the period only after such a failure, as for
-    PurpleAir. [PurpleAir](tmp/tasks/dev/purpleair-deadline-1203/README.md) Wait: the batch
-    move to `9e6df983`.
+  - [x] At the next runtime pin, watch `ihv-cephfs-free-space-health` (hourly, 300 seconds,
+        runs up to 78 seconds) and `map-dagster-run-pod-health` (every 10 minutes, 300 seconds,
+        `Replace`) for deadline failures during first downloads. After the move to `9e6df983`
+        on December 5, their 3 and 14 runs to 07:20 UTC passed, so neither deadline changes.
+        [PurpleAir](tmp/tasks/dev/purpleair-deadline-1203/README.md)
+  - [x] Keep the minute alert senders off `k8s-haosu-07` and `k8s-haosu-03`. On December 5 ten
+        sender runs failed from 05:20 to 06:40 UTC, and five more from 02:06 UTC. The downloads
+        were short, but container creation or the node's image pull queue waited for minutes.
+        Consecutive runs landed on the same node, so the critical dead-man and bridge stale
+        alerts fired. Both nodes failed in more than one episode. At 07:20 UTC the registry
+        exclusions went live on the two dead-man checks, the bridge, and the digest. Review
+        them on December 11.
+        [Bundles and apply](tmp/tasks/dev/haosu07-deadlines-1204/README.md#december-5-sender-exclusion)
 
 - [x] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
       the ConfigMap reduction. On December 2 the user directed a permanent end to rollback
