@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- Keep matric readings below 10 °C from SDI-12-LS-US915-1 (P) and -2 (Cc). Their firmware 1.2.0
+  sends a 10-character frame that keeps its CR before a legacy checksum, and the parser
+  rejected it. The public API now accepts that frame after the checksum passes. From 12:07 to
+  18:26 UTC on December 4, P went from no readings to 75 readings of 9.1 to 9.9 °C.
+  [Evidence](tmp/tasks/sensors/matric-below-10c-1205/README.md)
+
 - Verify the sensor charts and overlays with real readings. Identity, units, aggregation, stale
   flags, mobile layout, keyboard close, loading and error states, and query volume passed. A
   partial history warning now names the time of the newest loaded reading, because the API

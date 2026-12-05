@@ -11,14 +11,15 @@ in a fresh checkout.
 
 ## Priority
 
-- [/] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
-  send `0.0 9.5\rv6` below 10 °C, and the parser rejects that shape. The public API, charts,
-  exports, and dashboards lose every reading below 10 °C for P and Cc: 526 frames in 30 days,
-  all with a valid legacy checksum. Accept the shape as a partial frame only after its legacy
-  checksum passes, then roll out the public API image. The parser accepts the shape, and a
-  replay of 30 days changed none of the 33,401 frames that decoded before. Next: pin the new
-  `influx-public-api` image and check readings below 10 °C for P from 12:07 to 18:26 UTC on
-  2026-12-04. [Evidence](../tmp/tasks/sensors/matric-below-10c-1205/README.md)
+- [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
+      send `0.0 9.5\rv6` below 10 °C, and the parser rejected that shape. The public API,
+      charts, and API exports lost every reading below 10 °C for P and Cc: 526 frames in 30
+      days, all with a valid legacy checksum. The parser now accepts the shape as a partial
+      frame only after its legacy checksum passes. A replay of 30 days changed none of the
+      33,401 frames that decoded before. API image `7f3b352f` went live at 01:26 UTC on
+      December 5. From 12:07 to 18:26 UTC on December 4, P now has 75 readings from 9.1 to 9.9
+      °C, and before it had none. The Sensor Data notebooks get the fix with their next image.
+      [Evidence](../tmp/tasks/sensors/matric-below-10c-1205/README.md)
 
 ## Firmware and fleet recovery
 
@@ -87,8 +88,9 @@ in a fresh checkout.
         `include_depth=true`, like `include_quality`, so older notebook images and checkouts
         keep working. API image `70c7ca17` is live, and the export requests the API value, so
         each reading has one depth source.
-  - [WAIT] Let Sensor Data notebooks request depths with `include_depth=True`. Wait: the user's
-    approval of a Sensor Data notebook image rebuild.
+  - [WAIT] Let Sensor Data notebooks request depths with `include_depth=True`. The same image
+    also carries the matric parser fix for local decoding. Wait: the user's approval of a
+    Sensor Data notebook image rebuild.
 
 - [SKIP] Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to 1.3.2. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool. Back up each configuration and
@@ -171,6 +173,13 @@ bench checks. Component implementation work stays in the component repository's 
       [Check](../tmp/tasks/sensors/influx-restore-fidelity-1204/README.md)
 
 ## Analysis and dashboards
+
+- [ ] Load long chart windows in full. ATMOS reports every 30 seconds, so a window longer than
+      about 7 days exceeds the 20,000 readings that the map chart reads in four pages. The API
+      returns the oldest readings first, so the chart loses the newest readings and warns.
+      Return interval summaries from the public API for the chart interval, and decode matric
+      frames before they are summarized.
+      [Window check](../tmp/tasks/map/sensor-verify-1205/README.md#partial-history)
 
 - [SKIP] Qualify EM500-CO2 temperature correction beside a colocated, aspirated air reference.
   Confirm local exposure, wind and timestamp meaning. Set the acceptance tolerance before
