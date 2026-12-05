@@ -354,8 +354,8 @@ done.
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
-  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the batch move to
-  `9e6df983` after the December 5 gate checks.
+  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the subtask below,
+  and the user's decision about the East writer and reader.
   - [WAIT] Wrap the five other data-protection CronJobs: `chirpstack-archive-backup-east`,
     `map-dagster-artifacts-east`, `qdrant-snapshot-east`, `regional-s3-artifacts-central`, and
     `regional-s3-artifacts-east`. At 09:30 UTC on December 3,
@@ -404,8 +404,12 @@ done.
     command word. That CronJob runs the Python wrapper from its `ihv-alert-audit-backup` image,
     and its `timeout 1100` ends the command before the 1,200-second deadline. It gets the new
     wrapper with its next image pin.
-    [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md) Wait: the batch move to
-    `9e6df983` after the December 5 gate checks.
+    [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md) The batch move put all
+    five on runtime `9e6df983` at 05:28 UTC on December 5. The ChirpStack backup and both
+    regional copies passed on it the same morning.
+    [Move](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#move-december-5) Wait: the
+    first runs on `9e6df983` of `qdrant-snapshot-east` at 03:43 UTC and
+    `map-dagster-artifacts-east` at 04:13 UTC on December 6.
   - [x] Keep the S3 keys away from the copy commands that do not use S3. With
         `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove the keys from the command's
         environment. The Dagster and Qdrant CronJobs set it live from 22:11 UTC December 3. It
