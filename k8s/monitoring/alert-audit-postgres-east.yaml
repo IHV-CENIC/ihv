@@ -49,7 +49,8 @@ metadata:
     app.kubernetes.io/part-of: ihv-observability
 spec:
   instances: 1
-  imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+  # Same archive image as West, so a failover writer can archive WAL with the same data owner.
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:461c0cb1cfc3557dacf82436bd847e04f9fe684772b163487728de5ffd7dd1b8
   postgresUID: 70
   postgresGID: 70
   enableSuperuserAccess: false

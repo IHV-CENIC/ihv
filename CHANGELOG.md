@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- Run the East alert-audit mirror on the same archive image as West. A failover makes it the
+  writer, and it had no archive tools on Alpine PostgreSQL 18.6. It restarted at 08:57 UTC, was
+  down about 30 seconds, and streams again on PostgreSQL 18.7. A test now requires the same
+  image and data owner in both manifests.
+  [East mirror](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#east-mirror-on-the-archive-image)
+
 - Admit the approved June 8 Big 2 processor. Metadata Job `555e749d` read all 3,728 images, and
   the user approved the retry. The deployed code queued it after a server dry run of the
   processor. A guarded write between scheduled ticks added the queued entry to the survey

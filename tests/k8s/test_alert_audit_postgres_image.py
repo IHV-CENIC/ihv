@@ -10,10 +10,8 @@ ROOT = Path(__file__).parents[2]
 DOCKERFILE = ROOT / "k8s/monitoring/Dockerfile.alert-audit-postgres"
 
 
-def _cluster_spec() -> dict:
-    documents = yaml.safe_load_all(
-        (ROOT / "k8s/monitoring/alert-audit-postgres.yaml").read_text()
-    )
+def _cluster_spec(manifest: str = "alert-audit-postgres.yaml") -> dict:
+    documents = yaml.safe_load_all((ROOT / "k8s/monitoring" / manifest).read_text())
     return next(item for item in documents if item["kind"] == "Cluster")["spec"]
 
 
@@ -56,3 +54,10 @@ def test_west_cluster_archives_wal_and_never_deletes_archived_objects() -> None:
     assert store["wal"]["compression"] == "gzip"
     # A retention policy lets CloudNativePG delete archived objects without approval.
     assert "retentionPolicy" not in backup
+
+
+def test_east_mirror_runs_the_west_archive_image_and_data_owner() -> None:
+    # A failover makes East the writer, so it needs the same archive tools and owner.
+    west, east = _cluster_spec(), _cluster_spec("alert-audit-postgres-east.yaml")
+    for key in ("imageName", "postgresUID", "postgresGID"):
+        assert east[key] == west[key], key

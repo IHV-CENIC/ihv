@@ -570,8 +570,10 @@ done.
   - [WAIT] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
     `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
     `rook-ceph-block-east`. Wait: the user's approval of each deletion.
-  - [ ] Move the East mirror `ihv-alert-audit-postgres-east` to the archive image. It still
-        runs Alpine PostgreSQL 18.6, and it cannot archive WAL after a failover to East.
+  - [x] Move the East mirror `ihv-alert-audit-postgres-east` to the archive image. A failover
+        makes it the writer. It ran Alpine PostgreSQL 18.6 and had no archive tools. At 08:57
+        UTC it restarted on the West image, was down about 30 seconds, and streams again.
+        [East mirror](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#east-mirror-on-the-archive-image)
 
 ### Maintenance
 
