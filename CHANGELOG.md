@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- Hold two copies of one capture as absent, not as an identity conflict, when neither copy has
+  native images. The June 26 Ca–Cc captures hold only video, so they need no source selection.
+  [Comparison](tmp/tasks/map/june26-copies-1205/README.md)
+
 - Recheck the CVAT, YOLO, and SAM stable releases for the planned upgrade. The proposed targets
   are CVAT 2.84.0, Ultralytics 8.4.227, and torch 2.15.0 with transformers 5.26.0 for the SAM3
   shim. SAM 3.1 stays a separate video trial. The upgrade waits for the user's choice of

@@ -71,8 +71,15 @@ done.
   - [ ] March 26 Big 3 and Big 4: `DJI_202603261335_001` and `DJI_202603261402_002` visit both
         areas in turns. Find the attempt boundaries. The pair covers 0.6% of Big 2, so Big 2 is
         not a candidate for that date.
-  - [ ] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
-        `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object.
+  - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
+        `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
+        December 5 both captures held only MP4 video and SRT files, so neither is a mapping
+        source. Discovery held them as a conflict because neither copy had images. The fix
+        holds them as absent after the next Dagster deploy.
+        [Comparison](../tmp/tasks/map/june26-copies-1205/README.md)
+  - [WAIT] Each June 26 sorted copy is missing one `F` video. The unsorted copy holds only a 1
+    GiB partial chunk of that video. Wait: the user's re-upload of the two videos and approval
+    to delete each partial chunk.
 
 - [/] Qualify same-day survey-area recovery for new sources. Preserve the published September
   25 Big 1–4 products and their recorded visual acceptance limits.
