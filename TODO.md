@@ -111,10 +111,12 @@ done.
     destination file. Check that the second run after a receipt reads only changed files and
     that the independent reader passes.
     [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Job
-    `ihv-data-mirror-east-29941093` started at 10:13 UTC on December 5 on image `09bf1032`.
-    [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Wait: its
-    `reused-proofs` stage, then its deadline at 06:13 UTC on December 6. Observer PID 75216
-    saves its log.
+    `ihv-data-mirror-east-29941093` started at 10:13 UTC on December 5 on image `09bf1032`. It
+    reached `reused-proofs` at 11:18 UTC with 0 proofs, because the earlier image kept no
+    store. Thus this run writes the first proofs, and the December 6 run is the first that
+    reuses them. [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Wait:
+    the batches of this run until its deadline at 06:13 UTC on December 6, then the
+    `reused-proofs` stage of the December 6 run. Observer PID 75216 saves its log.
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
