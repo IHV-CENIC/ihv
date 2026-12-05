@@ -22,21 +22,42 @@ const rolling = {measurement: 'soil_water_1', statistic: 'max', window: null};
 const week = {start: Date.parse('2026-11-27T00:00:00Z'), stop: Date.parse('2026-12-04T00:00:00Z')};
 
 // A chart opens with the overlay settings. Latest has no interval statistic, so it uses mean.
-assert.deepEqual(chartSettingsFromOverlay(rolling, now),
+assert.deepEqual(chartSettingsFromOverlay(rolling, null, now),
   {measurement: 'soil_water_1', statistic: 'max', window: defaultSensorWindow(now)});
-assert.deepEqual(chartSettingsFromOverlay({...rolling, window: week}, now).window, week);
-assert.equal(chartSettingsFromOverlay({...rolling, statistic: 'latest'}, now).statistic, 'mean');
+assert.deepEqual(chartSettingsFromOverlay({...rolling, window: week}, null, now).window, week);
+assert.equal(chartSettingsFromOverlay({...rolling, statistic: 'latest'}, null, now).statistic, 'mean');
 // Without a map reading, the chart opens on the default window and the first measurement.
-assert.deepEqual(chartSettingsFromOverlay(null, now),
+assert.deepEqual(chartSettingsFromOverlay(null, null, now),
   {measurement: '', statistic: 'mean', window: defaultSensorWindow(now)});
 
 // The chart settings move the map only while the map shows a reading.
 const chart = {measurement: 'matric_potential_kpa', statistic: 'min', window: week};
-assert.equal(overlayFromChart(null, chart), null);
-assert.deepEqual(overlayFromChart(rolling, chart),
+assert.equal(overlayFromChart(null, chart, null), null);
+assert.deepEqual(overlayFromChart(rolling, chart, null),
   {measurement: 'matric_potential_kpa', statistic: 'min', window: week});
-assert.deepEqual(overlayFromChart({...rolling, statistic: 'latest'}, chart),
+assert.deepEqual(overlayFromChart({...rolling, statistic: 'latest'}, chart, null),
   {measurement: 'matric_potential_kpa', statistic: 'latest', window: week});
+
+// A rolling map opens the chart on the window that the map shows for the same measurement.
+const shownWindow = {start: Date.parse('2026-12-04T22:00:00Z'), stop: Date.parse('2026-12-04T23:00:00Z')};
+const shown = {selection: {measurement: 'soil_water_1', start: '2026-12-04T22:00:00.000Z',
+  stop: '2026-12-04T23:00:00.000Z'}, devices: new Map()};
+const elsewhere = {...shown, selection: {...shown.selection, measurement: 'matric_temperature_c'}};
+assert.deepEqual(chartSettingsFromOverlay(rolling, shown, now).window, shownWindow);
+assert.deepEqual(chartSettingsFromOverlay({...rolling, window: week}, shown, now).window, week);
+assert.deepEqual(chartSettingsFromOverlay(rolling, elsewhere, now).window, defaultSensorWindow(now));
+
+// A chart load of the measurement and window that a rolling map shows keeps the map rolling.
+const same = {measurement: 'soil_water_1', statistic: 'min', window: shownWindow};
+assert.deepEqual(overlayFromChart(rolling, same, shown),
+  {measurement: 'soil_water_1', statistic: 'min', window: null});
+// Another window or measurement fixes the map window. A fixed map window stays fixed.
+assert.deepEqual(overlayFromChart(rolling, {...same, window: week}, shown).window, week);
+assert.deepEqual(overlayFromChart(rolling, {...same, measurement: 'matric_temperature_c'}, shown)
+  .window, shownWindow);
+assert.deepEqual(overlayFromChart(rolling, same, elsewhere).window, shownWindow);
+assert.deepEqual(overlayFromChart({...rolling, window: shownWindow}, same, shown).window,
+  shownWindow);
 
 // The overlay panel names a custom window, and the default as the last 24 hours.
 assert.equal(sensorWindowLabel(null), 'the last 24 hours');

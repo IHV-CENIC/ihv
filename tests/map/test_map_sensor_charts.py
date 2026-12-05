@@ -161,6 +161,36 @@ for (const [window,offsetDays] of [
 ]) assert.throws(()=>sensorChartModel(history,[a],'mean',{history:window,offsetDays}),
  /earlier window/i);
 """,
+    "map_clicks_open_markers_first_then_shaded_blocks": """
+const {mapClickSensorFocus}=await import(
+ pathToFileURL(process.cwd()+'/map/frontend/src/mapSensorPresentation.ts'));
+const point=(sensor_name,influx_device_id,block_id)=>({type:'Feature',geometry:null,
+ properties:{sensor_name,influx_device_id,block_id}});
+const sensors=[point('Probe 1','SE0X','P'),point('Probe 2','SE0X','P'),point('Leaf','LW1','P'),
+ point('Air','AIR',' B North '),point('Unlinked','','P')]
+ .map(feature=>({enabled:true,feature}));
+const [probe1,probe2,leaf,,unlinked]=sensors.map(({feature})=>feature);
+const block=(boundary_name,boundary_type='vineyard_block')=>({type:'Feature',geometry:null,
+ properties:{boundary_name,boundary_type}});
+// One marker opens its device under the sensor name.
+assert.deepEqual(mapClickSensorFocus([leaf],[],sensors,false),{title:'Leaf',devices:['LW1']});
+// All markers at the click point count. A node and its probes share one device name.
+assert.deepEqual(mapClickSensorFocus([probe1,probe2,leaf],[block('P')],sensors,true),
+ {title:'3 sensors at this point',devices:['LW1','SE0X']});
+// Only linked markers name the focus.
+assert.deepEqual(mapClickSensorFocus([leaf,unlinked],[],sensors,false),{title:'Leaf',devices:['LW1']});
+// A marker without a device name opens nothing, unless a shaded block is under it.
+assert.equal(mapClickSensorFocus([unlinked],[block('P')],sensors,false),null);
+assert.deepEqual(mapClickSensorFocus([unlinked],[block('P')],sensors,true),
+ {title:'P sensors',devices:['LW1','SE0X']});
+assert.deepEqual(mapClickSensorFocus([],[block(' B North ')],sensors,true),
+ {title:'B North sensors',devices:['AIR']});
+// Only a shaded vineyard block with named sensors opens history.
+assert.equal(mapClickSensorFocus([],[block('P')],sensors,false),null);
+assert.equal(mapClickSensorFocus([],[block('P','ranch')],sensors,true),null);
+assert.equal(mapClickSensorFocus([],[block('Q')],sensors,true),null);
+assert.equal(mapClickSensorFocus([],[block(' ')],sensors,true),null);
+""",
 }
 
 

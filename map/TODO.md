@@ -119,10 +119,11 @@ done.
     - [x] Keep the basemap vineyard green from showing through blocks without readings. The
           basemap turns gray while an overlay shows, also after a basemap switch, and its
           colors return when the overlay clears.
-    - [/] Stop the console errors after a basemap switch. The catalog visibility and opacity
-      effect styled imagery layers before `style.load` added them again. One switch logged 300
-      errors. `applyCatalogRasterState` now skips absent layers. The local build logs no errors
-      on a switch and keeps the imagery. Next: roll it out with the next frontend image.
+    - [x] Stop the console errors after a basemap switch. The catalog visibility and opacity
+          effect styled imagery layers before `style.load` added them again. One switch logged
+          300 errors. `applyCatalogRasterState` now skips absent layers. Production image
+          `sha256:5e024955` logged no errors or warnings in five switches on 2026-12-05 00:22
+          UTC, also with **Color by** on.
     - [x] Add layer toggles, opacity, and a legend with a stable color scale. Keep labels
           visible above imagery and overlays. Each layer has a visibility toggle and opacity.
           The legend scale comes from all map sensors, so it stays the same when sensors are
@@ -131,9 +132,14 @@ done.
     - [ ] Give each charted alias its own map mark. A device with more than one charted alias
           gets one ring in the color of its first alias, so its other chart lines have no
           matching map color.
-    - [ ] Connect overlays to the shared time controls. Open matching chart history when a
-          sensor or block is selected. A chart load with the unchanged default window now fixes
-          the map window. Keep the map on the rolling window in that case.
+    - [x] Connect overlays to the shared time controls. Open matching chart history when a
+          sensor or block is selected. A click on a sensor marker opens the history of all
+          linked devices at that point. A click on a vineyard block opens the history of its
+          sensors, but only while **Color by** shades the blocks. While the map colors by a
+          reading, a history panel with a map focus loads the map measurement and window at
+          once. This also applies to the group buttons in **Sensors**. A chart load of the
+          window that the map shows keeps the map on the default window.
+          [Live check](../tmp/tasks/map/sensor-overlay-live-1204/)
   - [ ] Keep support for later spatial overlays.
     - [ ] Define optional interpolated surfaces and contours with an explicit spatial method,
           coverage limits, and uncertainty. Label estimated values separately from

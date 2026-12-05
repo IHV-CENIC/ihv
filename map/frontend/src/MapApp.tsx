@@ -22,6 +22,7 @@ import { useMapCatalogLayerSync } from "./hooks/useMapCatalogLayerSync";
 import { useMapReferenceLayerSync } from "./hooks/useMapReferenceLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
 import { useSensorOverlay } from "./hooks/useSensorOverlay";
+import { useSensorHistoryMapClicks } from "./hooks/useSensorHistoryMapClicks";
 import {
   overlayFromChart,
   type ChartedDeviceColors,
@@ -136,6 +137,13 @@ export default function MapApp() {
     viewport,
   });
   useInitialMapFit({ boundaries, datasets, datasetsLoaded, mapReady, mapRef });
+  useSensorHistoryMapClicks({
+    blocksShaded: Boolean(sensorOverlay.blocks),
+    mapReady,
+    mapRef,
+    onOpen: setSensorHistoryFocus,
+    sensors,
+  });
 
   const openVegetationHelp = useCallback(() => setVegetationHelpOpen(true), []);
   useMapVegetationScaleControl({
@@ -328,7 +336,9 @@ export default function MapApp() {
               onChartDevices={setChartedDevices}
               onClose={() => setSensorHistoryFocus(undefined)}
               onShare={(chart) =>
-                setSensorOverlaySelection((current) => overlayFromChart(current, chart))
+                setSensorOverlaySelection((current) =>
+                  overlayFromChart(current, chart, sensorOverlay.overlay),
+                )
               }
               overlay={sensorOverlay.overlay}
               overlaySelection={sensorOverlaySelection}

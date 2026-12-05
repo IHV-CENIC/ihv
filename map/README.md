@@ -110,7 +110,14 @@ rules. Named sensor links and cadence-based stale flags remain pending.
 While the map colors sensors by a reading, the panel and the map share the measurement, window,
 and statistic. The pure rules are in `frontend/src/sensorView.ts`. The panel opens with the map
 settings. Each load, and each statistic change after a load, moves the map to the panel
-settings. The map keeps **Latest reading**, which has no interval statistic.
+settings. The map keeps **Latest reading**, which has no interval statistic. On the default
+window, the panel opens on the window that the map shows. A load of that window keeps the map
+on the default window.
+
+A click on a sensor marker opens the panel for all linked devices at that point. While the map
+shades the vineyard blocks, a click on a block opens the panel for its named sensors.
+`mapClickSensorFocus` in `frontend/src/mapSensorPresentation.ts` holds this rule. While the map
+colors by a reading, a panel with a map focus loads the map measurement at once.
 
 After each change of the charted sensors, the map draws a ring in the chart line color around
 each charted device. The rings stay after the panel closes, until **Clear the rings** in

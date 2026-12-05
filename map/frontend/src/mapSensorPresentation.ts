@@ -43,8 +43,47 @@ export function sensorHistoryFocus(
   title: string,
   sensors: readonly Sensor[],
 ): SensorHistoryFocus {
-  const devices = sensors.map(({ feature }) => sensorDeviceName(feature)).filter(Boolean);
+  return featureFocus(
+    title,
+    sensors.map(({ feature }) => feature),
+  );
+}
+
+function featureFocus(title: string, features: readonly MapFeature[]): SensorHistoryFocus {
+  const devices = features.map(sensorDeviceName).filter(Boolean);
   return { title, devices: [...new Set(devices)].sort() };
+}
+
+/**
+ * Return the history focus of a map click, or null when the click opens nothing.
+ *
+ * The linked sensor markers at the click point come first. All of them count, because sensors can
+ * share a position. Without a linked marker, a vineyard block opens the history of all its named
+ * sensors. A block opens history only while the reading overlay shades the blocks.
+ */
+export function mapClickSensorFocus(
+  markers: readonly MapFeature[],
+  boundaries: readonly MapFeature[],
+  sensors: readonly Sensor[],
+  blocksShaded: boolean,
+): SensorHistoryFocus | null {
+  const linked = markers.filter(sensorDeviceName);
+  const names = [...new Set(linked.map(sensorName))];
+  if (linked.length)
+    return featureFocus(
+      names.length === 1 ? names[0] : `${names.length} sensors at this point`,
+      linked,
+    );
+  const block = blocksShaded
+    ? boundaries.find(({ properties }) => properties?.boundary_type === "vineyard_block")
+    : undefined;
+  if (!block) return null;
+  const name = String(block.properties.boundary_name || "").trim();
+  const focus = sensorHistoryFocus(
+    `${name} sensors`,
+    sensors.filter(({ feature }) => sensorBlock(feature) === name),
+  );
+  return focus.devices.length ? focus : null;
 }
 
 /** Return whether labels are legible at the current latitude and map zoom. */
