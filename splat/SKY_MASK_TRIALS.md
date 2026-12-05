@@ -143,6 +143,16 @@ and [PaGeR 0.95](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360d
 [Paired render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-sky-paired-metrics.json).
 Finish the SegFormer control before selecting a wider-walk default.
 
+A boundary trial uses a 0.50 cutoff inside the existing SegFormer sky mask. Outside it,
+a sweep on the 650 training views selects 0.95 for both models. At that setting, the DA3
+trial labels 15.65% of the protected skyline band as sky, compared with 20.42% at a global
+0.90 cutoff. PaGeR labels 15.28%, the same as its global 0.95 cutoff in that band. The
+lower inside cutoff raises reference sky recall to 99.88% for DA3 and 99.81% for PaGeR.
+These numbers describe the masks. The 2k trainers use the original poses, seeds, and 71
+held-out views to test whether the changes improve the rendered foliage and sky.
+[DA3 boundary sweep](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-boundary-selection.json) ·
+[PaGeR boundary sweep](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-boundary-selection.json).
+
 ## Reviewed canopy cleanup
 
 The visual review preferred the canopy-gap export. It starts from the skyline training

@@ -68,8 +68,10 @@ done.
       public viewer.
       Its matched renders give 19.56% sky-edge opacity and 68.74% protected skyline below
       half opacity. Requeue the never-scheduled SegFormer reference on 27 qualified
-      prewarmed hosts after it waits on a one-host list. Keep the 650 training views,
-      fixed poses, seeds, and schedule.
+      prewarmed hosts after it waits on a one-host list. A CPU sweep on the 650 training views
+      selects 0.50 inside the SegFormer reference sky and 0.95 outside it for both models.
+      Both masks cover more than 99.8% of the reference sky on these views. The paired 2k
+      trainers are queued with the same seeds, poses, and 71 held-out views.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
@@ -132,12 +134,21 @@ done.
   but misses five independent GPS fixes by 3.75 m RMS. Keep the extension held.
   The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and features with
   the last 24 accepted poses as overlap, then apply the same 16-anchor and eight-holdout
-  registration check. Masks, features and CUDA matching pass. The fixed-pose CPU mapper
-  is submitted. One CPU worker stages the 26.7 GB source once and prepares six 48-capture
-  batches across 750–786 s and 858–894 s, with 192 views per batch. The first image rejects
-  the batch CLI. The retry verifies its flags before staging. The two nearest batches enter
-  person masking and native feature preparation through the existing CPU workers. The
-  controller admits at most two batches at once.
+  registration check. Broad matching and near-time filtering alone both admit implausible
+  camera jumps. Disable COLMAP's structure-less fallback on the same near-time pairs.
+  It registers 45 of 48 new positions and all eight withheld overlap poses. Local held-out
+  GPS RMS is 0.35 m, with a 1.57 m/s peak speed. The same extension misses five independent
+  GPS fixes by 3.35 m RMS in the accepted reference frame. Hold the join. The equivalent
+  earlier trial registers only 13 of 48 new positions.
+
+  The six 4 fps batches across 750–786 s and 858–894 s have masks and native features.
+  CPU matching reuses the 2 fps features in batches 6 and 12 and verifies 1,145 and 1,368
+  pairs. Free mapping still reaches only two or three positions per component. Verified
+  drone legs 3 and 4 cover the area near all five later GPS fixes. The image contact sheet
+  identifies candidate aerial views for checking cross-view landmarks.
+  [Later structure-backed trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-later-structure-backed-v1/trajectory-result.json)
+  [Later fixed-frame GPS check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-later-structure-backed-v1/independent-reference-trajectory.json)
+  [Aerial landmark scout](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-right-aerial-landmark-views.json)
   [Six adjacent panorama batches](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-neighbor-preparations.json)
   [Earlier extension trajectory](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-earlier-v1/trajectory-result.json)
   [Direct resection pose check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-resection-v1/invalid-pose-audit.json)
@@ -240,13 +251,13 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Nine of 105 cores now have verified exports. Core x004-y016 renders all 198,290 Gaussians
-  in the public viewer. The 105 ownership bounds and 55 held cells form a disjoint partition.
-  The checked output cores cover 22,680 m². A three-core batch is submitted after an in-cluster
-  image build, CPU runtime preflight and exact input checks. It keeps one GPU allocation and
-  runs the existing 4k trainer once per core with separate local scratch and output receipts.
-  Model settings, the global holdout split and GPU idle guards stay fixed. The first batch
-  still awaits GPU placement.
+  Eleven of 105 cores have verified exports in the composition queue. Core x004-y016
+  renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
+  cells form a disjoint partition. The checked output cores cover 22,680 m².
+  The four-core batch starts on one GPU and exports its first core. It uses the existing
+  4k trainer and keeps separate scratch paths and receipts for each core. The three-core
+  batch awaits GPU placement. The dispatcher keeps at most three batch Jobs in flight.
+  Existing model settings, holdout splits and GPU idle guards stay fixed.
   [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
   [Uncapped x004-y016](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
   [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
