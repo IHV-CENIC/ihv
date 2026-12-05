@@ -136,23 +136,27 @@ in a fresh checkout.
   independently powered and connected gateway with overlapping RF coverage. Blocker: the site
   needs a second gateway with its own power and network link.
 
-- [/] Confirm DLOS8N repeater mode works with an LA66 in its USB port. Component requirements,
-  firmware evidence and bench acceptance belong in the
+- [SKIP] Confirm DLOS8N repeater mode works with an LA66 in its USB port. Component
+  requirements, firmware evidence and bench acceptance belong in the
   [gateway tracker](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-openwrt-lede-18-06/-/blob/dlos8-download-reference/TODO.md).
   Use the [local repeater guide](dragino-gateway/REPEATER.md) for the deployment plan and
   [Kona guide](kona/README.md) for access and captured receiver settings. Keep Kona unchanged
   and use DLOS8N as a dedicated repeater. Service changes and reboots are authorized. Use LA66
-  P2P v1.2.4 with bootloader v1.4 preserved and the pinned vendor USB candidate.
-  - [/] Implement transparent uplink forwarding with the original LoRaWAN frame bytes and
+  P2P v1.2.4 with bootloader v1.4 preserved and the pinned vendor USB candidate. Blocker: no
+  management access to the DLOS8N. The offline work through October 21 is done, and each
+  remaining step needs the device.
+  - [SKIP] Implement transparent uplink forwarding with the original LoRaWAN frame bytes and
     unchanged Kona. Use the verified group-zero path without extra relay or P2P group bytes.
     Downlinks, OTAA completion and acknowledgments are deferred. Use an already joined sensor
     with unconfirmed uplinks for initial acceptance. See the
     [transmit plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-forwarder/-/blob/ihv-planning/docs/transparent-uplink.md).
-  - [ ] Install the complete helper, including radio.lua, ownership.lua and semtech.lua, and
-        repeat native recovery/live checks.
-  - [ ] Enable and qualify boot startup after management access returns.
-  - [ ] Qualify physical USB reconnect, sustained operation and sole-path application delivery.
-        Downlinks remain deferred.
+    Blocker: no management access to the DLOS8N.
+  - [SKIP] Install the complete helper, including radio.lua, ownership.lua and semtech.lua, and
+    repeat native recovery/live checks. Blocker: no management access to the DLOS8N.
+  - [SKIP] Enable and qualify boot startup after management access returns. Blocker: no
+    management access to the DLOS8N.
+  - [SKIP] Qualify physical USB reconnect, sustained operation and sole-path application
+    delivery. Downlinks remain deferred. Blocker: no management access to the DLOS8N.
 
 Use the [firmware procedure](FIRMWARE.md), [fleet guide](CHIRPSTACK.md#live-fleet), and
 [component development records](DRAGINO_DEVELOPMENT.md) for the supported scope and remaining

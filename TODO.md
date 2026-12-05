@@ -110,9 +110,21 @@ done.
     its 2-CPU request, so `IHVPodCPUUnderutilized` fired. The store load checks each stored
     destination file. Check that the second run after a receipt reads only changed files and
     that the independent reader passes.
-    [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Wait: Job
-    `ihv-data-mirror-east-29941093` at 10:13 UTC on December 5. Observer PID 75216 saves its
-    log.
+    [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Job
+    `ihv-data-mirror-east-29941093` started at 10:13 UTC on December 5 on image `09bf1032`. It
+    reached `reused-proofs` at 11:18 UTC with 0 proofs, because the earlier image kept no
+    store. Thus this run writes the first proofs, and the December 6 run is the first that
+    reuses them. [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Wait:
+    the batches of this run until its deadline at 06:13 UTC on December 6, then the
+    `reused-proofs` stage of the December 6 run. Observer PID 75216 saves the log of this run.
+    The December 6 run uses image `a5f0750b`, and observer PID 4782 saves its log.
+  - [x] Create only the missing destination directories in each proof batch. On December 5
+        batch 1 waited 41 minutes with almost no CPU before `destination-checksums`, because
+        the writer called `mkdir` on all 40,879 directories. The writer now keeps the directory
+        list from its start-up walk. Image `a5f0750b` passed its smoke Job, and the live
+        CronJob uses it from the December 6 run.
+        [Gap](tmp/tasks/dev/east-natural-copy-1205/README.md#batch-1-directory-gap) and
+        [image](tmp/tasks/dev/east-mkdir-image-1205/README.md)
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
@@ -208,12 +220,12 @@ done.
 
 - [WAIT] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers.
   Recheck storage and replication before changing requests and limits. Keep the current copy
-  streaming on its original claims. At 12:50 UTC on December 4, 21 of 1,024 placement groups
-  were still degraded, down from 211 on November 29 and 25 at 16:36 UTC on December 3. Recovery
-  needs about four more days at this rate. Recheck once a day.
+  streaming on its original claims. At 11:20 UTC on December 5, 18 of 1,024 placement groups
+  were still degraded, down from 211 on November 29 and 21 at 12:50 UTC on December 4. Recovery
+  needs about six more days at this rate. Recheck once a day.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
-  Wait: the West RBD pool recovery, about four more days. Recheck daily, next at about 12:50
-  UTC on December 5.
+  Wait: the West RBD pool recovery, about six more days. Recheck daily, next at about 11:20 UTC
+  on December 6.
 
 - [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
@@ -516,8 +528,8 @@ done.
   - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. Wait:
     the user's approval of that deletion.
 
-- [/] Apply the West-first rule to the other persistent database Pods outside West. These ran
-  on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
+- [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
+  ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
   PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
@@ -544,16 +556,17 @@ done.
   and matched the West rows at 08:47 UTC. The failure alert now fires only while the newest
   archive attempt failed, so a short S3 outage does not page.
   [Repeat](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#repeat-on-december-5-with-the-uid-70-image)
-  Next: apply WAL archiving to the next database in the design. Six Pods read West claims from
-  nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December 3 moved five of
-  them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
-  [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At 03:58
-  UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
+  Each further database restarts a production writer, so it needs the user's decision. Six Pods
+  read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on
+  December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the
+  hub. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At
+  03:58 UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
   preference comes from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in
   West. [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without the user's approval for that object, because an operator can delete its
-  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md)
+  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) Wait: the
+  user's choice of the next database for WAL archiving and its restart window.
   - [WAIT] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
     `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
     `rook-ceph-block-east`. Wait: the user's approval of each deletion.

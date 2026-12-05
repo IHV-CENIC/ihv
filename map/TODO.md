@@ -1,5 +1,3 @@
-<!-- working-on: Finish real Big metadata qualification and processing handoff. -->
-
 # Map Application TODO
 
 Status markers: `[ ]` unstarted, `[/]` in progress, `[WAIT]` waiting (its `Wait:` sentence
@@ -20,17 +18,22 @@ done.
   camera footprint for 566 of 579 south P cells and 1,326 of 1,411 northeast Q cells. Only new
   July 24 source imagery can unblock this item.
 
-- [/] Finish real Big metadata qualification and processing handoff. Verify full metadata
-  before each handoff. Preserve immutable inputs, Job identities, prior products, and the
-  three-processor cap. The local activation record was not kept.
-  - [WAIT] Verify the approved June 8 Big 2 processor and its products. On December 5 metadata
-    Job `555e749d` (UID `8e6218a4`) read all 3,728 images, and the user approved the retry. The
-    08:50 UTC tick admitted processor
-    `map-odm-retry-drone-multispectral-20260608-mission-big-d70c2349` (UID `333da5e1`) at 08:53
-    UTC on a West node. [Retry](../tmp/tasks/dev/june8-big2-retry-20261205/README.md) Wait: the
-    processor run, then its upload and map readback.
-  - [/] Verify the remaining full metadata results, processor handoffs, public products, and
-    map views.
+- [x] Finish real Big metadata qualification and processing handoff. Verify full metadata
+      before each handoff. Preserve immutable inputs, Job identities, prior products, and the
+      three-processor cap. The local activation record was not kept. On December 5 all 57
+      journal products were complete and public.
+  - [x] Verify the approved June 8 Big 2 processor and its products. On December 5 metadata Job
+        `555e749d` (UID `8e6218a4`) read all 3,728 images, and the user approved the retry.
+        Processor `map-odm-retry-drone-multispectral-20260608-mission-big-d70c2349` (UID
+        `333da5e1`) ran ODM from 09:04 to 12:39 UTC and uploaded 299 GiB by 14:14 UTC. The COG
+        Job ended at 14:41 UTC, and the product completed at 14:54 UTC. The public tile gave
+        the recorded PNG bytes, and public STAC listed the product once with its COG.
+        [Retry](../tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
+  - [x] Verify the other full metadata results, processor handoffs, public products, and map
+        views. On December 5 the journal had 56 completed products and one submitted product,
+        the June 8 Big 2 retry. Public STAC listed each completed product once with its COG,
+        and each recorded map tile gave the same PNG bytes.
+        [Recheck](../tmp/tasks/map/product-availability-1205/README.md)
   - [x] Qualify the deployed bounded XMP reader on a scheduled metadata Job. Metadata Job
         `555e749d` ran the deployed module. Its metadata matched the November 26 native
         control, and its dataset stage read at most 0.67 GB from disk in 58 seconds.
@@ -43,10 +46,13 @@ done.
   explicit holds for ambiguity.
   - [/] Extend discovery across all historical and future Big captures. Complete native
     qualification across the discovered physical prefixes. Retain explicit source, coverage and
-    attempt holds.
-  - [/] Backfill the 31 clear initial products and verify new and previous map products remain
-    available. Continue other clear dates while held cases remain under review. The local
-    pipeline record was not kept.
+    attempt holds. On December 5 each of the 210 discovered sources had a decision: 54
+    qualified, 103 held with a named reason, and 53 absent.
+  - [x] Backfill the 31 clear initial products and verify new and previous map products remain
+        available. Continue other clear dates while held cases remain under review. On December
+        5 all 31 initial and 26 later products were complete and public.
+        [Recheck](../tmp/tasks/map/product-availability-1205/README.md) and
+        [June 8 Big 2](../tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
 
 ## Same-day survey-area recovery
 
@@ -437,8 +443,13 @@ done.
 
 ## Phase 1: Foundation follow-up
 
-- [ ] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
-      before using it on the map.
+- [WAIT] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
+  before using it on the map. On December 5 the side tables held 51 valid capture paths and 78
+  valid footprints, all written before October 28. None of the 57 survey-area products has a
+  capture path, although each journal entry holds the path of its approved source selection.
+  Public STAC shows products only, so a path on a product row can become public.
+  [Recheck](../tmp/tasks/map/capture-paths-1205/README.md) Wait: the user's choice whether the
+  57 Big products carry their source capture paths, and whether public STAC shows them.
 
 **DON'T WORK ON TASKS PAST THIS POINT**
 
