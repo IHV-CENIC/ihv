@@ -28,6 +28,12 @@ done.
 - [x] Scroll the viewer table to the active splat when opening a splat or reloading the page.
       Restore the active row after the panel layout settles. Verified in the public viewer.
 
+- [x] Place the six checked P preview tiles in the published flight's metric viewer frame.
+      Restore the source-to-metre transform between inverse trainer normalization and the
+      published display transform. Set the overview above the terrain and give the tiles a
+      shared camera frame. The public viewer serves the updated catalog and the original
+      PLY byte ranges. [Corrected P tile](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
+
 - [x] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
       Train and publish four DA3 trials and three PaGeR trials with fixed camera poses, initial
       points, capture split, and trainer settings. Evaluate all seven on the same 19 held-out
@@ -67,7 +73,8 @@ done.
       Raw PaGeR 0.50 also finishes 2,000 steps and renders 289,812 Gaussians in the
       public viewer.
       Its matched renders give 19.56% sky-edge opacity and 68.74% protected skyline below
-      half opacity. The SegFormer reference finishes 2,000 steps and is published in the viewer.
+      half opacity. Visual review finds strong sky removal with a stippled appearance.
+      The SegFormer reference finishes 2,000 steps and is published in the viewer.
       Its 71 matched renders give 38.82% sky-edge opacity and 28.53% protected skyline below
       half opacity. A CPU sweep on
       the 650 training views
@@ -183,7 +190,9 @@ done.
   16 fixed positions. Rebind 7,682 existing tracks through exact keypoint coordinates
   at the fixed anchors. The mapper retains 7,361 points at 0.72 px mean reprojection error
   and still registers no additional positions. A new match pass adds 3,388 candidate pairs
-  across the join. It compares verified links at the seam before retrying registration.
+  across the join. Cross-seam observations rise from 1,936 to 35,401 and reach 12 instead
+  of eight positions. Carrying the verified anchor structure into this wider graph still
+  registers only the 16 fixed positions. Keep this join out of the stitch.
   [Optical-flow trajectory audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-tracked-keypoint-window/pose-receipt/audit.json)
   [Global mapper batch 6](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b06-global-v2/trajectory-audit.json)
   [Global mapper batch 12](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v2/trajectory-audit.json)
@@ -457,6 +466,15 @@ done.
   A bounded queue advances the remaining admitted legs.
   Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
   viewer renders all 462,918 Gaussians.
+  A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells
+  in the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components.
+  The strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area.
+  Leg 6 trains on nearly consecutive capture frames 329–360. Its three large regions already
+  separate in the sparse seeds. The early leg 8 island also exists in the seeds. More of its
+  seeds use only context frames than have observations from two primary frames. The late
+  leg 8 section has one connected region on this occupancy check. Test co-visible views for
+  the leg 6 gaps and constrain leg 8 context by target support before increasing resolution.
+  [Drone gap audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-review-gap-audit.json)
   [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
   [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
   [Direct-section 3DEP check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-audit.json)
