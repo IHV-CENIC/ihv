@@ -76,7 +76,8 @@ done.
       half opacity. Visual review finds stippling at both DA3 and both PaGeR cutoffs.
       PaGeR 0.95 leaves more visible blue. Verify the DA3 0.90 checkpoint with 288,361
       Gaussians, then queue a 4k continuation with more growth. Keep the 640 px images,
-      camera poses, masks, and 71 evaluation views fixed for the comparison.
+      camera poses, masks, and 71 evaluation views fixed for the comparison. The DA3 4k
+      continuation and the PaGeR boundary trial both start on GPU.
       The SegFormer reference finishes 2,000 steps and is published in the viewer.
       Its 71 matched renders give 38.82% sky-edge opacity and 28.53% protected skyline below
       half opacity. A CPU sweep on
@@ -206,6 +207,20 @@ done.
   A direct 2D–3D registration audit finds at most five unambiguous links to anchored
   points per image in the 12 new positions. Withheld anchor views reach 42 inliers at 3 px.
   The new verified image matches provide too little connection to existing 3D structure.
+  Track existing 3D points through the video with forward and backward optical flow.
+  Three saved frames fill the 0.8 s gap at the join. They raise the largest number of new
+  observations per view from 14 to 40. No new view passes the held-out reprojection check.
+  Using the denser provisional model as a source raises the maximum to 47 observations.
+  The best new pose has eight held-out inliers at 2.68 px median error. Those points cover
+  only 0.074% of its image, below the 0.5% minimum. Keep this join out of the stitch.
+  Fit all four calibrated panorama directions with one shared camera pose. The first new
+  position has 214 links, with 53 reserved. Median error on the two tested directions is
+  16.18 and 4.53 px. One withheld overlap passes, while no new position passes.
+  Start a CPU extraction at 12 fps for 856.5–859.5 s. Use these frames to shorten the
+  gaps between tracked observations before repeating the same shared pose check.
+  [Shared camera pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-rig-fit.json)
+  [Denser source audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-local-structure-audit.json)
+  [Optical-flow bridge audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-next-bridge-flow-intermediate-audit.json)
   [Optical-flow trajectory audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b12-tracked-keypoint-window/pose-receipt/audit.json)
   [Global mapper batch 6](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b06-global-v2/trajectory-audit.json)
   [Global mapper batch 12](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b12-global-v2/trajectory-audit.json)
@@ -258,8 +273,14 @@ done.
   Review confirms the retained 4.2 m² i360 region still shows visible sky. A source-pixel
   check flags only four conservative blue centers and one projects onto green foreground
   in the held-out views. Keep the original PLY. Save the same 128 training and 16 evaluation
-  views for a DA3 mask comparison before changing the composite. The inference controller
-  waits for a compatible GPU.
+  views for a DA3 mask comparison before changing the composite. DA3 scores all 144 views.
+  Resume training from the saved masks with the original trainer image digest. The matched
+  run completes 2,000 steps and exports all 16 evaluation renders. The trained canopy meets
+  the original ownership rules in eight cells, covering 3.38 m² with 2,698 Gaussians.
+  Compose those cells with the same two drone tiles. The 18,162-Gaussian output preserves
+  the drone floor within the ownership cells. Both DA3 exports are in the viewer.
+  [DA3 joint preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopyda3)
+  [DA3 ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda3502k)
   [Spatial height correction check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-local-height-cv.json)
   [Independent pipe-base check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-second-landmark-proof.json)
   [Combined canopy preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopy)
@@ -322,7 +343,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Twenty-nine of 105 cores have verified exports in the composition queue. Core x004-y016
+  Forty of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
