@@ -174,6 +174,35 @@ more sky-edge opacity. These results apply to the tested cutoffs.
 [PaGeR 0.50 · 1280 px · 2k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepagernative2k)
 [PaGeR 1280 px render measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-pager-native-res-sky-metrics.json)
 
+### High floaters in the DA3 boundary trial
+
+Invert the Nerfstudio normalization and align the COLMAP model to the walking
+GPS scale. Measure height relative to the nearest walking camera horizontally.
+The exact training cloud has 852 seeds more than 6 m above that reference. The
+trained DA3 boundary PLY has 910 centers in that band at opacity 0.20 or above.
+All 910 are more than 25 m horizontally from the walk. Of these centers, 221
+are within 1 m of a training seed. Another 329 Gaussians have lower centers
+and extend across the 6 m threshold within two standard deviations.
+
+Trace the nearby centers to 133 seed tracks. Two sky masks agree on zero
+sky-only tracks in that set, and 125 have clear non-sky observations. Sampled
+keypoints land on the distant treeline. In 71 held-out renders, the high centers
+contribute 176 times as much opacity to the measured foreground as to the
+measured sky. The geometry and rendered support both point to distant background
+as a source of the high clusters.
+[Point comparison](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/cloud-comparison.json)
+[Source view samples](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/high-seed-track-observations.jpg)
+[Held-out view attribution](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/held-out-floater-view-attribution.json)
+
+The diagnostic COLMAP input removes tracks outside a 10 m horizontal corridor
+and tracks that meet the two-mask sky-only rule on training views. Keep the
+original poses and intrinsics. The existing view-support checks retain 629
+training and 68 evaluation views across all 190 walking positions. The model
+retains 63,547 points with 1.20 px native reprojection RMS and a minimum 2°
+triangulation angle. Use the original DA3 boundary masks for the retained images
+and the same training schedule. The 10 m corridor tests near-field geometry.
+[COLMAP validation receipt](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/qualified-corridor-colmap.json)
+
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),

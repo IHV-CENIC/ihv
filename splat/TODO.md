@@ -128,6 +128,14 @@ done.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
+- [/] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat.
+      Compare the aligned sparse seeds with the trained centers and trace their source
+      observations. The sampled tracks land on distant treeline. Qualify a 10 m
+      walking-corridor COLMAP input with the original poses and all 190 positions.
+      Compare its 2,000-step splat with the original DA3 boundary splat and measure
+      high-center counts at saved training steps.
+      [Floater diagnosis and COLMAP validation](SKY_MASK_TRIALS.md#high-floaters-in-the-da3-boundary-trial)
+
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
       and verify catalog entries against public range reads.
