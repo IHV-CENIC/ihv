@@ -48,6 +48,11 @@ done.
       skyline and leaves more sky opacity.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
+- [ ] Compare DA3 and PaGeR on the 190-position stitched i360 section. Reuse score maps
+      where source frames and inference settings match. Use the same camera poses, training
+      split, point seeds, and trainer settings for the two models. Compare sky-edge opacity
+      and protected canopy coverage on the same held-out renders.
+
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
       and verify catalog entries against public range reads.
@@ -91,9 +96,12 @@ done.
   finds no independent landmarks within 0.35 m across 333 candidates. A separate surface fit
   reduces held-out median height disagreement from 0.20 m to 0.14 m. The wider aerial search
   reveals a second irrigation pipe near the walk. The adjacent trellis post triangulates across
-  two aerial passes with 1.75 px median error on other aerial views. Ground markings disagree
-  across the turn. Track the post and pipe on consecutive ground exposures before using them to
-  align and compose the two sources.
+  two aerial passes with 1.75 px median error on other aerial views. Seven consecutive ground
+  markings agree on the post. Shift the ground model 0.34 m east and 0.44 m north and refit its
+  height. On the same 64 held-out terrain cells, median and 90th-percentile height disagreement
+  fall from 0.16 m and 0.62 m to 0.13 m and 0.52 m. Check an independent shared landmark before
+  composing the two sources.
+  [Post alignment and held-out terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-post-aligned-surface-proof.json)
   [Aerial and ground post audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-independent-post-proof.json)
   [Ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k).
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
@@ -114,8 +122,13 @@ done.
   agreement. Triangulate from the timestamp priors, restore the per-image calibration, and
   register the 36 reserved frames against those tracks. All 36 register. Horizontal RMS is 0.18
   m, 0.089 m, and 0.015 m by clip. The checked 1,615-camera model supports 84 of the published
-  cores and six additional cores. Admit native training geometry and recover the remaining 16
+  cores and six additional cores. Register 38 more gap candidates and retain 15 after the
+  trajectory check. The additional cameras leave the eligible footprint unchanged. Train and
+  publish the checked central core at 4,000 steps using 64 training views and four held-out
+  views. Run native geometry checks on the eight surrounding cores. Recover the remaining 16
   published cores before comparing full splats.
+  [Checked central patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedcentral4k)
+  [Gap pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-coverage-gap-pose-audit.json),
   [Independent registration](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-independent-registered-holdouts.json),
   [Checked grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-checked-grid-summary.json),
   [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
