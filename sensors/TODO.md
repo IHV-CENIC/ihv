@@ -70,7 +70,7 @@ in a fresh checkout.
   public API and [export scripts](sensor-exports/README.md). Join each reading by its
   observation time. Test both sides of a redeployment and the exact transition time. The
   [design](../tmp/tasks/sensors/probe-depth-history-1204/README.md) stores change points, so
-  periods cannot overlap. Wait: the two waiting subtasks below.
+  periods cannot overlap. Wait: the notebook subtask below.
   - [x] Add one depth lookup and a repository depth file with the 24 probes at 45.72 cm.
         `sensors/influxdb/probe_depths.py` reads `sensors/data/probe_depths.json`.
   - [x] Add `depth_cm` to the export and snapshot commands.
@@ -81,9 +81,12 @@ in a fresh checkout.
         PostgreSQL 18.6). Read-only queries showed that the live audit table matches the plan.
         See [Probe Depth History](../map/SCHEMA.md#probe-depth-history) and the
         [PostGIS check](../tmp/tasks/sensors/probe-depth-history-1204/postgis-ddl-check-1204.log).
-  - [WAIT] Load the depth table in the live catalog. Run `load-probe-depths` in a Dagster Pod,
-    then check the 24 rows and their audit rows. Wait: a Dagster image deploy that contains the
-    `load-probe-depths` commit.
+  - [x] Load the depth table in the live catalog. Run `load-probe-depths` in a Dagster Pod,
+        then check the 24 rows and their audit rows. Job `ihv-load-probe-depths-1204` on
+        Dagster image `b2fa1f73` inserted 24 rows at 01:57 UTC on December 5. The only schema
+        change since the running Dagster image was the new table. A read-only check found 12
+        devices at 45.72 cm from the historical start and 24 matching audit rows.
+        [Load](../tmp/tasks/sensors/probe-depth-history-1204/README.md#live-load)
   - [x] Add `depth_cm` to the public API rows and its clients. The API adds it behind
         `include_depth=true`, like `include_quality`, so older notebook images and checkouts
         keep working. API image `70c7ca17` is live, and the export requests the API value, so

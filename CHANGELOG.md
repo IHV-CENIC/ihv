@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- Load the soil probe depths into the live map catalog. The table
+  `gis.map_catalog_probe_depths` now holds 24 probes on 12 devices at 45.72 cm, each with an
+  audit row. [Load](tmp/tasks/sensors/probe-depth-history-1204/README.md#live-load)
+
 - Keep matric readings below 10 °C from SDI-12-LS-US915-1 (P) and -2 (Cc). Their firmware 1.2.0
   sends a 10-character frame that keeps its CR before a legacy checksum, and the parser
   rejected it. The public API now accepts that frame after the checksum passes. From 12:07 to
