@@ -138,6 +138,13 @@ done.
       [Floater diagnosis and COLMAP validation](SKY_MASK_TRIALS.md#high-floaters-in-the-da3-boundary-trial)
       [Corridor viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor2k)
 
+- [x] Continue the B North i360 corridor splat to 4,000 steps. The run resumes the 2,000-step
+      checkpoint with the same COLMAP model, views, DA3 masks, and split cutoff. On 71 matched
+      views, sky-edge opacity falls from 27.15% to 13.45%. Fine-texture retention falls from
+      16.43% to 13.64%. The export has zero visible high centers above 6 m.
+      [4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor4k)
+      [Comparison](SKY_MASK_TRIALS.md#corridor-continuation-to-4000-steps)
+
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
       and verify catalog entries against public range reads.

@@ -236,6 +236,21 @@ texture and sky-edge defects for separate comparisons.
 [Paired height plot](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/corridor-height-comparison.png)
 [Common-view measurements](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/corridor-common-view-comparison.json)
 
+#### Corridor continuation to 4,000 steps
+
+Resume the step-1,999 checkpoint with the same COLMAP model, training and evaluation
+views, DA3 masks, and 2,000-step split cutoff. The trainer reaches step 3,999 and
+exports 287,790 Gaussians. On the same 68 native evaluation views, whole-image PSNR
+rises from 11.00 to 11.27 dB. Copying 2.02 GB to local scratch takes 528 seconds.
+[Trainer receipt](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/corridor-detail-trainer-result.json)
+
+Using the same coordinate transform, both corridor exports have zero visible centers
+or extents above 6 m at opacity 0.20 or higher. On 71 matched source views, foreground
+PSNR rises from 14.07 to 14.41 dB and sky-edge opacity falls from 27.15% to 13.45%.
+Fine-texture retention falls from 16.43% to 13.64%.
+[4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor4k)
+[Matched measurements](../tmp/tasks/splat/bnorth-i360-floater-diagnosis-20261205/evidence/corridor-detail-comparison.json)
+
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),

@@ -105,6 +105,10 @@
   returns the oldest readings first. Table headers on a narrow screen now break only between
   words. [Evidence](tmp/tasks/map/sensor-verify-1205/README.md)
 
+- Continue the B North i360 corridor splat to 4,000 steps. The export keeps zero visible
+  high centers and reduces sky-edge opacity. Fine-texture retention falls.
+  [Comparison](splat/SKY_MASK_TRIALS.md#corridor-continuation-to-4000-steps)
+
 ## 2026-12-04
 
 - Open sensor history from the map. A click on a sensor marker opens the chart for all linked
