@@ -443,8 +443,13 @@ done.
 
 ## Phase 1: Foundation follow-up
 
-- [ ] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
-      before using it on the map.
+- [WAIT] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
+  before using it on the map. On December 5 the side tables held 51 valid capture paths and 78
+  valid footprints, all written before October 28. None of the 57 survey-area products has a
+  capture path, although each journal entry holds the path of its approved source selection.
+  Public STAC shows products only, so a path on a product row can become public.
+  [Recheck](../tmp/tasks/map/capture-paths-1205/README.md) Wait: the user's choice whether the
+  57 Big products carry their source capture paths, and whether public STAC shows them.
 
 **DON'T WORK ON TASKS PAST THIS POINT**
 
