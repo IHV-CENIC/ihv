@@ -9,6 +9,17 @@ contents and the [project tracker](../TODO.md) for cross-project work. Completed
 in the [changelog](../CHANGELOG.md). Evidence links under `../tmp/` are local and unavailable
 in a fresh checkout.
 
+## Priority
+
+- [/] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
+  send `0.0 9.5\rv6` below 10 °C, and the parser rejects that shape. The public API, charts,
+  exports, and dashboards lose every reading below 10 °C for P and Cc: 526 frames in 30 days,
+  all with a valid legacy checksum. Accept the shape as a partial frame only after its legacy
+  checksum passes, then roll out the public API image. The parser accepts the shape, and a
+  replay of 30 days changed none of the 33,401 frames that decoded before. Next: pin the new
+  `influx-public-api` image and check readings below 10 °C for P from 12:07 to 18:26 UTC on
+  2026-12-04. [Evidence](../tmp/tasks/sensors/matric-below-10c-1205/README.md)
+
 ## Firmware and fleet recovery
 
 - [SKIP] Obtain supported local readbacks of TEROS22 logger commands, DATACUT, and timing.

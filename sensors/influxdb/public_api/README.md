@@ -107,9 +107,12 @@ remain omitted.
 Complete numeric pairs can retain trailing literal `\r` or `\n` markers. Historical
 `v`-terminated pairs can retain an actual or literal carriage return before `v`. These
 transport forms preserve the original values and quality flags. They do not establish a
-verified checksum. Extra trailer data and checksum failures remain rejected. Reported zero
-potential is retained without claiming calibrated saturation. The manufacturer's guide permits
-readings up to zero kPa on a wetting path.
+verified checksum. A partial frame can also keep an actual or literal carriage return before
+`v`, and it must still pass its legacy checksum. Firmware 1.2.0 on SDI-12-LS-US915-1 and -2
+cuts each payload at 10 characters, so the checksum fits only after short fields, for example
+`0.0 9.5`. Extra trailer data and checksum failures remain rejected. Reported zero potential is
+retained without claiming calibrated saturation. The manufacturer's guide permits readings up
+to zero kPa on a wetting path.
 
 ### Matric quality provenance
 

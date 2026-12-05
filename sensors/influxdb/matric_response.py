@@ -1,11 +1,12 @@
 """Parse two numeric matric fields and narrowly recognized METER frame trailers.
 
 Original two-field and signed SDI forms stay unchanged. Historic v-terminated
-pairs lack checksum bytes and are marked unavailable. Partial frames must pass
-the retained legacy checksum and are marked CRC-unavailable. Complete
-frames must match the manufacturer's legacy checksum and CRC6. The observed v
-type is supported by the captured checksum-valid frame, not inferred from the
-guide's k identifier. This parser does not validate field calibration.
+pairs lack checksum bytes and are marked unavailable. Partial frames, with or
+without their CR, must pass the retained legacy checksum and are marked
+CRC-unavailable. Complete frames must match the manufacturer's legacy checksum
+and CRC6. The observed v type is supported by the captured checksum-valid frame,
+not inferred from the guide's k identifier. This parser does not validate field
+calibration.
 """
 
 from dataclasses import dataclass
@@ -22,9 +23,14 @@ METADATA = r"(?P<type>[kv])(?P<legacy>[\x20-\x5f])(?P<crc>[\x30-\x6f])"
 FULL = re.compile(rf"(?:[0-9A-Za-z])?\t{FIELDS}\r{METADATA}")
 EXPORTED = re.compile(rf"(?:[0-9A-Za-z](?=[+-]))?{FIELDS}{METADATA}")
 EXPORTED_ADDRESSED = re.compile(rf"[0-9A-Za-z]{FIELDS}{METADATA}")
-PARTIAL = re.compile(rf"{FIELDS}(?P<type>v)(?P<legacy>[\x20-\x5f])")
-PARTIAL_ADDRESSED = re.compile(rf"[0-9A-Za-z]{FIELDS}(?P<type>v)(?P<legacy>[\x20-\x5f])")
-SHORT_V = re.compile(rf"(?:[0-9A-Za-z](?=[+-]))?{FIELDS}(?:\r|\\r)?v")
+# A CR before v, as a control or as an exported backslash and r.
+CR = r"(?:\r|\\r)?"
+# Firmware 1.2.0 keeps the CR and sends 10 characters. The legacy checksum fits only when the
+# fields are short, for example 0.0 9.5.
+PARTIAL_TRAILER = rf"{CR}(?P<type>v)(?P<legacy>[\x20-\x5f])"
+PARTIAL = re.compile(rf"{FIELDS}{PARTIAL_TRAILER}")
+PARTIAL_ADDRESSED = re.compile(rf"[0-9A-Za-z]{FIELDS}{PARTIAL_TRAILER}")
+SHORT_V = re.compile(rf"(?:[0-9A-Za-z](?=[+-]))?{FIELDS}{CR}v")
 
 
 @dataclass(frozen=True)
