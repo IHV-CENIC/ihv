@@ -141,6 +141,11 @@ The DA3 boundary mask uses 0.50 inside the SegFormer sky and 0.95 outside it. Co
 with DA3 0.90, it leaves 1.80 percentage points more sky-edge opacity and 4.50 points
 less protected skyline below half opacity. The PaGeR boundary trial is pending.
 
+The 4,000-step DA3 0.90 continuation uses the same masks, camera poses, input resolution,
+and 71 evaluation views. It increases exported Gaussians from 284,996 to 621,578 and
+whole-image PSNR from 10.91 to 11.22 dB. Compare visible texture before adopting the
+longer schedule. [DA3 0.90 · 4k](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
+
 [SegFormer control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseunion2k),
 [DA3 0.50](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3502k),
 [DA3 0.90](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3902k),

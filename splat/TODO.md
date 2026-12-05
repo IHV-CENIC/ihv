@@ -77,7 +77,10 @@ done.
       PaGeR 0.95 leaves more visible blue. Verify the DA3 0.90 checkpoint with 288,361
       Gaussians, then queue a 4k continuation with more growth. Keep the 640 px images,
       camera poses, masks, and 71 evaluation views fixed for the comparison. The DA3 4k
-      continuation and the PaGeR boundary trial both start on GPU.
+      continuation exports 621,578 Gaussians and completes the 71 evaluation renders.
+      Whole-image PSNR rises from 10.91 to 11.22 dB. Review the visual texture before
+      selecting a density schedule. The PaGeR boundary trial starts on GPU.
+      [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
       The SegFormer reference finishes 2,000 steps and is published in the viewer.
       Its 71 matched renders give 38.82% sky-edge opacity and 28.53% protected skyline below
       half opacity. A CPU sweep on
@@ -343,7 +346,7 @@ done.
   final grid hash, 105-core inventory and declared footprint area before uploading.
   Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
   qualified prewarmed hosts and resume monitoring the exact same training split.
-  Forty of 105 cores have verified exports in the composition queue. Core x004-y016
+  Forty-one of 105 cores have verified exports in the composition queue. Core x004-y016
   renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
   cells form a disjoint partition. The checked output cores cover 22,680 m².
   The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
@@ -624,7 +627,9 @@ done.
       shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
       measured headroom. Qualify exact parser-output reuse and concurrent reads before
       adoption. Preserve pixels, poses, source hashes and the 300-second soft and 900-second
-      hard idle limits. See the
+      hard idle limits. The B North boundary trainers stage the same 2.09 GB input tree in
+      273 seconds for DA3 and 475 seconds for PaGeR on different nodes. Compare the current
+      3,635-file copy with an immutable archive prepared by a CPU worker. See the
       [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
 
 - [ ] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
