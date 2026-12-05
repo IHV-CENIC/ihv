@@ -333,6 +333,10 @@ done.
   the original ownership rules in eight cells, covering 3.38 m² with 2,698 Gaussians.
   Compose those cells with the same two drone tiles. The 18,162-Gaussian output preserves
   the drone floor within the ownership cells. Both DA3 exports are in the viewer.
+  The DA3 canopy has zero centers that meet the same conservative sky-only check,
+  compared with four in the original composition. This test measures centers and
+  does not cover the edges of each Gaussian. Review the visible sky in the DA3 version.
+  [Matched sky-center check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-da3-sky-votes.json)
   [DA3 joint preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopyda3)
   [DA3 ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda3502k)
   [Spatial height correction check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-local-height-cv.json)
