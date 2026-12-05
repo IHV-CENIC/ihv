@@ -64,9 +64,9 @@ done.
       DA3 0.50 starts after 89 minutes in the GPU queue. Its deadline now gives the worker
       25 minutes from startup. It completes and publishes 266,086 Gaussians. Its 71 matched
       renders give 12.54% sky-edge opacity and 81.51% protected skyline below half opacity.
-      Train the remaining variants with the same
-      650 training views, fixed poses, seeds, and 2,000-step schedule. Score all variants
-      on the same 71 held-out renders.
+      Raw PaGeR 0.50 also finishes 2,000 steps and exports with 71 evaluation renders.
+      Publish it and score the same held-out regions. The SegFormer reference waits for
+      GPU placement. Keep the 650 training views, fixed poses, seeds, and schedule.
       [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
       [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
@@ -115,6 +115,9 @@ done.
   matching checkpoints. GPU matching submits against the verified feature checkpoint.
   Freeze 16 exact overlap poses and verify the other eight and the
   new segment independently before extending the stitch.
+  Start the 846–858 s MediaSDK capture at 4 fps in parallel. Use the last 24 accepted
+  positions from the current stitch as overlap. Reuse the person-mask and feature
+  stages, and apply the same 16-anchor and eight-holdout registration check.
   [Fixed-anchor retry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-b13-fixed-anchor-v1/trajectory-result.json)
   [Batch 13 path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-full-neighbor-b13/trajectory-audit.json)
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
@@ -146,8 +149,11 @@ done.
   within 0.312 m horizontally on the trellis-post alignment. Its worst independent errors
   are 7.39 px in aerial images and 4.72 px in i360 images. Its full 3D residual is 0.365 m.
   Allowing canopy ownership near either landmark produces the same ten cells and identical
-  staged Gaussian inputs. Keep the current pilot while improving trained surfaces and
-  source overlap.
+  staged Gaussian inputs. A local 3 m height correction reduces held-out error in
+  interleaved cells, but its 90th-percentile error stays above 1.1 m on contiguous
+  strips held out in either direction. Keep the single drone terrain layer while
+  improving trained surfaces and source overlap.
+  [Spatial height correction check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-local-height-cv.json)
   [Independent pipe-base check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-second-landmark-proof.json)
   [Combined canopy preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopy)
   [Composition evidence](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-composition.json)
@@ -203,7 +209,9 @@ done.
   match the final split and geometry. The bounded queue adopts two already submitted jobs
   and uses the verified geometry and cache for the remaining cores. A CPU SplatTransform
   probe checks a real trained PLY, transform and half-open ownership. The composition
-  controller waits for every verified core export.
+  controller waits for every verified core export. The first new trainer, x003-y017,
+  completes. The public comparison publisher waits for composition and verifies the
+  final grid hash, 105-core inventory and declared footprint area before uploading.
   [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
   [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
   [Uncapped x003-y004](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0044k)
@@ -318,8 +326,17 @@ done.
   31 cameras with at most 0.83 m held-out horizontal GPS RMS. Native COLMAP track filtering
   at 3 px admits 30 cameras and reduces the retained reprojection RMS from 2.49 to 0.91 px.
   This brings the total to 277 across seven legs, and the leg 6 cache is ready.
-  Leg 8 still fails image-support checks. Leg 5 exports a 4k PLY and four evaluation
-  renders with 13.85 dB PSNR. The public viewer renders all 462,918 Gaussians.
+  Leg 8's two isolated intervals pass five pose folds but still fail the image-support
+  check. Add nearby training views from the same native model only when every fold
+  places their cameras within 1 m horizontally, 0.8 m vertically and 8 degrees of
+  telemetry. The two scoped models now pass native admission at 0.90 and 1.04 px
+  reprojection RMS with 33 and 29 cameras, including context views. Both caches pass
+  and their trainers are submitted. Check the exact admitted seeds against 3DEP
+  terrain, then verify ownership and seams before composing. Leg 6 training is queued.
+  Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
+  viewer renders all 462,918 Gaussians.
+  [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
+  [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
   [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
   [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
   [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
