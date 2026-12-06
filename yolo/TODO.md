@@ -83,14 +83,19 @@ done.
     Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks and
     annotations. Wait: the decision above.
 
-- [/] Build the vineyard semantic-to-instance YOLO26 annotation pipeline.
-  - [/] Create, review, and export the first block/date-disjoint semantic seed dataset before
-    launching YOLO26m-sem training. Use CVAT task `6` for the 180 rectilinear M3M RGB seed
-    images across three flights. Keep the direct-video I360 tasks `7` and `8` parked. Use the
-    frame sampler for I360.
-    - [ ] Run the sampler Job and verify its S3 manifest plus all 178 PNGs, then create
-          `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` and wait for CVAT to report
-          its frame count and jobs before starting labels.
+- [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
+  below.
+  - [WAIT] Create, review, and export the first block/date-disjoint semantic seed dataset
+    before launching YOLO26m-sem training. Use CVAT task `6` for the 180 rectilinear M3M RGB
+    seed images across three flights. Keep the direct-video I360 tasks `7` and `8` parked. Use
+    the frame sampler for I360. Wait: the subtasks below.
+    - [x] Run the sampler Job and verify its S3 manifest plus all 178 PNGs. All 178 are
+          3840-by-3840 RGB, numbered without a gap, and pass a PIL check. Each PNG shows one
+          lens of stream 0, so the manifest value `raw-dual-fisheye` is inaccurate.
+          [Run record](../tmp/tasks/yolo/i360-sampler-1205/README.md)
+    - [WAIT] Create `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` from the 178 PNGs
+      and wait for CVAT to report its frame count and jobs before starting labels. Wait: the
+      user's approval to restart `cvat-backend-server`, which fixes its stale data mount.
     - [WAIT] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export
       approved semantic labels. Keep the full per-frame S3 masks marked as unreviewed
       candidates. Wait: human correction in CVAT tasks 13–16.

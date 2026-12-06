@@ -1,6 +1,7 @@
 # Extract a reviewable raw-fisheye image set without using CVAT's high-resolution
 # video importer. The source is immutable; only lossless decoded PNG frames and
 # an auditable manifest are published under CVAT's existing S3 output prefix.
+# Scratch is a node-local emptyDir, so the 42 GB source stays off shared Ceph.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -29,10 +30,8 @@ spec:
               source="s3://${S3_BUCKET}/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv"
               destination="/work/i360-fisheye-source/VID_20260717_164253_00_006.insv"
               mkdir -p "$(dirname "${destination}")"
-              trap 'rm -f "${destination}"' EXIT
               aws --endpoint-url "${S3_ENDPOINT_URL}" s3 cp "${source}" "${destination}" --only-show-errors
               test -s "${destination}"
-              trap - EXIT
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -42,8 +41,8 @@ spec:
             - secretRef:
                 name: s3-credentials
           resources:
-            requests: { cpu: "2", memory: 2Gi }
-            limits: { cpu: "2", memory: 2Gi }
+            requests: { cpu: "2", memory: 2Gi, ephemeral-storage: 64Gi }
+            limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 64Gi }
           volumeMounts:
             - name: work
               mountPath: /work
@@ -56,7 +55,6 @@ spec:
               source="/work/i360-fisheye-source/VID_20260717_164253_00_006.insv"
               workdir="/work/i360-fisheye-frame-sampler"
               frames="${workdir}/frames"
-              rm -rf "${frames}"
               mkdir -p "${frames}"
               test -s "${source}"
               ffprobe -v error -select_streams v:0 -show_format -show_streams -of json \
@@ -80,11 +78,11 @@ spec:
             requests:
               cpu: "8"
               memory: 16Gi
-              ephemeral-storage: 20Gi
+              ephemeral-storage: 64Gi
             limits:
               cpu: "8"
               memory: 16Gi
-              ephemeral-storage: 20Gi
+              ephemeral-storage: 64Gi
           volumeMounts:
             - name: work
               mountPath: /work
@@ -107,7 +105,6 @@ spec:
               aws ${endpoint_args} s3 sync "${workdir}" "${destination}" --only-show-errors
               published_count="$(aws ${endpoint_args} s3 ls "${destination}/frames/" | awk '$4 ~ /\.png$/ { count += 1 } END { print count + 0 }')"
               test "${published_count}" = "178"
-              rm -rf "${workdir}" /work/i360-fisheye-source
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -122,15 +119,15 @@ spec:
             requests:
               cpu: "2"
               memory: 2Gi
-              ephemeral-storage: 1Gi
+              ephemeral-storage: 64Gi
             limits:
               cpu: "2"
               memory: 2Gi
-              ephemeral-storage: 1Gi
+              ephemeral-storage: 64Gi
           volumeMounts:
             - name: work
               mountPath: /work
       volumes:
         - name: work
-          persistentVolumeClaim:
-            claimName: map-direct-odm-scratch
+          emptyDir:
+            sizeLimit: 60Gi

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06
+
+- Run the I360 fisheye frame sampler with node-local scratch instead of a shared Ceph claim,
+  and verify its output. All 178 PNGs of stream 0 are 3840-by-3840 RGB, numbered without a gap,
+  and pass a PIL check. The manifest value `raw-dual-fisheye` is inaccurate, because each PNG
+  shows one lens. The manifest test now pins the emptyDir scratch, and three unreachable
+  cleanup commands are gone. [Run record](tmp/tasks/yolo/i360-sampler-1205/README.md)
+
 ## 2026-12-05
 
 - Finish the CPU comparison of frozen YOLO detections and SAM3 text prompts on all 24 IHV

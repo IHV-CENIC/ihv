@@ -480,9 +480,14 @@ def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
     assert 'destination="/work/i360-fisheye-source/' in prefetch["args"][0]
     assert prefetch["envFrom"] == [{"secretRef": {"name": "s3-credentials"}}]
     assert extract["resources"] == {
-        "requests": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "20Gi"},
-        "limits": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "20Gi"},
+        "requests": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
+        "limits": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
     }
+    assert sampler["spec"]["template"]["spec"]["volumes"] == [
+        {"name": "work", "emptyDir": {"sizeLimit": "60Gi"}}
+    ]
+    for container in (prefetch, extract, publish):
+        assert container["resources"]["limits"]["ephemeral-storage"] == "64Gi"
     assert "select='not(mod(n\\\\,300))'" in extract["args"][0]
     assert '"${frames}/raw-fisheye-%06d.png"' in extract["args"][0]
     assert 'test "${frame_count}" = "178"' in extract["args"][0]

@@ -976,10 +976,17 @@ image creator retained the task name `vineyard-semantic-seed-i360-fisheye-202607
 output storage ID `2`, quality 100, and 60-frame review jobs.
 
 [k8s/i360-fisheye-frame-sampler.yaml](k8s/i360-fisheye-frame-sampler.yaml) retains the exact
-source, scratch paths, frame step, expected count, and output prefix. These settings describe
-one capture. The tracked TODO still requires execution and verification of the manifest and all
-178 PNGs before claiming this seed complete. The image creator itself accepts another prepared
-frame set through explicit parameters.
+source, frame step, expected count, and output prefix. These settings describe one capture. The
+image creator itself accepts another prepared frame set through explicit parameters.
+
+The Job ran from 23:14 UTC on December 5 to 01:33 UTC on December 6. Its scratch was a 60 GiB
+node-local emptyDir, so the 42 GB source did not use shared Ceph. Decoding took 2 hours 2
+minutes at 0.24× speed. Stream 0 has 53,165 frames, so a 300-frame step gives 178 frames. All
+178 PNGs are 3840 by 3840 RGB, are numbered without a gap, and pass a PIL integrity check. They
+total 3.31 GB. Each PNG shows the single-lens fisheye of stream 0, so the manifest value
+`raw-dual-fisheye` is inaccurate for the image content. The CVAT image task waits for the
+`cvat-backend-server` restart. The [run record](../tmp/tasks/yolo/i360-sampler-1205/README.md)
+holds the logs and checks.
 
 ### Two-stream H.265 proxy plan
 
