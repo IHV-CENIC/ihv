@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 import json
 import math
 from pathlib import Path
 import statistics
+from itertools import groupby
 from typing import Any
 
 
@@ -101,6 +102,73 @@ def _center_extent(centers: Sequence[tuple[float, float, float]]) -> float:
     return extent
 
 
+def assess_directional_coverage(
+    expected_directions: Mapping[str, Sequence[str]],
+    supported_images: Collection[str],
+    *,
+    min_direction_fraction: float,
+    max_consecutive_missing: int,
+) -> dict[str, Any]:
+    """Screen capture-ordered views after registration or support filtering.
+
+    The caller supplies each required direction in source capture order and binds
+    the support set to the stage being checked. Include leading and trailing gaps.
+    """
+    if (
+        not isinstance(expected_directions, Mapping)
+        or not expected_directions
+        or any(
+            not isinstance(direction, str) or not direction
+            for direction in expected_directions
+        )
+        or isinstance(min_direction_fraction, bool)
+        or not math.isfinite(min_direction_fraction)
+        or not 0 < min_direction_fraction <= 1
+        or isinstance(max_consecutive_missing, bool)
+        or not isinstance(max_consecutive_missing, int)
+        or max_consecutive_missing < 0
+    ):
+        raise ValueError("invalid directional coverage policy")
+    supported = set(supported_images)
+    seen: set[str] = set()
+    holds = []
+    by_direction = {}
+    for direction, names in sorted(expected_directions.items()):
+        if (
+            not isinstance(names, Sequence)
+            or isinstance(names, (str, bytes))
+            or not names
+            or any(not isinstance(name, str) or not name for name in names)
+            or len(set(names)) != len(names)
+            or seen.intersection(names)
+        ):
+            raise ValueError("invalid or duplicate directional camera images")
+        seen.update(names)
+        count = sum(name in supported for name in names)
+        fraction = count / len(names)
+        gaps = groupby(names, key=lambda name: name not in supported)
+        longest = max((sum(1 for _ in run) for missing, run in gaps if missing), default=0)
+        if fraction < min_direction_fraction:
+            holds.append("directional_coverage_incomplete:" + direction)
+        if longest > max_consecutive_missing:
+            holds.append("directional_coverage_gap:" + direction)
+        by_direction[direction] = {
+            "expected_views": len(names),
+            "supported_views": count,
+            "supported_fraction": fraction,
+            "longest_missing_run": longest,
+        }
+    return {
+        "status": "blocked" if holds else "directional_coverage_passed",
+        "holds": sorted(holds),
+        "by_direction": by_direction,
+        "policy": {
+            "min_direction_fraction": min_direction_fraction,
+            "max_consecutive_missing": max_consecutive_missing,
+        },
+    }
+
+
 def assess_camera_registration(
     expected_images: Sequence[Mapping[str, Any]],
     model: Path,
@@ -111,12 +179,15 @@ def assess_camera_registration(
     min_points: int = 100,
     max_median_reprojection_error: float = 2.0,
     min_camera_center_extent: float = 1e-9,
+    directional_policy: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Require source-level capture coverage and held-out poses in one sparse model.
 
     Expected rows bind an image name to source_id, physical_capture_id and train/eval split.
     All virtual views of one capture must share a split. Coverage counts capture positions,
     so four panorama views cannot conceal a missing part of the recording.
+    A directional policy can also require a minimum fraction and a maximum missing run
+    for each capture-ordered list of expected views.
     """
     if (
         isinstance(min_source_fraction, bool)
@@ -217,6 +288,24 @@ def assess_camera_registration(
     extent = _center_extent([centers[name] for name in registered])
     if extent < min_camera_center_extent:
         holds.append("camera_centers_have_no_extent")
+    directional = None
+    if directional_policy is not None:
+        if (
+            not isinstance(directional_policy, Mapping)
+            or not {"expected_directions", "min_direction_fraction", "max_consecutive_missing"}
+            <= directional_policy.keys()
+        ):
+            raise ValueError("invalid directional registration policy")
+        directions = directional_policy["expected_directions"]
+        directional = assess_directional_coverage(
+            directions,
+            registered,
+            min_direction_fraction=directional_policy["min_direction_fraction"],
+            max_consecutive_missing=directional_policy["max_consecutive_missing"],
+        )
+        if any(name not in expected for names in directions.values() for name in names):
+            raise ValueError("directional policy refers to an unexpected camera image")
+        holds.extend(directional["holds"])
     return {
         "schema_version": 1,
         "status": "blocked" if holds else "registration_screen_passed",
@@ -225,6 +314,7 @@ def assess_camera_registration(
         "expected_images": len(expected),
         "registered_images": len(registered),
         "by_source": by_source,
+        **({"directional_coverage": directional} if directional is not None else {}),
         "triangulated_points": len(errors),
         "median_reprojection_error_px": median_error,
         "camera_center_extent_model_units": extent,
@@ -253,9 +343,20 @@ def main() -> int:
     parser.add_argument("--min-points", type=int, default=100)
     parser.add_argument("--max-median-reprojection-error", type=float, default=2)
     parser.add_argument("--min-camera-center-extent", type=float, default=1e-9)
+    parser.add_argument(
+        "--directional-policy",
+        type=Path,
+        help="JSON policy for ordered views, minimum support and maximum missing run",
+    )
     args = vars(parser.parse_args())
     expected = json.loads(args.pop("expected").read_text())
     output = args.pop("output")
+    directional_policy = args.pop("directional_policy")
+    if directional_policy is not None:
+        policy = json.loads(directional_policy.read_text())
+        if not isinstance(policy, dict):
+            parser.error("--directional-policy must contain a JSON object")
+        args["directional_policy"] = policy
     result = assess_camera_registration(expected, **args)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2) + "\n")

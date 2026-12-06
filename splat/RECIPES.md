@@ -32,6 +32,13 @@ Start with the accepted B North July 13 clip 001 compact patch. It contains 63 p
 positions. This recipe establishes a compact comparison. The full clip still requires qualified
 adjacent windows and seams.
 
+For a new both-sides comparison, verify the extracted RGB and match receipts first. Pass the
+full source-ordered direction lists to `--directional-policy` for a registration screen.
+After native support filtering, check direction coverage against the same full lists. Check
+held-out triangulation on each required side before training. The compact direct-support
+trial recovers continuous right-side coverage and still fails the right-side holdout check.
+[Compact input qualification](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
+
 | Stage        | Qualified settings and evidence                                                                                                                                                                                                                                                                                 |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frame input  | Use the stabilized Insta360 MediaSDK panorama and optical-flow stitching. The pilot extracts up to 4 fps. It projects 1,280 px views at 110 degrees with a −20 degree pitch and four calibrated viewing directions.                                                                                             |

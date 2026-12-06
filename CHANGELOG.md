@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06
+
+- Add optional directional coverage checks to the COLMAP camera screen. On the compact B
+  North i360 patch, direct support recovers 20 right-facing views. The training hold remains
+  because three of six independent right-facing views pass.
+  [Native qualification](tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
+
 ## 2026-12-05
 
 - Publish the June 8 Big 2 map product, the last of the 31 initial Big products. The approved

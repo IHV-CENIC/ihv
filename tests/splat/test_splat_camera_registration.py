@@ -4,7 +4,10 @@ import math
 
 import pytest
 
-from ingestion.workflows.splat_camera_registration import assess_camera_registration
+from ingestion.workflows.splat_camera_registration import (
+    assess_camera_registration,
+    assess_directional_coverage,
+)
 
 
 def write_model(root, names, *, stationary=False, error=0.5, stationary_sources=()):
@@ -107,6 +110,111 @@ def test_virtual_views_cannot_cross_the_train_eval_boundary(tmp_path):
     ]
     with pytest.raises(ValueError, match="one physical capture"):
         assess_camera_registration(expected, tmp_path / "unused")
+
+
+@pytest.mark.parametrize("missing", [range(3), range(12, 15), range(27, 30)])
+def test_directional_coverage_rejects_consecutive_gaps_at_any_part_of_walk(missing):
+    """Report leading, interior, and trailing gaps even at 90 percent coverage."""
+    expected = {
+        direction: [f"{direction}/{capture:03}.jpg" for capture in range(30)]
+        for direction in ("forward", "right", "back", "left")
+    }
+    dropped = {expected["right"][capture] for capture in missing}
+    supported = {name for names in expected.values() for name in names} - dropped
+
+    report = assess_directional_coverage(
+        expected, supported, min_direction_fraction=0.85, max_consecutive_missing=2
+    )
+
+    assert report["by_direction"]["right"]["supported_fraction"] == pytest.approx(0.9)
+    assert report["by_direction"]["right"]["longest_missing_run"] == 3
+    assert report["holds"] == ["directional_coverage_gap:right"]
+
+
+def test_directional_coverage_accepts_supported_views_with_a_short_gap():
+    """Keep a direction when its fraction and consecutive gap meet the policy."""
+    expected = {"right": [f"right/{capture}.jpg" for capture in range(20)]}
+
+    report = assess_directional_coverage(
+        expected,
+        set(expected["right"]) - {"right/9.jpg", "right/10.jpg"},
+        min_direction_fraction=0.85,
+        max_consecutive_missing=2,
+    )
+
+    assert report["status"] == "directional_coverage_passed"
+    assert report["by_direction"]["right"]["longest_missing_run"] == 2
+
+
+@pytest.mark.parametrize("cli_policy", ["valid", "null"])
+def test_registration_policy_uses_selected_geometry_against_full_direction_plan(
+    tmp_path, cli_policy
+):
+    """Make the CLI hold the gapped model and reject an explicitly null policy."""
+    import json
+    import subprocess
+    import sys
+
+    directions = {
+        direction: [f"{direction}/{capture:03}.jpg" for capture in range(30)]
+        for direction in ("forward", "right", "back", "left")
+    }
+    expected = [
+        {
+            "name": name,
+            "source_id": "walk",
+            "physical_capture_id": str(capture),
+            "split": "eval" if capture % 5 == 0 else "train",
+        }
+        for names in directions.values()
+        for capture, name in enumerate(names)
+    ]
+    removed = set(directions["right"][12:15])
+    model = tmp_path / "model"
+    write_model(model, [row["name"] for row in expected if row["name"] not in removed])
+    assert assess_camera_registration(expected, model, min_points=3)["holds"] == []
+
+    expected_path = tmp_path / "expected.json"
+    policy_path = tmp_path / "policy.json"
+    output = tmp_path / "screen.json"
+    expected_path.write_text(json.dumps(expected))
+    policy = {
+        "expected_directions": directions,
+        "min_direction_fraction": 0.85,
+        "max_consecutive_missing": 2,
+    }
+    policy_path.write_text(json.dumps(policy if cli_policy == "valid" else None))
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "ingestion.workflows.splat_camera_registration",
+            "--expected",
+            str(expected_path),
+            "--model",
+            str(model),
+            "--output",
+            str(output),
+            "--min-points",
+            "3",
+            "--directional-policy",
+            str(policy_path),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 2
+    if cli_policy == "null":
+        assert "must contain a JSON object" in result.stderr
+        assert not output.exists()
+        return
+    report = json.loads(output.read_text())
+    assert report["status"] == "blocked"
+    assert (
+        report["holds"]
+        == report["directional_coverage"]["holds"]
+        == ["directional_coverage_gap:right"]
+    )
 
 
 def test_large_reprojection_error_holds_training_even_with_full_camera_coverage(tmp_path):

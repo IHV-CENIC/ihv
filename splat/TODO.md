@@ -145,6 +145,19 @@ done.
       [4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor4k)
       [Comparison](SKY_MASK_TRIALS.md#corridor-continuation-to-4000-steps)
 
+- [x] Add a directional coverage screen and test it on the compact B North i360 input.
+      Verify all 252 RGB views. Apply the native per-image support check to recover 20
+      right-facing views. The right-facing gap falls from 13 positions to one. The trial
+      is held because 3 of 6 independent right-facing views pass.
+      [Native evidence](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
+
+- [ ] Improve geometric matching on the compact B North i360 right side before retraining.
+      Keep the source frames, poses and reserved captures fixed for the first comparison.
+      Local calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left.
+      Of the 161 right-facing pairs that fail verification, 150 have tentative matches.
+      Require the directional coverage screen and independent checks on both sides.
+      [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
+
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
       and verify catalog entries against public range reads.
