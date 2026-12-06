@@ -258,3 +258,26 @@ def test_insufficient_coverage_is_explicit_and_retains_measured_union():
     assert hold["route_union"]["ratio"] == 0.5
     assert hold["fields"][0]["union"]["ratio"] == 0.5
     assert hold["sources"] == [capture(1)["capture"]]
+
+
+def test_copies_without_native_images_are_held_as_absent_not_as_a_conflict() -> None:
+    """Hold two image-free copies of one capture as absent, keeping the sorted copy."""
+    unsorted = capture(1, status="absent")
+    unsorted["reason"] = "source_native_images_missing"
+    sorted_copy = dict(
+        unsorted,
+        prefix=f"IHV/SORTED/UGCS/Ca-Cc/2026-07-15/m3m/{unsorted['capture']}/",
+        inventory_sha256="f" * 64,
+    )
+    result = discover_survey_area_candidates(
+        [unsorted, sorted_copy], boundaries(), measure=measurement(0.99)
+    )
+    holds = {(hold["reason"], hold.get("source_prefix")) for hold in result["held"]}
+    assert holds == {
+        ("source_not_qualified", sorted_copy["prefix"]),
+        ("absent_physical_copy", unsorted["prefix"]),
+    }
+    [not_qualified] = [h for h in result["held"] if h["reason"] == "source_not_qualified"]
+    assert not_qualified["source_status"] == "absent"
+    assert not_qualified["detail"] == "source_native_images_missing"
+    assert not result["candidates"]

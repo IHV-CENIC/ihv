@@ -1,0 +1,32 @@
+[
+  {
+    "name": "vine",
+    "color": "#6A1B9A",
+    "type": "mask",
+    "attributes": []
+  },
+  {
+    "name": "trunk",
+    "color": "#795548",
+    "type": "mask",
+    "attributes": []
+  },
+  {
+    "name": "grape_cluster",
+    "color": "#7B1FA2",
+    "type": "mask",
+    "attributes": []
+  },
+  {
+    "name": "trellis_post",
+    "color": "#9E9E9E",
+    "type": "mask",
+    "attributes": []
+  },
+  {
+    "name": "disease_region",
+    "color": "#D32F2F",
+    "type": "mask",
+    "attributes": []
+  }
+]

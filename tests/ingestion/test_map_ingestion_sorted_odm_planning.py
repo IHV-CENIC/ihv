@@ -224,6 +224,36 @@ def test_single_source_plan_rejects_another_captures_coverage() -> None:
     )
 
 
+def test_odm_product_carries_the_capture_path_of_its_source_set(tmp_path) -> None:
+    """The catalog keeps the flight path of the approved source set on its product."""
+
+    metadata = _metadata_report()
+    record = metadata["set_validation"]["sets"][0]
+    source_id = sorted_odm_contracts.source_dataset_id(record)
+    report = build_sorted_odm_pipeline_report(metadata, selected_set_id=source_id)
+    assert "capture_path" not in report["orthomosaic_products"][0]
+
+    capture_path = {
+        "type": "LineString",
+        "coordinates": [[-122.899, 38.454], [-122.897, 38.456]],
+    }
+    record["extracted_metadata"]["capture_geometry"]["capture_path"] = capture_path
+    report = build_sorted_odm_pipeline_report(metadata, selected_set_id=source_id)
+    product = report["orthomosaic_products"][0]
+    assert product["capture_path"] == capture_path
+
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
+    )
+    assert (
+        store.dataset_queries.load(product["dataset_id"]).data["capture_path"] == capture_path
+    )
+
+
 def test_sorted_route_association_survives_source_and_product_planning(tmp_path) -> None:
     """Approved route provenance supplies display identity without changing dataset IDs."""
     record = _metadata_report()["set_validation"]["sets"][0]

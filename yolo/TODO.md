@@ -12,86 +12,129 @@ done.
 
 ## Priority Tasks
 
-- Working on: Compare public-only YOLO and SAM3 predictions on unlabeled IHV images.
-
-- [/] Train public-only models from the downloaded labeled datasets, then evaluate on IHV data
-  before IHV fine-tuning. See
-  [public transfer trials](TRIALS.md#public-only-transfer-trials-november-18-2026).
-  - [/] Compare frozen YOLO trunk/cluster detections with independent SAM3 text prompts on the
-    same 24 IHV frames. Labels are not a prerequisite for this comparison. Save masks,
-    overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model as
-    reference truth. See
-    [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
-    Retain the nine partial CPU outputs and prepared resume. Create reviewed references with
-    trunks, posts, shadows, people, and fruit before measuring accuracy.
-    [Side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026)
-  - [ ] Review the untouched predictions from both detectors on the 24 IHV fisheye frames.
+- [WAIT] Train public-only models from the downloaded labeled datasets, then evaluate on IHV
+  data before IHV fine-tuning. See
+  [public transfer trials](TRIALS.md#public-only-transfer-trials-november-18-2026). Wait: the
+  subtasks below.
+  - [x] Compare frozen YOLO trunk/cluster detections with independent SAM3 text prompts on the
+        same 24 IHV frames. Labels are not a prerequisite for this comparison. Save masks,
+        overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model
+        as reference truth. See
+        [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
+        On December 5 the CPU resume completed all 24 frames under `sam3-cpu-comparison-v2/`.
+        Create reviewed references with trunks, posts, shadows, people, and fruit before
+        measuring accuracy. [Resume](TRIALS.md#cpu-resume-and-overlay-review-december-5-2026)
+        and [side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026)
+  - [x] Review the untouched predictions from both detectors on the 24 IHV fisheye frames.
         Check trunk misses, support-post confusion, and cluster localization. Keep the frames
         out of fine-tuning. Add fruit views, reviewed leaf crops, and other block and date
-        groups before claiming broader accuracy.
-  - [ ] Finish the reference review for the remaining semantic classes and uncertain rig
-        boundaries. Compare hardware and trunk errors on other GPS-linked videos. Review all
-        visible instances on the 22 pilot frames. Keep September captures in the test split.
-        See the
-        [GPS cohort trial](TRIALS.md#gps-linked-vineyard-review-cohort-november-19-2026).
-  - [ ] Review training and validation proposals for trunks, fruit, posts, and irrigation
-        hardware. Check the large canopy-as-fruit proposals, missed trunks, rim detections, and
-        rig confusion. Add verified sprinkler positives before measuring sprinkler recall.
-  - [ ] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before measuring
-        leaf transfer. SAM3 can propose leaf outlines and crops; the classifier predicts source
-        disease classes. These are different roles. Do not classify whole vineyard scenes.
+        groups before claiming broader accuracy. On December 5 both models missed many visible
+        trunks and all tilted ones. Each put one candidate on a rusty stake. All three YOLO
+        cluster boxes were false positives, and most SAM3 cluster masks sat on visible fruit.
+        [Overlay review](../tmp/tasks/yolo/sam3-review-1205/README.md)
+  - [WAIT] Finish the reference review for the remaining semantic classes and uncertain rig
+    boundaries. Compare hardware and trunk errors on other GPS-linked videos. Review all
+    visible instances on the 22 pilot frames. Keep September captures in the test split. See
+    the [GPS cohort trial](TRIALS.md#gps-linked-vineyard-review-cohort-november-19-2026). Wait:
+    human corrections in CVAT tasks 26–28.
+  - [WAIT] Review training and validation proposals for trunks, fruit, posts, and irrigation
+    hardware. Check the large canopy-as-fruit proposals, missed trunks, rim detections, and rig
+    confusion. Add verified sprinkler positives before measuring sprinkler recall. Wait: human
+    correction of the draft masks in CVAT tasks 38 and 39.
+  - [WAIT] Build a reviewed IHV leaf-crop test with healthy and abnormal examples before
+    measuring leaf transfer. SAM3 can propose leaf outlines and crops; the classifier predicts
+    source disease classes. These are different roles. Do not classify whole vineyard scenes.
+    Wait: expert healthy and abnormal leaf references.
 
-- [/] Add label text prompts to the interactive SAM3 workflow.
-  - [ ] Finish native polygon conversion and click-only checks. Confirm preview cancellation
-        and restore local tool settings.
-        [Text-prompt acceptance](TRIALS.md#sam3-text-prompts-october-9)
+- [WAIT] Add label text prompts to the interactive SAM3 workflow. Wait: the subtask below.
+  - [WAIT] Finish native polygon conversion and click-only checks. Confirm preview cancellation
+    and restore local tool settings.
+    [Text-prompt acceptance](TRIALS.md#sam3-text-prompts-october-9) Wait: a restart of the
+    `cvat-backend-server` Pod, which needs the user's approval. Since December 5 it cannot read
+    its data folder, so a check now would not test a healthy server.
+    [Mount fault](../tmp/tasks/yolo/cvat-node-mount-1205/README.md)
 
-- [ ] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
-  - [ ] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
+- [WAIT] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
+  Wait: the text-prompt checks above and the user's choice of target versions.
+  - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
         Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
-        Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow.
-  - [ ] Back up CVAT data and record rollback images. Build candidate images in Kubernetes.
-        Preserve annotations, cloud storage paths, model provenance, and parked replica counts.
-  - [ ] Verify imports, exports, YOLO inference, SAM3 click/text prompts, and native review
-        controls before production rollout. Record the final versions and acceptance evidence.
+        Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On
+        December 5 the proposed targets are CVAT 2.84.0 for all six parts, Ultralytics 8.4.227,
+        and torch 2.15.0 with transformers 5.26.0 for the SAM3 shim. SAM 3.1 has no
+        transformers support, so it stays a separate trial for the dense video worker.
+        [Version research](../tmp/tasks/yolo/stack-versions-1205/README.md)
+  - [WAIT] Back up CVAT data and record rollback images. Build candidate images in Kubernetes.
+    Preserve annotations, cloud storage paths, model provenance, and parked replica counts.
+    Wait: the version choice and the user's approval of the upgrade.
+  - [WAIT] Verify imports, exports, YOLO inference, SAM3 click/text prompts, and native review
+    controls before production rollout. Record the final versions and acceptance evidence.
+    Wait: the candidate images above.
 
-- [ ] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
-      annotation workflow.
-  - [ ] Select and pin stable application and Helm chart versions. Configure persistent
-        storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore.
-        Connect the required S3 source paths with read-only access.
-  - [ ] Configure image classification and leaf/grape instance segmentation. Connect SAM3
-        through a Label Studio ML backend with text, click, and box prompts. Document model
-        startup, shutdown, and GPU resource use.
-  - [ ] Run a representative annotation pilot. Verify mask editing, separate instances, label
-        mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
-        Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks
-        and annotations.
+- [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
+  annotation workflow. Wait: the user's decision to deploy a new service.
+  - [WAIT] Select and pin stable application and Helm chart versions. Configure persistent
+    storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore. Connect
+    the required S3 source paths with read-only access. Wait: the decision above.
+  - [WAIT] Configure image classification and leaf/grape instance segmentation. Connect SAM3
+    through a Label Studio ML backend with text, click, and box prompts. Document model
+    startup, shutdown, and GPU resource use. Wait: the decision above.
+  - [WAIT] Run a representative annotation pilot. Verify mask editing, separate instances,
+    label mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
+    Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks and
+    annotations. Wait: the decision above.
 
-- [/] Build the vineyard semantic-to-instance YOLO26 annotation pipeline.
-  - [/] Create, review, and export the first block/date-disjoint semantic seed dataset before
-    launching YOLO26m-sem training. Use CVAT task `6` for the 180 rectilinear M3M RGB seed
-    images across three flights. Keep the direct-video I360 tasks `7` and `8` parked. Use the
-    frame sampler for I360.
-    - [ ] Run the sampler Job and verify its S3 manifest plus all 178 PNGs, then create
-          `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` and wait for CVAT to report
-          its frame count and jobs before starting labels.
-    - [ ] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export approved
-          semantic labels. Keep the full per-frame S3 masks marked as unreviewed candidates.
-    - [ ] Correct and expand the semantic labels across blocks and dates, then measure
-          per-class accuracy on a disjoint holdout before approving another YOLO checkpoint.
-  - [ ] Use reviewed semantic predictions as priority regions and candidate masks, not as
-        direct instance labels. Record uncertainty. Select samples across block, date,
-        lighting, and growth stage for the next review cycle.
-  - [ ] Define the separate YOLO26m-seg instance-label contract for operational objects such as
-        individual vines, trunks, grape clusters, trellis posts, and disease regions. Require
-        manual review of every instance mask before it enters the instance-training split.
-  - [ ] Validate semantic and instance checkpoints by block and capture date, never by adjacent
-        video frames. Promote only the measured checkpoint that meets per-class review
-        thresholds.
-  - [ ] Deploy the promoted YOLO26m-seg checkpoint as a fixed-label, unattended CVAT detector
-        through the supported direct serverless-shim route. Retain model provenance, label map,
-        threshold, and checkpoint digest beside every batch annotation result.
+- [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
+  below.
+  - [WAIT] Create, review, and export the first block/date-disjoint semantic seed dataset
+    before launching YOLO26m-sem training. Use CVAT task `6` for the 180 rectilinear M3M RGB
+    seed images across three flights. Keep the direct-video I360 tasks `7` and `8` parked. Use
+    the frame sampler for I360. Wait: the subtasks below.
+    - [x] Run the sampler Job and verify its S3 manifest plus all 178 PNGs. All 178 are
+          3840-by-3840 RGB, numbered without a gap, and pass a PIL check. Each PNG shows one
+          lens of stream 0, so the manifest value `raw-dual-fisheye` is inaccurate.
+          [Run record](../tmp/tasks/yolo/i360-sampler-1205/README.md)
+    - [WAIT] Create `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` from the 178 PNGs
+      and wait for CVAT to report its frame count and jobs before starting labels. Wait: the
+      user's approval to restart `cvat-backend-server`, which fixes its stale data mount.
+    - [WAIT] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export
+      approved semantic labels. Keep the full per-frame S3 masks marked as unreviewed
+      candidates. Wait: human correction in CVAT tasks 13–16.
+    - [WAIT] Correct and expand the semantic labels across blocks and dates, then measure
+      per-class accuracy on a disjoint holdout before approving another YOLO checkpoint.
+      Expansion to 22 visits and holdout scoring are done. Wait: the train and validation
+      corrections in CVAT tasks 38 and 39.
+  - [WAIT] Use reviewed semantic predictions as priority regions and candidate masks, not as
+    direct instance labels. Record uncertainty. Select samples across block, date, lighting,
+    and growth stage for the next review cycle. Wait: a checkpoint trained on reviewed semantic
+    labels.
+  - [WAIT] Define the separate YOLO26m-seg instance-label contract for operational objects such
+    as individual vines, trunks, grape clusters, trellis posts, and disease regions. Require
+    manual review of every instance mask before it enters the instance-training split. Wait:
+    the label freeze below.
+    - [x] Make the CVAT semantic exporter take a versioned label profile. `--labels` selects a
+          `yolo/config/*.cvat-labels.json` file, the task labels must equal it, and the
+          manifest records its path and SHA-256. The default stays the 11-label v2 profile.
+    - [x] Add an instance-mask exporter that writes YOLO segmentation polygons from accepted
+          CVAT masks under a versioned instance profile. Start the draft profile from the
+          detector's five `INSTANCE_LABELS`. Keep each CVAT mask as one instance.
+          `cvat_instance_export_to_yolo` rejects a mask with separate parts and counts filled
+          holes. `vineyard-instance-v1-draft.cvat-labels.json` is the draft profile.
+    - [x] Make both CVAT exporters check every mask before they write a file. Today a failed
+          export keeps the images and labels it already wrote, and the empty-directory check
+          then stops the next run. Both exporters now write into a staging folder that gets the
+          dataset name only after both exports and the manifest succeed.
+    - [WAIT] Freeze the instance label names and the review rule with the domain reviewer. The
+      pilot plan names `grape_cluster` and `vine_trunk`, and the detector uses `trunk`. Also
+      decide whether an occluded object with separate parts stays one instance, whether holes
+      stay filled, how to label an object one pixel wide, and whether the export keeps the CVAT
+      `occluded` flag. Wait: the domain reviewer.
+  - [WAIT] Validate semantic and instance checkpoints by block and capture date, never by
+    adjacent video frames. Promote only the measured checkpoint that meets per-class review
+    thresholds. Wait: candidate checkpoints.
+  - [WAIT] Deploy the promoted YOLO26m-seg checkpoint as a fixed-label, unattended CVAT
+    detector through the supported direct serverless-shim route. Retain model provenance, label
+    map, threshold, and checkpoint digest beside every batch annotation result. Wait: a
+    promoted checkpoint.
 
 - [x] Add an explicit CVAT new-pass control for running a later SAM3 model revision on the same
       source and streams. A normal repeat click reopens the completed run. **Run a new pass**
@@ -103,22 +146,26 @@ done.
 All trials below remain planned. Use the protocol, proposed targets, and result-record rules in
 [TRIALS.md](TRIALS.md#planned-scout-report-trials-november-18-2026).
 
-- [ ] **CVYO-00:** Agree report fields and expert references. Assemble the reviewed 600-image
-      cohort and 20 surveyed segments. Version the pilot label profiles, implement compatible
-      exports, and freeze independent split groups before training.
-- [ ] **CVYO-01:** Compare selected-label text, fixed natural-language prompts, and
-      box-assisted SAM3 proposals on 60 validation images. Measure correction time and
-      accepted-mask quality.
-- [ ] **CVYO-02:** Train the core scene-segmentation baseline with three seeds. Measure canopy
-      and ground coverage against the frozen SAM3 baseline. Select on validation data only.
-- [ ] **CVYO-03:** Compare IHV-only and public-initialized cluster/trunk instance models.
-      Review instance masks, qualify public-data transfer, and measure counts after
-      deduplication.
-- [ ] **CVYO-04:** Compare visible-symptom crop classifiers with and without public
-      pretraining. Keep visual findings separate from confirmed causes and retain unsupported
-      fields as unknown.
-- [ ] **CVYO-05:** If fruit detail and expert references permit, compare visible color-change
-      estimates for Pinot Noir. Measure error and abstention without equating color with
-      maturity.
-- [ ] **CVYO-06:** Freeze the candidates, score sealed test sets, and compare evidence-linked
-      reports with the scout on 400 m. Expand to 800 m only after the applicable targets pass.
+- [WAIT] **CVYO-00:** Agree report fields and expert references. Assemble the reviewed
+  600-image cohort and 20 surveyed segments. Version the pilot label profiles, implement
+  compatible exports, and freeze independent split groups before training. Wait: the domain
+  reviewer agrees the report fields and expert references. The export part is the
+  instance-label contract task above.
+- [WAIT] **CVYO-01:** Compare selected-label text, fixed natural-language prompts, and
+  box-assisted SAM3 proposals on 60 validation images. Measure correction time and
+  accepted-mask quality. Wait: the CVYO-00 cohort and timed human reviewers.
+- [WAIT] **CVYO-02:** Train the core scene-segmentation baseline with three seeds. Measure
+  canopy and ground coverage against the frozen SAM3 baseline. Select on validation data only.
+  Wait: the 360 reviewed training images.
+- [WAIT] **CVYO-03:** Compare IHV-only and public-initialized cluster/trunk instance models.
+  Review instance masks, qualify public-data transfer, and measure counts after deduplication.
+  Wait: at least 1,000 reviewed cluster masks and 500 reviewed trunk masks.
+- [WAIT] **CVYO-04:** Compare visible-symptom crop classifiers with and without public
+  pretraining. Keep visual findings separate from confirmed causes and retain unsupported
+  fields as unknown. Wait: expert-reviewed crops from at least 30 abnormal and 30 normal vines.
+- [WAIT] **CVYO-05:** If fruit detail and expert references permit, compare visible
+  color-change estimates for Pinot Noir. Measure error and abstention without equating color
+  with maturity. Wait: expert color references.
+- [WAIT] **CVYO-06:** Freeze the candidates, score sealed test sets, and compare
+  evidence-linked reports with the scout on 400 m. Expand to 800 m only after the applicable
+  targets pass. Wait: frozen candidates and a scout baseline on 20 surveyed segments.

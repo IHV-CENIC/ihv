@@ -125,8 +125,10 @@ deadline to one second. It requires a terminal Job and no active owned Pods befo
 settlement. The Job and receipt remain available. A failed read does not count as settlement.
 The CI script deadline leaves time for cleanup and artifacts. A hard runner failure can prevent
 cleanup. Each new publication therefore checks previous project builds and their owned Pods
-before submitting another build. An unfinished build blocks publication. Registry reuse does
-not submit another build.
+before submitting another build. An unfinished build blocks publication. The API server filters
+both reads of this check. It returns only Jobs that have not succeeded and only live Pods. A
+live Pod of a succeeded build Job still blocks publication. Registry reuse does not submit
+another build.
 
 Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to select one catalog image. Omit the
 filter for the full catalog. Content tags still determine which images need a build.

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import functools
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -64,6 +66,28 @@ def write_preset(path: Path) -> None:
     )
 
 
+@functools.cache
+def reconstruction_bash() -> str:
+    """Return a bash from PATH that has the features of the bash 5 COLMAP image.
+
+    The GPU mapper reads its output through a process substitution and waits for its PID.
+    Bash 4.4 is the first release that sets ``$!`` for a process substitution. macOS
+    ``/bin/bash`` is 3.2, so install a newer bash, for example ``brew install bash``.
+    """
+    shell = shutil.which("bash")
+    assert shell, "The COLMAP helper tests need bash on PATH."
+    version = subprocess.run(
+        [shell, "-c", 'printf "%s %s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}"'],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    assert tuple(map(int, version)) >= (4, 4), (
+        f"{shell} is bash {'.'.join(version)}. The COLMAP helper tests need bash 4.4 or later."
+    )
+    return shell
+
+
 def run_reconstruction_shell(
     script: str,
     *,
@@ -91,11 +115,12 @@ def run_reconstruction_shell(
         )
     )
     return subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", command],
+        [reconstruction_bash(), "--noprofile", "--norc", "-lc", command],
         check=False,
         capture_output=True,
         text=True,
         env=runtime_env,
+        timeout=60,
     )
 
 
@@ -441,6 +466,30 @@ def test_gpu_mapping_stops_when_fallback_is_reported(tmp_path: Path) -> None:
     assert proc.returncode != 0
     assert "GPU mapping used a CPU fallback" in proc.stderr
     assert time.monotonic() - started < 5
+
+
+def test_gpu_mapping_returns_the_mapper_failure_status(tmp_path: Path) -> None:
+    """Fail the GPU stage with the mapper status when the mapper stops without a fallback."""
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    proc = run_reconstruction_shell(
+        'colmap() { if [[ "${2:-}" == "-h" || "$1" == "--version" ]]; '
+        'then echo "--Mapper.ba_use_gpu"; return; fi; echo "mapper stopped"; return 3; }\n'
+        "gpu_solver_capabilities() { return 0; }\n"
+        "timing_log() { :; }; maybe_checkpoint_after_phase() { :; }\n"
+        f"run_colmap_mapping '{tmp_path / 'database.db'}' "
+        f"'{tmp_path / 'images'}' '{tmp_path / 'colmap'}'\n",
+        env={
+            "COLMAP_CONFIG_PATH": str(config),
+            "COLMAP_PRESET": "test",
+            "COLMAP_GPU_COUNT": "1",
+            "COLMAP_MAPPER_USE_GPU": "1",
+        },
+    )
+    assert proc.returncode == 3, proc.stderr
+    assert "mapper stopped" in proc.stdout
+    assert (tmp_path / "logs" / "colmap_mapper.log").read_text() == "mapper stopped\n"
+    assert "CPU fallback" not in proc.stderr
 
 
 def test_reconstruction_owner_runs_global_exhaustive_and_undistort_phases(

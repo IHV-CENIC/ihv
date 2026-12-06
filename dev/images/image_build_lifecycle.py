@@ -52,6 +52,12 @@ def _terminal(job: dict[str, Any]) -> bool:
     )
 
 
+def _items(payload: dict[str, Any] | None, kind: str) -> list[dict[str, Any]]:
+    if payload is None or not isinstance(payload.get("items"), list):
+        raise ValueError(f"Native build {kind} inventory is missing")
+    return payload["items"]
+
+
 def _active_pods(pods: dict[str, Any] | None, uid: str) -> list[str]:
     if pods is None or not isinstance(pods.get("items"), list):
         raise ValueError("Native build Pod inventory is missing")
@@ -100,26 +106,52 @@ class NativeBuild:
         return {**asdict(self), "name": self.name}
 
     def require_idle(self) -> None:
-        """Refuse another native build while an earlier CI build is unfinished."""
-        # Namespace inventories can span multiple bounded API requests and large responses.
-        payload = _kubectl(self.namespace, "get", "jobs", "-o", "json", timeout=60)
-        if payload is None or not isinstance(payload.get("items"), list):
-            raise ValueError("Native build Job inventory is missing")
-        owned = [
-            row for row in payload["items"] if row["metadata"]["name"].startswith(self.prefix)
-        ]
-        pods = (
-            _kubectl(self.namespace, "get", "pods", "-o", "json", timeout=60)
-            if owned
-            else None
+        """Refuse another native build while an earlier CI build is unfinished.
+
+        A build is unfinished while its Job is not terminal or one of its Pods is live. The
+        API server filters both reads. The Job read leaves out succeeded Jobs, and the Pod
+        read returns only live Pods. A succeeded Job with a live Pod still blocks, through
+        the Pod read. A succeeded Job with no live Pod counts as finished, even before its
+        ``Complete`` condition appears, because a build Job runs one completion.
+        """
+        jobs = _items(
+            _kubectl(
+                self.namespace,
+                "get",
+                "jobs",
+                "--field-selector=status.successful!=1",
+                "-o",
+                "json",
+                timeout=60,
+            ),
+            "Job",
         )
-        active = [
+        pods = _items(
+            _kubectl(
+                self.namespace,
+                "get",
+                "pods",
+                "--field-selector=status.phase!=Succeeded,status.phase!=Failed",
+                "-o",
+                "json",
+                timeout=60,
+            ),
+            "Pod",
+        )
+        active = {
             row["metadata"]["name"]
-            for row in owned
-            if not _terminal(row) or _active_pods(pods, row["metadata"]["uid"])
-        ]
+            for row in jobs
+            if row["metadata"]["name"].startswith(self.prefix) and not _terminal(row)
+        } | {
+            owner["name"]
+            for row in pods
+            for owner in row["metadata"].get("ownerReferences", [])
+            if owner.get("kind") == "Job" and str(owner.get("name")).startswith(self.prefix)
+        }
         if active:
-            raise RuntimeError(f"Earlier native builds require reconciliation: {active}")
+            raise RuntimeError(
+                f"Earlier native builds require reconciliation: {sorted(active)}"
+            )
 
 
 def reconcile(report: Path, *, timeout: float = 60) -> None:

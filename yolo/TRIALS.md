@@ -319,6 +319,31 @@ two-hour overall window, and a one-hour on-node cap. Outputs use `sam3-cpu-compa
 duplicate GPU retry was cancelled while still unassigned after the CPU route proved viable.
 Full comparison completion and review remain pending.
 
+### CPU resume and overlay review, December 5, 2026
+
+Job `sam3-yolo-cpu-resume-20261205-v1` completed frames 9–23 under `sam3-cpu-comparison-v2/`.
+It kept the frozen plan, model files, prompts, cutoffs, and matching rule. It first checked the
+nine inherited frames against the plan. Those 36 files are byte-identical to the
+`sam3-cpu-comparison-v1/` originals. Inference for 15 frames took 525 seconds on 8 CPU threads.
+
+| Class at primary cutoffs | YOLO | SAM3 | Matched |
+| ------------------------ | ---: | ---: | ------: |
+| Trunk                    |   31 |   19 |       3 |
+| Cluster                  |    3 |   49 |       0 |
+
+A visual review of all 24 overlays found these patterns:
+
+- Both models miss many visible trunks. YOLO boxes short lower trunk segments and misses the
+  longest near trunks in 9 frames. SAM3 finds trunks in 6 frames, often the near trunks that
+  YOLO misses.
+- Neither model finds trunks in frames tilted 45° or more.
+- Most support stakes get no box or mask. One YOLO box and one SAM3 mask sit on rusty stakes.
+- All three YOLO cluster boxes are false positives: one person and two whole canopies. The SAM3
+  cluster masks mostly sit at the canopy base on visible dark fruit, with 24 in one frame.
+
+These are model disagreements on one capture, not accuracy. Reviewed references remain needed
+before any accuracy claim. [Overlay review](../tmp/tasks/yolo/sam3-review-1205/README.md)
+
 ## Planned scout-report trials, November 18, 2026
 
 This plan implements the vision goals in the
@@ -951,10 +976,17 @@ image creator retained the task name `vineyard-semantic-seed-i360-fisheye-202607
 output storage ID `2`, quality 100, and 60-frame review jobs.
 
 [k8s/i360-fisheye-frame-sampler.yaml](k8s/i360-fisheye-frame-sampler.yaml) retains the exact
-source, scratch paths, frame step, expected count, and output prefix. These settings describe
-one capture. The tracked TODO still requires execution and verification of the manifest and all
-178 PNGs before claiming this seed complete. The image creator itself accepts another prepared
-frame set through explicit parameters.
+source, frame step, expected count, and output prefix. These settings describe one capture. The
+image creator itself accepts another prepared frame set through explicit parameters.
+
+The Job ran from 23:14 UTC on December 5 to 01:33 UTC on December 6. Its scratch was a 60 GiB
+node-local emptyDir, so the 42 GB source did not use shared Ceph. Decoding took 2 hours 2
+minutes at 0.24× speed. Stream 0 has 53,165 frames, so a 300-frame step gives 178 frames. All
+178 PNGs are 3840 by 3840 RGB, are numbered without a gap, and pass a PIL integrity check. They
+total 3.31 GB. Each PNG shows the single-lens fisheye of stream 0, so the manifest value
+`raw-dual-fisheye` is inaccurate for the image content. The CVAT image task waits for the
+`cvat-backend-server` restart. The [run record](../tmp/tasks/yolo/i360-sampler-1205/README.md)
+holds the logs and checks.
 
 ### Two-stream H.265 proxy plan
 

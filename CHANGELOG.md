@@ -7,7 +7,78 @@
   because three of six independent right-facing views pass.
   [Native qualification](tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
 
+- Run the I360 fisheye frame sampler with node-local scratch instead of a shared Ceph claim,
+  and verify its output. All 178 PNGs of stream 0 are 3840-by-3840 RGB, numbered without a gap,
+  and pass a PIL check. The manifest value `raw-dual-fisheye` is inaccurate, because each PNG
+  shows one lens. The manifest test now pins the emptyDir scratch, and three unreachable
+  cleanup commands are gone. [Run record](tmp/tasks/yolo/i360-sampler-1205/README.md)
+
 ## 2026-12-05
+
+- Finish the CPU comparison of frozen YOLO detections and SAM3 text prompts on all 24 IHV
+  frames, then review every overlay. Only 3 of 31 YOLO trunk boxes match a SAM3 mask. All three
+  YOLO cluster boxes are false positives, and most of the 49 SAM3 cluster masks sit on visible
+  fruit. [Overlay review](tmp/tasks/yolo/sam3-review-1205/README.md)
+
+- Run the production boundary review on all 159 public derived rasters. All 57 survey-area
+  products pass. Of the other 102, 57 pass and 45 fail the 99% gate, and 42 of those have no
+  quality hold. Most come from flights that covered only part of a block.
+  [Audit](tmp/tasks/map/derived-raster-audit-1205/README.md)
+
+- Trace the August 7 B-North extreme sparse points through each bundle step of a checkpoint
+  rerun. The rerun split into 13 components, and none of the 72 points became extreme. 36 of
+  them entered at ground level with 15° ray angles, so the extreme points come from the
+  original shot poses. [Bundle trace](tmp/tasks/map/aug7-bundle-trace-1205/README.md)
+
+- Count every pixel of the private July 24 Ca–Cc orthophoto inside each block. Ca has 96.55%
+  valid pixels, Cb 94.76%, and Cc 94.63%, so all three fail the 99% gate. A northern gap belt
+  holds 69% of the invalid area and contains 9 of the 18 omitted shots. The other gaps are edge
+  notches. [Pixel count](tmp/tasks/map/july24-cacc-pixels-1205/README.md)
+
+- Qualify discovery's detection of incomplete captures, continuations, and restarted attempts
+  against the July 13 and March 26 checks. Discovery held each case for a selection and
+  admitted no partial capture as a complete area.
+  [Selections](tmp/tasks/map/source-selection-1205/README.md)
+
+- Write CVAT YOLO datasets through a staging folder. Both exporters give the folder the dataset
+  name only after both exports and the manifest succeed, so a failed export leaves no partial
+  dataset.
+
+- Let the API server filter the native build idle check. It reads only Jobs that have not
+  succeeded and only live Pods, and a live Pod of a succeeded build Job still blocks. The reads
+  fall from 54 MB of Jobs and 60 MB of Pods to 6.6 MB, and the live check takes 2.2 seconds.
+  [Timeout](tmp/tasks/dev/image-build-inventory-1205/README.md)
+
+- Propose source selections for the held July 13 and March 26 captures. July 13 Big 2 is a
+  continuation of two flights, and Big 3 is a restart that one flight covers in full. Both
+  proposals pass the gate. March 26 is one Big 3 + Big 4 route flown twice, and the second
+  attempt has a blur run. [Selections](tmp/tasks/map/source-selection-1205/README.md)
+
+- Hold two copies of one capture as absent, not as an identity conflict, when neither copy has
+  native images. The June 26 Ca–Cc captures hold only video, so they need no source selection.
+  [Comparison](tmp/tasks/map/june26-copies-1205/README.md)
+
+- Recheck the CVAT, YOLO, and SAM stable releases for the planned upgrade. The proposed targets
+  are CVAT 2.84.0, Ultralytics 8.4.227, and torch 2.15.0 with transformers 5.26.0 for the SAM3
+  shim. SAM 3.1 stays a separate video trial. The upgrade waits for the user's choice of
+  versions. [Version research](tmp/tasks/yolo/stack-versions-1205/README.md)
+
+- Add a CVAT instance-mask exporter for YOLO segmentation training. Each accepted CVAT mask
+  becomes one polygon under a versioned label profile. A mask with separate parts, no pixels,
+  or a one-pixel width stops the conversion, and the manifest counts filled holes. A draft
+  instance profile holds the detector's five instance labels. The semantic and instance
+  exporters now share one reader that checks the CVAT export.
+
+- Let the CVAT semantic exporter use a versioned label profile. `--labels` selects a profile in
+  `yolo/config`, so the four-label seed tasks can be exported. The manifest records the profile
+  path and SHA-256, and the default stays the 11-label profile.
+
+- Add the approved source capture path to each Big survey product. An ODM product now keeps the
+  path of its source selection, and a derived raster shows it in public STAC as
+  `ihv:capture_path`. Its item geometry stays the raster outline, and source sets do not show
+  the property. A one-time Job added the paths to the 57 live products, and the replica and
+  public STAC readback passed for all 57. Dagster now runs image `da3cd9d9`.
+  [Record](tmp/tasks/map/capture-paths-1205/README.md)
 
 - Publish the June 8 Big 2 map product, the last of the 31 initial Big products. The approved
   retry processor ran ODM for 3.6 hours and uploaded 299 GiB. The COG and map readback steps
@@ -15,6 +86,18 @@
   the recorded PNG bytes, the 7.8 GB COG answered, and STAC listed the product once. All 57
   journal products are now complete.
   [Product](tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
+
+- Read the COLMAP GPU mapper output through a pipe instead of a named FIFO. On macOS the FIFO
+  open could fail or wait forever when the mapper stopped before the reader woke, so the stage
+  could miss a CPU fallback or hang. The helper tests now need bash 4.4 or later and stop each
+  shell after 60 seconds. [Failure and fix](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
+
+- Speed up each writer comparison on the East mirror. Without a file list, `rclone checksum`
+  opened every directory under the East claim in each batch, and one unreadable directory
+  outside the batch failed the comparison. The writer now lists only the directories of the
+  batch paths and uses 32 checkers. On the writer node, 32 checkers read East 1.4 to 2 times
+  faster than 8, and rclone used less than 123 MiB. The East readback keeps its walk and 8
+  checkers. [Probe](tmp/tasks/dev/east-checker-probe-1205/README.md)
 
 - Create only the missing destination directories in each mirror proof batch. The writer called
   `mkdir` on all 40,879 East directories in each batch. On December 5 batch 1 waited 41 minutes
@@ -126,8 +209,8 @@
   returns the oldest readings first. Table headers on a narrow screen now break only between
   words. [Evidence](tmp/tasks/map/sensor-verify-1205/README.md)
 
-- Continue the B North i360 corridor splat to 4,000 steps. The export keeps zero visible
-  high centers and reduces sky-edge opacity. Fine-texture retention falls.
+- Continue the B North i360 corridor splat to 4,000 steps. The export keeps zero visible high
+  centers and reduces sky-edge opacity. Fine-texture retention falls.
   [Comparison](splat/SKY_MASK_TRIALS.md#corridor-continuation-to-4000-steps)
 
 ## 2026-12-04

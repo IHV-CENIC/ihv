@@ -115,6 +115,11 @@ def _content_identity(source: Mapping[str, Any]) -> str:
     ).hexdigest()
 
 
+def _copy_preference(copy: Mapping[str, Any]) -> tuple[bool, str]:
+    """Order physical copies of one capture with the sorted copy first."""
+    return (not str(copy["prefix"]).startswith("IHV/SORTED/"), str(copy["prefix"]))
+
+
 def _deduplicate(
     sources: Sequence[Mapping[str, Any]], held: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -124,14 +129,16 @@ def _deduplicate(
         groups[str(source["capture"])].append(source)
     result = []
     for name, copies in sorted(groups.items()):
-        absent = [c for c in copies if c.get("status") == "absent"]
-        present = [c for c in copies if c.get("status") != "absent"]
-        if absent and present:
-            held.extend(
-                dict(capture=name, source_prefix=c["prefix"], reason="absent_physical_copy")
-                for c in absent
-            )
-            copies = present
+        # When no copy has native images, the copies cannot conflict. Keep the sorted copy.
+        kept = [c for c in copies if c.get("status") != "absent"] or [
+            min(copies, key=_copy_preference)
+        ]
+        held.extend(
+            dict(capture=name, source_prefix=c["prefix"], reason="absent_physical_copy")
+            for c in copies
+            if not any(c is k for k in kept)
+        )
+        copies = kept
         if len(copies) == 1:
             result.append(dict(copies[0]))
             continue
@@ -139,13 +146,7 @@ def _deduplicate(
             all(c.get("status") == "qualified" for c in copies)
             and len({_content_identity(c) for c in copies}) == 1
         ):
-            ordered = sorted(
-                copies,
-                key=lambda c: (
-                    not str(c["prefix"]).startswith("IHV/SORTED/"),
-                    str(c["prefix"]),
-                ),
-            )
+            ordered = sorted(copies, key=_copy_preference)
             result.append(dict(ordered[0]))
             held.extend(
                 dict(source_prefix=c["prefix"], capture=name, reason="duplicate_physical_copy")

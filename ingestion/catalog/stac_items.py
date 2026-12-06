@@ -69,6 +69,9 @@ def dataset_to_stac_item(
     for field in optional_fields:
         if data.get(field):
             properties[f"ihv:{field}"] = data[field]
+    # Only a derived raster shows the flight path of its source as a property.
+    if data.get("capture_path") and record.asset_class == "derived_raster":
+        properties["ihv:capture_path"] = data["capture_path"]
 
     if data.get("block_id"):
         properties["ihv:block_alias"] = block_alias(str(data["block_id"]))

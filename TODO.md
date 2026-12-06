@@ -8,6 +8,15 @@ done.
 
 ### Urgent
 
+- [WAIT] Restore CVAT data access on the backend server. On December 5 the West CVAT data claim
+  `cvat-backend-data-west-v1` had a broken mount on `k8s-gpu-2.ucsc.edu` and `fiona8.ucsc.edu`.
+  The running server on `k8s-gpu-2.ucsc.edu` gets "Permission denied" on `/home/django/data`.
+  The annotation, export, and utils workers could not start for up to 6 days. At 21:55 UTC the
+  three stopped worker Pods were saved and deleted. Their new Pods run on other nodes and pass
+  read and write checks. [Evidence](tmp/tasks/yolo/cvat-node-mount-1205/README.md) Wait: the
+  user's approval to restart the `cvat-backend-server` Deployment, which stops CVAT for about
+  one minute.
+
 - [x] Send critical alerts at once and other alerts in a digest every 4 hours. The user chose
       this on December 4. Alert-pipeline, service-risk, and late-backup alerts
       (`severity: critical`) keep immediate failing and recovery messages. All warnings go into
@@ -67,9 +76,9 @@ done.
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
-  receipt passes an independent destination-only readback. Wait: the East CronJob run at 10:13
-  UTC on December 5 with image `09bf1032`, which reuses file proofs. Observer PID 75216 records
-  it. The first receipt needs about three daily runs.
+  receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
+  which save file proofs in each batch. With 32 checkers one batch takes about 4 to 5 hours, so
+  the first receipt comes in the December 8 or December 9 run.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [x] Run the early East copy `ihv-data-mirror-east-early-1204c` from the CronJob template.
         It ended at its 20-hour deadline at 23:23:54 UTC on December 4, as the user chose. It
@@ -96,7 +105,7 @@ done.
     change under the writer lock. Namespace access cannot create VolumeSnapshots.
     [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
     [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
-    Wait: a full East run that publishes a receipt, about December 7.
+    Wait: a full East run that publishes a receipt, about December 9 or 10.
   - [x] Reuse each verified file proof in later mirror runs. Each run started with no proofs,
         so it read all 8.9 TB on the West source and then on the East claim, about 38 hours.
         [Rate and projection](tmp/tasks/dev/east-early-copy-1204/README.md)
@@ -114,15 +123,29 @@ done.
     `ihv-data-mirror-east-29941093` started at 10:13 UTC on December 5 on image `09bf1032`. It
     reached `reused-proofs` at 11:18 UTC with 0 proofs, because the earlier image kept no
     store. Thus this run writes the first proofs, and the December 6 run is the first that
-    reuses them. [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Wait:
-    the batches of this run until its deadline at 06:13 UTC on December 6, then the
-    `reused-proofs` stage of the December 6 run. Observer PID 75216 saves the log of this run.
-    The December 6 run uses image `a5f0750b`, and observer PID 4782 saves its log.
+    reuses them. [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Batch
+    1 matched 13,203 files and took 6 hours 54 minutes, so the run saves 2 batches, not 7.
+    Destination checksums took 4 hours 39 minutes at about 33 MB/s. Peak memory was 1.78 GiB
+    working set and 1.52 GiB resident. CPU averaged 0.21 cores, 0.68 at p95.
+    [Batches and projection](tmp/tasks/dev/east-natural-copy-1205/README.md#batches-1-and-2)
+    Wait: the deadline at 06:13 UTC on December 6, then the `reused-proofs` stage of the
+    December 6 run. Observer PID 75216 saves the log of this run. The December 6 run uses image
+    `9d505b8a`, and observer PID 64559 saves its log.
+  - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
+        every directory under `/mirror`, so each batch walked all 40,879 East directories from
+        the West node, and one unreadable directory outside the batch failed the comparison.
+        Commit `e6f4a741` lists only the directories of the batch paths and uses 32 checkers.
+        Two probes on the writer node read East 1.4 to 2 times faster with 32 checkers than
+        with 8, and rclone used less than 123 MiB. One stream reads about 5.2 MB/s, so a 27.8
+        GB file still takes about 89 minutes. The readback keeps its walk and 8 checkers. Image
+        `9d505b8a` passed its smoke Job, and the live CronJob uses it from the December 6 run.
+        [Probe](tmp/tasks/dev/east-checker-probe-1205/README.md) and
+        [image](tmp/tasks/dev/east-compare-image-1205/README.md)
   - [x] Create only the missing destination directories in each proof batch. On December 5
         batch 1 waited 41 minutes with almost no CPU before `destination-checksums`, because
         the writer called `mkdir` on all 40,879 directories. The writer now keeps the directory
-        list from its start-up walk. Image `a5f0750b` passed its smoke Job, and the live
-        CronJob uses it from the December 6 run.
+        list from its start-up walk. Image `a5f0750b` passed its smoke Job. Image `9d505b8a`,
+        which the live CronJob uses from the December 6 run, also carries this fix.
         [Gap](tmp/tasks/dev/east-natural-copy-1205/README.md#batch-1-directory-gap) and
         [image](tmp/tasks/dev/east-mkdir-image-1205/README.md)
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
@@ -159,13 +182,24 @@ done.
 
 ### Priority
 
-- [ ] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
-      parallel test run on macOS failed once in three runs at the CPU-fallback case of
-      `test_gpu_mapping_rejects_unusable_allocation_and_cpu_fallback`. Bash could not open the
-      FIFO for the read loop ("Interrupted system call"), so `_run_colmap_gpu_mapper` missed
-      the fallback line and returned 0. Check the loop status, stop the mapper on a read
-      failure, and test that path. The Splat session owns `splat/images/colmap-runner/`.
-      [Failure](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
+- [x] Bound the native build Job inventory in `NativeBuild.require_idle`. It reads all 2,147
+      Jobs in `ihv-cenic` (54 MB of JSON on December 5) to find the `ihv-review-` build Jobs.
+      On December 5 the read passed its 60-second limit once and failed CI job 206673. Label
+      new build Jobs and select them by label, or read only the fields the check needs. Keep
+      the check strict for an unfinished build Job that has no label. The Job read now uses the
+      field selector `status.successful!=1` (231 Jobs, 5.4 MB), and the Pod read returns only
+      live Pods (53 Pods, 1.2 MB). A live Pod of a succeeded build Job still blocks. The live
+      check took 2.2 seconds. The Job read is ten times smaller, but it still grows with the
+      failed Jobs that the namespace keeps.
+      [Timeout](tmp/tasks/dev/image-build-inventory-1205/README.md)
+
+- [x] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
+      parallel test run on macOS failed once in three runs, because the FIFO open returned
+      `EINTR` and `_run_colmap_gpu_mapper` missed the CPU fallback. Under bash 5 the same race
+      made the open wait forever. The mapper output now goes through a process substitution,
+      which uses a pipe and has no open step. Linux has no such race, so production was not
+      affected. The tests need bash 4.4 or later from `PATH` and stop each shell after 60
+      seconds. [Failure and fix](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
 
 - [x] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
       network error. A DNS lookup failure (`EAI_AGAIN`) failed one image job at 07:00 UTC and
@@ -525,8 +559,8 @@ done.
       public API and the read proxy use the standby again. The typed-row compare from 08:07 to
       09:24 UTC was exact, with 4,954 rows on both sides.
       [Move and compare](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#one-hour-typed-row-compare)
-  - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. Wait:
-    the user's approval of that deletion.
+  - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. On
+    December 5 the user answered "not yet". Wait: the user's approval of that deletion.
 
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
@@ -577,8 +611,10 @@ done.
 
 ### Maintenance
 
-- [ ] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or late
-      Job in its task, with the saved logs. The check sends no message.
+- [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
+  late Job in its task, with the saved logs. The check sends no message. The December 5 rerun
+  at 16:30 UTC found the same 5 failures and no late Job.
+  [Rerun](tmp/tasks/dev/data-protection-check-1205/README.md) Wait: the December 6 run.
 
 ## Deferred
 
