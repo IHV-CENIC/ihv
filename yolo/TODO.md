@@ -12,21 +12,26 @@ done.
 
 ## Priority Tasks
 
-- [/] Train public-only models from the downloaded labeled datasets, then evaluate on IHV data
-  before IHV fine-tuning. See
-  [public transfer trials](TRIALS.md#public-only-transfer-trials-november-18-2026).
-  - [/] Compare frozen YOLO trunk/cluster detections with independent SAM3 text prompts on the
-    same 24 IHV frames. Labels are not a prerequisite for this comparison. Save masks,
-    overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model as
-    reference truth. See
-    [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
-    Retain the nine partial CPU outputs and prepared resume. Create reviewed references with
-    trunks, posts, shadows, people, and fruit before measuring accuracy.
-    [Side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026)
-  - [ ] Review the untouched predictions from both detectors on the 24 IHV fisheye frames.
+- [WAIT] Train public-only models from the downloaded labeled datasets, then evaluate on IHV
+  data before IHV fine-tuning. See
+  [public transfer trials](TRIALS.md#public-only-transfer-trials-november-18-2026). Wait: the
+  subtasks below.
+  - [x] Compare frozen YOLO trunk/cluster detections with independent SAM3 text prompts on the
+        same 24 IHV frames. Labels are not a prerequisite for this comparison. Save masks,
+        overlays, one-to-one box agreement, counts, and disagreement cases. Treat neither model
+        as reference truth. See
+        [the comparison trial](TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
+        On December 5 the CPU resume completed all 24 frames under `sam3-cpu-comparison-v2/`.
+        Create reviewed references with trunks, posts, shadows, people, and fruit before
+        measuring accuracy. [Resume](TRIALS.md#cpu-resume-and-overlay-review-december-5-2026)
+        and [side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026)
+  - [x] Review the untouched predictions from both detectors on the 24 IHV fisheye frames.
         Check trunk misses, support-post confusion, and cluster localization. Keep the frames
         out of fine-tuning. Add fruit views, reviewed leaf crops, and other block and date
-        groups before claiming broader accuracy.
+        groups before claiming broader accuracy. On December 5 both models missed many visible
+        trunks and all tilted ones. Each put one candidate on a rusty stake. All three YOLO
+        cluster boxes were false positives, and most SAM3 cluster masks sat on visible fruit.
+        [Overlay review](../tmp/tasks/yolo/sam3-review-1205/README.md)
   - [WAIT] Finish the reference review for the remaining semantic classes and uncertain rig
     boundaries. Compare hardware and trunk errors on other GPS-linked videos. Review all
     visible instances on the 22 pilot frames. Keep September captures in the test split. See

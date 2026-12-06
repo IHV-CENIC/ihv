@@ -319,6 +319,31 @@ two-hour overall window, and a one-hour on-node cap. Outputs use `sam3-cpu-compa
 duplicate GPU retry was cancelled while still unassigned after the CPU route proved viable.
 Full comparison completion and review remain pending.
 
+### CPU resume and overlay review, December 5, 2026
+
+Job `sam3-yolo-cpu-resume-20261205-v1` completed frames 9–23 under `sam3-cpu-comparison-v2/`.
+It kept the frozen plan, model files, prompts, cutoffs, and matching rule. It first checked the
+nine inherited frames against the plan. Those 36 files are byte-identical to the
+`sam3-cpu-comparison-v1/` originals. Inference for 15 frames took 525 seconds on 8 CPU threads.
+
+| Class at primary cutoffs | YOLO | SAM3 | Matched |
+| ------------------------ | ---: | ---: | ------: |
+| Trunk                    |   31 |   19 |       3 |
+| Cluster                  |    3 |   49 |       0 |
+
+A visual review of all 24 overlays found these patterns:
+
+- Both models miss many visible trunks. YOLO boxes short lower trunk segments and misses the
+  longest near trunks in 9 frames. SAM3 finds trunks in 6 frames, often the near trunks that
+  YOLO misses.
+- Neither model finds trunks in frames tilted 45° or more.
+- Most support stakes get no box or mask. One YOLO box and one SAM3 mask sit on rusty stakes.
+- All three YOLO cluster boxes are false positives: one person and two whole canopies. The SAM3
+  cluster masks mostly sit at the canopy base on visible dark fruit, with 24 in one frame.
+
+These are model disagreements on one capture, not accuracy. Reviewed references remain needed
+before any accuracy claim. [Overlay review](../tmp/tasks/yolo/sam3-review-1205/README.md)
+
 ## Planned scout-report trials, November 18, 2026
 
 This plan implements the vision goals in the

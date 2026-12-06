@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Finish the CPU comparison of frozen YOLO detections and SAM3 text prompts on all 24 IHV
+  frames, then review every overlay. Only 3 of 31 YOLO trunk boxes match a SAM3 mask. All three
+  YOLO cluster boxes are false positives, and most of the 49 SAM3 cluster masks sit on visible
+  fruit. [Overlay review](tmp/tasks/yolo/sam3-review-1205/README.md)
+
 - Run the production boundary review on all 159 public derived rasters. All 57 survey-area
   products pass. Of the other 102, 57 pass and 45 fail the 99% gate, and 42 of those have no
   quality hold. Most come from flights that covered only part of a block.
