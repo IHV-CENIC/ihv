@@ -2,6 +2,12 @@
 
 ## 2026-12-06
 
+- Wrap the East mirror writer with the failure-logging wrapper from its image. A probe on
+  `ihv-s3-mirror` `a956b80b` uploaded the log of a failed command and of a SIGTERM, and the
+  command saw no S3 keys. The writer and reader pin that digest, and the reader keeps no
+  credentials. A script patches the live writer between the December 6 and December 7 runs.
+  [Wrapper in the writer](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md)
+
 - Restart `cvat-backend-server` with the user's approval. The rollout took 1 minute 40 seconds,
   and the new server reads and writes its data folder. CVAT task `41` now holds the 178 i360
   raw-fisheye seed frames in 3 jobs, ready for labels.

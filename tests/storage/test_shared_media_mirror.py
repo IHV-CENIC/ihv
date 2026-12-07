@@ -652,6 +652,56 @@ def test_east_writer_and_reader_replace_a_pod_that_node_loss_evicts():
         assert job["template"]["spec"]["restartPolicy"] == "Never"
 
 
+def test_east_writer_saves_the_log_of_a_failed_copy():
+    """The writer runs the wrapper from its image, so a copy that fails keeps its log in S3.
+
+    A copy that stops at its deadline also keeps its log. The writer needs no init container.
+    The wrapper hides the S3 keys from the copy command and sends no message. The reader has no
+    environment variables or credentials.
+    """
+    writer = next(
+        d
+        for d in yaml.safe_load_all(
+            Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text()
+        )
+        if d["kind"] == "CronJob"
+    )["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    reader = yaml.safe_load(
+        Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
+    )["spec"]["template"]["spec"]
+    (mirror,) = writer["containers"]
+    assert "initContainers" not in writer
+    assert mirror["command"] == [
+        "python3",
+        "-B",
+        "/opt/ihv/failure-logging.pyz",
+        "--",
+        "python3",
+        "-B",
+        "/opt/ihv/shared_media_mirror.py",
+        "copy",
+    ]
+    env = {entry["name"]: entry.get("value") for entry in mirror["env"]}
+    assert "envFrom" not in mirror
+    assert "SLACK_WEBHOOK_URL" not in env
+    assert env["LOG_S3_BUCKET"] == "ihv-cenic"
+    assert env["LOG_S3_PREFIX"] == "_logs"
+    assert env["SEND_FAILURE_ALERTS"] == "0"
+    assert env["PERSIST_COMMAND_LOGS_ONLY"] == "1"
+    assert env["FAILURE_LOG_HIDE_S3_KEYS"] == "1"
+    assert int(env["PERSIST_LOG_MAX_BYTES"]) > 0
+    assert {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"} <= set(
+        env["PERSIST_LOG_REDACT_ENV"].split(",")
+    )
+    upload_seconds = int(env["PERSIST_HELPER_TIMEOUT_SECONDS"])
+    wrapper_term_wait_seconds = 10
+    assert upload_seconds + wrapper_term_wait_seconds < writer["terminationGracePeriodSeconds"]
+    (reader_container,) = reader["containers"]
+    assert reader_container["image"] == mirror["image"]
+    assert "env" not in reader_container
+    assert "envFrom" not in reader_container
+
+
 def test_existing_pacific_paths_update_without_moving_or_deleting_old_files(source, tmp_path):
     destination = tmp_path / "pacific"
     (destination / "IHV/SORTED").mkdir(parents=True)

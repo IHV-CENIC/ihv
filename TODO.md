@@ -380,7 +380,7 @@ done.
     [Full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) Wait:
     the next kube-state-metrics exporter recovery. Namespace access cannot repair the exporter.
 
-- [/] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
+- [WAIT] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
   `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
   does. The wrapper saves each failed command's log to S3 before Kubernetes removes the Pod,
   and it sends no message. The three CVAT backups and the three alert-audit backups now use it,
@@ -390,12 +390,15 @@ done.
   readback, report, and mirror Jobs set deadlines of up to 20 hours. The wrapper passes
   `SIGTERM` to its command and uploads the log when the command ends. The round launcher
   rejects a writer Job with init containers, and the reader must have no env or credentials. On
-  December 6 the user chose to bake the wrapper into the mirror image. The `s3-mirror` build
-  now packs a wrapper-only `failure-logging.pyz` into `/opt/ihv`. The reader stays unwrapped,
-  because it must have no credentials. Next, build the image and qualify it with a probe. Then,
-  between two East runs, wrap the writer CronJob and pin the writer and reader to the new
-  digest. Until then, the sweeper keeps exit-code failures and the observer saves running log
-  tails.
+  December 6 the user chose to bake the wrapper into the mirror image. CI built `ihv-s3-mirror`
+  `a956b80b` with a wrapper-only `failure-logging.pyz` in `/opt/ihv`. A probe with the writer's
+  security context passed: exit 3 and SIGTERM each uploaded a bundle, and the command saw no S3
+  keys. The repository writer now runs the wrapper with the log-only settings, and the writer
+  and reader pin `a956b80b`. The reader stays unwrapped, because it must have no credentials.
+  The writer usually stops at its deadline, so it will save about one bundle of up to 1 MiB a
+  day. [Wrapper in the writer](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md) A script patches
+  the live writer container after observer PID 64559 exits and before 09:45 UTC on December 7.
+  Until then, the sweeper keeps exit-code failures and the observer saves running log tails.
   [Guard conflict](tmp/tasks/dev/east-mirror-eviction-1203/README.md#wrapper-guard-conflict)
   Seed copies run from the mirror CronJobs, so the same decision covers the seeds. The 11
   one-off manifests start no live run. Wrap one only when a task starts it again. Their S3 Jobs
@@ -403,7 +406,9 @@ done.
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
-  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
+  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the live writer
+  patch after the December 6 run, then the first wrapped run at 10:13 UTC on December 7, and
+  the subtask below.
   - [WAIT] Wrap the five other data-protection CronJobs: `chirpstack-archive-backup-east`,
     `map-dagster-artifacts-east`, `qdrant-snapshot-east`, `regional-s3-artifacts-central`, and
     `regional-s3-artifacts-east`. At 09:30 UTC on December 3,
