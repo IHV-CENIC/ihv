@@ -24,19 +24,17 @@ def context(root, submit=True):
     )
 
 
-def policy(root):
-    (root / "survey-area-policy.json").write_text(
-        json.dumps(
-            dict(
-                schema_version=1,
-                enabled=True,
-                approved_by="test-operator",
-                bucket="ihv-cenic",
-                processing_revision="v1",
-                seed_prefixes=[],
-            )
-        )
+def policy(root, **changes):
+    """Write the test activation policy with any changed or added settings."""
+    settings = dict(
+        schema_version=1,
+        enabled=True,
+        approved_by="test-operator",
+        bucket="ihv-cenic",
+        processing_revision="v1",
+        seed_prefixes=[],
     )
+    (root / "survey-area-policy.json").write_text(json.dumps({**settings, **changes}))
 
 
 def test_disabled_policy_has_no_external_calls(tmp_path, monkeypatch):
@@ -79,10 +77,7 @@ def test_tick_reuses_existing_physical_sources_and_retains_other_versions(
 
 def test_invalid_policy_fails_before_runtime(tmp_path, monkeypatch):
     """Invalid activation settings fail before constructing external clients."""
-    policy(tmp_path)
-    data = json.loads((tmp_path / "survey-area-policy.json").read_text())
-    data["bucket"] = "other-bucket"
-    (tmp_path / "survey-area-policy.json").write_text(json.dumps(data))
+    policy(tmp_path, bucket="other-bucket")
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: pytest.fail("unexpected runtime"))
     with pytest.raises(ValueError, match="policy"):
         pipeline.advance_survey_areas(context(tmp_path))
@@ -90,19 +85,103 @@ def test_invalid_policy_fails_before_runtime(tmp_path, monkeypatch):
 
 def test_duplicate_reviewed_launch_bindings_fail_before_runtime(tmp_path, monkeypatch):
     """One capture cannot receive two overlapping launch decisions."""
-    policy(tmp_path)
-    path = tmp_path / "survey-area-policy.json"
-    data = json.loads(path.read_text())
     rule = {
         "prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607151100_001/",
         "inventory_sha256": "a" * 64,
         "capture_uuids": ["b" * 32],
     }
-    data["launch_exclusions"] = [rule, rule]
-    path.write_text(json.dumps(data))
+    policy(tmp_path, launch_exclusions=[rule, rule])
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: pytest.fail("unexpected runtime"))
 
     with pytest.raises(ValueError, match="launch exclusion"):
+        pipeline.advance_survey_areas(context(tmp_path))
+
+
+def _source_choice(**changes):
+    """Return one valid reviewed source choice for the July 15 Big 2 test area."""
+    choice = {
+        "capture_date": "2026-07-15",
+        "area_name": "Big 2/Still boundary",
+        "sources": [
+            {
+                "prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607151100_001/",
+                "inventory_sha256": "a" * 64,
+            },
+            {
+                "prefix": "IHV/SORTED/UGCS/Big-2/2026-07-15/m3m/DJI_202607151130_002/",
+                "inventory_sha256": "b" * 64,
+            },
+        ],
+        "use": ["DJI_202607151130_002"],
+    }
+    choice.update(changes)
+    return choice
+
+
+def test_reviewed_source_choices_reach_discovery_by_date_and_area(tmp_path, monkeypatch):
+    """Each valid reviewed choice reaches discovery under its date and Big area."""
+    policy(tmp_path, source_selections=[_source_choice()])
+    seen = []
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
+    monkeypatch.setattr(collection, "collect_survey_sources", lambda *args: [])
+
+    def discover(sources, boundaries, store, launch_exclusions, source_selections):
+        """Record the choices that discovery receives."""
+        seen.append(source_selections)
+        return dict(candidates=[], held=[], boundary_revision="a" * 64)
+
+    monkeypatch.setattr(pipeline, "_discover", discover)
+
+    pipeline.advance_survey_areas(context(tmp_path))
+
+    assert seen == [{("2026-07-15", "Big 2/Still boundary"): _source_choice()}]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({"use": []}, id="empty-use"),
+        pytest.param({"use": ["DJI_202607151200_003"]}, id="use-outside-sources"),
+        pytest.param({"use": ["DJI_202607151130_002"] * 2}, id="repeated-use"),
+        pytest.param({"use": [["DJI_202607151130_002"]]}, id="use-not-a-name"),
+        pytest.param({"capture_date": "2026-13-45"}, id="not-a-calendar-date"),
+        pytest.param({"area_name": "Big 5/Still boundary"}, id="unknown-area"),
+        pytest.param({"capture_date": "July 15"}, id="bad-date"),
+        pytest.param({"sources": []}, id="no-sources"),
+        pytest.param(
+            {"sources": [{"prefix": "IHV_UPLOAD/x/", "inventory_sha256": "a" * 64}]},
+            id="not-a-source-prefix",
+        ),
+        pytest.param(
+            {
+                "sources": [
+                    {
+                        "prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607151130_002/",
+                        "inventory_sha256": "short",
+                    }
+                ]
+            },
+            id="bad-inventory-hash",
+        ),
+        pytest.param({"reviewer": "someone"}, id="unknown-key"),
+    ],
+)
+def test_invalid_source_choice_fails_before_runtime(tmp_path, monkeypatch, changes):
+    """An invalid reviewed choice fails before any external client starts."""
+    policy(tmp_path, source_selections=[_source_choice(**changes)])
+    monkeypatch.setattr(pipeline, "_runtime", lambda *_: pytest.fail("unexpected runtime"))
+
+    with pytest.raises(ValueError, match="source selection"):
+        pipeline.advance_survey_areas(context(tmp_path))
+
+
+def test_two_source_choices_for_one_date_and_area_fail_before_runtime(tmp_path, monkeypatch):
+    """One date and Big area cannot receive two reviewed source choices."""
+    policy(tmp_path, source_selections=[_source_choice(), _source_choice()])
+    monkeypatch.setattr(pipeline, "_runtime", lambda *_: pytest.fail("unexpected runtime"))
+
+    with pytest.raises(ValueError, match="source selection repeats"):
         pipeline.advance_survey_areas(context(tmp_path))
 
 
@@ -499,11 +578,7 @@ def test_mutable_entry_cannot_change_frozen_processing_inputs(tmp_path, monkeypa
 
 def test_legacy_references_cannot_suppress_regeneration(tmp_path, monkeypatch):
     """Unverified legacy references are rejected before source or product operations."""
-    policy(tmp_path)
-    path = tmp_path / "survey-area-policy.json"
-    settings = json.loads(path.read_text())
-    settings["references"] = [{"dataset_id": "legacy"}]
-    path.write_text(json.dumps(settings))
+    policy(tmp_path, references=[{"dataset_id": "legacy"}])
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: pytest.fail("unexpected runtime"))
     with pytest.raises(ValueError, match="policy"):
         pipeline.advance_survey_areas(context(tmp_path))

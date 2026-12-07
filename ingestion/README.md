@@ -159,6 +159,16 @@ report and physical source registration. The discovery journal records each appl
 Native approval counts the complete five-image families. When a review verifies companion
 JPEGs, its approval evidence also records the full header count and the excluded JPEG proofs.
 
+An optional `source_selections` list records a reviewed choice of captures for one date and Big
+area. Each entry has `capture_date`, `area_name` such as `Big 2/Still boundary`, `sources` and
+`use`. `sources` binds every qualified capture of that date by its physical `prefix` and full
+`inventory_sha256`. `use` names the captures whose visits to that area form the group.
+Discovery skips the other qualified captures for that area, so a transit pass outside `use`
+does not break the group. An unqualified capture still breaks it. The area and survey-group
+gates still apply. If the qualified captures of the date differ from `sources`, discovery holds
+that date and area with `reviewed_source_selection_mismatch`. The discovery journal records
+each applied entry.
+
 Source inventories must remain unchanged for two hours. Native checks resume in bounded batches
 across ticks. A pending capture holds its date until qualification finishes. Incomplete,
 conflicting or incompatible captures remain held. Clear contiguous contributions can proceed on
@@ -169,7 +179,8 @@ It does not classify an abort or restart.
 
 Contribution search stays in `survey_area_discovery`. `survey_group_evaluation` owns temporal
 checks, measured group qualification, native selection construction and ranking. Both preserve
-the existing candidate dictionaries used by planning and admission.
+the existing candidate dictionaries used by planning and admission. `survey_review_records`
+validates the reviewed launch exclusions and source selections in the policy file.
 
 Each multipart source retains its own conditional part metadata. The clear-case path supports
 one or two upload parts. Larger layouts remain held for review. Native preflight reconstructs

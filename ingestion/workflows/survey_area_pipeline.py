@@ -33,9 +33,10 @@ from ingestion.workflows.publication_readback import published_map_readback
 from ingestion.workflows.pipeline import register_dataset
 from ingestion.spatial.postgis_reference import load_postgis_boundary_records
 from ingestion.review.review_action_s3_config import review_action_s3_runtime
-from ingestion.workflows.survey_area_discovery import (
-    discover_survey_area_candidates,
+from ingestion.workflows.survey_area_discovery import discover_survey_area_candidates
+from ingestion.workflows.survey_review_records import (
     parse_launch_exclusions,
+    parse_source_selections,
 )
 from ingestion.workflows.survey_area_planning import build_survey_area_plan
 from ingestion.sorting.sorted_odm_contracts import source_dataset_id
@@ -66,6 +67,7 @@ def _policy(root: Path) -> dict[str, Any] | None:
         if not isinstance(prefix, str) or not is_physical_source_prefix(prefix):
             raise ValueError("Survey activation policy contains an invalid source prefix")
     policy["launch_exclusions"] = parse_launch_exclusions(policy.get("launch_exclusions", []))
+    policy["source_selections"] = parse_source_selections(policy.get("source_selections", []))
     return policy
 
 
@@ -162,6 +164,7 @@ def _discover(
     boundaries: list[dict[str, Any]],
     store: Any,
     launch_exclusions: Mapping[str, Mapping[str, Any]],
+    source_selections: Mapping[tuple[str, str], Mapping[str, Any]],
 ) -> dict[str, Any]:
     """Measure unions on the same native PostGIS connection as the catalog."""
     with store.connection.cursor() as cursor:
@@ -172,6 +175,7 @@ def _discover(
                 cursor, footprints, targets
             ),
             launch_exclusions=launch_exclusions,
+            source_selections=source_selections,
         )
 
 
@@ -240,7 +244,13 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
             for source in sources:
                 if source["status"] == "qualified":
                     source["dataset_id"] = _physical_id(source, policy["bucket"], existing)
-            discovered = _discover(sources, boundaries, store, policy["launch_exclusions"])
+            discovered = _discover(
+                sources,
+                boundaries,
+                store,
+                policy["launch_exclusions"],
+                policy["source_selections"],
+            )
             state["discovery"] = {k: v for k, v in discovered.items() if k != "candidates"}
             state["admission_errors"] = []
             for candidate in discovered["candidates"]:

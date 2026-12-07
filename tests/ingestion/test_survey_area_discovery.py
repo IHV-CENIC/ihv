@@ -281,3 +281,177 @@ def test_copies_without_native_images_are_held_as_absent_not_as_a_conflict() -> 
     assert not_qualified["source_status"] == "absent"
     assert not_qualified["detail"] == "source_native_images_missing"
     assert not result["candidates"]
+
+
+def _reviewed_choice(day_sources: list[dict], area: str, use: list[dict]) -> dict:
+    """Bind one reviewed source choice to every qualified capture of its day."""
+    day = day_sources[0]["capture_date"]
+    return {
+        (day, area): dict(
+            capture_date=day,
+            area_name=area,
+            sources=[
+                dict(prefix=s["prefix"], inventory_sha256=s["inventory_sha256"])
+                for s in day_sources
+            ],
+            use=[s["capture"] for s in use],
+        )
+    }
+
+
+def test_reviewed_source_selection_admits_one_of_two_repeated_attempts() -> None:
+    """A reviewed choice clears a repeated attempt and leaves the other area unchanged."""
+    partial = capture(1, (1, 2))
+    repeat = capture(2, (2,))
+
+    def measure(*_):
+        return dict(ratio=0.99, boundary_area_m2=100, covered_area_m2=99)
+
+    unreviewed = discover_survey_area_candidates(
+        [partial, repeat], boundaries(), measure=measure
+    )
+    assert any(h["reason"] == "possible_repeated_attempt" for h in unreviewed["held"])
+    selections = _reviewed_choice([partial, repeat], "Big 2/Still boundary", [repeat])
+
+    result = discover_survey_area_candidates(
+        [partial, repeat], boundaries(), measure=measure, source_selections=selections
+    )
+
+    big1, big2 = result["candidates"]
+    assert big1 == unreviewed["candidates"][0]
+    assert big2["selection"]["area_name"] == "Big 2/Still boundary"
+    assert [m["source_id"] for m in big2["selection"]["members"]] == [repeat["capture"]]
+    assert result["reviewed_source_selections"] == list(selections.values())
+
+
+def test_reviewed_source_selection_skips_an_unused_capture_between_used_ones() -> None:
+    """Discovery skips a transit pass outside `use` and keeps the used captures together."""
+    first, transit, last = capture(1, (2,)), capture(2, (2,)), capture(3, (2,))
+    selections = _reviewed_choice(
+        [first, transit, last], "Big 2/Still boundary", [first, last]
+    )
+
+    result = discover_survey_area_candidates(
+        [first, transit, last],
+        boundaries(),
+        measure=measurement(0.97),
+        source_selections=selections,
+    )
+
+    (only,) = result["candidates"]
+    assert [m["source_id"] for m in only["selection"]["members"]] == [
+        first["capture"],
+        last["capture"],
+    ]
+
+
+def test_reviewed_source_selection_still_needs_the_coverage_gate() -> None:
+    """A reviewed choice selects sources only, so field coverage still decides admission."""
+    first, second = capture(1, (2,)), capture(2, (2,))
+    selections = _reviewed_choice([first, second], "Big 2/Still boundary", [first])
+
+    result = discover_survey_area_candidates(
+        [first, second], boundaries(), measure=measurement(0.97), source_selections=selections
+    )
+
+    assert result["candidates"] == []
+    assert any(h["reason"] == "insufficient_field_union_coverage" for h in result["held"])
+
+
+def test_reviewed_choices_for_two_areas_drop_the_captures_that_each_other_uses() -> None:
+    """Each area keeps its named captures, even when the dropped one comes after them."""
+    field_shape = box(-122.9)
+    areas = [
+        dict(b, geometry=field_shape) if b["boundary_type"] == "vineyard_block" else b
+        for b in boundaries()
+    ]
+    start, middle, restart = capture(1, (1,)), capture(2, (1, 2)), capture(3, (1, 2))
+    later_day = capture(4, (1,), day="2026-07-16")
+    day = [start, middle, restart]
+    selections = {
+        **_reviewed_choice(day, "Big 1/Still boundary", [start, middle]),
+        **_reviewed_choice(day, "Big 2/Still boundary", [restart]),
+    }
+
+    def measure(footprints, targets):
+        """Pass every field, and keep each pair of route visits apart."""
+        ratio = 0.99 if targets == [field_shape] else (0.97 if len(footprints) > 1 else 0.5)
+        return dict(ratio=ratio, boundary_area_m2=100, covered_area_m2=100 * ratio)
+
+    result = discover_survey_area_candidates(
+        [*day, later_day], areas, measure=measure, source_selections=selections
+    )
+
+    members = {
+        (c["selection"]["capture_date"], c["selection"]["area_name"]): [
+            m["source_id"] for m in c["selection"]["members"]
+        ]
+        for c in result["candidates"]
+    }
+    assert members == {
+        ("2026-07-15", "Big 1/Still boundary"): [start["capture"], middle["capture"]],
+        ("2026-07-15", "Big 2/Still boundary"): [restart["capture"]],
+        ("2026-07-16", "Big 1/Still boundary"): [later_day["capture"]],
+    }
+
+
+def test_reviewed_source_selection_keeps_unknown_captures_as_group_breaks() -> None:
+    """An unqualified capture between the named ones still splits the group."""
+    first, unknown, last = (
+        capture(1, (2,)),
+        capture(2, (2,), status="held"),
+        capture(3, (2,)),
+    )
+    selections = _reviewed_choice([first, last], "Big 2/Still boundary", [first, last])
+
+    result = discover_survey_area_candidates(
+        [first, unknown, last],
+        boundaries(),
+        measure=measurement(0.97),
+        source_selections=selections,
+    )
+
+    assert result["candidates"] == []
+    assert any(h["reason"] == "insufficient_field_union_coverage" for h in result["held"])
+
+
+@pytest.mark.parametrize("changed", ["inventory", "new_capture", "missing_capture", "no_day"])
+def test_stale_source_selection_holds_its_area_and_day_but_not_other_dates(
+    changed: str,
+) -> None:
+    """A changed day never admits an unreviewed choice, and other dates continue."""
+    partial, repeat = capture(1, (1, 2)), capture(2, (2,))
+    other_day = capture(3, (2,), day="2026-07-16")
+    selections = _reviewed_choice([partial, repeat], "Big 2/Still boundary", [repeat])
+    sources = [partial, repeat, other_day]
+    if changed == "inventory":
+        repeat["inventory_sha256"] = "f" * 64
+    elif changed == "new_capture":
+        sources.append(capture(4, (1,)))
+    elif changed == "missing_capture":
+        sources.remove(partial)
+    else:
+        sources = [other_day]
+
+    result = discover_survey_area_candidates(
+        sources,
+        boundaries(),
+        measure=lambda *_: dict(ratio=0.99, boundary_area_m2=100, covered_area_m2=99),
+        source_selections=selections,
+    )
+
+    chosen = {
+        (c["selection"]["capture_date"], c["selection"]["area_name"])
+        for c in result["candidates"]
+    }
+    assert ("2026-07-15", "Big 2/Still boundary") not in chosen
+    assert ("2026-07-16", "Big 2/Still boundary") in chosen
+    assert (
+        dict(
+            capture_date="2026-07-15",
+            area_name="Big 2/Still boundary",
+            reason="reviewed_source_selection_mismatch",
+        )
+        in result["held"]
+    )
+    assert "reviewed_source_selections" not in result

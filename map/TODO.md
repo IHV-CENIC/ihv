@@ -75,10 +75,21 @@ done.
         areas in turns. Find the attempt boundaries. The pair covers 0.6% of Big 2, so Big 2 is
         not a candidate for that date. Each capture is one whole attempt of one Big 3 + Big 4
         route. `1402_002` has a blur run, so `1335_001` is the better attempt. Neither has RTK.
-  - [ ] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
-        field product from `1335_001`. The user approved all three on December 7. Launch
-        exclusions cannot apply these selections, so first build a reviewed source-selection
-        record that discovery reads.
+  - [/] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
+    field product from `1335_001`. The user approved all three on December 7.
+    [Selections](../tmp/tasks/map/source-selection-1205/README.md#reviewed-selection-record-on-december-7)
+    - [x] Build a reviewed source-selection record that discovery reads, because launch
+          exclusions cannot drop a whole area visit. Discovery now reads `source_selections`
+          from `survey-area-policy.json`. On the four July 13 reports, a dry run admits Big 2
+          from `1007_001` and `1059_002` (route 97.56%) and Big 3 from `1134_003` (route
+          97.64%).
+    - [ ] Deploy the Dagster image with the record. Then add the two July 13 entries to the
+          policy, and check that the next tick admits both products. Keep a copy of the old
+          policy file.
+    - [ ] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`. Planning,
+          coverage review, and STAC must accept two route boundaries. The public raster
+          `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the
+          user what to do with it after the new product passes.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping

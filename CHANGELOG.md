@@ -2,6 +2,15 @@
 
 ## 2026-12-07
 
+- Let survey discovery read reviewed source choices from `source_selections` in
+  `survey-area-policy.json`. Each choice binds every qualified capture of its date by prefix
+  and inventory hash, and names the captures to use for one Big area. Discovery skips the other
+  qualified captures for that area, and the survey-group gate still applies. If the captures of
+  that date change, discovery holds that date and area. The new `survey_review_records` module
+  validates these choices and the reviewed launch exclusions. On the July 13 reports, a dry run
+  admits the two choices that the user approved: Big 2 from `1007_001` and `1059_002`, and Big
+  3 from `1134_003`. No policy entry is live yet.
+  [Evidence](tmp/tasks/map/source-selection-1205/README.md#reviewed-selection-record-on-december-7)
 - Move the East CVAT coordinated backup CronJob to the alert-audit backup build `d60ea71c`,
   which adds s3transfer 0.17.1. No other image source changed since its last build. The deploy
   script with `--enable` kept the schedule active, because the manifest keeps `suspend: true`

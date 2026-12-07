@@ -9,7 +9,6 @@ from datetime import datetime
 from hashlib import sha256
 import json
 from pathlib import PurePosixPath
-import re
 from typing import Any
 
 from common.io.json_helpers import canonical_json_bytes
@@ -27,46 +26,7 @@ from ingestion.spatial.spatial_footprint_geometry import (
     build_convex_footprint_segments,
     footprint_geojson,
 )
-from ingestion.workflows.survey_source_inventory import is_physical_source_prefix
-
-
-def parse_launch_exclusions(value: object) -> dict[str, dict[str, Any]]:
-    """Validate the activation record and index exact launch decisions by capture name."""
-    if not isinstance(value, list):
-        raise ValueError("Survey launch exclusions require a list of reviewed bindings")
-    exclusions: dict[str, dict[str, Any]] = {}
-    for binding in value:
-        if not isinstance(binding, dict) or set(binding) != {
-            "prefix",
-            "inventory_sha256",
-            "capture_uuids",
-        }:
-            raise ValueError("Survey launch exclusion binding is invalid")
-        prefix, digest, ids = (
-            binding["prefix"],
-            binding["inventory_sha256"],
-            binding["capture_uuids"],
-        )
-        if (
-            not isinstance(prefix, str)
-            or not is_physical_source_prefix(prefix)
-            or not prefix.endswith("/")
-            or "//" in prefix
-            or not isinstance(digest, str)
-            or not re.fullmatch(r"[0-9a-f]{64}", digest)
-            or not isinstance(ids, list)
-            or not ids
-            or not all(
-                isinstance(uid, str) and re.fullmatch(r"[0-9a-f]{32}", uid) for uid in ids
-            )
-            or len(ids) != len(set(ids))
-        ):
-            raise ValueError("Survey launch exclusion binding is invalid")
-        capture = prefix.rstrip("/").rsplit("/", 1)[-1]
-        if capture in exclusions:
-            raise ValueError("Survey launch exclusion repeats a capture")
-        exclusions[capture] = binding
-    return exclusions
+from ingestion.workflows.survey_review_records import BIG_AREA_NAME
 
 
 def _exclude_launch_families(
@@ -240,13 +200,29 @@ def discover_survey_area_candidates(
     *,
     measure: AreaMeasure,
     launch_exclusions: Mapping[str, Mapping[str, Any]] | None = None,
+    source_selections: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Select one clear contiguous contribution group per date and Big.
 
     Union measurements come from the existing projected area owner. Unknown captures break
     groups. Repeated area visits remain held. Reviewed launch bindings limit only the
-    discovery view of their qualified capture. Other dates and areas continue independently.
+    discovery view of their qualified capture. A reviewed source choice skips the qualified
+    captures outside its `use` list for one date and area. It applies only while that date
+    still has the bound captures. Other dates and areas continue independently.
+
+    Args:
+        sources: Physical capture sources with their qualification status and families.
+        boundaries: Route and field boundaries with their geometry.
+        measure: Projected-union adapter for footprints inside target boundaries.
+        launch_exclusions: Reviewed leading-family bindings, keyed by capture name.
+        source_selections: Reviewed source choices, keyed by capture date and Big area.
+
+    Returns:
+        The candidates, the held records, and the boundary revision. It also has the applied
+        launch exclusions and source choices when there are any.
     """
+    choices = dict(source_selections or {})
+    applied_choices: list[Mapping[str, Any]] = []
     held: list[dict[str, Any]] = []
     unique = _deduplicate(sources, held)
     applied: list[dict[str, Any]] = []
@@ -273,7 +249,7 @@ def discover_survey_area_candidates(
             b
             for b in boundaries
             if b["boundary_type"] == "ugcs_route_boundary"
-            and re.fullmatch(r"Big [1-4]/Still boundary", str(b["boundary_name"]))
+            and BIG_AREA_NAME.fullmatch(str(b["boundary_name"]))
         ],
         key=lambda b: str(b["boundary_name"]),
     )
@@ -323,10 +299,26 @@ def discover_survey_area_candidates(
             else None
             for row in ledger["families"]
         }
+        day_bindings = {(s["prefix"], s["inventory_sha256"]) for s in qualified}
         for area in areas:
+            choice = choices.pop((day, area["boundary_name"]), None)
+            members = sequence
+            if choice is not None:
+                reviewed = {(b["prefix"], b["inventory_sha256"]) for b in choice["sources"]}
+                if day_bindings != reviewed:
+                    held.append(_selection_mismatch(day, area["boundary_name"]))
+                    continue
+                applied_choices.append(choice)
+                # An unqualified capture still breaks a group. Only qualified captures outside
+                # `use` are skipped.
+                members = [
+                    s
+                    for s in sequence
+                    if s.get("status") != "qualified" or s["capture"] in choice["use"]
+                ]
             groups: list[list[SurveyContribution]] = []
             current: list[SurveyContribution] = []
-            for source in sequence:
+            for source in members:
                 part = (
                     _area_source(source, area["boundary_name"], assignments, held)
                     if source.get("status") == "qualified"
@@ -344,16 +336,23 @@ def discover_survey_area_candidates(
             held.extend(selected.held)
             if selected.candidate is not None:
                 candidates.append(selected.candidate)
+    # A choice whose date has no qualified capture now cannot match its bound captures.
+    held.extend(_selection_mismatch(day, area) for day, area in sorted(choices))
     return dict(
         candidates=candidates,
         held=held,
         boundary_revision=survey_boundary_revision(boundaries),
         **({"reviewed_launch_exclusions": applied} if applied else {}),
+        **({"reviewed_source_selections": applied_choices} if applied_choices else {}),
     )
+
+
+def _selection_mismatch(day: str, area: str) -> dict[str, Any]:
+    """Return the hold record for a date and area whose captures differ from its choice."""
+    return dict(capture_date=day, area_name=area, reason="reviewed_source_selection_mismatch")
 
 
 __all__ = [
     "discover_survey_area_candidates",
-    "parse_launch_exclusions",
     "survey_boundary_revision",
 ]
