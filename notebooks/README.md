@@ -325,11 +325,11 @@ After an upgrade, confirm the hub rollout with:
 kubectl -n ihv-cenic rollout status deployment/hub --timeout=120s
 ```
 
-The chart 4.4.1 image of JupyterHub 5.5.1 contains a pre-fix integer version. That version sits
-in its server-action event schema. The `hub.extraFiles.jupyterhub-server-actions-schema` entry
-overlays a schema with the string version from upstream commit `2a41d2f77bda`. The
-`jupyter-events` package then starts without coercion warnings. Remove that overlay when a
-stable chart image ships the upstream fix.
+The chart 4.4.5 image of JupyterHub 5.5.5 still contains a pre-fix integer version. That
+version sits in its server-action event schema. The
+`hub.extraFiles.jupyterhub-server-actions-schema` entry overlays a schema with the string
+version from upstream commit `2a41d2f77bda`. The `jupyter-events` package then starts without
+coercion warnings. Remove that overlay when a stable chart image ships the upstream fix.
 
 Keep `notebooks/k8s/jhub-hub-restart.yaml` applied and unsuspended so the singleton Hub stays
 on the namespace-wide `<72h` freshness cadence. The CronJob no longer issues a bare

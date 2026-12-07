@@ -2,6 +2,13 @@
 
 ## 2026-12-07
 
+- Move the JupyterHub chart from 4.4.1 to 4.4.5, the newest stable release. The hub runs
+  JupyterHub 5.5.5 and the proxy runs `configurable-http-proxy` 5.4.0. The chart changes only
+  image tags. Apart from secrets that `helm template` makes at random, the rendered manifests
+  differ only in those tags and the chart labels. Helm revision 56 serves it from 13:10 UTC.
+  `/hub/api` returns version 5.5.5, and the hub log has no error. JupyterHub 5.5.5 still ships
+  the integer schema version, so the schema overlay stays.
+  [Chart comparison and deploy](tmp/tasks/dev/jupyterhub-chart-445-1207/README.md)
 - Move the JupyterHub profiles to the Jupyter Docker Stacks snapshot of December 7. The Scipy,
   R, Julia, Tensorflow, Pytorch, Datascience, Pyspark, and All Spark profiles and the default
   single-user image use the `2026-12-07` tags, with `cuda13` for Pytorch. These images run

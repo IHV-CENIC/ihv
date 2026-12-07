@@ -498,12 +498,29 @@ done.
       the CVAT semantic worker, which keeps the old SAM3 image.
       [Builds, smoke tests, and deploy](tmp/tasks/dev/jupyter-profile-move-1207/README.md)
 
-- [ ] Move the JupyterHub chart from 4.4.1 (JupyterHub 5.5.1) to the newest stable release. On
-      December 7 that is 4.4.5 with JupyterHub 5.5.5. The December 7 notebook images run
-      JupyterHub 6.2.0 in the user server. A local test passed that pair, and only a version
-      warning differs. When a stable chart with JupyterHub 6 appears, move to it, so the hub
-      and the user servers have the same major version.
-      [Version check](tmp/tasks/dev/jupyter-profile-move-1207/README.md#hub-and-single-user-versions)
+- [x] Move the JupyterHub chart from 4.4.1 (JupyterHub 5.5.1) to 4.4.5 (JupyterHub 5.5.5), the
+      newest stable release on December 7. The chart changes only image tags, and its two hub
+      Python files equal the copies in `notebooks/hub_chart_scripts/`. Helm revision 56 serves
+      it from 13:10 UTC on December 7. JupyterHub 5.5.5 still ships the integer schema version,
+      so the schema overlay stays.
+      [Chart comparison and deploy](tmp/tasks/dev/jupyterhub-chart-445-1207/README.md)
+
+- [WAIT] Move the JupyterHub chart to its first stable 5.x release, so the hub and the user
+  servers run the same major version. The December 7 notebook images run JupyterHub 6.2.0 in
+  the user server, and the hub runs 5.5.5. A local test passed that pair, and only a version
+  warning differs.
+  [Version check](tmp/tasks/dev/jupyter-profile-move-1207/README.md#hub-and-single-user-versions)
+  If the chart's two hub Python files change, the deploy script stops. Then update the copies
+  in `notebooks/hub_chart_scripts/` and their `NOTICE`, rebuild the operations image, and pin
+  its new digest. Remove the schema overlay when the new hub image ships the string version.
+  Wait: a stable chart with JupyterHub 6. On December 7 the chart repository lists only 5.0.0
+  development builds with JupyterHub 6.2.0. Check the repository once a week.
+
+- [ ] Remove the two `admin_users` lists from `notebooks/k8s/config.yaml` and keep
+      `hub.loadRoles.admin`. The hub logs a warning at each start, because the config sets both
+      `admin_users` and users in the admin role. Keep the same admin user. After the deploy,
+      confirm that user's admin access and the culler's HTTP 200.
+      [Hub log](tmp/tasks/dev/jupyterhub-chart-445-1207/README.md#deploy)
 
 - [x] Build the notebook images from their tracked Dockerfiles. The YOLO, SAM3, and nerfstudio
       build Jobs now copy the ConfigMap that

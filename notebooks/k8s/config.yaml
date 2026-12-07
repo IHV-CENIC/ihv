@@ -48,7 +48,7 @@ hub:
   deploymentStrategy:
     type: Recreate
   extraFiles:
-    # JupyterHub 5.5.1 ships this schema with an integer version even though
+    # JupyterHub 5.5.5 still ships this schema with an integer version even though
     # jupyter-events requires a string. This is the one-line upstream fix from
     # jupyterhub/jupyterhub@2a41d2f77bda until a stable chart image includes it.
     jupyterhub-server-actions-schema:
