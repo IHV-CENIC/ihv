@@ -477,12 +477,14 @@ done.
   deadline and the Dagster East node failure. Both have their own tasks.
   [Check](tmp/tasks/dev/data-protection-check-1206/README.md) Wait: the December 7 run.
 
-- [/] Install `s3transfer==0.17.1` by hash in `storage/recovery/Dockerfile.alert-audit-backup`,
-  and add `pip check` to its build. Alpine's boto3 1.43.6 requires s3transfer 0.17 or later,
-  but Alpine installs 0.16.0. On December 7 a local build with 0.17.1 passed `pip check`, the
-  import checks, and an upload and download round trip as UID 70. Next: publish the image. Six
-  manifests pin four older builds, so pin one consumer at a time after a review of the code
-  changes since its pin, and confirm each next run.
+- [WAIT] Install `s3transfer==0.17.1` by hash in
+  `storage/recovery/Dockerfile.alert-audit-backup`, and add `pip check` to its build. Alpine's
+  boto3 1.43.6 requires s3transfer 0.17 or later, but Alpine installs 0.16.0. Pipeline 96599
+  published the build `d60ea71c` at 19:29 UTC on December 7. At 19:41 UTC
+  `cvat-coordinated-backup-east` moved to it. Since the build that it used before, only this
+  change touched the image sources. Five manifests still pin older builds. Move one at a time
+  after a review of the code changes since its pin, and confirm each next run. Wait: the 06:47
+  UTC run of `cvat-coordinated-backup-east` on December 8.
   [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md)
 
 ## Deferred

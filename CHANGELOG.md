@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+- Move the East CVAT coordinated backup CronJob to the alert-audit backup build `d60ea71c`,
+  which adds s3transfer 0.17.1. No other image source changed since its last build. The deploy
+  script with `--enable` kept the schedule active, because the manifest keeps `suspend: true`
+  as its install state.
+  [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#publish-and-first-pin-on-december-7)
 - Archive WAL and base backups from ThingsBoard PostgreSQL `thingsboard-native-postgres` to
   East S3, with no `retentionPolicy`. `IHVThingsBoardWALArchiveFailing` pages while the primary
   cannot archive. `sync_wal_archive_secret.sh` copies the two S3 keys and prints no key value.
