@@ -2,6 +2,17 @@
 
 ## 2026-12-06
 
+- Resume a partial registry blob upload at the next attempt of the image archive publisher. The
+  chunk publisher saves the upload location after each chunk. The next attempt asks the
+  registry for the stored offset and continues the blob from it. A live probe on December 7
+  showed that the GitLab registry discards a session in which a chunk breaks off. Thus the
+  archive publisher now passes each chunked attempt the deadline of its time limit, and the
+  chunk publisher starts no chunk that can end after it. The saved upload stays after a
+  transport or server error. A registry refusal, a discarded session, or a rejected digest
+  starts a new upload, and a saved location for another destination is never contacted. The
+  archive publisher now rejects a time limit that is not a whole N, Ns, Nm, Nh, or Nd. The
+  chunk publisher rejects numbers with a leading zero. The new publisher image is not pinned
+  yet. [Registry probe and reviews](tmp/tasks/dev/publisher-resume-1207/README.md)
 - Give the yolo notebook image publisher 2 hours for each upload attempt. The cuda13 base has
   one 3.1 GB layer, and a retry uploads a partial layer again from its start. On December 7 the
   first build uploaded 2.35 GB of that layer in its 30-minute attempt, and the retry started

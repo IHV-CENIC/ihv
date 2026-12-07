@@ -9,17 +9,20 @@
 #   REGISTRY_AUTH_FILE              Docker authentication file (required).
 #   IMAGE_PUBLISH_CHUNK_SIZE_BYTES  Per-request blob chunk size (default: 67108864).
 #   IMAGE_PUBLISH_REQUEST_TIMEOUT   Curl timeout in seconds for one registry request (default: 600).
+#   IMAGE_PUBLISH_ATTEMPT_DEADLINE  Epoch second at which the caller stops this attempt (optional).
+#                                   The script starts no chunk that can end after this second.
 #   REGISTRY_TOKEN_REFRESH_SECONDS  Reuse one registry token for this many seconds (default: 45).
 # Side effects: Uploads missing image blobs and the manifest to DESTINATION_IMAGE. Keeps the
-#   upload location of each unfinished blob in IMAGE_DIRECTORY_PATH/.upload-state, so the next
-#   run on the same directory continues that blob at the offset that the registry reports.
-# Exit behavior: Fails for invalid inputs, unsupported registry authentication, rejected chunks,
-#   digest mismatches, or an unverified manifest.
+#   upload location of each unfinished blob in IMAGE_DIRECTORY_PATH/.upload-state. The next
+#   attempt on the same directory continues that blob at the offset that the registry reports.
+# Exit behavior: Exits 75 when it stops before the attempt deadline. Fails for invalid inputs,
+#   unsupported registry authentication, rejected chunks, digest mismatches, or an unverified
+#   manifest.
 
 set -eu
 
 if [ "${1:-}" = "--help" ]; then
-	sed -n '3,14p' "$0"
+	sed -n '3,20p' "$0"
 	exit 0
 fi
 
@@ -35,9 +38,10 @@ require_value() {
 require_positive_integer() {
 	name="$1"
 	eval "value=\${${name}}"
+	# Shell arithmetic reads a number with a leading zero as octal.
 	case "${value}" in
-	'' | *[!0-9]* | 0)
-		echo "${name} must be a positive integer: ${value}" >&2
+	'' | *[!0-9]* | 0*)
+		echo "${name} must be a positive integer without a leading zero: ${value}" >&2
 		exit 2
 		;;
 	esac
@@ -53,6 +57,10 @@ REGISTRY_TOKEN_REFRESH_SECONDS="${REGISTRY_TOKEN_REFRESH_SECONDS:-45}"
 require_positive_integer IMAGE_PUBLISH_CHUNK_SIZE_BYTES
 require_positive_integer IMAGE_PUBLISH_REQUEST_TIMEOUT
 require_positive_integer REGISTRY_TOKEN_REFRESH_SECONDS
+IMAGE_PUBLISH_ATTEMPT_DEADLINE="${IMAGE_PUBLISH_ATTEMPT_DEADLINE:-}"
+if [ -n "${IMAGE_PUBLISH_ATTEMPT_DEADLINE}" ]; then
+	require_positive_integer IMAGE_PUBLISH_ATTEMPT_DEADLINE
+fi
 
 if [ ! -d "${IMAGE_DIRECTORY_PATH}" ]; then
 	echo "Image directory does not exist: ${IMAGE_DIRECTORY_PATH}" >&2
@@ -173,10 +181,20 @@ response_range_end() {
 		tail -n 1
 }
 
-# Write the upload location in one rename, so a stopped run never leaves a partial line.
+# Write the upload location in one rename, so a stopped attempt never leaves a partial line.
 save_upload_location() {
 	printf '%s\n' "$2" >"$1.tmp"
 	mv "$1.tmp" "$1"
+}
+
+# Succeed when a status shows that the registry refused the upload session itself. After a
+# transport, authentication, rate, or server failure, a later attempt checks the session again.
+registry_refused() {
+	case "$1" in
+	401 | 429) return 1 ;;
+	4??) return 0 ;;
+	esac
+	return 1
 }
 
 request_code() {
@@ -198,6 +216,44 @@ find_blob_file() {
 	done
 	echo "Missing dir-transport blob for $1" >&2
 	return 1
+}
+
+# Continue the saved upload of the current blob at the offset that the registry reports. Leaves
+# upload_location empty when a new upload must start. Fails, and keeps the saved upload, when the
+# registry does not report the state of that upload. Call it as a plain command: inside an `if`
+# or `||` condition, set -e does not stop the attempt at a failed step.
+resume_saved_upload() {
+	saved_location="$(cat "${state_file}")"
+	case "${saved_location}" in
+	"${registry_url}/v2/${repository}/blobs/uploads/"*) ;;
+	*)
+		echo "Saved upload of ${digest} is for another destination." \
+			"The script starts a new upload." >&2
+		rm -f "${state_file}"
+		return 0
+		;;
+	esac
+	ensure_registry_token
+	code="$(request_code -H "Authorization: Bearer ${registry_token}" "${saved_location}")" || true
+	if [ "${code}" = 204 ]; then
+		range_end="$(response_range_end)"
+		# A range of 0-0 can mean zero bytes or one byte, so only a longer range resumes.
+		if [ -n "${range_end}" ] && [ "${range_end}" -gt 0 ] &&
+			[ "${range_end}" -lt "${blob_size}" ]; then
+			offset=$((range_end + 1))
+			resumed_location="$(response_location)"
+			upload_location="$(absolute_upload_location "${resumed_location:-${saved_location}}")"
+			echo "Resuming registry blob: ${digest} ${offset}/${blob_size}"
+			return 0
+		fi
+	elif ! registry_refused "${code}"; then
+		echo "State of the saved upload of ${digest} is unknown (HTTP ${code})." \
+			"The next attempt checks it again." >&2
+		return 1
+	fi
+	echo "Saved upload of ${digest} cannot resume (HTTP ${code})." \
+		"The script starts a new upload." >&2
+	rm -f "${state_file}"
 }
 
 publish_blob() {
@@ -234,25 +290,7 @@ publish_blob() {
 	offset=0
 	upload_location=
 	if [ -f "${state_file}" ]; then
-		saved_location="$(cat "${state_file}")"
-		ensure_registry_token
-		code=
-		if code="$(request_code -H "Authorization: Bearer ${registry_token}" "${saved_location}")" &&
-			[ "${code}" = 204 ]; then
-			range_end="$(response_range_end)"
-			# A range of 0-0 can mean zero bytes or one byte, so only a longer range resumes.
-			if [ -n "${range_end}" ] && [ "${range_end}" -gt 0 ] &&
-				[ "${range_end}" -lt "${blob_size}" ]; then
-				offset=$((range_end + 1))
-				resumed_location="$(response_location)"
-				upload_location="$(absolute_upload_location "${resumed_location:-${saved_location}}")"
-				echo "Resuming registry blob: ${digest} ${offset}/${blob_size}"
-			fi
-		fi
-		if [ -z "${upload_location}" ]; then
-			echo "Saved upload of ${digest} cannot resume (HTTP ${code:-none}); starting a new upload." >&2
-			rm -f "${state_file}"
-		fi
+		resume_saved_upload
 	fi
 
 	if [ -z "${upload_location}" ]; then
@@ -276,6 +314,16 @@ publish_blob() {
 		fi
 		end=$((offset + count - 1))
 		ensure_registry_token
+		# A chunk that breaks off makes the registry discard the session data. Thus start a chunk
+		# only when its request timeout ends before the attempt deadline. The check follows the
+		# token refresh, so the PATCH starts at once after it.
+		latest_chunk_end=$(($(date +%s) + IMAGE_PUBLISH_REQUEST_TIMEOUT))
+		if [ -n "${IMAGE_PUBLISH_ATTEMPT_DEADLINE}" ] &&
+			[ "${latest_chunk_end}" -gt "${IMAGE_PUBLISH_ATTEMPT_DEADLINE}" ]; then
+			echo "Stopping at ${digest} ${offset}/${blob_size}, before the attempt deadline." \
+				"The next attempt continues from this offset." >&2
+			return 75
+		fi
 		code="$(
 			dd if="${blob_path}" iflag=skip_bytes,count_bytes skip="${offset}" count="${count}" status=none |
 				request_code --connect-timeout 20 --max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}" \
@@ -287,6 +335,10 @@ publish_blob() {
 		if [ "${code}" != 202 ]; then
 			echo "Blob chunk failed for ${digest} at ${offset}-${end}: HTTP ${code}" >&2
 			cat "${work_dir}/response.body" >&2
+			# After any other failure, the next attempt asks the registry for the stored offset.
+			if registry_refused "${code}"; then
+				rm -f "${state_file}"
+			fi
 			return 1
 		fi
 		upload_location="$(absolute_upload_location "$(response_location)")"
@@ -303,7 +355,7 @@ publish_blob() {
 	code="$(request_code -X PUT -H "Authorization: Bearer ${registry_token}" \
 		-H 'Content-Length: 0' \
 		"${upload_location}${query_separator}digest=${digest}")"
-	# The registry ends the session on this request, so the next run must not resume it.
+	# The registry ends the session on this request, so the next attempt must not resume it.
 	rm -f "${state_file}"
 	if [ "${code}" != 201 ]; then
 		echo "Blob upload finalization failed for ${digest}: HTTP ${code}" >&2

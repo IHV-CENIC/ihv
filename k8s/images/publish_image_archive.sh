@@ -7,7 +7,7 @@
 #   DESTINATION_IMAGE               Fully qualified destination image (required).
 #   REGISTRY_AUTH_FILE              Docker authentication file (required).
 #   IMAGE_ARCHIVE_REFERENCE         Image reference inside the archive (defaults to destination).
-#   IMAGE_PUBLISH_ATTEMPT_TIMEOUT   Timeout for one Skopeo attempt (default: 30m).
+#   IMAGE_PUBLISH_ATTEMPT_TIMEOUT   Timeout for one attempt as N, Ns, Nm, Nh, or Nd (default: 30m).
 #   IMAGE_PUBLISH_ATTEMPTS          Number of bounded outer attempts (default: 20).
 #   IMAGE_PUBLISH_RETRY_DELAY       Delay between outer attempts (default: 15s).
 #   IMAGE_PUBLISH_RETRY_TIMES       Skopeo transport retries per attempt (default: 20).
@@ -59,6 +59,25 @@ require_nonnegative_integer() {
 	esac
 }
 
+# Print a duration of the form N, Ns, Nm, Nh, or Nd in seconds.
+require_duration_seconds() {
+	name="$1"
+	eval "value=\${${name}}"
+	number="${value%[smhd]}"
+	case "${number}" in
+	'' | 0* | *[!0-9]*)
+		echo "${name} must be a positive whole N, Ns, Nm, Nh, or Nd: ${value}" >&2
+		exit 2
+		;;
+	esac
+	case "${value}" in
+	*d) echo $((number * 86400)) ;;
+	*h) echo $((number * 3600)) ;;
+	*m) echo $((number * 60)) ;;
+	*) echo "${number}" ;;
+	esac
+}
+
 require_value IMAGE_ARCHIVE_PATH
 require_value DESTINATION_IMAGE
 require_value REGISTRY_AUTH_FILE
@@ -85,6 +104,7 @@ require_positive_integer IMAGE_PUBLISH_ATTEMPTS
 require_positive_integer IMAGE_PUBLISH_RETRY_TIMES
 require_positive_integer IMAGE_PUBLISH_PARALLEL_COPIES
 require_nonnegative_integer IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES
+attempt_timeout_seconds="$(require_duration_seconds IMAGE_PUBLISH_ATTEMPT_TIMEOUT)"
 
 mkdir -p "${IMAGE_PUBLISH_TMPDIR}"
 export TMPDIR="${IMAGE_PUBLISH_TMPDIR}"
@@ -114,7 +134,10 @@ if [ "${IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES}" -eq 0 ] ||
 	attempt=1
 	while :; do
 		status=0
+		# The directory publisher starts no chunk that can end after this deadline, because the
+		# registry discards a session in which a chunk breaks off.
 		if IMAGE_DIRECTORY_PATH="${image_directory}" \
+			IMAGE_PUBLISH_ATTEMPT_DEADLINE="$(($(date +%s) + attempt_timeout_seconds))" \
 			timeout --signal=TERM --kill-after=30s "${IMAGE_PUBLISH_ATTEMPT_TIMEOUT}" \
 			"${directory_publisher}"; then
 			break

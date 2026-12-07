@@ -102,17 +102,17 @@ done.
 
 ### Priority
 
-- [ ] Resume a partial registry blob upload at the next attempt of the image archive publisher.
-      `k8s/images/publish_image_directory_chunks.sh` starts a new upload session for each
-      attempt, so a retry uploads a partial layer again from its start. Thus a layer that needs
-      more than one attempt never publishes. On December 7 the first cuda13 notebook build
-      uploaded 2.35 of 3.10 GB of one layer in its 30-minute attempt. Then attempt 2 started
-      that layer again at 0.84 MB/s. Save the upload location after each chunk. At the next
-      attempt, read the registry offset with a `GET` on that location, and continue from it.
-      Start a new session when the registry rejects the location or the final digest. Then
-      rebuild `ihv-image-archive-publisher` and repin its Jobs. Until then, the yolo notebook
-      Job gives each attempt 2 hours.
-      [Publish log](tmp/tasks/yolo/cuda13-step4-1207/build-jupyterhub-run1-image-publish.log)
+- [/] Resume a partial registry blob upload at the next attempt of the image archive publisher.
+  A retry uploaded a partial layer again from its start, so a layer that needed more than one
+  attempt never published. The fix saves the upload location after each chunk, and the next
+  attempt continues at the offset that the registry reports. A live probe showed that the
+  registry discards a session in which a chunk breaks off, so each attempt starts no chunk that
+  can end after its time limit. Next: build `ihv-image-archive-publisher` through CI, then
+  repin it in `k8s/images/k8s_runtime_images.sh`, the three notebook build Jobs, and
+  `tests/dev/test_container_dependency_pins.py`. Until then, the yolo notebook Job gives each
+  attempt 2 hours.
+  [Publish log](tmp/tasks/yolo/cuda13-step4-1207/build-jupyterhub-run1-image-publish.log)
+  [Registry probe and reviews](tmp/tasks/dev/publisher-resume-1207/README.md)
 
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx

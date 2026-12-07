@@ -23,13 +23,31 @@ def _write_executable(path: Path, source: str) -> None:
     path.chmod(0o755)
 
 
+def _archive_inputs(tmp_path: Path) -> dict[str, str]:
+    """Create an empty archive and auth file, and return the publisher variables for them."""
+
+    archive = tmp_path / "image.tar"
+    archive.touch()
+    auth = tmp_path / "auth.json"
+    auth.write_text("{}\n", encoding="utf-8")
+    return {"IMAGE_ARCHIVE_PATH": str(archive), "REGISTRY_AUTH_FILE": str(auth)}
+
+
+def _chunked_publisher(tmp_path: Path, chunk_command: Path) -> Path:
+    """Copy the publisher with a test double in place of its chunked directory publisher."""
+
+    original = PUBLISHER.read_text(encoding="utf-8")
+    needle = "directory_publisher=/usr/local/bin/publish-image-directory-chunks"
+    assert original.count(needle) == 1
+    publisher = tmp_path / "publisher.sh"
+    replacement = f"directory_publisher={shlex.quote(str(chunk_command))}"
+    _write_executable(publisher, original.replace(needle, replacement))
+    return publisher
+
+
 def test_publisher_retries_the_shared_bounded_skopeo_contract(tmp_path: Path) -> None:
     """Serialize, precompute, and retry archive uploads through one owner."""
 
-    archive = tmp_path / "image.tar"
-    auth_file = tmp_path / "config.json"
-    archive.touch()
-    auth_file.write_text("{}\n", encoding="utf-8")
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     attempts = tmp_path / "attempts"
@@ -52,10 +70,9 @@ test "$count" -gt 1
             "PATH": f"{fake_bin}:{environment['PATH']}",
             "ATTEMPTS": str(attempts),
             "ARGUMENTS": str(arguments),
-            "IMAGE_ARCHIVE_PATH": str(archive),
+            **_archive_inputs(tmp_path),
             "IMAGE_ARCHIVE_REFERENCE": "source.example/image:build",
             "DESTINATION_IMAGE": "registry.example/image:release",
-            "REGISTRY_AUTH_FILE": str(auth_file),
             "IMAGE_PUBLISH_RETRY_DELAY": "0",
         }
     )
@@ -138,23 +155,11 @@ def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count)
         "raise SystemExit(process.returncode)\n",
     )
     # Scale one logical minute to 1/30 second. Two healthy chunks need 80 logical minutes.
-    original = PUBLISHER.read_text()
-    needle = "directory_publisher=/usr/local/bin/publish-image-directory-chunks"
-    replacement = f"directory_publisher={shlex.quote(str(chunked))}"
-    assert original.count(needle) == 1
-    source = original.replace(needle, replacement)
-    assert source != original and source.replace(replacement, needle) == original
-    publisher = tmp_path / "publisher.sh"
-    _write_executable(publisher, source)
-    archive = tmp_path / "image.tar"
-    archive.touch()
-    auth = tmp_path / "auth.json"
-    auth.write_text("{}")
+    publisher = _chunked_publisher(tmp_path, chunked)
     env = {
         **os.environ,
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
-        "IMAGE_ARCHIVE_PATH": str(archive),
-        "REGISTRY_AUTH_FILE": str(auth),
+        **_archive_inputs(tmp_path),
         "DESTINATION_IMAGE": "registry.example/fixture:budget",
         "IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES": "0",
         "IMAGE_PUBLISH_ATTEMPTS": "1",
@@ -170,3 +175,67 @@ def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.count("Uploaded healthy chunk") == chunk_count
     assert "OK: image publication complete" in result.stdout
+
+
+def test_chunked_attempt_receives_the_deadline_of_its_time_limit(tmp_path: Path) -> None:
+    """Give each chunked attempt the epoch second at which its time limit stops it."""
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    chunked = fake_bin / "publish-chunks"
+    _write_executable(
+        chunked, '#!/bin/sh\necho "$(date +%s) ${IMAGE_PUBLISH_ATTEMPT_DEADLINE}"\n'
+    )
+    _write_executable(fake_bin / "skopeo", "#!/bin/sh\nexit 0\n")
+    # Run the command that follows the signal, grace period, and duration arguments.
+    _write_executable(fake_bin / "timeout", '#!/bin/sh\nshift 3\nexec "$@"\n')
+    environment = {
+        **os.environ,
+        "PATH": f"{fake_bin}:{os.environ['PATH']}",
+        **_archive_inputs(tmp_path),
+        "DESTINATION_IMAGE": "registry.example/fixture:deadline",
+        "IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES": "0",
+        "IMAGE_PUBLISH_ATTEMPT_TIMEOUT": "2h",
+        "IMAGE_PUBLISH_TMPDIR": str(tmp_path / "publisher-tmp"),
+    }
+
+    result = subprocess.run(
+        ["sh", str(_chunked_publisher(tmp_path, chunked))],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    now, deadline = (int(value) for value in result.stdout.splitlines()[0].split())
+    assert 7195 <= deadline - now <= 7200
+
+
+@pytest.mark.parametrize("attempt_timeout", ["1.5h", "0m", "08m", "2w"])
+def test_publisher_rejects_an_attempt_timeout_that_is_not_whole_units(
+    tmp_path: Path, attempt_timeout: str
+) -> None:
+    """Reject a time limit from which the publisher cannot compute an attempt deadline."""
+
+    environment = {
+        "PATH": os.environ["PATH"],
+        **_archive_inputs(tmp_path),
+        "DESTINATION_IMAGE": "registry.example/fixture:timeout",
+        "IMAGE_PUBLISH_ATTEMPT_TIMEOUT": attempt_timeout,
+        "IMAGE_PUBLISH_TMPDIR": str(tmp_path / "publisher-tmp"),
+    }
+
+    result = subprocess.run(
+        ["sh", str(PUBLISHER)],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 2
+    expected = "IMAGE_PUBLISH_ATTEMPT_TIMEOUT must be a positive whole N, Ns, Nm, Nh, or Nd"
+    assert f"{expected}: {attempt_timeout}" in result.stderr
