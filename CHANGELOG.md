@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+- Remove the kubernetes 36 token workaround from the CVAT semantic launcher
+  (`cvat-semantic-launcher@sha256:0f706c45`). Client 37.0.3 stores the in-cluster token under
+  `BearerToken`, so the workaround did nothing. In the cluster, the new image listed Jobs and
+  ConfigMaps with the launcher service account. After the rollout the reconciler read the saved
+  runs without an error, and the CVAT check passed.
+  [Launcher evidence](tmp/tasks/yolo/launcher-step5-1207/README.md)
 - Move the JupyterHub YOLO profile to Ultralytics 8.4.229, OpenCV 5.1.0.95, boto3 1.44.19, and
   `python-dotenv` 1.2.4 (`yolo-jupyterhub@sha256:cf285e36`). Ultralytics 8.4.229 changes no
   predict code. Its polars calls pass with polars 2.2.0, which the notebook already ran. The

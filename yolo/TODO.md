@@ -117,11 +117,11 @@ done.
         instance masks at the model input size, and the shim does not scale them to the frame.
         Semantic masks are not affected: on task `13` they span the full 1536 by 1536 frame. No
         instance checkpoint is staged yet, so check the instance masks when one is promoted.
-  - [ ] Step 5: move the web packages to the newest releases. On December 7 these are fastapi
+  - [x] Step 5: move the web packages to the newest releases. On December 7 these are fastapi
         0.165.2, starlette 1.10.0, uvicorn 0.55.0 (uvloop 0.23.0, httptools 0.9.0, websockets
         17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
-        shims call only `Image.open` and `convert("RGB")`. Roll out one image at a time. Step 4
-        is live since 07:44 UTC on December 7.
+        shims call only `Image.open` and `convert("RGB")`. The four images went live one at a
+        time, and the last one at 08:33 UTC on December 7.
     - [x] SAM3 shim: move fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0 to the newest. On
           one RTX 2080 Ti its four task `13` replies are byte-identical to the Step 2 image.
           The parked shim uses `cvat-sam3-shim@sha256:732ed7bb` since 07:54 UTC on December 7.
@@ -144,13 +144,16 @@ done.
           the limited output range, because ffmpeg 7.1 keeps the full range of the camera
           source. The rebuilt image passed the segment comparison: two segments decode
           identically, the others average 78 and 87 dB, and all 12 samples match. The launcher
-          uses `cvat-semantic-launcher@sha256:9c5fa740` since 08:22 UTC on December 7. Its
-          reconciler reads the saved runs without an error, and the CVAT check passed. Each
+          used `cvat-semantic-launcher@sha256:9c5fa740` from 08:22 to 08:33 UTC on December 7.
+          Its reconciler read the saved runs without an error, and the CVAT check passed. Each
           saved run keeps its launcher digest, so the registry must keep the old images.
           [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
-    - [/] Remove the kubernetes 36 token workaround in `kubernetes_runtime.py`. Client 37.0.3
-      stores the in-cluster token under `BearerToken`, so the workaround does nothing. Then
-      rebuild the launcher, check its Kubernetes access in the cluster, and roll it out.
+    - [x] Remove the kubernetes 36 token workaround in `kubernetes_runtime.py`. Client 37.0.3
+          stores the in-cluster token under `BearerToken`, so the workaround did nothing. In
+          the cluster, the rebuilt image listed Jobs and ConfigMaps with the launcher service
+          account. The launcher uses `cvat-semantic-launcher@sha256:0f706c45` since 08:33 UTC
+          on December 7. Its reconciler reads the saved runs without an error, and the CVAT
+          check passed.
   - [/] Step 6: after Step 5, move to the releases that appeared during the upgrade. The newest
     `cuda13` tag is still `cuda13-2026-12-07`, so the base does not change. The SAM3 shim stays
     on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On December 7 torch 2.15.0
