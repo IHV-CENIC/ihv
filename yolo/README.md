@@ -579,7 +579,7 @@ The shared `ihv-cenic` JupyterHub now includes a `YOLO` profile for Ultralytics 
 inference. The profile uses the image built from
 [../notebooks/images/Dockerfile.yolo-jupyterhub](../notebooks/images/Dockerfile.yolo-jupyterhub).
 It requests one GPU. It mounts only the public IHV data subpaths. The maintained image uses the
-August 17, 2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.121. The CUDA 12 line retains
+August 17, 2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.228. The CUDA 12 line retains
 compatibility with the profile Turing GPU scheduling boundary.
 
 - `/home/shared/ihv-data/IHV`: public IHV field data, read-only.

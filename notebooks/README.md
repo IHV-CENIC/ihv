@@ -155,7 +155,7 @@ The YOLO profile uses the immutable `yolo-jupyterhub` digest recorded in
 [config.yaml](k8s/config.yaml), built from
 [Dockerfile.yolo-jupyterhub](images/Dockerfile.yolo-jupyterhub). It starts from the CUDA 12
 notebook snapshot dated August 17, 2026. It inherits the Jupyter and PyTorch stack of that
-snapshot. It adds Ultralytics 8.4.121 plus the latest stable CVAT/export helper libraries. The
+snapshot. It adds Ultralytics 8.4.228 plus the latest stable CVAT/export helper libraries. The
 image requests one GPU and inherits the public data mounts described below. Private CVAT server
 storage, server keys, task files, and recovery directories are not mounted into notebooks.
 Export an authorized CVAT dataset through CVAT and upload it into your own home directory. YOLO
@@ -407,7 +407,7 @@ The cell sets `DATASET_YAML` in the current kernel. It makes the copied dataset 
 list entries absolute.
 
 CVAT exports use image lists. The
-[pinned Ultralytics reader](https://github.com/ultralytics/ultralytics/blob/v8.4.121/ultralytics/data/base.py#L169-L173)
+[pinned Ultralytics reader](https://github.com/ultralytics/ultralytics/blob/v8.4.228/ultralytics/data/base.py#L244-L248)
 leaves plain relative entries dependent on the working directory.
 
 The cell does not depend on a terminal export reaching an existing kernel. Run it again if we
