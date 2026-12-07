@@ -421,9 +421,13 @@ done.
   - [ ] Archive WAL from ThingsBoard PostgreSQL `thingsboard-native-postgres` in
         `nrp-thingsboard`. Its image already has the archive tools. Then recover a drill
         cluster in East from the archive and compare its rows with West.
-  - [ ] Archive WAL from Map PostGIS `map-postgis-west-recovery-20261002`. First build a
-        PostGIS image with the archive tools and an account for the data owner, as for
-        alert-audit. Then recover a drill cluster in East and compare its rows with West.
+  - [ ] Archive WAL from Map PostGIS `map-postgis-west-recovery-20261002`. Build its archive
+        image on the same Alpine base, because the `en_US.utf8` collation sorts by bytes on
+        musl and a glibc image would put the text indexes in the wrong order. On December 7 the
+        image `ihv-map-postgis` passed every build check. Next: publish it, tag it
+        `18.6-ihv.1`, and move the writer to it with a switchover. Then recover a drill cluster
+        in East and compare its rows with West.
+        [Image](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md)
   - [x] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
         `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
         `rook-ceph-block-east`. The user approved the deletion on December 7. At 17:15 UTC the
@@ -442,6 +446,13 @@ done.
   at 00:25 UTC on December 7 found 5 failed Jobs and no late Job. Two are new: the East writer
   deadline and the Dagster East node failure. Both have their own tasks.
   [Check](tmp/tasks/dev/data-protection-check-1206/README.md) Wait: the December 7 run.
+
+- [ ] Install `s3transfer==0.17.1` by hash in `storage/recovery/Dockerfile.alert-audit-backup`,
+      and add `pip check` to its build. Alpine's boto3 1.43.6 requires s3transfer 0.17 or
+      later, but Alpine installs 0.16.0. On December 7 a test of the same base passed
+      `pip check` and an upload and download round trip with 0.17.1. Then publish and pin the
+      image, and confirm the next run of each CronJob that uses it.
+      [Test](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md)
 
 ## Deferred
 

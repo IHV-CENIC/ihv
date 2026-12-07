@@ -44,6 +44,7 @@ publish-review-image:
           - timescaledb-spilo
           - gitlab-runner
           - postgres-tls
+          - map-postgis
           - cvat-postgres
           - sensor-reconciliation
           - dagster

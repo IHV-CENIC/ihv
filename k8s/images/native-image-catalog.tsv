@@ -16,6 +16,7 @@ runtime	influx-restore	sensors/influxdb/runtime/Dockerfile.restore	ihv-influx-re
 runtime	timescaledb-spilo	sensors/influxdb/runtime/Dockerfile.timescaledb-spilo	ihv-timescaledb-spilo	TIMESCALEDB_SPILO_IMAGE	sensors/influxdb/runtime/timescaledb-spilo-sources.list	timescaledb-spilo
 runtime	gitlab-runner	k8s/ci/Dockerfile.gitlab-runner	ihv-gitlab-runner	GITLAB_RUNNER_IMAGE	k8s/ci/gitlab-runner-sources.list	gitlab-runner
 runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_POSTGRES_TLS_IMAGE	map/k8s/postgres-tls-sources.list	postgres-tls
+runtime	map-postgis	map/k8s/Dockerfile.postgis-archive	ihv-map-postgis	MAP_POSTGIS_IMAGE	map/k8s/postgis-archive-sources.list	map-postgis
 runtime	cvat-postgres	yolo/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	yolo/k8s/postgres-replica-sources.list	cvat-postgres
 runtime	sensor-reconciliation	sensors/chirpstack/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	-	sensor-reconciliation
 cvat	server	yolo/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	-	cvat-server

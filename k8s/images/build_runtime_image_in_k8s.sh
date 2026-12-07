@@ -35,6 +35,7 @@ set -euo pipefail
 #   timescaledb-spilo sensors/influxdb/runtime/Dockerfile.timescaledb-spilo.
 #   gitlab-runner k8s/ci/Dockerfile.gitlab-runner.
 #   postgres-tls   map/k8s/Dockerfile.postgres-tls.
+#   map-postgis    map/k8s/Dockerfile.postgis-archive.
 #   cvat-postgres  yolo/k8s/Dockerfile.postgres-replica.
 #   sensor-reconciliation
 #                  sensors/chirpstack/Dockerfile.reconciliation.

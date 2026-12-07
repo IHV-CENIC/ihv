@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+- Add the Map PostGIS WAL archive image `ihv-map-postgis`. It keeps the Alpine PostGIS base of
+  the West writer, because the `en_US.utf8` collation sorts by bytes on musl. It adds barman
+  3.20.1 and its S3 client from PyPI, each pinned by hash. `pip check` runs in the build. It
+  found that Alpine's boto3 1.43.6 needs a newer s3transfer than Alpine ships, so boto3 also
+  comes from PyPI.
+  [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md)
 - Keep source-set flight paths on the public `/sources/` gallery only. Public STAC source-set
   items get no path property, and their geometries stay as they are.
 - Close the July 27 Big 1–4 combined mosaic work. On December 7 the user decided that a date
