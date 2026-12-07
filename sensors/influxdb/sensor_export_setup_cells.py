@@ -1,5 +1,12 @@
 """Authenticated export setup and selection cells."""
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from .sensor_notebook_documents import render_repo_root_lookup
+else:
+    from sensor_notebook_documents import render_repo_root_lookup
+
 
 def cells() -> list[tuple[str, str]]:
     """Return ordered authenticated export setup and selection cells."""
@@ -76,11 +83,12 @@ are missing. `influxdb-client` reads InfluxDB, `pandas` handles tables, and `ope
 writes Excel files.
 
 **Setup syntax.** `from module import name` imports selected tools.
-`Path.cwd()` means the current working folder, and `Path(...) / "folder"` joins paths.
+`Path.cwd()` means the current folder, and `Path(...) / "folder"` joins paths.
 `os.environ.get(name, default)` reads a setting or uses its default.
 The `*` in `*Path.cwd().parents` expands parent folders into the candidate tuple.
-`next(...)` chooses the first matching helper folder. If none matches, it raises
-`StopIteration`. Use the Sensor Data profile or open the notebook inside an IHV checkout.
+`next(..., None)` selects the first folder that holds the helper. `None` means no match.
+Then the cell stops with a `RuntimeError` that names `NOTEBOOK_REPO_ROOT`.
+Set that variable to your IHV checkout, or open the notebook inside the checkout.
 `sys.path.insert(0, ...)` makes that folder the first import search location.
 `# noqa: E402` tells Ruff that these imports intentionally follow path setup.
 
@@ -90,27 +98,14 @@ The `*` in `*Path.cwd().parents` expands parent folders into the candidate tuple
         ),
         (
             "code",
-            """
+            f"""
 # Standard-library tools supply timezone-aware dates, durations, paths, and imports.
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import os
 import sys
 
-# Search the configured helper checkout, current folder, and parent folders in order.
-candidate_roots = (
-    Path(os.environ.get("NOTEBOOK_REPO_ROOT", Path.cwd())),
-    Path.cwd(),
-    # * expands the parent folders into separate entries in this search tuple.
-    *Path.cwd().parents,
-)
-# Select the first folder containing the shared export helper.
-repo_root = next(
-    root for root in candidate_roots if (root / "sensors/influxdb/sensor_export.py").is_file()
-)
-# Put that folder on Python's import path before importing the sensors package.
-if str(repo_root) not in sys.path:
-    sys.path.insert(0, str(repo_root))
+{render_repo_root_lookup("sensors/influxdb/sensor_export.py")}
 
 # Import the filter class and shared catalog, preview, and disk-export functions.
 from sensors.influxdb.sensor_export import (  # noqa: E402

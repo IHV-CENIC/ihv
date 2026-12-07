@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+- Render the helper folder lookup of the public and private sensor export notebooks from one
+  function, `render_repo_root_lookup`. The two copies had drifted. When no folder holds the
+  helper, each setup cell now stops with a `RuntimeError` that names `NOTEBOOK_REPO_ROOT`, not
+  a bare `StopIteration`. The setup notes of the private notebook now describe that error.
+  [Evidence](tmp/tasks/sensors/export-root-lookup-1207/README.md)
 - Move the JupyterHub chart from 4.4.1 to 4.4.5, the newest stable release. The hub runs
   JupyterHub 5.5.5 and the proxy runs `configurable-http-proxy` 5.4.0. The chart changes only
   image tags. Apart from secrets that `helm template` makes at random, the rendered manifests

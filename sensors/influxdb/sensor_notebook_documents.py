@@ -1,7 +1,8 @@
-"""Render exploration notebooks and shared notebook document metadata.
+"""Render exploration notebooks and shared notebook document parts.
 
 The generator supplies exploration definitions. Export and analysis owners supply
-ordered cells to ``render_cells``. Rendering makes no queries or file writes.
+ordered cells to ``render_cells``. Export owners render their repository root lookup with
+``render_repo_root_lookup``. Rendering makes no queries or file writes.
 """
 
 from __future__ import annotations
@@ -133,3 +134,43 @@ def render_cells(filename: str, cells: list[tuple[str, str]]) -> dict[str, objec
         "nbformat": 4,
         "nbformat_minor": 5,
     }
+
+
+def render_repo_root_lookup(helper_path: str) -> str:
+    """Render setup cell code that puts the repository root on the import path.
+
+    Args:
+        helper_path: Repository-relative path of the module that the cell imports next.
+
+    Returns:
+        Python source for a setup cell. The cell must import ``os``, ``sys``, and
+        ``Path`` before this code. The code checks ``NOTEBOOK_REPO_ROOT``, the current
+        folder, and its parent folders in order. The first folder that holds
+        ``helper_path`` is the repository root. If no folder holds it, the code raises
+        ``RuntimeError`` with a message that names ``NOTEBOOK_REPO_ROOT``.
+    """
+    code = f"""
+# Search the NOTEBOOK_REPO_ROOT folder, the current folder, and its parent folders in order.
+candidate_roots = (
+    Path(os.environ.get("NOTEBOOK_REPO_ROOT", Path.cwd())),
+    Path.cwd(),
+    # * expands the parent folders into separate entries in this search tuple.
+    *Path.cwd().parents,
+)
+# Select the first folder that holds {helper_path}. None means no match.
+repo_root = next(
+    (
+        root
+        for root in candidate_roots
+        if (root / "{helper_path}").is_file()
+    ),
+    None,
+)
+if repo_root is None:
+    raise RuntimeError(
+        "Set NOTEBOOK_REPO_ROOT to a folder that holds {helper_path}."
+    )
+# Put that folder on Python's import path before the cell imports the sensors package.
+if str(repo_root) not in sys.path:
+    sys.path.insert(0, str(repo_root))"""
+    return code.lstrip("\n")

@@ -8,12 +8,12 @@ if TYPE_CHECKING or __package__:
         sensor_export_execution_cells,
         sensor_export_reference_cells,
     )
-    from .sensor_notebook_documents import render_cells
+    from .sensor_notebook_documents import render_cells, render_repo_root_lookup
 else:
     import sensor_export_setup_cells
     import sensor_export_execution_cells
     import sensor_export_reference_cells
-    from sensor_notebook_documents import render_cells
+    from sensor_notebook_documents import render_cells, render_repo_root_lookup
 
 
 EXPORT_FILENAME = "influx-sensor-export.ipynb"
@@ -64,22 +64,13 @@ An API error or rate limit stops this run. Retry later or reduce the selected wi
             ),
             (
                 "code",
-                """
+                f"""
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import os
 import sys
 
-candidate_roots = (
-    Path(os.environ.get("NOTEBOOK_REPO_ROOT", Path.cwd())),
-    Path.cwd(),
-    *Path.cwd().parents,
-)
-repo_root = next(
-    root for root in candidate_roots if (root / "sensors/influxdb/public_client.py").is_file()
-)
-if str(repo_root) not in sys.path:
-    sys.path.insert(0, str(repo_root))
+{render_repo_root_lookup("sensors/influxdb/public_client.py")}
 from sensors.influxdb.public_client import (  # noqa: E402
     load_public_readings,
     public_measurements,

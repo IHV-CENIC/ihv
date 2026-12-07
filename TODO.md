@@ -433,11 +433,12 @@ done.
 
 ## Deferred
 
-- [ ] Render the helper folder lookup of the public and private sensor export notebooks from
-      one generator function. Each template has its own copy now, and the two copies drifted in
-      October. When no folder holds the helpers, stop with a message that names
-      `NOTEBOOK_REPO_ROOT`, not a bare `StopIteration`.
-      [Review](tmp/tasks/sensors/public-export-root-1207/README.md#review)
+- [x] Render the helper folder lookup of the public and private sensor export notebooks from
+      one generator function. `render_repo_root_lookup` in `sensor_notebook_documents.py` now
+      renders it for both setup cells. When no folder holds the helper, the cell raises a
+      `RuntimeError` that names `NOTEBOOK_REPO_ROOT`. The Sensor Data image `c9147ff0` keeps
+      the earlier cell until its next build. That cell differs only when no folder holds the
+      helper. [Evidence](tmp/tasks/sensors/export-root-lookup-1207/README.md)
 
 - [WAIT] Qualify the coordinated relay schedule if the East writer starts to use
   `--verification-session`. The live East CronJob passes no arguments, so it runs the

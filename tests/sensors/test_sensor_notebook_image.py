@@ -2,12 +2,19 @@
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 
 import pytest
 import yaml
+
+from sensors.influxdb.sensor_export_notebook import (
+    render_export_notebook,
+    render_private_export_notebook,
+)
+from sensors.influxdb.sensor_notebook_documents import render_repo_root_lookup
 
 
 def _copy_image_sources(root: Path) -> Path:
@@ -53,7 +60,6 @@ def test_public_export_setup_cell_selects_the_image_helper_folder_from_the_hub_h
 ):
     """Select the helper folder that the image names when the kernel starts in the home."""
     from sensors.influxdb import public_client
-    from sensors.influxdb.sensor_export_notebook import render_export_notebook
 
     # The image must name the folder that holds its copy of the helpers.
     dockerfile = Path("notebooks/images/Dockerfile.sensor-jupyterhub").read_text().splitlines()
@@ -77,6 +83,35 @@ def test_public_export_setup_cell_selects_the_image_helper_folder_from_the_hub_h
     exec(compile(setup, "export-setup-cell", "exec"), namespace)
     assert namespace["repo_root"] == packaged
     assert shown == [["co2"]]
+
+
+@pytest.mark.parametrize(
+    ("render", "helper_path"),
+    [
+        (render_export_notebook, "sensors/influxdb/public_client.py"),
+        (render_private_export_notebook, "sensors/influxdb/sensor_export.py"),
+    ],
+    ids=["public", "private"],
+)
+def test_export_setup_cells_name_the_root_variable_when_no_folder_holds_the_helpers(
+    tmp_path, monkeypatch, render, helper_path
+):
+    """Stop each export setup cell with a message that names the variable to set."""
+    # NOTEBOOK_REPO_ROOT names an empty folder. The test needs a folder outside a checkout.
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert not any((root / helper_path).is_file() for root in (empty, *empty.parents))
+    monkeypatch.chdir(empty)
+    monkeypatch.setenv("NOTEBOOK_REPO_ROOT", str(empty))
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    setup = next(
+        "".join(cell["source"]) for cell in render()["cells"] if cell["cell_type"] == "code"
+    )
+    # Both notebooks must take the search from the one shared renderer.
+    assert render_repo_root_lookup(helper_path) in setup
+    message = f"Set NOTEBOOK_REPO_ROOT to a folder that holds {helper_path}."
+    with pytest.raises(RuntimeError, match=re.escape(message)):
+        exec(compile(setup, "export-setup-cell", "exec"), {})
 
 
 def test_sensor_profile_uses_the_packaged_notebook_without_a_gpu():
