@@ -3,7 +3,12 @@
 import subprocess
 
 
-from yolo.semantic_launcher.media import _extract_samples, _probe, _segment_frame_count
+from yolo.semantic_launcher.media import (
+    _encode_command,
+    _extract_samples,
+    _probe,
+    _segment_frame_count,
+)
 
 
 def test_two_video_streams_and_sample_frames(tmp_path):
@@ -36,29 +41,10 @@ def test_two_video_streams_and_sample_frames(tmp_path):
     )
     probe = _probe(source)
     assert len([stream for stream in probe["streams"] if stream["codec_type"] == "video"]) == 2
-    segment = tmp_path / "segment-000.mp4"
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-nostdin",
-            "-v",
-            "error",
-            "-i",
-            str(source),
-            "-map",
-            "0:v:1",
-            "-an",
-            "-vf",
-            "scale=1536:1536:flags=lanczos,format=yuv420p",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "ultrafast",
-            "-y",
-            str(segment),
-        ],
-        check=True,
-    )
+    directory = tmp_path / "stream1"
+    directory.mkdir()
+    subprocess.run(_encode_command(source, 1, directory), check=True)
+    segment = directory / "segment-000.mp4"
     count = _segment_frame_count(segment)
     assert count == 36
     samples = _extract_samples(segment, tmp_path, count)
@@ -87,3 +73,48 @@ def test_two_video_streams_and_sample_frames(tmp_path):
         assert [index for index, _ in _extract_samples(short, tmp_path, tail_frames)] == list(
             range(tail_frames)
         )
+
+
+def test_encode_writes_limited_range_from_a_full_range_source(tmp_path):
+    """Keep the limited range of earlier runs for a full-range camera source.
+
+    ffmpeg 5.1 converted a full-range source to the limited range without an explicit option.
+    ffmpeg 7.1 keeps the source range unless the scale filter names an output range.
+    """
+    source = tmp_path / "full-range.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=64x64:rate=12:duration=1",
+            "-vf",
+            "format=yuvj420p",
+            "-c:v",
+            "libx264",
+            # Tag the source like the i360 camera stream: full range and BT.709.
+            "-color_range",
+            "pc",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            "-y",
+            str(source),
+        ],
+        check=True,
+    )
+    assert _probe(source)["streams"][0]["color_range"] == "pc"
+    directory = tmp_path / "stream0"
+    directory.mkdir()
+
+    subprocess.run(_encode_command(source, 0, directory), check=True)
+
+    stream = _probe(directory / "segment-000.mp4")["streams"][0]
+    assert (stream["pix_fmt"], stream["color_range"]) == ("yuv420p", "tv")

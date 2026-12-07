@@ -252,6 +252,53 @@ def _extract_samples(segment: Path, directory: Path, frames: int) -> list[tuple[
     return list(zip(indexes, paths, strict=True))
 
 
+def _encode_command(source: Path, source_ordinal: int, directory: Path) -> tuple[str, ...]:
+    """Return the ffmpeg command that encodes one source stream into sealed segments.
+
+    The scale filter names the limited output range. Without it, ffmpeg 7 keeps the full range
+    of a camera source, but ffmpeg 5 converted it to the limited range of the earlier runs.
+    """
+
+    return (
+        "ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(source),
+        "-map",
+        f"0:v:{source_ordinal}",
+        "-an",
+        "-vf",
+        f"scale={WIDTH}:{HEIGHT}:flags=lanczos:out_range=tv,format=yuv420p",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "16",
+        "-threads",
+        "6",
+        "-g",
+        "30",
+        "-keyint_min",
+        "30",
+        "-sc_threshold",
+        "0",
+        "-fps_mode",
+        "passthrough",
+        "-f",
+        "segment",
+        "-segment_time",
+        str(SEGMENT_SECONDS),
+        "-reset_timestamps",
+        "1",
+        str(directory / "segment-%03d.mp4"),
+    )
+
+
 def prepare() -> None:
     """Encode sealed stream segments and sampled CVAT frames from one source."""
 
@@ -296,44 +343,7 @@ def prepare() -> None:
         if directory.exists():
             shutil.rmtree(directory)
         directory.mkdir()
-        command = (
-            "ffmpeg",
-            "-nostdin",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-y",
-            "-i",
-            str(source),
-            "-map",
-            f"0:v:{source_ordinal}",
-            "-an",
-            "-vf",
-            f"scale={WIDTH}:{HEIGHT}:flags=lanczos,format=yuv420p",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "16",
-            "-threads",
-            "6",
-            "-g",
-            "30",
-            "-keyint_min",
-            "30",
-            "-sc_threshold",
-            "0",
-            "-fps_mode",
-            "passthrough",
-            "-f",
-            "segment",
-            "-segment_time",
-            str(SEGMENT_SECONDS),
-            "-reset_timestamps",
-            "1",
-            str(directory / "segment-%03d.mp4"),
-        )
+        command = _encode_command(source, source_ordinal, directory)
         _run(*command)
         segments = sorted(directory.glob("segment-*.mp4"))
         if not segments or len(segments) > 999:

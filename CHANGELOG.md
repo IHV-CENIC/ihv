@@ -2,6 +2,13 @@
 
 ## 2026-12-06
 
+- Name the limited color range in the encode command of the semantic launcher. The i360 camera
+  source is full range. ffmpeg 5.1 converted it to the limited range without an explicit
+  option, but ffmpeg 7.1 keeps the full range. Thus the Python 3.15 launcher image wrote other
+  pixel values and failed the segment comparison. With `out_range=tv` in the scale filter, both
+  images decode the first 60 frames of the inspected source identically, and the live image
+  does not change. A new test runs the production encode command on a full-range source.
+  [Launcher evidence](tmp/tasks/yolo/launcher-step5-1207/README.md)
 - Move the YOLO26 shims and the JupyterHub YOLO profile to the newest `cuda13` Jupyter base,
   `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07` (`cvat-yolo26-shim@sha256:84818885` and
   `yolo-jupyterhub@sha256:3b8211ac`). The base runs Python 3.14.10 and torch 2.14.1+cu130. On

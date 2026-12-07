@@ -146,11 +146,13 @@ done.
       keep that image. All 48 newest packages ship Python 3.15 wheels. The Dockerfile now uses
       the gateway base, Python 3.15.2 on Debian 13, and installs the 48 exact versions. Image
       `cvat-semantic-launcher@sha256:4501cb5c` is built with ffmpeg 7.1.6, and its in-cluster
-      Kubernetes check passed. Its segments fail the comparison rules: their PSNR against the
-      old segments averages 39.44 to 39.96 dB (rule: 40 dB), and the review samples differ by
-      1.75 to 3.40 levels on average (rule: 1.0). Next: measure each encode against the source,
-      then decide. After a rollout, remove the kubernetes 36 token workaround in
-      `kubernetes_runtime.py`, because client 37 stores the token under `BearerToken`.
+      Kubernetes check passed. Its segments failed the comparison rules, because ffmpeg 7.1
+      keeps the full color range of the camera source, but ffmpeg 5.1 converted it to the
+      limited range. With `out_range=tv`, the new image decodes the first 60 frames identically
+      to the old image, and the old image does not change. `media.py` now names that range.
+      Next: rebuild the image, rerun the segment comparison, then roll it out. After a rollout,
+      remove the kubernetes 36 token workaround in `kubernetes_runtime.py`, because client 37
+      stores the token under `BearerToken`.
       [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
   - [ ] Step 6: after Step 5, move to the releases that appeared during the upgrade. On
         December 7 these are Ultralytics 8.4.229 (02:46 UTC), OpenCV 5.1.0.95 (the notebook
