@@ -123,8 +123,9 @@ done.
         17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
         shims call only `Image.open` and `convert("RGB")`. Roll out one image at a time, after
         Step 4 is live.
-    - [ ] SAM3 shim: it pins fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0. Repeat the
-          task `13` canary, because Pillow decodes the frames.
+    - [/] SAM3 shim: move fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0 to the newest. The
+      pins are committed. Next: build the image and repeat the task `13` canary, because Pillow
+      decodes the frames.
     - [ ] YOLO26 shim: it pins fastapi 0.141.1 and uvicorn 0.54.0. Its base already supplies
           Pillow 13.0.0. Repeat the task `13` canary.
     - [/] Gateway: move the base from Python 3.14.7 to the newest stable Python,

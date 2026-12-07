@@ -113,7 +113,9 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     sam3_app = Path("yolo/sam3_shim/app.py").read_text(encoding="utf-8")
     yolo26_app = Path("yolo/yolo26_shim/app.py").read_text(encoding="utf-8")
     sam3_dockerfile = Path("yolo/k8s/Dockerfile.sam3-shim").read_text(encoding="utf-8")
-    sam3_requirements = Path("yolo/sam3_shim/requirements.txt").read_text(encoding="utf-8")
+    sam3_pins = (
+        Path("yolo/sam3_shim/requirements.txt").read_text(encoding="utf-8").splitlines()
+    )
     yolo26_dockerfile = Path("yolo/k8s/Dockerfile.cvat-yolo26-shim").read_text(
         encoding="utf-8"
     )
@@ -181,13 +183,19 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
         "COPY yolo/cvat/cvat_shim_http.py /app/yolo/cvat/cvat_shim_http.py"
         in yolo26_dockerfile
     )
-    assert "torch==2.15.0" in sam3_requirements
-    assert "torchvision==0.29.2" in sam3_requirements
-    assert "transformers==5.26.0" in sam3_requirements
-    assert "accelerate==1.16.0" in sam3_requirements
     # transformers 5.25.0 and later need huggingface-hub 2 and kernels. Pin both.
-    assert "huggingface-hub==2.6.0" in sam3_requirements
-    assert "kernels==0.19.1" in sam3_requirements
+    for pin in (
+        "torch==2.15.0",
+        "torchvision==0.29.2",
+        "transformers==5.26.0",
+        "accelerate==1.16.0",
+        "huggingface-hub==2.6.0",
+        "kernels==0.19.1",
+        "fastapi==0.165.2",
+        "uvicorn[standard]==0.55.0",
+        "pillow==13.0.0",
+    ):
+        assert pin in sam3_pins
     assert sam3_dockerfile.startswith(
         "FROM python:3.14.10-slim-trixie@"
         "sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604\n"
