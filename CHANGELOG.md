@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+- Use the Ultralytics predict defaults in the YOLO26 shims
+  (`cvat-yolo26-shim@sha256:16e64b1e`). The shim no longer sets `nms`, `iou`, `max_det`, and
+  `retina_masks`. On an RTX 2080 Ti node both task `13` replies are byte-identical to the Step
+  6 image. The gateway discovered the semantic model, the shims are parked again, and the CVAT
+  check passed. This ends the version steps of the CVAT, YOLO, and SAM upgrade.
+  [Evidence](tmp/tasks/yolo/predict-defaults-1207/README.md)
 - All five wrapped data-protection CronJobs passed a natural run on runtime `9e6df983`. The
   last one, `map-dagster-artifacts-east`, passed at 11:21 UTC. Its Pod was gone a minute later,
   but `latest-success` on the East claim names its receipt of 144,976 checked files.

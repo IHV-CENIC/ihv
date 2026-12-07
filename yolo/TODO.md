@@ -51,9 +51,10 @@ done.
         and restore local tool settings. All four passed on December 7, and task `13` kept its
         saved annotations. [Browser checks](TRIALS.md#sam3-text-prompts-december-7)
 
-- [/] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 the
+- [WAIT] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 the
   user chose the newest stable versions. Upgrade in this order, so each step has one cause for
-  a regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image.
+  a regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image. All
+  version steps are done. Wait: the user's approval to delete CVAT task `42`.
   - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
         Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
         Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On
@@ -111,11 +112,13 @@ done.
         and the CVAT check passed. JupyterHub Helm revision 53 runs
         `yolo-jupyterhub@sha256:3b8211ac` since 07:41 UTC, and its env check passed.
         [Step 4 evidence](../tmp/tasks/yolo/cuda13-step4-1207/README.md)
-  - [/] Remove the 8.4.121 predict settings from the YOLO26 shim. On the GPS YOLO scorecard the
-    8.4.229 defaults give the same boxes as the pinned values, and the live semantic class map
-    of task `13` does not change. The default `retina_masks=True` gives instance masks at the
-    frame size. Next: build the shim, run the task `13` canary, and roll it out.
-    [Evidence](../tmp/tasks/yolo/predict-defaults-1207/README.md)
+  - [x] Remove the 8.4.121 predict settings from the YOLO26 shim. On the GPS YOLO scorecard the
+        8.4.229 defaults give the same boxes as the pinned values, and the live semantic class
+        map of task `13` does not change. The default `retina_masks=True` gives instance masks
+        at the frame size. On an RTX 2080 Ti node both task `13` replies are byte-identical to
+        the Step 6 image. The parked shims use `cvat-yolo26-shim@sha256:16e64b1e` since 11:34
+        UTC on December 7, the gateway discovered the semantic model, and the parked CVAT check
+        passed. [Evidence](../tmp/tasks/yolo/predict-defaults-1207/README.md)
   - [x] Step 5: move the web packages to the newest releases. On December 7 these are fastapi
         0.165.2, starlette 1.10.0, uvicorn 0.55.0 (uvloop 0.23.0, httptools 0.9.0, websockets
         17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
