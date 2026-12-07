@@ -70,7 +70,11 @@ from pathlib import Path
 import os
 import sys
 
-candidate_roots = (Path.cwd(), *Path.cwd().parents)
+candidate_roots = (
+    Path(os.environ.get("NOTEBOOK_REPO_ROOT", Path.cwd())),
+    Path.cwd(),
+    *Path.cwd().parents,
+)
 repo_root = next(
     root for root in candidate_roots if (root / "sensors/influxdb/public_client.py").is_file()
 )

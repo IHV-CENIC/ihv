@@ -2,6 +2,13 @@
 
 ## 2026-12-07
 
+- Fix the first code cell of the public sensor export notebook. In the Sensor Data profile the
+  kernel starts in `/home/jovyan`, so the cell found no helper folder and raised
+  `StopIteration` in the live image `f4a5977e`. Commit c60a1446 removed the
+  `NOTEBOOK_REPO_ROOT` lookup on October 30. The cell reads it first again, as the private
+  export notebook does. A new test runs the cell from a home folder and checks that the image
+  sets the variable. Users get the fix with the next Sensor Data image.
+  [Evidence](tmp/tasks/sensors/public-export-root-1207/README.md)
 - Use the Ultralytics predict defaults in the YOLO26 shims
   (`cvat-yolo26-shim@sha256:16e64b1e`). The shim no longer sets `nms`, `iou`, `max_det`, and
   `retina_masks`. On an RTX 2080 Ti node both task `13` replies are byte-identical to the Step

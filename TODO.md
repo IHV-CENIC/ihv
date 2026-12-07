@@ -102,6 +102,13 @@ done.
 
 ### Priority
 
+- [x] Fix the first code cell of the public sensor export notebook in the Sensor Data profile.
+      The kernel starts in `/home/jovyan`, and the cell searched only that folder and its
+      parent folders for the helpers in `/opt/ihv`. Thus `next()` raised `StopIteration` in the
+      live image `f4a5977e`. The generator again reads `NOTEBOOK_REPO_ROOT` first, and a test
+      runs the cell from a home folder. The profile move in Deferred rebuilds the image.
+      [Smoke logs, fix, and review](tmp/tasks/sensors/public-export-root-1207/README.md)
+
 - [x] Resume a partial registry blob upload at the next attempt of the image archive publisher.
       The next attempt continues at the offset that the registry reports, and each attempt
       starts no chunk that can end after its time limit. Image
@@ -425,6 +432,12 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1206/README.md) Wait: the December 7 run.
 
 ## Deferred
+
+- [ ] Render the helper folder lookup of the public and private sensor export notebooks from
+      one generator function. Each template has its own copy now, and the two copies drifted in
+      October. When no folder holds the helpers, stop with a message that names
+      `NOTEBOOK_REPO_ROOT`, not a bare `StopIteration`.
+      [Review](tmp/tasks/sensors/public-export-root-1207/README.md#review)
 
 - [WAIT] Qualify the coordinated relay schedule if the East writer starts to use
   `--verification-session`. The live East CronJob passes no arguments, so it runs the

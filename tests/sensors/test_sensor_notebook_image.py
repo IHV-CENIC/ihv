@@ -10,12 +10,18 @@ import pytest
 import yaml
 
 
-def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
-    """Import export, analysis, decoding, and cache owners from the packaged files."""
+def _copy_image_sources(root: Path) -> Path:
+    """Copy the files that the sensor image packages into one folder, as in /opt/ihv."""
     for source in Path("notebooks/images/sensor-image-sources.list").read_text().splitlines():
-        target = tmp_path / source
+        target = root / source
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
+    return root
+
+
+def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
+    """Import export, analysis, decoding, and cache owners from the packaged files."""
+    _copy_image_sources(tmp_path)
     result = subprocess.run(
         [
             sys.executable,
@@ -40,6 +46,37 @@ def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_public_export_setup_cell_selects_the_image_helper_folder_from_the_hub_home(
+    tmp_path, monkeypatch
+):
+    """Select the helper folder that the image names when the kernel starts in the home."""
+    from sensors.influxdb import public_client
+    from sensors.influxdb.sensor_export_notebook import render_export_notebook
+
+    # The image must name the folder that holds its copy of the helpers.
+    dockerfile = Path("notebooks/images/Dockerfile.sensor-jupyterhub").read_text().splitlines()
+    assert "ENV NOTEBOOK_REPO_ROOT=/opt/ihv" in dockerfile
+    assert "COPY sensors /opt/ihv/sensors" in dockerfile
+    packaged = _copy_image_sources(tmp_path / "opt/ihv")
+    home = tmp_path / "home/jovyan"
+    home.mkdir(parents=True)
+    monkeypatch.chdir(home)
+    monkeypatch.setenv("NOTEBOOK_REPO_ROOT", str(packaged))
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    # Replace only the HTTP request. The cell lists the measurements from this reply.
+    monkeypatch.setattr(public_client, "_get_json", lambda *_: {"measurements": ["co2"]})
+    setup = next(
+        "".join(cell["source"])
+        for cell in render_export_notebook()["cells"]
+        if cell["cell_type"] == "code"
+    )
+    shown: list[object] = []
+    namespace = {"display": shown.append}
+    exec(compile(setup, "export-setup-cell", "exec"), namespace)
+    assert namespace["repo_root"] == packaged
+    assert shown == [["co2"]]
 
 
 def test_sensor_profile_uses_the_packaged_notebook_without_a_gpu():
