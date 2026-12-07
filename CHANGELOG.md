@@ -2,6 +2,13 @@
 
 ## 2026-12-06
 
+- Upgrade CVAT from 2.73.0 to 2.84.0 (Helm revision 42) after a fresh coordinated East backup.
+  The migrations left 0 unapplied, and the API server now avoids the `core-services` hosts.
+  Tasks `13` and `41` kept their annotation digests. Export, import, YOLO26 inference, SAM3
+  click and text prompts, and native polygon review all passed. Acceptance task `42` stays
+  until the user approves its deletion.
+  [Acceptance](yolo/TRIALS.md#cvat-2840-acceptance-december-7)
+
 - Raise the CVAT coordinated backup's cloud byte limit from 2 GiB to 8 GiB and its Job deadline
   from 20 minutes to one hour. CVAT task `41` added 178 raw fisheye PNGs (3.31 GB) to the 1.27
   GB that the December 6 run verified in 8 minutes. A manual run on December 7 then failed the

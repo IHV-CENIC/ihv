@@ -67,19 +67,23 @@ done.
         Kubernetes. The candidate digests are pinned. The 19 migrations passed on a throwaway
         copy of the live database in 20 seconds, with unchanged counts.
         [Step 1 evidence](../tmp/tasks/yolo/cvat-284-1207/README.md)
-  - [/] Back up the CVAT database and record the rollback images and Helm values. A rollback
-    after the 2.74.0 user-model migration needs the database dump. Preserve annotations, cloud
-    storage paths, model provenance, and parked replica counts. The rollback images and Helm
-    revision 41 values are recorded. Next: run a coordinated backup Job from the East CronJob
-    immediately before the rollout. It needs idle queues.
+  - [x] Back up the CVAT database and record the rollback images and Helm values. A rollback
+        after the 2.74.0 user-model migration needs the database dump. The rollback images and
+        Helm revision 41 values are recorded. A coordinated East backup finished at 02:10 UTC
+        on December 7, immediately before the rollout. It captured 69 tables and 515 cloud
+        objects.
   - [x] Deploy the import autoscaler from a new `ihv-operations` image. CVAT 2.77.0 and later
         retry a failed import from `rq:scheduled:import`. The old autoscaler could park the
         worker while a retry waited there. The CronJob runs `ihv-operations@sha256:78810d20`
         (CI job 206957) since 01:45 UTC on December 7.
-  - [ ] Roll out 2.84.0 with `deploy_cvat.sh`. Verify Helm revision 42, the migrations, and the
+  - [x] Roll out 2.84.0 with `deploy_cvat.sh`. Verify Helm revision 42, the migrations, and the
         task 13 annotation digest. Then verify imports, exports, YOLO inference, SAM3
-        click/text prompts, and native review controls. Record the final versions and
-        acceptance evidence.
+        click/text prompts, and native review controls. Helm revision 42 runs 2.84.0 since
+        02:16 UTC on December 7 with 0 unapplied migrations. All acceptance checks passed, and
+        tasks `13` and `41` kept their annotation digests.
+        [Rollout and acceptance evidence](../tmp/tasks/yolo/cvat-284-1207/README.md)
+  - [WAIT] Delete CVAT task `42`, which the import acceptance made. It holds one test frame and
+    one test polygon. Wait: the user's approval to delete the task.
   - [ ] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
         Dockerfiles use only a version tag.
   - [x] Document that the semantic frontend build needs the local `aws` CLI. Its context is too
@@ -91,12 +95,17 @@ done.
         canary.
   - [ ] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in
         the shims, because 8.4.142, 8.4.208, and 8.4.228 changed their defaults. Otherwise
-        rerun the GPS YOLO scorecard first.
+        rerun the GPS YOLO scorecard first. The YOLO26 shim change is prepared and uncommitted.
+        [Default comparison](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
   - [ ] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
-  - [WAIT] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml`
-    with the upgrade. After the December 7 restart the server runs on `fiona8-1`, which
-    rebooted six times from November 29 to December 2. Wait: the upgrade rollout, because a
-    separate Helm upgrade restarts the server.
+        On December 7 the newest is `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-06` (index
+        `sha256:8c0d699f13340b65894dd7442716cca077d3e9b0d68ff857f6d662bfe1342f3e`).
+  - [ ] Step 5: move the shared web packages of the shims, gateway, and launcher. On December 7
+        the newest are fastapi 0.165.2 (pinned 0.141.1), uvicorn 0.55.0 (0.52.3), and pillow
+        13.0.0 (12.3.0). Pillow 13 is a major release.
+  - [x] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml` with
+        the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
+        `k8s-haosu-07`.
 
 - [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
   annotation workflow. Wait: the user's decision to deploy a new service.

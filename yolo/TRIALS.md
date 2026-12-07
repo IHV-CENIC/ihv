@@ -1228,6 +1228,25 @@ annotation digest. SAM3 went back to zero replicas, and the CVAT check passed. T
 local evidence is in
 [the browser check record](../tmp/tasks/yolo/sam3-text-prompt-1207/README.md).
 
+## CVAT 2.84.0 acceptance, December 7
+
+Helm revision 42 moved CVAT from 2.73.0 to 2.84.0 from 02:11 to 02:16 UTC on December 7. A
+coordinated East backup finished at 02:10 UTC. The 19 migrations left 0 unapplied, and the user
+model is `iam.User`. Tasks `13` and `41` kept their annotation digests.
+
+- **Export:** task `13` exported in CVAT 1.1 format.
+- **Import:** a new one-frame task `42` imported one CVAT 1.1 polygon.
+- **YOLO26 inference:** the semantic function returned 18 masks for task `13`, frame 0.
+- **SAM3 prompts:** the rebased text-prompt switch works in the new **AI assistance** panel.
+  Click-only sent no `text_prompts` key and returned 1 mask. The `canopy` text prompt sent
+  `text_prompts: ["canopy"]` and returned 79 masks. Esc removed both previews.
+- **Native review controls:** polygon conversion and **Done** made 2 `canopy` polygons. One
+  Undo removed both. The local tool settings went back to their defaults.
+
+No check saved annotations. All shims went back to zero replicas, and the CVAT check passed.
+Task `42` stays until the user approves its deletion. The detailed local evidence is in
+[the rollout record](../tmp/tasks/yolo/cvat-284-1207/README.md).
+
 ## SAM3 Pending investigation, October 30
 
 The same Pod shown in the report was created at 1:22:43 PM Pacific and assigned to
