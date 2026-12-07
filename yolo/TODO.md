@@ -72,9 +72,10 @@ done.
     storage paths, model provenance, and parked replica counts. The rollback images and Helm
     revision 41 values are recorded. Next: run a coordinated backup Job from the East CronJob
     immediately before the rollout. It needs idle queues.
-  - [ ] Deploy the import autoscaler from a new `ihv-operations` image. CVAT 2.77.0 and later
-        retry a failed import from `rq:scheduled:import`. The current autoscaler can park the
-        worker while a retry waits there.
+  - [x] Deploy the import autoscaler from a new `ihv-operations` image. CVAT 2.77.0 and later
+        retry a failed import from `rq:scheduled:import`. The old autoscaler could park the
+        worker while a retry waited there. The CronJob runs `ihv-operations@sha256:78810d20`
+        (CI job 206957) since 01:45 UTC on December 7.
   - [ ] Roll out 2.84.0 with `deploy_cvat.sh`. Verify Helm revision 42, the migrations, and the
         task 13 annotation digest. Then verify imports, exports, YOLO inference, SAM3
         click/text prompts, and native review controls. Record the final versions and

@@ -104,7 +104,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: autoscaler
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:b80d693ee0aedba30bfa5150baf24cb582b3685b08eabf7d068e36dfc327dbe6
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78810d20af04edb9ddf7c00a83523b5f57eacaa01018bcdd43ec3ec4c44afe3a
               imagePullPolicy: IfNotPresent
               command:
                 - python3
