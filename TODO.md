@@ -8,14 +8,16 @@ done.
 
 ### Urgent
 
-- [WAIT] Restore CVAT data access on the backend server. On December 5 the West CVAT data claim
-  `cvat-backend-data-west-v1` had a broken mount on `k8s-gpu-2.ucsc.edu` and `fiona8.ucsc.edu`.
-  The running server on `k8s-gpu-2.ucsc.edu` gets "Permission denied" on `/home/django/data`.
-  The annotation, export, and utils workers could not start for up to 6 days. At 21:55 UTC the
-  three stopped worker Pods were saved and deleted. Their new Pods run on other nodes and pass
-  read and write checks. [Evidence](tmp/tasks/yolo/cvat-node-mount-1205/README.md) Wait: the
-  user's approval to restart the `cvat-backend-server` Deployment, which stops CVAT for about
-  one minute.
+- [x] Restore CVAT data access on the backend server. On December 5 the West CVAT data claim
+      `cvat-backend-data-west-v1` had a broken mount on `k8s-gpu-2.ucsc.edu` and
+      `fiona8.ucsc.edu`. The running server on `k8s-gpu-2.ucsc.edu` gets "Permission denied" on
+      `/home/django/data`. The annotation, export, and utils workers could not start for up to
+      6 days. At 21:55 UTC the three stopped worker Pods were saved and deleted. Their new Pods
+      run on other nodes and pass read and write checks.
+      [Evidence](tmp/tasks/yolo/cvat-node-mount-1205/README.md) The user approved a restart. At
+      00:15 UTC on December 7 the Deployment restarted in 1 minute 40 seconds. The new server
+      runs on `fiona8-1.calit2.uci.edu`, lists and writes `/home/django/data`, and its API
+      answers 200.
 
 - [x] Send critical alerts at once and other alerts in a digest every 4 hours. The user chose
       this on December 4. Alert-pipeline, service-risk, and late-backup alerts
@@ -128,9 +130,12 @@ done.
     Destination checksums took 4 hours 39 minutes at about 33 MB/s. Peak memory was 1.78 GiB
     working set and 1.52 GiB resident. CPU averaged 0.21 cores, 0.68 at p95.
     [Batches and projection](tmp/tasks/dev/east-natural-copy-1205/README.md#batches-1-and-2)
-    Wait: the deadline at 06:13 UTC on December 6, then the `reused-proofs` stage of the
-    December 6 run. Observer PID 75216 saves the log of this run. The December 6 run uses image
-    `9d505b8a`, and observer PID 64559 saves its log.
+    The December 5 run reached its deadline at 06:13 UTC on December 6 after 2 batches matched.
+    The December 6 run on `9d505b8a` reached `reused-proofs` at 11:14 UTC, 61 minutes after its
+    start, with 26,159 files and 1.11 TB. By 23:28 UTC it matched 3 more batches of 54,626
+    files with 0 differences. Peak working set was 1.88 GiB of the 2 GiB limit.
+    [Due waits](tmp/tasks/dev/waits-check-1206/README.md#east-natural-copy) Wait: the first
+    full East receipt, about December 8 or 9. Observer PID 64559 saves the December 6 run log.
   - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
         every directory under `/mirror`, so each batch walked all 40,879 East directories from
         the West node, and one unreadable directory outside the batch failed the comparison.
@@ -168,9 +173,9 @@ done.
 - [x] Recover the approved CASPAR image list and verify the retained model bindings. The two
       archived ConfigMaps contain the same 1,366 names. A read-only Job verifies all five model
       files for each retained input. The performance and recovery models match only 14 and 13
-      approved names, respectively. All 1,348 registered images in the separate temporal
-      model match the list. The [Splat tracker](splat/TODO.md) records the 18 missing images
-      as the remaining coverage gap for a fully registered cohort.
+      approved names, respectively. All 1,348 registered images in the separate temporal model
+      match the list. The [Splat tracker](splat/TODO.md) records the 18 missing images as the
+      remaining coverage gap for a fully registered cohort.
       [Original list and live readback](tmp/tasks/dev/caspar-binding-recheck-20261206/README.md)
       · [December 2 Job retirement](tmp/tasks/dev/caspar-job-retire-20261202/README.md)
 
@@ -252,8 +257,10 @@ done.
   were still degraded, down from 211 on November 29 and 21 at 12:50 UTC on December 4. Recovery
   needs about six more days at this rate. Recheck once a day.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
-  Wait: the West RBD pool recovery, about six more days. Recheck daily, next at about 11:20 UTC
-  on December 6.
+  At 00:19 UTC on December 7, 15 groups were still degraded, with 0 incomplete. The count was
+  15 from 08:19 UTC on December 6.
+  [Pool state](tmp/tasks/dev/waits-check-1206/README.md#west-rbd-pool) Wait: the West RBD pool
+  recovery, about seven more days. Recheck daily, next at about 00:20 UTC on December 8.
 
 - [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
@@ -448,9 +455,13 @@ done.
     [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md) The batch move put all
     five on runtime `9e6df983` at 05:28 UTC on December 5. The ChirpStack backup and both
     regional copies passed on it the same morning.
-    [Move](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#move-december-5) Wait: the
-    first runs on `9e6df983` of `qdrant-snapshot-east` at 03:43 UTC and
-    `map-dagster-artifacts-east` at 04:13 UTC on December 6.
+    [Move](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#move-december-5) On December
+    6 `qdrant-snapshot-east` passed on `9e6df983` at 03:43 UTC.
+    `map-dagster-artifacts-east-29942173` failed at 07:06 UTC, because its node `ucm-fiona01`
+    went NotReady at 07:02 UTC. Its bundle keeps the events but no container log, because the
+    kubelet was unreachable.
+    [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983) Wait:
+    the next `map-dagster-artifacts-east` run at 04:13 UTC on December 7.
   - [x] Keep the S3 keys away from the copy commands that do not use S3. With
         `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove the keys from the command's
         environment. The Dagster and Qdrant CronJobs set it live from 22:11 UTC December 3. It
@@ -467,9 +478,11 @@ done.
   December 5, all 38 references and both MCP restart senders were pinned to the qualified
   runtime `9e6df983`. Groups 1 to 4 moved from 05:11 to 05:50 UTC. The sorter moved at 09:01
   UTC after its natural run passed, and at 09:02 UTC the server diffs of all 34 consumers were
-  empty. [Final diffs](tmp/tasks/dev/runtime-batch-qualify-1204/move/diff-final-0902.txt) Wait:
-  the first runs on `9e6df983` of `jhub-proxy-restart` and `ihv-s3-to-cephfs-nightly` at 02:00
-  UTC on December 6, and of the eight other restart senders from 02:00 to 05:00 UTC on
+  empty. [Final diffs](tmp/tasks/dev/runtime-batch-qualify-1204/move/diff-final-0902.txt) On
+  December 6 `jhub-proxy-restart` and `ihv-s3-to-cephfs-nightly` passed on `9e6df983` at 02:00
+  UTC with clean logs.
+  [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983) Wait:
+  the first runs on `9e6df983` of the eight other restart senders from 02:00 to 05:00 UTC on
   December 7. Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which
   the email flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty
   value in `env`. Each saved live object can restore its sender with one apply.
@@ -607,9 +620,10 @@ done.
 ### Maintenance
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
-  late Job in its task, with the saved logs. The check sends no message. The December 5 rerun
-  at 16:30 UTC found the same 5 failures and no late Job.
-  [Rerun](tmp/tasks/dev/data-protection-check-1205/README.md) Wait: the December 6 run.
+  late Job in its task, with the saved logs. The check sends no message. The December 6 check
+  at 00:25 UTC on December 7 found 5 failed Jobs and no late Job. Two are new: the East writer
+  deadline and the Dagster East node failure. Both have their own tasks.
+  [Check](tmp/tasks/dev/data-protection-check-1206/README.md) Wait: the December 7 run.
 
 ## Deferred
 

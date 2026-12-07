@@ -2,6 +2,17 @@
 
 ## 2026-12-06
 
+- Restart `cvat-backend-server` with the user's approval. The rollout took 1 minute 40 seconds,
+  and the new server reads and writes its data folder. CVAT task `41` now holds the 178 i360
+  raw-fisheye seed frames in 3 jobs, ready for labels.
+  [Restart](tmp/tasks/yolo/cvat-node-mount-1205/README.md#restart-on-december-7)
+
+- Check the waits due on December 6. The East run reached `reused-proofs` and matched 3 more
+  batches with 0 differences. `qdrant-snapshot-east`, `jhub-proxy-restart`, and
+  `ihv-s3-to-cephfs-nightly` passed on runtime `9e6df983`. `map-dagster-artifacts-east` failed
+  when its node went NotReady. 15 RBD placement groups stay degraded.
+  [Due waits](tmp/tasks/dev/waits-check-1206/README.md)
+
 - Bake the failure-logging wrapper into the `s3-mirror` image, as the user chose on December 6.
   The build packs a wrapper-only `failure-logging.pyz` into `/opt/ihv` and runs it once. The
   East writer can then save a failed log with no init container, so the round launcher guard

@@ -93,9 +93,13 @@ done.
           3840-by-3840 RGB, numbered without a gap, and pass a PIL check. Each PNG shows one
           lens of stream 0, so the manifest value `raw-dual-fisheye` is inaccurate.
           [Run record](../tmp/tasks/yolo/i360-sampler-1205/README.md)
-    - [WAIT] Create `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` from the 178 PNGs
-      and wait for CVAT to report its frame count and jobs before starting labels. Wait: the
-      user's approval to restart `cvat-backend-server`, which fixes its stale data mount.
+    - [x] Create `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` from the 178 PNGs and
+          wait for CVAT to report its frame count and jobs before starting labels. CVAT task
+          `41` has 178 frames in 3 jobs (`52`–`54`) at quality 100. Its first and last frames
+          have the same byte sizes as the S3 PNGs.
+          [Run record](../tmp/tasks/yolo/i360-sampler-1205/README.md#cvat-task)
+    - [WAIT] Label the 178 raw-fisheye frames in CVAT task `41` with the semantic profile, then
+      review and export them with the seed. Wait: human annotation in CVAT task 41.
     - [WAIT] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export
       approved semantic labels. Keep the full per-frame S3 masks marked as unreviewed
       candidates. Wait: human correction in CVAT tasks 13–16.
