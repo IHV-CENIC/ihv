@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 import yaml
 
-from tests.support.prometheus_alert_test_support import replay_alert_rule
+from tests.support.prometheus_alert_test_support import promtool_series, replay_alert_rule
 
 ROOT = Path(__file__).parents[2]
 NATIVE = ROOT / "sensors/thingsboard/k8s/native"
@@ -22,11 +22,6 @@ METRICS_SERVICE = {
     "service": "thingsboard-native-postgres-metrics",
 }
 SECRET_VALUES = {"AWS_ACCESS_KEY_ID": "id-7f3a", "AWS_SECRET_ACCESS_KEY": "key-91c2"}
-
-
-def _series(name: str, labels: dict[str, str]) -> str:
-    """Return one promtool input series name with its labels."""
-    return name + "{" + ",".join(f'{key}="{value}"' for key, value in labels.items()) + "}"
 
 
 def _source_secret(values: dict[str, str]) -> dict[str, Any]:
@@ -112,7 +107,7 @@ def test_regional_replicas_have_no_backup_section():
         # A standby keeps the archiver statistics from its time as primary.
         pytest.param(
             "1+0x40",
-            "0+0x5 360+60x34",
+            "0+0x5 360+0x34",
             "300+0x40",
             "30m",
             False,
@@ -150,7 +145,7 @@ def test_primary_wal_archive_failure_alerts_before_the_wal_volume_fills(
     # A failing primary in another namespace must not page.
     other_namespace = {**pod_labels, "namespace": "other"}
     inputs = [
-        {"series": _series(name, labels), "values": values}
+        {"series": promtool_series(name, labels), "values": values}
         for name, (own, foreign) in series.items()
         for labels, values in ((pod_labels, own), (other_namespace, foreign))
     ]

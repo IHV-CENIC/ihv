@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,7 +10,7 @@ from typing import Any
 
 import yaml
 
-__all__ = ["firing_alert", "replay_alert_rule"]
+__all__ = ["firing_alert", "promtool_series", "replay_alert_rule"]
 
 
 def firing_alert(
@@ -51,6 +52,11 @@ def firing_alert(
         "activeAt": "2026-08-21T02:00:00Z",
         "value": "1",
     }
+
+
+def promtool_series(name: str, labels: Mapping[str, str]) -> str:
+    """Return one promtool input series name with its labels, such as ``up{job="api"}``."""
+    return name + "{" + ",".join(f'{key}="{value}"' for key, value in labels.items()) + "}"
 
 
 def replay_alert_rule(

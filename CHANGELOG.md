@@ -2,6 +2,16 @@
 
 ## 2026-12-07
 
+- Archive WAL and base backups from the Map PostGIS West writer
+  `map-postgis-west-recovery-20261002` to East S3, with no `retentionPolicy`. The writer moved
+  to the archive image `ihv-map-postgis:18.6-ihv.1` with a switchover. Its monitor now keeps
+  the archiver metrics, and `IHVMapPostgresWALArchiveFailing` pages while the primary cannot
+  archive. A drill cluster in East recovered from the first base backup. Its rows matched West
+  in each compared table. The only difference was skipped Dagster sensor ticks that West
+  deleted at their age limit of 7 days. Hibernation stopped the drill Pod and kept its claims.
+  The Map and ThingsBoard docs now give the steps that start archiving on a promoted copy. The
+  alert tests share one `promtool_series` helper.
+  [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md)
 - Let survey discovery read reviewed source choices from `source_selections` in
   `survey-area-policy.json`. Each choice binds every qualified capture of its date by prefix
   and inventory hash, and names the captures to use for one Big area. Discovery skips the other

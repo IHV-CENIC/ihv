@@ -142,6 +142,17 @@ GiB volume. On December 7, 2026 the database wrote about 8 MB of WAL a minute, s
 space would fill in about 17 hours. The metric `cnpg_collector_pg_wal_archive_status` with
 `value="ready"` counts the WAL files that wait for upload.
 
+### WAL archive after a promotion
+
+The regional copies run the same image as the West cluster, so they have the barman-cloud
+tools. A promoted copy archives no WAL until these steps are complete:
+
+1. Add the `backup` section of the West cluster. End its `destinationPath` with the name of the
+   promoted copy, so that its WAL stays apart from the West WAL.
+2. Change the `service` filter of `IHVThingsBoardWALArchiveFailing` to the metrics Service of
+   the promoted copy, for example `thingsboard-postgres-east-metrics`.
+3. Before the first base backup, do the `CHECKPOINT` steps above.
+
 ## West stateful placement
 
 Kafka and ZooKeeper prefer Nautilus `us-west` compute. Kafka also uses its scoped node

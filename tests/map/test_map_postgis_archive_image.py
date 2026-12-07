@@ -1,4 +1,8 @@
-"""Keep the Map PostGIS WAL archive image on the C library that sorted the existing indexes."""
+"""Keep the Map PostGIS WAL archive image and the West writer settings that use it.
+
+The image must stay on the C library that sorted the existing indexes. The West writer must
+run the published image and archive WAL to East without deleting archived objects.
+"""
 
 from pathlib import Path
 import re
@@ -72,3 +76,36 @@ def test_archive_image_runs_as_the_account_that_owns_the_map_data():
     text = DOCKERFILE.read_text()
     assert f'test "$(id -u postgres):$(id -g postgres)" = {uid}:{gid}' in text
     assert re.search(rf"^USER {uid}:{gid}$", text, re.MULTILINE)
+
+
+def test_west_writer_runs_the_published_archive_image_with_its_version_tag():
+    # CloudNativePG reads the PostgreSQL version from the tag and rejects an inputs- tag.
+    image = _catalog_entry().name
+    (version,) = re.findall(r"'postgres \(PostgreSQL\) ([0-9.]+)'", DOCKERFILE.read_text())
+    (writer,) = _clusters(WRITER)
+    assert re.fullmatch(
+        rf"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/{image}:"
+        rf"{re.escape(version)}-ihv\.[0-9]+@sha256:[0-9a-f]{{64}}",
+        writer["spec"]["imageName"],
+    )
+
+
+def test_west_writer_archives_wal_to_east_and_never_deletes_archived_objects():
+    (writer,) = _clusters(WRITER)
+    backup = writer["spec"]["backup"]
+    # A retention policy lets CloudNativePG delete archived objects without approval.
+    assert "retentionPolicy" not in backup
+    store = backup["barmanObjectStore"]
+    assert store["destinationPath"] == (
+        "s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002"
+    )
+    assert store["endpointURL"] == "https://s3-east.nrp-nautilus.io"
+    assert store["s3Credentials"] == {
+        "accessKeyId": {"name": "s3-credentials", "key": "AWS_ACCESS_KEY_ID"},
+        "secretAccessKey": {"name": "s3-credentials", "key": "AWS_SECRET_ACCESS_KEY"},
+    }
+    assert store["wal"] == {"compression": "gzip", "maxParallel": 2}
+    assert store["data"] == {"compression": "gzip"}
+    # The regional replicas stream from the writer. Only the writer archives.
+    for cluster in _clusters(REPLICAS):
+        assert "backup" not in cluster["spec"], cluster["metadata"]["name"]

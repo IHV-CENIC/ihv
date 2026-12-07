@@ -159,3 +159,28 @@ spec:
             summary: Map database volume has less than twenty percent free space
             description: Preserve primary writes. Check disk use and reseed a stale replica
               if required history expired.
+        - alert: IHVMapPostgresWALArchiveFailing
+          # The newest archive attempt on the primary failed, and the primary archived no
+          # segment after it. A standby keeps the statistics from its time as primary, so the
+          # rule ignores each standby.
+          expr: |
+            max by (namespace, service) (
+              (
+                cnpg_pg_stat_archiver_last_failed_time{namespace="ihv-cenic",service="map-postgis-west-metrics"}
+                > cnpg_pg_stat_archiver_last_archived_time{namespace="ihv-cenic",service="map-postgis-west-metrics"}
+              )
+              and on (pod)
+              (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service="map-postgis-west-metrics"} == 0)
+            )
+          for: 10m
+          labels:
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map PostGIS WAL archiving is failing
+            description: >-
+              The West map writer failed to archive WAL for ten minutes. Check the S3 endpoint,
+              the s3-credentials secret, and the archive path. While archiving fails, WAL stays
+              on its 10 GiB volume and can fill it in about 38 hours. Preserve the claims and the
+              archived objects.

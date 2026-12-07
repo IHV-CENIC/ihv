@@ -98,6 +98,46 @@ settings, as described in its
 bootstrap proves image compatibility only. Physical bootstrap and initial replica checks have
 since passed, as described below.
 
+From December 7, 2026, the West writer `map-postgis-west-recovery-20261002` runs
+[`ihv-map-postgis:18.6-ihv.1`](../map/k8s/Dockerfile.postgis-archive). That image starts from
+the same digest and adds the barman-cloud tools for WAL archiving. It keeps the Alpine base,
+because musl sorts `en_US.utf8` by bytes and the existing text indexes use that order. The
+regional recovery clusters still run the base image.
+
+## WAL archive
+
+The West writer archives WAL and base backups to
+`s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002` on the East S3
+endpoint. A ready standby takes each base backup. If no standby is ready, the primary takes it.
+The `backup` section has no `retentionPolicy`, because each deletion of an archived object
+needs the user's approval.
+
+On December 7 a drill cluster in East recovered from the first base backup, `20261207T185512`.
+Its rows matched West in each compared table. The only difference was skipped Dagster sensor
+ticks, which West deleted at their age limit of 7 days after the drill's recovery point.
+
+CloudNativePG 1.31.0 removes these in-tree archive settings, so the archive path needs a
+decision before that upgrade. Without a `backup` section, the archive command succeeds and
+stores nothing. `IHVMapPostgresWALArchiveFailing` cannot see that case, because each attempt
+succeeds. The metric `cnpg_collector_pg_wal_archive_status` with `value="ready"` counts the WAL
+files that wait for upload.
+
+### WAL archive after a promotion
+
+A promoted regional recovery cluster archives no WAL until these steps are complete:
+
+1. If the cluster runs the base image, change its `imageName` to the West writer image. The
+   base image has no barman-cloud tools. This change restarts the instance.
+2. Add the `backup` section of the West writer. End its `destinationPath` with the name of the
+   promoted cluster, so that its WAL stays apart from the West WAL.
+3. Change the `service` filter of `IHVMapPostgresWALArchiveFailing` to the metrics Service of
+   the promoted cluster, for example `map-postgis-east-metrics`.
+4. Find the first archived segment in the first `Archived WAL file` message of the primary log.
+5. Run `CHECKPOINT` on each instance. Then make sure that `redo_wal_file` in
+   `pg_control_checkpoint()` is the first archived segment or a later one.
+6. Take the first base backup. A base backup that begins before the first archived segment
+   cannot start a restore.
+
 ## Complete logical recovery
 
 A complete shared-database logical backup must preserve Map, Dagster, authentication, and

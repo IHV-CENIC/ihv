@@ -548,7 +548,8 @@ transitions, and the deployed manifest with its staged harness assets. They shar
 `firing_alert()` fixture from `prometheus_alert_test_support.py`, so a test that changes one
 label shows exactly which label decides the outcome. Alert rule suites use
 `replay_alert_rule()` from the same module. It replays one maintained rule with promtool and
-explicit samples, and it fails when promtool is missing.
+explicit samples, and it fails when promtool is missing. `promtool_series()` writes one input
+series name with its labels from a mapping.
 
 The archive watchdog suites separate the owners the watchdog runs through: the checks that read
 the Compose stack, the host checks, the persisted-state checks, and the command that sends

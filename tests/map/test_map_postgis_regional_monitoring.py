@@ -1,11 +1,14 @@
 """Verify Map replica discovery and replay alert behavior with exporter label shapes."""
 
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
 import pytest
 import yaml
+
+from tests.support.prometheus_alert_test_support import promtool_series, replay_alert_rule
 
 ROOT = Path("map/k8s")
 
@@ -214,3 +217,84 @@ def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected
         [promtool, "test", "rules", str(replay)], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("in_recovery", "failed_at", "archived_at", "eval_time", "fires"),
+    [
+        pytest.param("0+0x40", "0+0x40", "300+60x40", "30m", False, id="archiving"),
+        # A three-minute S3 outage that recovers must not page.
+        pytest.param(
+            "0+0x40",
+            "0+0x5 360 420 480+0x32",
+            "300+0x8 540+60x31",
+            "20m",
+            False,
+            id="burst-then-recovery",
+        ),
+        pytest.param(
+            "0+0x40", "0+0x5 360+60x34", "300+0x40", "30m", True, id="writer-failing"
+        ),
+        # A standby keeps the archiver statistics from its time as primary.
+        pytest.param(
+            "1+0x40",
+            "0+0x5 360+0x34",
+            "300+0x40",
+            "30m",
+            False,
+            id="standby-keeps-an-old-failure",
+        ),
+    ],
+)
+def test_writer_wal_archive_failure_alerts_before_the_wal_volume_fills(
+    tmp_path, in_recovery, failed_at, archived_at, eval_time, fires
+):
+    """Page while the West writer cannot archive WAL, because WAL then stays on its volume."""
+    documents = list(
+        yaml.safe_load_all((ROOT / "postgis-regional-monitoring.yaml").read_text())
+    )
+    monitor = next(d for d in documents if d["kind"] == "ServiceMonitor")
+    keep = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
+    document = yaml.safe_load((ROOT / "postgis-regional-alerts.yaml").read_text())
+    rule = next(
+        item
+        for group in document["spec"]["groups"]
+        for item in group["rules"]
+        if item.get("alert") == "IHVMapPostgresWALArchiveFailing"
+    )
+    assert rule["labels"]["severity"] == "critical"
+    writer = {
+        "namespace": "ihv-cenic",
+        "service": "map-postgis-west-metrics",
+        "pod": "map-postgis-west-recovery-20261002-3",
+        "ihv_expected_role": "writer",
+    }
+    # A failing primary behind another metrics service must not page this West writer alert.
+    other_service = {**writer, "service": "map-postgis-east-metrics"}
+    series = {
+        "cnpg_pg_replication_in_recovery": (in_recovery, "0+0x40"),
+        "cnpg_pg_stat_archiver_last_failed_time": (failed_at, "360+60x40"),
+        "cnpg_pg_stat_archiver_last_archived_time": (archived_at, "300+0x40"),
+    }
+    inputs = [
+        {"series": promtool_series(name, labels), "values": values}
+        for name, (own, foreign) in series.items()
+        for labels, values in ((writer, own), (other_service, foreign))
+    ]
+    for name in (*series, "cnpg_collector_pg_wal_archive_status"):
+        assert re.fullmatch(keep, name), name
+    expected = (
+        [
+            {
+                "exp_labels": {
+                    **rule["labels"],
+                    "namespace": "ihv-cenic",
+                    "service": "map-postgis-west-metrics",
+                },
+                "exp_annotations": rule["annotations"],
+            }
+        ]
+        if fires
+        else []
+    )
+    replay_alert_rule(tmp_path, rule, inputs, expected, eval_time)

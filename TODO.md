@@ -211,8 +211,12 @@ done.
     that lacked it. The `map-postgis` StatefulSet has zero replicas, so its repository template
     went live at 04:34 UTC with the exclusion and the `b1629f33` TLS sidecar. Watch that
     sidecar at its first scale-up.
-    [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md) Wait:
-    the next coordinated restart of each CNPG Cluster consumer.
+    [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md) At
+    18:45 UTC on December 7 the West writer `map-postgis-west-recovery-20261002` took the
+    exclusion at its restart onto the archive image. The other live CNPG Clusters do not have
+    it yet.
+    [Rollout](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md#writer-rollout-on-the-archive-image)
+    Wait: the next coordinated restart of each other CNPG Cluster consumer.
   - [SKIP] Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity
     block the original workload checks. At 22:34 UTC on December 3, all three still had the
     `nautilus.io/issue` taint, and Haosu-22 also had a `self-node-remediation` taint.
@@ -426,21 +430,41 @@ done.
         except for 40 rows that West wrote after the drill's last replayed segment. The drill
         is hibernated, and its claims stay.
         [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-thingsboard-1207/README.md)
+  - [x] Write the steps that start WAL archiving on a promoted Map or ThingsBoard copy. On
+        December 7 the
+        [Map steps](storage/map-postgis-regional-replication.md#wal-archive-after-a-promotion)
+        and the
+        [ThingsBoard steps](sensors/thingsboard/k8s/native/README.md#wal-archive-after-a-promotion)
+        went into the docs. A promoted copy gets a `backup` section whose path ends in its own
+        name, so its WAL stays apart from the West WAL. The steps also point the archive
+        failure alert at the promoted copy. The Map steps change the image first.
+  - [WAIT] Move the Map PostGIS regional recovery clusters to `ihv-map-postgis:18.6-ihv.1` at
+    their next coordinated restart, as the alert-audit East mirror did. Their base image has no
+    archive tools, so the promotion steps change the image if this move has not happened. The
+    same restart can take the `gdc-mren-dtn` exclusion above. Wait: the next coordinated
+    restart of each regional recovery cluster.
   - [WAIT] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
     claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal` (5
     GiB) on `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Wait: the
     user's approval for each object.
+  - [WAIT] Delete the drill cluster `map-postgis-wal-drill-east` in `ihv-cenic` and its claims
+    `map-postgis-wal-drill-east-1` (30 GiB) and `map-postgis-wal-drill-east-1-wal` (5 GiB) on
+    `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Deleting the
+    cluster also deletes both claims. Wait: the user's approval for each object.
   - [WAIT] Keep or delete the ThingsBoard base backup 1 objects under
     `thingsboard-native-postgres/base/20261207T173712/` in the archive path. That backup began
     in a segment that the archive does not have, so it cannot start a restore. Wait: the user's
     decision.
-  - [ ] Archive WAL from Map PostGIS `map-postgis-west-recovery-20261002`. Build its archive
+  - [x] Archive WAL from Map PostGIS `map-postgis-west-recovery-20261002`. Build its archive
         image on the same Alpine base, because the `en_US.utf8` collation sorts by bytes on
-        musl and a glibc image would put the text indexes in the wrong order. On December 7 the
-        image `ihv-map-postgis` passed every build check. Next: publish it, tag it
-        `18.6-ihv.1`, and move the writer to it with a switchover. Then recover a drill cluster
-        in East and compare its rows with West.
-        [Image](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md)
+        musl and a glibc image would put the text indexes in the wrong order. Then recover a
+        drill cluster in East and compare its rows with West. On December 7 the writer moved to
+        `ihv-map-postgis:18.6-ihv.1` at 18:45 UTC and archived its first segment at 18:53 UTC.
+        The base backup completed at 19:34 UTC, and the drill cluster recovered from it at
+        19:44 UTC. Its rows matched West in each compared table, except for skipped Dagster
+        sensor ticks that West deleted at their age limit of 7 days. The drill is hibernated,
+        and its claims stay.
+        [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md)
   - [WAIT] Ask the user how often to take a base backup of each archived database, and if any
     archived object can expire. The alert-audit and Map PostGIS archives each have one base
     backup, and the ThingsBoard archive has one usable base backup. None has a
@@ -452,7 +476,10 @@ done.
         that way. In-tree `barmanObjectStore` archiving ends in CloudNativePG 1.31.0. On
         December 7 the operator image was `cloudnative-pg:1.29.2`. The Barman Cloud plugin
         needs a cluster-wide install, which namespace access cannot do, so the user must decide
-        the path before NRP installs 1.31.0.
+        the path before NRP installs 1.31.0. A fixed age limit does not work: from December 5
+        to 7 the alert-audit primary archived no segment in 19 of 49 hours. Next: compare the
+        newest WAL object in each path with `cnpg_pg_stat_archiver_last_archived_time` of its
+        primary, so a quiet database does not page.
   - [x] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
         `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
         `rook-ceph-block-east`. The user approved the deletion on December 7. At 17:15 UTC the
