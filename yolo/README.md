@@ -326,8 +326,8 @@ TypeScript check and production build. The existing user-menu plugin remains ins
 both the `sam3` and `semantic-frontend` components with
 [`scripts/build_cvat_runtime_image_in_k8s.sh`](scripts/build_cvat_runtime_image_in_k8s.sh)
 before deployment. A UI refresh alone cannot add the backend capability. See
-[the text-prompt trial record](TRIALS.md#sam3-text-prompts-october-9) for acceptance results
-and remaining native browser checks.
+[the text-prompt trial record](TRIALS.md#sam3-text-prompts-october-9) for API acceptance
+results and [the December 7 browser checks](TRIALS.md#sam3-text-prompts-december-7).
 
 When the session is finished, release the GPU and verify that CVAT still responds:
 

@@ -46,16 +46,13 @@ done.
     source disease classes. These are different roles. Do not classify whole vineyard scenes.
     Wait: expert healthy and abnormal leaf references.
 
-- [WAIT] Add label text prompts to the interactive SAM3 workflow. Wait: the subtask below.
-  - [WAIT] Finish native polygon conversion and click-only checks. Confirm preview cancellation
-    and restore local tool settings.
-    [Text-prompt acceptance](TRIALS.md#sam3-text-prompts-october-9) Wait: a restart of the
-    `cvat-backend-server` Pod, which needs the user's approval. Since December 5 it cannot read
-    its data folder, so a check now would not test a healthy server.
-    [Mount fault](../tmp/tasks/yolo/cvat-node-mount-1205/README.md)
+- [x] Add label text prompts to the interactive SAM3 workflow.
+  - [x] Finish native polygon conversion and click-only checks. Confirm preview cancellation
+        and restore local tool settings. All four passed on December 7, and task `13` kept its
+        saved annotations. [Browser checks](TRIALS.md#sam3-text-prompts-december-7)
 
 - [WAIT] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
-  Wait: the text-prompt checks above and the user's choice of target versions.
+  Wait: the user's choice of target versions.
   - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
         Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
         Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On

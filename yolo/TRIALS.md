@@ -1207,8 +1207,26 @@ remained unfinished. The test restored SAM3 to zero replicas.
 
 The detailed local evidence is in
 [the acceptance record](../tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md). That
-ignored record is unavailable in a fresh checkout. Remaining checks are tracked in
-[TODO.md](TODO.md).
+ignored record is unavailable in a fresh checkout. The remaining checks passed on December 7.
+
+## SAM3 text prompts, December 7
+
+The four open browser checks ran in job `7` of task `13`, frame 0, on the same CVAT 2.73.0
+deployment. The SAM3 Pod was ready 4 minutes 18 seconds after the scale-up.
+
+- **Click-only:** with text prompting off, one positive click sent no `text_prompts` key. SAM3
+  returned one mask of the clicked vine.
+- **Preview cancellation:** Esc removed the click-only preview and the 11 text-prompt previews.
+  No object was added.
+- **Native polygon conversion:** the `canopy` text prompt returned 80 masks in 40 seconds. At a
+  0.5 filter, **Done** made 4 `canopy` polygon shapes. One Undo removed all 4.
+- **Local tool settings:** the toggles went back to their defaults. The
+  `startInteractingWithBox` key was removed, and a reload showed the original settings.
+
+No check pressed **Save**, and auto save was off. Task `13` kept 373 shapes and the same
+annotation digest. SAM3 went back to zero replicas, and the CVAT check passed. The detailed
+local evidence is in
+[the browser check record](../tmp/tasks/yolo/sam3-text-prompt-1207/README.md).
 
 ## SAM3 Pending investigation, October 30
 

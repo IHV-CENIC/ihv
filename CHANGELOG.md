@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Finish the SAM3 text-prompt browser checks in CVAT job `7`. Click-only mode, preview
+  cancellation, native polygon conversion, and the return of local tool settings all passed.
+  Task `13` kept its 373 saved shapes, and SAM3 is back at zero replicas.
+  [Browser checks](yolo/TRIALS.md#sam3-text-prompts-december-7)
+
 - Keep the CVAT API server off the `core-services` excluded hosts in `cvat-values.yaml`, as
   ClickHouse already is. The restarted server landed on `fiona8-1`, which rebooted six times
   from November 29 to December 2. The change deploys with the next CVAT Helm upgrade, so it
