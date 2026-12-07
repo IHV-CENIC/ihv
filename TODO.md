@@ -363,6 +363,11 @@ done.
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
+- [WAIT] Delete the old InfluxDB standby claim `influxdb-standby-data` on
+  `rook-ceph-block-south-east`. The standby now uses the West claim
+  `influxdb-standby-west-data`. On December 5 the user answered "not yet". Wait: the user's
+  approval of that deletion.
+
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
