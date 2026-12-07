@@ -2,6 +2,14 @@
 
 ## 2026-12-06
 
+- Move the YOLO26 shims and the JupyterHub YOLO profile to Ultralytics 8.4.228
+  (`cvat-yolo26-shim@sha256:f62cf43b` and `yolo-jupyterhub@sha256:6a86ac8a`). The shims pass
+  the 8.4.121 `nms`, `iou`, `max_det`, and `retina_masks` values, because later releases
+  changed those defaults. On task `13` the semantic detector returned the same 76 shapes as
+  8.4.104, with IoU 1.0 for every label. The CVAT check passed, and both detectors are parked
+  again. No instance checkpoint is promoted, so the instance detector has no canary yet.
+  [Step 3 evidence](tmp/tasks/yolo/ultralytics-step3-1207/README.md)
+
 - Move the SAM3 shim to Python 3.14.10, torch 2.15.0 with CUDA 13.2, torchvision 0.29.2, and
   transformers 5.26.0 (`cvat-sam3-shim@sha256:1a35292d`). On task `13` its 317 canary masks
   match the old image with a mean IoU of at least 0.9995. The shape counts and top scores did

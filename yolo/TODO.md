@@ -98,14 +98,12 @@ done.
         [Step 2 evidence](../tmp/tasks/yolo/sam3-step2-1207/README.md)
   - [x] Move the SAM3 mirror Job to Python 3.14.10 and `huggingface-hub` 2.6.0 before its next
         run. The S3 mirror already holds the pinned revision, so the shim does not need a run.
-  - [/] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in
-    the shims, because 8.4.142, 8.4.208, and 8.4.228 changed their defaults. The production
-    YOLO26 shim runs 8.4.104, which has the same four defaults as 8.4.121. The shim and
-    notebook pins are committed. The notebook image is built. The first shim build failed
-    `pip check` on stale metadata in the base, so the shim now uses an import check. Next:
-    build the shim, compare its output with 8.4.104 on task `13`, then repin JupyterHub and the
-    shim after Step 2 is live.
-    [Default comparison and shim baseline](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
+  - [x] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in
+        the shims, because 8.4.142, 8.4.208, and 8.4.228 changed their defaults. The parked
+        YOLO26 shims use `cvat-yolo26-shim@sha256:f62cf43b` since 04:18 UTC on December 7. Its
+        76 semantic canary shapes on task `13` match 8.4.104, and the CVAT check passed.
+        JupyterHub Helm revision 52 runs `yolo-jupyterhub@sha256:6a86ac8a` since 04:08 UTC.
+        [Step 3 evidence](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
   - [ ] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
         On December 7 the newest is `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-06` (index
         `sha256:8c0d699f13340b65894dd7442716cca077d3e9b0d68ff857f6d662bfe1342f3e`). The shim
@@ -118,7 +116,10 @@ done.
         instance checkpoint is staged yet, so check the instance masks when one is promoted.
   - [ ] Step 5: move the shared web packages of the shims, gateway, and launcher. On December 7
         the newest are fastapi 0.165.2 (pinned 0.141.1), uvicorn 0.55.0 (0.52.3), and pillow
-        13.0.0 (12.3.0). Pillow 13 is a major release.
+        13.0.0 (12.3.0). Pillow 13 is a major release. The shims call only `Image.open` and
+        `convert("RGB")`. The launcher pins older versions: fastapi 0.117.1, uvicorn 0.36.0,
+        and pillow 11.3.0. The gateway and YOLO26 requirements use lower bounds, so pin exact
+        versions there. The gateway base is still Python 3.14.7.
   - [x] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml` with
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.

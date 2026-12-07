@@ -1247,6 +1247,24 @@ No check saved annotations. All shims went back to zero replicas, and the CVAT c
 Task `42` stays until the user approves its deletion. The detailed local evidence is in
 [the rollout record](../tmp/tasks/yolo/cvat-284-1207/README.md).
 
+## Ultralytics 8.4.228 YOLO26 shim, December 7
+
+The new image `cvat-yolo26-shim@sha256:f62cf43b` runs Ultralytics 8.4.228. The old image ran
+8.4.104. Both run Python 3.11.9, torch 2.2.2+cu121, and numpy 1.26.4. Both canaries used the
+semantic deployment's Pod template on an NVIDIA GeForce RTX 2080 Ti and task `13`, frame 0.
+
+- **Shapes:** both images returned 76 shapes in 9 labels, at the default threshold and at 0.5.
+  The semantic shim does not use the threshold, so the two cases match.
+- **Masks:** every shape matched a shape from the old image with IoU 1.0. The `dirt` masks
+  gained one pixel, and the `pole` masks lost one pixel.
+- **Settings:** the shim passes the 8.4.121 `nms`, `iou`, `max_det`, and `retina_masks` values,
+  because 8.4.142, 8.4.208, and 8.4.228 changed those defaults.
+- **Instance model:** no instance checkpoint is promoted, so the instance canary did not run.
+
+The repinned semantic detector passed the gateway discovery and the parked CVAT check, and both
+detectors are parked again. The detailed local evidence is in
+[the Step 3 record](../tmp/tasks/yolo/ultralytics-step3-1207/README.md).
+
 ## SAM3 shim on torch 2.15.0, December 7
 
 The new image `cvat-sam3-shim@sha256:1a35292d` runs Python 3.14.10, torch 2.15.0+cu132,
