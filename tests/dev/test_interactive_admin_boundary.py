@@ -9,9 +9,15 @@ OWNER = "ordingj@sonoma.edu"
 
 
 def test_hub_has_one_authoritative_project_admin() -> None:
-    """A previous login must not retain an unintended administrator role."""
+    """Name the project admin only in the users list of the admin role.
+
+    At each start, the hub sets the admin role to exactly that list. If a config section
+    sets admin_users, the hub merges it into the role and logs a warning at each start.
+    See notebooks/ADMIN.md.
+    """
     hub = yaml.safe_load((ROOT / "notebooks/k8s/config.yaml").read_text())["hub"]
-    assert hub["config"]["CILogonOAuthenticator"]["admin_users"] == [OWNER]
+    sections = [name for name, traits in hub["config"].items() if "admin_users" in traits]
+    assert sections == []
     admin = hub["loadRoles"]["admin"]
     assert admin["users"] == [OWNER]
     assert admin.get("groups", []) == []

@@ -3,6 +3,8 @@ hub:
   # The chart appends these roles to its own list, which holds the idle culler's role.
   # hub.config.JupyterHub.load_roles would replace that list and stop idle culling.
   loadRoles:
+    # This users list is the only list of admin users. Do not set admin_users.
+    # See notebooks/ADMIN.md.
     admin:
       users: ["ordingj@sonoma.edu"]
       groups: []
@@ -14,8 +16,6 @@ hub:
     CILogonOAuthenticator:
       client_id: cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb
       oauth_callback_url: https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback
-      admin_users:
-        - ordingj@sonoma.edu
       # IDP Lookup: https://cilogon.org/idplist/ (use the IdP EntityID as the key)
       idps:
         https://login.sonoma.edu/shibboleth:
@@ -35,7 +35,6 @@ hub:
             username_claim: email
     JupyterHub:
       admin_access: true
-      admin_users: ["ordingj@sonoma.edu"]
       authenticator_class: cilogon
     KubeSpawner:
       automount_service_account_token: false

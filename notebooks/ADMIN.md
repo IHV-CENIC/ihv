@@ -6,10 +6,10 @@ production Kubernetes operator. Joseph Ording is the sole project Hub administra
 
 ## Administrator identity and persisted roles
 
-[config.yaml](k8s/config.yaml) lists the sole administrator in
-`CILogonOAuthenticator.admin_users` and in the explicit JupyterHub `admin` role membership.
-Keep both lists aligned. Removing someone from `admin_users` alone does not remove persisted
-administrator access.
+[config.yaml](k8s/config.yaml) lists the sole administrator in one place: the `users` list of
+the `admin` role under `hub.loadRoles`. At each start, the Hub sets the members of the admin
+role to exactly that list. It also clears the admin flag of every other user. Do not set
+`admin_users`. The Hub merges it into the role and logs a warning at each start.
 
 After applying the configuration, verify the Hub's database and API report only the approved
 administrator. Remove or revoke privileged tokens and sessions from demoted accounts. Preserve

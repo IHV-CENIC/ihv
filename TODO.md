@@ -517,11 +517,16 @@ done.
   Wait: a stable chart with JupyterHub 6. On December 7 the chart repository lists only 5.0.0
   development builds with JupyterHub 6.2.0. Check the repository once a week.
 
-- [ ] Remove the two `admin_users` lists from `notebooks/k8s/config.yaml` and keep
-      `hub.loadRoles.admin`. The hub logs a warning at each start, because the config sets both
-      `admin_users` and users in the admin role. Keep the same admin user. After the deploy,
-      confirm that user's admin access and the culler's HTTP 200.
-      [Hub log](tmp/tasks/dev/jupyterhub-chart-445-1207/README.md#deploy)
+- [x] Remove the two `admin_users` lists from `notebooks/k8s/config.yaml` and keep
+      `hub.loadRoles.admin`. Helm revision 57 went live at 13:52 UTC on December 7. The hub log
+      has no `admin_users` warning, the owner keeps the admin role, and the idle culler gets
+      HTTP 200. [Evidence](tmp/tasks/dev/jupyterhub-admin-users-1207/README.md)
+
+- [WAIT] Confirm the owner's admin access at the first sign-in after Helm revision 57. Since
+  that revision, only the CILogon `sonoma.edu` domain rule admits the owner. Check the hub log
+  for the login and the hub database for the admin flag and role.
+  [Login path](tmp/tasks/dev/jupyterhub-admin-users-1207/README.md#finding) Wait: the owner's
+  next sign-in to the hub.
 
 - [x] Build the notebook images from their tracked Dockerfiles. The YOLO, SAM3, and nerfstudio
       build Jobs now copy the ConfigMap that

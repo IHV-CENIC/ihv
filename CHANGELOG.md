@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+- Remove the two `admin_users` lists from the JupyterHub config. The `users` list of the
+  `admin` role under `hub.loadRoles` is now the only list of admin users, so the hub no longer
+  logs a warning at each start. Helm revision 57 went live at 13:52 UTC. The owner keeps the
+  admin role, and the idle culler gets HTTP 200.
+  [Evidence](tmp/tasks/dev/jupyterhub-admin-users-1207/README.md)
 - Render the helper folder lookup of the public and private sensor export notebooks from one
   function, `render_repo_root_lookup`. The two copies had drifted. When no folder holds the
   helper, each setup cell now stops with a `RuntimeError` that names `NOTEBOOK_REPO_ROOT`, not
