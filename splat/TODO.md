@@ -877,6 +877,11 @@ done.
     calibrated input. Run undistortion, compilation, and assembly on CPU. Use the qualified
     CASPAR path for GPU bundle adjustment and keep the low-use GPS-prior configuration on CPU.
     [CASPAR trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md)
+    For the original 1,366-image cohort, bind future runs to the recovered list. The temporal
+    model on its separate claim verifies 1,348 registered names. To run with all 1,366
+    registered, qualify the 18 missing names first. Use the performance and recovery models
+    for single-clip diagnostics.
+    [Verified bindings and missing names](../tmp/tasks/dev/caspar-binding-recheck-20261206/README.md)
   - Qualify a standalone i360 reconstruction on the prepared images, person masks, calibrated
     four-camera rig, and capture-level split. Verify decoder capability per assignment. Keep
     partial previews and disconnected models out of whole-source training. Release GPU capacity

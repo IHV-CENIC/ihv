@@ -165,20 +165,14 @@ done.
       of 24. Both Central runs on the new image waited through HTTP 503 and passed.
       [Day review, retry change, and first runs](tmp/tasks/dev/alert-audit-day-1203/README.md)
 
-- [WAIT] Verify approved model and image-list bindings for future full-cohort CASPAR runs. The
-  retained models qualify as partial diagnostics. Verify each approved list against the
-  registered images before submitting a new Job. Keep the alternate temporal candidate on its
-  separate claim.
-  [Source lineage](tmp/tasks/dev/caspar-source-lineage-20261130-ndfNIq3b/README.md) and
-  [alternate image bindings](tmp/tasks/dev/caspar-frozen-list-0359-20261130-0rGVNzFg/README.md).
-  Wait: the user's original approval source or a new approval list.
-  - The four superseded Jobs and their two code ConfigMaps were removed on December 2. The
-    local cleanup record was not kept. See the
-    [original Job identities](tmp/tasks/dev/caspar-queue-reconcile-20261129-zvQ5Q7Eb/verified.json).
-  - A wider search on December 3 found no approval list on the claim. Every file that covers
-    the registered images is a reconstruction output. A new Job needs the original approval
-    source or a new approval.
-    [Wider search](tmp/tasks/dev/caspar-list-search-1203-u8ylut/README.md)
+- [x] Recover the approved CASPAR image list and verify the retained model bindings. The two
+      archived ConfigMaps contain the same 1,366 names. A read-only Job verifies all five model
+      files for each retained input. The performance and recovery models match only 14 and 13
+      approved names, respectively. All 1,348 registered images in the separate temporal
+      model match the list. The [Splat tracker](splat/TODO.md) records the 18 missing images
+      as the remaining coverage gap for a fully registered cohort.
+      [Original list and live readback](tmp/tasks/dev/caspar-binding-recheck-20261206/README.md)
+      · [December 2 Job retirement](tmp/tasks/dev/caspar-job-retire-20261202/README.md)
 
 ### Priority
 
