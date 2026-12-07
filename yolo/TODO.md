@@ -153,20 +153,21 @@ done.
           account. The launcher uses `cvat-semantic-launcher@sha256:0f706c45` since 08:33 UTC
           on December 7. Its reconciler reads the saved runs without an error, and the CVAT
           check passed.
-  - [/] Step 6: after Step 5, move to the releases that appeared during the upgrade. The newest
-    `cuda13` tag is still `cuda13-2026-12-07`, so the base does not change. The SAM3 shim stays
-    on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On December 7 torch 2.15.0
-    has one, but torchvision 0.29.2 does not.
-    [Step 6 evidence](../tmp/tasks/yolo/step6-1207/README.md)
+  - [x] Step 6: after Step 5, move to the releases that appeared during the upgrade. The newest
+        `cuda13` tag is still `cuda13-2026-12-07`, so the base does not change. The SAM3 shim
+        stays on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On December 7
+        torch 2.15.0 has one, but torchvision 0.29.2 does not.
+        [Step 6 evidence](../tmp/tasks/yolo/step6-1207/README.md)
     - [x] Notebook: move Ultralytics 8.4.228, OpenCV 5.0.0.93, boto3 1.43.74, and
           `python-dotenv` 1.2.3 to 8.4.229, 5.1.0.95, 1.44.19, and 1.2.4. JupyterHub Helm
           revision 54 runs `yolo-jupyterhub@sha256:cf285e36` since 08:31 UTC on December 7. Its
           env check passed, and `/hub/health` returned 200.
-    - [/] YOLO26 shim: move Ultralytics 8.4.228, OpenCV 4.11.0.86, polars 1.43.0, and
-      `nvidia-ml-py` 13.610.43 to 8.4.229, 5.1.0.95, 2.2.0, and 13.615.71. PyPI yanked polars
-      1.43.0, and the notebook already ran polars 2.2.0. Image
-      `cvat-yolo26-shim@sha256:78581a5d` is built, and `pip check` passed. Next: the task `13`
-      canary on the RTX 2080 Ti node of the Step 5 canary, then the rollout.
+    - [x] YOLO26 shim: move Ultralytics 8.4.228, OpenCV 4.11.0.86, polars 1.43.0, and
+          `nvidia-ml-py` 13.610.43 to 8.4.229, 5.1.0.95, 2.2.0, and 13.615.71. PyPI yanked
+          polars 1.43.0, and the notebook already ran polars 2.2.0. On the RTX 2080 Ti node of
+          the Step 5 canary, both task `13` replies are byte-identical to the Step 5 image. The
+          parked shims use `cvat-yolo26-shim@sha256:78581a5d` since 08:48 UTC on December 7,
+          the gateway discovered the semantic model, and the parked CVAT check passed.
   - [x] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml` with
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.

@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+- Move the YOLO26 shims to Ultralytics 8.4.229, OpenCV 5.1.0.95, polars 2.2.0, and
+  `nvidia-ml-py` 13.615.71 (`cvat-yolo26-shim@sha256:78581a5d`). PyPI yanked the old polars
+  1.43.0. On the RTX 2080 Ti node of the Step 5 canary, both task `13` replies are
+  byte-identical to the Step 5 image. The semantic shim started, the gateway discovered its
+  model, the shims are parked again, and the CVAT check passed.
+  [Step 6 evidence](tmp/tasks/yolo/step6-1207/README.md)
 - Remove the kubernetes 36 token workaround from the CVAT semantic launcher
   (`cvat-semantic-launcher@sha256:0f706c45`). Client 37.0.3 stores the in-cluster token under
   `BearerToken`, so the workaround did nothing. In the cluster, the new image listed Jobs and
