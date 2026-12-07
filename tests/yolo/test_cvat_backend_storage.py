@@ -10,7 +10,7 @@ from yolo.cvat.cvat_backend_storage import patch_backend_storage
 
 
 def chart_fixture(tmp_path: Path) -> Path:
-    """Use the claim and storage expressions from the pinned 2.73.0 chart."""
+    """Use the claim and storage expressions from the pinned 2.84.0 chart."""
     root = tmp_path / "templates" / "cvat_backend"
     for name in [
         "server",

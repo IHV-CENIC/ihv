@@ -2,6 +2,14 @@
 
 ## 2026-12-06
 
+- Prepare the CVAT 2.84.0 upgrade. The chart, server, UI base, UI source, `cvat-cli`, and the
+  launcher's CLI now pin 2.84.0, and a new test keeps them on one release. The SAM3 text-prompt
+  patch now targets `submitInteraction`, which CVAT 2.81.0 added. The import autoscaler also
+  counts `rq:scheduled:import`, where CVAT 2.77.0 and later keep import retries. Candidate
+  server, frontend, and launcher images are built and pinned. The 19 migrations passed on a
+  throwaway copy of the live database, with unchanged counts. The production rollout follows a
+  fresh coordinated backup. [Step 1 evidence](tmp/tasks/yolo/cvat-284-1207/README.md)
+
 - Finish the SAM3 text-prompt browser checks in CVAT job `7`. Click-only mode, preview
   cancellation, native polygon conversion, and the return of local tool settings all passed.
   Task `13` kept its 373 saved shapes, and SAM3 is back at zero replicas.

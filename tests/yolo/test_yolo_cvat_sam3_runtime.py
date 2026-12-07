@@ -8,6 +8,7 @@ import subprocess
 import sys
 from typing import Any
 
+import pytest
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
@@ -248,12 +249,18 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     }
     assert '"rq:queue:import"' in source
     assert '"rq:wip:import"' in source
+    assert '"rq:scheduled:import"' in source
     assert "time.sleep" in source
     assert "context.verify_flags &= ~strict_flag" in source
 
-    assert desired_replicas(queued=0, active=0) == 0
-    assert desired_replicas(queued=1, active=0) == 1
-    assert desired_replicas(queued=0, active=1) == 1
+    assert desired_replicas(queued=0, active=0, scheduled=0) == 0
+    assert desired_replicas(queued=1, active=0, scheduled=0) == 1
+    assert desired_replicas(queued=0, active=1, scheduled=0) == 1
+    # CVAT 2.77.0 and later retry a failed import from the RQ scheduled registry. Only a
+    # running import worker's scheduler moves that retry back to the queue.
+    assert desired_replicas(queued=0, active=0, scheduled=1) == 1
+    with pytest.raises(ValueError, match="cannot be negative"):
+        desired_replicas(queued=0, active=0, scheduled=-1)
     assert replica_count_from_scale({"spec": {}}) == 0
     assert replica_count_from_scale({"spec": {"replicas": 1}}) == 1
 
@@ -294,13 +301,12 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
     assert 'mimetypes.add_type("video/mp4", ".insv")' in sitecustomize
     assert "_CvatDataMetaPatchFinder" not in sitecustomize
     dockerfile = _cvat_server_dockerfile()
-    assert "FROM cvat/server:v2.73.0" in dockerfile
     assert (
         "COPY yolo/cvat_server/sitecustomize.py /opt/ihv-cvat/sitecustomize.py" in dockerfile
     )
     assert "ENV PYTHONPATH=/opt/ihv-cvat:/home/django" in dockerfile
     assert backend["image"].endswith(
-        "/cvat-server-ihv@sha256:418fd0f511a18804502028822b9a574635ea8303721f2fc6e3d5dab2594aa63c"
+        "/cvat-server-ihv@sha256:f4cd5d345afe7684384b43729a8bc3654b7e9b7989a8ccb36cd4e861e3be8ff6"
     )
     assert backend["tag"] == ""
     assert _cvat_values()["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
@@ -397,7 +403,6 @@ def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> N
     script = (REPO_ROOT / "yolo" / "scripts" / "cvat_cli.sh").read_text()
     configure_script = (REPO_ROOT / "yolo" / "scripts" / "configure_cvat_cli.sh").read_text()
     readme = (REPO_ROOT / "yolo" / "README.md").read_text()
-    requirements = (REPO_ROOT / "requirements-dev.txt").read_text()
 
     assert 'SECRET_NAME="${CVAT_CLI_SECRET:-cvat-cli-access}"' in script
     assert 'CVAT_ACCESS_TOKEN="$(secret_value access-token)"' in script
@@ -408,7 +413,6 @@ def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> N
     assert "tail -n 1" in configure_script
     assert "^[A-Za-z0-9]{8}\\.[A-Za-z0-9]{32}$" in configure_script
     assert "# Side effects: Revokes the previous dedicated access token" in configure_script
-    assert "cvat-cli==2.73.0" in requirements
     assert "yolo/scripts/cvat_cli.sh task ls" in readme
     assert "## CVAT Operator CLI" in readme
     assert "CVAT imports the image data asynchronously" in readme

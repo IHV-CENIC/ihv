@@ -5,7 +5,7 @@ umask 077
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 RELEASE="${RELEASE:-cvat}"
-CHART_VERSION="${CHART_VERSION:-2.73.0}"
+CHART_VERSION="${CHART_VERSION:-2.84.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
 CVAT_PUBLIC_HOST="${CVAT_PUBLIC_HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
 CVAT_DATABASE_SCRIPTS_IMAGE="${CVAT_DATABASE_SCRIPTS_IMAGE-gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4b4f458f4e3519746b2c7703150e28e491202a3d58012876819f4cc03dcb9ce5}"

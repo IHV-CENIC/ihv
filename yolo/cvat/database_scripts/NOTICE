@@ -1,4 +1,5 @@
-This package contains scripts rendered from the CVAT 2.73.0 Helm chart.
+This package contains scripts rendered from the CVAT 2.73.0 Helm chart. The CVAT 2.84.0 chart
+ships the same scripts.
 
 Redis chart 19.6.4
 Copyright Broadcom, Inc. All Rights Reserved.

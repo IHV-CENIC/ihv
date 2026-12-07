@@ -11,9 +11,9 @@ import tarfile
 import urllib.request
 
 
-CVAT_VERSION = "2.73.0"
+CVAT_VERSION = "2.84.0"
 SOURCE_URL = f"https://codeload.github.com/cvat-ai/cvat/tar.gz/refs/tags/v{CVAT_VERSION}"
-SOURCE_SHA256 = "3361e62c9eb16b6b99df88f66d5a48ed14346fdb8d7c757ab129ef127fcae7db"
+SOURCE_SHA256 = "5e0bb7c5510aed474a69ecdea9995df4a8a0f4e6d3ed4e6633d6e88e2d9509e0"
 
 
 def prepare_source(destination: Path, archive: bytes) -> None:

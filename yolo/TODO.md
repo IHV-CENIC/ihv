@@ -51,21 +51,47 @@ done.
         and restore local tool settings. All four passed on December 7, and task `13` kept its
         saved annotations. [Browser checks](TRIALS.md#sam3-text-prompts-december-7)
 
-- [WAIT] Upgrade the CVAT, YOLO, and SAM stack after SAM3 text-prompt acceptance is complete.
-  Wait: the user's choice of target versions.
+- [/] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 the
+  user chose the newest stable versions. Upgrade in this order, so each step has one cause for
+  a regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image.
   - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
         Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
         Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On
         December 5 the proposed targets are CVAT 2.84.0 for all six parts, Ultralytics 8.4.227,
         and torch 2.15.0 with transformers 5.26.0 for the SAM3 shim. SAM 3.1 has no
-        transformers support, so it stays a separate trial for the dense video worker.
+        transformers support, so it stays a separate trial for the dense video worker. On
+        December 7 only Ultralytics had moved, to 8.4.228.
         [Version research](../tmp/tasks/yolo/stack-versions-1205/README.md)
-  - [WAIT] Back up CVAT data and record rollback images. Build candidate images in Kubernetes.
-    Preserve annotations, cloud storage paths, model provenance, and parked replica counts.
-    Wait: the version choice and the user's approval of the upgrade.
-  - [WAIT] Verify imports, exports, YOLO inference, SAM3 click/text prompts, and native review
-    controls before production rollout. Record the final versions and acceptance evidence.
-    Wait: the candidate images above.
+  - [x] Step 1: move the CVAT chart, server, UI, `cvat-cli`, and `cvat-sdk` to 2.84.0. Rebase
+        the text-prompt patch, rerender the database scripts, and build candidate images in
+        Kubernetes. The candidate digests are pinned. The 19 migrations passed on a throwaway
+        copy of the live database in 20 seconds, with unchanged counts.
+        [Step 1 evidence](../tmp/tasks/yolo/cvat-284-1207/README.md)
+  - [/] Back up the CVAT database and record the rollback images and Helm values. A rollback
+    after the 2.74.0 user-model migration needs the database dump. Preserve annotations, cloud
+    storage paths, model provenance, and parked replica counts. The rollback images and Helm
+    revision 41 values are recorded. Next: run a coordinated backup Job from the East CronJob
+    immediately before the rollout. It needs idle queues.
+  - [ ] Deploy the import autoscaler from a new `ihv-operations` image. CVAT 2.77.0 and later
+        retry a failed import from `rq:scheduled:import`. The current autoscaler can park the
+        worker while a retry waits there.
+  - [ ] Roll out 2.84.0 with `deploy_cvat.sh`. Verify Helm revision 42, the migrations, and the
+        task 13 annotation digest. Then verify imports, exports, YOLO inference, SAM3
+        click/text prompts, and native review controls. Record the final versions and
+        acceptance evidence.
+  - [ ] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
+        Dockerfiles use only a version tag.
+  - [ ] Make `build_cvat_runtime_image_in_k8s.sh` stop with a clear message when the context
+        exceeds the 3 MiB ConfigMap fallback and the local `aws` CLI is missing. The frontend
+        build failed with `RequestEntityTooLarge` on December 7.
+  - [ ] Step 2: move the SAM3 shim to torch 2.15.0, torchvision 0.29.2, transformers 5.26.0,
+        accelerate 1.16.0, `huggingface-hub` 2.6.0, and `kernels` 0.19.1 on Python 3.14.10.
+        Turn off Hub kernel downloads and pin the `facebook/sam3` revision. Repeat the task 13
+        canary.
+  - [ ] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in
+        the shims, because 8.4.142, 8.4.208, and 8.4.228 changed their defaults. Otherwise
+        rerun the GPS YOLO scorecard first.
+  - [ ] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
   - [WAIT] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml`
     with the upgrade. After the December 7 restart the server runs on `fiona8-1`, which
     rebooted six times from November 29 to December 2. Wait: the upgrade rollout, because a

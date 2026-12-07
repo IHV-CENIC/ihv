@@ -1,4 +1,4 @@
-// CVAT 2.73's public plugin entrypoint adds this launcher to the user menu.
+// CVAT 2.84's public plugin entrypoint adds this launcher to the user menu.
 (function () {
   let registered = false;
   function register() {

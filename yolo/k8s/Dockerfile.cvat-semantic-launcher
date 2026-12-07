@@ -5,7 +5,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir \
        fastapi==0.117.1 uvicorn==0.36.0 kubernetes==36.0.0 \
-       boto3==1.40.30 cvat-cli==2.73.0 numpy==2.3.3 zstandard==0.25.0 pillow==11.3.0
+       boto3==1.40.30 cvat-cli==2.84.0 numpy==2.3.3 zstandard==0.25.0 pillow==11.3.0
 WORKDIR /app
 COPY common/config/__init__.py /app/common/config/__init__.py
 COPY common/io/file_hashes.py /app/common/io/file_hashes.py

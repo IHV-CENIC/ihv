@@ -3,8 +3,11 @@
 
 The standard Redis-list autoscaler sees an RQ job only while it is queued. Once a worker
 dequeues a long-running import, the list becomes empty even though terminating the worker would
-abandon the job. This controller therefore treats both ``rq:queue:import`` and
-``rq:wip:import`` as demand and scales the singular worker down only after two idle samples.
+abandon the job. CVAT 2.77.0 and later also retry a failed import from ``rq:scheduled:import``.
+Only a running import worker's scheduler moves that retry back to the queue. This
+controller therefore treats ``rq:queue:import``, ``rq:wip:import``, and
+``rq:scheduled:import`` as demand and scales the singular worker down only after two idle
+samples.
 """
 
 from __future__ import annotations
@@ -24,30 +27,32 @@ from common.protocols.redis_protocol import redis_scalar_command
 SERVICE_ACCOUNT_ROOT = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 
 
-def desired_replicas(*, queued: int, active: int) -> int:
-    """Return one replica while an import is queued or active, otherwise zero.
+def desired_replicas(*, queued: int, active: int, scheduled: int) -> int:
+    """Return one replica while an import is queued, active, or waiting to retry.
 
     Args:
         queued: Number of jobs waiting in the RQ import list.
         active: Number of jobs in the RQ import started-job registry.
+        scheduled: Number of retries waiting in the RQ import scheduled-job registry.
 
     Returns:
-        ``1`` when work exists and ``0`` when both counts are empty.
+        ``1`` when work exists and ``0`` when all three counts are empty.
 
     Raises:
-        ValueError: If either queue count is negative.
+        ValueError: If any queue count is negative.
     """
 
-    if queued < 0 or active < 0:
+    if queued < 0 or active < 0 or scheduled < 0:
         raise ValueError("RQ queue counts cannot be negative")
-    return int(queued > 0 or active > 0)
+    return int(queued > 0 or active > 0 or scheduled > 0)
 
 
-def _queue_counts() -> tuple[int, int]:
-    """Read queued and active import counts from Redis over RESP."""
+def _queue_counts() -> tuple[int, int, int]:
+    """Read queued, active, and scheduled import counts from Redis over RESP."""
 
     queue_key = os.environ.get("CVAT_IMPORT_QUEUE_KEY", "rq:queue:import")
     active_key = os.environ.get("CVAT_IMPORT_ACTIVE_KEY", "rq:wip:import")
+    scheduled_key = os.environ.get("CVAT_IMPORT_SCHEDULED_KEY", "rq:scheduled:import")
     address = (
         os.environ["CVAT_REDIS_INMEM_HOST"],
         int(os.environ.get("CVAT_REDIS_INMEM_PORT", "6379")),
@@ -58,7 +63,8 @@ def _queue_counts() -> tuple[int, int]:
             redis_scalar_command(stream, "AUTH", os.environ["CVAT_REDIS_INMEM_PASSWORD"])
             queued = redis_scalar_command(stream, "LLEN", queue_key)
             active = redis_scalar_command(stream, "ZCARD", active_key)
-    return int(queued), int(active)
+            scheduled = redis_scalar_command(stream, "ZCARD", scheduled_key)
+    return int(queued), int(active), int(scheduled)
 
 
 def replica_count_from_scale(scale: dict[str, Any]) -> int:
@@ -109,15 +115,15 @@ def _scale_request(*, method: str, payload: dict[str, Any] | None = None) -> dic
 def main() -> int:
     """Reconcile the import worker replica count and emit credential-free evidence."""
 
-    queued, active = _queue_counts()
-    desired = desired_replicas(queued=queued, active=active)
+    queued, active, scheduled = _queue_counts()
+    desired = desired_replicas(queued=queued, active=active, scheduled=scheduled)
 
     # Close the dequeue-to-started-registry race before scaling down. A scale-up
     # needs no delay because leaving a queued import waiting is the only risk.
     if desired == 0:
         time.sleep(float(os.environ.get("CVAT_IMPORT_IDLE_CONFIRM_SECONDS", "5")))
-        queued, active = _queue_counts()
-        desired = desired_replicas(queued=queued, active=active)
+        queued, active, scheduled = _queue_counts()
+        desired = desired_replicas(queued=queued, active=active, scheduled=scheduled)
 
     scale = _scale_request(method="GET")
     current = replica_count_from_scale(scale)
@@ -132,6 +138,7 @@ def main() -> int:
                 "changed": changed,
                 "from_replicas": current,
                 "queued": queued,
+                "scheduled": scheduled,
                 "to_replicas": desired,
             },
             sort_keys=True,

@@ -1,6 +1,6 @@
 --- a/cvat-ui/src/components/annotation-page/standard-workspace/controls-side-bar/tools-control.tsx
 +++ b/cvat-ui/src/components/annotation-page/standard-workspace/controls-side-bar/tools-control.tsx
-@@ -160,6 +160,7 @@
+@@ -183,6 +183,7 @@
      activeLabelID: number | null;
      activeTracker: MLModel | null;
      startInteractingWithBox: boolean;
@@ -8,7 +8,7 @@
      convertMasksToPolygons: boolean;
      trackedShapes: TrackedShape[];
      fetching: boolean;
-@@ -255,6 +256,7 @@
+@@ -282,6 +283,7 @@
                  neg_points: number[][];
                  pos_points: number[][];
                  obj_bbox: number[][];
@@ -16,7 +16,7 @@
              };
          } | null;
          closeFetchingMessage: (() => void) | null;
-@@ -268,6 +270,7 @@
+@@ -295,6 +297,7 @@
  
          this.state = {
              convertMasksToPolygons: false,
@@ -24,28 +24,30 @@
              startInteractingWithBox: (localStorage.getItem(startWithBoxStorageItem) ?? 'true') === 'true',
              activeInteractor: props.interactors.length ? props.interactors[0] : null,
              activeTracker: supportedTrackers.length ? supportedTrackers[0] : null,
-@@ -591,7 +594,9 @@
- 
-     private onInteraction = (e: Event): void => {
-         const { frame, isActivated } = this.props;
+@@ -639,8 +642,10 @@
+         neg_points: number[][];
+         obj_bbox: number[][];
+     }): void => {
+-        const { frame } = this.props;
 -        const { activeInteractor, interactorRegionOfInterest } = this.state;
++        const { frame, labels } = this.props;
 +        const {
 +            activeInteractor, activeLabelID, interactorRegionOfInterest, useLabelTextPrompt,
 +        } = this.state;
  
-         if (!isActivated) {
+         if (!this.isInteractorReady()) {
              return;
-@@ -614,6 +619,9 @@
-                 obj_bbox: boxes,
-                 pos_points: posPoints,
-                 neg_points: negPoints,
-+                ...(useLabelTextPrompt && interactor.id === 'pth-facebookresearch-sam3' ? {
-+                    text_prompts: [this.props.labels.find((label) => label.id === activeLabelID)!.name],
+@@ -655,6 +660,9 @@
+             data: {
+                 frame,
+                 ...prompts,
++                ...(useLabelTextPrompt && activeInteractor!.id === 'pth-facebookresearch-sam3' ? {
++                    text_prompts: [labels.find((label) => label.id === activeLabelID)!.name],
 +                } : {}),
                  ...(interactorRegionOfInterest ? { roi: interactorRegionOfInterest } : {}),
              },
          };
-@@ -770,6 +778,7 @@
+@@ -809,6 +817,7 @@
  
          this.setState({
              activeInteractor: interactor,
@@ -53,19 +55,21 @@
          });
      };
  
-@@ -1282,7 +1291,7 @@
-         } = this.props;
+@@ -1295,7 +1304,7 @@
+         const { interactors, interactorExtras, frameData } = this.props;
          const {
              activeInteractor, activeLabelID, fetching, allowROI,
 -            startInteractingWithBox, convertMasksToPolygons,
 +            startInteractingWithBox, convertMasksToPolygons, useLabelTextPrompt,
          } = this.state;
  
-         if (!interactors.length) {
-@@ -1372,6 +1381,16 @@
+         const minNegVertices = activeInteractor?.params?.canvas?.minNegVertices ?? -1;
+@@ -1384,6 +1393,16 @@
+                                 }}
+                             />
                              <Text>Start with a bounding box</Text>
-                         </div>
-                     )}
++                        </div>
++                    )}
 +                    {activeInteractor?.id === 'pth-facebookresearch-sam3' && (
 +                        <div>
 +                            <Switch
@@ -74,8 +78,6 @@
 +                                onChange={(value: boolean) => this.setState({ useLabelTextPrompt: value })}
 +                            />
 +                            <Text>Label name as a text prompt</Text>
-+                        </div>
-+                    )}
+                         </div>
+                     )}
                  </div>
-                 <div className='cvat-tools-interactor-extras'>
-                     {renderedInteractorExtras}

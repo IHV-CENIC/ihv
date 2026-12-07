@@ -17,7 +17,7 @@ types-psycopg2>=2.9.21.20260724
 # Exercise the shared CVAT FastAPI route contract from the repository test environment.
 fastapi>=0.141.1,<1
 # Keep the operator CLI aligned with the pinned CVAT server and Helm chart.
-cvat-cli==2.73.0
+cvat-cli==2.84.0
 # Read packed SAM3 review masks before importing their sampled CVAT annotations.
 zstandard>=0.25.0,<1
 # Run and type-check the optional sensor notebook analytics dependencies.

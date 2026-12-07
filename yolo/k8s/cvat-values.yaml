@@ -1,7 +1,7 @@
 # CVAT Community Helm overrides for the ihv-cenic namespace.
 #
 # The official chart is installed from:
-#   oci://registry-1.docker.io/cvat/cvat --version 2.73.0
+#   oci://registry-1.docker.io/cvat/cvat --version 2.84.0
 #
 # Secrets are created by yolo/scripts/deploy_cvat.sh so generated passwords do not
 # live in git.
@@ -11,7 +11,7 @@ imagePullSecrets:
 
 cvat:
   backend:
-    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:418fd0f511a18804502028822b9a574635ea8303721f2fc6e3d5dab2594aa63c
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:f4cd5d345afe7684384b43729a8bc3654b7e9b7989a8ccb36cd4e861e3be8ff6
     tag: ""
     imagePullPolicy: IfNotPresent
     additionalEnv:
@@ -248,7 +248,7 @@ cvat:
             cpu: "1"
             memory: 2Gi
   frontend:
-    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-frontend@sha256:19e12941cbc6bc555dec205bd44f1db83e49017eb2e55fe665a9bd7f09f42dff
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-frontend@sha256:f3fdf4bc95d0fa4519a73ae15709d8f3dea8f05ac50464c7fa48d6a8f61c9916
     tag: ""
     imagePullPolicy: IfNotPresent
     resources:
@@ -302,9 +302,10 @@ analytics:
   clickhouseHost: cvat-clickhouse
   clickhousePort: 8123
 
-# CVAT 2.73.0 currently fails Helm template rendering when clickhouse.enabled is
-# false, even with analytics disabled. Keep the dependency enabled and provide the
-# required secret from the deploy script.
+# The CVAT 2.73.0 chart failed to render when clickhouse.enabled was false, even with
+# analytics disabled. The 2.84.0 chart renders without it. Removing ClickHouse is a
+# separate change. Keep the dependency enabled and provide the required secret from the
+# deploy script.
 clickhouse:
   enabled: true
   auth:
