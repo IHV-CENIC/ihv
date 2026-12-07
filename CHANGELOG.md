@@ -2,6 +2,12 @@
 
 ## 2026-12-06
 
+- Finish the move of the failure-logging wrapper to one runtime pin, `ihv-failure-runtime`
+  `9e6df983`. From 02:00 to 05:09 UTC on December 7, the eight remaining restart senders passed
+  their first runs on it with clean logs. All 38 references and both MCP restart senders use
+  this pin since December 5.
+  [December 7 runs](tmp/tasks/dev/waits-check-1207/README.md#first-runs-on-runtime-9e6df983)
+
 - Move the YOLO26 shims and the JupyterHub YOLO profile to Ultralytics 8.4.228
   (`cvat-yolo26-shim@sha256:f62cf43b` and `yolo-jupyterhub@sha256:6a86ac8a`). The shims pass
   the 8.4.121 `nms`, `iou`, `max_det`, and `retina_masks` values, because later releases

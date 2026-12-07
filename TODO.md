@@ -489,23 +489,26 @@ done.
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
-- [WAIT] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5
-  gate checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on
-  December 5, all 38 references and both MCP restart senders were pinned to the qualified
-  runtime `9e6df983`. Groups 1 to 4 moved from 05:11 to 05:50 UTC. The sorter moved at 09:01
-  UTC after its natural run passed, and at 09:02 UTC the server diffs of all 34 consumers were
-  empty. [Final diffs](tmp/tasks/dev/runtime-batch-qualify-1204/move/diff-final-0902.txt) On
-  December 6 `jhub-proxy-restart` and `ihv-s3-to-cephfs-nightly` passed on `9e6df983` at 02:00
-  UTC with clean logs.
-  [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983) Wait:
-  the first runs on `9e6df983` of the eight other restart senders from 02:00 to 05:00 UTC on
-  December 7. Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which
-  the email flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty
-  value in `env`. Each saved live object can restore its sender with one apply.
-  [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md),
-  [move plan, gate results, and saved objects](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md),
-  and
-  [December 3 move to `ad305d56`](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
+- [x] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5 gate
+      checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on
+      December 5, all 38 references and both MCP restart senders were pinned to the qualified
+      runtime `9e6df983`. Groups 1 to 4 moved from 05:11 to 05:50 UTC. The sorter moved at
+      09:01 UTC after its natural run passed, and at 09:02 UTC the server diffs of all 34
+      consumers were empty.
+      [Final diffs](tmp/tasks/dev/runtime-batch-qualify-1204/move/diff-final-0902.txt) On
+      December 6 `jhub-proxy-restart` and `ihv-s3-to-cephfs-nightly` passed on `9e6df983` at
+      02:00 UTC with clean logs.
+      [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983)
+      From 02:00 to 05:09 UTC on December 7, the eight other restart senders passed on
+      `9e6df983` with clean logs.
+      [December 7 runs](tmp/tasks/dev/waits-check-1207/README.md#first-runs-on-runtime-9e6df983)
+      Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which the email
+      flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty value in
+      `env`. Each saved live object can restore its sender with one apply.
+      [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md),
+      [move plan, gate results, and saved objects](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md),
+      and
+      [December 3 move to `ad305d56`](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
   - [x] Put the Splat scene runner under the shared pin. On December 4 the November 26 fixture
         passed on the runner image with the `e445cdde` package. A rejected child Job submission
         kept exit 17 and uploaded the four archive files. The updater now reads
