@@ -138,7 +138,9 @@ spec:
             - name: REGISTRY_AUTH_FILE
               value: /docker-config/config.json
             - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
-              value: 30m
+              # The CUDA 13 base has one 3.1 GB layer. A retry uploads a partial layer again from
+              # its start, so one attempt must upload the full layer.
+              value: 2h
             - name: IMAGE_PUBLISH_PARALLEL_COPIES
               value: "1"
           volumeMounts:

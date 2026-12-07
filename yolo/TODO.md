@@ -110,7 +110,12 @@ done.
     UTC on December 7. It runs Python 3.14.10, torch 2.14.1+cu130, and numpy 2.5.5, and CUDA
     worked on two RTX 2080 Ti nodes with drivers 595 and 615. Both Dockerfiles pin the base.
     The shim adds 16 pinned packages, and its web packages and OpenCV keep their versions.
-    Next: build both images, compare the shim with the live image on task `13`, then repin.
+    Image `cvat-yolo26-shim@sha256:84818885` is built. On an RTX 3090 its 76 semantic shapes on
+    task `13` match Step 3 label by label, with a union IoU of 0.968 or more. The first
+    notebook build did not publish. A retry uploads a partial layer again from its start, and
+    the 3.1 GB layer needs more than one 30-minute attempt. The Job now gives each attempt 2
+    hours, and the second build started at 06:13 UTC. Next: run the live shim image on the same
+    RTX 3090, publish the notebook image, then repin.
     [Step 4 evidence](../tmp/tasks/yolo/cuda13-step4-1207/README.md)
   - [ ] Decide whether to keep the 8.4.121 predict settings in the YOLO26 shim. Score the
         8.4.228 defaults on the GPS YOLO scorecard, then remove the settings if the defaults
@@ -123,24 +128,30 @@ done.
         17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
         shims call only `Image.open` and `convert("RGB")`. Roll out one image at a time, after
         Step 4 is live.
-    - [/] SAM3 shim: move fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0 to the newest. The
-      pins are committed. Next: build the image and repeat the task `13` canary, because Pillow
-      decodes the frames.
+    - [/] SAM3 shim: move fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0 to the newest.
+      Image `cvat-sam3-shim@sha256:732ed7bb` is built. On one RTX 2080 Ti its four task `13`
+      replies are byte-identical to the live image. Next: repin and roll it out after Step 4.
+      [SAM3 evidence](../tmp/tasks/yolo/sam3-step5-1207/README.md)
     - [ ] YOLO26 shim: it pins fastapi 0.141.1 and uvicorn 0.54.0. Its base already supplies
-          Pillow 13.0.0. Repeat the task `13` canary.
+          Pillow 13.0.0. Add `opentelemetry-api` 1.46.1, which FastAPI 0.165 needs. Each new
+          pin has a Python 3.14 wheel. Repeat the task `13` canary.
     - [/] Gateway: move the base from Python 3.14.7 to the newest stable Python,
       `python:3.15.2-slim-trixie` (index
       `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its compiled
-      packages ship Python 3.15 wheels. Commit `bace996e` pins 20 exact versions. Next: build
-      the image, then roll it out after Step 4 and check a detector call through the gateway.
+      packages ship Python 3.15 wheels. Commit `bace996e` pins 20 exact versions. Image
+      `cvat-serverless-gateway@sha256:073a0736` is built, and `pip check` passed. Next: roll it
+      out after Step 4 and check a detector call through the gateway.
+      [Gateway evidence](../tmp/tasks/yolo/gateway-step5-1207/README.md)
     - [/] Launcher: it runs Python 3.12.14 on Debian 12 with ffmpeg 5.1.9, fastapi 0.117.1,
       uvicorn 0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. Each
       saved run keeps its launcher digest, so a retry uses the old image, and the registry must
       keep that image. All 48 newest packages ship Python 3.15 wheels. The Dockerfile now uses
-      the gateway base, Python 3.15.2 on Debian 13, and installs the 48 exact versions. Debian
-      13 moves ffmpeg to 7.1.5. Next: build the image, compare the segments that both images
-      encode from one video, and check one in-cluster Kubernetes call. Then pin the image and
-      roll it out. After the rollout, remove the kubernetes 36 token workaround in
+      the gateway base, Python 3.15.2 on Debian 13, and installs the 48 exact versions. Image
+      `cvat-semantic-launcher@sha256:4501cb5c` is built with ffmpeg 7.1.6, and its in-cluster
+      Kubernetes check passed. Its segments fail the comparison rules: their PSNR against the
+      old segments averages 39.44 to 39.96 dB (rule: 40 dB), and the review samples differ by
+      1.75 to 3.40 levels on average (rule: 1.0). Next: measure each encode against the source,
+      then decide. After a rollout, remove the kubernetes 36 token workaround in
       `kubernetes_runtime.py`, because client 37 stores the token under `BearerToken`.
       [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
   - [ ] Step 6: after Step 5, move to the releases that appeared during the upgrade. On

@@ -2,6 +2,12 @@
 
 ## 2026-12-06
 
+- Give the yolo notebook image publisher 2 hours for each upload attempt. The cuda13 base has
+  one 3.1 GB layer, and a retry uploads a partial layer again from its start. On December 7 the
+  first build uploaded 2.35 GB of that layer in its 30-minute attempt, and the retry started
+  again at 0.84 MB/s. The resume fix for all publisher Jobs is a Priority task.
+  [Publish log](tmp/tasks/yolo/cuda13-step4-1207/build-jupyterhub-run1-image-publish.log)
+
 - Finish the move of the failure-logging wrapper to one runtime pin, `ihv-failure-runtime`
   `9e6df983`. From 02:00 to 05:09 UTC on December 7, the eight remaining restart senders passed
   their first runs on it with clean logs. All 38 references and both MCP restart senders use

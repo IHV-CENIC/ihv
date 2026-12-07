@@ -181,6 +181,18 @@ done.
 
 ### Priority
 
+- [ ] Resume a partial registry blob upload at the next attempt of the image archive publisher.
+      `k8s/images/publish_image_directory_chunks.sh` starts a new upload session for each
+      attempt, so a retry uploads a partial layer again from its start. Thus a layer that needs
+      more than one attempt never publishes. On December 7 the first cuda13 notebook build
+      uploaded 2.35 of 3.10 GB of one layer in its 30-minute attempt. Then attempt 2 started
+      that layer again at 0.84 MB/s. Save the upload location after each chunk. At the next
+      attempt, read the registry offset with a `GET` on that location, and continue from it.
+      Start a new session when the registry rejects the location or the final digest. Then
+      rebuild `ihv-image-archive-publisher` and repin its Jobs. Until then, the yolo notebook
+      Job gives each attempt 2 hours.
+      [Publish log](tmp/tasks/yolo/cuda13-step4-1207/build-jupyterhub-run1-image-publish.log)
+
 - [x] Restore the CVAT coordinated backup after CVAT task `41` grew its cloud inventory. The
       December 6 run verified 1,271,252,856 bytes in 337 objects in 8 minutes. Task `41` adds
       178 raw fisheye PNGs (3.31 GB), so the December 7 manual run failed the 2 GiB total-byte
