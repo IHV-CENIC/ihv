@@ -276,6 +276,19 @@ def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:
     assert 'exec "${SMOKE_POD}"' not in script
 
 
+def test_cvat_image_build_waits_until_the_build_job_deadline() -> None:
+    """Report a slow but healthy build as a success, not as a timeout.
+
+    On December 7 the SAM3 image was still publishing when a 60-minute wait ended. The wait
+    script returns early when the Job fails, so a long wait delays only a hung Job.
+    """
+    script = (REPO_ROOT / "yolo/scripts/build_cvat_runtime_image_in_k8s.sh").read_text()
+    defaults = (REPO_ROOT / "k8s/images/k8s_image_build_resources.sh").read_text()
+
+    assert ': "${IMAGE_BUILD_DEADLINE_SECONDS:=14400}"' in defaults
+    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-${IMAGE_BUILD_DEADLINE_SECONDS:-14400}s}"' in script
+
+
 def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None:
     """Keep I360 support in the CVAT image instead of a runtime source ConfigMap."""
     backend = _cvat_values()["cvat"]["backend"]

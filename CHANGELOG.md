@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Make the CVAT image build wait as long as its Job deadline (4 hours by default), not 60
+  minutes. On December 7 the SAM3 build Job was still publishing when the 60-minute wait ended,
+  so the script reported a failure and printed no digest. A failed Job still ends the wait
+  early.
+
 - Pin the `cvat/server` and `cvat/ui` 2.84.0 bases by digest, and add a test that keeps each
   CVAT base FROM line on a digest. Docker Hub last pushed both tags on November 24, before the
   December 7 builds, so the pins match the bases of the live images.

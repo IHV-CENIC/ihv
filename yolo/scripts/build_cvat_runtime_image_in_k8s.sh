@@ -146,7 +146,9 @@ k8s_image_render_archive_job \
     "/workspace/yolo/k8s/${dockerfile_name}" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}" \
+# Wait as long as the Job's own deadline. A large image can still be publishing after an
+# hour, and the wait returns early when the Job fails.
+WAIT_TIMEOUT="${WAIT_TIMEOUT:-${IMAGE_BUILD_DEADLINE_SECONDS:-14400}s}" \
     "${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
