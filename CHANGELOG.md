@@ -2,6 +2,10 @@
 
 ## 2026-12-06
 
+- Move the SAM3 mirror Job to Python 3.14.10 and `huggingface-hub` 2.6.0. The 2.6.0 client
+  keeps `snapshot_download` and the file digests from `model_info`, and it resolves the pinned
+  `facebook/sam3` revision. The S3 mirror already holds that revision, so the Job did not run.
+
 - Upgrade CVAT from 2.73.0 to 2.84.0 (Helm revision 42) after a fresh coordinated East backup.
   The migrations left 0 unapplied, and the API server now avoids the `core-services` hosts.
   Tasks `13` and `41` kept their annotation digests. Export, import, YOLO26 inference, SAM3

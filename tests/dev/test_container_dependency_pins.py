@@ -56,9 +56,9 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
         (
             "yolo/k8s/sam3-mirror-job.yaml",
             (
-                "python:3.14.7-slim-trixie@"
-                "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-                "huggingface-hub==1.28.0",
+                "python:3.14.10-slim-trixie@"
+                "sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604",
+                "huggingface-hub==2.6.0",
                 # Pin facebook/sam3 to its November 20, 2025 commit, not to main.
                 "value: 3c879f39826c281e95690f02c7821c4de09afae7",
                 "public.ecr.aws/aws-cli/aws-cli:2.36.25@"

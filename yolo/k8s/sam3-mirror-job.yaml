@@ -17,7 +17,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: download
-          image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+          image: python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
           imagePullPolicy: IfNotPresent
           env:
             - name: HF_TOKEN
@@ -55,7 +55,7 @@ spec:
             - /bin/bash
             - -ceu
             - |
-              python -m pip install --no-cache-dir "huggingface-hub==1.28.0"
+              python -m pip install --no-cache-dir "huggingface-hub==2.6.0"
               mkdir -p /work/sam3 /work/tmp
               python - <<'PY'
               import datetime as dt
