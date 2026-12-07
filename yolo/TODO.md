@@ -151,15 +151,20 @@ done.
     - [/] Remove the kubernetes 36 token workaround in `kubernetes_runtime.py`. Client 37.0.3
       stores the in-cluster token under `BearerToken`, so the workaround does nothing. Then
       rebuild the launcher, check its Kubernetes access in the cluster, and roll it out.
-  - [/] Step 6: after Step 5, move to the releases that appeared during the upgrade. The shim
-    sources now pin Ultralytics 8.4.229, OpenCV 5.1.0.95, polars 2.2.0, and `nvidia-ml-py`
-    13.615.71. The notebook sources pin Ultralytics 8.4.229, OpenCV 5.1.0.95, boto3 1.44.19,
-    and `python-dotenv` 1.2.4. PyPI yanked the old shim pin polars 1.43.0, and the live
-    notebook already runs polars 2.2.0. The newest `cuda13` tag is still `cuda13-2026-12-07`.
-    Next: build both images, repeat the task `13` canary, then roll out one image at a time.
-    The SAM3 shim stays on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On
-    December 7 torch 2.15.0 has one, but torchvision 0.29.2 does not.
+  - [/] Step 6: after Step 5, move to the releases that appeared during the upgrade. The newest
+    `cuda13` tag is still `cuda13-2026-12-07`, so the base does not change. The SAM3 shim stays
+    on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On December 7 torch 2.15.0
+    has one, but torchvision 0.29.2 does not.
     [Step 6 evidence](../tmp/tasks/yolo/step6-1207/README.md)
+    - [x] Notebook: move Ultralytics 8.4.228, OpenCV 5.0.0.93, boto3 1.43.74, and
+          `python-dotenv` 1.2.3 to 8.4.229, 5.1.0.95, 1.44.19, and 1.2.4. JupyterHub Helm
+          revision 54 runs `yolo-jupyterhub@sha256:cf285e36` since 08:31 UTC on December 7. Its
+          env check passed, and `/hub/health` returned 200.
+    - [/] YOLO26 shim: move Ultralytics 8.4.228, OpenCV 4.11.0.86, polars 1.43.0, and
+      `nvidia-ml-py` 13.610.43 to 8.4.229, 5.1.0.95, 2.2.0, and 13.615.71. PyPI yanked polars
+      1.43.0, and the notebook already ran polars 2.2.0. Image
+      `cvat-yolo26-shim@sha256:78581a5d` is built, and `pip check` passed. Next: the task `13`
+      canary on the RTX 2080 Ti node of the Step 5 canary, then the rollout.
   - [x] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml` with
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.

@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+- Move the JupyterHub YOLO profile to Ultralytics 8.4.229, OpenCV 5.1.0.95, boto3 1.44.19, and
+  `python-dotenv` 1.2.4 (`yolo-jupyterhub@sha256:cf285e36`). Ultralytics 8.4.229 changes no
+  predict code. Its polars calls pass with polars 2.2.0, which the notebook already ran. The
+  env check passed on the new image, and Helm revision 54 serves it with a healthy hub.
+  [Step 6 evidence](tmp/tasks/yolo/step6-1207/README.md)
 - Move the CVAT semantic launcher to Python 3.15.2 on Debian 13 with ffmpeg 7.1.6 and the 48
   newest package versions (`cvat-semantic-launcher@sha256:9c5fa740`). Against the old image,
   all 2,760 frames of the inspected i360 source give the same 4 segments. Two segments decode

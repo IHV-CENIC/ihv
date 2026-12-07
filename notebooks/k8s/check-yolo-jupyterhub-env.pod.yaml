@@ -9,7 +9,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: check
-      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:3b8211ac44d77cdb941450cb13fde4f03845444c774b28610c7fa4849759fc0c
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:cf285e360e3eea63e3a43bf92e1a4acfdedf52c2c78e69d4d8b2b2f6b355e6b4
       imagePullPolicy: Always
       command: ["python", "-c"]
       args:
@@ -30,11 +30,11 @@ spec:
           expected_versions = {
               "Pillow": "13.0.0",
               "numpy": "2.5.5",
-              "ultralytics": "8.4.228",
-              "boto3": "1.43.74",
-              "python-dotenv": "1.2.3",
+              "ultralytics": "8.4.229",
+              "boto3": "1.44.19",
+              "python-dotenv": "1.2.4",
               "pycocotools": "2.0.11",
-              "opencv-python": "5.0.0.93",
+              "opencv-python": "5.1.0.95",
               "pandas": "3.1.2",
               "matplotlib": "3.11.2",
           }
