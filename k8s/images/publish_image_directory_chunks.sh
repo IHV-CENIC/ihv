@@ -10,7 +10,9 @@
 #   IMAGE_PUBLISH_CHUNK_SIZE_BYTES  Per-request blob chunk size (default: 67108864).
 #   IMAGE_PUBLISH_REQUEST_TIMEOUT   Curl timeout in seconds for one registry request (default: 600).
 #   REGISTRY_TOKEN_REFRESH_SECONDS  Reuse one registry token for this many seconds (default: 45).
-# Side effects: Uploads missing image blobs and the manifest to DESTINATION_IMAGE.
+# Side effects: Uploads missing image blobs and the manifest to DESTINATION_IMAGE. Keeps the
+#   upload location of each unfinished blob in IMAGE_DIRECTORY_PATH/.upload-state, so the next
+#   run on the same directory continues that blob at the offset that the registry reports.
 # Exit behavior: Fails for invalid inputs, unsupported registry authentication, rejected chunks,
 #   digest mismatches, or an unverified manifest.
 
@@ -95,6 +97,8 @@ esac
 registry_url="https://${registry_host}"
 work_dir="$(mktemp -d "${IMAGE_DIRECTORY_PATH}/.registry-upload.XXXXXX")"
 trap 'rm -rf "${work_dir}"' EXIT
+upload_state_dir="${IMAGE_DIRECTORY_PATH}/.upload-state"
+mkdir -p "${upload_state_dir}"
 
 auth_value="$(jq -r --arg host "${registry_host}" '.auths[$host].auth // empty' "${REGISTRY_AUTH_FILE}")"
 if [ -n "${auth_value}" ]; then
@@ -162,6 +166,19 @@ response_location() {
 		tail -n 1
 }
 
+# Print the last byte offset of a registry `Range: 0-<last>` header.
+response_range_end() {
+	tr -d '\r' <"${work_dir}/response.headers" |
+		sed -n 's/^[Rr]ange: *\(bytes=\)\{0,1\}0-\([0-9][0-9]*\)$/\2/p' |
+		tail -n 1
+}
+
+# Write the upload location in one rename, so a stopped run never leaves a partial line.
+save_upload_location() {
+	printf '%s\n' "$2" >"$1.tmp"
+	mv "$1.tmp" "$1"
+}
+
 request_code() {
 	curl -sS --connect-timeout 20 --max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}" \
 		-D "${work_dir}/response.headers" -o "${work_dir}/response.body" \
@@ -185,6 +202,7 @@ find_blob_file() {
 
 publish_blob() {
 	digest="$1"
+	state_file="${upload_state_dir}/${digest#sha256:}"
 	blob_path="$(find_blob_file "${digest}")"
 	actual_digest="sha256:$(sha256sum "${blob_path}" | cut -d' ' -f1)"
 	if [ "${actual_digest}" != "${digest}" ]; then
@@ -202,6 +220,7 @@ publish_blob() {
 	# therefore the positive existence response for that backend, while other registries may serve
 	# the blob directly with 200.
 	if [ "${code}" = 200 ] || [ "${code}" = 307 ]; then
+		rm -f "${state_file}"
 		echo "Reusing registry blob: ${digest}"
 		return 0
 	fi
@@ -211,18 +230,44 @@ publish_blob() {
 		return 1
 	fi
 
-	ensure_registry_token
-	code="$(request_code -X POST -H "Authorization: Bearer ${registry_token}" \
-		-H 'Content-Length: 0' "${registry_url}/v2/${repository}/blobs/uploads/")"
-	if [ "${code}" != 202 ]; then
-		echo "Blob upload start failed for ${digest}: HTTP ${code}" >&2
-		cat "${work_dir}/response.body" >&2
-		return 1
-	fi
-	upload_location="$(absolute_upload_location "$(response_location)")"
-
 	blob_size="$(wc -c <"${blob_path}" | tr -d ' ')"
 	offset=0
+	upload_location=
+	if [ -f "${state_file}" ]; then
+		saved_location="$(cat "${state_file}")"
+		ensure_registry_token
+		code=
+		if code="$(request_code -H "Authorization: Bearer ${registry_token}" "${saved_location}")" &&
+			[ "${code}" = 204 ]; then
+			range_end="$(response_range_end)"
+			# A range of 0-0 can mean zero bytes or one byte, so only a longer range resumes.
+			if [ -n "${range_end}" ] && [ "${range_end}" -gt 0 ] &&
+				[ "${range_end}" -lt "${blob_size}" ]; then
+				offset=$((range_end + 1))
+				resumed_location="$(response_location)"
+				upload_location="$(absolute_upload_location "${resumed_location:-${saved_location}}")"
+				echo "Resuming registry blob: ${digest} ${offset}/${blob_size}"
+			fi
+		fi
+		if [ -z "${upload_location}" ]; then
+			echo "Saved upload of ${digest} cannot resume (HTTP ${code:-none}); starting a new upload." >&2
+			rm -f "${state_file}"
+		fi
+	fi
+
+	if [ -z "${upload_location}" ]; then
+		ensure_registry_token
+		code="$(request_code -X POST -H "Authorization: Bearer ${registry_token}" \
+			-H 'Content-Length: 0' "${registry_url}/v2/${repository}/blobs/uploads/")"
+		if [ "${code}" != 202 ]; then
+			echo "Blob upload start failed for ${digest}: HTTP ${code}" >&2
+			cat "${work_dir}/response.body" >&2
+			return 1
+		fi
+		upload_location="$(absolute_upload_location "$(response_location)")"
+		save_upload_location "${state_file}" "${upload_location}"
+	fi
+
 	while [ "${offset}" -lt "${blob_size}" ]; do
 		count="${IMAGE_PUBLISH_CHUNK_SIZE_BYTES}"
 		remaining=$((blob_size - offset))
@@ -245,6 +290,7 @@ publish_blob() {
 			return 1
 		fi
 		upload_location="$(absolute_upload_location "$(response_location)")"
+		save_upload_location "${state_file}" "${upload_location}"
 		offset=$((end + 1))
 		echo "Uploaded blob chunk: ${digest} ${offset}/${blob_size}"
 	done
@@ -257,6 +303,8 @@ publish_blob() {
 	code="$(request_code -X PUT -H "Authorization: Bearer ${registry_token}" \
 		-H 'Content-Length: 0' \
 		"${upload_location}${query_separator}digest=${digest}")"
+	# The registry ends the session on this request, so the next run must not resume it.
+	rm -f "${state_file}"
 	if [ "${code}" != 201 ]; then
 		echo "Blob upload finalization failed for ${digest}: HTTP ${code}" >&2
 		cat "${work_dir}/response.body" >&2

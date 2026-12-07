@@ -8,73 +8,6 @@ done.
 
 ### Urgent
 
-- [x] Restore CVAT data access on the backend server. On December 5 the West CVAT data claim
-      `cvat-backend-data-west-v1` had a broken mount on `k8s-gpu-2.ucsc.edu` and
-      `fiona8.ucsc.edu`. The running server on `k8s-gpu-2.ucsc.edu` gets "Permission denied" on
-      `/home/django/data`. The annotation, export, and utils workers could not start for up to
-      6 days. At 21:55 UTC the three stopped worker Pods were saved and deleted. Their new Pods
-      run on other nodes and pass read and write checks.
-      [Evidence](tmp/tasks/yolo/cvat-node-mount-1205/README.md) The user approved a restart. At
-      00:15 UTC on December 7 the Deployment restarted in 1 minute 40 seconds. The new server
-      runs on `fiona8-1.calit2.uci.edu`, lists and writes `/home/django/data`, and its API
-      answers 200.
-
-- [x] Send critical alerts at once and other alerts in a digest every 4 hours. The user chose
-      this on December 4. Alert-pipeline, service-risk, and late-backup alerts
-      (`severity: critical`) keep immediate failing and recovery messages. All warnings go into
-      a digest at 03:00, 07:00, 11:00, 15:00, 19:00, and 23:00 Pacific. The bridge must clear
-      stored warning state without a burst of recovery messages. The digest covers the time
-      since the last digest, up to 24 hours, and sends nothing when no warning fired. The code
-      needs a new `ihv-failure-runtime` image, so deploy it with the next runtime pin. In the
-      24 hours to 02:22 UTC on December 4, our rules had 61 warning windows and 23 critical
-      windows. [Alert windows](tmp/tasks/dev/health-review-1204/README.md)
-  - [x] Write the routing, the bridge migration, the digest CronJob, and their tests. The full
-        `tests/k8s` and `tests/dev` run and `make mypy` passed.
-  - [x] Deploy. Runtime `e445cdde` passed the quiet digest probe and both wrapper probes. The
-        37 pins moved to it, and the reconcile script ran at 05:41 UTC on December 4. The
-        bridge migration cleared 176 warning records with no recovery message and kept the one
-        critical record.
-        [Qualification and deploy](tmp/tasks/dev/alert-digest-qualify-1204/README.md)
-  - [x] Check the first digest at 23:00 PST on December 3 (07:00 UTC December 4). Read its Job
-        log and the delivery audit, and confirm one email and one Slack post. It covered 9
-        warning series. SMTP accepted the email at 07:00:25 UTC, the Slack post printed no
-        warning, and the window record ends at 07:00 UTC.
-  - [x] Retry a failed Slack post in the digest. The state is saved with the email before the
-        post, so a failed post did not reopen the window. The post was lost instead. Each
-        digest post now gets up to 3 requests, 5 seconds apart, in the same run.
-  - [x] Keep the first window when the first digest run fails. The first run now saves its
-        window start before it reads Prometheus.
-  - [x] Deploy the Slack retry, the first-window fix, the history module, and the two split
-        modules. Runtime `9e6df983`, built from `f50c8653`, passed the quiet digest probe and
-        both wrapper probes on December 4. The batch move pinned the bridge and the digest to
-        it at 05:18 UTC on December 5. The 07:00 UTC digest ran on it, covered 92 warning
-        series, emailed the user's three addresses, and moved its window to 07:00 UTC.
-        [Qualification](tmp/tasks/dev/runtime-batch-qualify-1204/README.md) and
-        [later runs](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#later-runs)
-  - [x] Add `FAILURE_ALERT_WEBHOOK_URL` and `FAILURE_ALERT_WEBHOOK_TOKEN` to the redaction
-        lists of the bridge and the digest. Neither Pod gets these variables now, so the change
-        guards a later Secret edit. A test requires each SMTP, Slack, webhook, and audit
-        credential in both lists. Live since 05:58 UTC on December 4.
-  - [x] Move the range read out of `prometheus_alert_query.py` into the new
-        `prometheus_alert_history.py`. The query module went from 528 to 448 lines.
-  - [x] Split `send_k8s_failure_alert.py` and `prometheus_alert_email_bridge.py`, which were
-        over 500 lines. The four monitor helpers moved to `k8s_failure_alert_monitor.py`, and
-        the sender went from 519 to 370 lines. The bridge's poll counters moved to
-        `prometheus_alert_poll_state.py`, and the bridge went from 521 to 426 lines.
-
-- [x] Finish the remaining November 18 recovery checks for shared Prometheus and East
-      shared-media readback. Preserve real failures, notification state, failed evidence,
-      stored versions, and storage holds.
-      [Delivery audit](tmp/tasks/dev/bridge-posthold-audit-20261130-F7amwXtG/README.md)
-  - [x] Verify the first natural run of the CPU-first reference coordinator at 12:00 UTC on
-        December 3. The coordinator completed at 12:03 UTC. With no changed input, it chose
-        `skip` and left the suspended GPU writer Job unstarted. The IHV stale-run alert watches
-        the coordinator.
-        [Cutover and first run](tmp/tasks/dev/reference-cutover-1202-Q7mRfX2c/README.md),
-        [qualification](tmp/tasks/dev/reference-coordinator-qualify-1202-kQnqejJV/README.md),
-        and
-        [coordinator design](tmp/tasks/dev/reference-coordinator-gate-0730-20261202-RLZzgrEC/README.md).
-
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
@@ -167,22 +100,6 @@ done.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
     Wait: the first full East receipt and its independent readback, about December 8 or 9.
 
-- [x] Keep the alert-audit backups passing through transient Central S3 responses. From 17:57
-      UTC on December 3 the backups run image `32e6285f`. Its Central retry hook repeats a
-      verified read or a create-only PUT after HTTP 503, with waits of 2 to 16 seconds. In the
-      day to 19:25 UTC on December 3, East passed 24 of 24 runs, West 23 of 24, and Central 22
-      of 24. Both Central runs on the new image waited through HTTP 503 and passed.
-      [Day review, retry change, and first runs](tmp/tasks/dev/alert-audit-day-1203/README.md)
-
-- [x] Recover the approved CASPAR image list and verify the retained model bindings. The two
-      archived ConfigMaps contain the same 1,366 names. A read-only Job verifies all five model
-      files for each retained input. The performance and recovery models match only 14 and 13
-      approved names, respectively. All 1,348 registered images in the separate temporal model
-      match the list. The [Splat tracker](splat/TODO.md) records the 18 missing images as the
-      remaining coverage gap for a fully registered cohort.
-      [Original list and live readback](tmp/tasks/dev/caspar-binding-recheck-20261206/README.md)
-      · [December 2 Job retirement](tmp/tasks/dev/caspar-job-retire-20261202/README.md)
-
 ### Priority
 
 - [ ] Resume a partial registry blob upload at the next attempt of the image archive publisher.
@@ -196,66 +113,6 @@ done.
       rebuild `ihv-image-archive-publisher` and repin its Jobs. Until then, the yolo notebook
       Job gives each attempt 2 hours.
       [Publish log](tmp/tasks/yolo/cuda13-step4-1207/build-jupyterhub-run1-image-publish.log)
-
-- [x] Restore the CVAT coordinated backup after CVAT task `41` grew its cloud inventory. The
-      December 6 run verified 1,271,252,856 bytes in 337 objects in 8 minutes. Task `41` adds
-      178 raw fisheye PNGs (3.31 GB), so the December 7 manual run failed the 2 GiB total-byte
-      limit. The limit is now 8 GiB, and the Job deadline is one hour. The CronJob runs
-      `ihv-alert-audit-backup@sha256:6c65339c` (CI job 206962). A manual Job from it verified
-      4,581,444,387 bytes in 515 objects in 15.5 minutes, with the first East upload of the new
-      objects. Watch the run time if the inventory grows toward 8 GiB.
-      [Failed run](tmp/tasks/yolo/cvat-284-1207/backup.log) ·
-      [Passing run](tmp/tasks/yolo/cvat-284-1207/backup-2.log)
-
-- [x] Bound the native build Job inventory in `NativeBuild.require_idle`. It reads all 2,147
-      Jobs in `ihv-cenic` (54 MB of JSON on December 5) to find the `ihv-review-` build Jobs.
-      On December 5 the read passed its 60-second limit once and failed CI job 206673. Label
-      new build Jobs and select them by label, or read only the fields the check needs. Keep
-      the check strict for an unfinished build Job that has no label. The Job read now uses the
-      field selector `status.successful!=1` (231 Jobs, 5.4 MB), and the Pod read returns only
-      live Pods (53 Pods, 1.2 MB). A live Pod of a succeeded build Job still blocks. The live
-      check took 2.2 seconds. The Job read is ten times smaller, but it still grows with the
-      failed Jobs that the namespace keeps.
-      [Timeout](tmp/tasks/dev/image-build-inventory-1205/README.md)
-
-- [x] Make the COLMAP GPU mapper fail when it cannot read its output FIFO. On December 5 a
-      parallel test run on macOS failed once in three runs, because the FIFO open returned
-      `EINTR` and `_run_colmap_gpu_mapper` missed the CPU fallback. Under bash 5 the same race
-      made the open wait forever. The mapper output now goes through a process substitution,
-      which uses a pipe and has no open step. Linux has no such race, so production was not
-      affected. The tests need bash 4.4 or later from `PATH` and stop each shell after 60
-      seconds. [Failure and fix](tmp/tasks/dev/colmap-fifo-eintr-1205/README.md)
-
-- [x] Retry the registry token and digest lookup in `dev/images/image_push_pipeline.py` on a
-      network error. A DNS lookup failure (`EAI_AGAIN`) failed one image job at 07:00 UTC and
-      another at 17:46 UTC on December 4. The lookup now repeats after 5, 10, and 20 seconds
-      when a request gets no HTTP status. An HTTP status still fails at once.
-      [First log](tmp/tasks/dev/registry-dns-1204/job-203519.log) and
-      [second log](tmp/tasks/dev/registry-dns-1204/job-203916.log)
-
-- [x] Check that each failure runtime file list holds every module its files load. The image,
-      the runtime ZIP, the Mac external monitor, and both ChirpStack deploys copy fixed lists
-      from `k8s/failure_logging/failure_logging_asset_paths.sh`. A missing module passes the
-      unit tests and fails only when a Pod or host sends an alert. A test must read both lists
-      and resolve Python imports, module names in strings, shell `-m` calls, and sourced
-      scripts. Done on December 4 with `tests/k8s/test_failure_runtime_inventory.py`. It found
-      four capture and upload modules missing from the alert list, and the list now holds them.
-
-- [x] Run the PurpleAir sync as a Deployment, with monitoring and maintenance like the other
-      long-running services. Since 01:21 UTC on December 4 the Deployment runs the sync at
-      start and at each 10-minute boundary. The first cycle and the 01:30 UTC cycle succeeded
-      in less than 3 seconds, with both sinks. Prometheus scrapes the metrics, and the three
-      new rules are healthy and inactive. The old CronJob is deleted, and its five Jobs stay
-      for the sweeper. [Plan and evidence](tmp/tasks/dev/purpleair-deployment-1204/README.md)
-  - [x] Add a service loop that runs the existing wrapped one-shot sync every 10 minutes. It
-        keeps a failure bundle for each failed cycle, ends a cycle after a time limit, serves
-        metrics and a liveness check, and stops cleanly on `SIGTERM`.
-  - [x] Build the collector image with the loop, then pin its digest.
-  - [x] Replace the CronJob with a Deployment, a Service, a ServiceMonitor, alert rules for
-        stale syncs, missing metrics, and restarts, and a restart CronJob every two days.
-  - [x] Move the CronJob monitoring lists, coverage document, and tests to the new objects.
-  - [x] Suspend the CronJob, apply the new objects, verify cycles and the scrape, then remove
-        the CronJob after saving it.
 
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
@@ -506,106 +363,6 @@ done.
         The next runtime pin carries it.
         [Upload limit](tmp/tasks/dev/rclone-upload-limit-1203/README.md)
 
-- [x] Keep one `ihv-failure-runtime` pin for the failure-logging wrapper. The December 5 gate
-      checks of `ad305d56` from 02:00 to 05:00 UTC passed with clean logs. At 05:10 UTC on
-      December 5, all 38 references and both MCP restart senders were pinned to the qualified
-      runtime `9e6df983`. Groups 1 to 4 moved from 05:11 to 05:50 UTC. The sorter moved at
-      09:01 UTC after its natural run passed, and at 09:02 UTC the server diffs of all 34
-      consumers were empty.
-      [Final diffs](tmp/tasks/dev/runtime-batch-qualify-1204/move/diff-final-0902.txt) On
-      December 6 `jhub-proxy-restart` and `ihv-s3-to-cephfs-nightly` passed on `9e6df983` at
-      02:00 UTC with clean logs.
-      [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983)
-      From 02:00 to 05:09 UTC on December 7, the eight other restart senders passed on
-      `9e6df983` with clean logs.
-      [December 7 runs](tmp/tasks/dev/waits-check-1207/README.md#first-runs-on-runtime-9e6df983)
-      Every sender posts failures to the IHV Slack through `ihv-failure-slack`, which the email
-      flag does not stop. A probe must therefore set `SLACK_WEBHOOK_URL` to an empty value in
-      `env`. Each saved live object can restore its sender with one apply.
-      [Batch runtime](tmp/tasks/dev/runtime-batch-qualify-1204/README.md),
-      [move plan, gate results, and saved objects](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md),
-      and
-      [December 3 move to `ad305d56`](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md)
-  - [x] Put the Splat scene runner under the shared pin. On December 4 the November 26 fixture
-        passed on the runner image with the `e445cdde` package. A rejected child Job submission
-        kept exit 17 and uploaded the four archive files. The updater now reads
-        `splat/k8s/jobs` and counts 38 references, and the template pins `e445cdde`. Scene
-        submissions use it from the next run.
-        [Probe and change](tmp/tasks/dev/splat-runner-pin-1204/README.md)
-
-- [x] Verify the natural run of the repository sorter template at 09:00 UTC on December 5. The
-      December 4 run failed at import, and a manual run passed after the fix below. The
-      template reads PostGIS boundaries in `ingestion.sorter.sort_unsorted_media_by_block` and
-      exports no KMZ file. On December 3 the pinned sorter image `e4ce7ced` failed a dry run,
-      because it predates the November 17 move to `ingestion/sorter`. A dry run on the new
-      image `57b7daf2` reused all 99 sets in 43 seconds, and its report matched the live report
-      except for timestamps. Three fresh M3M sets got the same blocks as the live report. At
-      17:24 UTC the install script applied the template with `57b7daf2` and runtime `ad305d56`.
-      A guarded JSON patch then removed the stale `secure-rclone-failure-wrapper` init
-      container, and the server diff is empty. If the natural run fails, replace the CronJob
-      with the saved object.
-      [Dry runs and deployment](tmp/tasks/dev/sorter-template-qualify-1203/README.md) The 09:00
-      UTC run on December 5 passed in 78 seconds. It reused all 99 sets and uploaded both
-      reports. [Run log](tmp/tasks/dev/sorter-template-qualify-1203/natural-1205/run.log)
-  - [x] Keep the failure runtime packages out of the sorter's imports. The 09:00 UTC run on
-        December 4 failed with `ModuleNotFoundError: common.io.subprocess_helpers`. The child
-        ran from `/scripts` with `/scripts` on `PYTHONPATH`, and the runtime marks `common` as
-        a regular package, so Python ignored the image's own `common`. The child now sets
-        `PYTHONPATH=/work/repo` and runs `cd /work/repo`. Both live patches applied by 11:21
-        UTC, and a manual Job passed at 11:22 UTC with 99 sets.
-        [Failure and fix](tmp/tasks/dev/sorter-template-qualify-1203/README.md#first-natural-run-on-the-template-december-4)
-
-- [x] Keep short-deadline CronJobs from failing while a node downloads a new image. On December
-      3 three Jobs failed on three nodes. Each first download took 6 to 34 minutes, and no
-      check ran. [Bundles and proposal](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md)
-  - [x] Set a 600-second deadline for the three TLS CronJobs, live and in the repository.
-  - [x] Deploy the PostGIS TLS image `b1629f33` and module path. The repository pinned them on
-        November 17, but the live CronJobs ran `ea0e4fd6`. Native copies of both TLS checks
-        passed on `b1629f33`. [Copies](tmp/tasks/dev/tls-autoscaler-fail-1203/digest-qualify/)
-  - [x] Move the CVAT check to `b1629f33` with its TLS reload sidecar. The user approved the
-        CVAT PostgreSQL restart on December 4. Helm revision 41 restarted the source at 07:01
-        UTC, and both replicas streamed again at 07:03 UTC. A test keeps the CVAT and PostGIS
-        checks on one image. [Record](tmp/tasks/dev/cvat-tls-image-1204/README.md)
-  - [x] Move the failure runtime consumers to `ad305d56` in three groups on December 3. First
-        downloads took 1 to 4 seconds, and no run failed.
-  - [x] At the next runtime pin, watch `ihv-cephfs-free-space-health` (hourly, 300 seconds,
-        runs up to 78 seconds) and `map-dagster-run-pod-health` (every 10 minutes, 300 seconds,
-        `Replace`) for deadline failures during first downloads. After the move to `9e6df983`
-        on December 5, their 3 and 14 runs to 07:20 UTC passed, so neither deadline changes.
-        [PurpleAir](tmp/tasks/dev/purpleair-deadline-1203/README.md)
-  - [x] Keep the minute alert senders off `k8s-haosu-07` and `k8s-haosu-03`. On December 5 ten
-        sender runs failed from 05:20 to 06:40 UTC, and five more from 02:06 UTC. The downloads
-        were short, but container creation or the node's image pull queue waited for minutes.
-        Consecutive runs landed on the same node, so the critical dead-man and bridge stale
-        alerts fired. Both nodes failed in more than one episode. At 07:20 UTC the registry
-        exclusions went live on the two dead-man checks, the bridge, and the digest. Review
-        them on December 11.
-        [Bundles and apply](tmp/tasks/dev/haosu07-deadlines-1204/README.md#december-5-sender-exclusion)
-
-- [x] Retire the rollback paths that keep large ConfigMaps, then delete those maps to finish
-      the ConfigMap reduction. On December 2 the user directed a permanent end to rollback
-      paths that use large ConfigMaps. Save each object first.
-      [Retirement](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md) and
-      [retained references](tmp/tasks/dev/retained-configmaps-20261130-rlbGZo/README.md)
-  - Done on December 2: 14 old public API and TiTiler ReplicaSets with their 13 code maps, 17
-    old StatefulSet revisions, and 19 unreferenced superseded code maps. The 32 maps held about
-    4 MB.
-  - Deleting the held `thingsboard-ts-handoff-916-east` cluster also deleted its 10 GiB claim.
-    The operator removes the claim of a deleted cluster.
-  - Done on December 4 with the user's approval: the other two handoff clusters, and the 20
-    suspended video-splat and ODM metadata Jobs with their 8 maps. Keep the live JupyterHub
-    `hub` map and the suspended ODM activation map.
-    [Record](tmp/tasks/dev/configmap-retire-1202-Hx4pVq7c/README.md#held-jobs-and-handoff-clusters-done-december-4)
-
-- [x] Move the InfluxDB standby from `rook-south-east` to West storage and West nodes. On
-      December 5 the standby stopped from 08:07:51 to about 08:24:50 UTC. It now runs on West
-      claim `influxdb-standby-west-data` on a West node. The copy matched every file. The
-      public API and the read proxy use the standby again. The typed-row compare from 08:07 to
-      09:24 UTC was exact, with 4,954 rows on both sides.
-      [Move and compare](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#one-hour-typed-row-compare)
-  - [WAIT] Delete the old claim `influxdb-standby-data` on `rook-ceph-block-south-east`. On
-    December 5 the user answered "not yet". Wait: the user's approval of that deletion.
-
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
@@ -685,21 +442,6 @@ done.
   the East claim. A proof stays valid until a file changes, so a person who writes to East can
   edit a file and its proof line together. The independent reader then passes. Wait: a threat
   model that must cover deliberate edits on the East claim.
-
-- [x] Add Deployment support to `rotate-collector-tokens.py` before the next PurpleAir token
-      rotation. The helper now records the PurpleAir replica count, scales the Deployment to 0,
-      and waits up to 90 seconds for its Pod to end. After the token checks pass, it restores
-      the recorded count. `collector-proof.py` reads the first cycle of the new Pod. Local
-      tests qualify the path, but no live rotation has used it.
-      [Helper notes](security/operations/credential_containment/README.md#collector-recovery)
-
-- [x] Keep the PurpleAir sync from failing while its node downloads images. At 23:20 UTC on
-      December 3 a Pod waited 7 minutes for its node's download queue and failed the 300-second
-      deadline. The deadline is now 540 seconds, below the 600-second period, so `Forbid` skips
-      no run. The first run on it passed at 00:00 UTC on December 4. A Deployment replaced the
-      CronJob at 01:21 UTC on December 4, so image downloads no longer delay each run.
-      [Deadline change](tmp/tasks/dev/purpleair-deadline-1203/README.md) and
-      [December 2 downloads](tmp/tasks/dev/failure-runtime-pin-1202-Zt6rMw4q/README.md#batch-1-results-and-slow-image-downloads)
 
 - [WAIT] Repeat the alert-audit create-only PUT in code if Central read timeouts recur. On
   December 3 one Central run failed after three 30-second read timeouts. Botocore's own retry

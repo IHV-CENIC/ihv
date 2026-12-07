@@ -111,8 +111,12 @@ path.
 contract used by MCP, map, Splat, CVAT, and notebook image builds. Archives below 2 GiB retain
 the direct Skopeo path. The publisher converts larger archives once to the Skopeo directory
 transport. It uploads them through ordered 64 MiB Distribution API chunks, so a large layer
-cannot exceed the registry request-duration ceiling. The `splat/scripts/manifest_rendering.sh`
-file owns the immutable default image pin.
+cannot exceed the registry request-duration ceiling. Each unfinished blob keeps its upload
+location in the image directory. When an attempt fails or reaches its time limit, the next
+attempt reads the stored offset from the registry and continues the blob from that offset. A
+blob that the registry does not finalize starts again. The
+`image_archive_publisher_default_image` function in `k8s/images/k8s_runtime_images.sh` owns the
+immutable default image pin.
 
 ## Python failure helpers
 

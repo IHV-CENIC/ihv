@@ -153,16 +153,17 @@ JupyterHub without per-spawn package installs.
 
 The YOLO profile uses the immutable `yolo-jupyterhub` digest recorded in
 [config.yaml](k8s/config.yaml), built from
-[Dockerfile.yolo-jupyterhub](images/Dockerfile.yolo-jupyterhub). It starts from the CUDA 12
-notebook snapshot dated August 17, 2026. It inherits the Jupyter and PyTorch stack of that
-snapshot. It adds Ultralytics 8.4.228 plus the latest stable CVAT/export helper libraries. The
-image requests one GPU and inherits the public data mounts described below. Private CVAT server
-storage, server keys, task files, and recovery directories are not mounted into notebooks.
-Export an authorized CVAT dataset through CVAT and upload it into your own home directory. YOLO
-defaults to `/home/jovyan/datasets/cvat/yolo-dataset/data.yaml`. SAM3 uses personal model files
-under `/home/jovyan/models/sam3`; gated downloads require your personal provider account. No
-shared provider-token volume is mounted. Both profiles require West placement and GPU compute
-capability 7.5 or higher, as supported by their current PyTorch images.
+[Dockerfile.yolo-jupyterhub](images/Dockerfile.yolo-jupyterhub). It starts from the CUDA 13
+notebook snapshot dated December 7, 2026 (`cuda13-2026-12-07`). It inherits the Jupyter and
+PyTorch stack of that snapshot. It adds Ultralytics 8.4.228 plus the latest stable CVAT/export
+helper libraries. The image requests one GPU and inherits the public data mounts described
+below. Private CVAT server storage, server keys, task files, and recovery directories are not
+mounted into notebooks. Export an authorized CVAT dataset through CVAT and upload it into your
+own home directory. YOLO defaults to `/home/jovyan/datasets/cvat/yolo-dataset/data.yaml`. SAM3
+uses personal model files under `/home/jovyan/models/sam3`; gated downloads require your
+personal provider account. No shared provider-token volume is mounted. Both profiles require
+West placement and GPU compute capability 7.5 or higher, as supported by their current PyTorch
+images.
 
 The image mounts the four maintained YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser

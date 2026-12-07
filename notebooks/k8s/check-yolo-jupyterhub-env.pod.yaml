@@ -28,15 +28,15 @@ spec:
               print(f"{package}: OK")
 
           expected_versions = {
-              "Pillow": "12.3.0",
-              "numpy": "2.4.6",
+              "Pillow": "13.0.0",
+              "numpy": "2.5.5",
               "ultralytics": "8.4.228",
               "boto3": "1.43.74",
               "python-dotenv": "1.2.3",
               "pycocotools": "2.0.11",
               "opencv-python": "5.0.0.93",
-              "pandas": "3.0.5",
-              "matplotlib": "3.11.1",
+              "pandas": "3.1.2",
+              "matplotlib": "3.11.2",
           }
           for distribution, expected in expected_versions.items():
               actual = version(distribution)
