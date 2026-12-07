@@ -118,12 +118,31 @@ done.
         instance masks at the model input size, and the shim does not scale them to the frame.
         Semantic masks are not affected: on task `13` they span the full 1536 by 1536 frame. No
         instance checkpoint is staged yet, so check the instance masks when one is promoted.
-  - [ ] Step 5: move the shared web packages of the shims, gateway, and launcher. On December 7
-        the newest are fastapi 0.165.2 (pinned 0.141.1), uvicorn 0.55.0 (0.52.3), and pillow
-        13.0.0 (12.3.0). Pillow 13 is a major release. The shims call only `Image.open` and
-        `convert("RGB")`. The launcher pins older versions: fastapi 0.117.1, uvicorn 0.36.0,
-        and pillow 11.3.0. The gateway and YOLO26 requirements use lower bounds, so pin exact
-        versions there. The gateway base is still Python 3.14.7.
+  - [ ] Step 5: move the web packages to the newest releases. On December 7 these are fastapi
+        0.165.2, starlette 1.10.0, uvicorn 0.55.0 (uvloop 0.23.0, httptools 0.9.0, websockets
+        17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
+        shims call only `Image.open` and `convert("RGB")`. Roll out one image at a time, after
+        Step 4 is live.
+    - [ ] SAM3 shim: it pins fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0. Repeat the
+          task `13` canary, because Pillow decodes the frames.
+    - [ ] YOLO26 shim: it pins fastapi 0.141.1 and uvicorn 0.54.0. Its base already supplies
+          Pillow 13.0.0. Repeat the task `13` canary.
+    - [ ] Gateway: move the base from Python 3.14.7 to the newest stable Python,
+          `python:3.15.2-slim-trixie` (index
+          `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its
+          compiled packages ship Python 3.15 wheels. Pin exact versions in its requirements,
+          which use lower bounds.
+    - [ ] Launcher: it runs Python 3.12 on Debian bookworm, with fastapi 0.117.1, uvicorn
+          0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. GPU Jobs
+          check the launcher image digest, and saved runs must still retry. Read that contract
+          in the README before the base and the pins move. Use Python 3.15.2 if every package
+          ships a Python 3.15 wheel.
+  - [ ] Step 6: after Step 5, move to the releases that appeared during the upgrade. On
+        December 7 these are Ultralytics 8.4.229 (02:46 UTC), OpenCV 5.1.0.95 (the notebook
+        pins 5.0.0.93 and the shim 4.11.0.86), polars 2.2.0, and `nvidia-ml-py` 13.615.71. Also
+        check for a newer `cuda13` Jupyter tag. Repeat the task `13` canary. The SAM3 shim
+        stays on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On December 7
+        torch 2.15.0 has one, but torchvision 0.29.2 does not.
   - [x] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml` with
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.

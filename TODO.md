@@ -706,3 +706,9 @@ done.
   post-renderer at the next runner maintenance. No workload has mounted it since December 2.
   [Retired ReplicaSets](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md#mcp-qualification-and-retired-replicasets)
   Wait: the next runner maintenance.
+
+- [ ] Move the upstream JupyterHub profiles (Scipy, R, Julia, Tensorflow, Pytorch, Datascience,
+      Pyspark, and All Spark) from the `2026-08-17` snapshots to the newest. The profile test
+      says to keep them on the current snapshot. On December 7 the newest `cuda13` PyTorch tag
+      is `2026-12-07`. Do this after the CVAT stack upgrade in [yolo/TODO.md](yolo/TODO.md),
+      because the deploy changes the environment of every user of these profiles.
