@@ -1,19 +1,20 @@
 # The cuda13 Jupyter base supplies Python, torch, torchvision, NumPy, Pillow, pydantic, httpx,
 # and the other dependencies. The Dockerfile installs these exact versions with --no-deps, then
-# runs pip check. The web packages and OpenCV keep the versions of the previous image.
-annotated-doc==0.0.5
-fastapi==0.141.1
-httptools==0.8.0
+# runs pip check. OpenCV, polars, and nvidia-ml-py keep the versions of the previous image.
+annotated-doc==0.0.7
+fastapi==0.165.2
+httptools==0.9.0
 nvidia-ml-py==13.610.43
 opencv-python==4.11.0.86
+opentelemetry-api==1.46.1
 polars==1.43.0
 polars-runtime-32==1.43.0
-python-dotenv==1.2.2
-starlette==1.7.0
+python-dotenv==1.2.4
+starlette==1.10.0
 ultralytics==8.4.228
 ultralytics-platform==0.1.139
 ultralytics-thop==2.2.5
-uvicorn==0.54.0
-uvloop==0.22.1
+uvicorn==0.55.0
+uvloop==0.23.0
 watchfiles==1.3.0
-websockets==17.1
+websockets==17.4

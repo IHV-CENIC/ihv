@@ -132,9 +132,11 @@ done.
       Image `cvat-sam3-shim@sha256:732ed7bb` is built. On one RTX 2080 Ti its four task `13`
       replies are byte-identical to the live image. Next: repin and roll it out after Step 4.
       [SAM3 evidence](../tmp/tasks/yolo/sam3-step5-1207/README.md)
-    - [ ] YOLO26 shim: it pins fastapi 0.141.1 and uvicorn 0.54.0. Its base already supplies
-          Pillow 13.0.0. Add `opentelemetry-api` 1.46.1, which FastAPI 0.165 needs. Each new
-          pin has a Python 3.14 wheel. Repeat the task `13` canary.
+    - [/] YOLO26 shim: move fastapi 0.141.1 and uvicorn 0.54.0 to the newest. Its base already
+      supplies Pillow 13.0.0. The pins are committed, with `opentelemetry-api` 1.46.1, which
+      FastAPI 0.165 needs. Each new pin has a Python 3.14 wheel, and the other dependencies
+      resolve to the versions of the cuda13 base. Next: build the image, then compare it with
+      the Step 4 image on task `13`.
     - [/] Gateway: move the base from Python 3.14.7 to the newest stable Python,
       `python:3.15.2-slim-trixie` (index
       `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its compiled

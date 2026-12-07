@@ -36,7 +36,16 @@ def test_image_adds_pinned_packages_to_the_notebook_base() -> None:
     assert dockerfile.splitlines()[0] == notebook.splitlines()[0]
     assert "assert ultralytics.__version__ == '8.4.228'" in dockerfile
     pins = _pinned_install(YOLO26_DOCKERFILE, "yolo/yolo26_shim/requirements.txt")
-    for pin in ("ultralytics==8.4.228", "opencv-python==4.11.0.86", "fastapi==0.141.1"):
+    for pin in (
+        "ultralytics==8.4.228",
+        "opencv-python==4.11.0.86",
+        "fastapi==0.165.2",
+        "starlette==1.10.0",
+        "uvicorn==0.55.0",
+        "uvloop==0.23.0",
+        # FastAPI 0.165 needs the OpenTelemetry API, and the notebook base does not supply it.
+        "opentelemetry-api==1.46.1",
+    ):
         assert pin in pins
 
 
