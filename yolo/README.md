@@ -37,7 +37,7 @@ CVAT Community is deployed in the `ihv-cenic` namespace for human review and cor
 vineyard image labels.
 
 - URL: <https://cvat-ihv-cenic.nrp-nautilus.io/>
-- Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.73.0`.
+- Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.84.0`.
 - Deploy/update: `yolo/scripts/deploy_cvat.sh`
 - Configure S3 cloud storages: `yolo/scripts/configure_cvat_s3_cloudstorages.sh`
 - Configure the operator CLI token Secret: `yolo/scripts/configure_cvat_cli.sh`
@@ -65,8 +65,8 @@ application acceptance. Current source media is under `/ihv-s3/IHV_UPLOAD/_unsor
 and preserves the original dual-fisheye footage without a lossy transcode. CVAT 2.73 handles
 the former incomplete-import metadata edge case directly, so the old import-hook patch is no
 longer carried. Postgres, Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs.
-Analytics is disabled, but ClickHouse remains enabled because the `2.73.0` OCI chart fails
-template rendering when `clickhouse.enabled=false`.
+Analytics is disabled, but ClickHouse remains enabled. The `2.73.0` OCI chart failed template
+rendering when `clickhouse.enabled=false`, and the 2.84.0 upgrade kept that setting.
 
 The CVAT server uses the `jhub-hub-restart-email` Secret in the same namespace for
 authenticated SMTP. The custom server image provides `ihv_cvat_email_settings`, and the Helm
@@ -102,7 +102,7 @@ creators below retain the project sorted and output prefix contracts.
 These scripts require the project operator's Kubernetes access. Ordinary users use the CVAT
 interface or their own application credentials, not the shared operator token.
 
-The operator CLI is pinned to `cvat-cli==2.73.0`, matching the deployed server. The wrapper
+The operator CLI is pinned to `cvat-cli==2.84.0`, matching the deployed server. The wrapper
 reads its dedicated API access token only from the namespace `cvat-cli-access` Secret and
 exports it only to the child CLI process. It never writes a token to the repository or shell
 profile.
@@ -320,7 +320,7 @@ text prompting off to use the existing single-object workflow. A selected region
 limits the search to that region. The first text request loads a second model on CPU. Only the
 active model stays on the GPU, so mode changes can take additional time.
 
-The frontend build verifies the CVAT 2.73.0 source archive hash and applies
+The frontend build verifies the CVAT 2.84.0 source archive hash and applies
 [`cvat_ui/sam3-text-prompt.patch`](cvat_ui/sam3-text-prompt.patch). It runs the upstream
 TypeScript check and production build. The existing user-menu plugin remains installed. Rebuild
 both the `sam3` and `semantic-frontend` components with
