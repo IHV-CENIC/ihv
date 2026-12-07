@@ -64,7 +64,8 @@ cvat:
         - ReadWriteMany
       size: 100Gi
     server:
-      # Keep the API near its active West database and source files.
+      # Keep the API near its active West database and source files, and off hosts that
+      # rebooted or lost readiness often.
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -73,6 +74,18 @@ cvat:
                   - key: topology.kubernetes.io/region
                     operator: In
                     values: [us-west]
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: core-services
+                      - bak-hpc2.csub.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - fiona8-1.calit2.uci.edu
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
+                      - suncave-14
+                      - k8s-haosu-06.sdsc.optiputer.net
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes

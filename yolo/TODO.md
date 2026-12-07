@@ -69,6 +69,10 @@ done.
   - [WAIT] Verify imports, exports, YOLO inference, SAM3 click/text prompts, and native review
     controls before production rollout. Record the final versions and acceptance evidence.
     Wait: the candidate images above.
+  - [WAIT] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml`
+    with the upgrade. After the December 7 restart the server runs on `fiona8-1`, which
+    rebooted six times from November 29 to December 2. Wait: the upgrade rollout, because a
+    separate Helm upgrade restarts the server.
 
 - [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
   annotation workflow. Wait: the user's decision to deploy a new service.

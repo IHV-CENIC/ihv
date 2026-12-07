@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Keep the CVAT API server off the `core-services` excluded hosts in `cvat-values.yaml`, as
+  ClickHouse already is. The restarted server landed on `fiona8-1`, which rebooted six times
+  from November 29 to December 2. The change deploys with the next CVAT Helm upgrade, so it
+  causes no extra restart now.
+
 - Keep `map-dagster-artifacts-east` off `ucm-fiona01`. Its December 6 copy failed when that
   node went NotReady, and the node already has an exclusion entry for 387 not-Ready minutes in
   seven days.
