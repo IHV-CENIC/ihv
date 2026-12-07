@@ -19,7 +19,7 @@ IMAGE_WORKER_SOURCE = "launcher-image"
 IMAGE_WORKER_PATH = "/app/semantic-worker/worker.py"
 GPU_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub"
-    "@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7"
+    "@sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7"
 )
 RUNTIME_KEY = "_cvat/tests/sam3/semantic-i360-p-20260724/runtime/sam3-runtime-2345a4ad.tar.gz"
 MODEL_KEY = "_cvat/models/sam3/sam3.pt"
@@ -199,6 +199,8 @@ def gpu_job(name: str, spec: dict, parallelism: int) -> dict:
         raise ValueError("Unknown semantic worker source")
     image_worker = source == IMAGE_WORKER_SOURCE
     worker = "/image-worker/worker.py" if image_worker else "/scripts/worker.py"
+    # The SAM3 runtime imports pkg_resources. Setuptools 82.0.0 removed that module, and the
+    # December 7 SAM3 image does not include it. Setuptools 81.0.0 is the last release with it.
     script = (
         """set -euo pipefail
 mkdir -p /work/runtime
@@ -207,7 +209,8 @@ python -m pip install --no-cache-dir --no-deps /work/runtime
 python -m pip install --no-cache-dir --no-deps \
   'timm==1.0.30' 'ftfy==6.1.1' 'iopath==0.1.10' \
   'einops==0.8.2' 'pycocotools==2.0.11' \
-  'zstandard==0.25.0' 'portalocker==4.4.0'
+  'zstandard==0.25.0' 'portalocker==4.4.0' \
+  'setuptools==81.0.0'
 read -r STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS < <(
   python -c 'import json,os
 x=json.loads(os.environ["SHARDS_JSON"])[int(os.environ["JOB_COMPLETION_INDEX"])]

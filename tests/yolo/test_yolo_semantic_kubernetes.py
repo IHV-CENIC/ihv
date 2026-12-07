@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -147,6 +148,36 @@ def test_image_worker_rejects_an_unpinned_run(launcher, field, value, message):
     spec[field] = value
     with pytest.raises(ValueError, match=message):
         jobs.gpu_job("gpu", spec, 1)
+
+
+@pytest.mark.parametrize("worker_source", ["configmap", "launcher-image"])
+def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher, worker_source):
+    """Install a Setuptools release that ships pkg_resources before the worker starts.
+
+    The SAM3 runtime archive imports pkg_resources in sam3/model_builder.py. Setuptools
+    82.0.0 removed that module, and the December 7 SAM3 image does not include it.
+    """
+    from yolo.semantic_launcher import jobs
+
+    spec = {
+        "id": "a" * 20,
+        "launcher_image": "registry.example/launcher@sha256:" + "a" * 64,
+        "gpu_image": "pinned-gpu",
+        "segment_counts": [1],
+        "model_etag": "model-etag",
+        "runtime_etag": "runtime-etag",
+        "worker_source": worker_source,
+        "profile_hashes": {"worker.py": "b" * 64},
+    }
+    pod = jobs.gpu_job("gpu", spec, 1)["spec"]["template"]["spec"]
+    script = pod["containers"][0]["args"][0]
+    pins = list(re.finditer(r"'setuptools==(\d+)\.\d+\.\d+'", script))
+    # One exact pin, from a release before 82.0.0, which removed pkg_resources.
+    assert len(pins) == 1
+    assert int(pins[0].group(1)) < 82
+    worker_start = re.search(r"^python /\S+/worker\.py$", script, re.MULTILINE)
+    assert worker_start is not None
+    assert pins[0].start() < worker_start.start()
 
 
 @pytest.mark.parametrize(
