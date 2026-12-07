@@ -2,6 +2,10 @@
 
 ## 2026-12-06
 
+- Make the YOLO26 shims' model-sync init containers name a missing `best.pt` or `model.json`
+  and the S3 prefix they synced. On December 7 the instance shim's init container exited 1 with
+  an empty log, because no instance checkpoint is staged yet.
+
 - Make the CVAT image build wait as long as its Job deadline (4 hours by default), not 60
   minutes. On December 7 the SAM3 build Job was still publishing when the 60-minute wait ended,
   so the script reported a failure and printed no digest. A failed Job still ends the wait

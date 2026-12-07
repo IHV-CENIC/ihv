@@ -111,7 +111,10 @@ done.
         still runs Python 3.11, torch 2.2.2+cu121, and numpy 1.26.4 from its staged base.
   - [ ] Decide whether to keep the 8.4.121 predict settings in the YOLO26 shim. Score the
         8.4.228 defaults on the GPS YOLO scorecard, then remove the settings if the defaults
-        score as well.
+        score as well. Also check `retina_masks`. With `False`, Ultralytics 8.4.228 returns
+        instance masks at the model input size, and the shim does not scale them to the frame.
+        Semantic masks are not affected: on task `13` they span the full 1536 by 1536 frame. No
+        instance checkpoint is staged yet, so check the instance masks when one is promoted.
   - [ ] Step 5: move the shared web packages of the shims, gateway, and launcher. On December 7
         the newest are fastapi 0.165.2 (pinned 0.141.1), uvicorn 0.55.0 (0.52.3), and pillow
         13.0.0 (12.3.0). Pillow 13 is a major release.

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import subprocess
 
 import pytest
 import yaml
@@ -308,3 +310,59 @@ def test_image_adds_only_ultralytics_to_the_staged_base() -> None:
     # The staged base keeps stale typing-extensions metadata, so pip check fails there.
     assert not any(line.strip() == "pip check" for line in dockerfile.splitlines())
     assert "assert ultralytics.__version__ == '8.4.228'" in dockerfile
+
+
+def _model_sync_script(deployment: str, model_dir: Path) -> str:
+    """Return a shim Deployment's model-sync script, writing to ``model_dir``."""
+    documents = yaml.safe_load_all(Path("yolo/k8s/cvat-yolo26-shims.yaml").read_text())
+    manifest = next(
+        document
+        for document in documents
+        if document
+        and document["kind"] == "Deployment"
+        and document["metadata"]["name"] == deployment
+    )
+    (init,) = manifest["spec"]["template"]["spec"]["initContainers"]
+    assert init["command"] == ["sh", "-ceu"]
+    return init["args"][0].replace("/models/yolo26", str(model_dir))
+
+
+@pytest.mark.parametrize("deployment", ["cvat-yolo26-sem-shim", "cvat-yolo26-seg-shim"])
+@pytest.mark.parametrize("staged", [(), ("best.pt",), ("best.pt", "model.json")])
+def test_model_sync_names_a_missing_model_file(
+    tmp_path: Path, deployment: str, staged: tuple[str, ...]
+) -> None:
+    """A shim with no staged model must say which file the S3 prefix lacks.
+
+    On December 7 the instance shim's init container exited 1 with an empty log, because its
+    prefix held no model and the file checks fail without a message.
+    """
+    model_dir = tmp_path / "models"
+    model_dir.mkdir()
+    stub_dir = tmp_path / "bin"
+    stub_dir.mkdir()
+    # The stub stands in for a sync that copies only the staged files.
+    (stub_dir / "aws").write_text(
+        "#!/bin/sh\n" + "".join(f'printf x > "{model_dir / name}"\n' for name in staged)
+    )
+    (stub_dir / "aws").chmod(0o755)
+    result = subprocess.run(
+        ["sh", "-ceu", _model_sync_script(deployment, model_dir)],
+        capture_output=True,
+        text=True,
+        env={
+            "PATH": f"{stub_dir}{os.pathsep}{os.environ['PATH']}",
+            "YOLO26_S3_BUCKET": "ihv-cenic",
+            "YOLO26_S3_PREFIX": "_cvat/models/example",
+        },
+        check=False,
+    )
+
+    if staged == ("best.pt", "model.json"):
+        assert (result.returncode, result.stderr) == (0, "")
+        return
+    missing = next(name for name in ("best.pt", "model.json") if name not in staged)
+    assert result.returncode == 1
+    assert result.stderr == (
+        f"Missing {model_dir / missing} after syncing s3://ihv-cenic/_cvat/models/example/\n"
+    )

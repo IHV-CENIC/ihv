@@ -72,8 +72,12 @@ spec:
               aws ${endpoint_args} s3 sync \
                 "s3://${YOLO26_S3_BUCKET}/${YOLO26_S3_PREFIX}/" /models/yolo26 \
                 --only-show-errors
-              test -s /models/yolo26/best.pt
-              test -s /models/yolo26/model.json
+              for file in best.pt model.json; do
+                if [ ! -s "/models/yolo26/${file}" ]; then
+                  echo "Missing /models/yolo26/${file} after syncing s3://${YOLO26_S3_BUCKET}/${YOLO26_S3_PREFIX}/" >&2
+                  exit 1
+                fi
+              done
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -227,8 +231,12 @@ spec:
               aws ${endpoint_args} s3 sync \
                 "s3://${YOLO26_S3_BUCKET}/${YOLO26_S3_PREFIX}/" /models/yolo26 \
                 --only-show-errors
-              test -s /models/yolo26/best.pt
-              test -s /models/yolo26/model.json
+              for file in best.pt model.json; do
+                if [ ! -s "/models/yolo26/${file}" ]; then
+                  echo "Missing /models/yolo26/${file} after syncing s3://${YOLO26_S3_BUCKET}/${YOLO26_S3_PREFIX}/" >&2
+                  exit 1
+                fi
+              done
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
