@@ -711,4 +711,7 @@ done.
       Pyspark, and All Spark) from the `2026-08-17` snapshots to the newest. The profile test
       says to keep them on the current snapshot. On December 7 the newest `cuda13` PyTorch tag
       is `2026-12-07`. Do this after the CVAT stack upgrade in [yolo/TODO.md](yolo/TODO.md),
-      because the deploy changes the environment of every user of these profiles.
+      because the deploy changes the environment of every user of these profiles. The custom
+      SAM3 and Sensor Data profile images also start from `2026-08-17` snapshots
+      (`notebooks/images/Dockerfile.sam3-jupyterhub` and `Dockerfile.sensor-jupyterhub`). Move
+      them in the same deploy.

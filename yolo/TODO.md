@@ -133,17 +133,20 @@ done.
       `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its compiled
       packages ship Python 3.15 wheels. Commit `bace996e` pins 20 exact versions. Next: build
       the image, then roll it out after Step 4 and check a detector call through the gateway.
-    - [ ] Launcher: it runs Python 3.12 on Debian bookworm, with fastapi 0.117.1, uvicorn
-          0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. GPU Jobs
-          check the launcher image digest, and saved runs must still retry. Read that contract
-          in the README before the base and the pins move. Use Python 3.15.2 if every package
-          ships a Python 3.15 wheel.
+    - [/] Launcher: it runs Python 3.12.14 on Debian 12 with ffmpeg 5.1.9, fastapi 0.117.1,
+      uvicorn 0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. Each
+      saved run keeps its launcher digest, so a retry uses the old image, and the registry must
+      keep that image. All 48 newest packages ship Python 3.15 wheels, so use Python 3.15.2.
+      Its trixie base moves ffmpeg to 7.1.5. Next: compare the frames that both images decode
+      from one video, then pin the image and roll it out.
+      [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
   - [ ] Step 6: after Step 5, move to the releases that appeared during the upgrade. On
         December 7 these are Ultralytics 8.4.229 (02:46 UTC), OpenCV 5.1.0.95 (the notebook
-        pins 5.0.0.93 and the shim 4.11.0.86), polars 2.2.0, and `nvidia-ml-py` 13.615.71. Also
-        check for a newer `cuda13` Jupyter tag. Repeat the task `13` canary. The SAM3 shim
-        stays on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On December 7
-        torch 2.15.0 has one, but torchvision 0.29.2 does not.
+        pins 5.0.0.93 and the shim 4.11.0.86), polars 2.2.0, and `nvidia-ml-py` 13.615.71. The
+        notebook also pins boto3 1.43.74 and `python-dotenv` 1.2.3 from August. The newest are
+        1.44.19 and 1.2.4. Also check for a newer `cuda13` Jupyter tag. Repeat the task `13`
+        canary. The SAM3 shim stays on Python 3.14.10 until torchvision ships a Python 3.15
+        wheel. On December 7 torch 2.15.0 has one, but torchvision 0.29.2 does not.
   - [x] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml` with
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.
