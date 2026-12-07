@@ -80,7 +80,7 @@ done.
   files and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
   which save file proofs in each batch. With 32 checkers one batch takes about 4 to 5 hours, so
-  the first receipt comes in the December 8 or December 9 run.
+  the first receipt comes in the December 9 run.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [x] Run the early East copy `ihv-data-mirror-east-early-1204c` from the CronJob template.
         It ended at its 20-hour deadline at 23:23:54 UTC on December 4, as the user chose. It
@@ -132,10 +132,14 @@ done.
     [Batches and projection](tmp/tasks/dev/east-natural-copy-1205/README.md#batches-1-and-2)
     The December 5 run reached its deadline at 06:13 UTC on December 6 after 2 batches matched.
     The December 6 run on `9d505b8a` reached `reused-proofs` at 11:14 UTC, 61 minutes after its
-    start, with 26,159 files and 1.11 TB. By 23:28 UTC it matched 3 more batches of 54,626
-    files with 0 differences. Peak working set was 1.88 GiB of the 2 GiB limit.
-    [Due waits](tmp/tasks/dev/waits-check-1206/README.md#east-natural-copy) Wait: the first
-    full East receipt, about December 8 or 9. Observer PID 64559 saves the December 6 run log.
+    start, with 26,159 files and 1.11 TB. It matched 4 batches of 65,790 files with 0
+    differences. It reached its deadline at 06:13 UTC on December 7, in the destination
+    checksums of batch 5. Peak working set was 1.88 GiB of the 2 GiB limit, with page cache,
+    and resident memory 1.35 GiB. CPU averaged 0.16 cores, 0.28 at p95.
+    [Due waits](tmp/tasks/dev/waits-check-1206/README.md#east-natural-copy),
+    [December 6 resources](tmp/tasks/dev/east-natural-copy-1206/east-resources-1206-run.txt)
+    Wait: the first full East receipt. A batch holds at least 512 GiB, so at least 3.3 of 8.93
+    TB have proofs. At 4 batches a day, the receipt comes in the December 9 run.
   - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
         every directory under `/mirror`, so each batch walked all 40,879 East directories from
         the West node, and one unreadable directory outside the batch failed the comparison.
@@ -418,9 +422,10 @@ done.
   keys. The repository writer now runs the wrapper with the log-only settings, and the writer
   and reader pin `a956b80b`. The reader stays unwrapped, because it must have no credentials.
   The writer usually stops at its deadline, so it will save about one bundle of up to 1 MiB a
-  day. [Wrapper in the writer](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md) A script patches
-  the live writer container after observer PID 64559 exits and before 09:45 UTC on December 7.
-  Until then, the sweeper keeps exit-code failures and the observer saves running log tails.
+  day. [Wrapper in the writer](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md) The script
+  patched the live writer container at 06:15 UTC on December 7, after the December 6 run ended.
+  The live container matches the committed manifest, apart from server defaults. The CronJob
+  kept its UID and `suspend: false`.
   [Guard conflict](tmp/tasks/dev/east-mirror-eviction-1203/README.md#wrapper-guard-conflict)
   Seed copies run from the mirror CronJobs, so the same decision covers the seeds. The 11
   one-off manifests start no live run. Wrap one only when a task starts it again. Their S3 Jobs
@@ -428,9 +433,9 @@ done.
   [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
   [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
-  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the live writer
-  patch after the December 6 run, then the first wrapped run at 10:13 UTC on December 7, and
-  the subtask below.
+  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the first wrapped
+  run, which starts at 10:13 UTC on December 7 and saves its bundle at its deadline, about
+  06:13 UTC on December 8. Also wait for the subtask below.
   - [WAIT] Wrap the five other data-protection CronJobs: `chirpstack-archive-backup-east`,
     `map-dagster-artifacts-east`, `qdrant-snapshot-east`, `regional-s3-artifacts-central`, and
     `regional-s3-artifacts-east`. At 09:30 UTC on December 3,
