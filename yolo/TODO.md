@@ -139,20 +139,18 @@ done.
           December 7. A semantic detector call through the gateway returned the 76 task `13`
           shapes, byte-identical to the Step 5 canary, and the CVAT checks passed.
           [Gateway evidence](../tmp/tasks/yolo/gateway-step5-1207/README.md)
-    - [/] Launcher: it runs Python 3.12.14 on Debian 12 with ffmpeg 5.1.9, fastapi 0.117.1,
-      uvicorn 0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. Each
-      saved run keeps its launcher digest, so a retry uses the old image, and the registry must
-      keep that image. All 48 newest packages ship Python 3.15 wheels. The Dockerfile now uses
-      the gateway base, Python 3.15.2 on Debian 13, and installs the 48 exact versions. Image
-      `cvat-semantic-launcher@sha256:4501cb5c` is built with ffmpeg 7.1.6, and its in-cluster
-      Kubernetes check passed. Its segments failed the comparison rules, because ffmpeg 7.1
-      keeps the full color range of the camera source, but ffmpeg 5.1 converted it to the
-      limited range. With `out_range=tv`, the new image decodes the first 60 frames identically
-      to the old image, and the old image does not change. `media.py` now names that range.
-      Next: rebuild the image, rerun the segment comparison, then roll it out. After a rollout,
-      remove the kubernetes 36 token workaround in `kubernetes_runtime.py`, because client 37
-      stores the token under `BearerToken`.
-      [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
+    - [x] Launcher: move from Python 3.12.14 on Debian 12 (ffmpeg 5.1.9) to the gateway base,
+          Python 3.15.2 on Debian 13 (ffmpeg 7.1.6), with 48 exact versions. `media.py` names
+          the limited output range, because ffmpeg 7.1 keeps the full range of the camera
+          source. The rebuilt image passed the segment comparison: two segments decode
+          identically, the others average 78 and 87 dB, and all 12 samples match. The launcher
+          uses `cvat-semantic-launcher@sha256:9c5fa740` since 08:22 UTC on December 7. Its
+          reconciler reads the saved runs without an error, and the CVAT check passed. Each
+          saved run keeps its launcher digest, so the registry must keep the old images.
+          [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
+    - [/] Remove the kubernetes 36 token workaround in `kubernetes_runtime.py`. Client 37.0.3
+      stores the in-cluster token under `BearerToken`, so the workaround does nothing. Then
+      rebuild the launcher, check its Kubernetes access in the cluster, and roll it out.
   - [/] Step 6: after Step 5, move to the releases that appeared during the upgrade. The shim
     sources now pin Ultralytics 8.4.229, OpenCV 5.1.0.95, polars 2.2.0, and `nvidia-ml-py`
     13.615.71. The notebook sources pin Ultralytics 8.4.229, OpenCV 5.1.0.95, boto3 1.44.19,

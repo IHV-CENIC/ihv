@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+- Move the CVAT semantic launcher to Python 3.15.2 on Debian 13 with ffmpeg 7.1.6 and the 48
+  newest package versions (`cvat-semantic-launcher@sha256:9c5fa740`). Against the old image,
+  all 2,760 frames of the inspected i360 source give the same 4 segments. Two segments decode
+  identically, the other two average 78 and 87 dB, and all 12 review samples have the same
+  pixel values. After the rollout the reconciler read the saved runs without an error, and the
+  CVAT check passed. [Launcher evidence](tmp/tasks/yolo/launcher-step5-1207/README.md)
 - Move the CVAT serverless gateway to Python 3.15.2 (`python:3.15.2-slim-trixie`) with the 20
   exact versions of commit `bace996e` (`cvat-serverless-gateway@sha256:073a0736`). The rolling
   update replaced both Pods without downtime. A semantic detector call through the gateway
