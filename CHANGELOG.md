@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+- All five wrapped data-protection CronJobs passed a natural run on runtime `9e6df983`. The
+  last one, `map-dagster-artifacts-east`, passed at 11:21 UTC. Its Pod was gone a minute later,
+  but `latest-success` on the East claim names its receipt of 144,976 checked files.
+  [Evidence](tmp/tasks/dev/waits-check-1207/README.md#dagster-east-run)
 - Build the YOLO, SAM3, and nerfstudio notebook images from their tracked Dockerfiles.
   `notebooks/scripts/sync_image_build_context.sh <profile>` fills the ConfigMap
   `<profile>-jupyterhub-build-context`, and each build Job copies it into its Kaniko context.

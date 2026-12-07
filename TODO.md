@@ -287,68 +287,72 @@ done.
   [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
   [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the first wrapped
   run, which starts at 10:13 UTC on December 7 and saves its bundle at its deadline, about
-  06:13 UTC on December 8. Also wait for the subtask below.
-  - [WAIT] Wrap the five other data-protection CronJobs: `chirpstack-archive-backup-east`,
-    `map-dagster-artifacts-east`, `qdrant-snapshot-east`, `regional-s3-artifacts-central`, and
-    `regional-s3-artifacts-east`. At 09:30 UTC on December 3,
-    `chirpstack-archive-backup-east-29938170` ran for its full 30-minute deadline and left no
-    log. Its runs normally take 2 to 4 minutes. The rclone wrapper uses POSIX `sh`, so the two
-    rclone CronJobs can run it. Check the Python and mirror images before choosing their
-    wrapper.
-    [Evening check and list](tmp/tasks/dev/data-protection-check-1203-evening/README.md) The
-    rclone wrapper also lost the log on `SIGTERM`, because its trap waited for the command. It
-    now forwards `SIGTERM`, waits up to 10 seconds, and uploads the log one time. A probe Pod
-    on runtime `655f981b` proved the upload in the cluster on December 3, and a probe on the
-    noise-fix runtime `47d2eaeebd77` left a clean Pod log. Wrap each CronJob on the current pin
-    `ad305d56` first, with the wrapper as the container's main process, so natural runs qualify
-    the wrap apart from the runtime. All five run the wrapper from 21:50 UTC on December 3. The
-    first natural ChirpStack run on the wrapper passed at 22:30 UTC on December 3.
-    [ChirpStack run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-chirpstack-run)
-    Verify the first natural run of `map-dagster-artifacts-east` at 04:13 and the regional
-    copies at 05:37 and 05:47 UTC on December 4. Check that each run passes and that a failed
-    run leaves its log under `_logs/job/ihv-cenic/<name>/`. The `qdrant-snapshot-east` run at
-    03:43 UTC failed in 5 seconds, because its node `ucm-fiona01` was not Ready and Qdrant was
-    down. The wrapper ran and kept the traceback.
-    [Qdrant run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-qdrant-run) On
-    December 4 the Central copy passed. The East copy failed, because `ucm-fiona01` went
-    NotReady at 06:34 UTC and its Pod was evicted. Both failed runs kept complete bundles under
-    `_logs/job/ihv-cenic/`. Both regional CronJobs now avoid the `core-services` hosts, and the
-    manual East copy passed at 07:54 UTC with 0 differences.
-    [Regional copies](tmp/tasks/dev/regional-copy-nodes-1204/README.md) The first natural
-    `map-dagster-artifacts-east` run passed at 11:12 UTC on December 4 with 0 differences for
-    142,651 files, so all five CronJobs had a first natural run.
-    [Dagster run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-dagster-run)
-    The repository now pins runtime `e445cdde`, which holds the `9d62ee0af657` changes: the
-    deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On December 4
-    its wrapper probes passed as on December 3. The newer runtime `9e6df983` keeps these
-    changes, and its wrapper probes passed on December 4. After the December 5 checks of
-    `ad305d56`, move these five CronJobs live to `9e6df983` with the batch move.
-    [Probes](tmp/tasks/dev/runtime-batch-qualify-1204/README.md#wrapper-probes)
-    [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Each of the
-    five Pods sets `terminationGracePeriodSeconds: 60`, which holds the 10-second grace, 2
-    seconds, and the 30-second upload. These CronJobs send no alert.
-    [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python wrapper had
-    the same gap and now uses the same limits, so the pin also carries it to
-    `qdrant-snapshot-east`. A probe on that runtime, `9c8738e0107c`, saved the log in 12
-    seconds on December 3. That CronJob sets `PERSIST_HELPER_TIMEOUT_SECONDS=30`, live and in
-    the repository. [Move plan](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md) The
-    evening list also named `cvat-coordinated-backup-east`, because it read only the first
-    command word. That CronJob runs the Python wrapper from its `ihv-alert-audit-backup` image,
-    and its `timeout 1100` ends the command before the 1,200-second deadline. It gets the new
-    wrapper with its next image pin.
-    [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md) The batch move put all
-    five on runtime `9e6df983` at 05:28 UTC on December 5. The ChirpStack backup and both
-    regional copies passed on it the same morning.
-    [Move](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#move-december-5) On December
-    6 `qdrant-snapshot-east` passed on `9e6df983` at 03:43 UTC.
-    `map-dagster-artifacts-east-29942173` failed at 07:06 UTC, because its node `ucm-fiona01`
-    went NotReady at 07:02 UTC. Its bundle keeps the events but no container log, because the
-    kubelet was unreachable.
-    [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983) The
-    `dagster-artifacts-east` node profile now excludes `ucm-fiona01`, live from 00:46 UTC on
-    December 7. Run `map-dagster-artifacts-east-29943613` started at 04:13 UTC on December 7 on
-    `k8s-haosu-07.sdsc.optiputer.net`. Wait: the end of that run, near 11:00 UTC, because the
-    December 5 run took about 7 hours.
+  06:13 UTC on December 8.
+  - [x] Wrap the five other data-protection CronJobs: `chirpstack-archive-backup-east`,
+        `map-dagster-artifacts-east`, `qdrant-snapshot-east`, `regional-s3-artifacts-central`,
+        and `regional-s3-artifacts-east`. At 09:30 UTC on December 3,
+        `chirpstack-archive-backup-east-29938170` ran for its full 30-minute deadline and left
+        no log. Its runs normally take 2 to 4 minutes. The rclone wrapper uses POSIX `sh`, so
+        the two rclone CronJobs can run it. Check the Python and mirror images before choosing
+        their wrapper.
+        [Evening check and list](tmp/tasks/dev/data-protection-check-1203-evening/README.md)
+        The rclone wrapper also lost the log on `SIGTERM`, because its trap waited for the
+        command. It now forwards `SIGTERM`, waits up to 10 seconds, and uploads the log one
+        time. A probe Pod on runtime `655f981b` proved the upload in the cluster on December 3,
+        and a probe on the noise-fix runtime `47d2eaeebd77` left a clean Pod log. Wrap each
+        CronJob on the current pin `ad305d56` first, with the wrapper as the container's main
+        process, so natural runs qualify the wrap apart from the runtime. All five run the
+        wrapper from 21:50 UTC on December 3. The first natural ChirpStack run on the wrapper
+        passed at 22:30 UTC on December 3.
+        [ChirpStack run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-chirpstack-run)
+        Verify the first natural run of `map-dagster-artifacts-east` at 04:13 and the regional
+        copies at 05:37 and 05:47 UTC on December 4. Check that each run passes and that a
+        failed run leaves its log under `_logs/job/ihv-cenic/<name>/`. The
+        `qdrant-snapshot-east` run at 03:43 UTC failed in 5 seconds, because its node
+        `ucm-fiona01` was not Ready and Qdrant was down. The wrapper ran and kept the
+        traceback.
+        [Qdrant run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-qdrant-run)
+        On December 4 the Central copy passed. The East copy failed, because `ucm-fiona01` went
+        NotReady at 06:34 UTC and its Pod was evicted. Both failed runs kept complete bundles
+        under `_logs/job/ihv-cenic/`. Both regional CronJobs now avoid the `core-services`
+        hosts, and the manual East copy passed at 07:54 UTC with 0 differences.
+        [Regional copies](tmp/tasks/dev/regional-copy-nodes-1204/README.md) The first natural
+        `map-dagster-artifacts-east` run passed at 11:12 UTC on December 4 with 0 differences
+        for 142,651 files, so all five CronJobs had a first natural run.
+        [Dagster run](tmp/tasks/dev/data-protection-wrap-1203/README.md#first-natural-dagster-run)
+        The repository now pins runtime `e445cdde`, which holds the `9d62ee0af657` changes: the
+        deadline upload, the 30-second upload limit, and `FAILURE_LOG_HIDE_S3_KEYS`. On
+        December 4 its wrapper probes passed as on December 3. The newer runtime `9e6df983`
+        keeps these changes, and its wrapper probes passed on December 4. After the December 5
+        checks of `ad305d56`, move these five CronJobs live to `9e6df983` with the batch move.
+        [Probes](tmp/tasks/dev/runtime-batch-qualify-1204/README.md#wrapper-probes)
+        [Wrap order and ChirpStack](tmp/tasks/dev/data-protection-wrap-1203/README.md) Each of
+        the five Pods sets `terminationGracePeriodSeconds: 60`, which holds the 10-second
+        grace, 2 seconds, and the 30-second upload. These CronJobs send no alert.
+        [Wrapper change](tmp/tasks/dev/rclone-wrapper-term-1203/README.md) The Python wrapper
+        had the same gap and now uses the same limits, so the pin also carries it to
+        `qdrant-snapshot-east`. A probe on that runtime, `9c8738e0107c`, saved the log in 12
+        seconds on December 3. That CronJob sets `PERSIST_HELPER_TIMEOUT_SECONDS=30`, live and
+        in the repository. [Move plan](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md)
+        The evening list also named `cvat-coordinated-backup-east`, because it read only the
+        first command word. That CronJob runs the Python wrapper from its
+        `ihv-alert-audit-backup` image, and its `timeout 1100` ends the command before the
+        1,200-second deadline. It gets the new wrapper with its next image pin.
+        [Python wrapper](tmp/tasks/dev/python-wrapper-term-1203/README.md) The batch move put
+        all five on runtime `9e6df983` at 05:28 UTC on December 5. The ChirpStack backup and
+        both regional copies passed on it the same morning.
+        [Move](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#move-december-5) On
+        December 6 `qdrant-snapshot-east` passed on `9e6df983` at 03:43 UTC.
+        `map-dagster-artifacts-east-29942173` failed at 07:06 UTC, because its node
+        `ucm-fiona01` went NotReady at 07:02 UTC. Its bundle keeps the events but no container
+        log, because the kubelet was unreachable.
+        [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983)
+        The `dagster-artifacts-east` node profile now excludes `ucm-fiona01`, live from 00:46
+        UTC on December 7. Run `map-dagster-artifacts-east-29943613` started at 04:13 UTC on
+        December 7 on `k8s-haosu-07.sdsc.optiputer.net`. It passed at 11:21 UTC. Its Pod was
+        gone a minute later, but `latest-success` on the East claim names its receipt of
+        144,976 checked files. Thus all five CronJobs passed a natural run on `9e6df983`.
+        [Dagster run](tmp/tasks/dev/waits-check-1207/README.md#dagster-east-run)
   - [x] Keep the S3 keys away from the copy commands that do not use S3. With
         `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove the keys from the command's
         environment. The Dagster and Qdrant CronJobs set it live from 22:11 UTC December 3. It
