@@ -181,13 +181,15 @@ done.
 
 ### Priority
 
-- [/] Restore the CVAT coordinated backup after CVAT task `41` grew its cloud inventory. The
-  December 6 run verified 1,271,252,856 bytes in 337 objects in 8 minutes. Task `41` adds 178
-  raw fisheye PNGs (3.31 GB), so the December 7 manual run failed the 2 GiB total-byte limit.
-  Raise the limit to 8 GiB and the Job deadline from 20 minutes to one hour. Build the
-  `alert-audit-backup` image, repin the CronJob, and redeploy it with `--enable`. Then run one
-  Job before the CVAT 2.84.0 rollout and record its time and bytes.
-  [Failed run](tmp/tasks/yolo/cvat-284-1207/backup.log)
+- [x] Restore the CVAT coordinated backup after CVAT task `41` grew its cloud inventory. The
+      December 6 run verified 1,271,252,856 bytes in 337 objects in 8 minutes. Task `41` adds
+      178 raw fisheye PNGs (3.31 GB), so the December 7 manual run failed the 2 GiB total-byte
+      limit. The limit is now 8 GiB, and the Job deadline is one hour. The CronJob runs
+      `ihv-alert-audit-backup@sha256:6c65339c` (CI job 206962). A manual Job from it verified
+      4,581,444,387 bytes in 515 objects in 15.5 minutes, with the first East upload of the new
+      objects. Watch the run time if the inventory grows toward 8 GiB.
+      [Failed run](tmp/tasks/yolo/cvat-284-1207/backup.log) ·
+      [Passing run](tmp/tasks/yolo/cvat-284-1207/backup-2.log)
 
 - [x] Bound the native build Job inventory in `NativeBuild.require_idle`. It reads all 2,147
       Jobs in `ihv-cenic` (54 MB of JSON on December 5) to find the `ihv-review-` build Jobs.

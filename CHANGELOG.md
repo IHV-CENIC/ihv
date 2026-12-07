@@ -5,7 +5,10 @@
 - Raise the CVAT coordinated backup's cloud byte limit from 2 GiB to 8 GiB and its Job deadline
   from 20 minutes to one hour. CVAT task `41` added 178 raw fisheye PNGs (3.31 GB) to the 1.27
   GB that the December 6 run verified in 8 minutes. A manual run on December 7 then failed the
-  total-byte check. [Failed run](tmp/tasks/yolo/cvat-284-1207/backup.log)
+  total-byte check. The rebuilt image (`ihv-alert-audit-backup@sha256:6c65339c`) then verified
+  4,581,444,387 bytes in 515 objects in 15.5 minutes.
+  [Failed run](tmp/tasks/yolo/cvat-284-1207/backup.log) ·
+  [Passing run](tmp/tasks/yolo/cvat-284-1207/backup-2.log)
 
 - Prepare the CVAT 2.84.0 upgrade. The chart, server, UI base, UI source, `cvat-cli`, and the
   launcher's CLI now pin 2.84.0, and a new test keeps them on one release. The SAM3 text-prompt
