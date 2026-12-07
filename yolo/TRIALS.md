@@ -1247,6 +1247,26 @@ No check saved annotations. All shims went back to zero replicas, and the CVAT c
 Task `42` stays until the user approves its deletion. The detailed local evidence is in
 [the rollout record](../tmp/tasks/yolo/cvat-284-1207/README.md).
 
+## SAM3 shim on torch 2.15.0, December 7
+
+The new image `cvat-sam3-shim@sha256:1a35292d` runs Python 3.14.10, torch 2.15.0+cu132,
+torchvision 0.29.2, and transformers 5.26.0. The old image ran torch 2.13.0+cu130 and
+transformers 5.15.0. Both canaries used the deployment's Pod template on an NVIDIA A10 and task
+`13`, frame 0.
+
+- **Shapes:** each of the four cases returned the same shape count: 114 for the `leaf` text,
+  125 for the `leaf` text with a click, 1 for a click only, and 79 for the `canopy` text with a
+  click.
+- **Masks:** all 317 non-empty masks matched a mask from the old image with IoU of at least
+  0.9. The mean IoU per case was 0.9995 to 1.0.
+- **Scores:** the top score of each case changed by at most 0.000004.
+- **Runtime:** the image lists the same CUDA architectures, from `sm_75` to `sm_120`. It made
+  no Hub or kernel download. It logs one new config deprecation notice for
+  `memory_attention_rope_theta`.
+
+The repinned deployment passed the CVAT check with SAM3 running, and SAM3 is parked again. The
+detailed local evidence is in [the Step 2 record](../tmp/tasks/yolo/sam3-step2-1207/README.md).
+
 ## SAM3 Pending investigation, October 30
 
 The same Pod shown in the report was created at 1:22:43 PM Pacific and assigned to

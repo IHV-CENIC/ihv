@@ -90,11 +90,12 @@ done.
   - [x] Document that the semantic frontend build needs the local `aws` CLI. Its context is too
         large for the ConfigMap fallback, and the build failed with `RequestEntityTooLarge` on
         December 7. The upload helper already reports the missing CLI before the fallback.
-  - [/] Step 2: move the SAM3 shim to torch 2.15.0, torchvision 0.29.2, transformers 5.26.0,
-    accelerate 1.16.0, `huggingface-hub` 2.6.0, `kernels` 0.19.1, and numpy 2.5.5 on Python
-    3.14.10. Turn off Hub kernel downloads and pin the `facebook/sam3` revision. Repeat the
-    task 13 canary. The pins and tests are committed. Next: build the image in Kubernetes, run
-    the canary, then repin the deployment.
+  - [x] Step 2: move the SAM3 shim to torch 2.15.0, torchvision 0.29.2, transformers 5.26.0,
+        accelerate 1.16.0, `huggingface-hub` 2.6.0, `kernels` 0.19.1, and numpy 2.5.5 on Python
+        3.14.10. Turn off Hub kernel downloads and pin the `facebook/sam3` revision. Repeat the
+        task 13 canary. The parked deployment uses `cvat-sam3-shim@sha256:1a35292d` since 04:01
+        UTC on December 7. Its 317 canary masks match the old image, and the CVAT check passed.
+        [Step 2 evidence](../tmp/tasks/yolo/sam3-step2-1207/README.md)
   - [x] Move the SAM3 mirror Job to Python 3.14.10 and `huggingface-hub` 2.6.0 before its next
         run. The S3 mirror already holds the pinned revision, so the shim does not need a run.
   - [/] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in

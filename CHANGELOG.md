@@ -2,6 +2,13 @@
 
 ## 2026-12-06
 
+- Move the SAM3 shim to Python 3.14.10, torch 2.15.0 with CUDA 13.2, torchvision 0.29.2, and
+  transformers 5.26.0 (`cvat-sam3-shim@sha256:1a35292d`). On task `13` its 317 canary masks
+  match the old image with a mean IoU of at least 0.9995. The shape counts and top scores did
+  not change, and the image still supports `sm_75` GPUs. The CVAT check passed with SAM3
+  running, and SAM3 is parked again.
+  [Step 2 evidence](tmp/tasks/yolo/sam3-step2-1207/README.md)
+
 - Make the YOLO26 shims' model-sync init containers name a missing `best.pt` or `model.json`
   and the S3 prefix they synced. On December 7 the instance shim's init container exited 1 with
   an empty log, because no instance checkpoint is staged yet.
