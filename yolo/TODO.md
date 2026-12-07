@@ -133,13 +133,12 @@ done.
           parked shims use `cvat-yolo26-shim@sha256:c655a416` since 07:49 UTC on December 7,
           and the CVAT check passed.
           [YOLO26 evidence](../tmp/tasks/yolo/yolo26-step5-1207/README.md)
-    - [/] Gateway: move the base from Python 3.14.7 to the newest stable Python,
-      `python:3.15.2-slim-trixie` (index
-      `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its compiled
-      packages ship Python 3.15 wheels. Commit `bace996e` pins 20 exact versions. Image
-      `cvat-serverless-gateway@sha256:073a0736` is built, and `pip check` passed. Next: roll it
-      out after Step 4 and check a detector call through the gateway.
-      [Gateway evidence](../tmp/tasks/yolo/gateway-step5-1207/README.md)
+    - [x] Gateway: move the base from Python 3.14.7 to Python 3.15.2
+          (`python:3.15.2-slim-trixie`), with the 20 exact versions of commit `bace996e`. Both
+          gateway Pods use `cvat-serverless-gateway@sha256:073a0736` since 07:55 UTC on
+          December 7. A semantic detector call through the gateway returned the 76 task `13`
+          shapes, byte-identical to the Step 5 canary, and the CVAT checks passed.
+          [Gateway evidence](../tmp/tasks/yolo/gateway-step5-1207/README.md)
     - [/] Launcher: it runs Python 3.12.14 on Debian 12 with ffmpeg 5.1.9, fastapi 0.117.1,
       uvicorn 0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. Each
       saved run keeps its launcher digest, so a retry uses the old image, and the registry must

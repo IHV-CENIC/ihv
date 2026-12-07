@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07
+
+- Move the CVAT serverless gateway to Python 3.15.2 (`python:3.15.2-slim-trixie`) with the 20
+  exact versions of commit `bace996e` (`cvat-serverless-gateway@sha256:073a0736`). The rolling
+  update replaced both Pods without downtime. A semantic detector call through the gateway
+  returned 76 task `13` shapes, byte-identical to the Step 5 canary. The CVAT check passed
+  before and after the detector was parked again.
+  [Gateway evidence](tmp/tasks/yolo/gateway-step5-1207/README.md)
+
 ## 2026-12-06
 
 - Move the SAM3 shim to fastapi 0.165.2, uvicorn 0.55.0, and Pillow 13.0.0
