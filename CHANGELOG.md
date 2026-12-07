@@ -2,9 +2,13 @@
 
 ## 2026-12-06
 
-- Add optional directional coverage checks to the COLMAP camera screen. On the compact B
-  North i360 patch, direct support recovers 20 right-facing views. The training hold remains
-  because three of six independent right-facing views pass.
+- Match the native build idle-check test to the filtered reads from `8bf1929d`. Its fake
+  `kubectl` now accepts the Job read that skips succeeded Jobs and the Pod read that returns
+  only live Pods. All 649 `tests/dev` tests pass.
+
+- Add optional directional coverage checks to the COLMAP camera screen. On the compact B North
+  i360 patch, direct support recovers 20 right-facing views. The training hold remains because
+  three of six independent right-facing views pass.
   [Native qualification](tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
 
 - Run the I360 fisheye frame sampler with node-local scratch instead of a shared Ceph claim,

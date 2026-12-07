@@ -24,8 +24,12 @@ def test_idle_inventory_allows_a_scaled_healthy_namespace_response(
         fake_bin / "kubectl",
         f"#!{sys.executable}\n"
         "import sys,time\n"
-        "assert sys.argv[1:] == "
-        "['--request-timeout=15s', '-n', 'tenant', 'get', 'jobs', '-o', 'json']\n"
+        "assert sys.argv[1:] in (\n"
+        " ['--request-timeout=15s', '-n', 'tenant', 'get', 'jobs',\n"
+        "  '--field-selector=status.successful!=1', '-o', 'json'],\n"
+        " ['--request-timeout=15s', '-n', 'tenant', 'get', 'pods',\n"
+        "  '--field-selector=status.phase!=Succeeded,status.phase!=Failed', '-o', 'json'],\n"
+        ")\n"
         f"time.sleep({response_seconds})\n"
         "print('{\"items\": []}')\n",
     )
