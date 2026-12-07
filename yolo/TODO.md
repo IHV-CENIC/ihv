@@ -128,10 +128,10 @@ done.
     - [ ] YOLO26 shim: it pins fastapi 0.141.1 and uvicorn 0.54.0. Its base already supplies
           Pillow 13.0.0. Repeat the task `13` canary.
     - [/] Gateway: move the base from Python 3.14.7 to the newest stable Python,
-          `python:3.15.2-slim-trixie` (index
-          `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its
-          compiled packages ship Python 3.15 wheels. Pin exact versions in its requirements,
-          which use lower bounds.
+      `python:3.15.2-slim-trixie` (index
+      `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its compiled
+      packages ship Python 3.15 wheels. Commit `bace996e` pins 20 exact versions. Next: build
+      the image, then roll it out after Step 4 and check a detector call through the gateway.
     - [ ] Launcher: it runs Python 3.12 on Debian bookworm, with fastapi 0.117.1, uvicorn
           0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. GPU Jobs
           check the launcher image digest, and saved runs must still retry. Read that contract
