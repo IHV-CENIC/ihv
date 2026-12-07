@@ -122,10 +122,11 @@ done.
         17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
         shims call only `Image.open` and `convert("RGB")`. Roll out one image at a time. Step 4
         is live since 07:44 UTC on December 7.
-    - [/] SAM3 shim: move fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0 to the newest.
-      Image `cvat-sam3-shim@sha256:732ed7bb` is built. On one RTX 2080 Ti its four task `13`
-      replies are byte-identical to the live image. Next: repin and roll it out after Step 4.
-      [SAM3 evidence](../tmp/tasks/yolo/sam3-step5-1207/README.md)
+    - [x] SAM3 shim: move fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0 to the newest. On
+          one RTX 2080 Ti its four task `13` replies are byte-identical to the Step 2 image.
+          The parked shim uses `cvat-sam3-shim@sha256:732ed7bb` since 07:54 UTC on December 7.
+          Its health, versions, and functions probes passed, and the gateway listed it.
+          [SAM3 evidence](../tmp/tasks/yolo/sam3-step5-1207/README.md)
     - [x] YOLO26 shim: move fastapi 0.141.1 and uvicorn 0.54.0 to 0.165.2 and 0.55.0, with
           `opentelemetry-api` 1.46.1. Its base already supplies Pillow 13.0.0. Its two task
           `13` replies are byte-identical to the Step 4 image on the same RTX 2080 Ti node. The

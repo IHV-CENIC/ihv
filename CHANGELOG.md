@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Move the SAM3 shim to fastapi 0.165.2, uvicorn 0.55.0, and Pillow 13.0.0
+  (`cvat-sam3-shim@sha256:732ed7bb`). On one RTX 2080 Ti its four task `13` replies are
+  byte-identical to the Step 2 image. During the rollout its health, versions, and functions
+  probes passed, and the gateway listed `pth-facebookresearch-sam3`. SAM3 is parked again, and
+  the parked CVAT check passed. [SAM3 evidence](tmp/tasks/yolo/sam3-step5-1207/README.md)
 - Move the YOLO26 shims to fastapi 0.165.2 and uvicorn 0.55.0
   (`cvat-yolo26-shim@sha256:c655a416`). On the RTX 2080 Ti node of the Step 4 canary, both task
   `13` replies are byte-identical to the Step 4 image. The semantic shim started, the gateway
