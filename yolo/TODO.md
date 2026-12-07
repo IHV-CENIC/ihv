@@ -84,8 +84,9 @@ done.
         [Rollout and acceptance evidence](../tmp/tasks/yolo/cvat-284-1207/README.md)
   - [WAIT] Delete CVAT task `42`, which the import acceptance made. It holds one test frame and
     one test polygon. Wait: the user's approval to delete the task.
-  - [ ] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
-        Dockerfiles use only a version tag.
+  - [x] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
+        Dockerfiles use only a version tag. Both now pin the digest that the 2.84.0 builds
+        used. [Digest evidence](../tmp/tasks/yolo/cvat-284-1207/base-digests.md)
   - [x] Document that the semantic frontend build needs the local `aws` CLI. Its context is too
         large for the ConfigMap fallback, and the build failed with `RequestEntityTooLarge` on
         December 7. The upload helper already reports the missing CLI before the fallback.

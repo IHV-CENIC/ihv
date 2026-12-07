@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Pin the `cvat/server` and `cvat/ui` 2.84.0 bases by digest, and add a test that keeps each
+  CVAT base FROM line on a digest. Docker Hub last pushed both tags on November 24, before the
+  December 7 builds, so the pins match the bases of the live images.
+  [Digest evidence](tmp/tasks/yolo/cvat-284-1207/base-digests.md)
+
 - Move the SAM3 mirror Job to Python 3.14.10 and `huggingface-hub` 2.6.0. The 2.6.0 client
   keeps `snapshot_download` and the file digests from `model_info`, and it resolves the pinned
   `facebook/sam3` revision. The S3 mirror already holds that revision, so the Job did not run.

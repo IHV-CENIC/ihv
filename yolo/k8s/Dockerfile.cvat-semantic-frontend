@@ -9,7 +9,7 @@ RUN npm install --global corepack@0.36.0 \
 RUN yarn run type-check \
     && SOURCE_MAPS_ENABLED=false yarn run build:cvat-ui
 
-FROM cvat/ui:v2.84.0
+FROM cvat/ui:v2.84.0@sha256:bd20650bcedda42c0fd143795726e97e7d0897b496c805e35354932614e61463
 USER root
 COPY --from=cvat-ui /tmp/cvat/cvat-ui/dist/ /usr/share/nginx/html/
 COPY yolo/semantic_launcher/cvat-plugin.js /usr/share/nginx/html/assets/semantic-launcher-plugin.js

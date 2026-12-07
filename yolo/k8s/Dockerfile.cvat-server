@@ -1,4 +1,4 @@
-FROM cvat/server:v2.84.0
+FROM cvat/server:v2.84.0@sha256:db57fd80c929b8a2c6ae875a5781a5750b73397495121cdd6d736ff3fc04b51c
 
 ENV PYTHONPATH=/opt/ihv-cvat:/home/django
 

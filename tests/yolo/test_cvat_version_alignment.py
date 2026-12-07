@@ -43,6 +43,23 @@ def test_every_cvat_part_pins_the_same_release() -> None:
     assert prepare_source.SOURCE_URL.endswith(f"/v{prepare_source.CVAT_VERSION}")
 
 
+def test_cvat_base_images_pin_a_digest() -> None:
+    """A rebuild must use the same base image, even if CVAT pushes the tag again."""
+    for path, image in (
+        ("yolo/k8s/Dockerfile.cvat-server", "cvat/server"),
+        ("yolo/k8s/Dockerfile.cvat-semantic-frontend", "cvat/ui"),
+    ):
+        lines = [
+            line
+            for line in (REPO_ROOT / path).read_text().splitlines()
+            if line.startswith(f"FROM {image}:")
+        ]
+        assert len(lines) == 1, (path, lines)
+        assert re.fullmatch(
+            rf"FROM {re.escape(image)}:v[0-9.]+@sha256:[0-9a-f]{{64}}", lines[0]
+        ), lines[0]
+
+
 def test_the_text_prompt_patch_targets_the_submit_method() -> None:
     """From CVAT 2.81.0 the request body is built in ``submitInteraction``."""
     patch = (REPO_ROOT / "yolo" / "cvat_ui" / "sam3-text-prompt.patch").read_text()
