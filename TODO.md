@@ -418,9 +418,22 @@ done.
   the user chose ThingsBoard PostgreSQL and Map PostGIS for WAL archiving next. The user set no
   restart window, so restart outside Dagster writer runs and use a switchover. Wait: the
   subtasks below.
-  - [ ] Archive WAL from ThingsBoard PostgreSQL `thingsboard-native-postgres` in
+  - [x] Archive WAL from ThingsBoard PostgreSQL `thingsboard-native-postgres` in
         `nrp-thingsboard`. Its image already has the archive tools. Then recover a drill
-        cluster in East from the archive and compare its rows with West.
+        cluster in East from the archive and compare its rows with West. On December 7
+        archiving started at 17:34 UTC with no Pod restart. The second base backup ended at
+        19:15 UTC, and the drill cluster recovered from it at 19:20 UTC. Its rows matched West,
+        except for 40 rows that West wrote after the drill's last replayed segment. The drill
+        is hibernated, and its claims stay.
+        [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-thingsboard-1207/README.md)
+  - [WAIT] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
+    claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal` (5
+    GiB) on `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Wait: the
+    user's approval for each object.
+  - [WAIT] Keep or delete the ThingsBoard base backup 1 objects under
+    `thingsboard-native-postgres/base/20261207T173712/` in the archive path. That backup began
+    in a segment that the archive does not have, so it cannot start a restore. Wait: the user's
+    decision.
   - [ ] Archive WAL from Map PostGIS `map-postgis-west-recovery-20261002`. Build its archive
         image on the same Alpine base, because the `en_US.utf8` collation sorts by bytes on
         musl and a glibc image would put the text indexes in the wrong order. On December 7 the
@@ -428,6 +441,18 @@ done.
         `18.6-ihv.1`, and move the writer to it with a switchover. Then recover a drill cluster
         in East and compare its rows with West.
         [Image](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md)
+  - [WAIT] Ask the user how often to take a base backup of each archived database, and if any
+    archived object can expire. The alert-audit and Map PostGIS archives each have one base
+    backup, and the ThingsBoard archive has one usable base backup. None has a
+    `retentionPolicy`. A recovery replays all WAL after its base backup. ThingsBoard wrote
+    about 11 GB of WAL a day on December 7, before compression. A schedule adds storage, and
+    each deletion needs the user's approval. Wait: the user's decision.
+  - [ ] Add a check that each archive path receives new WAL objects. A no-op archive command
+        keeps `pg_stat_archiver` current, so the failure alerts stay quiet if archiving stops
+        that way. In-tree `barmanObjectStore` archiving ends in CloudNativePG 1.31.0. On
+        December 7 the operator image was `cloudnative-pg:1.29.2`. The Barman Cloud plugin
+        needs a cluster-wide install, which namespace access cannot do, so the user must decide
+        the path before NRP installs 1.31.0.
   - [x] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
         `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
         `rook-ceph-block-east`. The user approved the deletion on December 7. At 17:15 UTC the

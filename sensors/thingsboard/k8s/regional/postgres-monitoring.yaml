@@ -82,4 +82,4 @@ spec:
         - action: keep
           sourceLabels:
             - __name__
-          regex: cnpg_collector_pg_wal|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_database_size_bytes
+          regex: cnpg_collector_pg_wal|cnpg_collector_pg_wal_archive_status|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_stat_archiver_.*|cnpg_pg_database_size_bytes

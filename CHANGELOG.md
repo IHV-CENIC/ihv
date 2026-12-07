@@ -2,6 +2,14 @@
 
 ## 2026-12-07
 
+- Archive WAL and base backups from ThingsBoard PostgreSQL `thingsboard-native-postgres` to
+  East S3, with no `retentionPolicy`. `IHVThingsBoardWALArchiveFailing` pages while the primary
+  cannot archive. `sync_wal_archive_secret.sh` copies the two S3 keys and prints no key value.
+  A drill cluster in East recovered from the second base backup. Its rows matched West, except
+  for 40 rows that West wrote after the drill's last replayed segment. The first base backup
+  cannot start a restore, because the archive does not have its first segment. The alert-audit
+  and ThingsBoard alert tests now share one promtool replay helper.
+  [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-thingsboard-1207/README.md)
 - Install s3transfer 0.17.1 by hash in the alert-audit backup image, and run `pip check` in its
   build. Alpine's boto3 1.43.6 needs s3transfer 0.17, but Alpine ships 0.16.0. No manifest uses
   the new build yet. [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md)

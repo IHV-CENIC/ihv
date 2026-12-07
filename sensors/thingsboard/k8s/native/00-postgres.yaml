@@ -68,3 +68,24 @@ spec:
   walStorage:
     storageClass: rook-ceph-block
     size: 10Gi
+  # WAL and base backups go to the East bucket, so East can recover the database without a
+  # streaming replica.
+  # There is no retentionPolicy, so CloudNativePG deletes no archived object. Each deletion
+  # needs the user's approval. sync_wal_archive_secret.sh creates the credential.
+  backup:
+    target: prefer-standby
+    barmanObjectStore:
+      destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres
+      endpointURL: https://s3-east.nrp-nautilus.io
+      s3Credentials:
+        accessKeyId:
+          name: thingsboard-wal-archive-s3
+          key: AWS_ACCESS_KEY_ID
+        secretAccessKey:
+          name: thingsboard-wal-archive-s3
+          key: AWS_SECRET_ACCESS_KEY
+      wal:
+        compression: gzip
+        maxParallel: 2
+      data:
+        compression: gzip

@@ -3,13 +3,13 @@
 from pathlib import Path
 import re
 import shutil
-import subprocess
 from typing import Any
 
 import pytest
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
+from tests.support.prometheus_alert_test_support import replay_alert_rule
 
 
 ROOT = Path(__file__).parents[2]
@@ -345,51 +345,7 @@ def test_audit_reliability_with_real_prometheus(
         if fires
         else []
     )
-    _replay_rule(tmp_path, rule, inputs, expected, eval_time)
-
-
-def _replay_rule(
-    tmp_path: Path,
-    rule: dict[str, Any],
-    inputs: list[dict[str, str]],
-    expected: list[dict[str, Any]],
-    eval_time: str,
-    *,
-    recording_rules: tuple[dict[str, Any], ...] = (),
-) -> None:
-    """Run the maintained alert with explicit samples and expected Prometheus results."""
-    promtool = shutil.which("promtool")
-    assert promtool is not None, "promtool is required for audit alert verification"
-    rules = tmp_path / "rules.yaml"
-    rules.write_text(
-        yaml.safe_dump({"groups": [{"name": "audit", "rules": [*recording_rules, rule]}]})
-    )
-    replay = tmp_path / "replay.yaml"
-    replay.write_text(
-        yaml.safe_dump(
-            {
-                "rule_files": [str(rules)],
-                "evaluation_interval": "1m",
-                "tests": [
-                    {
-                        "interval": "1m",
-                        "input_series": inputs,
-                        "alert_rule_test": [
-                            {
-                                "eval_time": eval_time,
-                                "alertname": rule["alert"],
-                                "exp_alerts": expected,
-                            }
-                        ],
-                    }
-                ],
-            }
-        )
-    )
-    result = subprocess.run(
-        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
+    replay_alert_rule(tmp_path, rule, inputs, expected, eval_time)
 
 
 @pytest.mark.parametrize(
@@ -564,7 +520,7 @@ def test_replica_lag_uses_current_primary_backlog(
             }
         )
     recordings = tuple(item for item in rules if "record" in item)
-    _replay_rule(tmp_path, rule, inputs, expected, "7m", recording_rules=recordings)
+    replay_alert_rule(tmp_path, rule, inputs, expected, "7m", recording_rules=recordings)
 
 
 @pytest.mark.parametrize(
@@ -647,7 +603,7 @@ def test_mirror_alert_rejects_unknown_roles_without_requiring_writer_receivers(
                 "exp_annotations": annotations,
             }
         )
-    _replay_rule(tmp_path, rule, inputs, expected, eval_time)
+    replay_alert_rule(tmp_path, rule, inputs, expected, eval_time)
 
 
 @pytest.mark.parametrize(
@@ -724,4 +680,4 @@ def test_wal_archive_failures_alert_before_the_wal_volume_fills(
         if fires
         else []
     )
-    _replay_rule(tmp_path, rule, inputs, expected, eval_time)
+    replay_alert_rule(tmp_path, rule, inputs, expected, eval_time)

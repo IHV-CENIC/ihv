@@ -226,6 +226,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner                                   |
 | `test_thingsboard_influxdb_monitoring.py`                 | reliability scrape and alert thresholds                                           |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy, transport, and helper guards                               |
+| `test_thingsboard_wal_archive.py`                         | WAL archive settings, credential copy, and archive failure alert                  |
 | `test_thingsboard_public_transport_contract.py`           | fail-closed native public-port cutover audit                                      |
 | `test_kafka_topic_durability.py`                          | Kafka plan, Kubernetes, and rollback-owner guards                                 |
 | `test_thingsboard_telemetry_reads.py`                     | direct snapshot and windowed read ownership                                       |
@@ -545,7 +546,9 @@ The Prometheus alert suites separate the three owners the bridge depends on: the
 firing-series query, the bridge that turns selected alerts into failure and recovery
 transitions, and the deployed manifest with its staged harness assets. They share one
 `firing_alert()` fixture from `prometheus_alert_test_support.py`, so a test that changes one
-label shows exactly which label decides the outcome.
+label shows exactly which label decides the outcome. Alert rule suites use
+`replay_alert_rule()` from the same module. It replays one maintained rule with promtool and
+explicit samples, and it fails when promtool is missing.
 
 The archive watchdog suites separate the owners the watchdog runs through: the checks that read
 the Compose stack, the host checks, the persisted-state checks, and the command that sends

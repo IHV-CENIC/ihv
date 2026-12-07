@@ -100,6 +100,48 @@ primary waits for one local replica when possible. Remote replicas do not hold u
 replicas are down, writes can continue. The plan tracks setup, log limits, and recovery tests.
 This stack check still tests full health.
 
+## WAL archive
+
+The West cluster archives WAL and base backups to
+`s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres` on the East S3 endpoint. A
+recovery reads them with the server name `thingsboard-native-postgres`. The manifest uses the
+in-tree `barmanObjectStore` settings. A ready standby takes each base backup. If no standby is
+ready, the primary takes it. The manifest sets no `retentionPolicy`, so CloudNativePG deletes
+no archived object. Each deletion needs the user's approval.
+
+In-tree archiving ends in CloudNativePG 1.31.0. Its replacement, the Barman Cloud plugin, needs
+a cluster-wide install, and namespace access cannot do that install. If CloudNativePG stops
+reading the in-tree settings, its archive command does nothing and reports success, as it did
+before the manifest had a `backup` section. The failure alert cannot see that case.
+
+Run `sync_wal_archive_secret.sh` before the first apply, and again after the keys in
+`ihv-cenic/s3-credentials` change. It copies the two S3 keys into `thingsboard-wal-archive-s3`
+and prints no key value.
+
+To take a base backup, create a `Backup` object for the cluster `thingsboard-native-postgres`
+with `method: barmanObjectStore`. A backup on a standby starts at the last restartpoint of that
+standby, which can be 15 minutes old. The first archived segment is the segment in the first
+`Archived WAL file` message in the primary log after the apply. Before the first base backup,
+do these steps:
+
+1. Run `CHECKPOINT` on the primary.
+2. Run `CHECKPOINT` on each standby.
+3. On each standby, make sure that `redo_wal_file` in `pg_control_checkpoint()` is the first
+   archived segment or a later one.
+
+On December 7, 2026 the first base backup `20261207T173712` started one segment before the
+first archived segment. No recovery can use it. The second base backup `20261207T183640` ended
+at 19:15:08 UTC. On that day a drill cluster in East recovered from it, and its rows matched
+the West rows up to the last segment that it replayed. A recovery target must be after that
+time. CloudNativePG uses the newest backup that ended before the target, so an earlier target
+selects the first backup.
+
+`IHVThingsBoardWALArchiveFailing` pages when the newest archive attempt on the primary failed
+and the primary archived no segment for ten minutes. While archiving fails, WAL stays on its 10
+GiB volume. On December 7, 2026 the database wrote about 8 MB of WAL a minute, so the free
+space would fill in about 17 hours. The metric `cnpg_collector_pg_wal_archive_status` with
+`value="ready"` counts the WAL files that wait for upload.
+
 ## West stateful placement
 
 Kafka and ZooKeeper prefer Nautilus `us-west` compute. Kafka also uses its scoped node

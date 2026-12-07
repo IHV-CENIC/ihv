@@ -1,8 +1,15 @@
-"""Shared Prometheus alert fixtures for the split alert delivery suites."""
+"""Shared Prometheus alert fixtures and the promtool replay for alert rule suites."""
 
 from __future__ import annotations
 
-__all__ = ["firing_alert"]
+from pathlib import Path
+import shutil
+import subprocess
+from typing import Any
+
+import yaml
+
+__all__ = ["firing_alert", "replay_alert_rule"]
 
 
 def firing_alert(
@@ -44,3 +51,68 @@ def firing_alert(
         "activeAt": "2026-08-21T02:00:00Z",
         "value": "1",
     }
+
+
+def replay_alert_rule(
+    tmp_path: Path,
+    rule: dict[str, Any],
+    inputs: list[dict[str, str]],
+    expected: list[dict[str, Any]],
+    eval_time: str,
+    *,
+    recording_rules: tuple[dict[str, Any], ...] = (),
+) -> None:
+    """Replay one maintained alert rule with promtool and fail on a different result.
+
+    The replay samples each input series once a minute. promtool compares the alerts that
+    fire at ``eval_time`` with ``expected``, including their labels and annotations.
+
+    Args:
+        tmp_path: Folder for the rule and replay files.
+        rule: The alert rule as the manifest holds it.
+        inputs: promtool input series, each with ``series`` and ``values``.
+        expected: promtool ``exp_alerts`` entries. An empty list means no alert fires.
+        eval_time: Replay time at which promtool compares the alerts, such as ``30m``.
+        recording_rules: Recording rules that the alert expression reads.
+
+    Raises:
+        AssertionError: promtool is missing, or the replay result is different from
+            ``expected``.
+    """
+
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for alert rule replay"
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(
+        yaml.safe_dump({"groups": [{"name": "replay", "rules": [*recording_rules, rule]}]})
+    )
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {
+                "rule_files": [str(rules)],
+                "evaluation_interval": "1m",
+                "tests": [
+                    {
+                        "interval": "1m",
+                        "input_series": inputs,
+                        "alert_rule_test": [
+                            {
+                                "eval_time": eval_time,
+                                "alertname": rule["alert"],
+                                "exp_alerts": expected,
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
