@@ -104,19 +104,13 @@ done.
         76 semantic canary shapes on task `13` match 8.4.104, and the CVAT check passed.
         JupyterHub Helm revision 52 runs `yolo-jupyterhub@sha256:6a86ac8a` since 04:08 UTC.
         [Step 3 evidence](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
-  - [/] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
-    The newest is `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07` (index
-    `sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b`), pushed at 03:54
-    UTC on December 7. It runs Python 3.14.10, torch 2.14.1+cu130, and numpy 2.5.5, and CUDA
-    worked on two RTX 2080 Ti nodes with drivers 595 and 615. Both Dockerfiles pin the base.
-    The shim adds 16 pinned packages, and its web packages and OpenCV keep their versions.
-    Image `cvat-yolo26-shim@sha256:84818885` is built. On an RTX 3090 its 76 semantic shapes on
-    task `13` match Step 3 label by label, with a union IoU of 0.968 or more. The first
-    notebook build did not publish. A retry uploads a partial layer again from its start, and
-    the 3.1 GB layer needs more than one 30-minute attempt. The Job now gives each attempt 2
-    hours, and the second build started at 06:13 UTC. Next: run the live shim image on the same
-    RTX 3090, publish the notebook image, then repin.
-    [Step 4 evidence](../tmp/tasks/yolo/cuda13-step4-1207/README.md)
+  - [x] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base,
+        `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07` (Python 3.14.10, torch
+        2.14.1+cu130). The parked YOLO26 shims use `cvat-yolo26-shim@sha256:84818885` since
+        07:44 UTC on December 7. Its 76 semantic shapes on task `13` match the Step 3 image,
+        and the CVAT check passed. JupyterHub Helm revision 53 runs
+        `yolo-jupyterhub@sha256:3b8211ac` since 07:41 UTC, and its env check passed.
+        [Step 4 evidence](../tmp/tasks/yolo/cuda13-step4-1207/README.md)
   - [ ] Decide whether to keep the 8.4.121 predict settings in the YOLO26 shim. Score the
         8.4.228 defaults on the GPS YOLO scorecard, then remove the settings if the defaults
         score as well. Also check `retina_masks`. With `False`, Ultralytics 8.4.228 returns
@@ -126,8 +120,8 @@ done.
   - [ ] Step 5: move the web packages to the newest releases. On December 7 these are fastapi
         0.165.2, starlette 1.10.0, uvicorn 0.55.0 (uvloop 0.23.0, httptools 0.9.0, websockets
         17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
-        shims call only `Image.open` and `convert("RGB")`. Roll out one image at a time, after
-        Step 4 is live.
+        shims call only `Image.open` and `convert("RGB")`. Roll out one image at a time. Step 4
+        is live since 07:44 UTC on December 7.
     - [/] SAM3 shim: move fastapi 0.141.1, uvicorn 0.52.3, and Pillow 12.3.0 to the newest.
       Image `cvat-sam3-shim@sha256:732ed7bb` is built. On one RTX 2080 Ti its four task `13`
       replies are byte-identical to the live image. Next: repin and roll it out after Step 4.
@@ -135,8 +129,10 @@ done.
     - [/] YOLO26 shim: move fastapi 0.141.1 and uvicorn 0.54.0 to the newest. Its base already
       supplies Pillow 13.0.0. The pins are committed, with `opentelemetry-api` 1.46.1, which
       FastAPI 0.165 needs. Each new pin has a Python 3.14 wheel, and the other dependencies
-      resolve to the versions of the cuda13 base. Next: build the image, then compare it with
-      the Step 4 image on task `13`.
+      resolve to the versions of the cuda13 base. Image `cvat-yolo26-shim@sha256:c655a416` is
+      built, and `pip check` passed. On the RTX 2080 Ti node of the Step 4 canary, its two task
+      `13` replies are byte-identical to the Step 4 image. Next: repin and roll it out after
+      Step 4. [YOLO26 evidence](../tmp/tasks/yolo/yolo26-step5-1207/README.md)
     - [/] Gateway: move the base from Python 3.14.7 to the newest stable Python,
       `python:3.15.2-slim-trixie` (index
       `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its compiled

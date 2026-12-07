@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CUSTOM_PROFILE_IMAGES = {
     "YOLO": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@"
-        "sha256:6a86ac8a4cfdaafc735a594e43ddd18e66e4564e05387f4b79b5ecf52c0d5e21"
+        "sha256:3b8211ac44d77cdb941450cb13fde4f03845444c774b28610c7fa4849759fc0c"
     ),
     "SAM3": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@"

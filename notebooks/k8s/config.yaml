@@ -404,7 +404,7 @@ singleuser:
               - key: nvidia.com/gpu.compute.minor
                 operator: Gt
                 values: ["4"]
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:6a86ac8a4cfdaafc735a594e43ddd18e66e4564e05387f4b79b5ecf52c0d5e21
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:3b8211ac44d77cdb941450cb13fde4f03845444c774b28610c7fa4849759fc0c
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         cpu_limit: 8

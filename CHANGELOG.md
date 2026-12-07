@@ -2,6 +2,14 @@
 
 ## 2026-12-06
 
+- Move the YOLO26 shims and the JupyterHub YOLO profile to the newest `cuda13` Jupyter base,
+  `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07` (`cvat-yolo26-shim@sha256:84818885` and
+  `yolo-jupyterhub@sha256:3b8211ac`). The base runs Python 3.14.10 and torch 2.14.1+cu130. On
+  the RTX 2080 Ti node of the Step 3 canary, the 76 semantic shapes on task `13` match the Step
+  3 image with a union IoU of 1.0 for each label. The CVAT check passed, and the shims are
+  parked again. JupyterHub Helm revision 53 serves the new notebook image, and its package,
+  notebook, and mount check passed.
+  [Step 4 evidence](tmp/tasks/yolo/cuda13-step4-1207/README.md)
 - Resume a partial registry blob upload at the next attempt of the image archive publisher. The
   chunk publisher saves the upload location after each chunk. The next attempt asks the
   registry for the stored offset and continues the blob from it. A live probe on December 7
