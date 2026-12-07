@@ -285,3 +285,27 @@ def test_wrong_read_version_closes_stream():
     with pytest.raises(ValueError, match="another version"):
         cloud.read_verified(client, ROW["key"], "source-v1", len(CONTENT), ROW["sha256"])
     assert body.closed
+
+
+def test_inventory_budget_holds_the_raw_fisheye_seed_task():
+    """Accept the December 7 inventory of earlier tasks and 178 raw fisheye PNGs.
+
+    The earlier tasks held 1,271,252,856 bytes in 337 objects. The sampler run record gives
+    17.0 MB to 21.7 MB per PNG, so CVAT task 41 adds at most 3.9 GB.
+    """
+    earlier = [
+        {**ROW, "key": f"_cvat/earlier/{n}.png", "bytes": 1_271_252_856 // 337}
+        for n in range(337)
+    ]
+    seed = [{**ROW, "key": f"_cvat/seed/{n}.png", "bytes": 21_700_000} for n in range(178)]
+    cloud.validate_inventory(earlier + seed)
+
+
+def test_inventory_total_budget_is_eight_gib():
+    """Accept exactly 8 GiB of 64 MiB objects and reject one more byte."""
+    rows = [
+        {**ROW, "key": f"_cvat/large/{n}.png", "bytes": 64 * 1024 * 1024} for n in range(128)
+    ]
+    cloud.validate_inventory(rows)
+    with pytest.raises(ValueError, match="exceeds its byte limit"):
+        cloud.validate_inventory([*rows, {**ROW, "key": "_cvat/large/extra.png", "bytes": 1}])

@@ -24,7 +24,7 @@ from storage.recovery.s3_version_copy import error_code, head_object
 BUCKET = "ihv-cenic"
 PREFIX = "_backups/cvat_cloud/v1/"
 MAX_OBJECT_BYTES = 64 * 1024 * 1024
-MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
+MAX_TOTAL_BYTES = 8 * 1024 * 1024 * 1024
 
 
 def _central_read_retry(response, attempts, operation, request_dict, **_kwargs):

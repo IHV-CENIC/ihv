@@ -21,7 +21,7 @@ python3 -m storage.recovery.cvat_cloud_copy INVENTORY.json central CENTRAL_RECEI
 ```
 
 The module limits each object to 64 MiB, the inventory to 10,000 objects, and total content to
-2 GiB. Four workers stage one object each in private temporary files. Each worker reads the
+8 GiB. Four workers stage one object each in private temporary files. Each worker reads the
 complete source version and checks its byte count and SHA-256 before publication.
 
 Copies use `_backups/cvat_cloud/v1/objects/<sha256>`. Their private ACL grants only owner
@@ -119,10 +119,10 @@ readback, private ACLs, and anonymous denial. Plaintext exports stay in private 
 storage. Failure cannot publish a qualified completion receipt or prune any recovery copy.
 
 The [CronJob](../k8s/cvat-coordinated-backup.yaml) starts suspended. Its daily window is 06:47
-UTC. It has a twenty-minute deadline and zero retries. One CPU, 2 GiB RAM, and 1 GiB scratch
-bound the capture. Existing per-object, total-cloud, and backend limits remain enforced.
-Database fingerprinting and each export are bounded at 128 MiB. The encrypted bundle is bounded
-at 260 MiB. Growth beyond any limit fails the run.
+UTC. It has a one-hour deadline and zero retries. One CPU, 2 GiB RAM, and 1 GiB scratch bound
+the capture. Existing per-object, total-cloud, and backend limits remain enforced. Database
+fingerprinting and each export are bounded at 128 MiB. The encrypted bundle is bounded at 260
+MiB. Growth beyond any limit fails the run.
 
 1. Install the immutable code and suspended schedule:
 

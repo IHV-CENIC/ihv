@@ -205,7 +205,7 @@ def test_manifest_keeps_source_readonly_and_credentials_projected():
     job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
     assert job["spec"]["suspend"]
     template = job["spec"]["jobTemplate"]["spec"]
-    assert template["activeDeadlineSeconds"] == 1200 and template["backoffLimit"] == 0
+    assert template["activeDeadlineSeconds"] == 3600 and template["backoffLimit"] == 0
     pod = template["template"]["spec"]
     assert not pod["automountServiceAccountToken"]
     source = next(v for v in pod["volumes"] if v["name"] == "source")
