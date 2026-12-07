@@ -156,12 +156,12 @@ done.
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
-    the first full East receipt and its independent readback, about December 7.
+    the first full East receipt and its independent readback, about December 8 or 9.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
-    natural East reader now uses `09bf1032`, which is built from later code with this change.
+    natural East reader now pins `a956b80b`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-    Wait: the first full East receipt and its independent readback, about December 7.
+    Wait: the first full East receipt and its independent readback, about December 8 or 9.
 
 - [x] Keep the alert-audit backups passing through transient Central S3 responses. From 17:57
       UTC on December 3 the backups run image `32e6285f`. Its Central retry hook repeats a
