@@ -396,33 +396,11 @@ done.
     - [SKIP] Fix May 29 Cb's SW3 path. Check the video camera settings and independent ground
       control, then estimate the roof-pair geometry again and test the full path. Keep the Cb
       raster held. Blocker: independent ground control needs a survey at the site.
-  - [WAIT] Diagnose cross-source pose jumps in the July 27 Big 1–4 mosaic. Verify a complete
-    replacement before restoring the held public raster asset. Four separate July 27 products,
-    one for each Big (`784d6a64`, `f0b377f5`, `7ec7c7bd`, `ac93e0b0`), are complete and public.
-    Wait: the user's decision whether the held combined mosaic still needs a replacement. See
-    [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
-    - [WAIT] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks
-      and across all four route boundaries. Verify row shape, band alignment, and native valid
-      pixels before removing the public quality hold. Wait: the decision above.
-      - [x] Restore Big 1 coverage in a separate candidate using the early 465-shot `1158_001`
-            group without reopening the held camera jump. Keep the public hold. Product
-            `784d6a64` uses only `DJI_202607271158_001` (2,320 images) and is public.
-            [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
-      - [WAIT] Qualify the private July 27 disjoint mosaic before any public replacement. Wait:
-        the decision above.
-        - [WAIT] Resolve the 22 NIR and four RedEdge grid points without reliable band matches,
-          concentrated in Big 3 and Big 4. Inspect stable edges or obtain another independent
-          band check at the exact listed points. Reconcile the earlier 100 m `north_road` NIR
-          and `central_road` RedEdge edge shifts with their conflicting exact-window SIFT and
-          high-pass results; see
-          [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md).
-          Wait: the decision above.
-        - [WAIT] Resolve cross-date position variation before publication. Stable-road or phase
-          checks now support the four August 11 windows that lacked broad SIFT support, but
-          western Big 4's SIFT and phase offsets differ. August 17 differs from July 27 by
-          about 1–3 m in supported Big 2–4 windows and supplies no surveyed control. Check
-          stable landmarks across dates and record any remaining placement conflict. Wait: the
-          decision above.
+  - [x] Close the July 27 Big 1–4 combined mosaic work. On December 7 the user decided that a
+        date with a product for each Big needs no separate combined product. The four July 27
+        products, one for each Big (`784d6a64`, `f0b377f5`, `7ec7c7bd`, `ac93e0b0`), are
+        complete and public. The combined raster asset stays held, and no replacement is built.
+        [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md)
   - [WAIT] On the next approved acceptance batch, use the tested root-depth transfer owner
     without the historical controller overlay. Preserve terminal v23 as evidence. Verify nested
     and foreign media stay in their source folders and out of ODM scratch. See `README.md` and
@@ -443,8 +421,9 @@ done.
     [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md),
     and the orthomosaic task below. Wait: the resolved holds and moves above.
 
-- [WAIT] Finish one-product, same-day mosaic views across their assigned boundaries. Wait: the
-  July 27 decision and the next same-day group below.
+- [WAIT] Finish one-product, same-day mosaic views across their assigned boundaries. Keep
+  August 7 separate from August 4, and keep separate survey sessions distinct. Wait: the next
+  same-day group below.
   - [x] Review August 4 Big 4's 2,472,297 missing pixels inside the source grid. Hold its clip
         until source quality and valid coverage pass; Big 1–3 are already public.
     - [x] Find original same-day source coverage for the southern strip or verify an alternate
@@ -455,9 +434,8 @@ done.
           eligible fields pass the 99% native valid-pixel gate, and the item is public with
           `coverage: partial` (route union 92.1%).
           [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
-  - [WAIT] Complete the held July 27 combined product and its boundary views only after its
-    geometry passes. Keep August 7 separate from August 4 and separate survey sessions
-    distinct. Wait: the July 27 decision above.
+  - [x] Close the held July 27 combined product and its boundary views. Under the user's
+        December 7 rule it is not needed, because each July 27 Big has its own public product.
   - [WAIT] Check source overlap and capture settings before admitting another same-day group.
     For each accepted product, keep one full `All` mosaic, attach typed clips to that item,
     measure native valid pixels, and verify public tiles and saved map views. See

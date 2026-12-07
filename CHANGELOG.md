@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+- Close the July 27 Big 1–4 combined mosaic work. On December 7 the user decided that a date
+  with a product for each Big needs no separate combined product. The four July 27 single-Big
+  products stay public, and the combined raster asset stays held. `map/README.md` records the
+  rule.
 - Delete the WAL drill cluster `ihv-alert-audit-wal-drill-east` and its two claims (10 GiB and
   5 GiB on `rook-ceph-block-east`), with the user's approval. The drill proved on December 5
   that a restore from the archive works. The production cluster, its East mirror, and the
