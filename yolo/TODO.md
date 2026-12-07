@@ -127,7 +127,7 @@ done.
           task `13` canary, because Pillow decodes the frames.
     - [ ] YOLO26 shim: it pins fastapi 0.141.1 and uvicorn 0.54.0. Its base already supplies
           Pillow 13.0.0. Repeat the task `13` canary.
-    - [ ] Gateway: move the base from Python 3.14.7 to the newest stable Python,
+    - [/] Gateway: move the base from Python 3.14.7 to the newest stable Python,
           `python:3.15.2-slim-trixie` (index
           `sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e`). Its
           compiled packages ship Python 3.15 wheels. Pin exact versions in its requirements,

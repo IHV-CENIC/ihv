@@ -1,2 +1,22 @@
-fastapi>=0.141.1
-uvicorn[standard]>=0.52.3
+# Exact versions for Python 3.15 on Linux, resolved from fastapi==0.165.2 and
+# uvicorn[standard]==0.55.0. The Dockerfile installs them with --no-deps, then runs pip check.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.165.2
+h11==0.16.0
+httptools==0.9.0
+idna==3.21
+opentelemetry-api==1.46.1
+pydantic==2.14.4
+pydantic-core==2.50.5
+python-dotenv==1.2.4
+pyyaml==6.0.4
+starlette==1.10.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+uvicorn==0.55.0
+uvloop==0.23.0
+watchfiles==1.3.0
+websockets==17.4
