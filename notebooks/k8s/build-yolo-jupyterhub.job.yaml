@@ -65,7 +65,7 @@ spec:
               RUN python -m pip install --no-cache-dir \
                     "pillow==12.3.0" \
                     "numpy==2.4.6" \
-                    "ultralytics==8.4.121" \
+                    "ultralytics==8.4.228" \
                     "boto3==1.43.74" \
                     "python-dotenv==1.2.3" \
                     "pycocotools==2.0.11" \

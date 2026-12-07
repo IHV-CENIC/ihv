@@ -252,3 +252,58 @@ def test_checkpoint_digest_uses_the_repository_file_hash_owner(tmp_path: Path) -
     assert "_sha256" not in backends.__dict__
     assert file_hashes.__all__ == ["sha256_file"]
     assert not Path(backends.__file__).with_name("model_artifacts.py").exists()
+
+
+@pytest.mark.parametrize("kind", ["semantic", "instance"])
+def test_predict_keeps_the_head_iou_detections_and_mask_size(
+    monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    """Keep the 8.4.121 one-to-one head, IoU, detections, and mask size after the upgrade.
+
+    Ultralytics 8.4.228 uses the one-to-many head with external NMS, an IoU of 0.5, 1,000
+    detections, and full-size masks unless the caller sets these values.
+    """
+    monkeypatch.setenv("YOLO26_MODEL_KIND", kind)
+    calls = []
+
+    class Model:
+        def predict(self, **kwargs):
+            calls.append(kwargs)
+            return ["result"]
+
+    backend = backends.UltralyticsBackend()
+    backend._loaded = True
+    backend._model = Model()
+    monkeypatch.setattr(backends, "_decode_image", lambda payload: "image")
+    monkeypatch.setattr(backend, "_semantic_annotations", lambda result: [])
+    monkeypatch.setattr(backend, "_instance_annotations", lambda result: [])
+
+    backend.invoke({"image": "encoded", "threshold": 0.4})
+
+    (args,) = calls
+    assert (args["nms"], args["iou"], args["max_det"], args["retina_masks"]) == (
+        False,
+        0.7,
+        300,
+        False,
+    )
+    assert args.get("conf") == (0.4 if kind == "instance" else None)
+
+
+def test_image_adds_only_ultralytics_to_the_staged_base() -> None:
+    """Keep the staged base and upgrade only Ultralytics, so a change has one cause."""
+    dockerfile = Path("yolo/k8s/Dockerfile.cvat-yolo26-shim").read_text(encoding="utf-8")
+    assert dockerfile.startswith(
+        "FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@"
+        "sha256:ba6be763903013d1fa19c00ff990b97184c2b3257b27136df79df586c3d33e54\n"
+    )
+    # Without --no-deps, pip could upgrade other packages without a record.
+    assert dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 1
+    for pin in (
+        '"ultralytics==8.4.228"',
+        '"ultralytics-thop==2.2.5"',
+        '"ultralytics-platform==0.1.139"',
+        '"httpx==0.29.0"',
+    ):
+        assert pin in dockerfile
+    assert "pip check" in dockerfile

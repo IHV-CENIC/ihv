@@ -168,10 +168,18 @@ class UltralyticsBackend:
         """Predict semantic components or instance masks for one encoded CVAT image."""
         self._load()
         image = _decode_image(payload)
+        # Ultralytics 8.4.142, 8.4.208, and 8.4.228 changed these defaults to external NMS on
+        # the one-to-many head, an IoU of 0.5, 1,000 detections, and full-size masks. Keep the
+        # 8.4.121 behavior: the one-to-one head, IoU 0.7, 300 detections, and inference-size
+        # masks.
         predict_args: dict[str, Any] = {
             "source": image,
             "device": self.device,
             "verbose": False,
+            "nms": False,
+            "iou": 0.7,
+            "max_det": 300,
+            "retina_masks": False,
         }
         if model_kind() == "instance" and payload.get("threshold") is not None:
             predict_args["conf"] = float(payload["threshold"])

@@ -96,13 +96,19 @@ done.
     the canary, then repin the deployment.
   - [ ] Move the SAM3 mirror Job to Python 3.14.10 and `huggingface-hub` 2.6.0 before its next
         run. The S3 mirror already holds the pinned revision, so the shim does not need a run.
-  - [ ] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in
-        the shims, because 8.4.142, 8.4.208, and 8.4.228 changed their defaults. Otherwise
-        rerun the GPS YOLO scorecard first. The YOLO26 shim change is prepared and uncommitted.
-        [Default comparison](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
+  - [/] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in
+    the shims, because 8.4.142, 8.4.208, and 8.4.228 changed their defaults. The production
+    YOLO26 shim runs 8.4.104, which has the same four defaults as 8.4.121. The shim and
+    notebook pins are committed. Next: build both images, compare the shim output with 8.4.104
+    on task `13`, then repin JupyterHub and the shim after Step 2 is live.
+    [Default comparison and shim baseline](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
   - [ ] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
         On December 7 the newest is `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-06` (index
-        `sha256:8c0d699f13340b65894dd7442716cca077d3e9b0d68ff857f6d662bfe1342f3e`).
+        `sha256:8c0d699f13340b65894dd7442716cca077d3e9b0d68ff857f6d662bfe1342f3e`). The shim
+        still runs Python 3.11, torch 2.2.2+cu121, and numpy 1.26.4 from its staged base.
+  - [ ] Decide whether to keep the 8.4.121 predict settings in the YOLO26 shim. Score the
+        8.4.228 defaults on the GPS YOLO scorecard, then remove the settings if the defaults
+        score as well.
   - [ ] Step 5: move the shared web packages of the shims, gateway, and launcher. On December 7
         the newest are fastapi 0.165.2 (pinned 0.141.1), uvicorn 0.55.0 (0.52.3), and pillow
         13.0.0 (12.3.0). Pillow 13 is a major release.

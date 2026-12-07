@@ -88,10 +88,10 @@ def test_yolo_build_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
     assert "cp /source-notebooks/vineyard_semantic_dataset.py /workspace/" in build_job
     assert "cuda12-2026-08-17" in dockerfile
     assert 'kubectl_version="v1.34.10"' in dockerfile
-    assert "ultralytics==8.4.121" in dockerfile
+    assert "ultralytics==8.4.228" in dockerfile
     assert "opencv-python==5.0.0.93" in dockerfile
     assert "opencv-python-headless" not in dockerfile
-    assert "ultralytics==8.4.121" in build_job
+    assert "ultralytics==8.4.228" in build_job
     assert "name: yolo-profile-notebooks" in build_job
 
 
@@ -108,7 +108,7 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
         for arg in container.get("args", [])
     ]
     assert any("yolo-jupyterhub:latest" in arg for arg in init_args)
-    assert any("ultralytics==8.4.121" in arg for arg in init_args)
+    assert any("ultralytics==8.4.228" in arg for arg in init_args)
     assert any("numpy==2.4.6" in arg for arg in init_args)
     assert any("opencv-python==5.0.0.93" in arg for arg in init_args)
 
