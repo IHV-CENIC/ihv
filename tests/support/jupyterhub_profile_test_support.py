@@ -18,7 +18,7 @@ CUSTOM_PROFILE_IMAGES = {
     ),
     "SAM3": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@"
-        "sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7"
+        "sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7"
     ),
     "Nerfstudio": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub@"

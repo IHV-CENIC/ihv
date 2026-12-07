@@ -9,7 +9,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: check
-      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7
       imagePullPolicy: Always
       command: ["python", "-c"]
       args:
@@ -38,17 +38,17 @@ spec:
               print(f"{package}: OK")
 
           expected_versions = {
-              "Pillow": "12.3.0",
-              "numpy": "2.4.6",
-              "accelerate": "1.14.0",
+              "Pillow": "13.0.0",
+              "numpy": "2.5.5",
+              "accelerate": "1.16.0",
               "safetensors": "0.8.0",
-              "transformers": "5.15.0",
-              "huggingface-hub": "1.28.0",
-              "boto3": "1.43.74",
-              "python-dotenv": "1.2.3",
-              "opencv-python-headless": "5.0.0.93",
-              "pandas": "3.0.5",
-              "matplotlib": "3.11.1",
+              "transformers": "5.26.0",
+              "huggingface-hub": "2.6.0",
+              "boto3": "1.44.19",
+              "python-dotenv": "1.2.4",
+              "opencv-python-headless": "5.1.0.95",
+              "pandas": "3.1.2",
+              "matplotlib": "3.11.2",
           }
           for distribution, expected in expected_versions.items():
               actual = version(distribution)

@@ -98,6 +98,11 @@ NRP default containers:
 - B-Data R geospatial
 - B-Data R qgisprocess
 
+The Scipy, R, Julia, Tensorflow, Pytorch, Datascience, Pyspark, and All Spark profiles use the
+Jupyter Docker Stacks snapshot of December 7, 2026. That snapshot runs Python 3.14. Python
+finds packages from `pip install --user` only in the folder of its own version. Thus we must
+install such packages again after a Python version change.
+
 The Sensor Data profile includes the public sensor export notebook, its shared modules, and all
 export dependencies. It uses a CPU image and copies `sensor-data-export.ipynb` into our
 persistent home on every launch. This file always contains the current release. Save custom
@@ -194,12 +199,12 @@ are candidate regions for manual instance review, never direct per-vine or per-c
 
 The SAM3 profile uses the immutable `sam3-jupyterhub` digest recorded in
 [config.yaml](k8s/config.yaml), built from
-[Dockerfile.sam3-jupyterhub](images/Dockerfile.sam3-jupyterhub). It starts from the CUDA 12
-notebook snapshot dated August 17, 2026. It inherits the Jupyter/PyTorch stack of that
-snapshot. It pins the current Transformers 5.15, Hugging Face Hub 1.28, and supporting model
-packages. It requests one GPU and inherits only the public IHV data subpaths. It does not mount
-the operator's `huggingface-token` Secret. Use personal model files or your own provider token
-for gated `facebook/sam3` access.
+[Dockerfile.sam3-jupyterhub](images/Dockerfile.sam3-jupyterhub). It starts from the CUDA 13
+notebook snapshot dated December 7, 2026 (`cuda13-2026-12-07`), the base of the YOLO profile.
+It inherits the Jupyter and PyTorch stack of that snapshot. It pins Transformers 5.26.0,
+Hugging Face Hub 2.6.0, and supporting model packages. It requests one GPU and inherits only
+the public IHV data subpaths. It does not mount the operator's `huggingface-token` Secret. Use
+personal model files or your own provider token for gated `facebook/sam3` access.
 
 The tracked workflow notebook is
 [sam3_training_inference_workflow.ipynb](workflows/sam3_training_inference_workflow.ipynb).
@@ -278,8 +283,9 @@ kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \
 The operator can validate the published SAM3 image and private mirror paths with this isolated
 check. Before running it, provision a newly scoped operator read credential in the named
 `huggingface-token` Secret. The former shared write token is revoked and must not be restored.
-The check Pod has operator-only credentials and PVCs; it is not an ordinary notebook profile.
-Remove the check Pod after use:
+Without that Secret, the check runs all image and mount checks, then stops at its last step,
+the token file. The check Pod has operator-only credentials and PVCs; it is not an ordinary
+notebook profile. Remove the check Pod after use:
 
 ```bash
 kubectl -n ihv-cenic delete pod sam3-jh-env-check --ignore-not-found

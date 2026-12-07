@@ -135,14 +135,14 @@ def test_jupyter_profiles_use_current_stable_upstream_images() -> None:
 
     config = _load_yaml(REPO_ROOT / "notebooks/k8s/config.yaml")
     expected_images = {
-        "Scipy": "quay.io/jupyter/scipy-notebook:2026-08-17",
-        "R": "quay.io/jupyter/r-notebook:2026-08-17",
-        "Julia": "quay.io/jupyter/julia-notebook:2026-08-17",
-        "Tensorflow": "quay.io/jupyter/tensorflow-notebook:cuda-2026-08-17",
-        "Pytorch": "quay.io/jupyter/pytorch-notebook:cuda12-2026-08-17",
-        "Datascience (scipy, Julia, R)": ("quay.io/jupyter/datascience-notebook:2026-08-17"),
-        "Pyspark": "quay.io/jupyter/pyspark-notebook:2026-08-17",
-        "All Spark": "quay.io/jupyter/all-spark-notebook:2026-08-17",
+        "Scipy": "quay.io/jupyter/scipy-notebook:2026-12-07",
+        "R": "quay.io/jupyter/r-notebook:2026-12-07",
+        "Julia": "quay.io/jupyter/julia-notebook:2026-12-07",
+        "Tensorflow": "quay.io/jupyter/tensorflow-notebook:cuda-2026-12-07",
+        "Pytorch": "quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07",
+        "Datascience (scipy, Julia, R)": ("quay.io/jupyter/datascience-notebook:2026-12-07"),
+        "Pyspark": "quay.io/jupyter/pyspark-notebook:2026-12-07",
+        "All Spark": "quay.io/jupyter/all-spark-notebook:2026-12-07",
     }
 
     assert {
@@ -150,7 +150,7 @@ def test_jupyter_profiles_use_current_stable_upstream_images() -> None:
     } == expected_images
     assert config["singleuser"]["image"] == {
         "name": "quay.io/jupyter/scipy-notebook",
-        "tag": "2026-08-17",
+        "tag": "2026-12-07",
     }
 
 

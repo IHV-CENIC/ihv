@@ -488,14 +488,22 @@ done.
   [Retired ReplicaSets](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md#mcp-qualification-and-retired-replicasets)
   Wait: the next runner maintenance.
 
-- [ ] Move the upstream JupyterHub profiles (Scipy, R, Julia, Tensorflow, Pytorch, Datascience,
-      Pyspark, and All Spark) from the `2026-08-17` snapshots to the newest. The profile test
-      says to keep them on the current snapshot. On December 7 the newest `cuda13` PyTorch tag
-      is `2026-12-07`. Do this after the CVAT stack upgrade in [yolo/TODO.md](yolo/TODO.md),
-      because the deploy changes the environment of every user of these profiles. The custom
-      SAM3 and Sensor Data profile images also start from `2026-08-17` snapshots
-      (`notebooks/images/Dockerfile.sam3-jupyterhub` and `Dockerfile.sensor-jupyterhub`). Move
-      them in the same deploy.
+- [x] Move the upstream JupyterHub profiles (Scipy, R, Julia, Tensorflow, Pytorch, Datascience,
+      Pyspark, and All Spark) from the `2026-08-17` snapshots to `2026-12-07`, with `cuda13`
+      for Pytorch. These images run Python 3.14 and JupyterHub 6.2.0 in the user server. The
+      SAM3 image `28c38cc1` and the Sensor Data image `c9147ff0` moved to the same snapshots.
+      Helm revision 55 serves all of them from 13:01 UTC on December 7. The SAM3 env check
+      passed every image check, then stopped at the operator token file, because the
+      `huggingface-token` Secret was removed on October 30. [yolo/TODO.md](yolo/TODO.md) tracks
+      the CVAT semantic worker, which keeps the old SAM3 image.
+      [Builds, smoke tests, and deploy](tmp/tasks/dev/jupyter-profile-move-1207/README.md)
+
+- [ ] Move the JupyterHub chart from 4.4.1 (JupyterHub 5.5.1) to the newest stable release. On
+      December 7 that is 4.4.5 with JupyterHub 5.5.5. The December 7 notebook images run
+      JupyterHub 6.2.0 in the user server. A local test passed that pair, and only a version
+      warning differs. When a stable chart with JupyterHub 6 appears, move to it, so the hub
+      and the user servers have the same major version.
+      [Version check](tmp/tasks/dev/jupyter-profile-move-1207/README.md#hub-and-single-user-versions)
 
 - [x] Build the notebook images from their tracked Dockerfiles. The YOLO, SAM3, and nerfstudio
       build Jobs now copy the ConfigMap that

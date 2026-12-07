@@ -1,13 +1,13 @@
-# Reviewed Scipy notebook snapshot from 2026-08-17, verified in the cluster.
-FROM quay.io/jupyter/scipy-notebook@sha256:807a696f0dd467e4e47cf8bb19ff14f31c1ad105966d3de8ab73f2db8af4c7c6
+# Use the snapshot of the Scipy profile in notebooks/k8s/config.yaml.
+FROM quay.io/jupyter/scipy-notebook:2026-12-07@sha256:f0e5673fea90aeef9e25b8740bca9966cc9e773eed171ff5c4bb27c4eb640f21
 
 USER ${NB_UID}
 
 RUN python -m pip install --no-cache-dir \
       "influxdb-client==1.50.0" \
-      "pandas==3.0.5" \
+      "pandas==3.1.2" \
       "openpyxl==3.1.5" \
-      "polars==2.0.0"
+      "polars==2.2.0"
 
 USER root
 

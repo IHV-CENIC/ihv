@@ -204,6 +204,23 @@ def test_custom_profiles_and_smoke_pods_share_immutable_release_images() -> None
         assert check_pod["spec"]["containers"][0]["image"] == expected_image
 
 
+def test_custom_images_start_from_the_upstream_profile_snapshots() -> None:
+    """Start each custom image from the snapshot of its upstream profile."""
+
+    for profile_name, upstream in (
+        ("yolo", "Pytorch"),
+        ("sam3", "Pytorch"),
+        ("sensor", "Scipy"),
+    ):
+        snapshot = _profile(upstream)["kubespawner_override"]["image_spec"]
+        base = next(
+            line for line in _dockerfile(profile_name).splitlines() if line.startswith("FROM ")
+        )
+
+        # Pin the digest too, so a rebuild uses the same base even if the tag moves.
+        assert base.startswith(f"FROM {snapshot}@sha256:"), (profile_name, base)
+
+
 def test_yolo_image_stages_tracked_notebooks_for_a_visible_home_symlink() -> None:
     """Keep the YOLO notebook payload, base, and JupyterLab entrypoint pinned."""
 
@@ -274,10 +291,10 @@ def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> 
     assert any("sam3-jupyterhub:latest" in arg for arg in init_args)
     dockerfile = _dockerfile("sam3")
     for pin in (
-        "transformers==5.15.0",
-        "huggingface-hub==1.28.0",
-        "accelerate==1.14.0",
-        "opencv-python-headless==5.0.0.93",
+        "transformers==5.26.0",
+        "huggingface-hub==2.6.0",
+        "accelerate==1.16.0",
+        "opencv-python-headless==5.1.0.95",
     ):
         assert pin in dockerfile
 

@@ -175,6 +175,14 @@ done.
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.
 
+- [ ] Move the CVAT semantic worker to the December 7 SAM3 image, because the user chose the
+      newest stable versions. `GPU_IMAGE` in `yolo/semantic_launcher/jobs.py` still pins
+      `sam3-jupyterhub@sha256:20fcd296` (August 17 base, CUDA 12, Transformers 5.15) with the
+      runtime archive `sam3-runtime-2345a4ad`. The SAM3 profile uses `28c38cc1` (CUDA 13,
+      Python 3.14, Transformers 5.26.0). Check whether the runtime archive needs a rebuild for
+      Python 3.14. Then compare one semantic job on both images before the move.
+      [SAM3 image](../tmp/tasks/dev/jupyter-profile-move-1207/README.md#sam3-image)
+
 - [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
   annotation workflow. Wait: the user's decision to deploy a new service.
   - [WAIT] Select and pin stable application and Helm chart versions. Configure persistent

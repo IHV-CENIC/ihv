@@ -321,7 +321,7 @@ singleuser:
       storageAccessModes: [ReadWriteOnce]
   image:
     name: quay.io/jupyter/scipy-notebook
-    tag: "2026-08-17"
+    tag: "2026-12-07"
   startTimeout: 1800
   cpu:
     limit: 3
@@ -338,30 +338,30 @@ singleuser:
     - display_name: Scipy
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/scipy-notebook:2026-08-17
+        image_spec: quay.io/jupyter/scipy-notebook:2026-12-07
       default: True
     - display_name: R
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/r-notebook:2026-08-17
+        image_spec: quay.io/jupyter/r-notebook:2026-12-07
     - display_name: Julia
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/julia-notebook:2026-08-17
+        image_spec: quay.io/jupyter/julia-notebook:2026-12-07
     - display_name: Tensorflow
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/tensorflow-notebook:cuda-2026-08-17
+        image_spec: quay.io/jupyter/tensorflow-notebook:cuda-2026-12-07
     - display_name: Pytorch
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/pytorch-notebook:cuda12-2026-08-17
+        image_spec: quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07
     - display_name: Sensor Data
       slug: sensor-data
       profile_group: IHV
       description: Export public sensor observations to CSV, JSON, and Excel.
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:f4a5977ed7df9911181426e8c58f19630b512069c36c327637b16971469ba8cb
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:c9147ff05dcc271f38c8ca7e85bbfd5967af79478e88d960bf21393cb408e52a
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         uid: 1000
@@ -427,7 +427,7 @@ singleuser:
       description: SAM3 with public field data and personal model files.
       kubespawner_override:
         node_affinity_required: *pytorch_gpu_west_affinity
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         cpu_limit: 8
@@ -457,15 +457,15 @@ singleuser:
     - display_name: Datascience (scipy, Julia, R)
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/datascience-notebook:2026-08-17
+        image_spec: quay.io/jupyter/datascience-notebook:2026-12-07
     - display_name: Pyspark
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/pyspark-notebook:2026-08-17
+        image_spec: quay.io/jupyter/pyspark-notebook:2026-12-07
     - display_name: All Spark
       profile_group: NRP
       kubespawner_override:
-        image_spec: quay.io/jupyter/all-spark-notebook:2026-08-17
+        image_spec: quay.io/jupyter/all-spark-notebook:2026-12-07
     - display_name: B-Data python scipy
       profile_group: NRP
       kubespawner_override:

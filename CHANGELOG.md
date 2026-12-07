@@ -2,6 +2,15 @@
 
 ## 2026-12-07
 
+- Move the JupyterHub profiles to the Jupyter Docker Stacks snapshot of December 7. The Scipy,
+  R, Julia, Tensorflow, Pytorch, Datascience, Pyspark, and All Spark profiles and the default
+  single-user image use the `2026-12-07` tags, with `cuda13` for Pytorch. These images run
+  Python 3.14 and JupyterHub 6.2.0 in the user server, so packages from `pip install --user`
+  must be installed again. The SAM3 image (`28c38cc1`) uses the `cuda13` base with Transformers
+  5.26.0 and Hugging Face Hub 2.6.0, and its env check passed all image checks. The Sensor Data
+  image (`c9147ff0`) uses the Scipy base with pandas 3.1.2 and polars 2.2.0, and both of its
+  notebooks ran in the image. Helm revision 55 serves the profiles from 13:01 UTC.
+  [Evidence](tmp/tasks/dev/jupyter-profile-move-1207/README.md)
 - Fix the first code cell of the public sensor export notebook. In the Sensor Data profile the
   kernel starts in `/home/jovyan`, so the cell found no helper folder and raised
   `StopIteration` in the live image `f4a5977e`. Commit c60a1446 removed the
