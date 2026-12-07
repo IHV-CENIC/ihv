@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+- Delete the WAL drill cluster `ihv-alert-audit-wal-drill-east` and its two claims (10 GiB and
+  5 GiB on `rook-ceph-block-east`), with the user's approval. The drill proved on December 5
+  that a restore from the archive works. The production cluster, its East mirror, and the
+  archive bucket stay.
+  [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/drill-delete-1207/README.md)
 - Move the CVAT semantic worker to the December 7 SAM3 image `28c38cc1` (CUDA 13, Python 3.14).
   The SAM3 runtime imports `pkg_resources`, which Setuptools 82.0.0 removed, so the worker
   installs `setuptools==81.0.0`. On one segment the new image matched the old image with a mean

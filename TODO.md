@@ -416,9 +416,12 @@ done.
   resource without the user's approval for that object, because an operator can delete its
   claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) Wait: the
   user's choice of the next database for WAL archiving and its restart window.
-  - [WAIT] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
-    `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
-    `rook-ceph-block-east`. Wait: the user's approval of each deletion.
+  - [x] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
+        `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
+        `rook-ceph-block-east`. The user approved the deletion on December 7. At 17:15 UTC the
+        cluster, both claims, and the 11 objects that it owned were gone. The West cluster and
+        its East mirror still archive WAL.
+        [Deletion](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/drill-delete-1207/README.md)
   - [x] Move the East mirror `ihv-alert-audit-postgres-east` to the archive image. A failover
         makes it the writer. It ran Alpine PostgreSQL 18.6 and had no archive tools. At 08:57
         UTC it restarted on the West image, was down about 30 seconds, and streams again.
