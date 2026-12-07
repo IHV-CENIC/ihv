@@ -79,7 +79,8 @@ class Sam3TrackerBackend:
             from transformers import Sam3TrackerModel, Sam3TrackerProcessor  # type: ignore[import-not-found]
 
             device = torch.device(self.device_name)
-            model = Sam3TrackerModel.from_pretrained(self.model_dir)
+            # transformers 5.25.0 and later fetch Hub kernels by default. Load only the mirror.
+            model = Sam3TrackerModel.from_pretrained(self.model_dir, use_kernels=False)
             model.to(device)
             model.eval()
 
@@ -162,7 +163,7 @@ class Sam3TrackerBackend:
         if self._concept_model is None:
             from transformers import Sam3Model, Sam3Processor
 
-            model = Sam3Model.from_pretrained(self.model_dir)
+            model = Sam3Model.from_pretrained(self.model_dir, use_kernels=False)
             processor = Sam3Processor.from_pretrained(self.model_dir)
             model.eval()
             self._concept_model = model
@@ -224,18 +225,15 @@ sam3_backend_from_env: Callable[[], SegmentationBackend] = _backend_factory_from
 
 
 def _extract_scores(outputs: object) -> list[float]:
-    """Read the mask confidence scores under whichever name the model version uses.
+    """Read the tracker's mask confidence scores.
 
-    Two model releases name the same tensor differently, so both are tried and an
-    output carrying neither reports no scores rather than failing.
+    An output without `iou_scores` reports no scores rather than failing.
     """
 
-    for name in ("iou_scores", "pred_iou_scores"):
-        scores = getattr(outputs, name, None)
-        if scores is not None:
-            flat = scores.detach().cpu().reshape(-1).tolist()
-            return [float(value) for value in flat]
-    return []
+    scores = getattr(outputs, "iou_scores", None)
+    if scores is None:
+        return []
+    return [float(value) for value in scores.detach().cpu().reshape(-1).tolist()]
 
 
 def _masks_to_response(masks: object, scores: list[float]) -> dict[str, Any]:

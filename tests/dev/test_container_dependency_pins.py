@@ -59,6 +59,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
                 "python:3.14.7-slim-trixie@"
                 "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
                 "huggingface-hub==1.28.0",
+                # Pin facebook/sam3 to its November 20, 2025 commit, not to main.
+                "value: 3c879f39826c281e95690f02c7821c4de09afae7",
                 "public.ecr.aws/aws-cli/aws-cli:2.36.25@"
                 "sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00",
             ),

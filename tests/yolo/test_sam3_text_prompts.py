@@ -122,6 +122,44 @@ def test_text_prompt_with_click_returns_separate_full_image_instances(runtime):
     ) in events
 
 
+class FakeTensor:
+    """Expose the tensor methods that the score reader uses on a NumPy array."""
+
+    def __init__(self, values):
+        """Hold the score values."""
+        self.values = np.asarray(values)
+
+    def detach(self):
+        """Return the same values, as a tensor without a graph does."""
+        return self
+
+    def cpu(self):
+        """Return the same values, as a tensor on the CPU does."""
+        return self
+
+    def reshape(self, *shape):
+        """Return the values as a NumPy array of the requested shape."""
+        return self.values.reshape(*shape)
+
+
+class ScoredTracker(Model):
+    """Return tracker outputs with the score field of transformers 5.26.0."""
+
+    def __call__(self, **kwargs):
+        """Add one mask score to the recorded tracker output."""
+        outputs = super().__call__(**kwargs)
+        outputs.iou_scores = FakeTensor([[[0.8125]]])
+        return outputs
+
+
+def test_click_only_reports_tracker_scores_as_confidence(runtime):
+    """Report the tracker's mask score as the confidence of the click-only mask."""
+    backend, events = runtime
+    backend._model = ScoredTracker("tracker", events)
+    shapes = backend.invoke({"pos_points": [[1, 1]]})["shapes"]
+    assert [shape["attributes"][0]["value"] for shape in shapes] == ["0.812500"]
+
+
 def test_click_only_keeps_the_tracker_path_after_text_inference(runtime):
     """Restore the tracker device and keep text mode out of later click-only calls."""
     backend, events = runtime
@@ -189,8 +227,9 @@ def test_lazy_concept_loader_retries_after_processor_failure(runtime, monkeypatc
             raise ValueError("processor unavailable")
         return Processor(events)
 
-    def model_factory(directory):
-        """Return a CPU model with the initialization API used by Transformers."""
+    def model_factory(directory, *, use_kernels):
+        """Return a CPU model and require the load to skip Hub kernel downloads."""
+        assert use_kernels is False
         model = Model("concept", events)
         model.device = "cpu"
         model.eval = lambda: model
@@ -210,6 +249,31 @@ def test_lazy_concept_loader_retries_after_processor_failure(runtime, monkeypatc
     assert backend._concept_processor is None
     assert len(backend.invoke({"text_prompts": ["leaf"]})["shapes"]) == 2
     assert attempts == [backend.model_dir, backend.model_dir]
+
+
+def test_tracker_load_skips_hub_kernel_downloads(monkeypatch):
+    """Load the mirrored tracker without fetching kernel code from the Hub."""
+    import sys
+
+    loads = []
+
+    def from_pretrained(directory, **kwargs):
+        """Record each model load and return a model with the placement API."""
+        loads.append((directory, kwargs))
+        return SimpleNamespace(to=lambda device: None, eval=lambda: None)
+
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(device=lambda name: name))
+    monkeypatch.setitem(
+        sys.modules,
+        "transformers",
+        SimpleNamespace(
+            Sam3TrackerModel=SimpleNamespace(from_pretrained=from_pretrained),
+            Sam3TrackerProcessor=SimpleNamespace(from_pretrained=lambda directory: object()),
+        ),
+    )
+    backend = backends.Sam3TrackerBackend()
+    backend.preload()
+    assert loads == [(backend.model_dir, {"use_kernels": False})]
 
 
 def test_concurrent_requests_keep_model_placement_serial(runtime, monkeypatch):

@@ -181,13 +181,25 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
         "COPY yolo/cvat/cvat_shim_http.py /app/yolo/cvat/cvat_shim_http.py"
         in yolo26_dockerfile
     )
-    assert "torch==2.13.0" in sam3_requirements
-    assert "torchvision==0.28.0" in sam3_requirements
-    assert "transformers==5.15.0" in sam3_requirements
+    assert "torch==2.15.0" in sam3_requirements
+    assert "torchvision==0.29.2" in sam3_requirements
+    assert "transformers==5.26.0" in sam3_requirements
+    assert "accelerate==1.16.0" in sam3_requirements
+    # transformers 5.25.0 and later need huggingface-hub 2 and kernels. Pin both.
+    assert "huggingface-hub==2.6.0" in sam3_requirements
+    assert "kernels==0.19.1" in sam3_requirements
+    assert sam3_dockerfile.startswith(
+        "FROM python:3.14.10-slim-trixie@"
+        "sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604\n"
+    )
     assert sam3_dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 6
-    assert "nvidia-cublas==13.1.1.3" in sam3_dockerfile
-    assert "nvidia-cudnn-cu13==9.20.0.48" in sam3_dockerfile
-    assert "nvidia-nccl-cu13==2.29.7" in sam3_dockerfile
-    assert "cuda-toolkit==13.0.3.0" in sam3_dockerfile
-    assert "triton==3.7.1" in sam3_dockerfile
-    assert "RUN pip install --no-cache-dir --no-deps torch==2.13.0" in sam3_dockerfile
+    assert "nvidia-cublas==13.4.1.3" in sam3_dockerfile
+    assert "nvidia-cudnn-cu13==9.26.0.51" in sam3_dockerfile
+    assert "nvidia-nccl-cu13==2.30.7" in sam3_dockerfile
+    assert "cuda-toolkit==13.2.2" in sam3_dockerfile
+    assert "triton==3.9.0" in sam3_dockerfile
+    # torch 2.15.0 no longer needs nvidia-curand.
+    assert "nvidia-curand" not in sam3_dockerfile
+    assert "RUN pip install --no-cache-dir --no-deps torch==2.15.0" in sam3_dockerfile
+    # The shim serves the mirrored model and must not fetch model or kernel code at runtime.
+    assert "ENV HF_HUB_OFFLINE=1" in sam3_dockerfile
