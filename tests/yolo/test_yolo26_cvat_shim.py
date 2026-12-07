@@ -256,13 +256,13 @@ def test_checkpoint_digest_uses_the_repository_file_hash_owner(tmp_path: Path) -
 
 
 @pytest.mark.parametrize("kind", ["semantic", "instance"])
-def test_predict_keeps_the_head_iou_detections_and_mask_size(
+def test_predict_uses_the_ultralytics_defaults(
     monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    """Keep the 8.4.121 one-to-one head, IoU, detections, and mask size after the upgrade.
+    """Pass no head, IoU, detection count, or mask size, so the Ultralytics defaults apply.
 
-    Ultralytics 8.4.228 uses the one-to-many head with external NMS, an IoU of 0.5, 1,000
-    detections, and full-size masks unless the caller sets these values.
+    The default full-size masks give instance polygons in frame coordinates. Only an instance
+    request sets the score threshold.
     """
     monkeypatch.setenv("YOLO26_MODEL_KIND", kind)
     calls = []
@@ -282,13 +282,10 @@ def test_predict_keeps_the_head_iou_detections_and_mask_size(
     backend.invoke({"image": "encoded", "threshold": 0.4})
 
     (args,) = calls
-    assert (args["nms"], args["iou"], args["max_det"], args["retina_masks"]) == (
-        False,
-        0.7,
-        300,
-        False,
-    )
-    assert args.get("conf") == (0.4 if kind == "instance" else None)
+    expected = {"source": "image", "device": backend.device, "verbose": False}
+    if kind == "instance":
+        expected["conf"] = 0.4
+    assert args == expected
 
 
 def _model_sync_script(deployment: str, model_dir: Path) -> str:

@@ -111,12 +111,11 @@ done.
         and the CVAT check passed. JupyterHub Helm revision 53 runs
         `yolo-jupyterhub@sha256:3b8211ac` since 07:41 UTC, and its env check passed.
         [Step 4 evidence](../tmp/tasks/yolo/cuda13-step4-1207/README.md)
-  - [ ] Decide whether to keep the 8.4.121 predict settings in the YOLO26 shim. Score the
-        8.4.228 defaults on the GPS YOLO scorecard, then remove the settings if the defaults
-        score as well. Also check `retina_masks`. With `False`, Ultralytics 8.4.228 returns
-        instance masks at the model input size, and the shim does not scale them to the frame.
-        Semantic masks are not affected: on task `13` they span the full 1536 by 1536 frame. No
-        instance checkpoint is staged yet, so check the instance masks when one is promoted.
+  - [/] Remove the 8.4.121 predict settings from the YOLO26 shim. On the GPS YOLO scorecard the
+    8.4.229 defaults give the same boxes as the pinned values, and the live semantic class map
+    of task `13` does not change. The default `retina_masks=True` gives instance masks at the
+    frame size. Next: build the shim, run the task `13` canary, and roll it out.
+    [Evidence](../tmp/tasks/yolo/predict-defaults-1207/README.md)
   - [x] Step 5: move the web packages to the newest releases. On December 7 these are fastapi
         0.165.2, starlette 1.10.0, uvicorn 0.55.0 (uvloop 0.23.0, httptools 0.9.0, websockets
         17.4, `python-dotenv` 1.2.4), and Pillow 13.0.0. Pillow 13 is a major release. The
@@ -239,8 +238,9 @@ done.
     thresholds. Wait: candidate checkpoints.
   - [WAIT] Deploy the promoted YOLO26m-seg checkpoint as a fixed-label, unattended CVAT
     detector through the supported direct serverless-shim route. Retain model provenance, label
-    map, threshold, and checkpoint digest beside every batch annotation result. Wait: a
-    promoted checkpoint.
+    map, threshold, and checkpoint digest beside every batch annotation result. Before the
+    deploy, check that its instance polygons use frame coordinates. Since December 7 the shim
+    uses the Ultralytics default full-size masks. Wait: a promoted checkpoint.
 
 - [x] Add an explicit CVAT new-pass control for running a later SAM3 model revision on the same
       source and streams. A normal repeat click reopens the completed run. **Run a new pass**

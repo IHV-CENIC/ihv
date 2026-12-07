@@ -1285,6 +1285,26 @@ transformers 5.15.0. Both canaries used the deployment's Pod template on an NVID
 The repinned deployment passed the CVAT check with SAM3 running, and SAM3 is parked again. The
 detailed local evidence is in [the Step 2 record](../tmp/tasks/yolo/sam3-step2-1207/README.md).
 
+## Ultralytics predict defaults, December 7
+
+The YOLO26 shim passed the 8.4.121 `nms`, `iou`, `max_det`, and `retina_masks` values. This
+trial compares them with the Ultralytics 8.4.229 defaults on the CPU, with torch 2.14.1+cu130.
+
+- **GPS box scorecard:** the public trunk and cluster `YOLO26n` checkpoints ran on the 14 test
+  frames at score 0.25 and image size 960. The pinned values reproduce the frozen 8.4.121
+  predictions within 0.0007 pixels. The defaults give the same 5 boxes, so the
+  [scorecard](#gps-yolo-and-sam3-box-scorecard-november-19-2026) rows do not change. This
+  scorecard cannot show a difference: neither checkpoint uses the end-to-end head, and no frame
+  has more than one box per class.
+- **Semantic model:** the live `yolo26m-sem-vineyard-v2-trial` checkpoint gives the same 1536
+  by 1536 class map on task `13` frame 0 with both settings.
+- **Instance masks:** the default `retina_masks=True` gives masks at the frame size. The shim
+  takes the polygon size from the mask, so the pinned `False` gives polygons at the model input
+  size. No instance checkpoint is promoted, so no model output shows this yet.
+
+The shim now passes no value for these four settings. The detailed local evidence is in
+[the defaults record](../tmp/tasks/yolo/predict-defaults-1207/README.md).
+
 ## SAM3 Pending investigation, October 30
 
 The same Pod shown in the report was created at 1:22:43 PM Pacific and assigned to
