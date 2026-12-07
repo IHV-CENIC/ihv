@@ -92,10 +92,15 @@ def test_yolo_build_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
         "sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b\n"
     )
     assert 'kubectl_version="v1.34.10"' in dockerfile
-    assert "ultralytics==8.4.228" in dockerfile
-    assert "opencv-python==5.0.0.93" in dockerfile
+    for pin in (
+        "ultralytics==8.4.229",
+        "opencv-python==5.1.0.95",
+        "boto3==1.44.19",
+        "python-dotenv==1.2.4",
+    ):
+        assert pin in dockerfile
+        assert pin in build_job
     assert "opencv-python-headless" not in dockerfile
-    assert "ultralytics==8.4.228" in build_job
     assert "name: yolo-profile-notebooks" in build_job
 
 
@@ -112,9 +117,9 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
         for arg in container.get("args", [])
     ]
     assert any("yolo-jupyterhub:latest" in arg for arg in init_args)
-    assert any("ultralytics==8.4.228" in arg for arg in init_args)
+    assert any("ultralytics==8.4.229" in arg for arg in init_args)
     assert any("numpy==2.5.5" in arg for arg in init_args)
-    assert any("opencv-python==5.0.0.93" in arg for arg in init_args)
+    assert any("opencv-python==5.1.0.95" in arg for arg in init_args)
 
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"] == _profile("YOLO")["kubespawner_override"]["image_spec"]

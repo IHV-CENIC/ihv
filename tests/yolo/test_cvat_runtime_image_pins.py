@@ -34,11 +34,15 @@ def test_image_adds_pinned_packages_to_the_notebook_base() -> None:
     dockerfile = Path(YOLO26_DOCKERFILE).read_text(encoding="utf-8")
     notebook = Path("notebooks/images/Dockerfile.yolo-jupyterhub").read_text(encoding="utf-8")
     assert dockerfile.splitlines()[0] == notebook.splitlines()[0]
-    assert "assert ultralytics.__version__ == '8.4.228'" in dockerfile
+    assert "assert ultralytics.__version__ == '8.4.229'" in dockerfile
     pins = _pinned_install(YOLO26_DOCKERFILE, "yolo/yolo26_shim/requirements.txt")
     for pin in (
-        "ultralytics==8.4.228",
-        "opencv-python==4.11.0.86",
+        "ultralytics==8.4.229",
+        "opencv-python==5.1.0.95",
+        # PyPI yanked polars 1.43.0. The notebook image already resolves polars 2.2.0.
+        "polars==2.2.0",
+        "polars-runtime-32==2.2.0",
+        "nvidia-ml-py==13.615.71",
         "fastapi==0.165.2",
         "starlette==1.10.0",
         "uvicorn==0.55.0",

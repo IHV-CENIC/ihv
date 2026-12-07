@@ -479,3 +479,10 @@ done.
       SAM3 and Sensor Data profile images also start from `2026-08-17` snapshots
       (`notebooks/images/Dockerfile.sam3-jupyterhub` and `Dockerfile.sensor-jupyterhub`). Move
       them in the same deploy.
+
+- [ ] Build the notebook images from their tracked Dockerfiles. The YOLO, SAM3, and nerfstudio
+      build Jobs in `notebooks/k8s/` each write a heredoc copy of their Dockerfile in
+      `notebooks/images/`. Thus each pin change edits two copies, and the tests check both. The
+      YOLO copy differs only in one comment line. Mount each Dockerfile from a ConfigMap, and
+      copy it in the write step. Do this before the profile move above, so that the move edits
+      one copy.

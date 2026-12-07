@@ -153,13 +153,15 @@ done.
       remove the kubernetes 36 token workaround in `kubernetes_runtime.py`, because client 37
       stores the token under `BearerToken`.
       [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
-  - [ ] Step 6: after Step 5, move to the releases that appeared during the upgrade. On
-        December 7 these are Ultralytics 8.4.229 (02:46 UTC), OpenCV 5.1.0.95 (the notebook
-        pins 5.0.0.93 and the shim 4.11.0.86), polars 2.2.0, and `nvidia-ml-py` 13.615.71. The
-        notebook also pins boto3 1.43.74 and `python-dotenv` 1.2.3 from August. The newest are
-        1.44.19 and 1.2.4. Also check for a newer `cuda13` Jupyter tag. Repeat the task `13`
-        canary. The SAM3 shim stays on Python 3.14.10 until torchvision ships a Python 3.15
-        wheel. On December 7 torch 2.15.0 has one, but torchvision 0.29.2 does not.
+  - [/] Step 6: after Step 5, move to the releases that appeared during the upgrade. The shim
+    sources now pin Ultralytics 8.4.229, OpenCV 5.1.0.95, polars 2.2.0, and `nvidia-ml-py`
+    13.615.71. The notebook sources pin Ultralytics 8.4.229, OpenCV 5.1.0.95, boto3 1.44.19,
+    and `python-dotenv` 1.2.4. PyPI yanked the old shim pin polars 1.43.0, and the live
+    notebook already runs polars 2.2.0. The newest `cuda13` tag is still `cuda13-2026-12-07`.
+    Next: build both images, repeat the task `13` canary, then roll out one image at a time.
+    The SAM3 shim stays on Python 3.14.10 until torchvision ships a Python 3.15 wheel. On
+    December 7 torch 2.15.0 has one, but torchvision 0.29.2 does not.
+    [Step 6 evidence](../tmp/tasks/yolo/step6-1207/README.md)
   - [x] Deploy the `core-services` host exclusion for the API server in `cvat-values.yaml` with
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.

@@ -15,7 +15,7 @@ RUN apt-get update && \
 COPY yolo/yolo26_shim/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt && \
     pip check && \
-    python -c "import cv2, fastapi, uvicorn, ultralytics; from ultralytics import YOLO; assert ultralytics.__version__ == '8.4.228'"
+    python -c "import cv2, fastapi, uvicorn, ultralytics; from ultralytics import YOLO; assert ultralytics.__version__ == '8.4.229'"
 
 COPY common/config/__init__.py /app/common/config/__init__.py
 COPY common/io/file_hashes.py /app/common/io/file_hashes.py
