@@ -2,6 +2,13 @@
 
 ## 2026-12-07
 
+- Build the YOLO, SAM3, and nerfstudio notebook images from their tracked Dockerfiles.
+  `notebooks/scripts/sync_image_build_context.sh <profile>` fills the ConfigMap
+  `<profile>-jupyterhub-build-context`, and each build Job copies it into its Kaniko context.
+  The heredoc copies are gone, so each Dockerfile has one copy. A new test requires each env
+  check Pod to expect exactly the pins of its Dockerfile. In the cluster, each copy step wrote
+  files with the SHA-256 values of the tracked files.
+  [Evidence](tmp/tasks/dev/notebook-build-context-1207/README.md)
 - Move the YOLO26 shims to Ultralytics 8.4.229, OpenCV 5.1.0.95, polars 2.2.0, and
   `nvidia-ml-py` 13.615.71 (`cvat-yolo26-shim@sha256:78581a5d`). PyPI yanked the old polars
   1.43.0. On the RTX 2080 Ti node of the Step 5 canary, both task `13` replies are

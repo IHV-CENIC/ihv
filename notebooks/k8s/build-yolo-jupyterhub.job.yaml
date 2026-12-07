@@ -1,6 +1,7 @@
 # Kaniko archive build and Skopeo publish Job for notebooks/images/Dockerfile.yolo-jupyterhub.
 #
 # Usage:
+#   notebooks/scripts/sync_image_build_context.sh yolo
 #   kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
 #   kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
 #   kubectl -n ihv-cenic wait job/build-yolo-jupyterhub --for=condition=complete --timeout=45m
@@ -9,7 +10,9 @@
 #   - Secret `kaniko-registry-config` with Skopeo publication credentials.
 #   - Sufficient quota for CPU, memory, and image-build ephemeral storage.
 #
-# Keep the inline Dockerfile synchronized with notebooks/images/Dockerfile.yolo-jupyterhub.
+# The sync script copies the tracked Dockerfile, the notebooks, and their semantic-dataset
+# validator into the ConfigMap `yolo-jupyterhub-build-context`. The Job builds from a copy of
+# that ConfigMap.
 
 apiVersion: batch/v1
 kind: Job
@@ -39,61 +42,18 @@ spec:
                       - k8s-haosu-23.sdsc.optiputer.net
                       - ucsd-nrp.cern.ch
       initContainers:
-        - name: write-dockerfile
+        - name: copy-build-context
           image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
               value: none
-          command: ["sh", "-c"]
-          args:
-            - |
-              set -eu
-              cat > /workspace/Dockerfile <<'EOF'
-              FROM quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07@sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b
-
-              USER root
-
-              RUN apt-get update && \
-                  apt-get install -y --no-install-recommends git curl ca-certificates libgl1 libglib2.0-0 && \
-                  rm -rf /var/lib/apt/lists/* && \
-                  kubectl_version="v1.34.10" && \
-                  arch="$(dpkg --print-architecture)" && \
-                  curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${arch}/kubectl" && \
-                  chmod 0755 /usr/local/bin/kubectl
-
-              RUN python -m pip install --no-cache-dir \
-                    "pillow==13.0.0" \
-                    "numpy==2.5.5" \
-                    "ultralytics==8.4.229" \
-                    "boto3==1.44.19" \
-                    "python-dotenv==1.2.4" \
-                    "pycocotools==2.0.11" \
-                    "opencv-python==5.1.0.95" \
-                    "pandas==3.1.2" \
-                    "matplotlib==3.11.2" && \
-                  mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
-                  printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \
-                    > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json
-
-              ENV JUPYTERHUB_SINGLEUSER_APP=jupyter_server.serverapp.ServerApp
-              ENV NOTEBOOK_DATA_ROOT=/home/shared/ihv-data
-              ENV CVAT_DATA_ROOT=/home/shared/cvat-data
-              ENV IHV_NOTEBOOKS_DIR=/home/jovyan/ihv-notebooks
-              ENV YOLO_RUNS_ROOT=/home/jovyan/yolo-runs
-              ENV YOLO_DATASET_YAML=/home/shared/cvat-data/yolo-dataset/data.yaml
-
-              COPY *.ipynb vineyard_semantic_dataset.py /usr/local/share/ihv-notebooks/
-
-              CMD ["bash", "-c", "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks && exec jupyterhub-singleuser --ip=0.0.0.0 --port=8888 --allow-root"]
-              EOF
-              cp /source-notebooks/*.ipynb /workspace/
-              cp /source-notebooks/vineyard_semantic_dataset.py /workspace/
+          command: ["sh", "-c", "cp /build-context/* /workspace/"]
           volumeMounts:
             - name: workspace
               mountPath: /workspace
-            - name: yolo-profile-notebooks
-              mountPath: /source-notebooks
+            - name: build-context
+              mountPath: /build-context
               readOnly: true
           resources:
             requests:
@@ -177,6 +137,6 @@ spec:
                 path: config.json
         - name: workspace
           emptyDir: {}
-        - name: yolo-profile-notebooks
+        - name: build-context
           configMap:
-            name: yolo-profile-notebooks
+            name: yolo-jupyterhub-build-context

@@ -168,8 +168,8 @@ images.
 The image mounts the four maintained YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser
 immediately after a YOLO server starts. The image build synchronizes their repository sources
-through the `yolo-profile-notebooks` ConfigMap. Copy one into our home directory before making
-personal edits.
+through the `yolo-jupyterhub-build-context` ConfigMap, together with the tracked Dockerfile.
+Copy one into our home directory before making personal edits.
 
 The tracked workflow notebook is
 [yolo_training_inference_workflow.ipynb](workflows/yolo_training_inference_workflow.ipynb).
@@ -221,6 +221,7 @@ the wrapper installs `pip 26.2.1`, `JupyterHub 5.5.1`, `Jupyter Server Terminals
 cannot reach a production profile merely because the notebook server starts.
 
 ```bash
+notebooks/scripts/sync_image_build_context.sh nerfstudio
 # Delete any previous attempt first to clear Job immutability
 kubectl -n ihv-cenic delete job build-nerfstudio-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
@@ -241,7 +242,7 @@ kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c image-publish --tai
 Build and publish the YOLO wrapper image with the matching checked-in Kaniko Job:
 
 ```bash
-notebooks/scripts/sync_profile_notebooks.sh
+notebooks/scripts/sync_image_build_context.sh yolo
 kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
 kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
@@ -267,6 +268,7 @@ recovery.
 Build and publish the SAM3 wrapper image with the matching checked-in Kaniko Job:
 
 ```bash
+notebooks/scripts/sync_image_build_context.sh sam3
 kubectl -n ihv-cenic delete job build-sam3-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-sam3-jupyterhub.job.yaml
 kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \

@@ -480,10 +480,15 @@ done.
       (`notebooks/images/Dockerfile.sam3-jupyterhub` and `Dockerfile.sensor-jupyterhub`). Move
       them in the same deploy.
 
-- [ ] Build the notebook images from their tracked Dockerfiles. The YOLO, SAM3, and nerfstudio
-      build Jobs in `notebooks/k8s/` each write a heredoc copy of their Dockerfile in
-      `notebooks/images/`. Thus each pin change edits two copies, and the tests check both. The
-      YOLO copy differs only in one comment line. Mount each Dockerfile from a ConfigMap, and
-      copy it in the write step. The env check Pods list the pinned versions a third time, so
-      add a test that compares them with the Dockerfile pins. Do this before the profile move
-      above, so that the move edits one copy.
+- [x] Build the notebook images from their tracked Dockerfiles. The YOLO, SAM3, and nerfstudio
+      build Jobs now copy the ConfigMap that
+      `notebooks/scripts/sync_image_build_context.sh <profile>` fills from the tracked
+      Dockerfile and, for YOLO, the notebooks. A test compares each env check Pod with its
+      Dockerfile pins. In the cluster, each Job's copy step wrote files with the SHA-256 values
+      of the tracked files. [Evidence](tmp/tasks/dev/notebook-build-context-1207/README.md)
+
+- [WAIT] Delete the unused ConfigMap `yolo-profile-notebooks`. The YOLO build Job now uses
+  `yolo-jupyterhub-build-context`. The completed Step 6 build Job refers to the old ConfigMap
+  until its 24-hour TTL ends, after 08:24 UTC on December 8.
+  [Evidence](tmp/tasks/dev/notebook-build-context-1207/README.md#old-configmap) Wait: the
+  user's approval to delete it.

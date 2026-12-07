@@ -1,6 +1,7 @@
 # Kaniko archive build and Skopeo publish Job for notebooks/images/Dockerfile.sam3-jupyterhub.
 #
 # Usage:
+#   notebooks/scripts/sync_image_build_context.sh sam3
 #   kubectl -n ihv-cenic delete job build-sam3-jupyterhub --ignore-not-found
 #   kubectl -n ihv-cenic apply -f notebooks/k8s/build-sam3-jupyterhub.job.yaml
 #   kubectl -n ihv-cenic wait job/build-sam3-jupyterhub --for=condition=complete --timeout=45m
@@ -9,7 +10,8 @@
 #   - Secret `kaniko-registry-config` with Skopeo publication credentials.
 #   - Sufficient quota for CPU, memory, and image-build ephemeral storage.
 #
-# Keep the inline Dockerfile synchronized with notebooks/images/Dockerfile.sam3-jupyterhub.
+# The sync script copies the tracked Dockerfile into the ConfigMap
+# `sam3-jupyterhub-build-context`, and the Job builds from a copy of that ConfigMap.
 
 apiVersion: batch/v1
 kind: Job
@@ -39,58 +41,19 @@ spec:
                       - k8s-haosu-23.sdsc.optiputer.net
                       - ucsd-nrp.cern.ch
       initContainers:
-        - name: write-dockerfile
+        - name: copy-build-context
           image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
               value: none
-          command: ["sh", "-c"]
-          args:
-            - |
-              set -eu
-              cat > /workspace/Dockerfile <<'EOF'
-              FROM quay.io/jupyter/pytorch-notebook:cuda12-2026-08-17
-
-              USER root
-
-              RUN apt-get update && \
-                  apt-get install -y --no-install-recommends git curl ca-certificates libgl1 libglib2.0-0 && \
-                  rm -rf /var/lib/apt/lists/* && \
-                  kubectl_version="v1.34.10" && \
-                  arch="$(dpkg --print-architecture)" && \
-                  curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${arch}/kubectl" && \
-                  chmod 0755 /usr/local/bin/kubectl
-
-              RUN python -m pip install --no-cache-dir \
-                    "pillow==12.3.0" \
-                    "numpy==2.4.6" \
-                    "accelerate==1.14.0" \
-                    "safetensors==0.8.0" \
-                    "transformers==5.15.0" \
-                    "huggingface-hub==1.28.0" \
-                    "boto3==1.43.74" \
-                    "python-dotenv==1.2.3" \
-                    "opencv-python-headless==5.0.0.93" \
-                    "pandas==3.0.5" \
-                    "matplotlib==3.11.1" && \
-                  mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
-                  printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \
-                    > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json
-
-              ENV JUPYTERHUB_SINGLEUSER_APP=jupyter_server.serverapp.ServerApp
-              ENV NOTEBOOK_DATA_ROOT=/home/shared/ihv-data
-              ENV CVAT_DATA_ROOT=/home/shared/cvat-data
-              ENV SAM3_MODEL_DIR=/home/shared/ihv-data/models/sam3
-              ENV SAM3_RUNS_ROOT=/home/jovyan/sam3-runs
-              ENV HF_TOKEN_FILE=/home/shared/huggingface/HF_TOKEN
-              ENV HF_HOME=/home/jovyan/.cache/huggingface
-
-              CMD ["jupyterhub-singleuser", "--ip=0.0.0.0", "--port=8888", "--allow-root"]
-              EOF
+          command: ["sh", "-c", "cp /build-context/* /workspace/"]
           volumeMounts:
             - name: workspace
               mountPath: /workspace
+            - name: build-context
+              mountPath: /build-context
+              readOnly: true
           resources:
             requests:
               cpu: "100m"
@@ -170,3 +133,6 @@ spec:
                 path: config.json
         - name: workspace
           emptyDir: {}
+        - name: build-context
+          configMap:
+            name: sam3-jupyterhub-build-context

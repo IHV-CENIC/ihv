@@ -1,7 +1,7 @@
 # Kaniko archive build and Skopeo publish Job for notebooks/images/Dockerfile.nerfstudio-jupyterhub.
 #
 # This Job builds the thin JupyterHub wrapper image on top of the official
-# nerfstudio:latest image and publishes it to the GitLab project registry so
+# nerfstudio 1.1.5 image and publishes it to the GitLab project registry so
 # that the ihv-cenic JupyterHub Nerfstudio profile can pull it.
 #
 # Design notes:
@@ -15,6 +15,7 @@
 #
 # Usage (from repo root):
 #
+#   notebooks/scripts/sync_image_build_context.sh nerfstudio
 #   kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
 #   kubectl -n ihv-cenic wait job/build-nerfstudio-jupyterhub \
 #     --for=condition=complete --timeout=45m
@@ -38,6 +39,7 @@
 #
 # To rebuild, delete the old Job and re-apply:
 #
+#   notebooks/scripts/sync_image_build_context.sh nerfstudio
 #   kubectl -n ihv-cenic delete job build-nerfstudio-jupyterhub --ignore-not-found
 #   kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
 #
@@ -79,56 +81,20 @@ spec:
 
       # --- init containers ---
       initContainers:
-        # Inline the Dockerfile into a shared emptyDir so we do not need a
-        # git-clone step.  The Dockerfile is tiny (< 200 bytes).
-        - name: write-dockerfile
+        # Copy the tracked Dockerfile from its build ConfigMap into the Kaniko context.
+        - name: copy-build-context
           image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
               value: none
-          command: ["sh", "-c"]
-          args:
-            - |
-              set -eu
-              cat > /workspace/Dockerfile <<'EOF'
-              FROM ghcr.io/nerfstudio-project/nerfstudio:1.1.5
-
-              USER root
-
-                # Install git and kubectl so the notebook image can clone the repo and talk to the cluster.
-              RUN apt-get update && \
-                  apt-get install -y --no-install-recommends git curl ca-certificates && \
-                  rm -rf /var/lib/apt/lists/* && \
-                  kubectl_version="v1.34.10" && \
-                  arch="$(dpkg --print-architecture)" && \
-                  curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${arch}/kubectl" && \
-                  chmod 0755 /usr/local/bin/kubectl && \
-                  python -m pip install --no-cache-dir --upgrade 'pip==26.2.1' && \
-                  python -m pip install --no-cache-dir --upgrade --force-reinstall \
-                    'jupyterhub==5.5.1' \
-                    'jupyter_server_terminals==0.5.4' \
-                    'jupyterlab==4.6.3' \
-                    'notebook==7.6.2' \
-                    'jupyter_server==2.20.0' \
-                    'jupyterlab_server==2.28.0' \
-                    'jupyter_builder==1.2.2' \
-                    'typing_extensions==4.16.0' \
-                    'ninja==1.13.0' && \
-                  python -m pip check && \
-                  python -c "import os; src='/usr/local/share/jupyter/lab'; dst='/usr/share/jupyter/lab'; (os.makedirs(os.path.dirname(dst),exist_ok=True) or os.symlink(src,dst)) if os.path.isdir(src) and not os.path.exists(dst) else None" && \
-                  mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
-                  printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \
-                    > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json
-
-              ENV JUPYTERLAB_DIR=/usr/share/jupyter/lab
-              ENV JUPYTERHUB_SINGLEUSER_APP=jupyter_server.serverapp.ServerApp
-
-              CMD ["jupyterhub-singleuser", "--ip=0.0.0.0", "--port=8888", "--allow-root"]
-              EOF
+          command: ["sh", "-c", "cp /build-context/* /workspace/"]
           volumeMounts:
             - name: workspace
               mountPath: /workspace
+            - name: build-context
+              mountPath: /build-context
+              readOnly: true
           resources:
             requests:
               cpu: "100m"
@@ -218,3 +184,6 @@ spec:
                 path: config.json
         - name: workspace
           emptyDir: {}
+        - name: build-context
+          configMap:
+            name: nerfstudio-jupyterhub-build-context

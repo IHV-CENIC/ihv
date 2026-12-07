@@ -27,7 +27,7 @@ spec:
                   print(f"{p}: {getattr(mod, '__version__', 'installed')}")
               except ImportError as e:
                   print(f"{p}: MISSING ({e})")
-          for distribution, expected in {
+          expected_versions = {
               "jupyterhub": "5.5.1",
               "jupyter-server-terminals": "0.5.4",
               "jupyterlab": "4.6.3",
@@ -38,7 +38,8 @@ spec:
               "typing-extensions": "4.16.0",
               "ninja": "1.13.0",
               "pip": "26.2.1",
-          }.items():
+          }
+          for distribution, expected in expected_versions.items():
               actual = version(distribution)
               print(f"{distribution}: {actual}")
               if actual != expected:
