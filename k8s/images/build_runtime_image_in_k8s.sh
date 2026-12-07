@@ -129,16 +129,18 @@ else
     elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || -n "${sources_file:-}" ]]; then
         source_list="${tmpdir}/sources.txt"
         runtime_context="${tmpdir}/context"
-        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
+        : >"${source_list}"
+        if [[ " failure-runtime alert-audit-backup s3-mirror " == *" ${FIELD_CAPTURE_COMPONENT} "* ]]; then
             # shellcheck source=failure_logging_asset_paths.sh
             source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
-            failure_logging_asset_paths >"${source_list}"
-            if [[ "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
-                cat "${root}/${sources_file}" >>"${source_list}"
-                runtime_context="${runtime_context}/runtime"
-            fi
-        else
-            cp "${root}/${sources_file}" "${source_list}"
+            failure_logging_asset_paths >"${tmpdir}/failure-logging-assets.txt"
+            cat "${tmpdir}/failure-logging-assets.txt" >>"${source_list}"
+        fi
+        if [[ -n "${sources_file:-}" ]]; then
+            cat "${root}/${sources_file}" >>"${source_list}"
+        fi
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
+            runtime_context="${runtime_context}/runtime"
         fi
         while IFS= read -r source_relative_path; do
             k8s_image_stage_source_file "${root}" "${runtime_context}" "${source_relative_path}"
@@ -148,8 +150,11 @@ else
                 "sensors/chirpstack/chirpstack_archive_deadman.py"
             k8s_image_stage_source_file "${root}" "${runtime_context}" \
                 "k8s/failure_logging/archive_failed_jobs.py"
+        fi
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || "${FIELD_CAPTURE_COMPONENT}" == "s3-mirror" ]]; then
             python3 "${root}/k8s/failure_logging/failure_logging_runtime.py" \
-                --source-root "${runtime_context}" --asset-list "${source_list}" \
+                --source-root "${runtime_context}" \
+                --asset-list "${tmpdir}/failure-logging-assets.txt" \
                 "${runtime_context}/failure-logging.pyz"
         fi
     elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then

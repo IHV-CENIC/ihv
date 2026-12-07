@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Bake the failure-logging wrapper into the `s3-mirror` image, as the user chose on December 6.
+  The build packs a wrapper-only `failure-logging.pyz` into `/opt/ihv` and runs it once. The
+  East writer can then save a failed log with no init container, so the round launcher guard
+  stays as it is. The context test checks that the archive holds only wrapper modules.
+
 - Match the native build idle-check test to the filtered reads from `8bf1929d`. Its fake
   `kubectl` now accepts the Job read that skips succeeded Jobs and the Pod read that returns
   only live Pods. All 649 `tests/dev` tests pass.

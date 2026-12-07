@@ -270,14 +270,22 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 packaged = bundle.extractfile("./" + path)
                 assert packaged is not None
                 assert packaged.read() == Path(path).read_bytes()
-        if component == "failure-runtime":
+        if component in {"failure-runtime", "s3-mirror"}:
+            wrapper = "k8s/failure_logging/run_with_python_failure_logging.py"
             archive_member = bundle.getmember("./failure-logging.pyz")
             assert archive_member.mode == 0o644
             archive_file = bundle.extractfile(archive_member)
-            helper_file = bundle.extractfile("./" + required)
+            helper_file = bundle.extractfile("./" + wrapper)
             assert archive_file is not None and helper_file is not None
             with ZipFile(BytesIO(archive_file.read())) as package:
-                assert package.read(required) == helper_file.read()
+                assert package.read(wrapper) == helper_file.read()
+                assert {name.split("/")[0] for name in package.namelist()} <= {
+                    "__main__.py",
+                    "common",
+                    "k8s",
+                }
+        if component == "s3-mirror":
+            assert "COPY failure-logging.pyz /opt/ihv/failure-logging.pyz" in source
         if component == "influx-runtime":
             assert {
                 "sensors/influxdb/sensor_notebook_sources.py",
