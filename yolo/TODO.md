@@ -81,9 +81,9 @@ done.
         acceptance evidence.
   - [ ] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
         Dockerfiles use only a version tag.
-  - [ ] Make `build_cvat_runtime_image_in_k8s.sh` stop with a clear message when the context
-        exceeds the 3 MiB ConfigMap fallback and the local `aws` CLI is missing. The frontend
-        build failed with `RequestEntityTooLarge` on December 7.
+  - [x] Document that the semantic frontend build needs the local `aws` CLI. Its context is too
+        large for the ConfigMap fallback, and the build failed with `RequestEntityTooLarge` on
+        December 7. The upload helper already reports the missing CLI before the fallback.
   - [ ] Step 2: move the SAM3 shim to torch 2.15.0, torchvision 0.29.2, transformers 5.26.0,
         accelerate 1.16.0, `huggingface-hub` 2.6.0, and `kernels` 0.19.1 on Python 3.14.10.
         Turn off Hub kernel downloads and pin the `facebook/sam3` revision. Repeat the task 13

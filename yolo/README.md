@@ -535,10 +535,12 @@ Native Nuclio is not part of the operational annotation path. Its optional contr
 function-build assets were retired because that third-party builder publishes directly instead
 of using the repository Kaniko-to-archive-to-Skopeo contract. Build the maintained server,
 SAM3, YOLO26, gateway, semantic frontend, and semantic launcher images with
-`scripts/build_cvat_runtime_image_in_k8s.sh`. Pin the emitted semantic frontend digest in
-`k8s/cvat-values.yaml` and the launcher digest in both image fields of
-`k8s/cvat-semantic-launcher.yaml`, then run `scripts/deploy_cvat.sh`. The deploy also adds the
-CVAT menu entry. The direct gateway serves the Nuclio-compatible API that CVAT uses.
+`scripts/build_cvat_runtime_image_in_k8s.sh`. The semantic frontend context holds the CVAT
+source and is too large for the ConfigMap upload fallback. Install the `aws` CLI before that
+build. Pin the emitted semantic frontend digest in `k8s/cvat-values.yaml` and the launcher
+digest in both image fields of `k8s/cvat-semantic-launcher.yaml`, then run
+`scripts/deploy_cvat.sh`. The deploy also adds the CVAT menu entry. The direct gateway serves
+the Nuclio-compatible API that CVAT uses.
 
 The deploy uses the pinned launcher image with a profile that contains prompts and labels. New
 runs record the worker checksum and the launcher image digest. Each GPU Job checks the worker
