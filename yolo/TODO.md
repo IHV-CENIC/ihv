@@ -104,10 +104,14 @@ done.
         76 semantic canary shapes on task `13` match 8.4.104, and the CVAT check passed.
         JupyterHub Helm revision 52 runs `yolo-jupyterhub@sha256:6a86ac8a` since 04:08 UTC.
         [Step 3 evidence](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
-  - [ ] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
-        On December 7 the newest is `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-06` (index
-        `sha256:8c0d699f13340b65894dd7442716cca077d3e9b0d68ff857f6d662bfe1342f3e`). The shim
-        still runs Python 3.11, torch 2.2.2+cu121, and numpy 1.26.4 from its staged base.
+  - [/] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
+    The newest is `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07` (index
+    `sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b`), pushed at 03:54
+    UTC on December 7. It runs Python 3.14.10, torch 2.14.1+cu130, and numpy 2.5.5, and CUDA
+    worked on two RTX 2080 Ti nodes with drivers 595 and 615. Both Dockerfiles pin the base.
+    The shim adds 16 pinned packages, and its web packages and OpenCV keep their versions.
+    Next: build both images, compare the shim with the live image on task `13`, then repin.
+    [Step 4 evidence](../tmp/tasks/yolo/cuda13-step4-1207/README.md)
   - [ ] Decide whether to keep the 8.4.121 predict settings in the YOLO26 shim. Score the
         8.4.228 defaults on the GPS YOLO scorecard, then remove the settings if the defaults
         score as well. Also check `retina_masks`. With `False`, Ultralytics 8.4.228 returns

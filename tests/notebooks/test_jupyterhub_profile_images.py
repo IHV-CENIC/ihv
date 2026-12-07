@@ -86,7 +86,11 @@ def test_yolo_build_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
         assert "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks" in source
     assert "cp /source-notebooks/*.ipynb /workspace/" in build_job
     assert "cp /source-notebooks/vineyard_semantic_dataset.py /workspace/" in build_job
-    assert "cuda12-2026-08-17" in dockerfile
+    # Pin the digest, so a rebuild uses the same base even if the tag moves.
+    assert dockerfile.startswith(
+        "FROM quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07@"
+        "sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b\n"
+    )
     assert 'kubectl_version="v1.34.10"' in dockerfile
     assert "ultralytics==8.4.228" in dockerfile
     assert "opencv-python==5.0.0.93" in dockerfile
@@ -109,7 +113,7 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
     ]
     assert any("yolo-jupyterhub:latest" in arg for arg in init_args)
     assert any("ultralytics==8.4.228" in arg for arg in init_args)
-    assert any("numpy==2.4.6" in arg for arg in init_args)
+    assert any("numpy==2.5.5" in arg for arg in init_args)
     assert any("opencv-python==5.0.0.93" in arg for arg in init_args)
 
     check_container = check_pod["spec"]["containers"][0]

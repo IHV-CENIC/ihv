@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 
 import pytest
@@ -291,25 +292,27 @@ def test_predict_keeps_the_head_iou_detections_and_mask_size(
     assert args.get("conf") == (0.4 if kind == "instance" else None)
 
 
-def test_image_adds_only_ultralytics_to_the_staged_base() -> None:
-    """Keep the staged base and upgrade only Ultralytics, so a change has one cause."""
+def test_image_adds_pinned_packages_to_the_notebook_base() -> None:
+    """Serve models on the base that trains them, and add only pinned packages to it."""
     dockerfile = Path("yolo/k8s/Dockerfile.cvat-yolo26-shim").read_text(encoding="utf-8")
-    assert dockerfile.startswith(
-        "FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@"
-        "sha256:ba6be763903013d1fa19c00ff990b97184c2b3257b27136df79df586c3d33e54\n"
-    )
-    # Without --no-deps, pip could upgrade other packages without a record.
-    assert dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 1
-    for pin in (
-        '"ultralytics==8.4.228"',
-        '"ultralytics-thop==2.2.5"',
-        '"ultralytics-platform==0.1.139"',
-        '"httpx==0.29.0"',
-    ):
-        assert pin in dockerfile
-    # The staged base keeps stale typing-extensions metadata, so pip check fails there.
-    assert not any(line.strip() == "pip check" for line in dockerfile.splitlines())
+    notebook = Path("notebooks/images/Dockerfile.yolo-jupyterhub").read_text(encoding="utf-8")
+    assert dockerfile.splitlines()[0] == notebook.splitlines()[0]
+    # Without --no-deps, pip could add an unpinned package. pip check then proves that the
+    # pins and the base satisfy every requirement.
+    install = "pip install --no-cache-dir --no-deps -r /tmp/requirements.txt"
+    assert dockerfile.count(install) == 1
+    assert any(line.strip() == "pip check && \\" for line in dockerfile.splitlines())
     assert "assert ultralytics.__version__ == '8.4.228'" in dockerfile
+    requirements = [
+        line
+        for line in Path("yolo/yolo26_shim/requirements.txt")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert all(re.fullmatch(r"[a-z0-9-]+==[0-9][0-9a-z.+]*", line) for line in requirements)
+    for pin in ("ultralytics==8.4.228", "opencv-python==4.11.0.86", "fastapi==0.141.1"):
+        assert pin in requirements
 
 
 def _model_sync_script(deployment: str, model_dir: Path) -> str:

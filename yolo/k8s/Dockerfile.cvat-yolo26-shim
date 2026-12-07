@@ -1,18 +1,21 @@
-FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:ba6be763903013d1fa19c00ff990b97184c2b3257b27136df79df586c3d33e54
+FROM quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07@sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b
 
+# Build as root, like the notebook image. At run time start.sh drops to jovyan.
+USER root
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
-# The staged base image supplies Pillow, NumPy, OpenCV, torch, and the web packages.
-# Upgrade only Ultralytics and the packages that 8.4.228 needs, so a changed result has
-# one cause. The base keeps stale typing-extensions 4.11.0 metadata beside 4.16.0, so
-# pip check can fail on it. An import check confirms the new packages instead.
-RUN pip install --no-cache-dir --no-deps \
-      "ultralytics==8.4.228" \
-      "ultralytics-thop==2.2.5" \
-      "ultralytics-platform==0.1.139" \
-      "httpx==0.29.0" && \
-    python -c "import httpx, ultralytics; from ultralytics import YOLO; assert ultralytics.__version__ == '8.4.228'"
+# OpenCV loads these system libraries on import.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && \
+    rm -rf /var/lib/apt/lists/*
+
+# The notebook image that trains the models uses the same base. requirements.txt lists the
+# packages that the shim adds to it.
+COPY yolo/yolo26_shim/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt && \
+    pip check && \
+    python -c "import cv2, fastapi, uvicorn, ultralytics; from ultralytics import YOLO; assert ultralytics.__version__ == '8.4.228'"
 
 COPY common/config/__init__.py /app/common/config/__init__.py
 COPY common/io/file_hashes.py /app/common/io/file_hashes.py

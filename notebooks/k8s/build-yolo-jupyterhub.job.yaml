@@ -50,7 +50,7 @@ spec:
             - |
               set -eu
               cat > /workspace/Dockerfile <<'EOF'
-              FROM quay.io/jupyter/pytorch-notebook:cuda12-2026-08-17
+              FROM quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07@sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b
 
               USER root
 
@@ -63,15 +63,15 @@ spec:
                   chmod 0755 /usr/local/bin/kubectl
 
               RUN python -m pip install --no-cache-dir \
-                    "pillow==12.3.0" \
-                    "numpy==2.4.6" \
+                    "pillow==13.0.0" \
+                    "numpy==2.5.5" \
                     "ultralytics==8.4.228" \
                     "boto3==1.43.74" \
                     "python-dotenv==1.2.3" \
                     "pycocotools==2.0.11" \
                     "opencv-python==5.0.0.93" \
-                    "pandas==3.0.5" \
-                    "matplotlib==3.11.1" && \
+                    "pandas==3.1.2" \
+                    "matplotlib==3.11.2" && \
                   mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
                   printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \
                     > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json
