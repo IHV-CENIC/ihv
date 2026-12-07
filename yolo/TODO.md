@@ -99,8 +99,10 @@ done.
   - [/] Step 3: move Ultralytics to 8.4.228. Set `nms`, `iou`, `max_det`, and `retina_masks` in
     the shims, because 8.4.142, 8.4.208, and 8.4.228 changed their defaults. The production
     YOLO26 shim runs 8.4.104, which has the same four defaults as 8.4.121. The shim and
-    notebook pins are committed. Next: build both images, compare the shim output with 8.4.104
-    on task `13`, then repin JupyterHub and the shim after Step 2 is live.
+    notebook pins are committed. The notebook image is built. The first shim build failed
+    `pip check` on stale metadata in the base, so the shim now uses an import check. Next:
+    build the shim, compare its output with 8.4.104 on task `13`, then repin JupyterHub and the
+    shim after Step 2 is live.
     [Default comparison and shim baseline](../tmp/tasks/yolo/ultralytics-step3-1207/README.md)
   - [ ] Step 4: move `yolo-jupyterhub` and the YOLO26 shim to the newest `cuda13` Jupyter base.
         On December 7 the newest is `quay.io/jupyter/pytorch-notebook:cuda13-2026-12-06` (index
