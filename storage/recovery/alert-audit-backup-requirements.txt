@@ -1,0 +1,3 @@
+# Alpine py3-boto3 1.43.6 requires s3transfer 0.17, but Alpine installs 0.16.0.
+# pip replaces that copy by hash. botocore and the other boto3 dependencies stay from Alpine.
+s3transfer==0.17.1 --hash=sha256:5b9827d1044159bbb01b86ef8902760ea39281927f5de31de75e1d657177bf4c

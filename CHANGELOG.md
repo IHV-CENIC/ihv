@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+- Install s3transfer 0.17.1 by hash in the alert-audit backup image, and run `pip check` in its
+  build. Alpine's boto3 1.43.6 needs s3transfer 0.17, but Alpine ships 0.16.0. No manifest uses
+  the new build yet. [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md)
 - Make eight alert replay tests fail when `promtool` is missing. They called `pytest.skip`
   before, so a run without `promtool` passed them with no check. The tests run only on local
   machines, because CI only publishes images.
