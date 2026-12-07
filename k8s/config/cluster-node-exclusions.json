@@ -179,7 +179,8 @@
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
-      "nautilus-ext-gpu01.fullerton.edu"
+      "nautilus-ext-gpu01.fullerton.edu",
+      "ucm-fiona01.ucmerced.edu"
     ],
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
     "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu", "prp-gpu-2.t2.ucsd.edu"],

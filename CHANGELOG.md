@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Keep `map-dagster-artifacts-east` off `ucm-fiona01`. Its December 6 copy failed when that
+  node went NotReady, and the node already has an exclusion entry for 387 not-Ready minutes in
+  seven days.
+  [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983)
+
 - Wrap the East mirror writer with the failure-logging wrapper from its image. A probe on
   `ihv-s3-mirror` `a956b80b` uploaded the log of a failed command and of a SIGTERM, and the
   command saw no S3 keys. The writer and reader pin that digest, and the reader keeps no

@@ -465,8 +465,9 @@ done.
     `map-dagster-artifacts-east-29942173` failed at 07:06 UTC, because its node `ucm-fiona01`
     went NotReady at 07:02 UTC. Its bundle keeps the events but no container log, because the
     kubelet was unreachable.
-    [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983) Wait:
-    the next `map-dagster-artifacts-east` run at 04:13 UTC on December 7.
+    [First runs](tmp/tasks/dev/waits-check-1206/README.md#first-runs-on-runtime-9e6df983) The
+    `dagster-artifacts-east` node profile now excludes `ucm-fiona01`, live from 00:46 UTC on
+    December 7. Wait: the next `map-dagster-artifacts-east` run at 04:13 UTC on December 7.
   - [x] Keep the S3 keys away from the copy commands that do not use S3. With
         `FAILURE_LOG_HIDE_S3_KEYS=1` both wrappers remove the keys from the command's
         environment. The Dagster and Qdrant CronJobs set it live from 22:11 UTC December 3. It

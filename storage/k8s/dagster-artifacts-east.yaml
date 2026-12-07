@@ -58,6 +58,7 @@ spec:
                         values: # node-exclusions: dagster-artifacts-east
                           - k8s-chase-ci-07.calit2.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
+                          - ucm-fiona01.ucmerced.edu
 
           securityContext:
             runAsNonRoot: false
