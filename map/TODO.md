@@ -63,7 +63,7 @@ done.
   coverage, 1 with no physical copy, and 7 that need a selection. Qualify complete image
   families, scan selections, and attempt boundaries for each candidate. Admitting a product and
   removing a duplicate copy each need the user's approval. The October 27 record of the three
-  Big route values was not kept. Wait: the user's approval of the proposed selections.
+  Big route values was not kept. Wait: the subtasks below.
   [Journal snapshot](../tmp/tasks/map/product-availability-1205/README.md)
   [Selections](../tmp/tasks/map/source-selection-1205/README.md)
   - [x] July 13 Big 2 and Big 3: `DJI_202607131059_002` and `DJI_202607131134_003` overlap 98%
@@ -75,9 +75,10 @@ done.
         areas in turns. Find the attempt boundaries. The pair covers 0.6% of Big 2, so Big 2 is
         not a candidate for that date. Each capture is one whole attempt of one Big 3 + Big 4
         route. `1402_002` has a blur run, so `1335_001` is the better attempt. Neither has RTK.
-  - [WAIT] Admit the July 13 Big 2 and Big 3 selections, and decide whether March 26 gets a
-    combined Big 3 + Big 4 field product from `1335_001`. Launch exclusions cannot apply these
-    selections, so build a reviewed source-selection record first. Wait: the user's approval.
+  - [ ] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
+        field product from `1335_001`. The user approved all three on December 7. Launch
+        exclusions cannot apply these selections, so first build a reviewed source-selection
+        record that discovery reads.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping
@@ -376,10 +377,11 @@ done.
           and failed 45. Three of those already have a quality hold. Most others come from
           flights that covered only part of a block.
           [Audit](../tmp/tasks/map/derived-raster-audit-1205/README.md)
-    - [WAIT] Decide how to show the 42 public rasters that fail the 99% gate and have no hold:
-      add a quality hold, label them as partial block coverage, or keep them as they are. Give
-      the June 1 NDVI and Pix4D rasters a boundary and H4 `DJI_202512161333_007` a validity
-      mask before a review. Wait: the user's choice, because it changes public records.
+    - [ ] Label each of the 42 public rasters that fail the 99% gate and have no hold with its
+          coverage percent. Then check whether same-day sets next to each raster hold its
+          missing coverage and could join it in a reviewed group. The user chose this on
+          December 7. Give the June 1 NDVI and Pix4D rasters a boundary and H4
+          `DJI_202512161333_007` a validity mask before a review.
     - [SKIP] Check the March 3 repair and N-only positions against independent control. Revisit
       their visual scopes and the two retired standalone G COG objects after the position
       audit. Do not claim precise ground position from the current raster comparisons. Blocker:
@@ -547,11 +549,12 @@ done.
       and public STAC readback passed. Dagster runs image `da3cd9d9`. Product footprints are
       the raster outlines in `geom`. Every future ODM product, Big or not, carries its source
       path. [Record](../tmp/tasks/map/capture-paths-1205/README.md)
-- [WAIT] Decide whether public STAC shows source-set flight paths. All 51 source sets with
-  stored paths are public STAC items. Their items show no path property, but five of them use
-  the path as the item geometry. Wait: the user's choice whether source-set items show the
-  path, and whether those five keep it as their geometry.
-  [Side tables](../tmp/tasks/map/capture-paths-1205/README.md#side-tables)
+- [x] Keep source-set flight paths on `/sources/` only. On December 7 the user pointed to the
+      `/sources/` gallery, which shows the GPS track of each capture set. Public STAC gets no
+      path property for source sets, and the five items with a path geometry keep it. The 131
+      public source-set items already use four geometry types: 92 polygons, 31 points, 5 lines,
+      and 3 geometry collections.
+      [Side tables](../tmp/tasks/map/capture-paths-1205/README.md#side-tables)
 
 **DON'T WORK ON TASKS PAST THIS POINT**
 

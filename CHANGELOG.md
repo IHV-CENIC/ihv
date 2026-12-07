@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+- Keep source-set flight paths on the public `/sources/` gallery only. Public STAC source-set
+  items get no path property, and their geometries stay as they are.
 - Close the July 27 Big 1–4 combined mosaic work. On December 7 the user decided that a date
   with a product for each Big needs no separate combined product. The four July 27 single-Big
   products stay public, and the combined raster asset stays held. `map/README.md` records the

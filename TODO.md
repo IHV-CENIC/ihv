@@ -414,8 +414,16 @@ done.
   West. [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without the user's approval for that object, because an operator can delete its
-  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) Wait: the
-  user's choice of the next database for WAL archiving and its restart window.
+  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) On December 7
+  the user chose ThingsBoard PostgreSQL and Map PostGIS for WAL archiving next. The user set no
+  restart window, so restart outside Dagster writer runs and use a switchover. Wait: the
+  subtasks below.
+  - [ ] Archive WAL from ThingsBoard PostgreSQL `thingsboard-native-postgres` in
+        `nrp-thingsboard`. Its image already has the archive tools. Then recover a drill
+        cluster in East from the archive and compare its rows with West.
+  - [ ] Archive WAL from Map PostGIS `map-postgis-west-recovery-20261002`. First build a
+        PostGIS image with the archive tools and an account for the data owner, as for
+        alert-audit. Then recover a drill cluster in East and compare its rows with West.
   - [x] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
         `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
         `rook-ceph-block-east`. The user approved the deletion on December 7. At 17:15 UTC the
