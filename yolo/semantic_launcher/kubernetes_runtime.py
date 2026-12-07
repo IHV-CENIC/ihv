@@ -17,12 +17,6 @@ from yolo.semantic_launcher import jobs
 config.load_incluster_config() if os.environ.get(
     "KUBERNETES_SERVICE_HOST"
 ) else config.load_kube_config()
-# Kubernetes client 36's generated API expects BearerToken, while its in-cluster
-# loader still writes the service account credential under authorization.
-configuration = client.Configuration.get_default_copy()
-if "BearerToken" not in configuration.api_key and "authorization" in configuration.api_key:
-    configuration.api_key["BearerToken"] = configuration.api_key["authorization"]
-    client.Configuration.set_default(configuration)
 BATCH = client.BatchV1Api()
 CORE = client.CoreV1Api()
 
