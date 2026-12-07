@@ -175,13 +175,20 @@ done.
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.
 
-- [ ] Move the CVAT semantic worker to the December 7 SAM3 image, because the user chose the
-      newest stable versions. `GPU_IMAGE` in `yolo/semantic_launcher/jobs.py` still pins
-      `sam3-jupyterhub@sha256:20fcd296` (August 17 base, CUDA 12, Transformers 5.15) with the
-      runtime archive `sam3-runtime-2345a4ad`. The SAM3 profile uses `28c38cc1` (CUDA 13,
-      Python 3.14, Transformers 5.26.0). Check whether the runtime archive needs a rebuild for
-      Python 3.14. Then compare one semantic job on both images before the move.
-      [SAM3 image](../tmp/tasks/dev/jupyter-profile-move-1207/README.md#sam3-image)
+- [x] Move the CVAT semantic worker to the December 7 SAM3 image, because the user chose the
+      newest stable versions. `GPU_IMAGE` now pins `sam3-jupyterhub@sha256:28c38cc1` (CUDA 13,
+      Python 3.14), the SAM3 profile image. The runtime archive `sam3-runtime-2345a4ad` needs
+      no rebuild, but it imports `pkg_resources`, which Setuptools 82.0.0 removed. The worker
+      now installs `setuptools==81.0.0`. On one segment the new image matched the old image
+      with a mean IoU of 0.9967 over 11 labels. The launcher `99871c17` runs since 14:11 UTC on
+      December 7. [Evidence](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md)
+
+- [WAIT] Remove the `setuptools==81.0.0` pin from the semantic GPU worker in
+  `yolo/semantic_launcher/jobs.py` when the SAM3 runtime no longer imports `pkg_resources`.
+  Build the runtime archive from that commit, and repeat the one-segment comparison before the
+  move. [Finding](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md#finding) Wait: an
+  upstream SAM3 commit without the import. On December 7, `main` still imports it in
+  `sam3/model_builder.py` (last change `7f473cfd`, October 14, 2026).
 
 - [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
   annotation workflow. Wait: the user's decision to deploy a new service.

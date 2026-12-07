@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+- Move the CVAT semantic worker to the December 7 SAM3 image `28c38cc1` (CUDA 13, Python 3.14).
+  The SAM3 runtime imports `pkg_resources`, which Setuptools 82.0.0 removed, so the worker
+  installs `setuptools==81.0.0`. On one segment the new image matched the old image with a mean
+  IoU of 0.9967 over 11 labels. The launcher `cvat-semantic-launcher@sha256:99871c17` went live
+  at 14:11 UTC, and its health, route, reconciler, and CVAT checks passed.
+  [Evidence](tmp/tasks/yolo/semantic-worker-sam3-1207/README.md)
 - Remove the two `admin_users` lists from the JupyterHub config. The `users` list of the
   `admin` role under `hub.loadRoles` is now the only list of admin users, so the hub no longer
   logs a warning at each start. Helm revision 57 went live at 13:52 UTC. The owner keeps the

@@ -495,8 +495,8 @@ done.
       SAM3 image `28c38cc1` and the Sensor Data image `c9147ff0` moved to the same snapshots.
       Helm revision 55 serves all of them from 13:01 UTC on December 7. The SAM3 env check
       passed every image check, then stopped at the operator token file, because the
-      `huggingface-token` Secret was removed on October 30. [yolo/TODO.md](yolo/TODO.md) tracks
-      the CVAT semantic worker, which keeps the old SAM3 image.
+      `huggingface-token` Secret was removed on October 30. [yolo/TODO.md](yolo/TODO.md)
+      records the move of the CVAT semantic worker to the same SAM3 image.
       [Builds, smoke tests, and deploy](tmp/tasks/dev/jupyter-profile-move-1207/README.md)
 
 - [x] Move the JupyterHub chart from 4.4.1 (JupyterHub 5.5.1) to 4.4.5 (JupyterHub 5.5.5), the
