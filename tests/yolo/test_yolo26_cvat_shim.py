@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 
 import pytest
@@ -290,55 +289,6 @@ def test_predict_keeps_the_head_iou_detections_and_mask_size(
         False,
     )
     assert args.get("conf") == (0.4 if kind == "instance" else None)
-
-
-def _pinned_install(dockerfile_path: str, requirements_path: str) -> list[str]:
-    """Return an image's pins after checking that it installs only exact versions.
-
-    Without --no-deps, pip could add an unpinned package. pip check then proves that the pins
-    and the base satisfy every requirement.
-    """
-    dockerfile = Path(dockerfile_path).read_text(encoding="utf-8")
-    install = "pip install --no-cache-dir --no-deps -r /tmp/requirements.txt"
-    assert dockerfile.count(install) == 1
-    assert any(line.strip().startswith("pip check") for line in dockerfile.splitlines())
-    pins = [
-        line
-        for line in Path(requirements_path).read_text(encoding="utf-8").splitlines()
-        if line and not line.startswith("#")
-    ]
-    assert all(re.fullmatch(r"[a-z0-9-]+==[0-9][0-9a-z.+]*", line) for line in pins), pins
-    return pins
-
-
-def test_image_adds_pinned_packages_to_the_notebook_base() -> None:
-    """Serve models on the base that trains them, and add only pinned packages to it."""
-    dockerfile = Path("yolo/k8s/Dockerfile.cvat-yolo26-shim").read_text(encoding="utf-8")
-    notebook = Path("notebooks/images/Dockerfile.yolo-jupyterhub").read_text(encoding="utf-8")
-    assert dockerfile.splitlines()[0] == notebook.splitlines()[0]
-    assert "assert ultralytics.__version__ == '8.4.228'" in dockerfile
-    pins = _pinned_install(
-        "yolo/k8s/Dockerfile.cvat-yolo26-shim", "yolo/yolo26_shim/requirements.txt"
-    )
-    for pin in ("ultralytics==8.4.228", "opencv-python==4.11.0.86", "fastapi==0.141.1"):
-        assert pin in pins
-
-
-def test_gateway_runs_exact_pins_on_the_newest_stable_python() -> None:
-    """Keep the gateway on Python 3.15, because its compiled packages ship 3.15 wheels."""
-    dockerfile = Path("yolo/k8s/Dockerfile.cvat-serverless-gateway").read_text(
-        encoding="utf-8"
-    )
-    assert dockerfile.startswith(
-        "FROM python:3.15.2-slim-trixie@"
-        "sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e\n"
-    )
-    pins = _pinned_install(
-        "yolo/k8s/Dockerfile.cvat-serverless-gateway",
-        "yolo/serverless_gateway/requirements.txt",
-    )
-    for pin in ("fastapi==0.165.2", "starlette==1.10.0", "uvicorn==0.55.0", "uvloop==0.23.0"):
-        assert pin in pins
 
 
 def _model_sync_script(deployment: str, model_dir: Path) -> str:

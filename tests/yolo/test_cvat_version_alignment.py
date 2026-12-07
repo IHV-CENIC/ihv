@@ -35,7 +35,7 @@ def test_every_cvat_part_pins_the_same_release() -> None:
         ),
         "patch source": prepare_source.CVAT_VERSION,
         "launcher cli": _one(
-            r"cvat-cli==([0-9.]+)", "yolo/k8s/Dockerfile.cvat-semantic-launcher"
+            r"(?m)^cvat-cli==([0-9.]+)$", "yolo/semantic_launcher/requirements.txt"
         ),
         "operator cli": _one(r"(?m)^cvat-cli==([0-9.]+)$", "requirements-dev.txt"),
     }

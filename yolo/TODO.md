@@ -136,9 +136,12 @@ done.
     - [/] Launcher: it runs Python 3.12.14 on Debian 12 with ffmpeg 5.1.9, fastapi 0.117.1,
       uvicorn 0.36.0, Pillow 11.3.0, kubernetes 36.0.0, boto3 1.40.30, and numpy 2.3.3. Each
       saved run keeps its launcher digest, so a retry uses the old image, and the registry must
-      keep that image. All 48 newest packages ship Python 3.15 wheels, so use Python 3.15.2.
-      Its trixie base moves ffmpeg to 7.1.5. Next: compare the frames that both images decode
-      from one video, then pin the image and roll it out.
+      keep that image. All 48 newest packages ship Python 3.15 wheels. The Dockerfile now uses
+      the gateway base, Python 3.15.2 on Debian 13, and installs the 48 exact versions. Debian
+      13 moves ffmpeg to 7.1.5. Next: build the image, compare the segments that both images
+      encode from one video, and check one in-cluster Kubernetes call. Then pin the image and
+      roll it out. After the rollout, remove the kubernetes 36 token workaround in
+      `kubernetes_runtime.py`, because client 37 stores the token under `BearerToken`.
       [Launcher evidence](../tmp/tasks/yolo/launcher-step5-1207/README.md)
   - [ ] Step 6: after Step 5, move to the releases that appeared during the upgrade. On
         December 7 these are Ultralytics 8.4.229 (02:46 UTC), OpenCV 5.1.0.95 (the notebook
