@@ -2,6 +2,11 @@
 
 ## 2026-12-06
 
+- Move the YOLO26 shims to fastapi 0.165.2 and uvicorn 0.55.0
+  (`cvat-yolo26-shim@sha256:c655a416`). On the RTX 2080 Ti node of the Step 4 canary, both task
+  `13` replies are byte-identical to the Step 4 image. The semantic shim started, the gateway
+  discovered its model, the shims are parked again, and the CVAT check passed.
+  [YOLO26 evidence](tmp/tasks/yolo/yolo26-step5-1207/README.md)
 - Name the limited color range in the encode command of the semantic launcher. The i360 camera
   source is full range. ffmpeg 5.1 converted it to the limited range without an explicit
   option, but ffmpeg 7.1 keeps the full range. Thus the Python 3.15 launcher image wrote other
