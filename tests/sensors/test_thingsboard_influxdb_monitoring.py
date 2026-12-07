@@ -176,11 +176,8 @@ def test_cache_backed_memory_warning_with_real_prometheus(tmp_path: Path) -> Non
     import shutil
     import subprocess
 
-    import pytest
-
     promtool = shutil.which("promtool")
-    if promtool is None:
-        pytest.skip("promtool is required to execute the PromQL regression cases")
+    assert promtool is not None, "promtool is required to execute the PromQL regression cases"
     rules = next(doc for doc in _documents() if doc["kind"] == "PrometheusRule")
     rule_file = tmp_path / "rules.yaml"
     resource_rules = yaml.safe_load(
@@ -443,11 +440,9 @@ def test_standby_probe_warning_with_real_prometheus(tmp_path: Path) -> None:
     """Repeated standby liveness failures warn while unrelated probes stay separate."""
     import shutil
     import subprocess
-    import pytest
 
     executable = shutil.which("promtool")
-    if executable is None:
-        pytest.skip("promtool is required for PromQL replay")
+    assert executable is not None, "promtool is required for PromQL replay"
     rule = _rules()["IHVInfluxStandbyProbeFailures"]
     assert rule["labels"]["runbook"] == "ihv-monitoring"
     rules_path = tmp_path / "probe-rules.yaml"

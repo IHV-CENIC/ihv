@@ -5,7 +5,6 @@ from typing import Literal
 import shutil
 import subprocess
 
-import pytest
 import yaml
 
 
@@ -82,8 +81,7 @@ def _attachment_case(
 def test_attachment_alert_through_main_exporter_restart(tmp_path: Path) -> None:
     """Bridge bounded gaps and use fresh mount and detach evidence when available."""
     promtool = shutil.which("promtool")
-    if promtool is None:
-        pytest.skip("promtool is required for attachment alert replay")
+    assert promtool is not None, "promtool is required for attachment alert replay"
 
     cases = [
         _attachment_case(

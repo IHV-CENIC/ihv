@@ -876,9 +876,10 @@ Homebrew GDAL supplies a separate Python interpreter for the native GIS type che
 [GIS configuration](../dev/README.md#developer-diagnostics).
 
 Helm, FFmpeg, rclone, Prometheus `promtool`, and PostgreSQL 18 enable local integration checks.
-These checks use local files, rendered manifests, or temporary database sockets. The two Field
-Capture database tests separately require `FIELD_CAPTURE_TEST_POSTGIS_DSN` for an isolated
-PostGIS database. Without that setting, those two cases skip.
+These checks use local files, rendered manifests, or temporary database sockets. Each alert
+replay test fails when `promtool` is missing. It does not skip. The two Field Capture database
+tests separately require `FIELD_CAPTURE_TEST_POSTGIS_DSN` for an isolated PostGIS database.
+Without that setting, those two cases skip.
 
 The two Better Auth database cases require `IHV_AUTH_MIGRATION_TEST_DATABASE_URL` for an
 isolated PostgreSQL database. Without that setting, those two cases skip. Local unit tests do

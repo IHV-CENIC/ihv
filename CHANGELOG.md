@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+- Make eight alert replay tests fail when `promtool` is missing. They called `pytest.skip`
+  before, so a run without `promtool` passed them with no check. The tests run only on local
+  machines, because CI only publishes images.
 - Add the Map PostGIS WAL archive image `ihv-map-postgis`. It keeps the Alpine PostGIS base of
   the West writer, because the `en_US.utf8` collation sorts by bytes on musl. It adds barman
   3.20.1 and its S3 client from PyPI, each pinned by hash. `pip check` runs in the build. It

@@ -4,7 +4,6 @@ from pathlib import Path
 import shutil
 import subprocess
 
-import pytest
 import yaml
 
 
@@ -15,8 +14,7 @@ RULES = ROOT / "k8s/monitoring/patches/kube-container-waiting.rules.yaml"
 def test_waiting_rule_with_prometheus(tmp_path: Path) -> None:
     """Keep active, unknown, and unrelated Pods visible while excluding terminal UIDs."""
     promtool = shutil.which("promtool")
-    if promtool is None:
-        pytest.skip("promtool is required for waiting alert replay")
+    assert promtool is not None, "promtool is required for waiting alert replay"
 
     cases = []
 

@@ -110,8 +110,7 @@ def test_metrics_services_follow_each_cluster_including_primary_changes():
 def test_regional_alerts_cover_outage_lag_capacity_and_recovery(tmp_path, region):
     """Replay actual exporter label shapes, including WAL size versus volume capacity."""
     promtool = shutil.which("promtool")
-    if promtool is None:
-        pytest.skip("promtool is required for PostgreSQL alert replay")
+    assert promtool is not None, "promtool is required for PostgreSQL alert replay"
     document = yaml.safe_load((REGIONAL / "postgres-alerts.yaml").read_text())
     rules = tmp_path / "rules.yaml"
     rules.write_text(yaml.safe_dump({"groups": document["spec"]["groups"]}))

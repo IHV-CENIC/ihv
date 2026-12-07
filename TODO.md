@@ -439,6 +439,11 @@ done.
         UTC it restarted on the West image, was down about 30 seconds, and streams again.
         [East mirror](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#east-mirror-on-the-archive-image)
 
+- [x] Make the eight alert replay tests fail when promtool is missing, as `replay_alert_rule()`
+      does. CI runs no pytest, because it only publishes images. On December 7, with `promtool`
+      hidden, 11 cases failed and none skipped. With `promtool`, all 35 passed.
+      [Receipts](tmp/tasks/dev/promtool-skip-1207/README.md)
+
 ### Maintenance
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or

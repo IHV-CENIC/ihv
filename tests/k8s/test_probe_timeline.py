@@ -141,8 +141,7 @@ def test_prometheus_replay_preserves_probe_identity_and_deduplicates_scrapes(tmp
     import yaml
 
     promtool = shutil.which("promtool")
-    if promtool is None:
-        pytest.skip("promtool is unavailable")
+    assert promtool is not None, "promtool is required for probe timeline alert replay"
     rules = tmp_path / "rules.yaml"
     rules.write_text(
         yaml.safe_dump(

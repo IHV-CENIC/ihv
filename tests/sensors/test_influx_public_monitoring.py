@@ -6,7 +6,6 @@ import shutil
 import subprocess
 import sys
 
-import pytest
 import yaml
 
 from tests.support.native_image_context import unpack_native_context
@@ -60,8 +59,7 @@ def test_deploy_applies_the_bytes_validated_by_the_api(tmp_path, monkeypatch) ->
 def test_sustained_throttling_and_recovery(tmp_path: Path) -> None:
     """One burst stays silent, sustained rejections fire, and stopped traffic recovers."""
     executable = shutil.which("promtool")
-    if not executable:
-        pytest.skip("promtool is required for PromQL replay")
+    assert executable is not None, "promtool is required for PromQL replay"
     docs = list(
         yaml.safe_load_all((ROOT / "k8s/monitoring/influx-public-api.yaml").read_text())
     )

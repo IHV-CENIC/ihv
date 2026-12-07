@@ -4,7 +4,6 @@ from pathlib import Path
 import shutil
 import subprocess
 
-import pytest
 import yaml
 
 ROOT = Path(__file__).parents[2]
@@ -334,8 +333,7 @@ def _memory_replacement_case() -> dict:
 def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
     """Check timing, equality boundaries, cache, completion, and metric coverage."""
     promtool = shutil.which("promtool")
-    if promtool is None:
-        pytest.skip("promtool is required for resource alert replay")
+    assert promtool is not None, "promtool is required for resource alert replay"
     resource = yaml.safe_load(MANIFEST.read_text())
     legacy = next(
         doc
