@@ -14,5 +14,5 @@ export K8S_AWS_CLI_IMAGE K8S_BUILD_TOOLS_IMAGE
 # OCI archives produced by in-cluster builds.
 image_archive_publisher_default_image() {
 	printf '%s\n' \
-		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707'
+		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:b15d229a7f13056506a912adb6654e7be8b885b234c4d134efe3eb975121534a'
 }

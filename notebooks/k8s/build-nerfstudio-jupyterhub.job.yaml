@@ -167,7 +167,7 @@ spec:
         # The shared publisher copies the tar written by Kaniko to the GitLab registry.
         # It uses the same kaniko-registry-config Secret.
         - name: image-publish
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:b15d229a7f13056506a912adb6654e7be8b885b234c4d134efe3eb975121534a
           imagePullPolicy: IfNotPresent
           command: ["/usr/local/bin/publish-image-archive"]
           env:

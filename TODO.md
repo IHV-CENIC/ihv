@@ -102,17 +102,12 @@ done.
 
 ### Priority
 
-- [/] Resume a partial registry blob upload at the next attempt of the image archive publisher.
-  A retry uploaded a partial layer again from its start, so a layer that needed more than one
-  attempt never published. The fix saves the upload location after each chunk, and the next
-  attempt continues at the offset that the registry reports. A live probe showed that the
-  registry discards a session in which a chunk breaks off, so each attempt starts no chunk that
-  can end after its time limit. Next: build `ihv-image-archive-publisher` through CI, then
-  repin it in `k8s/images/k8s_runtime_images.sh`, the three notebook build Jobs, and
-  `tests/dev/test_container_dependency_pins.py`. Until then, the yolo notebook Job gives each
-  attempt 2 hours.
-  [Publish log](tmp/tasks/yolo/cuda13-step4-1207/build-jupyterhub-run1-image-publish.log)
-  [Registry probe and reviews](tmp/tasks/dev/publisher-resume-1207/README.md)
+- [x] Resume a partial registry blob upload at the next attempt of the image archive publisher.
+      The next attempt continues at the offset that the registry reports, and each attempt
+      starts no chunk that can end after its time limit. Image
+      `ihv-image-archive-publisher@sha256:b15d229a` holds the new scripts. The shared build
+      helpers and the three notebook build Jobs use it.
+      [Registry probe, reviews, and image check](tmp/tasks/dev/publisher-resume-1207/README.md)
 
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx

@@ -127,7 +127,7 @@ spec:
               memory: "8Gi"
               ephemeral-storage: "24Gi"
         - name: image-publish
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:b15d229a7f13056506a912adb6654e7be8b885b234c4d134efe3eb975121534a
           imagePullPolicy: IfNotPresent
           command: ["/usr/local/bin/publish-image-archive"]
           env:
@@ -138,8 +138,9 @@ spec:
             - name: REGISTRY_AUTH_FILE
               value: /docker-config/config.json
             - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
-              # The CUDA 13 base has one 3.1 GB layer. A retry uploads a partial layer again from
-              # its start, so one attempt must upload the full layer.
+              # The CUDA 13 base has one 3.1 GB layer. A retry continues a partial layer from the
+              # offset that the registry reports. 2 hours let one attempt upload the full layer at
+              # 0.84 MB/s, the slowest observed rate.
               value: 2h
             - name: IMAGE_PUBLISH_PARALLEL_COPIES
               value: "1"
