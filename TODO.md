@@ -182,20 +182,24 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 9 and December 11 reviews in the subtasks.
-  - [WAIT] Review the 23 records kept on December 2 for a current fault by December 9. On
-    December 3, pinned copies of live health CronJobs closed five due records and removed holds
-    from `patternlab` and `prp-gpu-2`. Clemson keeps its holds after slow image downloads.
-    Fifteen records have no copy that runs without side effects, so their holds stay until
-    January 2. An affinity-only patch then made the 16 live registry CronJobs match the
-    registry. Other workloads drop the released holds at their next deploy. Dagster-launched
-    Splat Jobs keep the two removed `video-splat-gpu` holds until the next Dagster image
-    deployment. The `pas.minn`, `pas.hart2`, and `gpn-fiona-mizzou-7` autoscaler holds stay
-    after stalled image downloads.
-    [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md),
-    [December 2 review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/README.md), and
-    [autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
-    Wait: their review date, December 9.
+  Wait: the December 10, 11, and 15 reviews in the subtasks.
+  - [x] Review the 24 rules due December 9: 22 node records and two `video-splat-gpu`
+        exclusions. At 11:30 UTC on December 8, 22 of the 23 nodes still showed their fault in
+        Prometheus: not Ready, a blocking taint, a hardware condition, absence, or 9,069
+        not-Ready minutes in seven days on `nrp-01.laccd.edu`. On `gdc-mren-dtn` a native DNS
+        probe timed out to one CoreDNS Pod in all 10 rounds, and a control node passed. Every
+        rule stays. [December 8 review](tmp/tasks/dev/node-review-1208/README.md)
+  - [WAIT] Review the nine records due December 10. They include the `prp-gpu-2` holds and the
+    `pas.minn`, `pas.hart2`, and `gpn-fiona-mizzou-7` autoscaler holds, which stayed after
+    stalled image downloads on December 3.
+    [Autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
+    Wait: their review date, December 10.
+  - [WAIT] Review the 23 rules kept on December 8 for a current fault by December 15. Wait:
+    their review date, December 15.
+  - [WAIT] Review the 18 records due January 2. Their workloads have no copy that runs without
+    side effects.
+    [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md#registry-result)
+    Wait: their review date, January 2.
   - [x] Review the ten records due December 4 or 5. Every native copy passed on `gpn-cisco1`
         and `gpn-cisco2`, and both nodes had at most 5 not-Ready minutes in seven days, so
         their holds are removed. `ucm-fiona01.ucmerced.edu` is added to the monitoring and
@@ -204,10 +208,13 @@ done.
         have no copy without side effects. An affinity-only patch made 18 live CronJobs match.
         CNPG Cluster consumers take the change at their next coordinated restart.
         [December 4 review](tmp/tasks/dev/node-review-1204/README.md)
-  - [WAIT] Recheck the `starlightdtn108` CoreDNS path on December 11 with the Northwestern
-    native Jobs. On December 4 it still could not reach the CoreDNS Pod on
-    `ps-sdmz.southalabama.edu` over UDP or TCP, and the control node could. Its hold stays.
-    [December 4 check](tmp/tasks/dev/northwestern-dns-1204/README.md) Wait: December 11.
+  - [WAIT] Recheck the `starlightdtn108` and `gdc-mren-dtn` CoreDNS paths on December 11 with
+    the Northwestern native Jobs. On December 4 `starlightdtn108`, and on December 8
+    `gdc-mren-dtn`, could not reach the CoreDNS Pod on `ps-sdmz.southalabama.edu` over UDP or
+    TCP, and the control node could. Their holds stay.
+    [December 4 check](tmp/tasks/dev/northwestern-dns-1204/README.md) and
+    [December 8 check](tmp/tasks/dev/node-review-1208/README.md#gdc-mren-dtn-dns-probe) Wait:
+    December 11.
   - [x] Move the services that ran on two unstable nodes. The user approved on December 4. The
         new `core-services` profile lists the eight West nodes that booted six or more times in
         seven days. Sensor ingestion, the ThingsBoard rule engine, Valkey, CVAT ClickHouse,

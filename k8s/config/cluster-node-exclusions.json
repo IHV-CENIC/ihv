@@ -10,24 +10,26 @@
         {
           "hostname": "k8s-haosu-21.sdsc.optiputer.net",
           "kind": "fault",
-          "reason": "Retain after December 2 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+          "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
           "evidence": [
             "tmp/ihv-health-evidence/splat-gpu-20261119/haosu21.json",
-            "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+            "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+            "tmp/tasks/dev/node-review-1208/README.md"
           ],
-          "last_reviewed": "2026-12-02",
-          "review_due": "2026-12-09"
+          "last_reviewed": "2026-12-08",
+          "review_due": "2026-12-15"
         },
         {
           "hostname": "suncave-12",
           "kind": "fault",
-          "reason": "Retain after December 2 review. The node reported CperHardwareErrorFatal, so its recorded fault remains.",
+          "reason": "Retain after December 8 review. The node reported CperHardwareErrorFatal, so its recorded fault remains.",
           "evidence": [
             "tmp/tasks/splat/node-health-20261117/node-evidence.json",
-            "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+            "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+            "tmp/tasks/dev/node-review-1208/README.md"
           ],
-          "last_reviewed": "2026-12-02",
-          "review_due": "2026-12-09"
+          "last_reviewed": "2026-12-08",
+          "review_due": "2026-12-15"
         }
       ]
     }
@@ -260,7 +262,7 @@
       "review_due": "2026-12-11"
     },
     "dtn-sp.testbeds.rnp.br": {
-      "reason": "Retain after December 2 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -271,10 +273,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-dtn-sp.testbeds.rnp.br.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "gpn-fiona-mizzou-7.rnet.missouri.edu": {
       "reason": "A pinned CVAT autoscaler probe on December 3 reached its deadline during image downloads, so the hold stays. Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -315,7 +318,7 @@
       "review_due": "2027-01-02"
     },
     "hcc-chase-shor-c4705.unl.edu": {
-      "reason": "Retain after December 2 review. The node carried a testing taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried an NRP testing taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -330,10 +333,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-chase-shor-c4705.unl.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
       "reason": "A pinned CVAT autoscaler probe completed normally on December 3, so the node left the cvat-autoscaler profile. Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -409,7 +413,7 @@
       "review_due": "2027-01-02"
     },
     "k8s-chase-ci-02.calit2.optiputer.net": {
-      "reason": "Retain after December 2 review. The node was not Ready, and it reported GPUFailed, and it carried a self-node-remediation taint, unreachable taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node was not Ready, reported GPUFailed, and carried unreachable and self-node-remediation taints. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
@@ -422,13 +426,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-chase-ci-02.calit2.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "k8s-chase-ci-05.calit2.optiputer.net": {
-      "reason": "Retain after December 2 review. The node carried an NRP issue taint, an upgrading taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried NRP issue and upgrading taints. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -443,13 +448,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-chase-ci-05.calit2.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "k8s-haosu-17.sdsc.optiputer.net": {
-      "reason": "Retain after December 2 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
@@ -462,13 +468,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-haosu-17.sdsc.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "k8s-haosu-18.sdsc.optiputer.net": {
-      "reason": "Retain after December 2 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
@@ -482,10 +489,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-cvat-autoscaler-node-quarantine.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-haosu-18.sdsc.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "k8s-haosu-23.sdsc.optiputer.net": {
       "reason": "Retain after December 3 review. A build copy would push an image, and no notebook image build is queued. On November 17, Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -524,7 +532,7 @@
       "review_due": "2027-01-02"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Retain after December 2 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "ingestion/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
@@ -540,10 +548,11 @@
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus-ext-gpu01.fullerton.edu.json",
         "tmp/tasks/k8s/health-recovery-2026-11-18/dagster-east-lost-node.json",
         "tmp/tasks/k8s/health-recovery-2026-11-18/map-dagster-artifacts-east-recover-11181817-q8cln-events.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "nautilus-it-gpu05.fullerton.edu": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -583,7 +592,7 @@
       "review_due": "2027-01-02"
     },
     "nautilus02.hsrn.nyu.edu": {
-      "reason": "Retain after December 2 review. The node was not Ready, and it reported GPUFailed, GPUNVLinkFailed, NVRMRPCFailed, and it carried a self-node-remediation taint, unreachable taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node was not Ready and cordoned, reported GPUFailed, GPUNVLinkFailed, and NVRMRPCFailed, and carried unreachable and self-node-remediation taints. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -596,10 +605,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus02.hsrn.nyu.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "nrp-c11.nysernet.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -707,7 +717,7 @@
       "review_due": "2027-01-02"
     },
     "ry-gpu-15.sdsc.optiputer.net": {
-      "reason": "Retain after December 2 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -723,13 +733,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-ry-gpu-15.sdsc.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "ry-gpu-16.sdsc.optiputer.net": {
-      "reason": "Retain after December 2 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -744,13 +755,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-ry-gpu-16.sdsc.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "ucsd-nrp.cern.ch": {
-      "reason": "Retain after December 2 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
         "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
@@ -762,13 +774,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-ucsd-nrp.cern.ch.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "tusk-ps.sox.net": {
-      "reason": "Retain after December 2 review. The node was absent from the cluster. Keep the record in case it returns with its recorded fault.",
+      "reason": "Retain after December 8 review. The node was absent from the cluster. Keep the record in case it returns with its recorded fault.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -779,10 +792,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-tusk-ps.sox.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "hcc-prp-c5038.unl.edu": {
       "reason": "Retain after December 4 review. The node had a nautilus.io/issue NoSchedule taint at 02:14 UTC, so no native copy could schedule there. It also had 49 not-Ready minutes in seven days.",
@@ -841,7 +855,7 @@
       "review_due": "2026-12-11"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
-      "reason": "Retain after December 2 review. The node was not Ready, and it reported CPUFailed, GPUFailed, NVRMRPCFailed, and it carried an NRP issue taint, an out-of-service taint, a self-node-remediation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node was not Ready and cordoned, reported CPUFailed, GPUFailed, and NVRMRPCFailed, and carried out-of-service, unreachable, and NRP issue taints. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
@@ -852,10 +866,11 @@
         "tmp/tasks/storage/cvat-backup-haosu-scope-2026-11-11/README.md",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-haosu-15.sdsc.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "gp-engine.usd.edu": {
       "reason": "Retain after December 4 review. The map-postgis-existing profile has no copy without side effects.",
@@ -876,7 +891,7 @@
       "review_due": "2027-01-02"
     },
     "gpu-01.csusb.edu": {
-      "reason": "Retain after December 2 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
@@ -886,10 +901,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpu-01.csusb.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "hcc-nrp-shor-c5809.unl.edu": {
       "reason": "Retain after December 3 review. Release needs a bounded SAM3 GPU Job with the maintained model and output checksums, and no SAM3 work is queued. On November 17, Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -943,17 +959,18 @@
       "review_due": "2026-12-10"
     },
     "nrp-01.laccd.edu": {
-      "reason": "Retain after December 2 review. The node was not Ready, and it reported GPUFailed, GPUNVLinkFailed, NVRMRPCFailed, and it carried a self-node-remediation taint, unreachable taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node was not Ready from before December 1 to 20:53 UTC on December 7, and again near 22:45 UTC on December 7 and at 08:58 UTC on December 8. That is 9,069 not-Ready minutes in seven days. A release needs at most 10, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-admin-assistance.txt",
         "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nrp-01.laccd.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "patternlab.calit2.optiputer.net": {
       "reason": "The September 28 containerd start errors also stopped the reference ingest Job on this node. On December 3 native copies of both archive dead-man Jobs and an alert email start copy passed, which removed the archive-deadman and email-bridge holds. The reference ingest workload belongs to the MCP repository and has no probe here, so its hold stays.",
@@ -974,7 +991,7 @@
       "review_due": "2027-01-02"
     },
     "bw6600-01.ts.fresnostate.edu": {
-      "reason": "Retain after December 2 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
@@ -984,13 +1001,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-bw6600-01.ts.fresnostate.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "cph-blade12.humboldt.edu": {
-      "reason": "Retain after December 2 review. The node was not Ready, and it carried an NRP issue taint, unreachable taints, an unschedulable taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node was not Ready and cordoned, with unreachable and NRP issue taints. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
         "map/k8s/postgis-west-recovery-20261002.yaml",
@@ -999,13 +1017,14 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-cph-blade12.humboldt.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "cph-blade16.humboldt.edu": {
-      "reason": "Retain after December 2 review. The node was not Ready, and it carried an NRP issue taint, unreachable taints, an unschedulable taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node was not Ready and cordoned, with unreachable and NRP issue taints. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
         "map/k8s/postgis-west-recovery-20261002.yaml",
@@ -1014,10 +1033,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-cph-blade16.humboldt.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
       "reason": "Retain after December 4 review. Native copies of the archive dead-man checks, the autoscaler, and the alert email start passed. The node had 28 not-Ready minutes in seven days, the last at 16:57 UTC on December 3, and node remediation evicted the East mirror copy there on December 3. The dagster-artifacts-east profile has no copy without side effects.",
@@ -1058,32 +1078,35 @@
       "review_due": "2027-01-02"
     },
     "k8s-chase-ci-01.calit2.optiputer.net": {
-      "reason": "Retain after December 2 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node reported GPUFailed and carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "tmp/tasks/k8s/stack-recovery-20261119/reference-gpu-rejection.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "k8s-haosu-22.sdsc.optiputer.net": {
-      "reason": "Retain after December 2 review. The node reported GPUFailed, NVRMRPCFailed, and it carried an NRP issue taint, a self-node-remediation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "tmp/tasks/k8s/health-recovery-2026-11-18/reference-gpu-admission-failure.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "k8s-haosu-21.sdsc.optiputer.net": {
-      "reason": "Retain after December 2 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
         "tmp/tasks/k8s/health-recovery-2026-11-18/bridge-startup-deadline-pods.json",
         "tmp/tasks/k8s/health-recovery-2026-11-18/bridge-startup-deadline-events.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-15"
     },
     "fiona-dtn-1.calit2.uci.edu": {
       "reason": "Retain after December 4 review. The cvat-redis check needs a new RBD claim, and its removal needs the user's approval.",
@@ -1121,13 +1144,14 @@
       "review_due": "2026-12-10"
     },
     "gdc-mren-dtn.scidmz.northwestern.edu": {
-      "reason": "Added on December 2. Three Central alert-audit backups failed on this node: two DNS lookups returned temporary failures, one for the in-cluster database Service and one for s3-central, and one S3 request returned HTTP 503. Backups on 27 other Central nodes passed. The excluded starlightdtn108 node on the same Northwestern network has CoreDNS timeouts.",
+      "reason": "Retain after December 8 review. A native DNS probe on December 8 timed out to the CoreDNS Pod on ps-sdmz.southalabama.edu over UDP and TCP in all 10 rounds, and 15 lookups or the checks that needed them failed. A control node passed all 450 checks. The node keeps the December 2 holds for the Central alert-audit DNS failures.",
       "evidence": [
         "tmp/tasks/dev/alert-audit-rebuild-1202-Rb5kQ2xN/README.md",
-        "tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md"
+        "tmp/tasks/dev/central-redirect-1201-dQbpuJDP/README.md",
+        "tmp/tasks/dev/node-review-1208/README.md"
       ],
-      "last_reviewed": "2026-12-02",
-      "review_due": "2026-12-09"
+      "last_reviewed": "2026-12-08",
+      "review_due": "2026-12-11"
     },
     "ucm-fiona01.ucmerced.edu": {
       "reason": "Added December 4. Prometheus showed 387 not-Ready minutes in seven days, the last at 01:00 UTC on December 4, and a reboot at 23:14 UTC on December 3. Four of our minute-level monitoring Jobs failed there on December 3: three exited with Unknown 255 or hung at 22:37 UTC, and the PostGIS TLS check failed a DNS lookup at 01:00 UTC. It went NotReady again at 07:02 UTC on December 6 and at about 00:36 UTC on December 8. On December 8 a Dagster batch run lost its worker Pod there, so the dagster-runs profile excludes it too.",

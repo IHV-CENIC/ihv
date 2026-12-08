@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+- Review the 24 node exclusion rules due December 9 one day early. 22 of the 23 nodes still
+  showed their fault in Prometheus. On `gdc-mren-dtn.scidmz.northwestern.edu` a native DNS
+  probe timed out to the CoreDNS Pod on `ps-sdmz.southalabama.edu` in all 10 rounds, the same
+  fault as `starlightdtn108`, and a control node passed all 450 checks. Every rule stays.
+  `gdc-mren-dtn` joins the December 11 Northwestern recheck, and the others are due on
+  December 15. [Review](tmp/tasks/dev/node-review-1208/README.md)
 - Show rclone progress in the shared-media stage Job and the regional report batch worker. Each
   of their four commands set `--stats` but printed nothing, because rclone writes stats at INFO
   level. A new test checks each tracked manifest and script with an rclone `--stats` command.
