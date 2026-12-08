@@ -2,6 +2,13 @@
 
 ## 2026-12-08
 
+- Run the map frontend, the Field Capture API, and Better Auth near the West map primary. The
+  three Deployments now prefer `us-west` nodes and skip the `core-services` node exclusions.
+  Before the change the frontend ran in Korea, the Field Capture API in Great Plains, and
+  Better Auth in Chicago. A public scout event read dropped from 749 ms to 149 ms, and a STAC
+  read from 648 ms to 316 ms. STAC stays near the East cluster that it reads. TiTiler also
+  stays, because S3 West is about 50 ms from each measured site.
+  [Measurements](tmp/tasks/map/api-placement-1208/README.md)
 - Deploy Dagster image `ihv-map-dagster@sha256:64a4aa15…`, built from `1b410169`. It includes
   `286546d9`, so a STAC item that Dagster rebuilds from its record keeps
   `ihv:boundary_coverage`. The apply at 02:23 UTC came between two batch runs and also put the

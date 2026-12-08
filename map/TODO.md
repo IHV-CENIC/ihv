@@ -30,10 +30,15 @@ done.
   return 200. Wait: the next restart or switchover of the map PostGIS primary, or the next
   network drop.
 
-- [ ] Place the map API Pods near the West database. `map-field-capture-api` has no region
-      rule, and on December 8 it ran in Great Plains. The map frontend ran in Korea, and the
-      STAC API ran in New York. Each database query then crosses regions. Next: measure the
-      query time from each region, and add a preferred `us-west` node affinity where it helps.
+- [x] Place the map API Pods near the West database. On December 8 the frontend, the Field
+      Capture API, and Better Auth moved to SDSU with a preferred `us-west` rule. STAC reads
+      the East cluster and TiTiler reads S3 West, which is about 50 ms from each region, so
+      both stay. [Measurements](../tmp/tasks/map/api-placement-1208/README.md)
+
+- [ ] Keep upstream connections open in the frontend nginx. Each proxied request opens a new
+      connection, so each STAC and TiTiler request pays one more round trip of 50 to 60 ms.
+      Next: add `upstream` blocks with `keepalive`, HTTP/1.1, and an empty `Connection` header.
+      Then build and deploy the frontend image, and time the public routes again.
 
 - [ ] Archive a Job that a retry completed after a failed Pod. On December 7 and 8 two
       `map_direct_odm_batch_job` runs failed: a worker got a termination signal, and a node
