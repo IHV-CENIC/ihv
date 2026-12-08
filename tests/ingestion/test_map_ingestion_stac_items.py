@@ -8,7 +8,7 @@ import pytest
 
 from ingestion.catalog import stac_collections
 from ingestion.catalog import stac_items
-from ingestion.catalog.dataset_contracts import validate_dataset_record
+from ingestion.catalog.dataset_contracts import DatasetRecord, validate_dataset_record
 from ingestion.workflows.pipeline import load_metadata
 from ingestion.catalog.stac_items import dataset_to_stac_item
 
@@ -222,3 +222,33 @@ def test_stac_item_rejects_non_http_published_asset_urls() -> None:
 
     with pytest.raises(ValueError, match="public_asset_uri"):
         dataset_to_stac_item(record)
+
+
+def test_stac_keeps_a_route_group_product_without_one_route_alias() -> None:
+    """A route-group product keeps its group in the survey record and has no route alias."""
+
+    survey = {
+        "route_boundary_id": "Big 3/Still boundary+Big 4/Still boundary",
+        "processing_revision": "v1",
+        "version": "a" * 64,
+    }
+    folder = "IHV/PUBLISHED/UGCS/Big-3+Big-4/2026-03-26/m3m/mission-big-3-big-4-20260326-v1"
+    record = DatasetRecord(
+        {
+            "dataset_id": "derived-group",
+            "route_boundary_id": None,
+            "block_id": None,
+            "source": "m3m",
+            "capture_start": "2026-03-26T19:41:00Z",
+            "capture_end": "2026-03-26T19:56:00Z",
+            "asset_class": "derived_raster",
+            "modality": "multispectral_image",
+            "processing_state": "processed",
+            "processing_metadata": {"survey_area": survey},
+            "storage_uri": f"s3://ihv-cenic/{folder}/odm_orthophoto.cog.tif",
+        }
+    )
+    item = dataset_to_stac_item(record)
+    assert "ihv:route_alias" not in item["properties"]
+    assert "ihv:route_boundary_id" not in item["properties"]
+    assert item["properties"]["ihv:processing_metadata"] == {"survey_area": survey}

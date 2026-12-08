@@ -346,7 +346,13 @@ def test_survey_requires_a_complete_field_and_labels_partial_route(tmp_path, mon
     product = dict(
         public_asset_uri=str(cog),
         route_boundary_id="Big 2/Still boundary",
-        processing_metadata={"survey_area": {"version": "a" * 64, "eligible_fields": ["L"]}},
+        processing_metadata={
+            "survey_area": {
+                "route_boundary_id": "Big 2/Still boundary",
+                "version": "a" * 64,
+                "eligible_fields": ["L"],
+            }
+        },
     )
     review = coverage.review_cog_coverage(product)
     assert review["status"] == "passed"
@@ -383,6 +389,94 @@ def test_survey_does_not_accept_a_complete_route_without_a_complete_field(
     product = dict(
         public_asset_uri=str(cog),
         route_boundary_id="Big 2/Still boundary",
-        processing_metadata={"survey_area": {"version": "a" * 64, "eligible_fields": ["L"]}},
+        processing_metadata={
+            "survey_area": {
+                "route_boundary_id": "Big 2/Still boundary",
+                "version": "a" * 64,
+                "eligible_fields": ["L"],
+            }
+        },
     )
     assert coverage.review_cog_coverage(product)["status"] == "failed"
+
+
+def test_survey_measures_each_big_route_that_its_published_folder_names(tmp_path, monkeypatch):
+    """A route-group product has no single route, so its published folder names the routes."""
+    cog = tmp_path / "group.tif"
+    _cog(cog, gap_rows=50)
+    big2 = dict(
+        _record(),
+        boundary_id="route:big2",
+        boundary_type="ugcs_route_boundary",
+        boundary_name="Big 2/Still boundary",
+    )
+    big3 = dict(
+        big2,
+        boundary_id="route:big3",
+        boundary_name="Big 3/Still boundary",
+        geometry={
+            "type": "Polygon",
+            "coordinates": [[[2, 0], [3, 0], [3, 1], [2, 1], [2, 0]]],
+        },
+    )
+    field = dict(
+        _record(),
+        boundary_id="field:l",
+        boundary_name="L",
+        geometry={
+            "type": "Polygon",
+            "coordinates": [[[0, 0], [1, 0], [1, 0.4], [0, 0.4], [0, 0]]],
+        },
+    )
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 256)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: [big2, big3, field])
+    product = dict(
+        public_asset_uri=str(cog),
+        ihv_storage_prefix="IHV/PUBLISHED/UGCS/Big-2+Big-3/2026-03-26/m3m/mission-big-2-big-3/",
+        processing_metadata={
+            "survey_area": {
+                "route_boundary_id": "Big 2/Still boundary+Big 3/Still boundary",
+                "version": "a" * 64,
+                "eligible_fields": ["L"],
+            }
+        },
+    )
+    review = coverage.review_cog_coverage(product)
+    assert review["status"] == "passed"
+    assert review["boundary_ids"] == ["route:big2", "route:big3", "field:l"]
+    assert review["complete_fields"] == ["L"]
+    assert review["survey_coverage"] == "partial"
+
+
+@pytest.mark.parametrize(
+    ("folder", "area"),
+    [
+        pytest.param("Ca-Cc", "Big 2/Still boundary", id="other-route"),
+        pytest.param("Big-2+Ca-Cc", "Big 2/Still boundary", id="group-with-other-route"),
+        pytest.param("Big-3", "Big 2/Still boundary", id="record-names-another-route"),
+        pytest.param(
+            "Big-3+Big-2", "Big 2/Still boundary+Big 3/Still boundary", id="unsorted-group"
+        ),
+    ],
+)
+def test_survey_identity_needs_its_area_in_its_published_folder(monkeypatch, folder, area):
+    """A survey whose folder does not name its recorded area fails before any boundary read."""
+    monkeypatch.setattr(
+        coverage, "load_postgis_boundary_records", lambda: pytest.fail("boundary read")
+    )
+    product = dict(
+        public_asset_uri="unread.tif",
+        route_boundary_id="Big 2/Still boundary",
+        ihv_storage_prefix=f"IHV/PUBLISHED/UGCS/{folder}/2026-03-26/m3m/mission/",
+        processing_metadata={
+            "survey_area": {
+                "route_boundary_id": area,
+                "version": "a" * 64,
+                "eligible_fields": ["L"],
+            }
+        },
+    )
+    assert coverage.review_cog_coverage(product) == {
+        "status": "failed",
+        "reason": "cog_survey_identity_invalid",
+    }

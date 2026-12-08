@@ -18,6 +18,8 @@ from common.io.json_helpers import canonical_json_bytes
 from ingestion.odm.direct_odm_batch_approval import build_direct_odm_batch_approval_manifest
 from ingestion.odm.direct_odm_source_selection import selected_source_inventory
 from ingestion.sorting.sorted_odm_planning import build_sorted_odm_pipeline_report
+from ingestion.spatial.spatial_boundary_labels import route_directory_name
+from ingestion.workflows.survey_review_records import survey_area_routes
 
 
 def build_survey_area_plan(
@@ -32,6 +34,10 @@ def build_survey_area_plan(
     processing_revision: str = "v1",
 ) -> dict[str, Any]:
     """Bind one Big selection to native approval and a separate output version.
+
+    A reviewed route group gets one folder, such as ``UGCS/Big-3+Big-4``, and an approved
+    association for each route. Like the sorted ``UGCS/Big-3+Big-4`` capture sets, its set
+    has no single route ID.
 
     Args:
         selection: Whole-family selection with measured union coverage for physical fields.
@@ -55,8 +61,8 @@ def build_survey_area_plan(
     if date.fromisoformat(day).isoformat() != day:
         raise ValueError("A canonical capture date is required")
     area = str(selection.get("area_name") or "")
-    match = re.fullmatch(r"Big ([1-4])/Still boundary", area)
-    if not match or not re.fullmatch(r"[0-9a-f]{64}", boundary_revision):
+    routes = survey_area_routes(area)
+    if not routes or not re.fullmatch(r"[0-9a-f]{64}", boundary_revision):
         raise ValueError("A Big route and boundary revision are required")
     if (
         not re.fullmatch(r"v[1-9][0-9]*", processing_revision)
@@ -123,10 +129,11 @@ def build_survey_area_plan(
             }
         )
     ).hexdigest()
-    set_name = (
-        f"mission-big-{match[1]}-{day.replace('-', '')}-{processing_revision}-{version[:16]}"
-    )
-    relative = f"UGCS/Big-{match[1]}/{day}/m3m/{set_name}"
+    folders = [route_directory_name(route) for route in routes]
+    route_slug = "-".join(folders).lower()
+    compact_day = day.replace("-", "")
+    set_name = f"mission-{route_slug}-{compact_day}-{processing_revision}-{version[:16]}"
+    relative = f"UGCS/{'+'.join(folders)}/{day}/m3m/{set_name}"
     review_uri = header_review_uri.rstrip("/") + "/" + review_digest + ".json"
     record.update(
         relative_set_path=relative,
@@ -138,9 +145,10 @@ def build_survey_area_plan(
                 "associations": [
                     {
                         "boundary_type": "ugcs_route_boundary",
-                        "boundary_id": area,
+                        "boundary_id": route,
                         "association_status": "approved",
                     }
+                    for route in routes
                 ],
                 "contributing_sources": [member["source"] for member in sources],
                 "processing_group_evidence": {
@@ -150,7 +158,9 @@ def build_survey_area_plan(
             },
         },
     )
-    record["path_metadata"].update(set_name=set_name, block_id=None, route_boundary_id=area)
+    record["path_metadata"].update(
+        set_name=set_name, block_id=None, route_boundary_id=area if len(routes) == 1 else None
+    )
     metadata = {
         "source": {"bucket": bucket, "prefix": "IHV/SORTED/"},
         "set_validation": {"sets": [record]},

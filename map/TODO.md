@@ -132,10 +132,14 @@ done.
           [Deployment](../tmp/tasks/map/source-selection-1205/README.md#deployment-on-december-7)
     - [WAIT] Check that the July 13 Big 2 and Big 3 products complete, pass map readback, and
       become public. Wait: ODM processing, which started on December 7.
-    - [ ] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`. Planning,
-          coverage review, and STAC must accept two route boundaries. The public raster
-          `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the
-          user what to do with it after the new product passes.
+    - [/] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`. Planning,
+      coverage review, and STAC must accept two route boundaries. The public raster
+      `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the user
+      what to do with it after the new product passes. A reviewed selection can now name a
+      group of Big routes. On the two March 26 reports, a dry run admits one product from all
+      452 families of `1335_001`, with fields C3, C8, F, and Q.
+      [Route groups](../tmp/tasks/map/march26-route-group-1208/README.md) Next: deploy the
+      Dagster image, add the March 26 entry to the policy, and check the next tick.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping
@@ -162,6 +166,16 @@ done.
     without double-counting overlap. Verify native geometry and valid coverage for each bounded
     area plan before catalog publication. Wait: a new Big source. The newest source is from
     September 25.
+
+- [ ] Decide whether discovery holds a route group whose visit includes a whole visit of
+      another Big route. The group keeps a pass over another route as context, with no size
+      limit, and that pass can also form its own product. On March 26 the pass over Big 2 is 9
+      of 452 families, and Big 2 stays held.
+      [Route groups](../tmp/tasks/map/march26-route-group-1208/README.md#review)
+
+- [ ] Split `tests/ingestion/test_survey_area_pipeline.py` by owner. It held 584 lines before
+      the route groups and 619 after them. The reviewed-record validation tests can move to
+      their own module.
 
 ## Sensor charts and map overlays
 

@@ -114,6 +114,47 @@ def test_plan_accepts_qualified_families_and_keeps_physical_lineage(count: int) 
     assert inputs == before
 
 
+def test_route_group_plans_one_product_under_each_of_its_routes() -> None:
+    """A reviewed route group gets one folder and an association for each route."""
+    inputs = _inputs()
+    group = "Big 2/Still boundary+Big 3/Still boundary"
+    inputs["selection"]["area_name"] = group
+    result = build_survey_area_plan(**inputs)
+    (record,) = result["metadata"]["set_validation"]["sets"]
+    product = result["plan"]["orthomosaic_products"][0]
+    set_name = record["path_metadata"]["set_name"]
+    assert set_name.startswith("mission-big-2-big-3-20260925-v1-")
+    assert record["relative_set_path"] == f"UGCS/Big-2+Big-3/2026-09-25/m3m/{set_name}"
+    associations = record["extracted_metadata"]["coverage_evidence"]["associations"]
+    assert [(a["boundary_type"], a["boundary_id"]) for a in associations] == [
+        ("ugcs_route_boundary", "Big 2/Still boundary"),
+        ("ugcs_route_boundary", "Big 3/Still boundary"),
+    ]
+    assert record["path_metadata"]["route_boundary_id"] is None
+    assert "route_boundary_id" not in product
+    assert (
+        product["ihv_storage_prefix"]
+        == f"IHV/PUBLISHED/UGCS/Big-2+Big-3/2026-09-25/m3m/{set_name}/"
+    )
+    assert product["processing_metadata"]["survey_area"]["route_boundary_id"] == group
+
+
+@pytest.mark.parametrize(
+    "area",
+    [
+        "Big 3/Still boundary+Big 2/Still boundary",
+        "Big 2/Still boundary+Big 2/Still boundary",
+        "Big 2/Still boundary+C High PG boundary",
+    ],
+)
+def test_invalid_route_group_stays_out_of_processing(area: str) -> None:
+    """A route group must name distinct Big routes in their sorted order."""
+    inputs = _inputs()
+    inputs["selection"]["area_name"] = area
+    with pytest.raises(ValueError, match="Big route"):
+        build_survey_area_plan(**inputs)
+
+
 def test_identical_inputs_keep_one_product_version() -> None:
     """Repeated discovery produces the same product and object destination."""
     inputs = _inputs()

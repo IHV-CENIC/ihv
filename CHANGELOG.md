@@ -2,6 +2,15 @@
 
 ## 2026-12-08
 
+- Let a reviewed source selection name a group of Big routes, such as
+  `Big 3/Still boundary+Big 4/Still boundary`. The March 26 flights alternate between Big 3 and
+  Big 4, so discovery held both routes. Discovery now joins the visits of a group's routes into
+  one visit, and a pass over another Big route stays in the visit as context. Planning writes
+  one `UGCS/Big-3+Big-4` set with an approved association for each route. Coverage review
+  measures each route that the published folder names. The group measures a collection of its
+  route geometries, because PostGIS drops the shared part of an overlapping MultiPolygon. On
+  the two March 26 reports, a dry run admits one product from all 452 families of `1335_001`.
+  [Route groups](tmp/tasks/map/march26-route-group-1208/README.md)
 - Keep the frontend's connections to the map Services open. The frontend nginx opened a new
   connection for each proxied request. Commit `49205c02` sends Better Auth, Field Capture,
   STAC, and TiTiler requests through `upstream` blocks with `keepalive 16`. An idle connection

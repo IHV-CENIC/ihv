@@ -3,107 +3,18 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
-from hashlib import sha256
 
 import pytest
 
 from ingestion.workflows.survey_area_discovery import discover_survey_area_candidates
-
-
-def box(x: float) -> dict:
-    """Provide distinct small WGS-84 survey areas."""
-    return {
-        "type": "Polygon",
-        "coordinates": [
-            [[x, 38.45], [x + 0.002, 38.45], [x + 0.002, 38.452], [x, 38.452], [x, 38.45]]
-        ],
-    }
-
-
-def capture(index: int, areas=(1,), *, day="2026-07-15", status="qualified") -> dict:
-    """Provide native families in each declared survey area."""
-    name = f"DJI_{day.replace('-', '')}11{index:02}_00{index}"
-    prefix = f"IHV_UPLOAD/_unsorted/M3M/{name}/"
-    objects, families = [], []
-    start = datetime.fromisoformat(day).replace(hour=18, tzinfo=timezone.utc) + timedelta(
-        minutes=index
-    )
-    for area in areas:
-        x = -122.91 + 0.01 * area
-        for point in [
-            (x + 0.0002, 38.4502),
-            (x + 0.0018, 38.4502),
-            (x + 0.0018, 38.4518),
-            (x + 0.0002, 38.4518),
-        ]:
-            n = len(families) + 1
-            uid = sha256(f"{name}:{n}".encode()).hexdigest()[:32]
-            keys = []
-            for band in ["RGB", "Green", "Red", "RedEdge", "NIR"]:
-                key = prefix + f"{n}-{band}"
-                keys.append(key)
-                objects.append(
-                    dict(
-                        key=key,
-                        source_id=name,
-                        size=3,
-                        etag='"' + "a" * 32 + '"',
-                        band=band,
-                        capture_uuid=uid,
-                        header_sha256="b" * 64,
-                    )
-                )
-            families.append(
-                dict(
-                    source_id=name,
-                    exposure_id=n,
-                    capture_uuid=uid,
-                    image_keys=keys,
-                    position=point,
-                    captured_at=(start + timedelta(seconds=n)).isoformat(),
-                )
-            )
-    return dict(
-        capture=name,
-        prefix=prefix,
-        capture_date=day,
-        status=status,
-        families=families,
-        source_objects=objects,
-        objects=objects,
-        inventory_sha256=str(index) * 64,
-        dataset_id=f"physical-{index}",
-        summary={},
-        camera_serials=["same-camera"],
-    )
-
-
-def boundaries() -> list[dict]:
-    """Provide two routes and their whole physical fields."""
-    return [
-        dict(
-            boundary_id=f"{kind}-{n}",
-            boundary_name=f"Big {n}/Still boundary"
-            if kind == "ugcs_route_boundary"
-            else f"field-{n}",
-            boundary_type=kind,
-            geometry=box(-122.91 + 0.01 * n),
-        )
-        for n in [1, 2]
-        for kind in ["ugcs_route_boundary", "vineyard_block"]
-    ]
-
-
-def measurement(union: float):
-    """Separate union truth from individual percentages without replacing native SQL."""
-
-    def measure(footprints, targets):
-        """Return a fixed independently supplied area result for this planning test."""
-        ratio = union if len(footprints) > 1 else 0.5
-        return dict(ratio=ratio, boundary_area_m2=100, covered_area_m2=100 * ratio)
-
-    return measure
+from tests.support.survey_area_discovery_support import (
+    boundaries,
+    box,
+    capture,
+    measurement,
+    passing_measure,
+    reviewed_choice,
+)
 
 
 def test_mixed_folders_produce_one_product_per_area_with_both_sources() -> None:
@@ -283,22 +194,6 @@ def test_copies_without_native_images_are_held_as_absent_not_as_a_conflict() -> 
     assert not result["candidates"]
 
 
-def _reviewed_choice(day_sources: list[dict], area: str, use: list[dict]) -> dict:
-    """Bind one reviewed source choice to every qualified capture of its day."""
-    day = day_sources[0]["capture_date"]
-    return {
-        (day, area): dict(
-            capture_date=day,
-            area_name=area,
-            sources=[
-                dict(prefix=s["prefix"], inventory_sha256=s["inventory_sha256"])
-                for s in day_sources
-            ],
-            use=[s["capture"] for s in use],
-        )
-    }
-
-
 def test_reviewed_source_selection_admits_one_of_two_repeated_attempts() -> None:
     """A reviewed choice clears a repeated attempt and leaves the other area unchanged."""
     partial = capture(1, (1, 2))
@@ -311,7 +206,7 @@ def test_reviewed_source_selection_admits_one_of_two_repeated_attempts() -> None
         [partial, repeat], boundaries(), measure=measure
     )
     assert any(h["reason"] == "possible_repeated_attempt" for h in unreviewed["held"])
-    selections = _reviewed_choice([partial, repeat], "Big 2/Still boundary", [repeat])
+    selections = reviewed_choice([partial, repeat], "Big 2/Still boundary", [repeat])
 
     result = discover_survey_area_candidates(
         [partial, repeat], boundaries(), measure=measure, source_selections=selections
@@ -324,12 +219,90 @@ def test_reviewed_source_selection_admits_one_of_two_repeated_attempts() -> None
     assert result["reviewed_source_selections"] == list(selections.values())
 
 
+def test_reviewed_route_group_joins_visits_that_alternate_between_its_routes() -> None:
+    """A reviewed route group admits one product where each route alone is held."""
+    flight = capture(1, (1, 2, 1, 2))
+    group = "Big 1/Still boundary+Big 2/Still boundary"
+    route_shapes = {b["boundary_name"]: b["geometry"] for b in boundaries()}
+    measured = []
+
+    def measure(footprints, targets):
+        """Record each measured target and pass every coverage gate."""
+        measured.append(targets)
+        return passing_measure(footprints, targets)
+
+    unreviewed = discover_survey_area_candidates([flight], boundaries(), measure=measure)
+    assert unreviewed["candidates"] == []
+    assert {h["area_name"] for h in unreviewed["held"]} == {
+        "Big 1/Still boundary",
+        "Big 2/Still boundary",
+    }
+    assert {h["reason"] for h in unreviewed["held"]} == {"interleaved_area_visits"}
+    measured.clear()
+    selections = reviewed_choice([flight], group, [flight])
+
+    result = discover_survey_area_candidates(
+        [flight], boundaries(), measure=measure, source_selections=selections
+    )
+
+    (only,) = result["candidates"]
+    assert only["selection"]["area_name"] == group
+    assert only["selection"]["family_count"] == len(flight["families"]) == 16
+    assert [m["source_id"] for m in only["selection"]["members"]] == [flight["capture"]]
+    assert result["held"] == []
+    assert result["reviewed_source_selections"] == list(selections.values())
+    # PostGIS repairs a MultiPolygon whose parts overlap by dropping the shared part. The
+    # measure repairs each member of a collection alone and then joins them.
+    routes = [route_shapes["Big 1/Still boundary"], route_shapes["Big 2/Still boundary"]]
+    assert [{"type": "GeometryCollection", "geometries": routes}] in measured
+
+
+def test_reviewed_route_group_keeps_a_pass_over_another_route_as_context() -> None:
+    """A pass over another Big route between group visits stays in the group visit."""
+    flight = capture(1, (1, 2, 3, 1, 2))
+    group = "Big 1/Still boundary+Big 2/Still boundary"
+    selections = reviewed_choice([flight], group, [flight])
+
+    result = discover_survey_area_candidates(
+        [flight], boundaries((1, 2, 3)), measure=passing_measure, source_selections=selections
+    )
+
+    by_area = {c["selection"]["area_name"]: c["selection"] for c in result["candidates"]}
+    chosen = by_area[group]
+    assert chosen["family_count"] == len(flight["families"]) == 20
+    assert [m["first_exposure_id"] for m in chosen["members"]] == [1]
+    assert [m["last_exposure_id"] for m in chosen["members"]] == [20]
+    assert not [h for h in result["held"] if h.get("area_name") == group]
+    # The pass is also one whole Big 3 visit, so it forms its own Big 3 product.
+    assert by_area["Big 3/Still boundary"]["family_count"] == 4
+
+
+def test_stale_route_group_holds_its_routes_on_that_date() -> None:
+    """A route group whose captures changed never measures its routes alone."""
+    flight = capture(1, (1, 2, 1, 2))
+    group = "Big 1/Still boundary+Big 2/Still boundary"
+    selections = reviewed_choice([flight], group, [flight])
+    flight["inventory_sha256"] = "f" * 64
+
+    result = discover_survey_area_candidates(
+        [flight], boundaries(), measure=passing_measure, source_selections=selections
+    )
+
+    assert result["candidates"] == []
+    assert result["held"] == [
+        dict(
+            capture_date=flight["capture_date"],
+            area_name=group,
+            reason="reviewed_source_selection_mismatch",
+        )
+    ]
+    assert "reviewed_source_selections" not in result
+
+
 def test_reviewed_source_selection_skips_an_unused_capture_between_used_ones() -> None:
     """Discovery skips a transit pass outside `use` and keeps the used captures together."""
     first, transit, last = capture(1, (2,)), capture(2, (2,)), capture(3, (2,))
-    selections = _reviewed_choice(
-        [first, transit, last], "Big 2/Still boundary", [first, last]
-    )
+    selections = reviewed_choice([first, transit, last], "Big 2/Still boundary", [first, last])
 
     result = discover_survey_area_candidates(
         [first, transit, last],
@@ -348,7 +321,7 @@ def test_reviewed_source_selection_skips_an_unused_capture_between_used_ones() -
 def test_reviewed_source_selection_still_needs_the_coverage_gate() -> None:
     """A reviewed choice selects sources only, so field coverage still decides admission."""
     first, second = capture(1, (2,)), capture(2, (2,))
-    selections = _reviewed_choice([first, second], "Big 2/Still boundary", [first])
+    selections = reviewed_choice([first, second], "Big 2/Still boundary", [first])
 
     result = discover_survey_area_candidates(
         [first, second], boundaries(), measure=measurement(0.97), source_selections=selections
@@ -369,8 +342,8 @@ def test_reviewed_choices_for_two_areas_drop_the_captures_that_each_other_uses()
     later_day = capture(4, (1,), day="2026-07-16")
     day = [start, middle, restart]
     selections = {
-        **_reviewed_choice(day, "Big 1/Still boundary", [start, middle]),
-        **_reviewed_choice(day, "Big 2/Still boundary", [restart]),
+        **reviewed_choice(day, "Big 1/Still boundary", [start, middle]),
+        **reviewed_choice(day, "Big 2/Still boundary", [restart]),
     }
 
     def measure(footprints, targets):
@@ -402,7 +375,7 @@ def test_reviewed_source_selection_keeps_unknown_captures_as_group_breaks() -> N
         capture(2, (2,), status="held"),
         capture(3, (2,)),
     )
-    selections = _reviewed_choice([first, last], "Big 2/Still boundary", [first, last])
+    selections = reviewed_choice([first, last], "Big 2/Still boundary", [first, last])
 
     result = discover_survey_area_candidates(
         [first, unknown, last],
@@ -422,7 +395,7 @@ def test_stale_source_selection_holds_its_area_and_day_but_not_other_dates(
     """A changed day never admits an unreviewed choice, and other dates continue."""
     partial, repeat = capture(1, (1, 2)), capture(2, (2,))
     other_day = capture(3, (2,), day="2026-07-16")
-    selections = _reviewed_choice([partial, repeat], "Big 2/Still boundary", [repeat])
+    selections = reviewed_choice([partial, repeat], "Big 2/Still boundary", [repeat])
     sources = [partial, repeat, other_day]
     if changed == "inventory":
         repeat["inventory_sha256"] = "f" * 64

@@ -18,6 +18,7 @@ from ingestion.spatial.spatial_boundary_labels import (
     canonical_block_id,
     canonical_route_boundary_id,
 )
+from ingestion.workflows.survey_review_records import survey_area_routes
 
 _GRID_SIZE = 2048
 _MIN_VALID_FRACTION = 0.99
@@ -136,12 +137,15 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
     candidates = _boundary_candidates(product)
     survey = (product.get("processing_metadata") or {}).get("survey_area")
     if survey:
+        # A survey covers one Big route or a reviewed route group. A group has no single
+        # route ID, so the route targets come from the published folder. The folder must
+        # name the area of the survey record.
+        area = "+".join(name for kind, name in candidates if kind == "ugcs_route_boundary")
         if (
             not isinstance(survey, Mapping)
             or not re.fullmatch(r"[0-9a-f]{64}", str(survey.get("version") or ""))
-            or not re.fullmatch(
-                r"Big [1-4]/Still boundary", str(product.get("route_boundary_id") or "")
-            )
+            or not survey_area_routes(area)
+            or survey.get("route_boundary_id") != area
         ):
             return {"status": "failed", "reason": "cog_survey_identity_invalid"}
         fields = survey.get("eligible_fields")

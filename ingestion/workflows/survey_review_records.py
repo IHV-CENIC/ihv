@@ -11,6 +11,27 @@ from ingestion.workflows.survey_source_inventory import is_physical_source_prefi
 BIG_AREA_NAME = re.compile(r"Big [1-4]/Still boundary")
 
 
+def survey_area_routes(area_name: object) -> tuple[str, ...]:
+    """Return the Big routes of one survey area.
+
+    A survey area is one Big route, such as ``Big 3/Still boundary``. A reviewed source
+    choice can also name a route group. A route group joins distinct Big routes in name
+    order with ``+``, such as ``Big 3/Still boundary+Big 4/Still boundary``.
+
+    Args:
+        area_name: The survey area name from a reviewed record.
+
+    Returns:
+        The routes of the area in name order, or an empty tuple for any other name.
+    """
+    if not isinstance(area_name, str):
+        return ()
+    routes = tuple(area_name.split("+"))
+    if list(routes) != sorted(set(routes)) or not all(map(BIG_AREA_NAME.fullmatch, routes)):
+        return ()
+    return routes
+
+
 def _bound_capture(prefix: object, digest: object) -> str | None:
     """Return the capture name of a valid physical prefix and inventory hash, else None."""
     if (
@@ -77,23 +98,25 @@ def _is_iso_date(value: object) -> bool:
 
 
 def parse_source_selections(value: object) -> dict[tuple[str, str], dict[str, Any]]:
-    """Validate reviewed source choices and index each one by capture date and Big area.
+    """Validate reviewed source choices and index each one by capture date and survey area.
 
     A choice binds every qualified capture of its date by prefix and inventory hash. Its
-    `use` list names the captures whose visits to the area form the group.
+    `use` list names the captures that the area's product uses. The area is one Big route or
+    a route group, and a Big route is in at most one choice for a date.
 
     Args:
         value: The `source_selections` list from the survey activation policy.
 
     Returns:
-        Each choice, keyed by its capture date and Big area name.
+        Each choice, keyed by its capture date and survey area name.
 
     Raises:
-        ValueError: If a choice is malformed, or two choices name one date and area.
+        ValueError: If a choice is malformed, or two choices name one Big route on a date.
     """
     if not isinstance(value, list):
         raise ValueError("Survey source selections require a list of reviewed choices")
     selections: dict[tuple[str, str], dict[str, Any]] = {}
+    claimed: set[tuple[str, str]] = set()
     for choice in value:
         if not isinstance(choice, dict) or set(choice) != {
             "capture_date",
@@ -114,10 +137,10 @@ def parse_source_selections(value: object) -> dict[tuple[str, str], dict[str, An
             else None
             for b in (bound if isinstance(bound, list) else [])
         ]
+        routes = survey_area_routes(area)
         if (
             not _is_iso_date(day)
-            or not isinstance(area, str)
-            or not BIG_AREA_NAME.fullmatch(area)
+            or not routes
             or not captures
             or None in captures
             or len(captures) != len(set(captures))
@@ -128,8 +151,10 @@ def parse_source_selections(value: object) -> dict[tuple[str, str], dict[str, An
             or not set(use) <= set(captures)
         ):
             raise ValueError("Survey source selection is invalid")
-        if (day, area) in selections:
+        claims = {(day, route) for route in routes}
+        if claims & claimed:
             raise ValueError("Survey source selection repeats a date and area")
+        claimed |= claims
         selections[(day, area)] = choice
     return selections
 
@@ -138,4 +163,5 @@ __all__ = [
     "BIG_AREA_NAME",
     "parse_launch_exclusions",
     "parse_source_selections",
+    "survey_area_routes",
 ]

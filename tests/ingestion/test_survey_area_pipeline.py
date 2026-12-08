@@ -118,9 +118,12 @@ def _source_choice(**changes):
     return choice
 
 
-def test_reviewed_source_choices_reach_discovery_by_date_and_area(tmp_path, monkeypatch):
-    """Each valid reviewed choice reaches discovery under its date and Big area."""
-    policy(tmp_path, source_selections=[_source_choice()])
+@pytest.mark.parametrize(
+    "area", ["Big 2/Still boundary", "Big 2/Still boundary+Big 3/Still boundary"]
+)
+def test_reviewed_source_choices_reach_discovery_by_date_and_area(tmp_path, monkeypatch, area):
+    """Each valid choice reaches discovery under its date and Big route or route group."""
+    policy(tmp_path, source_selections=[_source_choice(area_name=area)])
     seen = []
     store = CatalogStore.from_path(tmp_path / "catalog")
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
@@ -135,7 +138,7 @@ def test_reviewed_source_choices_reach_discovery_by_date_and_area(tmp_path, monk
 
     pipeline.advance_survey_areas(context(tmp_path))
 
-    assert seen == [{("2026-07-15", "Big 2/Still boundary"): _source_choice()}]
+    assert seen == [{("2026-07-15", area): _source_choice(area_name=area)}]
 
 
 @pytest.mark.parametrize(
@@ -147,6 +150,19 @@ def test_reviewed_source_choices_reach_discovery_by_date_and_area(tmp_path, monk
         pytest.param({"use": [["DJI_202607151130_002"]]}, id="use-not-a-name"),
         pytest.param({"capture_date": "2026-13-45"}, id="not-a-calendar-date"),
         pytest.param({"area_name": "Big 5/Still boundary"}, id="unknown-area"),
+        pytest.param(
+            {"area_name": "Big 3/Still boundary+Big 2/Still boundary"},
+            id="route-group-out-of-order",
+        ),
+        pytest.param(
+            {"area_name": "Big 2/Still boundary+Big 2/Still boundary"},
+            id="route-group-repeats-a-route",
+        ),
+        pytest.param({"area_name": "Big 2/Still boundary+"}, id="route-group-empty-part"),
+        pytest.param(
+            {"area_name": "Big 2/Still boundary+C High PG boundary"},
+            id="route-group-other-route",
+        ),
         pytest.param({"capture_date": "July 15"}, id="bad-date"),
         pytest.param({"sources": []}, id="no-sources"),
         pytest.param(
@@ -176,9 +192,28 @@ def test_invalid_source_choice_fails_before_runtime(tmp_path, monkeypatch, chang
         pipeline.advance_survey_areas(context(tmp_path))
 
 
-def test_two_source_choices_for_one_date_and_area_fail_before_runtime(tmp_path, monkeypatch):
-    """One date and Big area cannot receive two reviewed source choices."""
-    policy(tmp_path, source_selections=[_source_choice(), _source_choice()])
+@pytest.mark.parametrize(
+    "areas",
+    [
+        pytest.param(("Big 2/Still boundary", "Big 2/Still boundary"), id="one-route"),
+        pytest.param(
+            ("Big 2/Still boundary", "Big 2/Still boundary+Big 3/Still boundary"),
+            id="route-and-group",
+        ),
+        pytest.param(
+            (
+                "Big 1/Still boundary+Big 2/Still boundary",
+                "Big 2/Still boundary+Big 3/Still boundary",
+            ),
+            id="two-groups",
+        ),
+    ],
+)
+def test_two_source_choices_that_share_a_big_route_on_one_date_fail_before_runtime(
+    tmp_path, monkeypatch, areas
+):
+    """A Big route on one date can be in only one reviewed source choice."""
+    policy(tmp_path, source_selections=[_source_choice(area_name=area) for area in areas])
     monkeypatch.setattr(pipeline, "_runtime", lambda *_: pytest.fail("unexpected runtime"))
 
     with pytest.raises(ValueError, match="source selection repeats"):

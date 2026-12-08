@@ -26,7 +26,7 @@ from ingestion.spatial.spatial_footprint_geometry import (
     build_convex_footprint_segments,
     footprint_geojson,
 )
-from ingestion.workflows.survey_review_records import BIG_AREA_NAME
+from ingestion.workflows.survey_review_records import BIG_AREA_NAME, survey_area_routes
 
 
 def _exclude_launch_families(
@@ -194,6 +194,46 @@ def _area_source(
     )
 
 
+def _areas_for_day(
+    day: str,
+    areas: Sequence[Mapping[str, Any]],
+    choices: Mapping[tuple[str, str], Mapping[str, Any]],
+    assignments: Mapping[tuple[str, str], str | None],
+) -> list[tuple[Mapping[str, Any], Mapping[tuple[str, str], str | None]]]:
+    """Return each survey area of one date with its family labels.
+
+    A survey area is one Big route or a reviewed route group. A route group replaces its
+    routes for that date. The group measures the union
+    of its routes, and its families carry the group name, so visits that alternate between
+    its routes form one visit. Families over other Big routes become context, like
+    unassigned families, so a pass over another route does not split the group visit. The
+    group geometry is a collection of the route geometries, because PostGIS repairs a
+    MultiPolygon whose parts overlap by dropping the shared part.
+    """
+    by_name = {str(a["boundary_name"]): a for a in areas}
+    groups = {
+        name: routes
+        for choice_day, name in choices
+        if choice_day == day
+        and len(routes := survey_area_routes(name)) > 1
+        and set(routes) <= by_name.keys()
+    }
+    grouped = {route for routes in groups.values() for route in routes}
+    result = [(a, assignments) for a in areas if a["boundary_name"] not in grouped]
+    for name, routes in groups.items():
+        area = dict(
+            boundary_name=name,
+            boundary_type="ugcs_route_boundary",
+            geometry={
+                "type": "GeometryCollection",
+                "geometries": [by_name[route]["geometry"] for route in routes],
+            },
+        )
+        labels = {k: name if v in routes else None for k, v in assignments.items()}
+        result.append((area, labels))
+    return sorted(result, key=lambda pair: str(pair[0]["boundary_name"]))
+
+
 def discover_survey_area_candidates(
     sources: Sequence[Mapping[str, Any]],
     boundaries: Sequence[Mapping[str, Any]],
@@ -208,14 +248,15 @@ def discover_survey_area_candidates(
     groups. Repeated area visits remain held. Reviewed launch bindings limit only the
     discovery view of their qualified capture. A reviewed source choice skips the qualified
     captures outside its `use` list for one date and area. It applies only while that date
-    still has the bound captures. Other dates and areas continue independently.
+    still has the bound captures. A choice for a group of Big routes replaces those routes
+    for its date with one area. Other dates and areas continue independently.
 
     Args:
         sources: Physical capture sources with their qualification status and families.
         boundaries: Route and field boundaries with their geometry.
         measure: Projected-union adapter for footprints inside target boundaries.
         launch_exclusions: Reviewed leading-family bindings, keyed by capture name.
-        source_selections: Reviewed source choices, keyed by capture date and Big area.
+        source_selections: Reviewed source choices, keyed by capture date and survey area.
 
     Returns:
         The candidates, the held records, and the boundary revision. It also has the applied
@@ -300,7 +341,7 @@ def discover_survey_area_candidates(
             for row in ledger["families"]
         }
         day_bindings = {(s["prefix"], s["inventory_sha256"]) for s in qualified}
-        for area in areas:
+        for area, labels in _areas_for_day(day, areas, choices, assignments):
             choice = choices.pop((day, area["boundary_name"]), None)
             members = sequence
             if choice is not None:
@@ -320,7 +361,7 @@ def discover_survey_area_candidates(
             current: list[SurveyContribution] = []
             for source in members:
                 part = (
-                    _area_source(source, area["boundary_name"], assignments, held)
+                    _area_source(source, area["boundary_name"], labels, held)
                     if source.get("status") == "qualified"
                     else None
                 )
