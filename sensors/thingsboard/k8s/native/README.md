@@ -112,7 +112,10 @@ no archived object. Each deletion needs the user's approval.
 In-tree archiving ends in CloudNativePG 1.31.0. Its replacement, the Barman Cloud plugin, needs
 a cluster-wide install, and namespace access cannot do that install. If CloudNativePG stops
 reading the in-tree settings, its archive command does nothing and reports success, as it did
-before the manifest had a `backup` section. The failure alert cannot see that case.
+before the manifest had a `backup` section. The failure alert cannot see that case. The CronJob
+[`ihv-wal-archive-receipt-check`](../../../../storage/k8s/wal-archive-receipt-check.yaml) sees
+it. Every 15 minutes it compares the newest object in the archive path with the last archive
+time of the primary. A failed run pages.
 
 Run `sync_wal_archive_secret.sh` before the first apply, and again after the keys in
 `ihv-cenic/s3-credentials` change. It copies the two S3 keys into `thingsboard-wal-archive-s3`
@@ -151,7 +154,9 @@ tools. A promoted copy archives no WAL until these steps are complete:
    promoted copy, so that its WAL stays apart from the West WAL.
 2. Change the `service` filter of `IHVThingsBoardWALArchiveFailing` to the metrics Service of
    the promoted copy, for example `thingsboard-postgres-east-metrics`.
-3. Before the first base backup, do the `CHECKPOINT` steps above.
+3. Change the entry of the cluster in `WAL_ARCHIVES` of `ihv-wal-archive-receipt-check` to the
+   promoted copy. Use its name, `destinationPath`, namespace, and metrics Service.
+4. Before the first base backup, do the `CHECKPOINT` steps above.
 
 ## West stateful placement
 

@@ -45,6 +45,7 @@ EXPECTED_CRONJOBS = {
     "ihv-s3-to-cephfs-nightly",
     "ihv-sort-unsorted-nightly",
     "ihv-weather-gov-observation-sync",
+    "ihv-wal-archive-receipt-check",
     "influxdb-backup",
     "influxdb-backup-central",
     "influxdb-metadata-snapshot",

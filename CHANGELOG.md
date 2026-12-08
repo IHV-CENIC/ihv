@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-08
+
+- Check every 15 minutes that each East WAL archive holds its primary's newest segment. The
+  CronJob `ihv-wal-archive-receipt-check` compares the newest object in each archive path with
+  `cnpg_pg_stat_archiver_last_archived_time` of the primary, so a no-op archive command can no
+  longer hide behind a current archiver view. A failed run fires `IHVCronJobRunFailed`. The
+  first run covered the alert-audit, Map PostGIS, and ThingsBoard archives, and each was within
+  1 second of its primary. The Map and ThingsBoard promotion steps now include the check's
+  archive entry. [Check](tmp/tasks/dev/wal-archive-receipt-check-1207/README.md)
+
 ## 2026-12-07
 
 - Admit the July 13 Big 2 and Big 3 products with the reviewed source selections. Dagster moved

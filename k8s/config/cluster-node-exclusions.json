@@ -1247,6 +1247,7 @@
     "sensors/thingsboard/k8s/native/02-kafka.yaml",
     "map/k8s/direct-odm-big-sets-resubmitter.yaml",
     "k8s/ci/runner-values.yaml",
-    "k8s/monitoring/failed-job-archive.yaml"
+    "k8s/monitoring/failed-job-archive.yaml",
+    "storage/k8s/wal-archive-receipt-check.yaml"
   ]
 }

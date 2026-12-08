@@ -119,8 +119,10 @@ ticks, which West deleted at their age limit of 7 days after the drill's recover
 CloudNativePG 1.31.0 removes these in-tree archive settings, so the archive path needs a
 decision before that upgrade. Without a `backup` section, the archive command succeeds and
 stores nothing. `IHVMapPostgresWALArchiveFailing` cannot see that case, because each attempt
-succeeds. The metric `cnpg_collector_pg_wal_archive_status` with `value="ready"` counts the WAL
-files that wait for upload.
+succeeds. The CronJob [`ihv-wal-archive-receipt-check`](k8s/wal-archive-receipt-check.yaml)
+sees it, because it compares the newest object in the archive path with the last archive time
+of the primary. The metric `cnpg_collector_pg_wal_archive_status` with `value="ready"` counts
+the WAL files that wait for upload.
 
 ### WAL archive after a promotion
 
@@ -132,10 +134,12 @@ A promoted regional recovery cluster archives no WAL until these steps are compl
    promoted cluster, so that its WAL stays apart from the West WAL.
 3. Change the `service` filter of `IHVMapPostgresWALArchiveFailing` to the metrics Service of
    the promoted cluster, for example `map-postgis-east-metrics`.
-4. Find the first archived segment in the first `Archived WAL file` message of the primary log.
-5. Run `CHECKPOINT` on each instance. Then make sure that `redo_wal_file` in
+4. Change the entry of the cluster in `WAL_ARCHIVES` of `ihv-wal-archive-receipt-check` to the
+   promoted cluster. Use its name, `destinationPath`, and metrics Service.
+5. Find the first archived segment in the first `Archived WAL file` message of the primary log.
+6. Run `CHECKPOINT` on each instance. Then make sure that `redo_wal_file` in
    `pg_control_checkpoint()` is the first archived segment or a later one.
-6. Take the first base backup. A base backup that begins before the first archived segment
+7. Take the first base backup. A base backup that begins before the first archived segment
    cannot start a restore.
 
 ## Complete logical recovery

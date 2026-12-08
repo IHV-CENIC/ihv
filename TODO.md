@@ -471,15 +471,24 @@ done.
     `retentionPolicy`. A recovery replays all WAL after its base backup. ThingsBoard wrote
     about 11 GB of WAL a day on December 7, before compression. A schedule adds storage, and
     each deletion needs the user's approval. Wait: the user's decision.
-  - [ ] Add a check that each archive path receives new WAL objects. A no-op archive command
+  - [x] Add a check that each archive path receives new WAL objects. A no-op archive command
         keeps `pg_stat_archiver` current, so the failure alerts stay quiet if archiving stops
-        that way. In-tree `barmanObjectStore` archiving ends in CloudNativePG 1.31.0. On
-        December 7 the operator image was `cloudnative-pg:1.29.2`. The Barman Cloud plugin
-        needs a cluster-wide install, which namespace access cannot do, so the user must decide
-        the path before NRP installs 1.31.0. A fixed age limit does not work: from December 5
-        to 7 the alert-audit primary archived no segment in 19 of 49 hours. Next: compare the
-        newest WAL object in each path with `cnpg_pg_stat_archiver_last_archived_time` of its
-        primary, so a quiet database does not page.
+        that way. A fixed age limit does not work: from December 5 to 7 the alert-audit primary
+        archived no segment in 19 of 49 hours. Every 15 minutes the CronJob
+        `ihv-wal-archive-receipt-check` compares the newest East object in each path with
+        `cnpg_pg_stat_archiver_last_archived_time` of its primary, so a quiet database does not
+        page. A failed run fires `IHVCronJobRunFailed`. At 00:41 UTC on December 8 its first
+        run found each of the three archives within 1 second of its primary.
+        [Check](tmp/tasks/dev/wal-archive-receipt-check-1207/README.md)
+  - [WAIT] Choose the WAL archive path before NRP installs CloudNativePG 1.31.0, which ends
+    in-tree `barmanObjectStore` archiving. On December 7 the operator image was
+    `cloudnative-pg:1.29.2`. The Barman Cloud plugin needs a cluster-wide install, which
+    namespace access cannot do. Wait: the user's decision.
+  - [ ] Alert when an archive command hangs. A hung command fails nothing and archives nothing,
+        so the failure alert and the receipt check both stay quiet. The primary keeps its
+        unsent segments as `.ready` files. Next: alert when
+        `cnpg_collector_pg_wal_archive_status{value="ready"}` of a primary stays above a few
+        segments. On December 8 each archiving Pod reported 0.
   - [x] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
         `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
         `rook-ceph-block-east`. The user approved the deletion on December 7. At 17:15 UTC the

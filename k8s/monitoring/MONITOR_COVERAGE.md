@@ -92,6 +92,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `map-postgis-tls-health`                | Every 15 minutes | 30 minutes                           | Active database certificate expiry                                      |
 | `ihv-cenic`       | `map-postgis-native-reload-health`      | Every 15 minutes | 30 minutes                           | Native certificate reload health                                        |
 | `ihv-cenic`       | `cvat-postgres-tls-health`              | Every 15 minutes | 30 minutes                           | Certificate expiry and reload health; suspended before source rollout   |
+| `ihv-cenic`       | `ihv-wal-archive-receipt-check`         | Every 15 minutes | 30 minutes                           | Newest East WAL object against the last archive time of its primary     |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot`            | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                            |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot-central`    | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                            |
 | `nrp-thingsboard` | `influxdb-watchdog`                     | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                            |
