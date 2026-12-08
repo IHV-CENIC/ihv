@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- Run a Field Capture API read again after its database connection drops. At 01:10 UTC the
+  first public scout event read after an idle connection drop returned 500. The API now runs a
+  failed GET request one more time when its connection dropped while the request ran, and logs
+  the root error. A statement timeout and a write do not run again. The fix runs since 02:03
+  UTC. [Evidence](tmp/tasks/map/field-capture-stale-connection-1208/README.md)
 - Show the measured boundary coverage in the map name of each partial public raster, such as
   `ODM - Orthomosaic - H5 (72% coverage)`. A raster with more than one boundary names each
   partial boundary, such as `(Big 4 44% coverage)`. Audited writes gave 39 dataset records and

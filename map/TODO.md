@@ -18,14 +18,31 @@ done.
   camera footprint for 566 of 579 south P cells and 1,326 of 1,411 northeast Q cells. Only new
   July 24 source imagery can unblock this item.
 
-- [ ] Retry a Field Capture API read once after a dropped database connection. On December 8 at
-      01:10 UTC the public `GET /v1/public/scout/events` returned 500. The idle process
-      connection failed with `SSL connection has been closed unexpectedly`, and the next
-      requests got a new connection and returned 200. So the first read after each primary
-      restart or network drop fails. `SensorRepository._run_transaction` already reconnects and
-      tries once more. Next: give the Field Capture reads the same retry. Do not retry a write
-      unless it is idempotent.
+- [x] Retry a Field Capture API read once after a dropped database connection. On December 8 at
+      01:10 UTC the public `GET /v1/public/scout/events` returned 500 after the idle process
+      connection dropped. Since 02:03 UTC the API runs commit `5fba0f0b` (image `e9c7c0ac…`).
+      It runs a failed GET request one more time when the connection generation changed while
+      the request ran. A statement timeout and a write do not run again.
       [Evidence](../tmp/tasks/map/field-capture-stale-connection-1208/README.md)
+
+- [WAIT] Confirm one live second run of a Field Capture read. The API log must show
+  `Running GET … again after its database connection dropped`, and the same request must
+  return 200. Wait: the next primary restart or network drop, such as the restart that turns on
+  WAL archiving for the map PostGIS primary.
+
+- [ ] Place the map API Pods near the West database. `map-field-capture-api` has no region
+      rule, and on December 8 it ran in Great Plains. The map frontend ran in Korea, and the
+      STAC API ran in New York. Each database query then crosses regions. Next: measure the
+      query time from each region, and add a preferred `us-west` node affinity where it helps.
+
+- [ ] Archive a Job that a retry completed after a failed Pod. On December 7 and 8 two
+      `map_direct_odm_batch_job` runs failed: a worker got a termination signal, and a node
+      stopped reporting. Each Job (`backoffLimit: 2`) then started a duplicate Pod that exited
+      0, so the Job reached Complete. `ihv-failed-job-archive` selects only `Failed` and
+      `FailureTarget` Jobs, so it saved neither, and the failed Pods and their reasons are
+      gone. Next: also select a Job that has failed Pods but no failure condition, and save one
+      bundle for each new failed-Pod count.
+      [Evidence](../tmp/tasks/map/dagster-node-loss-1208/README.md)
 
 - [x] Finish real Big metadata qualification and processing handoff. Verify full metadata
       before each handoff. Preserve immutable inputs, Job identities, prior products, and the
