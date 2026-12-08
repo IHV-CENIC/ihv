@@ -2,6 +2,10 @@
 
 ## 2026-12-08
 
+- Move the planner inputs of the survey-area tests to
+  `tests/support/survey_area_planning_support.py` as `planning_inputs`. The pipeline tests
+  imported them from the planning test module, which works only while pytest puts
+  `tests/ingestion` on the import path.
 - Give the tests that read the Dagster manifest one loader in
   `tests/support/map_ingestion_dagster_test_support.py`. It finds one resource by kind and
   name, lists the resources of one kind, and parses the `dagster.yaml` settings of the instance

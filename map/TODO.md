@@ -189,10 +189,9 @@ done.
       helpers to `tests/support/survey_area_pipeline_support.py`. The pipeline tests now hold
       439 lines, and the same 37 tests pass.
 
-- [ ] Move `_inputs` from `tests/ingestion/test_survey_area_planning.py` to `tests/support`.
-      The admission tests in `test_survey_area_pipeline.py` import this private helper from the
-      planning test module, which works only while pytest puts `tests/ingestion` on the import
-      path.
+- [x] Move `_inputs` from `tests/ingestion/test_survey_area_planning.py` to `tests/support`.
+      Done on December 8: `planning_inputs` in `tests/support/survey_area_planning_support.py`.
+      The pipeline tests now also pass with `--import-mode=importlib`.
 
 ## Sensor charts and map overlays
 

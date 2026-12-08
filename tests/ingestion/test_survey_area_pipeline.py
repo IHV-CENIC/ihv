@@ -1,5 +1,6 @@
 """Exercise durable survey admission and source lineage through the tick interface."""
 
+from copy import deepcopy
 import json
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import ingestion.workflows.survey_area_pipeline as pipeline
 import ingestion.workflows.survey_source_collection as collection
 from ingestion.catalog.store import CatalogStore
 from tests.support.survey_area_pipeline_support import context, policy
+from tests.support.survey_area_planning_support import planning_inputs
 
 
 def test_tick_reuses_existing_physical_sources_and_retains_other_versions(
@@ -42,10 +44,7 @@ def test_tick_reuses_existing_physical_sources_and_retains_other_versions(
 
 def _candidate_sources():
     """Provide one qualified planner contract and its corresponding physical source."""
-    from test_survey_area_planning import _inputs
-    from copy import deepcopy
-
-    inputs = _inputs(1)
+    inputs = planning_inputs(1)
     candidate = {
         k: deepcopy(inputs[k]) for k in ("selection", "source_inputs", "header_sources")
     }

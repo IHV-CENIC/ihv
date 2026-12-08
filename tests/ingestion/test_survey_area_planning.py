@@ -11,96 +11,13 @@ import pytest
 
 from ingestion.workflows.survey_area_planning import build_survey_area_plan
 from ingestion.odm.direct_odm_batch_approval import build_direct_odm_batch_approval_manifest
-
-
-def _inputs(count: int = 2) -> dict:
-    """Provide qualified whole families from consecutive physical captures."""
-    sources, members, objects, families, quality = [], [], [], [], {}
-    for n in range(1, count + 1):
-        name = f"DJI_20260925120{n}_00{n}"
-        prefix = f"IHV_UPLOAD/_unsorted/M3M/{name}/"
-        uid, digest = str(n) * 32, str(n) * 64
-        keys = []
-        for band, suffix in [
-            ("RGB", "D.JPG"),
-            ("Green", "MS_G.TIF"),
-            ("Red", "MS_R.TIF"),
-            ("RedEdge", "MS_RE.TIF"),
-            ("NIR", "MS_NIR.TIF"),
-        ]:
-            key = prefix + f"DJI_20260925120{n}00_0001_{suffix}"
-            keys.append(key)
-            objects.append(
-                dict(
-                    source_id=name,
-                    key=key,
-                    size=3,
-                    etag='"' + hashlib.md5(b"abc").hexdigest() + '"',
-                    band=band,
-                    capture_uuid=uid,
-                    header_sha256="a" * 64,
-                )
-            )
-        sources.append(
-            dict(
-                source=name,
-                set_prefix=prefix,
-                capture_date="2026-09-25",
-                source_manifest_sha256=digest,
-                selected_native_images=5,
-                source_native_image_count=5,
-                dataset_id=f"physical-{n}",
-            )
-        )
-        members.append(
-            dict(source_id=name, source_prefix=prefix, source_inventory_sha256=digest)
-        )
-        families.append(dict(source_id=name, capture_uuid=uid, image_keys=keys))
-        quality[name] = dict(
-            source_manifest_sha256=digest,
-            native_headers_checked=5,
-            rgb_headers=1,
-            missing_pitch=0,
-            incomplete_families=0,
-            non_nadir=[],
-            models=["M3M"],
-            dimensions=[[5280, 3956]],
-            all_photo_clocks_match_names=True,
-            capture_uuid_present=True,
-            capture_uuids_unique=True,
-            mrk_registration_samples=1,
-            mrk_match_method="capture_id_timestamp",
-            mrk_max_delta_m=0.01,
-        )
-    return dict(
-        selection=dict(
-            schema_version=1,
-            capture_date="2026-09-25",
-            area_name="Big 2/Still boundary",
-            members=members,
-            source_objects=objects,
-            families=families,
-            family_count=count,
-            native_image_count=5 * count,
-            spectral_image_count=4 * count,
-            route_estimate={"union": {"ratio": 0.97}},
-            eligible_block_estimates=[
-                dict(boundary_type="vineyard_block", boundary_name="L", union={"ratio": 0.96})
-            ],
-        ),
-        source_inputs=sources,
-        header_sources=quality,
-        boundary_revision="b" * 64,
-        bucket="ihv-cenic",
-        approved_by="Joseph Ording",
-        header_review_uri="s3://ihv-cenic/reviews/native.json",
-    )
+from tests.support.survey_area_planning_support import planning_inputs
 
 
 @pytest.mark.parametrize("count", [1, 2])
 def test_plan_accepts_qualified_families_and_keeps_physical_lineage(count: int) -> None:
     """One capture and complementary captures use the same strict native gate."""
-    inputs = _inputs(count)
+    inputs = planning_inputs(count)
     before = deepcopy(inputs)
     result = build_survey_area_plan(**inputs)
     product = result["plan"]["orthomosaic_products"][0]
@@ -116,7 +33,7 @@ def test_plan_accepts_qualified_families_and_keeps_physical_lineage(count: int) 
 
 def test_route_group_plans_one_product_under_each_of_its_routes() -> None:
     """A reviewed route group gets one folder and an association for each route."""
-    inputs = _inputs()
+    inputs = planning_inputs()
     group = "Big 2/Still boundary+Big 3/Still boundary"
     inputs["selection"]["area_name"] = group
     result = build_survey_area_plan(**inputs)
@@ -149,7 +66,7 @@ def test_route_group_plans_one_product_under_each_of_its_routes() -> None:
 )
 def test_invalid_route_group_stays_out_of_processing(area: str) -> None:
     """A route group must name distinct Big routes in their sorted order."""
-    inputs = _inputs()
+    inputs = planning_inputs()
     inputs["selection"]["area_name"] = area
     with pytest.raises(ValueError, match="Big route"):
         build_survey_area_plan(**inputs)
@@ -157,7 +74,7 @@ def test_invalid_route_group_stays_out_of_processing(area: str) -> None:
 
 def test_identical_inputs_keep_one_product_version() -> None:
     """Repeated discovery produces the same product and object destination."""
-    inputs = _inputs()
+    inputs = planning_inputs()
     first, second = build_survey_area_plan(**inputs), build_survey_area_plan(**inputs)
     assert first["plan"] == second["plan"]
     assert first["version"] == second["version"]
@@ -169,7 +86,7 @@ def test_changed_inputs_create_separate_destinations_without_mutating_old_plan(
     change: str,
 ) -> None:
     """Source, boundary and processing changes preserve earlier version identities."""
-    inputs = _inputs()
+    inputs = planning_inputs()
     old = build_survey_area_plan(**inputs)
     old_bytes = json.dumps(old, sort_keys=True)
     if change == "source":
@@ -190,7 +107,7 @@ def test_changed_inputs_create_separate_destinations_without_mutating_old_plan(
 @pytest.mark.parametrize("ratio", [0.5, 0.95, True, float("nan"), float("inf")])
 def test_only_strictly_above_95_percent_union_is_eligible(ratio: float) -> None:
     """Individual contributions cannot substitute for a qualifying measured union."""
-    inputs = _inputs()
+    inputs = planning_inputs()
     target = inputs["selection"]["eligible_block_estimates"][0]
     target["union"]["ratio"] = ratio
     target["individual"] = [{"ratio": 0.5}, {"ratio": 0.45}]
@@ -203,7 +120,7 @@ def test_only_strictly_above_95_percent_union_is_eligible(ratio: float) -> None:
 )
 def test_uncertain_inputs_stay_out_of_processing(change: str) -> None:
     """Date, route, family and native-review failures prevent admission."""
-    inputs = _inputs()
+    inputs = planning_inputs()
     if change == "date":
         inputs["source_inputs"][1]["capture_date"] = "2026-09-26"
     elif change == "route":
@@ -222,7 +139,7 @@ def test_uncertain_inputs_stay_out_of_processing(change: str) -> None:
 
 def test_single_capture_keeps_the_full_source_quality_requirement() -> None:
     """A single selected capture still needs its complete native source review."""
-    inputs = _inputs(1)
+    inputs = planning_inputs(1)
     inputs["source_inputs"][0]["source_native_image_count"] = 10
     with pytest.raises(ValueError, match="native_header_count_mismatch"):
         build_survey_area_plan(**inputs)
@@ -230,7 +147,7 @@ def test_single_capture_keeps_the_full_source_quality_requirement() -> None:
 
 def test_native_review_survives_exact_disk_persistence(tmp_path: Path) -> None:
     """Persisted planner output passes a fresh native approval without re-encoding."""
-    result = build_survey_area_plan(**_inputs())
+    result = build_survey_area_plan(**planning_inputs())
     path = tmp_path / "native-review.json"
     path.write_bytes(result["header_review_json"].encode("utf-8"))
     assert (
@@ -256,7 +173,7 @@ def test_ordinary_replanning_retains_survey_version():
     """Scheduled ticks rebuild the same versioned publication contract."""
     from ingestion.sorting.sorted_odm_planning import build_sorted_odm_pipeline_report
 
-    planned = build_survey_area_plan(**_inputs())
+    planned = build_survey_area_plan(**planning_inputs())
     rebuilt = build_sorted_odm_pipeline_report(
         planned["metadata"], selected_set_id=planned["entry"]["relative_set_path"]
     )
@@ -273,7 +190,7 @@ def test_june22_processing_hold_survives_source_reconciliation(
     count, sorted_prefix, inventory_refresh
 ):
     """Known spectral quality holds survive prefix moves and incidental inventory changes."""
-    inputs = _inputs(count)
+    inputs = planning_inputs(count)
     raw = (
         json.dumps(inputs).replace("2026-09-25", "2026-06-22").replace("20260925", "20260622")
     )
@@ -300,7 +217,7 @@ def test_june22_processing_hold_survives_source_reconciliation(
 def test_june22_processing_hold_preserves_the_other_survey_area():
     """The Big2 review hold does not exclude the independently qualified Big1 capture."""
     raw = (
-        json.dumps(_inputs(1))
+        json.dumps(planning_inputs(1))
         .replace("2026-09-25", "2026-06-22")
         .replace("20260925", "20260622")
     )
@@ -316,7 +233,7 @@ def test_june22_processing_hold_preserves_the_other_survey_area():
 def test_june22_short_capture_cannot_bypass_hold_as_a_single_area():
     """The shorter companion keeps its processing hold when selected independently."""
     raw = (
-        json.dumps(_inputs(1))
+        json.dumps(planning_inputs(1))
         .replace("2026-09-25", "2026-06-22")
         .replace("20260925", "20260622")
     )
