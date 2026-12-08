@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+- Move the alert-audit backups and the CVAT backend backups to build `d60ea71c` of
+  `ihv-alert-audit-backup`, which installs s3transfer 0.17.1 by hash. Alpine's boto3 1.43.6
+  requires s3transfer 0.17 or later. The alert-audit CronJobs moved at 08:38 UTC, and the West
+  run passed at 09:11 UTC. The CVAT backend backups moved at 09:27 UTC. For them, the build
+  changes no code that they run, only Alpine packages and s3transfer.
+  [Moves](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#second-pin-on-december-8)
 - Run one frontend nginx worker in place of 54. The Pod has a CPU limit of 250m, but nginx
   started one worker for each CPU that the container can run on, and each worker kept its own
   idle connections to the map Services. Since 09:13 UTC the frontend sets

@@ -527,16 +527,20 @@ done.
   late Job in its task, with the saved logs. The check sends no message. The December 7 check
   at 00:16 UTC on December 8 found 5 failed Jobs and no late Job. Two are new: the first CVAT
   backup attempt before the 2.84.0 rollout and the East writer deadline. Their records hold
-  both. [Check](tmp/tasks/dev/data-protection-check-1207/README.md) Wait: the December 8 run.
+  both. [Check](tmp/tasks/dev/data-protection-check-1207/README.md) On December 8 the Job
+  controller started no new Job from about 05:10 to 06:50 UTC, so Jobs created in that window
+  started late. [Stall](tmp/tasks/dev/job-controller-stall-1208/README.md) Wait: the December 8
+  run.
 
 - [WAIT] Install `s3transfer==0.17.1` by hash in
   `storage/recovery/Dockerfile.alert-audit-backup`, and add `pip check` to its build. Alpine's
   boto3 1.43.6 requires s3transfer 0.17 or later, but Alpine installs 0.16.0. Pipeline 96599
-  published the build `d60ea71c` at 19:29 UTC on December 7. At 19:41 UTC
-  `cvat-coordinated-backup-east` moved to it. Since the build that it used before, only this
-  change touched the image sources. Five manifests still pin older builds. Move one at a time
-  after a review of the code changes since its pin, and confirm each next run. Wait: the 06:47
-  UTC run of `cvat-coordinated-backup-east` on December 8.
+  published the build `d60ea71c` on December 7, and `cvat-coordinated-backup-east` passed on it
+  at 06:47 UTC on December 8. The three alert-audit backups moved at 08:38 UTC, and the West
+  run passed at 09:11 UTC. The CVAT backend backups moved at 09:27 UTC. For the three manifests
+  that remain, the new build changes no code that they run, only Alpine packages and
+  s3transfer. Move `storage/recovery/odm-state-backup.yaml` next, and then the two readback Job
+  manifests. Wait: the CVAT backend backup runs at 06:07, 06:17, and 06:27 UTC on December 9.
   [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md)
 
 ## Deferred
