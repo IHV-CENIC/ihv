@@ -106,6 +106,12 @@ done.
 
 ### Priority
 
+- [x] Show rclone progress in the manual copy procedures that hide it, and test every rclone
+      command that asks for `--stats`. The shared-media stage Job and the regional report batch
+      worker now pass `--stats-log-level NOTICE`. A test scans each tracked manifest and
+      script. The October 9 regional report copy stays unchanged, because its resume Job pins
+      the SHA-256 of its script.
+
 - [x] Exclude `prp-gpu-2.t2.ucsd.edu` from the `email-bridge` and `cvat-autoscaler` profiles.
       Since 08:19 UTC on December 8, each failed alert email and CVAT autoscaler run ran on
       that node, which went NotReady 10 times since 23:35 UTC on December 7. The three CronJobs

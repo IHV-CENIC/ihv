@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- Show rclone progress in the shared-media stage Job and the regional report batch worker. Each
+  of their four commands set `--stats` but printed nothing, because rclone writes stats at INFO
+  level. A new test checks each tracked manifest and script with an rclone `--stats` command.
+  The October 9 regional report copy stays unchanged, because its resume Job pins the SHA-256
+  of its script.
 - Keep the alert email, the alert digest, and the CVAT import worker autoscaler off
   `prp-gpu-2.t2.ucsd.edu`. The node went NotReady 10 times from 23:35 UTC on December 7 to
   10:50 UTC on December 8. Since 08:19 UTC each failed alert email and autoscaler run ran

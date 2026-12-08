@@ -106,11 +106,11 @@ rclone copyto "${list}" "${evidence}/batch-files.txt" \
 rclone copy "${source}" "${destination}" --files-from-raw "${list}" \
   --transfers 4 --checkers 8 --buffer-size 8M --s3-upload-concurrency 2 \
   --s3-chunk-size 16M --bwlimit 16M --retries 3 --low-level-retries 5 \
-  --contimeout 10s --timeout 60s --stats 5m --stats-one-line
+  --contimeout 10s --timeout 60s --stats 5m --stats-one-line --stats-log-level NOTICE
 if rclone check "${source}" "${destination}" --files-from-raw "${list}" \
   --download --one-way --checkers 4 --bwlimit 16M \
   --contimeout 10s --timeout 60s --retries 3 --low-level-retries 5 \
-  --combined "${TMPDIR}/check-results.txt" --stats 5m --stats-one-line; then
+  --combined "${TMPDIR}/check-results.txt" --stats 5m --stats-one-line --stats-log-level NOTICE; then
   check_status=0
 else
   check_status=$?

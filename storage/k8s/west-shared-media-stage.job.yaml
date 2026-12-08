@@ -72,11 +72,13 @@ spec:
                 echo "phase=copy scope=${label}"
                 rclone copy "${source}" "${destination}" --immutable \
                   --transfers 8 --checkers 16 --retries 3 --low-level-retries 5 \
-                  --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE "$@" || return $?
+                  --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE \
+                  --stats-log-level NOTICE "$@" || return $?
                 echo "phase=download-check scope=${label}"
                 rclone check "${source}" "${destination}" --download --one-way \
                   --checkers 8 --retries 3 --low-level-retries 5 \
-                  --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE "$@" || return $?
+                  --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE \
+                  --stats-log-level NOTICE "$@" || return $?
                 echo "phase=verified scope=${label}"
               }
 
