@@ -8,7 +8,10 @@ import json
 import pytest
 
 from ingestion.review.review_table import write_unsorted_review_table_artifacts
-from test_map_ingestion_review_table_support import duplicate_ready_report, review_report
+from tests.support.map_ingestion_review_table_support import (
+    duplicate_ready_report,
+    review_report,
+)
 
 
 def test_write_unsorted_review_table_preserves_duplicate_row_decisions(tmp_path) -> None:

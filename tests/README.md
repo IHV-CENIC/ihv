@@ -799,10 +799,10 @@ installer and manual Job trigger coverage can stay focused without duplicating m
 helper scripts.
 
 The review-table regression modules share compact report payloads through
-`test_map_ingestion_review_table_support.py`. Boundary/row-summary, split-policy, rendering,
-and artifact/decision tests can therefore stay focused on their respective contracts without
-duplicating nested GPS and split candidate fixtures. A source-boundary regression keeps the
-retired mixed module absent and every focused module below the repository 500-line hotspot
+`tests/support/map_ingestion_review_table_support.py`. Boundary/row-summary, split-policy,
+rendering, and artifact/decision tests can therefore stay focused on their respective contracts
+without duplicating nested GPS and split candidate fixtures. A source-boundary regression keeps
+the retired mixed module absent and every focused module below the repository 500-line hotspot
 threshold.
 
 Review-action alignment coverage imports the deterministic shell renderer and executable-file

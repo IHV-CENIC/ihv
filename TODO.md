@@ -553,6 +553,11 @@ done.
       `tests/support/map_ingestion_dagster_test_support.py` holds the loader, and eight test
       modules use it.
 
+- [x] Move the helpers that tests import from other test modules to `tests/support`. Done on
+      December 8: `intake_report` moved to `map_ingestion_review_action_support.py`,
+      `native_source` to the new `survey_source_support.py`, and the review-table module to
+      `map_ingestion_review_table_support.py`. No test module imports another test module now.
+
 ## Deferred
 
 - [x] Render the helper folder lookup of the public and private sensor export notebooks from

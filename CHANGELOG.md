@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+- Move the last test helpers that tests imported from other test modules to `tests/support`:
+  `intake_report`, `native_source`, and the review-table report fixtures. The 94 affected tests
+  now also pass with `--import-mode=importlib`.
 - Move the planner inputs of the survey-area tests to
   `tests/support/survey_area_planning_support.py` as `planning_inputs`. The pipeline tests
   imported them from the planning test module, which works only while pytest puts

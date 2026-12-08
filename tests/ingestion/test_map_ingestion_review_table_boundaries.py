@@ -8,7 +8,7 @@ from ingestion.review import review_table_base_rows
 from ingestion.review import review_table_rows
 from ingestion.review.review_table import build_unsorted_review_table
 from ingestion.review.review_table_base_rows import build_base_review_row
-from test_map_ingestion_review_table_support import (
+from tests.support.map_ingestion_review_table_support import (
     artifact_markdown,
     duplicate_ready_report,
     review_report,
@@ -23,7 +23,7 @@ def test_review_table_regressions_remain_split_by_direct_owner() -> None:
         Path("tests/ingestion/test_map_ingestion_review_table_split_policy.py"),
         Path("tests/ingestion/test_map_ingestion_review_table_rendering.py"),
     )
-    support_module = Path("tests/ingestion/test_map_ingestion_review_table_support.py")
+    support_module = Path("tests/support/map_ingestion_review_table_support.py")
 
     assert not Path("tests/test_map_ingestion_review_table.py").exists()
     assert all(module.exists() for module in focused_modules)

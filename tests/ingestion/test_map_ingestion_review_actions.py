@@ -16,12 +16,12 @@ from ingestion.review.review_action_requests import ReviewActionWorkflowRequest
 from ingestion.review.review_action_updates import apply_review_actions
 from ingestion.review.review_actions import write_review_action_workflow
 from tests.support.map_ingestion_review_action_support import (
+    intake_report,
     review_action_workflow_request,
     review_workflow_paths,
     write_intake_report,
     write_review_sheet,
 )
-from test_map_ingestion_sorting_approval import intake_report
 
 
 def _split_ready_intake_report() -> dict[str, object]:

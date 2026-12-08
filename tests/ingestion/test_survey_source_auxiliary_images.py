@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ingestion.workflows.survey_source_qualification import qualify_survey_source
-from test_survey_area_sources import native_source
+from tests.support.survey_source_support import native_source
 
 
 def source_with_auxiliary_images():
