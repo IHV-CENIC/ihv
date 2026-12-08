@@ -538,11 +538,12 @@ done.
   boto3 1.43.6 requires s3transfer 0.17 or later, but Alpine installs 0.16.0. Pipeline 96599
   published the build `d60ea71c` on December 7, and `cvat-coordinated-backup-east` passed on it
   at 06:47 UTC on December 8. The three alert-audit backups moved at 08:38 UTC, and their first
-  runs passed from 09:11 to 09:31 UTC. The CVAT backend backups moved at 09:27 UTC. For the
-  three manifests that remain, the new build changes no code that they run, only Alpine
-  packages and s3transfer. Move `storage/recovery/odm-state-backup.yaml` next, and then the two
-  readback Job manifests. Wait: the CVAT backend backup runs at 06:07, 06:17, and 06:27 UTC on
-  December 9. [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md)
+  runs passed from 09:11 to 09:31 UTC. The CVAT backend backups moved at 09:27 UTC, and the ODM
+  state backups at 10:36 UTC. The two readback Job manifests moved in the repository. For these
+  consumers the new build changes no code that they run, only Alpine packages and s3transfer.
+  Wait: the first runs on December 9, ODM state East at 04:31 UTC, CVAT backend at 06:07,
+  06:17, and 06:27 UTC, and ODM state S3 at 09:11 UTC.
+  [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#fourth-pin-on-december-8)
 
 - [x] Add a test that the three `ihv-map-dagster` pins in `ingestion/dagster/k8s/dagster.yaml`
       match: the run launcher `job_image`, the webserver, and the daemon. Each deploy changes

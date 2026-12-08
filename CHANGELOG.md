@@ -41,12 +41,16 @@
   to `tests/support/survey_area_pipeline_support.py`. The pipeline tests fell from 619 to 439
   lines, and the same 37 tests pass. The group evaluation tests now import the discovery
   helpers from `tests/support`.
-- Move the alert-audit backups and the CVAT backend backups to build `d60ea71c` of
-  `ihv-alert-audit-backup`, which installs s3transfer 0.17.1 by hash. Alpine's boto3 1.43.6
-  requires s3transfer 0.17 or later. The alert-audit CronJobs moved at 08:38 UTC, and the West
-  run passed at 09:11 UTC. The CVAT backend backups moved at 09:27 UTC. For them, the build
-  changes no code that they run, only Alpine packages and s3transfer.
+- Move the alert-audit backups, the CVAT backend backups, the ODM state backups, and the two
+  readback Jobs to build `d60ea71c` of `ihv-alert-audit-backup`, which installs s3transfer
+  0.17.1 by hash. Alpine's boto3 1.43.6 requires s3transfer 0.17 or later. The alert-audit
+  CronJobs moved at 08:38 UTC, and the West run passed at 09:11 UTC. The CVAT backend backups
+  moved at 09:27 UTC, and the ODM state backups at 10:36 UTC. The Pacific ODM state backup
+  stays suspended. For these consumers, the build changes no code that they run, only Alpine
+  packages and s3transfer.
   [Moves](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#second-pin-on-december-8)
+  and
+  [fourth pin](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#fourth-pin-on-december-8)
 - Run one frontend nginx worker in place of 54. The Pod has a CPU limit of 250m, but nginx
   started one worker for each CPU that the container can run on, and each worker kept its own
   idle connections to the map Services. Since 09:13 UTC the frontend sets
