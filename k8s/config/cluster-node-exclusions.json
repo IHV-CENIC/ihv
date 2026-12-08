@@ -100,7 +100,8 @@
       "dtn-sp.testbeds.rnp.br",
       "nrp-c11.nysernet.org",
       "gpu-17.nrp.mghpcc.org",
-      "hcc-chase-shor-c4705.unl.edu"
+      "hcc-chase-shor-c4705.unl.edu",
+      "ucm-fiona01.ucmerced.edu"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -1124,11 +1125,12 @@
       "review_due": "2026-12-09"
     },
     "ucm-fiona01.ucmerced.edu": {
-      "reason": "Added December 4. Prometheus showed 387 not-Ready minutes in seven days, the last at 01:00 UTC on December 4, and a reboot at 23:14 UTC on December 3. Four of our minute-level monitoring Jobs failed there on December 3: three exited with Unknown 255 or hung at 22:37 UTC, and the PostGIS TLS check failed a DNS lookup at 01:00 UTC.",
+      "reason": "Added December 4. Prometheus showed 387 not-Ready minutes in seven days, the last at 01:00 UTC on December 4, and a reboot at 23:14 UTC on December 3. Four of our minute-level monitoring Jobs failed there on December 3: three exited with Unknown 255 or hung at 22:37 UTC, and the PostGIS TLS check failed a DNS lookup at 01:00 UTC. It went NotReady again at 07:02 UTC on December 6 and at about 00:36 UTC on December 8. On December 8 a Dagster batch run lost its worker Pod there, so the dagster-runs profile excludes it too.",
       "evidence": [
         "tmp/tasks/dev/node-review-1204/README.md",
         "tmp/tasks/dev/health-review-1204/README.md",
-        "tmp/tasks/dev/node-review-1204/ready-7d.json"
+        "tmp/tasks/dev/node-review-1204/ready-7d.json",
+        "tmp/tasks/map/dagster-node-loss-1208/README.md"
       ],
       "last_reviewed": "2026-12-04",
       "review_due": "2026-12-11"

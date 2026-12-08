@@ -162,6 +162,7 @@ data:
                             - nrp-c11.nysernet.org
                             - gpu-17.nrp.mghpcc.org
                             - hcc-chase-shor-c4705.unl.edu
+                            - ucm-fiona01.ucmerced.edu
           container_config:
             resources:
               requests:

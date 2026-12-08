@@ -2,6 +2,10 @@
 
 ## 2026-12-08
 
+- Keep Dagster run Pods off `ucm-fiona01.ucmerced.edu`. The node went NotReady on December 6
+  and 8, and on December 8 a Dagster batch run lost its worker Pod there. The monitoring and
+  East artifact profiles already excluded it.
+  [Run loss](tmp/tasks/map/dagster-node-loss-1208/README.md)
 - Run a Field Capture API read again after its database connection drops. At 01:10 UTC the
   first public scout event read after an idle connection drop returned 500. The API now runs a
   failed GET request one more time when its connection dropped while the request ran, and logs
