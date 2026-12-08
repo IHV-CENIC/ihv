@@ -52,11 +52,13 @@ class ReconnectablePostgresRepository:
         _connection: Current psycopg2-compatible connection.
         _reconnect: Optional factory for replacing a closed connection.
         _lock: Lock shared with repository operations that require connection stability.
+        _replacements: Number of closed connections that the reconnect factory replaced.
     """
 
     _connection: Any
     _reconnect: Callable[[], Any] | None
     _lock: Lock
+    _replacements: int = 0
 
     @property
     def connection(self) -> Any:
@@ -67,7 +69,7 @@ class ReconnectablePostgresRepository:
             factory was configured.
         """
 
-        if not self._connection_is_closed(self._connection) or self._reconnect is None:
+        if not self._connection_is_replaceable():
             return self._connection
         with self._lock:
             return self._ensure_connection_locked()
@@ -81,7 +83,38 @@ class ReconnectablePostgresRepository:
 
         if self._connection_is_closed(self._connection) and self._reconnect is not None:
             self._connection = self._reconnect()
+            self._replacements += 1
         return self._connection
+
+    def connection_generation(self) -> int:
+        """Return the generation of the connection that the next ``connection`` access uses.
+
+        The first connection has generation 0. The generation grows by one when the current
+        connection closes and a reconnect factory exists, because the next access then opens a
+        new connection. A connection that lost its server reports itself closed only after a
+        query fails on it. So a drop during an operation changes the generation, but a failure
+        on an open connection, such as a statement timeout, does not. The replacement of a
+        closed connection does not change the generation.
+
+        This method does not take the lock, so it does not wait for a reconnect.
+
+        Returns:
+            Generation of the connection that the next access uses.
+        """
+
+        # Read the replacement count first. A replacement between the two reads then gives a
+        # generation that is one too low, never one too high.
+        replacements = self._replacements
+        return replacements + int(self._connection_is_replaceable())
+
+    def _connection_is_replaceable(self) -> bool:
+        """Return whether the current connection is closed and a reconnect factory exists.
+
+        Returns:
+            ``True`` when the next ``connection`` access opens a new connection.
+        """
+
+        return self._reconnect is not None and self._connection_is_closed(self._connection)
 
     @staticmethod
     def _connection_is_closed(connection: Any) -> bool:

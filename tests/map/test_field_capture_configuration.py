@@ -123,6 +123,8 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
         for route in app.routes
         if route.path.startswith("/v1/")
     }
+    # ReadRetryAfterConnectionDrop runs a GET request again after a connection drop, so each
+    # GET route below must only read.
     assert route_contracts == {
         ("/v1/events", frozenset({"POST"})): (201, 1),
         ("/v1/events/{event_id}", frozenset({"PATCH"})): (200, 1),

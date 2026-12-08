@@ -93,13 +93,20 @@ def test_reconnectable_repository_replaces_and_closes_one_connection() -> None:
     repository._lock = Lock()
 
     assert repository.connection is initial
+    assert repository.connection_generation() == 0
     initial.closed = 1
+    assert repository.connection_generation() == 1
     assert repository.connection is replacement
+    assert repository.connection_generation() == 1
     assert reconnect_calls == 1
 
     repository.close()
     repository.close()
     assert replacement.close_calls == 1
+    assert repository.connection_generation() == 2
+    # Without a factory, the next access gets the closed connection again.
+    repository._reconnect = None
+    assert repository.connection_generation() == 1
 
 
 def test_postgres_settings_decode_one_prefixed_service_contract() -> None:

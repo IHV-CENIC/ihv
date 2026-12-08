@@ -7,6 +7,8 @@ authenticated-media route owners.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException, status
@@ -18,6 +20,7 @@ from map.field_capture.api_authenticated_media_routes import (
 from map.field_capture.api_capture_routes import register_capture_routes
 from map.field_capture.api_event_revision_routes import register_event_revision_routes
 from map.field_capture.api_public_media_routes import register_public_media_routes
+from map.field_capture.api_read_retry import ReadRetryAfterConnectionDrop
 from map.field_capture.api_scout_routes import register_scout_routes
 from map.field_capture.auth import (
     AuthenticationError,
@@ -41,13 +44,30 @@ def create_app() -> FastAPI:
     repository = FieldCaptureRepository.from_settings(settings.postgres)
     media_service = FieldCaptureMediaService(settings, repository, S3Presigner(settings.s3))
     verifier = BetterAuthTokenVerifier(settings.better_auth)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        """Close the process database connection when the application stops.
+
+        Yields:
+            Control while the application serves requests.
+        """
+
+        try:
+            yield
+        finally:
+            repository.close()
+
     app = FastAPI(
         title="IHV field-capture API",
         version="0.1.0",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
+        lifespan=lifespan,
     )
+    # Each GET route only reads, so a GET request can run again after a connection drop.
+    app.add_middleware(ReadRetryAfterConnectionDrop, repository=repository)
     if settings.allowed_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -56,12 +76,6 @@ def create_app() -> FastAPI:
             allow_methods=["GET", "POST", "PATCH", "DELETE"],
             allow_headers=["Authorization", "Content-Type"],
         )
-
-    @app.on_event("shutdown")
-    def close_repository() -> None:
-        """Close the process-owned PostGIS connection during application shutdown."""
-
-        repository.close()
 
     def current_identity(
         authorization: Annotated[str | None, Header()] = None,
