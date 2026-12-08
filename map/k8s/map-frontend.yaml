@@ -58,6 +58,11 @@ spec:
         - name: nginx
           image: __MAP_FRONTEND_IMAGE__
           imagePullPolicy: IfNotPresent
+          env:
+            # Start one nginx worker for each CPU of the limit, not one for each node CPU.
+            # Each worker keeps its own idle connections to the map Services.
+            - name: NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE
+              value: "1"
           ports:
             - name: http
               containerPort: 8080

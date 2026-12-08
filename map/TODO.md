@@ -43,12 +43,13 @@ done.
       and TiTiler 61 to 72 ms.
       [Deploy and timing](../tmp/tasks/map/frontend-keepalive-1208/README.md)
 
-- [ ] Run fewer frontend nginx workers. The Pod has a CPU limit of 250m, but nginx starts about
-      54 workers, and each worker keeps its own idle upstream connections. So a request often
-      lands on a worker with no open connection. Next: set
-      `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE`, check `worker_connections` for tile bursts,
-      and time reuse across client connections.
-      [Measurements](../tmp/tasks/map/frontend-keepalive-1208/README.md#inside-the-pod)
+- [x] Run fewer frontend nginx workers. The Pod has a CPU limit of 250m, but nginx started 54
+      workers, and each worker kept its own idle upstream connections. At 09:13 UTC on December
+      8 the frontend set `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE`, so nginx starts 1 worker
+      from the CPU quota. Requests in a row on new client connections now always reuse an
+      upstream connection, and the Pod memory fell from 46 to 8 MiB. The worker keeps
+      `worker_connections 1024`, which is about 512 proxied requests at a time.
+      [Deploy and timing](../tmp/tasks/map/frontend-workers-1208/README.md)
 
 - [x] Archive a Job that a retry completed after a failed Pod. On December 7 and 8 two
       `map_direct_odm_batch_job` runs failed: a worker got a termination signal, and a node

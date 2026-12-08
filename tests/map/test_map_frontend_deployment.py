@@ -93,6 +93,23 @@ def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> N
     assert container["securityContext"]["runAsNonRoot"] is True
 
 
+def test_frontend_runs_one_nginx_worker_for_each_cpu_of_its_limit() -> None:
+    """Fewer workers share their idle connections, so more requests reuse one.
+
+    With ``worker_processes auto``, nginx starts one worker for each CPU that the container
+    can run on, and each worker keeps its own idle connections to the map Services. The
+    image's ``30-tune-worker-processes.sh`` sets the count from the container's CPU limit
+    when the autotune variable is set.
+    """
+    documents = _yaml_documents("map/k8s/map-frontend.yaml")
+    deployment = next(doc for doc in documents if doc["kind"] == "Deployment")
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    env = {item["name"]: item.get("value") for item in container.get("env", [])}
+
+    assert env.get("NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE") == "1"
+    assert container["resources"]["limits"]["cpu"] == "250m"
+
+
 def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     """Protect the checked-in Vite, dependency, static-build, and deploy wiring."""
     package = json.loads((ROOT / "package.json").read_text())

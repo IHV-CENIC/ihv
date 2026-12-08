@@ -2,6 +2,13 @@
 
 ## 2026-12-08
 
+- Run one frontend nginx worker in place of 54. The Pod has a CPU limit of 250m, but nginx
+  started one worker for each CPU that the container can run on, and each worker kept its own
+  idle connections to the map Services. Since 09:13 UTC the frontend sets
+  `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE`, so nginx takes its worker count from the CPU
+  quota. Requests in a row on new client connections now always reuse an upstream connection,
+  and the Pod memory fell from 46 to 8 MiB.
+  [Workers](tmp/tasks/map/frontend-workers-1208/README.md)
 - Let a reviewed source selection name a group of Big routes, such as
   `Big 3/Still boundary+Big 4/Still boundary`. The March 26 flights alternate between Big 3 and
   Big 4, so discovery held both routes. Discovery now joins the visits of a group's routes into
