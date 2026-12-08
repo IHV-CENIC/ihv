@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-import yaml
 
 import ingestion.dagster.dagster_upload_watcher_scaling as watcher_scaling
 import ingestion.dagster.dagster_upload_watcher_settings as watcher_settings
@@ -27,6 +26,7 @@ from ingestion.dagster.dagster_upload_watcher_scaling import (
     apply_scale_decision,
 )
 from common.values.text_values import nonempty_string_or_none
+from tests.support.map_ingestion_dagster_test_support import dagster_manifest_resource
 
 
 class _S3Client:
@@ -310,30 +310,10 @@ def test_watcher_owners_keep_settings_snapshot_and_state_separate() -> None:
 def test_dagster_daemon_has_only_the_watcher_scale_permission() -> None:
     """Give the Dagster daemon one Role that scales the watcher deployments alone."""
 
-    documents = [
-        document
-        for document in yaml.safe_load_all(
-            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
-        )
-        if document
-    ]
-    daemon = next(
-        document
-        for document in documents
-        if document["kind"] == "Deployment"
-        and document["metadata"]["name"] == "map-dagster-daemon"
-    )
-    watcher_role = next(
-        document
-        for document in documents
-        if document["kind"] == "Role"
-        and document["metadata"]["name"] == "map-dagster-field-capture-watcher"
-    )
-    watcher_binding = next(
-        document
-        for document in documents
-        if document["kind"] == "RoleBinding"
-        and document["metadata"]["name"] == "map-dagster-field-capture-watcher"
+    daemon = dagster_manifest_resource("Deployment", "map-dagster-daemon")
+    watcher_role = dagster_manifest_resource("Role", "map-dagster-field-capture-watcher")
+    watcher_binding = dagster_manifest_resource(
+        "RoleBinding", "map-dagster-field-capture-watcher"
     )
 
     assert daemon["spec"]["template"]["spec"]["serviceAccountName"] == "map-dagster-daemon"

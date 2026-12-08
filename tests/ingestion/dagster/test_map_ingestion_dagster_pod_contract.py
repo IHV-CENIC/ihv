@@ -7,41 +7,21 @@ from pathlib import Path
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
+from tests.support.map_ingestion_dagster_test_support import (
+    DAGSTER_MANIFEST,
+    dagster_instance_config,
+    dagster_manifest_resource,
+    dagster_manifest_resources,
+)
 
 
 def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> None:
     """Service startup has no PVC dependency; current step workers retain shared outputs."""
 
-    documents = [
-        document
-        for document in yaml.safe_load_all(
-            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
-        )
-        if document
-    ]
-    webserver = next(
-        item
-        for item in documents
-        if item.get("kind") == "Deployment"
-        and item["metadata"]["name"] == "map-dagster-webserver"
-    )
-    daemon = next(
-        item
-        for item in documents
-        if item.get("kind") == "Deployment"
-        and item["metadata"]["name"] == "map-dagster-daemon"
-    )
-    instance = next(
-        item
-        for item in documents
-        if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
-    )
-    artifact_pvc = next(
-        item
-        for item in documents
-        if item.get("kind") == "PersistentVolumeClaim"
-        and item["metadata"]["name"] == "map-dagster-data-west-v1"
+    webserver = dagster_manifest_resource("Deployment", "map-dagster-webserver")
+    daemon = dagster_manifest_resource("Deployment", "map-dagster-daemon")
+    artifact_pvc = dagster_manifest_resource(
+        "PersistentVolumeClaim", "map-dagster-data-west-v1"
     )
 
     webserver_spec = webserver["spec"]["template"]["spec"]
@@ -57,7 +37,7 @@ def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> N
     daemon_volumes = {
         volume["name"]: volume for volume in daemon["spec"]["template"]["spec"]["volumes"]
     }
-    instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
+    instance_config = dagster_instance_config()
     launcher_config = instance_config["run_launcher"]["config"]
 
     for pod, mounts, volumes in (
@@ -131,17 +111,9 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
 def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     """The live Dagster image should support process inspection and capped set fan-out."""
 
-    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
     dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    documents = [document for document in yaml.safe_load_all(manifest) if document]
-    instance = next(
-        item
-        for item in documents
-        if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
-    )
-    instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
-    launcher_config = instance_config["run_launcher"]["config"]
+    launcher_config = dagster_instance_config()["run_launcher"]["config"]
 
     assert "procps" in dockerfile
     assert "boto3>=1.43.74" in dockerfile
@@ -222,17 +194,8 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
 def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
     """Unsorted extraction must own its deployed step-pod environment family."""
 
-    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
-    documents = [document for document in yaml.safe_load_all(manifest) if document]
-    instance = next(
-        item
-        for item in documents
-        if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
-    )
-    launcher_env = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"][
-        "env_vars"
-    ]
+    manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
+    launcher_env = dagster_instance_config()["run_launcher"]["config"]["env_vars"]
     expected_env = {
         "MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY": "12",
         "MAP_UNSORTED_I360_REFERENCE_REPORT_PATH": (
@@ -256,11 +219,7 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
         assert f"{name}={value}" in launcher_env
 
     for deployment_name in ("map-dagster-webserver", "map-dagster-daemon"):
-        deployment = next(
-            item
-            for item in documents
-            if item.get("kind") == "Deployment" and item["metadata"]["name"] == deployment_name
-        )
+        deployment = dagster_manifest_resource("Deployment", deployment_name)
         deployment_env = {
             item["name"]: str(item["value"])
             for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
@@ -272,25 +231,11 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
 def test_dagster_postgres_connect_timeout_covers_services_and_run_pods() -> None:
     """A stuck first Postgres connection must not block service startup forever."""
 
-    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
-    documents = [document for document in yaml.safe_load_all(manifest) if document]
-    instance = next(
-        item
-        for item in documents
-        if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
-    )
-    launcher_env = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"][
-        "env_vars"
-    ]
+    launcher_env = dagster_instance_config()["run_launcher"]["config"]["env_vars"]
     assert "PGCONNECT_TIMEOUT=5" in launcher_env
 
     for deployment_name in ("map-dagster-webserver", "map-dagster-daemon"):
-        deployment = next(
-            item
-            for item in documents
-            if item.get("kind") == "Deployment" and item["metadata"]["name"] == deployment_name
-        )
+        deployment = dagster_manifest_resource("Deployment", deployment_name)
         env = {
             item["name"]: item["value"]
             for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
@@ -302,19 +247,7 @@ def test_dagster_postgres_connect_timeout_covers_services_and_run_pods() -> None
 def test_dagster_step_executor_has_required_rbac() -> None:
     """The Kubernetes step executor needs status reads and cleanup permissions."""
 
-    documents = [
-        document
-        for document in yaml.safe_load_all(
-            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
-        )
-        if document
-    ]
-    role = next(
-        item
-        for item in documents
-        if item.get("kind") == "Role"
-        and item["metadata"]["name"] == "map-dagster-run-launcher"
-    )
+    role = dagster_manifest_resource("Role", "map-dagster-run-launcher")
     rules = role["rules"]
 
     assert any(
@@ -339,9 +272,7 @@ def test_dagster_step_executor_has_required_rbac() -> None:
 
 def test_dagster_services_probe_worker_approval_without_mounting_it() -> None:
     """Both definition-loading services use the existing internal file credentials."""
-    documents = yaml.safe_load_all(Path("ingestion/dagster/k8s/dagster.yaml").read_text())
-    services = [doc for doc in documents if doc and doc["kind"] == "Deployment"]
-    for service in services:
+    for service in dagster_manifest_resources("Deployment"):
         container = service["spec"]["template"]["spec"]["containers"][0]
         env = {item["name"]: item for item in container["env"]}
         assert env["MAP_DIRECT_ODM_APPROVAL_PROBE"]["value"] == "webdav"
@@ -354,11 +285,7 @@ def test_dagster_services_probe_worker_approval_without_mounting_it() -> None:
 
 def test_webdav_and_workers_share_the_recovered_west_directory() -> None:
     """Keep approval URLs attached to the files that workers actually read."""
-    docs = list(yaml.safe_load_all(Path("ingestion/dagster/k8s/dagster.yaml").read_text()))
-    instance = next(
-        d for d in docs if d and d["metadata"]["name"] == "map-dagster-instance-west-v2"
-    )
-    launcher = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"]
+    launcher = dagster_instance_config()["run_launcher"]["config"]
     webdav = next(
         d
         for d in yaml.safe_load_all(

@@ -1,10 +1,10 @@
 """Replay delayed visibility of a terminal event through the real Dagster tailer."""
 
-from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-import yaml
+
+from tests.support.map_ingestion_dagster_test_support import dagster_instance_config
 
 
 def test_run_launcher_tailer_recovers_a_late_visible_success(monkeypatch):
@@ -17,15 +17,9 @@ def test_run_launcher_tailer_recovers_a_late_visible_success(monkeypatch):
     )
     from dagster._core.storage.event_log.base import EventLogConnection
 
-    manifest = Path(__file__).resolve().parents[3] / "ingestion/dagster/k8s/dagster.yaml"
-    config = next(
-        doc
-        for doc in yaml.safe_load_all(manifest.read_text())
-        if doc and doc.get("metadata", {}).get("name") == "map-dagster-instance-west-v2"
-    )
-    instance_config = yaml.safe_load(config["data"]["dagster.yaml"])
     values = dict(
-        item.split("=", 1) for item in instance_config["run_launcher"]["config"]["env_vars"]
+        item.split("=", 1)
+        for item in dagster_instance_config()["run_launcher"]["config"]["env_vars"]
     )
     for key in ("DAGSTER_EXECUTOR_POP_EVENTS_OFFSET", "DAGSTER_EXECUTOR_POP_EVENTS_LIMIT"):
         monkeypatch.delenv(key, raising=False)

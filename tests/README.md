@@ -735,11 +735,13 @@ ownership. Media-report, registration, and validation preview exports are guarde
 focused owners with the retired mixed aggregate absent. Definition and run-config suites share
 optional-definition loading plus run-config op-name and op-config access through
 `map_ingestion_dagster_test_support.py`, so assertions focus on behavior instead of nested
-Dagster config dictionary plumbing. Production surface tests also keep effectful standalone
-stage execution separate from pure typed final-result shaping and require the retired mixed
-pipeline-results module to remain absent. The health analyzer and shell-runtime suites share
-compact unsigned projected-service-account tokens through `jwt_test_support.py` without sharing
-their policy or subprocess scenarios.
+Dagster config dictionary plumbing. Tests that read the Dagster Kubernetes manifest use the
+same module to get its resources by kind and name, and to parse the `dagster.yaml` settings of
+the instance ConfigMap. Production surface tests also keep effectful standalone stage execution
+separate from pure typed final-result shaping and require the retired mixed pipeline-results
+module to remain absent. The health analyzer and shell-runtime suites share compact unsigned
+projected-service-account tokens through `jwt_test_support.py` without sharing their policy or
+subprocess scenarios.
 
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their

@@ -8,17 +8,13 @@ from botocore.exceptions import ClientError
 from dagster._config import process_config
 from dagster._core.storage.compute_log_manager import ComputeIOType
 from dagster_aws.s3.compute_log_manager import S3ComputeLogManager
-import yaml
+
+from tests.support.map_ingestion_dagster_test_support import dagster_instance_config
 
 
 def test_configured_logs_survive_fresh_local_storage(tmp_path, monkeypatch):
     """Use the deployed log manager with two local roots and one remote object store."""
-    manifest = next(
-        item
-        for item in yaml.safe_load_all(Path("ingestion/dagster/k8s/dagster.yaml").read_text())
-        if item and item.get("metadata", {}).get("name") == "map-dagster-instance-west-v2"
-    )
-    config = yaml.safe_load(manifest["data"]["dagster.yaml"])["compute_logs"]["config"]
+    config = dagster_instance_config()["compute_logs"]["config"]
     monkeypatch.setenv("S3_ENDPOINT_URL", "https://s3-west.nrp-nautilus.io")
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-west-2")
     resolved = process_config(S3ComputeLogManager.config_type(), config)

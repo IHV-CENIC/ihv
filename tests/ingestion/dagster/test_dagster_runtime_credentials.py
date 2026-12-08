@@ -1,30 +1,25 @@
 """Keep the Dagster control plane and launched runs off database admin credentials."""
 
-from pathlib import Path
-
-import yaml
-
-ROOT = Path(__file__).resolve().parents[3]
+from tests.support.map_ingestion_dagster_test_support import (
+    dagster_instance_config,
+    dagster_manifest_resources,
+)
 
 
 def test_dagster_uses_only_its_runtime_database_secret() -> None:
     """The webserver, daemon, and new run Pods must use the scoped database identity."""
-    docs = list(yaml.safe_load_all((ROOT / "ingestion/dagster/k8s/dagster.yaml").read_text()))
-    for obj in docs:
-        if obj["kind"] == "Deployment":
-            refs = [
-                s["secretRef"]["name"]
-                for c in obj["spec"]["template"]["spec"]["containers"]
-                for s in c.get("envFrom", [])
-                if "secretRef" in s
-            ]
-            assert "map-postgis-credentials" not in refs
-            assert "map-dagster-runtime-credentials" in refs
-        if obj["kind"] == "ConfigMap" and "dagster.yaml" in obj.get("data", {}):
-            instance = yaml.safe_load(obj["data"]["dagster.yaml"])
-            refs = instance["run_launcher"]["config"]["env_secrets"]
-            assert "map-postgis-credentials" not in refs
-            assert "map-dagster-runtime-credentials" in refs
+    for deployment in dagster_manifest_resources("Deployment"):
+        refs = [
+            s["secretRef"]["name"]
+            for c in deployment["spec"]["template"]["spec"]["containers"]
+            for s in c.get("envFrom", [])
+            if "secretRef" in s
+        ]
+        assert "map-postgis-credentials" not in refs
+        assert "map-dagster-runtime-credentials" in refs
+    refs = dagster_instance_config()["run_launcher"]["config"]["env_secrets"]
+    assert "map-postgis-credentials" not in refs
+    assert "map-dagster-runtime-credentials" in refs
 
 
 def test_runtime_password_is_stable_and_identity_changes_are_refused() -> None:

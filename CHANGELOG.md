@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- Give the tests that read the Dagster manifest one loader in
+  `tests/support/map_ingestion_dagster_test_support.py`. It finds one resource by kind and
+  name, lists the resources of one kind, and parses the `dagster.yaml` settings of the instance
+  ConfigMap. Six modules in `tests/ingestion/dagster/` and two in `tests/map/` use it in place
+  of their own parsers.
 - Test that the Dagster webserver, the daemon, and the run launcher `job_image` pin one
   `ihv-map-dagster` digest. Each deploy changes the three pins by hand, and a changed daemon
   pin now fails the test.

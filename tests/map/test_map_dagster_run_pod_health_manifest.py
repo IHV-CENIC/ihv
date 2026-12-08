@@ -7,24 +7,20 @@ from pathlib import Path
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_REGISTRY, load_manifest
+from tests.support.map_ingestion_dagster_test_support import (
+    dagster_instance_config,
+    dagster_manifest_resource,
+    dagster_manifest_resources,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MANIFEST = REPO_ROOT / "ingestion/dagster/k8s/dagster.yaml"
 HEALTH_MANIFEST = REPO_ROOT / "ingestion/dagster/k8s/dagster-run-pod-health.yaml"
 
 
 def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     """Keep launcher recovery bounds and health-check alert wiring in the manifest."""
-    manifest_text = MANIFEST.read_text()
-    documents = [document for document in yaml.safe_load_all(manifest_text) if document]
-    instance = next(
-        item
-        for item in documents
-        if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
-    )
-    instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
+    instance_config = dagster_instance_config()
     run_monitoring_config = instance_config["run_monitoring"]
     launcher_config = instance_config["run_launcher"]["config"]
     job_spec_config = launcher_config["run_k8s_config"]["job_spec_config"]
@@ -47,7 +43,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
         job_spec_config["active_deadline_seconds"] + 3600
     )
 
-    assert not any(item.get("kind") == "CronJob" for item in documents)
+    assert dagster_manifest_resources("CronJob") == []
     health_documents = [
         document for document in yaml.safe_load_all(HEALTH_MANIFEST.read_text()) if document
     ]
@@ -130,12 +126,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert "health-scripts" not in volume_names
     assert "ihv-operations@sha256:" in container["image"]
 
-    alert_state_role = next(
-        item
-        for item in documents
-        if item.get("kind") == "Role"
-        and item["metadata"]["name"] == "map-dagster-health-alert-state"
-    )
+    alert_state_role = dagster_manifest_resource("Role", "map-dagster-health-alert-state")
     cronjob_rule = next(
         rule for rule in alert_state_role["rules"] if rule["resources"] == ["cronjobs"]
     )
@@ -145,11 +136,8 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
         "resourceNames": ["map-dagster-run-pod-health"],
         "verbs": ["get", "patch"],
     }
-    alert_state_binding = next(
-        item
-        for item in documents
-        if item.get("kind") == "RoleBinding"
-        and item["metadata"]["name"] == "map-dagster-health-alert-state"
+    alert_state_binding = dagster_manifest_resource(
+        "RoleBinding", "map-dagster-health-alert-state"
     )
     assert alert_state_binding["subjects"] == [
         {

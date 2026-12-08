@@ -548,10 +548,10 @@ done.
       all three by hand. `test_dagster_services_and_run_pods_pin_one_image` now fails when one
       pin differs, as a changed daemon pin showed.
 
-- [ ] Give the Dagster tests one loader for `ingestion/dagster/k8s/dagster.yaml` and its
-      instance ConfigMap. Seven modules in `tests/ingestion/dagster/` each parse the manifest
-      and the `dagster.yaml` text of the ConfigMap, with small differences. Put the loader in
-      `tests/support/map_ingestion_dagster_test_support.py`.
+- [x] Give the Dagster tests one loader for `ingestion/dagster/k8s/dagster.yaml` and its
+      instance ConfigMap. Done on December 8:
+      `tests/support/map_ingestion_dagster_test_support.py` holds the loader, and eight test
+      modules use it.
 
 ## Deferred
 

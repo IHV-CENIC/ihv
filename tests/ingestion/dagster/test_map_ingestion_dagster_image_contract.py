@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-import yaml
+from tests.support.map_ingestion_dagster_test_support import (
+    DAGSTER_MANIFEST,
+    dagster_instance_config,
+    dagster_manifest_resources,
+)
 
 
 def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> None:
@@ -93,7 +97,7 @@ def test_dagster_image_omits_tls_startup_hook() -> None:
 def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:
     """Cluster Dagster pods must load every product package from one image revision."""
 
-    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
     dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
     build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
         encoding="utf-8"
@@ -217,7 +221,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
 def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:
     """The product workspace and temporary hotfixes must share one image revision."""
 
-    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
     dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
     build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
         encoding="utf-8"
@@ -245,20 +249,12 @@ def test_dagster_services_and_run_pods_pin_one_image() -> None:
 
     A deploy changes the run launcher ``job_image`` and both Deployment images by hand.
     """
-    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
-    documents = [doc for doc in yaml.safe_load_all(manifest) if doc]
-    (instance,) = [
-        doc
-        for doc in documents
-        if doc["kind"] == "ConfigMap" and "dagster.yaml" in doc.get("data", {})
-    ]
-    launcher = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"]
+    launcher = dagster_instance_config()["run_launcher"]["config"]
     deployments = {
         doc["metadata"]["name"]: [
             c["image"] for c in doc["spec"]["template"]["spec"]["containers"]
         ]
-        for doc in documents
-        if doc["kind"] == "Deployment"
+        for doc in dagster_manifest_resources("Deployment")
     }
 
     assert set(deployments) == {"map-dagster-webserver", "map-dagster-daemon"}

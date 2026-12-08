@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
-import yaml
 
-from tests.support.map_ingestion_dagster_test_support import load_optional_dagster_definitions
+from tests.support.map_ingestion_dagster_test_support import (
+    dagster_instance_config,
+    load_optional_dagster_definitions,
+)
 
 
 def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
@@ -91,13 +91,7 @@ def test_run_job_uses_its_own_resource_budget(
 
     definitions = load_optional_dagster_definitions()
     assert definitions is not None
-    manifest = Path(__file__).resolve().parents[3] / "ingestion/dagster/k8s/dagster.yaml"
-    instance = next(
-        resource
-        for resource in yaml.safe_load_all(manifest.read_text())
-        if resource["metadata"]["name"] == "map-dagster-instance-west-v2"
-    )
-    config = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"]
+    config = dagster_instance_config()["run_launcher"]["config"]
     monkeypatch.setattr("dagster_k8s.launcher.load_kubernetes_config", lambda **_: None)
     launcher = K8sRunLauncher(**config)
     job_def = definitions.resolve_job_def(job_name)
