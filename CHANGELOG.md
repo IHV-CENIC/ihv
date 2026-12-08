@@ -2,6 +2,10 @@
 
 ## 2026-12-08
 
+- Deploy the Dagster image `ihv-map-dagster@sha256:6ab0e528…` from commit `3ed38a3b` at 18:13
+  UTC. It carries the parallel source reads and the node rules of the stage Jobs. Its first run
+  passed. The March 26 local ODM Job started before the deploy and keeps its old spec.
+  [Deploy](tmp/tasks/map/dagster-deploy-6ab0e528-1208/README.md)
 - Keep the direct-ODM stage Jobs off the nodes of the `dagster-runs` exclusion profile, and
   prefer `us-west` for them. The pipeline built these Jobs in code with no node rule. So on
   December 8 the March 26 metadata Pod ran on the excluded node `pas.loui.net.internet2.edu` in

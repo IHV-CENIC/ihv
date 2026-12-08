@@ -30,23 +30,31 @@ done.
   return 200. Wait: the next restart or switchover of the map PostGIS primary, or the next
   network drop.
 
-- [/] Shorten the silent hash phase of the ODM metadata stage, and log its progress. On
-  December 8 the March 26 metadata Pod read 1,808 images (17 GB) two times from the West CephFS
-  claim. This took 4 hours 16 minutes, with no log line and almost no CPU. A stop in this phase
-  leaves no trace of its progress. On the claim one reader read 6.97 MB/s in `us-west` and 1.76
-  MB/s in `us-east`. Eight readers read 62.11 and 15.05 MB/s. Both hash passes now use eight
-  readers and log their progress.
-  [Evidence](../tmp/tasks/map/metadata-hash-phase-1208/README.md) Next: deploy the Dagster
-  image. Then check the phase time and the progress lines on the next metadata run.
+- [x] Shorten the silent hash phase of the ODM metadata stage, and log its progress. On
+      December 8 the March 26 metadata Pod read 1,808 images (17 GB) two times from the West
+      CephFS claim. This took 4 hours 16 minutes, with no log line and almost no CPU. On the
+      claim one reader read 6.97 MB/s in `us-west` and 1.76 MB/s in `us-east`. Eight readers
+      read 62.11 and 15.05 MB/s. Both hash passes now use eight readers and log their progress.
+      Dagster runs this code since 18:13 UTC on December 8.
+      [Evidence](../tmp/tasks/map/metadata-hash-phase-1208/README.md) and
+      [deploy](../tmp/tasks/map/dagster-deploy-6ab0e528-1208/README.md)
 
-- [/] Give the ODM stage Jobs the `dagster-runs` node exclusions and a preferred `us-west`
-  rule. The pipeline built these Jobs in code with a `nodeSelector` only, so neither rule
-  reached them. On December 8 the March 26 metadata Pod ran on `pas.loui.net.internet2.edu` in
-  `us-east`, which the `dagster-runs` profile excludes. One reader in `us-east` read the West
-  CephFS claim four times slower than one reader in `us-west`. The metadata, processor,
-  transfer, and COG builders now add both rules, and the local Jobs keep them.
-  [Evidence](../tmp/tasks/map/odm-stage-placement-1208/README.md) Next: deploy the Dagster
-  image. Then check the node and region of the next stage Pod.
+- [WAIT] Check the hash phase time and its progress lines on the next ODM metadata run. For 17
+  GB read two times, expect about 9 minutes in `us-west` and about 38 minutes in `us-east`.
+  Wait: the metadata stage of the next admitted product.
+
+- [x] Give the ODM stage Jobs the `dagster-runs` node exclusions and a preferred `us-west`
+      rule. The pipeline built these Jobs in code with a `nodeSelector` only, so neither rule
+      reached them. On December 8 the March 26 metadata Pod ran on `pas.loui.net.internet2.edu`
+      in `us-east`, which the `dagster-runs` profile excludes. One reader in `us-east` read the
+      West CephFS claim four times slower than one reader in `us-west`. Since 18:13 UTC on
+      December 8 the metadata, processor, transfer, and COG builders add both rules, and the
+      local and retry Jobs keep them.
+      [Evidence](../tmp/tasks/map/odm-stage-placement-1208/README.md)
+
+- [WAIT] Check the node rules on the next direct-ODM stage Pod. It must not run on a node of
+  the `dagster-runs` exclusion profile, and it should run in `us-west` when a node there fits.
+  Wait: the March 26 COG Job after its local ODM Job ends, or the next admitted product.
 
 - [x] Place the map API Pods near the West database. On December 8 the frontend, the Field
       Capture API, and Better Auth moved to SDSU with a preferred `us-west` rule. STAC reads
@@ -163,7 +171,8 @@ done.
       group of Big routes. At 09:33 UTC on December 8 Dagster moved to the route-group image,
       and at 09:47 UTC the policy gained the March 26 entry. The next run admitted product
       `b22371747acc526d` from all 452 families of `1335_001`, and its download ran from 09:55
-      to 11:25 UTC. Its ODM metadata stage started at 11:33 UTC.
+      to 11:25 UTC. Its ODM metadata stage ran from 11:33 to 16:54 UTC, and its local ODM Pod
+      started at 17:02 UTC.
       [Policy and admission](../tmp/tasks/map/march26-route-group-1208/README.md#policy-on-december-8)
       Wait: the ODM processing, map readback, and publication of the product.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
