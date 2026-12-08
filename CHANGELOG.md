@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- Split the survey-area pipeline tests by owner. The policy and reviewed-record tests moved to
+  `tests/ingestion/test_survey_area_policy.py`, and the shared tick context and policy helpers
+  to `tests/support/survey_area_pipeline_support.py`. The pipeline tests fell from 619 to 439
+  lines, and the same 37 tests pass. The group evaluation tests now import the discovery
+  helpers from `tests/support`.
 - Move the alert-audit backups and the CVAT backend backups to build `d60ea71c` of
   `ihv-alert-audit-backup`, which installs s3transfer 0.17.1 by hash. Alpine's boto3 1.43.6
   requires s3transfer 0.17 or later. The alert-audit CronJobs moved at 08:38 UTC, and the West

@@ -174,9 +174,16 @@ done.
       of 452 families, and Big 2 stays held.
       [Route groups](../tmp/tasks/map/march26-route-group-1208/README.md#review)
 
-- [ ] Split `tests/ingestion/test_survey_area_pipeline.py` by owner. It held 584 lines before
-      the route groups and 619 after them. The reviewed-record validation tests can move to
-      their own module.
+- [x] Split `tests/ingestion/test_survey_area_pipeline.py` by owner. It held 584 lines before
+      the route groups and 619 after them. The policy and reviewed-record tests moved to
+      `tests/ingestion/test_survey_area_policy.py` (162 lines), and the tick context and policy
+      helpers to `tests/support/survey_area_pipeline_support.py`. The pipeline tests now hold
+      439 lines, and the same 37 tests pass.
+
+- [ ] Move `_inputs` from `tests/ingestion/test_survey_area_planning.py` to `tests/support`.
+      The admission tests in `test_survey_area_pipeline.py` import this private helper from the
+      planning test module, which works only while pytest puts `tests/ingestion` on the import
+      path.
 
 ## Sensor charts and map overlays
 

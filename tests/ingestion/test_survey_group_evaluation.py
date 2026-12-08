@@ -5,7 +5,7 @@ from copy import deepcopy
 import pytest
 
 from ingestion.workflows.survey_area_discovery import discover_survey_area_candidates
-from test_survey_area_discovery import boundaries, capture
+from tests.support.survey_area_discovery_support import boundaries, capture
 
 
 @pytest.mark.parametrize("count_matches", [True, False])
