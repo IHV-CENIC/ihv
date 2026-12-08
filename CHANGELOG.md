@@ -2,6 +2,10 @@
 
 ## 2026-12-08
 
+- Page when a WAL archive command hangs. The Map PostGIS, ThingsBoard, and alert-audit WAL
+  archive alerts now also fire when a segment waits for upload for ten minutes and the primary
+  archived nothing for 30 minutes. A quiet database has no waiting segment, so it does not
+  page. [Alert](tmp/tasks/dev/wal-archive-hang-alert-1208/README.md)
 - Check every 15 minutes that each East WAL archive holds its primary's newest segment. The
   CronJob `ihv-wal-archive-receipt-check` compares the newest object in each archive path with
   `cnpg_pg_stat_archiver_last_archived_time` of the primary, so a no-op archive command can no

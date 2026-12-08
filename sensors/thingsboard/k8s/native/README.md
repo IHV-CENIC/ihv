@@ -143,7 +143,9 @@ selects the first backup.
 and the primary archived no segment for ten minutes. While archiving fails, WAL stays on its 10
 GiB volume. On December 7, 2026 the database wrote about 8 MB of WAL a minute, so the free
 space would fill in about 17 hours. The metric `cnpg_collector_pg_wal_archive_status` with
-`value="ready"` counts the WAL files that wait for upload.
+`value="ready"` counts the WAL files that wait for upload. A hung archive command fails
+nothing, so the alert also pages when a file waits for ten minutes and the primary archived
+nothing for 30 minutes.
 
 ### WAL archive after a promotion
 

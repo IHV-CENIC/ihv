@@ -122,7 +122,9 @@ stores nothing. `IHVMapPostgresWALArchiveFailing` cannot see that case, because 
 succeeds. The CronJob [`ihv-wal-archive-receipt-check`](k8s/wal-archive-receipt-check.yaml)
 sees it, because it compares the newest object in the archive path with the last archive time
 of the primary. The metric `cnpg_collector_pg_wal_archive_status` with `value="ready"` counts
-the WAL files that wait for upload.
+the WAL files that wait for upload. A hung archive command fails nothing, so
+`IHVMapPostgresWALArchiveFailing` also pages when a file waits for ten minutes and the writer
+archived nothing for 30 minutes.
 
 ### WAL archive after a promotion
 

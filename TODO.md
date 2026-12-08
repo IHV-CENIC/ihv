@@ -484,11 +484,12 @@ done.
     in-tree `barmanObjectStore` archiving. On December 7 the operator image was
     `cloudnative-pg:1.29.2`. The Barman Cloud plugin needs a cluster-wide install, which
     namespace access cannot do. Wait: the user's decision.
-  - [ ] Alert when an archive command hangs. A hung command fails nothing and archives nothing,
+  - [x] Alert when an archive command hangs. A hung command fails nothing and archives nothing,
         so the failure alert and the receipt check both stay quiet. The primary keeps its
-        unsent segments as `.ready` files. Next: alert when
-        `cnpg_collector_pg_wal_archive_status{value="ready"}` of a primary stays above a few
-        segments. On December 8 each archiving Pod reported 0.
+        unsent segments as `.ready` files. On December 8 each of the three WAL archive alerts
+        gained a branch that pages when a segment waits for ten minutes and the primary
+        archived nothing for 30 minutes. Prometheus served the three rules at 01:02 UTC.
+        [Alert](tmp/tasks/dev/wal-archive-hang-alert-1208/README.md)
   - [x] Delete the drill cluster `ihv-alert-audit-wal-drill-east` and its claims
         `ihv-alert-audit-wal-drill-east-1` and `ihv-alert-audit-wal-drill-east-1-wal` on
         `rook-ceph-block-east`. The user approved the deletion on December 7. At 17:15 UTC the

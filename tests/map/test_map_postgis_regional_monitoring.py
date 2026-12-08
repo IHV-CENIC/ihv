@@ -11,6 +11,9 @@ import yaml
 from tests.support.prometheus_alert_test_support import promtool_series, replay_alert_rule
 
 ROOT = Path("map/k8s")
+# Segments that wait for upload: none, or one more each minute from minute 11.
+NO_READY = "0+0x60"
+HUNG_READY = "0+0x10 1+1x50"
 
 
 def test_metrics_discovery_follows_both_clusters():
@@ -220,34 +223,56 @@ def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected
 
 
 @pytest.mark.parametrize(
-    ("in_recovery", "failed_at", "archived_at", "eval_time", "fires"),
+    ("in_recovery", "failed_at", "archived_at", "ready", "eval_time", "fires"),
     [
-        pytest.param("0+0x40", "0+0x40", "300+60x40", "30m", False, id="archiving"),
+        pytest.param("0+0x60", "0+0x60", "300+60x60", NO_READY, "30m", False, id="archiving"),
         # A three-minute S3 outage that recovers must not page.
         pytest.param(
-            "0+0x40",
-            "0+0x5 360 420 480+0x32",
-            "300+0x8 540+60x31",
+            "0+0x60",
+            "0+0x5 360 420 480+0x52",
+            "300+0x8 540+60x51",
+            NO_READY,
             "20m",
             False,
             id="burst-then-recovery",
         ),
         pytest.param(
-            "0+0x40", "0+0x5 360+60x34", "300+0x40", "30m", True, id="writer-failing"
+            "0+0x60", "0+0x5 360+60x54", "300+0x60", NO_READY, "30m", True, id="writer-failing"
         ),
         # A standby keeps the archiver statistics from its time as primary.
         pytest.param(
-            "1+0x40",
-            "0+0x5 360+0x34",
-            "300+0x40",
+            "1+0x60",
+            "0+0x5 360+0x54",
+            "300+0x60",
+            NO_READY,
             "30m",
             False,
             id="standby-keeps-an-old-failure",
         ),
+        # A hung archive command fails nothing, so only the waiting segments show it.
+        pytest.param(
+            "0+0x60", "0+0x60", "300+0x60", HUNG_READY, "50m", True, id="hung-archive-command"
+        ),
+        # A quiet database archives nothing for hours and has no segment that waits.
+        pytest.param(
+            "0+0x60", "0+0x60", "300+0x60", NO_READY, "50m", False, id="quiet-database"
+        ),
+        pytest.param(
+            "0+0x60",
+            "0+0x60",
+            "300+60x60",
+            "0+0x10 3+0x50",
+            "50m",
+            False,
+            id="backlog-while-archiving",
+        ),
+        pytest.param(
+            "1+0x60", "0+0x60", "300+0x60", HUNG_READY, "50m", False, id="standby-ready-files"
+        ),
     ],
 )
 def test_writer_wal_archive_failure_alerts_before_the_wal_volume_fills(
-    tmp_path, in_recovery, failed_at, archived_at, eval_time, fires
+    tmp_path, in_recovery, failed_at, archived_at, ready, eval_time, fires
 ):
     """Page while the West writer cannot archive WAL, because WAL then stays on its volume."""
     documents = list(
@@ -272,14 +297,22 @@ def test_writer_wal_archive_failure_alerts_before_the_wal_volume_fills(
     # A failing primary behind another metrics service must not page this West writer alert.
     other_service = {**writer, "service": "map-postgis-east-metrics"}
     series = {
-        "cnpg_pg_replication_in_recovery": (in_recovery, "0+0x40"),
-        "cnpg_pg_stat_archiver_last_failed_time": (failed_at, "360+60x40"),
-        "cnpg_pg_stat_archiver_last_archived_time": (archived_at, "300+0x40"),
+        "cnpg_pg_replication_in_recovery": (in_recovery, "0+0x60"),
+        "cnpg_pg_stat_archiver_last_failed_time": (failed_at, "360+60x60"),
+        "cnpg_pg_stat_archiver_last_archived_time": (archived_at, "300+0x60"),
     }
     inputs = [
         {"series": promtool_series(name, labels), "values": values}
         for name, (own, foreign) in series.items()
         for labels, values in ((writer, own), (other_service, foreign))
+    ] + [
+        {
+            "series": promtool_series(
+                "cnpg_collector_pg_wal_archive_status", {**labels, "value": "ready"}
+            ),
+            "values": values,
+        }
+        for labels, values in ((writer, ready), (other_service, HUNG_READY))
     ]
     for name in (*series, "cnpg_collector_pg_wal_archive_status"):
         assert re.fullmatch(keep, name), name

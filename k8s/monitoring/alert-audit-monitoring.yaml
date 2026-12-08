@@ -239,11 +239,20 @@ spec:
               space, or its capacity statistics are missing for five minutes. Check actual
               usage and expand capacity before the reserve is exhausted. Preserve claims.
         - alert: IHVAlertAuditWALArchiveFailing
-          # The newest attempt failed and no segment was archived after it.
+          # The newest attempt failed and no segment was archived after it. Or a segment waits
+          # for upload, and nothing was archived for 30 minutes, as a hung archive command does.
           expr: >-
             max by (namespace, ihv_audit_region) (
-              cnpg_pg_stat_archiver_last_failed_time{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}
-              > cnpg_pg_stat_archiver_last_archived_time{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}
+              (
+                cnpg_pg_stat_archiver_last_failed_time{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}
+                > cnpg_pg_stat_archiver_last_archived_time{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"}
+              )
+              or
+              (
+                (time() - cnpg_pg_stat_archiver_last_archived_time{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west"} > 1800)
+                and on (pod)
+                (cnpg_collector_pg_wal_archive_status{namespace="ihv-cenic",service="ihv-alert-audit-postgres-metrics",ihv_audit_region="west",value="ready"} > 0)
+              )
             )
           for: 10m
           labels:
@@ -254,9 +263,10 @@ spec:
             summary: Independent audit WAL archiving is failing
             description: >-
               The {{ $labels.ihv_audit_region }} audit database failed to archive WAL for ten
-              minutes. Check the S3 endpoint, its credentials, and the archive path. The WAL
-              volume fills in about 20 hours while archiving fails. Preserve claims and
-              archived objects.
+              minutes, or its archive command stopped. A stopped command leaves a segment that
+              waits for upload while nothing is archived for 30 minutes. Check the S3 endpoint,
+              its credentials, and the archive path. The WAL volume fills in about 20 hours while
+              archiving fails. Preserve claims and archived objects.
         - alert: IHVAlertAuditBackupStale
           expr:
             (time() - kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob=~"ihv-alert-audit-backup-(west|central|east)"}

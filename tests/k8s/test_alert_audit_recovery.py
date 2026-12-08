@@ -16,6 +16,11 @@ ROOT = Path(__file__).parents[2]
 DIRECTORY = ROOT / "k8s/monitoring"
 
 
+def _ready(labels: str) -> str:
+    """Return the series of WAL segments that wait for upload, for one label set."""
+    return "cnpg_collector_pg_wal_archive_status" + labels.replace("}", ',value="ready"}')
+
+
 def _documents(name: str) -> list[dict[str, Any]]:
     """Read the maintained independent-audit resources."""
     return list(yaml.safe_load_all((DIRECTORY / name).read_text()))
@@ -607,30 +612,59 @@ def test_mirror_alert_rejects_unknown_roles_without_requiring_writer_receivers(
 
 
 @pytest.mark.parametrize(
-    ("failed", "failed_at", "archived_at", "eval_time", "fires"),
+    ("failed", "failed_at", "archived_at", "ready", "eval_time", "fires"),
     [
-        pytest.param("0+0x30", "0+0x30", "300+0x30", "28m", False, id="archiving"),
+        pytest.param("0+0x60", "0+0x60", "300+0x60", "0+0x60", "28m", False, id="archiving"),
         # A three-minute S3 outage that recovers must not page ten minutes later.
         pytest.param(
-            "0+0x5 1 2 3+0x22",
-            "0+0x5 360 420 480+0x22",
-            "300+0x8 540+0x21",
+            "0+0x5 1 2 3+0x52",
+            "0+0x5 360 420 480+0x52",
+            "300+0x8 540+0x51",
+            "0+0x60",
             "16m",
             False,
             id="burst-then-recovery",
         ),
         pytest.param(
-            "0+0x5 1+1x25",
-            "0+0x5 360+60x25",
-            "300+0x30",
+            "0+0x5 1+1x55",
+            "0+0x5 360+60x55",
+            "300+0x60",
+            "0+0x60",
             "28m",
             True,
             id="failing-for-ten-minutes",
         ),
+        # A hung archive command fails nothing, so only the waiting segments show it.
+        pytest.param(
+            "0+0x60",
+            "0+0x60",
+            "300+0x60",
+            "0+0x10 1+1x50",
+            "50m",
+            True,
+            id="hung-archive-command",
+        ),
+        # The audit database often archives no segment for hours and then has none waiting.
+        pytest.param("0+0x60", "0+0x60", "300+0x60", "0+0x60", "50m", False, id="quiet"),
+        pytest.param(
+            "0+0x60",
+            "0+0x60",
+            "300+60x60",
+            "0+0x10 3+0x50",
+            "50m",
+            False,
+            id="backlog-while-archiving",
+        ),
     ],
 )
 def test_wal_archive_failures_alert_before_the_wal_volume_fills(
-    tmp_path: Path, failed: str, failed_at: str, archived_at: str, eval_time: str, fires: bool
+    tmp_path: Path,
+    failed: str,
+    failed_at: str,
+    archived_at: str,
+    ready: str,
+    eval_time: str,
+    fires: bool,
 ) -> None:
     """A failed archiver keeps WAL on the volume, which fills in about 20 hours."""
     resources = _documents("alert-audit-monitoring.yaml")
@@ -658,9 +692,11 @@ def test_wal_archive_failures_alert_before_the_wal_volume_fills(
         {"series": "cnpg_pg_stat_archiver_failed_count" + labels, "values": failed},
         {"series": "cnpg_pg_stat_archiver_last_failed_time" + labels, "values": failed_at},
         {"series": "cnpg_pg_stat_archiver_last_archived_time" + labels, "values": archived_at},
+        {"series": _ready(labels), "values": ready},
         # Another namespace must not alert.
-        {"series": "cnpg_pg_stat_archiver_last_failed_time" + other, "values": "360+60x30"},
-        {"series": "cnpg_pg_stat_archiver_last_archived_time" + other, "values": "300+0x30"},
+        {"series": "cnpg_pg_stat_archiver_last_failed_time" + other, "values": "360+60x60"},
+        {"series": "cnpg_pg_stat_archiver_last_archived_time" + other, "values": "300+0x60"},
+        {"series": _ready(other), "values": "0+0x10 1+1x50"},
     ]
     annotations = {
         name: text.replace("{{ $labels.ihv_audit_region }}", "west")
