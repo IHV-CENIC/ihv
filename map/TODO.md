@@ -135,16 +135,17 @@ done.
     - [WAIT] Check that the July 13 Big 2 and Big 3 products complete, pass map readback, and
       become public. On December 8 the Big 3 product `32a0a597…` passed map readback, and
       public STAC lists it with a route coverage of 97.6%.
-      [Big 3](../tmp/tasks/map/source-selection-1205/july13-products-state-0937.json) Wait: the
-      ODM run of the Big 2 product, which started at 08:44 UTC on December 8.
+      [Big 3](../tmp/tasks/map/source-selection-1205/july13-products-state-0937.json) The Big 2
+      ODM run started at 08:44 UTC on December 8, and its processing ended at 11:42 UTC. Wait:
+      the upload, COG, map readback, and publication of the Big 2 product.
     - [WAIT] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`.
       Planning, coverage review, and STAC must accept two route boundaries. The public raster
       `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the user
       what to do with it after the new product passes. A reviewed selection can now name a
       group of Big routes. At 09:33 UTC on December 8 Dagster moved to the route-group image,
       and at 09:47 UTC the policy gained the March 26 entry. The next run admitted product
-      `b22371747acc526d` from all 452 families of `1335_001`, and its download started at 09:55
-      UTC.
+      `b22371747acc526d` from all 452 families of `1335_001`, and its download ran from 09:55
+      to 11:25 UTC. Its ODM metadata stage started at 11:33 UTC.
       [Policy and admission](../tmp/tasks/map/march26-route-group-1208/README.md#policy-on-december-8)
       Wait: the ODM processing, map readback, and publication of the product.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
