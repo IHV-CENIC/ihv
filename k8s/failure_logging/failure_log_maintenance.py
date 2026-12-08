@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 import html
 import json
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Any, cast
 
 import boto3
@@ -57,13 +58,29 @@ def retention_configuration(
     return {"Rules": retained}
 
 
+def _folder_time(folder: str) -> datetime | None:
+    """Return the time in a bundle folder name, or ``None`` when the name is malformed.
+
+    A folder name is a capture or failure time, such as ``20261208T003148Z``. The failed-Job
+    sweeper adds a failed-Pod count to the creation time of a retried Job, such as
+    ``20261208T003148Z-failed-pods-1``.
+    """
+    match = re.fullmatch(r"([0-9]{8}T[0-9]{6}Z)(?:-failed-pods-[0-9]+)?", folder)
+    if match is None:
+        return None
+    try:
+        return datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
 def bundle_metrics(
     objects: Iterable[Mapping[str, Any]], *, prefix: str, now: datetime, window_days: int
 ) -> dict[str, Any]:
     """Count unique bundle paths in a trailing window, excluding malformed keys.
 
-    Bundle timestamps record capture time. Multiple artifacts count as one bundle.
-    Missing uploads and expired bundles cannot contribute to these measurements.
+    Each bundle counts on the day of the time in its folder name. Multiple artifacts count as
+    one bundle. Missing uploads and expired bundles cannot contribute to these measurements.
     """
 
     if window_days < 1:
@@ -74,14 +91,8 @@ def bundle_metrics(
     for item in objects:
         key = str(item.get("Key", ""))
         parts = key[len(root) :].split("/") if key.startswith(root) else []
-        if len(parts) < 5 or not all(parts):
-            ignored += 1
-            continue
-        try:
-            captured = datetime.strptime(parts[3], "%Y%m%dT%H%M%SZ").replace(
-                tzinfo=timezone.utc
-            )
-        except ValueError:
+        captured = _folder_time(parts[3]) if len(parts) >= 5 and all(parts) else None
+        if captured is None:
             ignored += 1
             continue
         bundles["/".join(parts[:4])] = captured

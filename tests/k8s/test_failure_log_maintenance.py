@@ -68,6 +68,22 @@ def test_metrics_deduplicate_artifacts_and_bound_the_window() -> None:
     assert "&lt;script&gt;" in maintenance.render_report({"test": "<script>"})
 
 
+def test_metrics_count_each_failed_pod_folder_of_a_retried_job() -> None:
+    """The failed-Job sweeper adds a failed-Pod count to the creation time of a retried Job."""
+    now = datetime(2026, 9, 6, tzinfo=timezone.utc)
+    keys = [
+        "_logs/job/ns/name/20260905T000000Z-failed-pods-1/metadata.txt",
+        "_logs/job/ns/name/20260905T000000Z-failed-pods-2/metadata.txt",
+        "_logs/job/ns/name/20260905T000000Z-failed-pods/metadata.txt",
+        "_logs/job/ns/name/20260905T000000Z-other-1/metadata.txt",
+    ]
+    result = maintenance.bundle_metrics(
+        ({"Key": key} for key in keys), prefix="_logs", now=now, window_days=7
+    )
+    assert result["daily_bundles"] == {"2026-09-05": 2}
+    assert result["ignored_objects"] == 2
+
+
 @pytest.mark.parametrize("apply", [False, True])
 def test_command_previews_before_optional_apply(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, apply: bool

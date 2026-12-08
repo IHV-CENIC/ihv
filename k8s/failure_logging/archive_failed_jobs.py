@@ -2,14 +2,23 @@
 
 NRP removes finished Pods within hours, and Kubernetes keeps events for about one hour. A Job
 that fails before its container starts, or that runs without the failure-logging wrapper, would
-otherwise leave nothing to trace. Each run reads the Jobs that failed within the look-back
-window. Kubernetes sets ``FailureTarget`` when it starts to stop a failed Job's Pods and
-``Failed`` after they stop. Each of the two states gets one bundle folder, named by its
-condition time, beneath the failure-log prefix. A run that sees both states archives only the
-``Failed`` state. A completion marker uploaded after each bundle makes later runs skip that
-state. The sweeper changes nothing in Kubernetes. It cannot archive a Job that is deleted
-before the next run. A Pod that is deleted before the next run keeps only its events. The
-failure-logging wrapper keeps the command output of a wrapped Job.
+otherwise leave nothing to trace. Each run reads the Jobs that have a failure state within the
+look-back window. Each failure state gets one bundle folder beneath the failure-log prefix.
+
+A failure condition is one kind of failure state. Kubernetes sets ``FailureTarget`` when it
+starts to stop a failed Job's Pods and ``Failed`` after they stop. The folder name is the
+condition time. A run that sees both conditions archives only ``Failed``.
+
+A failed-Pod count is the other kind. A Job whose retry runs or completed after a failed Pod
+has no failure condition, but Kubernetes counts its failed Pods. The folder name is the Job
+creation time and the count, so each count that a run sees gets its own folder. Such a Job
+stays in the window while it runs and for one window length after Kubernetes sets its
+``Complete`` condition.
+
+Each bundle folder gets a completion marker last, and later runs skip a folder that has one.
+The sweeper changes nothing in Kubernetes. It cannot archive a Job that is deleted before the
+next run. A Pod that is deleted before the next run keeps only its events. The failure-logging
+wrapper keeps the command output of a wrapped Job.
 """
 
 from __future__ import annotations
@@ -31,9 +40,11 @@ from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
 # The alert capture path writes the same marker and receipt, so its archive lookup can reuse a
-# sweeper bundle. The sweeper checks only its own condition-time folders, so a Splat Job
-# failure that both paths capture keeps two bundles.
+# sweeper bundle. That lookup reads only folders named by a time alone, so it never reuses the
+# folder of a failed-Pod count. The sweeper checks only its own folders, so a Splat Job failure
+# that both paths capture keeps two bundles.
 COMPLETION_MARKER = "capture-complete.json"
+_FOLDER_TIME = "%Y%m%dT%H%M%SZ"
 # Kubernetes keeps at most 58 characters of a generated-name prefix and adds 5 random ones.
 _PREFIX_LIMIT = 58
 
@@ -58,15 +69,37 @@ def _failure_time(job: dict[str, Any]) -> datetime | None:
     return None if time is None else parse_aware_rfc3339_utc(time)
 
 
+def _failure_state(job: dict[str, Any], now: datetime) -> tuple[datetime, str] | None:
+    """Return the time and the bundle folder of the Job's latest failure state, if it has one.
+
+    A failure condition gives both. A Job with failed Pods but no failure condition uses its
+    ``completionTime``, or ``now`` while it runs. Its folder name holds the Job creation time
+    and the failed-Pod count, so each count that a run sees gets its own folder.
+    """
+    failed_at = _failure_time(job)
+    if failed_at is not None:
+        return failed_at, failed_at.strftime(_FOLDER_TIME)
+    status = job.get("status", {})
+    failed_pods = status.get("failed", 0)
+    if not failed_pods:
+        return None
+    completed = status.get("completionTime")
+    state_time = now if completed is None else parse_aware_rfc3339_utc(completed)
+    return state_time, f"{_created(job).strftime(_FOLDER_TIME)}-failed-pods-{failed_pods}"
+
+
 def select_jobs(
     jobs: Iterable[dict[str, Any]], now: datetime, window: timedelta
-) -> list[tuple[dict[str, Any], datetime]]:
-    """Return each Job that failed within the window, with its failure time."""
+) -> list[tuple[dict[str, Any], str]]:
+    """Return each Job with a failure state within the window, with its bundle folder."""
     selected = []
     for job in jobs:
-        failed_at = _failure_time(job)
-        if failed_at is not None and now - failed_at <= window:
-            selected.append((job, failed_at))
+        state = _failure_state(job, now)
+        if state is None:
+            continue
+        state_time, folder = state
+        if now - state_time <= window:
+            selected.append((job, folder))
     return selected
 
 
@@ -84,8 +117,11 @@ def _items(client: KubernetesServiceAccountClient, path: str) -> Iterator[dict[s
 
 def failed_jobs(
     client: KubernetesServiceAccountClient, namespace: str, now: datetime, window: timedelta
-) -> list[tuple[dict[str, Any], datetime]]:
-    """Keep the namespace's Jobs that failed within the window, one listing page at a time."""
+) -> list[tuple[dict[str, Any], str]]:
+    """Return each namespace Job with a failure state in the window, with its bundle folder.
+
+    It reads the Jobs one listing page at a time.
+    """
     # Hundreds of retained Jobs make one full listing tens of megabytes.
     return select_jobs(
         _items(client, f"/apis/batch/v1/namespaces/{namespace}/jobs"), now, window
@@ -190,20 +226,19 @@ def archive_jobs(
     store: _Store,
     settings: FailureLogUploadSettings,
     namespace: str,
-    selected: list[tuple[dict[str, Any], datetime]],
+    selected: list[tuple[dict[str, Any], str]],
     *,
     tail: int,
 ) -> int:
-    """Archive each failure once, continue past individual errors, and count the errors.
+    """Archive each failure state once, continue past individual errors, and count the errors.
 
-    The namespace events are listed only when a failure still has no completion marker.
+    The namespace events are listed only when a bundle folder still has no completion marker.
     """
     errors = 0
     events: list[dict[str, Any]] | None = None
-    for job, failed_at in selected:
+    for job, folder in selected:
         name = job["metadata"]["name"]
-        stamp = failed_at.strftime("%Y%m%dT%H%M%SZ")
-        prefix = settings.object_prefix("job", namespace, name, stamp)
+        prefix = settings.object_prefix("job", namespace, name, folder)
         try:
             if store.read_object(f"{prefix}/{COMPLETION_MARKER}", maximum=4096) is not None:
                 continue
@@ -258,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Could not list Jobs in {namespace}: {error}", file=sys.stderr, flush=True)
             continue
         print(
-            f"{namespace}: {len(selected)} failed Jobs within the look-back window.",
+            f"{namespace}: {len(selected)} Job failure states within the look-back window.",
             flush=True,
         )
         errors += archive_jobs(client, store, settings, namespace, selected, tail=args.tail)
