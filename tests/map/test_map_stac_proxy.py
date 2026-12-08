@@ -2,20 +2,12 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-from pathlib import Path
-import shutil
-import socket
-import subprocess
 import threading
-import time
 
 import pytest
 import requests
 
-from dev.checks.check_nginx_config import testable_nginx_config as nginx_config
-
-
-ROOT = Path(__file__).resolve().parents[2]
+from tests.support.map_frontend_nginx_support import running_frontend_nginx
 
 
 class EchoHeaders(BaseHTTPRequestHandler):
@@ -43,56 +35,20 @@ class EchoHeaders(BaseHTTPRequestHandler):
 @pytest.fixture(scope="module")
 def stac_proxy(tmp_path_factory):
     """Run the authored proxy fragment against one local header echo server."""
-    binary = shutil.which("nginx")
-    assert binary is not None, "Nginx is required by the repository validation tools"
     temporary = tmp_path_factory.mktemp("stac-proxy")
     server = ThreadingHTTPServer(("127.0.0.1", 0), EchoHeaders)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port = probe.getsockname()[1]
-    fragment = (ROOT / "map/frontend/nginx.conf").read_text()
-    fragment = fragment.replace("listen 8080;", f"listen {port};")
-    fragment = fragment.replace(
-        "http://map-stac-api:8080/", f"http://127.0.0.1:{server.server_port}/"
-    )
-    config = temporary / "nginx.conf"
-    config.write_text(nginx_config(fragment, pid_path=temporary / "nginx.pid"))
-    session = requests.Session()
-    session.trust_env = False
-    url = f"http://127.0.0.1:{port}"
-    with (temporary / "nginx.log").open("wb") as log:
-        process = subprocess.Popen(
-            [binary, "-c", str(config), "-p", f"{temporary}/", "-g", "daemon off;"],
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
-        try:
-            deadline = time.monotonic() + 10
-            while True:
-                assert process.poll() is None, (temporary / "nginx.log").read_text()
-                try:
-                    response = session.get(url + "/healthz", timeout=1)
-                    response.raise_for_status()
-                    break
-                except requests.RequestException:
-                    assert time.monotonic() < deadline, (
-                        "Local Nginx startup exceeded ten seconds"
-                    )
-                    time.sleep(0.05)
-            yield session, url
-        finally:
-            session.close()
-            process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
-            server.shutdown()
-            server.server_close()
-            thread.join(timeout=5)
+    try:
+        services = {"map-stac-api:8080": server.server_port}
+        with running_frontend_nginx(temporary, services=services) as url:
+            with requests.Session() as session:
+                session.trust_env = False
+                yield session, url
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 @pytest.mark.parametrize(

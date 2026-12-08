@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import json
 import os
-import socket
 import subprocess
-import time
-from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from dev.checks.check_nginx_config import testable_nginx_config as nginx_test_config
 from pathlib import Path
 
+from tests.support.map_frontend_nginx_support import running_frontend_nginx
 from tests.support.map_frontend_support import read_stylesheet
 
 import yaml
@@ -81,10 +78,14 @@ def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> N
     assert container["imagePullPolicy"] == "IfNotPresent"
     assert "volumes" not in pod_spec
     assert pod_spec["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
-    assert "proxy_pass http://map-stac-api:8080/;" in nginx_conf
-    assert "proxy_pass http://map-titiler:8000/;" in nginx_conf
-    assert "proxy_pass http://map-better-auth:3000/api/auth/;" in nginx_conf
-    assert "proxy_pass http://map-field-capture-api:8080/;" in nginx_conf
+    for upstream, service, path in (
+        ("map_stac_api", "map-stac-api:8080", "/"),
+        ("map_titiler", "map-titiler:8000", "/"),
+        ("map_better_auth", "map-better-auth:3000", "/api/auth/"),
+        ("map_field_capture_api", "map-field-capture-api:8080", "/"),
+    ):
+        assert f"upstream {upstream} {{\n  server {service};\n" in nginx_conf
+        assert f"proxy_pass http://{upstream}{path};" in nginx_conf
     assert nginx_conf.count('proxy_set_header Cookie "";') == 4
     assert "location = / {" in nginx_conf
     assert 'add_header Cache-Control "no-cache";' in nginx_conf
@@ -226,47 +227,21 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
 
 def test_html_revalidation_does_not_reuse_same_size_reproducible_build(tmp_path: Path) -> None:
     """Fixed timestamps must not validate HTML that points to an old bundle."""
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
     html = tmp_path / "index.html"
     html.write_text("old bundle")
     os.utime(html, (0, 0))
-    fragment = (ROOT / "map/frontend/nginx.conf").read_text()
-    fragment = fragment.replace("listen 8080;", f"listen 127.0.0.1:{port};")
-    fragment = fragment.replace("/usr/share/nginx/html", str(tmp_path))
-    config = tmp_path / "nginx.conf"
-    config.write_text(nginx_test_config(fragment, pid_path=tmp_path / "nginx.pid"))
-    with subprocess.Popen(
-        ["nginx", "-c", str(config), "-p", str(tmp_path), "-g", "daemon off;"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    ) as process:
-        try:
-            url = f"http://127.0.0.1:{port}"
-            for attempt in range(50):
-                try:
-                    with urlopen(url + "/healthz", timeout=1) as response:
-                        assert response.status == 200
-                    break
-                except URLError:
-                    if attempt == 49:
-                        raise
-                    time.sleep(0.02)
-            html.write_text("new bundle")
-            os.utime(html, (0, 0))
-            for path in ("/", "/index.html", "/field-capture"):
-                for headers in (
-                    {"If-None-Match": '"0-a"'},
-                    {"If-Modified-Since": "Thu, 01 Jan 1970 00:00:00 GMT"},
-                ):
-                    with urlopen(Request(url + path, headers=headers), timeout=2) as response:
-                        assert response.status == 200
-                        assert response.read() == b"new bundle"
-                        assert response.headers.get("ETag") is None
-        finally:
-            process.terminate()
-            process.wait(timeout=5)
+    with running_frontend_nginx(tmp_path, root=tmp_path) as url:
+        html.write_text("new bundle")
+        os.utime(html, (0, 0))
+        for path in ("/", "/index.html", "/field-capture"):
+            for headers in (
+                {"If-None-Match": '"0-a"'},
+                {"If-Modified-Since": "Thu, 01 Jan 1970 00:00:00 GMT"},
+            ):
+                with urlopen(Request(url + path, headers=headers), timeout=2) as response:
+                    assert response.status == 200
+                    assert response.read() == b"new bundle"
+                    assert response.headers.get("ETag") is None
 
 
 def test_vite_development_styles_use_a_fresh_nonce_without_changing_build_policy() -> None:

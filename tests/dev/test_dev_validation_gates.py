@@ -108,8 +108,10 @@ def test_nginx_validator_wraps_server_fragment_for_local_parsing(tmp_path: Path)
     """Keep cluster service names out of the local syntax-check dependency boundary."""
 
     rendered = check_nginx_config.testable_nginx_config(
-        "server { proxy_pass http://map-better-auth:3000/api/auth/; "
-        "proxy_pass https://s3-west.nrp-nautilus.io/bucket/; }",
+        "upstream map_stac_api {\n  server map-stac-api:8080;\n  keepalive 16;\n}\n"
+        "server { server_name _; proxy_pass http://map-better-auth:3000/api/auth/; "
+        "proxy_pass https://s3-west.nrp-nautilus.io/bucket/; "
+        "proxy_pass http://map_stac_api/; }",
         pid_path=tmp_path / "nginx.pid",
     )
 
@@ -118,6 +120,10 @@ def test_nginx_validator_wraps_server_fragment_for_local_parsing(tmp_path: Path)
     assert "map-better-auth" not in rendered
     assert "https://127.0.0.1/bucket/" in rendered
     assert "s3-west.nrp-nautilus.io" not in rendered
+    assert "\n  server 127.0.0.1:8080;\n" in rendered
+    assert "map-stac-api" not in rendered
+    assert "proxy_pass http://map_stac_api/;" in rendered
+    assert "server_name _;" in rendered
 
 
 def test_nginx_validator_reports_parser_diagnostics(

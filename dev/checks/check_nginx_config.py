@@ -13,10 +13,15 @@ from dev.tools.path_validation import (
 )
 
 _UPSTREAM_HOST = re.compile(r"(https?://)[a-z][a-z0-9.-]*(?=[:/])")
+_UPSTREAM_SERVER = re.compile(r"^(\s*server\s+)[a-z][a-z0-9.-]*(?=:[0-9]+;)", re.M)
 
 
 def testable_nginx_config(server_fragment: str, *, pid_path: Path) -> str:
     """Wrap a server fragment and replace upstream hostnames for offline validation.
+
+    Nginx resolves each host in a ``proxy_pass`` URL and in an ``upstream`` block ``server``
+    line when it loads the configuration. Cluster Service names do not resolve on a
+    workstation, so both become ``127.0.0.1``.
 
     Args:
         server_fragment: Checkout-owned ``server`` configuration body.
@@ -27,6 +32,7 @@ def testable_nginx_config(server_fragment: str, *, pid_path: Path) -> str:
     """
 
     local_fragment = _UPSTREAM_HOST.sub(r"\g<1>127.0.0.1", server_fragment)
+    local_fragment = _UPSTREAM_SERVER.sub(r"\g<1>127.0.0.1", local_fragment)
     return f"pid {pid_path};\nevents {{}}\nhttp {{\n{local_fragment}\n}}\n"
 
 
