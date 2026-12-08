@@ -2,6 +2,14 @@
 
 ## 2026-12-08
 
+- Keep the frontend's connections to the map Services open. The frontend nginx opened a new
+  connection for each proxied request. Commit `49205c02` sends Better Auth, Field Capture,
+  STAC, and TiTiler requests through `upstream` blocks with `keepalive 16`. An idle connection
+  closes after 4 seconds, before the 5 seconds of uvicorn and Node, so nginx never sends a POST
+  on a connection that the Service closed. One shared test harness now runs the real nginx for
+  the proxy tests. The image went live at 08:34 UTC. A reused connection saves 63 ms to STAC
+  and 49 ms to TiTiler, and the public STAC and TiTiler routes got 61 to 79 ms faster.
+  [Deploy and timing](tmp/tasks/map/frontend-keepalive-1208/README.md)
 - Archive a Job that a retry completed after a failed Pod. `ihv-failed-job-archive` selected
   only Jobs with a `Failed` or `FailureTarget` condition, so a Dagster run Job whose duplicate
   Pod passed after a failed Pod left no record. The sweeper now saves one bundle for each

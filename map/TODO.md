@@ -35,10 +35,20 @@ done.
       the East cluster and TiTiler reads S3 West, which is about 50 ms from each region, so
       both stay. [Measurements](../tmp/tasks/map/api-placement-1208/README.md)
 
-- [ ] Keep upstream connections open in the frontend nginx. Each proxied request opens a new
-      connection, so each STAC and TiTiler request pays one more round trip of 50 to 60 ms.
-      Next: add `upstream` blocks with `keepalive`, HTTP/1.1, and an empty `Connection` header.
-      Then build and deploy the frontend image, and time the public routes again.
+- [x] Keep upstream connections open in the frontend nginx. Each proxied request opened a new
+      connection, so each STAC and TiTiler request paid one more round trip. Commit `49205c02`
+      adds `upstream` blocks with `keepalive 16` and a 4-second idle limit, below the 5 seconds
+      of uvicorn and Node. The image went live at 08:34 UTC on December 8. A reused connection
+      saves 63 ms to STAC and 49 ms to TiTiler. The public STAC routes got 73 to 79 ms faster,
+      and TiTiler 61 to 72 ms.
+      [Deploy and timing](../tmp/tasks/map/frontend-keepalive-1208/README.md)
+
+- [ ] Run fewer frontend nginx workers. The Pod has a CPU limit of 250m, but nginx starts about
+      54 workers, and each worker keeps its own idle upstream connections. So a request often
+      lands on a worker with no open connection. Next: set
+      `NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE`, check `worker_connections` for tile bursts,
+      and time reuse across client connections.
+      [Measurements](../tmp/tasks/map/frontend-keepalive-1208/README.md#inside-the-pod)
 
 - [x] Archive a Job that a retry completed after a failed Pod. On December 7 and 8 two
       `map_direct_odm_batch_job` runs failed: a worker got a termination signal, and a node
