@@ -40,14 +40,15 @@ done.
       Next: add `upstream` blocks with `keepalive`, HTTP/1.1, and an empty `Connection` header.
       Then build and deploy the frontend image, and time the public routes again.
 
-- [ ] Archive a Job that a retry completed after a failed Pod. On December 7 and 8 two
+- [x] Archive a Job that a retry completed after a failed Pod. On December 7 and 8 two
       `map_direct_odm_batch_job` runs failed: a worker got a termination signal, and a node
       stopped reporting. Each Job (`backoffLimit: 2`) then started a duplicate Pod that exited
-      0, so the Job reached Complete. `ihv-failed-job-archive` selects only `Failed` and
-      `FailureTarget` Jobs, so it saved neither, and the failed Pods and their reasons are
-      gone. Next: also select a Job that has failed Pods but no failure condition, and save one
-      bundle for each new failed-Pod count.
-      [Evidence](../tmp/tasks/map/dagster-node-loss-1208/README.md)
+      0, so the Job reached Complete, and `ihv-failed-job-archive` saved neither. The sweeper
+      now saves one bundle for each new failed-Pod count of a Job with no failure condition.
+      Runtime `ac170f6a` carries the change. On December 8 at 03:05 UTC its first run archived
+      five such Dagster Jobs, and the next run did not archive them again.
+      [Evidence](../tmp/tasks/map/dagster-node-loss-1208/README.md) and
+      [sweeper runs](../tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md#sweeper)
 
 - [x] Finish real Big metadata qualification and processing handoff. Verify full metadata
       before each handoff. Preserve immutable inputs, Job identities, prior products, and the

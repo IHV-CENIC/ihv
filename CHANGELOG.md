@@ -2,6 +2,15 @@
 
 ## 2026-12-08
 
+- Archive a Job that a retry completed after a failed Pod. `ihv-failed-job-archive` selected
+  only Jobs with a `Failed` or `FailureTarget` condition, so a Dagster run Job whose duplicate
+  Pod passed after a failed Pod left no record. The sweeper now saves one bundle for each
+  failed-Pod count in a folder named `<created>-failed-pods-<n>`. It does this while the Job
+  runs and for 24 hours after it completes, so it can save a failed Pod before Kubernetes
+  removes it. Runtime `ac170f6a` carries the change, and all 38 runtime references pin it. The
+  first run at 03:05 UTC archived five such Jobs from December 7 and 8. Their failed Pods were
+  already gone.
+  [Move and sweeper runs](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md)
 - Run the map frontend, the Field Capture API, and Better Auth near the West map primary. The
   three Deployments now prefer `us-west` nodes and skip the `core-services` node exclusions.
   Before the change the frontend ran in Korea, the Field Capture API in Great Plains, and

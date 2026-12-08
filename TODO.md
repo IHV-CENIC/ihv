@@ -102,6 +102,11 @@ done.
 
 ### Priority
 
+- [/] Move the live failure-runtime consumers to `ac170f6a`. The repository pins it since
+  `19c11d33`. Groups 1 and 2 moved at 03:02 and 03:17 UTC on December 8, and their first runs
+  passed. Next: Groups 3 and 4, then the sorter after its 09:00 UTC run.
+  [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md)
+
 - [x] Fix the first code cell of the public sensor export notebook in the Sensor Data profile.
       The kernel starts in `/home/jovyan`, and the cell searched only that folder and its
       parent folders for the helpers in `/opt/ihv`. Thus `next()` raised `StopIteration` in the
