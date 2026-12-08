@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+- Keep the alert email, the alert digest, and the CVAT import worker autoscaler off
+  `prp-gpu-2.t2.ucsd.edu`. The node went NotReady 10 times from 23:35 UTC on December 7 to
+  10:50 UTC on December 8. Since 08:19 UTC each failed alert email and autoscaler run ran
+  there, and two alert email runs stayed Running until the 6-minute deadline after their work
+  ended. The three CronJobs went live with the exclusion at 10:58 UTC.
+  [Evidence](tmp/tasks/dev/alert-email-deadline-1208/README.md)
 - Measure the June 1, 2026 Pix4D RGB and NDVI rasters within Big 1 to Big 4. The RGB raster
   passes the 99% gate in each boundary. An audited write labels the NDVI raster
   `GIS - NDVI - All (Big 3 97% coverage)` in its record and STAC item. H4

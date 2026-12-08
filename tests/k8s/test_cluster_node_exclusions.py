@@ -89,12 +89,28 @@ def test_december_3_probe_releases_keep_unprobed_holds():
     patternlab = "patternlab.calit2.optiputer.net"
     assert profiles(patternlab) == {"reference-ingest"}
     assert patternlab not in bridge
-    assert profiles("prp-gpu-2.t2.ucsd.edu") == {
-        "cvat-tls-cephfs-health",
-        "thingsboard-kafka",
-        "core-services",
-    }
+    prp_gpu_2 = profiles("prp-gpu-2.t2.ucsd.edu")
+    assert "archive-deadman" not in prp_gpu_2
+    assert {"cvat-tls-cephfs-health", "thingsboard-kafka", "core-services"} <= prp_gpu_2
     assert profiles("k8s-3090-01.clemson.edu") == {"monitoring", "archive-heartbeat"}
+
+
+def test_december_8_flapping_node_leaves_the_minute_level_jobs():
+    """Keep the alert email and CVAT autoscaler CronJobs off ``prp-gpu-2``.
+
+    On December 8 the node went NotReady 10 times in 12 hours. Each failed run of both CronJobs
+    ran there, and two alert email runs stayed Running after their work ended.
+    """
+    data = load_manifest(MANIFEST)
+    node = "prp-gpu-2.t2.ucsd.edu"
+
+    assert node in data["profiles"]["email-bridge"]
+    assert node in data["profiles"]["cvat-autoscaler"]
+    for target in (
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+    ):
+        assert node in (ROOT / target).read_text(), target
 
 
 def test_cvat_releases_keep_other_workload_exclusions():

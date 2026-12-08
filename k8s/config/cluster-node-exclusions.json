@@ -75,7 +75,8 @@
       "k8s-chase-ci-07.calit2.optiputer.net",
       "node-2-6.sdsc.optiputer.net",
       "k8s-haosu-07.sdsc.optiputer.net",
-      "k8s-haosu-03.sdsc.optiputer.net"
+      "k8s-haosu-03.sdsc.optiputer.net",
+      "prp-gpu-2.t2.ucsd.edu"
     ],
     "archive-deadman": [
       "nrp-01.laccd.edu",
@@ -163,7 +164,8 @@
       "k8s-haosu-18.sdsc.optiputer.net",
       "gp-argo.usd.edu",
       "pas.minn.net.internet2.edu",
-      "k8s-chase-ci-07.calit2.optiputer.net"
+      "k8s-chase-ci-07.calit2.optiputer.net",
+      "prp-gpu-2.t2.ucsd.edu"
     ],
     "purpleair": [
       "pas.hart2.net.internet2.edu",
@@ -1093,15 +1095,18 @@
       "review_due": "2027-01-02"
     },
     "prp-gpu-2.t2.ucsd.edu": {
-      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines; two recorded sandbox timeouts. CVAT TLS and CephFS checks also reached their deadlines. Kafka broker 0 then lost containerd and RBD CSI access before its sandbox restarted. Require native workload recovery for each hold. On December 3 native copies of both archive dead-man Jobs and the CVAT PostgreSQL TLS check passed, which removed the archive-deadman hold. The CephFS sync writes data, and Kafka broker 0 is a StatefulSet member, so neither has a safe copy. Those holds stay.",
+      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines; two recorded sandbox timeouts. CVAT TLS and CephFS checks also reached their deadlines. Kafka broker 0 then lost containerd and RBD CSI access before its sandbox restarted. Require native workload recovery for each hold. On December 3 native copies of both archive dead-man Jobs and the CVAT PostgreSQL TLS check passed, which removed the archive-deadman hold. The CephFS sync writes data, and Kafka broker 0 is a StatefulSet member, so neither has a safe copy. Those holds stay. On December 8 the node went NotReady 10 times from 23:35 UTC on December 7 to 10:50 UTC. Since 08:19 UTC each failed alert email and CVAT autoscaler run ran there: Pods started late, and two alert email runs finished their work in seconds but stayed Running until the 6-minute deadline. So the email-bridge and cvat-autoscaler profiles exclude it too.",
       "evidence": [
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-job-cause.json",
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl",
         "tmp/tasks/dev/scheduled-deadlines-1900-20261126-LcTyij/README.md",
         "tmp/tasks/dev/kafka-accounting-fix-0232-20261128-yZiDSDRl/README.md",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
+        "tmp/tasks/dev/alert-email-deadline-1208/README.md",
+        "tmp/tasks/dev/alert-email-deadline-1208/failed-job-nodes.txt",
+        "tmp/tasks/dev/alert-email-deadline-1208/prp-gpu-2-pods.txt"
       ],
-      "last_reviewed": "2026-12-03",
+      "last_reviewed": "2026-12-08",
       "review_due": "2026-12-10"
     },
     "pas.minn.net.internet2.edu": {

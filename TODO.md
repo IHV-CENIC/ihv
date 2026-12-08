@@ -106,6 +106,12 @@ done.
 
 ### Priority
 
+- [x] Exclude `prp-gpu-2.t2.ucsd.edu` from the `email-bridge` and `cvat-autoscaler` profiles.
+      Since 08:19 UTC on December 8, each failed alert email and CVAT autoscaler run ran on
+      that node, which went NotReady 10 times since 23:35 UTC on December 7. The three CronJobs
+      went live with the exclusion at 10:58 UTC, and the node review on December 10 covers the
+      new holds. [Evidence](tmp/tasks/dev/alert-email-deadline-1208/README.md)
+
 - [WAIT] Move the live failure-runtime consumers to `ac170f6a`. The repository pins it since
   `19c11d33`. All five groups moved from 03:02 to 09:03 UTC on December 8, and at 09:04 UTC the
   server diffs of all 34 consumers were empty. The first runs of Groups 1 to 3 passed, apart

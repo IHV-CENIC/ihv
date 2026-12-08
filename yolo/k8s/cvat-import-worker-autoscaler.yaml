@@ -75,6 +75,7 @@ spec:
                           - gp-argo.usd.edu
                           - pas.minn.net.internet2.edu
                           - k8s-chase-ci-07.calit2.optiputer.net
+                          - prp-gpu-2.t2.ucsd.edu
           securityContext:
             seccompProfile:
               type: RuntimeDefault
