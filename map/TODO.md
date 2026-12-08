@@ -83,9 +83,13 @@ done.
           from `survey-area-policy.json`. On the four July 13 reports, a dry run admits Big 2
           from `1007_001` and `1059_002` (route 97.56%) and Big 3 from `1134_003` (route
           97.64%).
-    - [ ] Deploy the Dagster image with the record. Then add the two July 13 entries to the
+    - [x] Deploy the Dagster image with the record. Then add the two July 13 entries to the
           policy, and check that the next tick admits both products. Keep a copy of the old
-          policy file.
+          policy file. On December 7 the next run admitted both products with the approved
+          captures, and both started ODM.
+          [Deployment](../tmp/tasks/map/source-selection-1205/README.md#deployment-on-december-7)
+    - [WAIT] Check that the July 13 Big 2 and Big 3 products complete, pass map readback, and
+      become public. Wait: ODM processing, which started on December 7.
     - [ ] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`. Planning,
           coverage review, and STAC must accept two route boundaries. The public raster
           `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the

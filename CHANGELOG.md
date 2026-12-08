@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+- Admit the July 13 Big 2 and Big 3 products with the reviewed source selections. Dagster moved
+  to `ihv-map-dagster@sha256:93a920bd…`, and the live survey policy gained the two July 13
+  entries. The next run admitted Big 2 from `DJI_202607131007_001` and `DJI_202607131059_002`,
+  and Big 3 from `DJI_202607131134_003`. Both products started ODM.
+  [Deployment](tmp/tasks/map/source-selection-1205/README.md#deployment-on-december-7)
 - Archive WAL and base backups from the Map PostGIS West writer
   `map-postgis-west-recovery-20261002` to East S3, with no `retentionPolicy`. The writer moved
   to the archive image `ihv-map-postgis:18.6-ihv.1` with a switchover. Its monitor now keeps
