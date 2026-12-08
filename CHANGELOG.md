@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- Make the East Dagster artifacts copy log its progress. rclone writes its `--stats` lines at
+  INFO level, and its default log level is NOTICE. So two copies that node stops ended on
+  December 8 left empty logs. The four rclone commands of `map-dagster-artifacts-east` now also
+  pass `--stats-one-line --stats-log-level NOTICE`.
+  [Copy failures](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md#dagster-copy-on-december-8)
 - Move the last test helpers that tests imported from other test modules to `tests/support`:
   `intake_report`, `native_source`, and the review-table report fixtures. The 94 affected tests
   now also pass with `--import-mode=importlib`.

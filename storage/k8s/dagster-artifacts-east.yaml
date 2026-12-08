@@ -160,7 +160,8 @@ spec:
                   rclone copy "${source_root}" "${backup_root}/current" \
                     --checksum --backup-dir "${backup_root}/versions/${run_id}" \
                     --files-from "${file_list}" \
-                    --transfers 2 --checkers 4 --bwlimit 20M --stats 60s
+                    --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
+                    --stats-one-line --stats-log-level NOTICE
                   rclone md5sum "${source_root}" --files-from "${file_list}" \
                     --output-file "${receipt_tmp}"
                   [ "$(wc -l < "${receipt_tmp}" | tr -d ' ')" -eq "${bulk_count}" ] || {
@@ -173,7 +174,8 @@ spec:
                   rclone copy "${source_root}" "${backup_root}/current" \
                     --checksum --backup-dir "${backup_root}/versions/${run_id}-receipt-reconcile" \
                     --files-from "${file_list}" \
-                    --transfers 2 --checkers 4 --bwlimit 20M --stats 60s
+                    --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
+                    --stats-one-line --stats-log-level NOTICE
                   if [ "${journal_selected}" -eq 1 ]; then
                     # The writer replaces this journal atomically. A single open file
                     # supplies a stable version for both the copy and its receipt.
@@ -191,7 +193,8 @@ spec:
                     fi
                     rclone copy "${journal_snapshot}" "${backup_root}/current" \
                       --checksum --backup-dir "${backup_root}/versions/${run_id}" \
-                      --transfers 2 --checkers 4 --bwlimit 20M --stats 60s
+                      --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
+                      --stats-one-line --stats-log-level NOTICE
                     rclone md5sum "${journal_snapshot}" >> "${receipt_tmp}"
                     rm -rf -- "${journal_snapshot}"
                     trap - EXIT
@@ -204,7 +207,8 @@ spec:
                   }
                   rclone md5sum "${backup_root}/current" \
                     --files-from "${file_list}" -C "${receipt_tmp}" \
-                    --download --checkers 16 --stats 60s
+                    --download --checkers 16 --stats 60s \
+                    --stats-one-line --stats-log-level NOTICE
                   check_free_space
                   mv -- "${receipt_tmp}" "${receipt}"
                   printf '%s\n' "${run_id}" > "${backup_root}/latest-success.new"

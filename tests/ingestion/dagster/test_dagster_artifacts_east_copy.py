@@ -17,6 +17,20 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def _east_copy_script() -> str:
+    """Return the shell script of the East copy CronJob."""
+    document = next(
+        d
+        for d in yaml.safe_load_all(
+            (ROOT / "storage/k8s/dagster-artifacts-east.yaml").read_text()
+        )
+        if d["kind"] == "CronJob"
+    )
+    return document["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0][
+        "args"
+    ][0]
+
+
 @pytest.mark.parametrize(
     ("survey_journal", "change_after_receipt", "fresh_journal", "zero_filled_journal"),
     [
@@ -158,16 +172,7 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
         path = fake_bin / name
         path.write_text(text)
         path.chmod(0o755)
-    document = next(
-        d
-        for d in yaml.safe_load_all(
-            (ROOT / "storage/k8s/dagster-artifacts-east.yaml").read_text()
-        )
-        if d["kind"] == "CronJob"
-    )
-    script = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0][
-        "args"
-    ][0]
+    script = _east_copy_script()
     # Shrink the fixture's inventory floor. Keep the actual copy/check/publish commands intact.
     # Rewrite script-owned scratch paths before inserting fixture paths containing /tmp/.
     script = script.replace("/tmp/", f"{scratch}/").replace(
@@ -261,3 +266,21 @@ def test_east_only_readback_rejects_a_zero_filled_journal(
         assert result.returncode == 0, result.stderr
         assert "Checked destination bytes." in result.stdout
         assert f"East-only Dagster readback verified receipt {run_id}." in result.stdout
+
+
+def test_east_copy_logs_rclone_progress_while_it_runs() -> None:
+    """A stopped copy must leave its progress in the log.
+
+    rclone logs ``--stats`` at INFO level by default, and its default log level is NOTICE. So
+    a copy that ran for hours printed nothing before a node drain stopped it.
+    """
+    commands = [
+        line.strip()
+        for line in _east_copy_script().replace("\\\n", " ").splitlines()
+        if line.strip().startswith("rclone ") and "--stats " in line
+    ]
+
+    assert len(commands) == 4
+    for command in commands:
+        assert "--stats-log-level NOTICE" in command, command
+        assert "--stats-one-line" in command, command
