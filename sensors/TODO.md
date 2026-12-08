@@ -186,6 +186,14 @@ bench checks. Component implementation work stays in the component repository's 
   contents, ownership, SQL readiness, and role guards. See the
   [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md).
 
+- [WAIT] Stop the memory underuse warning on the West TimescaleDB writer, or resize the writer.
+  `IHVPodMemoryUnderutilized` started to fire for `thingsboard-timescaledb-0` at 11:47 UTC on
+  December 7. In 14 days its memory use was 2.35 to 4.39 GiB of the 16 GiB request, with no
+  restart. On September 9 the 16 GiB size was kept for the database cache. The alert already
+  skips the 12 GiB standbys. Choices: let the alert skip the writer too, or resize it at its
+  next approved restart. At 12 GiB the alert can still fire.
+  [Evidence](../tmp/tasks/sensors/timescale-memory-1208/README.md) Wait: the user's choice.
+
 - [x] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
       extra Flux records. Preserve the backup and current data. Prove the delete or index
