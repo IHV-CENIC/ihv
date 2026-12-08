@@ -18,6 +18,15 @@ done.
   camera footprint for 566 of 579 south P cells and 1,326 of 1,411 northeast Q cells. Only new
   July 24 source imagery can unblock this item.
 
+- [ ] Retry a Field Capture API read once after a dropped database connection. On December 8 at
+      01:10 UTC the public `GET /v1/public/scout/events` returned 500. The idle process
+      connection failed with `SSL connection has been closed unexpectedly`, and the next
+      requests got a new connection and returned 200. So the first read after each primary
+      restart or network drop fails. `SensorRepository._run_transaction` already reconnects and
+      tries once more. Next: give the Field Capture reads the same retry. Do not retry a write
+      unless it is idempotent.
+      [Evidence](../tmp/tasks/map/field-capture-stale-connection-1208/README.md)
+
 - [x] Finish real Big metadata qualification and processing handoff. Verify full metadata
       before each handoff. Preserve immutable inputs, Job identities, prior products, and the
       three-processor cap. The local activation record was not kept. On December 5 all 57
