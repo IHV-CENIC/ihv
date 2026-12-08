@@ -56,6 +56,7 @@ done.
   the `dagster-runs` exclusion profile, and it should run in `us-west` when a node there fits.
   Wait: the March 26 COG Job after its local ODM Job ends, or the next admitted product.
 
+<!-- working-on: Log the progress of the direct-ODM source downloads. -->
 - [/] Log the progress of the direct-ODM source downloads. On December 8 the March 26 download
   Job copied 17 GB to the West CephFS claim from 09:55 to 11:25 UTC, and its log has no line
   about the copy. The download in the local ODM Pod left an empty log. A stop in a download
