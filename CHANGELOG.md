@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- Deploy Dagster image `ihv-map-dagster@sha256:64a4aa15…`, built from `1b410169`. It includes
+  `286546d9`, so a STAC item that Dagster rebuilds from its record keeps
+  `ihv:boundary_coverage`. The apply at 02:23 UTC came between two batch runs and also put the
+  `ucm-fiona01.ucmerced.edu` exclusion into the run Pod template. The first run on the image,
+  `b773dbc5`, passed. [Deploy](tmp/tasks/map/dagster-deploy-1208/README.md)
 - Keep Dagster run Pods off `ucm-fiona01.ucmerced.edu`. The node went NotReady on December 6
   and 8, and on December 8 a Dagster batch run lost its worker Pod there. The monitoring and
   East artifact profiles already excluded it.

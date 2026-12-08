@@ -429,9 +429,9 @@ done.
           and [same-day union](../tmp/tasks/map/raster-coverage-union-1207/README.md)
     - [ ] Give the June 1 NDVI and Pix4D rasters a boundary and H4 `DJI_202512161333_007` a
           validity mask. Then measure and label them like the other 39.
-    - [ ] Deploy a Dagster image that includes commit `286546d9`. Until then a rebuild of one
-          of the 39 STAC items from its record drops `ihv:boundary_coverage`. Do not stop an
-          active run for this deploy.
+    - [x] Deploy a Dagster image that includes commit `286546d9`. On December 8 at 02:23 UTC,
+          between two batch runs, `ihv-map-dagster@sha256:64a4aa15…` replaced `93a920bd…`. The
+          first run on it passed. [Deploy](../tmp/tasks/map/dagster-deploy-1208/README.md)
     - [WAIT] Build a combined product for E, Ce, H4, or Cd from the same-day sets that the
       union analysis names. Each needs new ODM runs. A block group also needs a reviewed path,
       because survey discovery groups only the Big route areas. Wait: the user's choice of
