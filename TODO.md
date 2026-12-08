@@ -97,7 +97,7 @@ done.
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
-    the first full East receipt and its independent readback, about December 8 or 9.
+    the first full East receipt and its independent readback, about December 9 or 10.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
     natural East reader now pins `a956b80b`, which is built from later code with this change.
@@ -138,7 +138,7 @@ done.
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
   response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md) Wait: a user server
-  that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 00:17
+  that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 10:55
   UTC on December 8, and the culler polls every 10 minutes with HTTP 200. The hub restarts at
   03:00 UTC every second day and loses its log, so read the log before the next restart.
 

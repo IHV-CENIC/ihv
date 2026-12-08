@@ -11,6 +11,20 @@ in a fresh checkout.
 
 ## Priority
 
+- [WAIT] Restore the daily ChirpStack service-state backup on the Mac Studio. Its run at 09:20
+  UTC on December 8 failed within 55 seconds, before the Redis upload. West S3 has no December
+  8 Redis or Mosquitto file. So both Mac Studio deadman checks fail each minute, and
+  `chirpstack-archive-backup-east` fails each hour with "different UTC days". The database
+  dumps of 09:08 and 09:10 UTC arrived, so Docker, the disk, and S3 worked. The cause is in
+  `~/Library/Logs/ihv/ihv-chirpstack-service-state-backup.log` on the Mac, and namespace access
+  cannot read it. [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1208/README.md) Wait: the
+  next run at 09:20 UTC on December 9, or the user's read of the Mac log.
+- [WAIT] Send the summary and exit code of each failed check in the Mac watchdog heartbeat, so
+  the cluster keeps the reason for a Mac backup failure. On December 8 the heartbeat named only
+  `service-state-backup`, and the reason stayed on the Mac. The change touches the watchdog,
+  the heartbeat contract of the sensor API, and the deadman. Wait: the user's approval to
+  deploy to the Mac Studio over SSH.
+
 - [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
       send `0.0 9.5\rv6` below 10 °C, and the parser rejected that shape. The public API,
       charts, and API exports lost every reading below 10 °C for P and Cc: 526 frames in 30
