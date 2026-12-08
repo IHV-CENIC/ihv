@@ -13,6 +13,7 @@ storage/recovery/report_readback.py
 storage/recovery/report_readback_budget.py
 storage/recovery/report_readback_checkpoint.py
 storage/recovery/report_readback_core.py
+storage/recovery/wal_archive_receipt_check.py
 storage/s3/__init__.py
 storage/scripts/archive_readback.py
 storage/recovery/alert-audit-backup-requirements.txt

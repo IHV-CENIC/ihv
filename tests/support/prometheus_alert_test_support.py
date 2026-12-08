@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-__all__ = ["firing_alert", "promtool_series", "replay_alert_rule"]
+__all__ = ["firing_alert", "promtool_series", "replay_alert_rule", "replay_promql"]
 
 
 def firing_alert(
@@ -86,31 +86,72 @@ def replay_alert_rule(
             ``expected``.
     """
 
-    promtool = shutil.which("promtool")
-    assert promtool is not None, "promtool is required for alert rule replay"
     rules = tmp_path / "rules.yaml"
     rules.write_text(
         yaml.safe_dump({"groups": [{"name": "replay", "rules": [*recording_rules, rule]}]})
     )
+    _run_promtool_test(
+        tmp_path,
+        [str(rules)],
+        inputs,
+        {
+            "alert_rule_test": [
+                {"eval_time": eval_time, "alertname": rule["alert"], "exp_alerts": expected}
+            ]
+        },
+    )
+
+
+def replay_promql(
+    tmp_path: Path,
+    expr: str,
+    inputs: list[dict[str, str]],
+    expected: list[dict[str, Any]],
+    eval_time: str,
+) -> None:
+    """Evaluate one PromQL expression with promtool and fail on a different result.
+
+    Args:
+        tmp_path: Folder for the replay file.
+        expr: The PromQL expression that a check or a rule sends.
+        inputs: promtool input series, each with ``series`` and ``values``. Each series
+            has one sample a minute.
+        expected: promtool ``exp_samples`` entries, each with ``labels`` and ``value``.
+        eval_time: Replay time at which promtool evaluates the expression, such as ``2m``.
+
+    Raises:
+        AssertionError: promtool is missing, or the result is different from ``expected``.
+    """
+
+    _run_promtool_test(
+        tmp_path,
+        [],
+        inputs,
+        {
+            "promql_expr_test": [
+                {"expr": expr, "eval_time": eval_time, "exp_samples": expected}
+            ]
+        },
+    )
+
+
+def _run_promtool_test(
+    tmp_path: Path,
+    rule_files: list[str],
+    inputs: list[dict[str, str]],
+    test: dict[str, Any],
+) -> None:
+    """Replay the inputs at one sample a minute in one promtool test, and fail on any error."""
+
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for PromQL replay"
     replay = tmp_path / "replay.yaml"
     replay.write_text(
         yaml.safe_dump(
             {
-                "rule_files": [str(rules)],
+                "rule_files": rule_files,
                 "evaluation_interval": "1m",
-                "tests": [
-                    {
-                        "interval": "1m",
-                        "input_series": inputs,
-                        "alert_rule_test": [
-                            {
-                                "eval_time": eval_time,
-                                "alertname": rule["alert"],
-                                "exp_alerts": expected,
-                            }
-                        ],
-                    }
-                ],
+                "tests": [{"interval": "1m", "input_series": inputs, **test}],
             }
         )
     )
