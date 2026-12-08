@@ -182,6 +182,26 @@ def test_stac_item_shows_the_stored_capture_path() -> None:
     assert item["geometry"]["type"] == "Polygon"
 
 
+def test_stac_item_shows_the_measured_boundary_coverage() -> None:
+    """A raster that covers part of its block shows the measured share of each boundary."""
+
+    payload = load_metadata(FIXTURES / "derived_rgb_20260601_orthomosaic.json")
+    unmeasured = dataset_to_stac_item(validate_dataset_record(payload))
+    assert "ihv:boundary_coverage" not in unmeasured["properties"]
+    coverage = {
+        "measured_at": "2026-12-05T23:56:00Z",
+        "method": "cog_boundary_coverage",
+        "boundaries": [
+            {"boundary_id": "vineyard_block:cd", "boundary_name": "Cd", "valid_percent": 24.2}
+        ],
+    }
+    payload["boundary_coverage"] = coverage
+
+    item = dataset_to_stac_item(validate_dataset_record(payload))
+
+    assert item["properties"]["ihv:boundary_coverage"] == coverage
+
+
 def test_stac_item_keeps_a_source_set_capture_path_out_of_its_properties() -> None:
     """Only a derived raster shows a flight path as a property."""
 

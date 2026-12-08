@@ -207,11 +207,12 @@ export function datasetBoundaryLabel(feature: MapFeature): string {
 
 /** Build the stable `source - format - block` label used by dataset controls. */
 export function formatDatasetName(feature: MapFeature): string {
-  const label = [
+  const parts = [
     datasetGenerationSource(feature),
     datasetFormat(feature),
     datasetBlock(feature),
-  ].join(" - ");
+  ];
+  const label = parts.join(" - ") + boundaryCoverageSuffix(feature);
   const processing = feature.properties?.["ihv:processing_metadata"];
   if (!processing || typeof processing !== "object" || !("survey_area" in processing)) {
     return label;
@@ -231,6 +232,26 @@ export function formatDatasetName(feature: MapFeature): string {
   }
   const partial = "coverage" in survey && survey.coverage === "partial" ? " (partial)" : "";
   return `${label} - Survey ${survey.processing_revision} ${survey.version.slice(0, 8)}${partial}`;
+}
+
+/**
+ * Return the measured share of each boundary that the raster covers less than 99%, such as
+ * ` (24% coverage)`. A raster with more than one boundary names each one, such as
+ * ` (Big 4 44% coverage)`. The share rounds down, so a label never claims more than was measured.
+ */
+function boundaryCoverageSuffix(feature: MapFeature): string {
+  const coverage = feature.properties?.["ihv:boundary_coverage"];
+  const boundaries: Array<{ boundary_name?: unknown; valid_percent?: unknown } | null> =
+    Array.isArray(coverage?.boundaries) ? coverage.boundaries : [];
+  const partial = boundaries.flatMap((boundary) => {
+    const percent = boundary?.valid_percent;
+    if (typeof percent !== "number" || !Number.isFinite(percent) || percent >= 99) return [];
+    const name = String(boundary?.boundary_name ?? "").trim();
+    return [{ name: displayBoundary(name, false).display, percent: Math.floor(percent) }];
+  });
+  if (partial.length === 0) return "";
+  if (boundaries.length === 1) return ` (${partial[0].percent}% coverage)`;
+  return ` (${partial.map(({ name, percent }) => `${name} ${percent}%`).join(", ")} coverage)`;
 }
 
 /** Return whether a catalog item is an RGB orthomosaic whose bands support VARI rendering. */

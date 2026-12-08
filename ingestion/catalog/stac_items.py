@@ -50,6 +50,7 @@ def dataset_to_stac_item(
     }
     optional_fields = (
         "assignment_confidence",
+        "boundary_coverage",
         "derived_from",
         "device_id",
         "i360_embedded_metadata",

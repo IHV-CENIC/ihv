@@ -389,6 +389,49 @@ def test_imagery_boundary_aliases_share_one_display_group() -> None:
     )
 
 
+def test_dataset_name_shows_the_coverage_of_each_partial_boundary() -> None:
+    """A raster that covers part of its block shows the measured share in its name."""
+    script = r"""
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { stripTypeScriptTypes } from "node:module";
+const aliases = fs.readFileSync("ingestion/config/boundary_aliases.json", "utf8");
+let source = fs.readFileSync("map/frontend/src/mapDatasetMetadata.ts", "utf8");
+source = source.replace(
+  /import boundaryAliases from .*?;/, `const boundaryAliases = ${aliases};`);
+source = source.replace(/import type .*?;/gs, "");
+const module = await import("data:text/javascript;base64," +
+  Buffer.from(stripTypeScriptTypes(source)).toString("base64"));
+const feature = (boundaries) => ({properties: {
+  "ihv:block_id": "Cd",
+  ...(boundaries ? {"ihv:boundary_coverage": {boundaries}} : {}),
+}});
+const boundary = (name, percent) => ({boundary_name: name, valid_percent: percent});
+const plain = module.formatDatasetName(feature());
+const named = (...boundaries) => module.formatDatasetName(feature(boundaries));
+assert.equal(named(boundary("Cd", 24.2)), plain + " (24% coverage)");
+assert.equal(named(boundary("Cd", 98.96)), plain + " (98% coverage)");
+assert.equal(
+  named(boundary("Cb", 7.04), boundary("Cc", 95.5), boundary("Cd", 100)),
+  plain + " (Cb 7%, Cc 95% coverage)",
+);
+assert.equal(
+  named(boundary("Big 3/Still boundary", 99.95), boundary("Big 4/Still boundary", 44.73)),
+  plain + " (Big 4 44% coverage)",
+);
+for (const complete of [[boundary("Cd", 99)], [], [boundary("Cd", "24")], [null], "x"]) {
+  assert.equal(module.formatDatasetName(feature(complete)), plain);
+}
+"""
+    subprocess.run(
+        ["node", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
 def test_sensor_type_groups_ignore_locations_and_preserve_measurement_types() -> None:
     """Group catalog labels across blocks without conflating different sensor uses."""
     script = r"""
