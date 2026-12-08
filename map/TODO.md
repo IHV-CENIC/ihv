@@ -392,11 +392,24 @@ done.
           and failed 45. Three of those already have a quality hold. Most others come from
           flights that covered only part of a block.
           [Audit](../tmp/tasks/map/derived-raster-audit-1205/README.md)
-    - [ ] Label each of the 42 public rasters that fail the 99% gate and have no hold with its
+    - [x] Label each of the 42 public rasters that fail the 99% gate and have no hold with its
           coverage percent. Then check whether same-day sets next to each raster hold its
           missing coverage and could join it in a reviewed group. The user chose this on
-          December 7. Give the June 1 NDVI and Pix4D rasters a boundary and H4
-          `DJI_202512161333_007` a validity mask before a review.
+          December 7. On December 8 audited writes gave the 39 measured records and STAC items
+          the field `boundary_coverage`, and the public map shows it in each name, such as
+          `H5 (72% coverage)`. Same-day rasters together reach the 99% gate for E on December
+          13, 2025, and for Ce and H4 on December 16, 2025. The five December 17, 2025 Cd
+          flights reach 92.42%. [Labels](../tmp/tasks/map/raster-coverage-label-1208/README.md)
+          and [same-day union](../tmp/tasks/map/raster-coverage-union-1207/README.md)
+    - [ ] Give the June 1 NDVI and Pix4D rasters a boundary and H4 `DJI_202512161333_007` a
+          validity mask. Then measure and label them like the other 39.
+    - [ ] Deploy a Dagster image that includes commit `286546d9`. Until then a rebuild of one
+          of the 39 STAC items from its record drops `ihv:boundary_coverage`. Do not stop an
+          active run for this deploy.
+    - [WAIT] Build a combined product for E, Ce, H4, or Cd from the same-day sets that the
+      union analysis names. Each needs new ODM runs. A block group also needs a reviewed path,
+      because survey discovery groups only the Big route areas. Wait: the user's choice of
+      groups.
     - [SKIP] Check the March 3 repair and N-only positions against independent control. Revisit
       their visual scopes and the two retired standalone G COG objects after the position
       audit. Do not claim precise ground position from the current raster comparisons. Blocker:

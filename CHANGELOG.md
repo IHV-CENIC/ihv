@@ -2,6 +2,13 @@
 
 ## 2026-12-08
 
+- Show the measured boundary coverage in the map name of each partial public raster, such as
+  `ODM - Orthomosaic - H5 (72% coverage)`. A raster with more than one boundary names each
+  partial boundary, such as `(Big 4 44% coverage)`. Audited writes gave 39 dataset records and
+  their STAC items the field `boundary_coverage`, and STAC items now carry it as
+  `ihv:boundary_coverage`. A same-day union analysis found that combined products could reach
+  the 99% gate for E, Ce, and H4. [Labels](tmp/tasks/map/raster-coverage-label-1208/README.md)
+  and [same-day union](tmp/tasks/map/raster-coverage-union-1207/README.md)
 - Page when a WAL archive command hangs. The Map PostGIS, ThingsBoard, and alert-audit WAL
   archive alerts now also fire when a segment waits for upload for ten minutes and the primary
   archived nothing for 30 minutes. A quiet database has no waiting segment, so it does not
