@@ -548,13 +548,14 @@ done.
 ### Maintenance
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
-  late Job in its task, with the saved logs. The check sends no message. The December 7 check
-  at 00:16 UTC on December 8 found 5 failed Jobs and no late Job. Two are new: the first CVAT
-  backup attempt before the 2.84.0 rollout and the East writer deadline. Their records hold
-  both. [Check](tmp/tasks/dev/data-protection-check-1207/README.md) On December 8 the Job
-  controller started no new Job from about 05:10 to 06:50 UTC, so Jobs created in that window
-  started late. [Stall](tmp/tasks/dev/job-controller-stall-1208/README.md) Wait: the December 8
-  run.
+  late Job in its task, with the saved logs. The check sends no message. The December 8 check
+  at 18:40 UTC found 10 failed Jobs and no late Job. Their tasks or records hold each one.
+  [Check](tmp/tasks/dev/data-protection-check-1208/README.md) On December 8 the Job controller
+  started no new Job from about 05:10 to 06:50 UTC. Then new Pods waited up to 13 minutes for a
+  node until about 07:30, and 19 Jobs with a 5-minute or 10-minute deadline failed. Each of
+  their CronJobs passed again by 18:45.
+  [Stall](tmp/tasks/dev/job-controller-stall-1208/README.md#pod-scheduling-after-the-stall)
+  Wait: the December 9 run.
 
 - [WAIT] Install `s3transfer==0.17.1` by hash in
   `storage/recovery/Dockerfile.alert-audit-backup`, and add `pip check` to its build. Alpine's
