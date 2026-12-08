@@ -22,6 +22,7 @@ from ingestion.media.media_storage_paths import published_set_prefix
 from ingestion.odm.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_scratch_workspace_volume,
+    place_direct_odm_job,
 )
 from ingestion.odm.direct_odm_batch_profiles import (
     direct_odm_resource_profile,
@@ -244,7 +245,7 @@ def build_direct_odm_transfer_job(
                     "volumeMounts": volume_mounts("workspace", "/cache"),
                 }
             ]
-    return job
+    return place_direct_odm_job(job)
 
 
 def _group_download_script(

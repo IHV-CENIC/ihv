@@ -12,6 +12,7 @@ from common.values.text_values import identifier_slug
 from ingestion.odm.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_scratch_workspace_volume,
+    place_direct_odm_job,
 )
 from ingestion.odm.direct_odm_batch_process_job import DIRECT_ODM_PROCESS_IMAGE, _odm_options
 from ingestion.odm.direct_odm_batch_process_scripts import exifread_patch_script
@@ -120,7 +121,7 @@ def build_odm_metadata_job(
         "map-direct-odm-batch", batch_id, dataset_id, "odm-metadata"
     )
     command, args = native_selection_command(odm_metadata_script(entry))
-    return build_kubernetes_job_manifest(
+    job = build_kubernetes_job_manifest(
         name=job_name or odm_metadata_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=labels,
@@ -142,6 +143,7 @@ def build_odm_metadata_job(
         ],
         volumes=[direct_odm_scratch_workspace_volume()],
     )
+    return place_direct_odm_job(job)
 
 
 def metadata_manifest_script(workdir: str, *, asset_class: str) -> str:

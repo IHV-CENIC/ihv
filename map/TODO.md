@@ -39,13 +39,14 @@ done.
   [Evidence](../tmp/tasks/map/metadata-hash-phase-1208/README.md) Next: deploy the Dagster
   image. Then check the phase time and the progress lines on the next metadata run.
 
-- [ ] Give the ODM stage Jobs the `dagster-runs` node exclusions and a preferred `us-west`
-      rule. The pipeline builds these Jobs in code with a `nodeSelector` only, so neither rule
-      reaches them. On December 8 the March 26 metadata Pod ran on `pas.loui.net.internet2.edu`
-      in `us-east`, which the `dagster-runs` profile excludes. One reader in `us-east` read the
-      West CephFS claim four times slower than one reader in `us-west`. Next: list the stage
-      Jobs that mount the claim.
-      [Probe](../tmp/tasks/map/metadata-hash-phase-1208/README.md#probe)
+- [/] Give the ODM stage Jobs the `dagster-runs` node exclusions and a preferred `us-west`
+  rule. The pipeline built these Jobs in code with a `nodeSelector` only, so neither rule
+  reached them. On December 8 the March 26 metadata Pod ran on `pas.loui.net.internet2.edu` in
+  `us-east`, which the `dagster-runs` profile excludes. One reader in `us-east` read the West
+  CephFS claim four times slower than one reader in `us-west`. The metadata, processor,
+  transfer, and COG builders now add both rules, and the local Jobs keep them.
+  [Evidence](../tmp/tasks/map/odm-stage-placement-1208/README.md) Next: deploy the Dagster
+  image. Then check the node and region of the next stage Pod.
 
 - [x] Place the map API Pods near the West database. On December 8 the frontend, the Field
       Capture API, and Better Auth moved to SDSU with a preferred `us-west` rule. STAC reads

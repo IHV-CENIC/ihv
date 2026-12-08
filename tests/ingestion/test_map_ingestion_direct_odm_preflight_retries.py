@@ -9,6 +9,7 @@ import pytest
 
 import ingestion.odm.direct_odm_preflight_retries as direct_odm_preflight_retries
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
+from tests.support.direct_odm_job_test_support import stage_node_affinity
 from ingestion.odm.direct_odm_metadata_job import odm_retry_metadata_job_name
 
 
@@ -146,21 +147,9 @@ def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
     }
     assert "--max-depth 1" in pod["initContainers"][0]["args"][0]
     assert "/odm-metadata/odm-local-rgb/" + metadata_name in (pod["containers"][0]["args"][0])
-    assert pod["affinity"]["nodeAffinity"][
-        "requiredDuringSchedulingIgnoredDuringExecution"
-    ] == {
-        "nodeSelectorTerms": [
-            {
-                "matchExpressions": [
-                    {
-                        "key": "kubernetes.io/hostname",
-                        "operator": "NotIn",
-                        "values": ["hcc-chase-shor-c4705.unl.edu"],
-                    }
-                ]
-            }
-        ]
-    }
+    assert pod["affinity"]["nodeAffinity"] == stage_node_affinity(
+        "hcc-chase-shor-c4705.unl.edu"
+    )
     assert json.loads(manifest_path.read_text()) == manifest
     audit = tmp_path / "direct-odm-batch" / "orientation-preflight-audits"
     assert json.loads(next(audit.glob("*.json")).read_text())["excluded_node"] == (

@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from ingestion.odm.direct_odm_batch_job_support import place_direct_odm_job
 from ingestion.odm.direct_odm_gdal_preflight import gdal_tool_preflight
 from ingestion.kubernetes.kubernetes_job_identity import (
     bounded_kubernetes_job_name,
@@ -64,7 +65,7 @@ def build_fullres_cog_job(
     """
 
     dataset_id = str(entry["dataset_id"])
-    return build_kubernetes_job_manifest(
+    job = build_kubernetes_job_manifest(
         name=fullres_cog_job_name(dataset_id),
         namespace=FULLRES_COG_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
@@ -82,6 +83,7 @@ def build_fullres_cog_job(
         ],
         include_linux_node_selector=False,
     )
+    return place_direct_odm_job(job)
 
 
 def _cog_download_container(source_uri: str) -> dict[str, Any]:

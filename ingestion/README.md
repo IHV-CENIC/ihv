@@ -510,10 +510,12 @@ owns the rclone image, secret, generated configuration volume/mount, S3 bootstra
 filtered source-download lifecycle, and default low-resource profile shared by I360 publish,
 direct-ODM workspace upload, and full-resolution COG publication containers. Download owners
 retain their source-type filters and larger stage-specific reservations.
-`direct_odm_batch_job_support.py` owns the direct-ODM namespace, scratch-PVC contract, and
-processor/retry names. `direct_odm_batch_process_job.py` owns the high-resource ODM processor
-manifest, while `direct_odm_batch_transfer_jobs.py` owns one stage-parameterized name and Job
-surface for low-resource source download and workspace publication.
+`direct_odm_batch_job_support.py` owns the direct-ODM namespace, scratch-PVC contract, node
+placement, and processor/retry names. Each stage Job avoids the nodes in the `dagster-runs`
+exclusion profile and prefers `us-west`. There one reader read the West CephFS scratch claim
+four times faster than in `us-east`. `direct_odm_batch_process_job.py` owns the high-resource
+ODM processor manifest, while `direct_odm_batch_transfer_jobs.py` owns one stage-parameterized
+name and Job surface for low-resource source download and workspace publication.
 `direct_odm_batch_context.py` owns the shared read-only context fields. Retry and registration
 retain narrow views; ordinary and publication states use their combined execution view.
 `direct_odm_batch_transitions.py` owns the typed transition view plus queued, source-download,

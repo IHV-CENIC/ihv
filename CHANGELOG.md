@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+- Keep the direct-ODM stage Jobs off the nodes of the `dagster-runs` exclusion profile, and
+  prefer `us-west` for them. The pipeline built these Jobs in code with no node rule. So on
+  December 8 the March 26 metadata Pod ran on the excluded node `pas.loui.net.internet2.edu` in
+  `us-east`. There one reader read the West CephFS claim four times slower than in `us-west`.
+  The metadata, processor, transfer, and COG builders now use the registry helper that the
+  splat Jobs use. [Evidence](tmp/tasks/map/odm-stage-placement-1208/README.md)
 - Read the ODM source images with eight parallel readers in both hash passes, and log their
   progress. On December 8 the March 26 metadata Pod in `us-east` read 1,808 images (17 GB) two
   times from the West CephFS claim. This took 4 hours 16 minutes and wrote no log line. A probe

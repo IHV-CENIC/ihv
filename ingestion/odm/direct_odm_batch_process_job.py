@@ -14,6 +14,7 @@ from ingestion.odm.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_job_name,
     direct_odm_scratch_workspace_volume,
+    place_direct_odm_job,
 )
 from ingestion.odm.direct_odm_batch_process_scripts import build_process_script
 from ingestion.odm.direct_odm_batch_profiles import (
@@ -54,7 +55,7 @@ def build_direct_odm_job(
         "direct-odm",
         resource_profile=profile.name,
     )
-    return build_kubernetes_job_manifest(
+    job = build_kubernetes_job_manifest(
         name=direct_odm_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=labels,
@@ -71,6 +72,7 @@ def build_direct_odm_job(
         ],
         volumes=[direct_odm_scratch_workspace_volume()],
     )
+    return place_direct_odm_job(job)
 
 
 def _process_container(

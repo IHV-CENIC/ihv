@@ -133,6 +133,7 @@ def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
         "direct_odm_job_name",
         "direct_odm_retry_job_name",
         "direct_odm_scratch_workspace_volume",
+        "place_direct_odm_job",
     }
     assert direct_odm_batch_process_job.__all__ == [
         "DIRECT_ODM_PROCESS_IMAGE",

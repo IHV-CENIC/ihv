@@ -1,6 +1,12 @@
-"""Supply fresh approved source entries for direct and local ODM Job tests."""
+"""Supply fresh approved source entries and the expected node rules for ODM Job tests."""
 
 from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+REGISTRY = Path(__file__).resolve().parents[2] / "k8s/config/cluster-node-exclusions.json"
 
 
 def direct_odm_entry() -> dict[str, str]:
@@ -26,4 +32,45 @@ def local_rgb_entry() -> dict[str, object]:
         "file_count": 141,
         "total_size": 8 * 1024**3,
         "source_image_scope": "root_native_only",
+    }
+
+
+def stage_node_affinity(*failed_nodes: str) -> dict[str, Any]:
+    """Return the node affinity that a direct-ODM stage Job must carry.
+
+    The expected node list comes from the registry file, not from the code under test.
+
+    Args:
+        failed_nodes: Nodes that a retry Job also avoids, in the order that it adds them.
+
+    Returns:
+        A required rule that avoids each node of the ``dagster-runs`` exclusion profile and
+        each failed node, and a preferred rule for us-west.
+    """
+    profile = json.loads(REGISTRY.read_text())["profiles"]["dagster-runs"]
+    expressions = [
+        {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(profile)},
+        *(
+            {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": [node]}
+            for node in failed_nodes
+        ),
+    ]
+    return {
+        "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [{"matchExpressions": expressions}]
+        },
+        "preferredDuringSchedulingIgnoredDuringExecution": [
+            {
+                "weight": 100,
+                "preference": {
+                    "matchExpressions": [
+                        {
+                            "key": "topology.kubernetes.io/region",
+                            "operator": "In",
+                            "values": ["us-west"],
+                        }
+                    ]
+                },
+            }
+        ],
     }
