@@ -13,7 +13,7 @@ done.
   files and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
   which save file proofs in each batch. With 32 checkers one batch takes about 4 to 5 hours, so
-  the first receipt comes in the December 9 run.
+  the first receipt comes in the December 9 or 10 run.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [x] Run the early East copy `ihv-data-mirror-east-early-1204c` from the CronJob template.
         It ended at its 20-hour deadline at 23:23:54 UTC on December 4, as the user chose. It
@@ -71,8 +71,12 @@ done.
     and resident memory 1.35 GiB. CPU averaged 0.16 cores, 0.28 at p95.
     [Due waits](tmp/tasks/dev/waits-check-1206/README.md#east-natural-copy),
     [December 6 resources](tmp/tasks/dev/east-natural-copy-1206/east-resources-1206-run.txt)
-    Wait: the first full East receipt. A batch holds at least 512 GiB, so at least 3.3 of 8.93
-    TB have proofs. At 4 batches a day, the receipt comes in the December 9 run.
+    The December 7 run reused 91,949 files and 3.32 TB of proofs. It matched 3 batches of
+    81,431 files with 0 differences, and its deadline stopped it in batch 4 at 06:52 UTC on
+    December 8.
+    [December 7 run](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md#first-wrapped-run-december-8)
+    Wait: the first full East receipt. A batch holds at least 512 GiB, so at least 4.97 of 8.94
+    TB have proofs. At 3 to 4 batches a day, the receipt comes in the December 9 or 10 run.
   - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
         every directory under `/mirror`, so each batch walked all 40,879 East directories from
         the West node, and one unreadable directory outside the batch failed the comparison.
@@ -98,14 +102,17 @@ done.
     dataset. Verify the destination receipt without source access and record peak memory. The
     natural East reader now pins `a956b80b`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-    Wait: the first full East receipt and its independent readback, about December 8 or 9.
+    Wait: the first full East receipt and its independent readback, about December 9 or 10.
 
 ### Priority
 
-- [/] Move the live failure-runtime consumers to `ac170f6a`. The repository pins it since
-  `19c11d33`. Groups 1 and 2 moved at 03:02 and 03:17 UTC on December 8, and their first runs
-  passed. Next: Groups 3 and 4, then the sorter after its 09:00 UTC run.
-  [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md)
+- [WAIT] Move the live failure-runtime consumers to `ac170f6a`. The repository pins it since
+  `19c11d33`. All five groups moved from 03:02 to 09:03 UTC on December 8, and at 09:04 UTC the
+  server diffs of all 34 consumers were empty. The first runs of Groups 1 to 3 passed, apart
+  from `map-dagster-artifacts-east`. A node stop ended that copy at 08:19 UTC, and a manual run
+  started at 08:23 UTC. [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md)
+  Wait: the manual copy, and the first runs of the Group 4 restart CronJobs and
+  `ihv-s3-to-cephfs-nightly` from 02:00 UTC and the sorter at 09:00 UTC on December 9.
 
 - [x] Fix the first code cell of the public sensor export notebook in the Sensor Data profile.
       The kernel starts in `/home/jovyan`, and the cell searched only that folder and its
@@ -275,36 +282,39 @@ done.
     [Full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) Wait:
     the next kube-state-metrics exporter recovery. Namespace access cannot repair the exporter.
 
-- [WAIT] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
-  `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
-  does. The wrapper saves each failed command's log to S3 before Kubernetes removes the Pod,
-  and it sends no message. The three CVAT backups and the three alert-audit backups now use it,
-  and wrapped runs passed. The failed-Job sweeper saves each failed Job's Pods, last 2,000 log
-  lines, and events within five minutes. A Job that fails by exit code keeps its log in that
-  bundle. A deadline failure deletes the running Pod, so its bundle keeps only events. The
-  readback, report, and mirror Jobs set deadlines of up to 20 hours. The wrapper passes
-  `SIGTERM` to its command and uploads the log when the command ends. The round launcher
-  rejects a writer Job with init containers, and the reader must have no env or credentials. On
-  December 6 the user chose to bake the wrapper into the mirror image. CI built `ihv-s3-mirror`
-  `a956b80b` with a wrapper-only `failure-logging.pyz` in `/opt/ihv`. A probe with the writer's
-  security context passed: exit 3 and SIGTERM each uploaded a bundle, and the command saw no S3
-  keys. The repository writer now runs the wrapper with the log-only settings, and the writer
-  and reader pin `a956b80b`. The reader stays unwrapped, because it must have no credentials.
-  The writer usually stops at its deadline, so it will save about one bundle of up to 1 MiB a
-  day. [Wrapper in the writer](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md) The script
-  patched the live writer container at 06:15 UTC on December 7, after the December 6 run ended.
-  The live container matches the committed manifest, apart from server defaults. The CronJob
-  kept its UID and `suspend: false`.
-  [Guard conflict](tmp/tasks/dev/east-mirror-eviction-1203/README.md#wrapper-guard-conflict)
-  Seed copies run from the mirror CronJobs, so the same decision covers the seeds. The 11
-  one-off manifests start no live run. Wrap one only when a task starts it again. Their S3 Jobs
-  already use the same `s3-credentials` Secret.
-  [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
-  [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
-  [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification), and
-  [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) Wait: the first wrapped
-  run, which starts at 10:13 UTC on December 7 and saves its bundle at its deadline, about
-  06:13 UTC on December 8.
+- [x] Wrap the data-protection Jobs with the existing failure-logging wrapper. Use
+      `SEND_FAILURE_ALERTS=0` and `PERSIST_COMMAND_LOGS_ONLY=1`, as `cvat-postgres-tls-health`
+      does. The wrapper saves each failed command's log to S3 before Kubernetes removes the
+      Pod, and it sends no message. The three CVAT backups and the three alert-audit backups
+      now use it, and wrapped runs passed. The failed-Job sweeper saves each failed Job's Pods,
+      last 2,000 log lines, and events within five minutes. A Job that fails by exit code keeps
+      its log in that bundle. A deadline failure deletes the running Pod, so its bundle keeps
+      only events. The readback, report, and mirror Jobs set deadlines of up to 20 hours. The
+      wrapper passes `SIGTERM` to its command and uploads the log when the command ends. The
+      round launcher rejects a writer Job with init containers, and the reader must have no env
+      or credentials. On December 6 the user chose to bake the wrapper into the mirror image.
+      CI built `ihv-s3-mirror` `a956b80b` with a wrapper-only `failure-logging.pyz` in
+      `/opt/ihv`. A probe with the writer's security context passed: exit 3 and SIGTERM each
+      uploaded a bundle, and the command saw no S3 keys. The repository writer now runs the
+      wrapper with the log-only settings, and the writer and reader pin `a956b80b`. The reader
+      stays unwrapped, because it must have no credentials. The writer usually stops at its
+      deadline, so it will save about one bundle of up to 1 MiB a day.
+      [Wrapper in the writer](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md) The script
+      patched the live writer container at 06:15 UTC on December 7, after the December 6 run
+      ended. The live container matches the committed manifest, apart from server defaults. The
+      CronJob kept its UID and `suspend: false`.
+      [Guard conflict](tmp/tasks/dev/east-mirror-eviction-1203/README.md#wrapper-guard-conflict)
+      Seed copies run from the mirror CronJobs, so the same decision covers the seeds. The 11
+      one-off manifests start no live run. Wrap one only when a task starts it again. Their S3
+      Jobs already use the same `s3-credentials` Secret.
+      [CVAT wrapper](tmp/tasks/dev/cvat-east-wrapper-1202-vpWZKDlv/README.md),
+      [inventory](tmp/tasks/dev/data-protection-wrap-1202-Qz5mHt2k/README.md),
+      [exit-code probe](tmp/tasks/dev/failed-job-sweeper-1202-Zp6teAtR/README.md#verification),
+      and [deadline bundles](tmp/tasks/dev/tls-autoscaler-fail-1203/README.md) The first
+      wrapped writer run stopped at its deadline. At 06:52:51 UTC on December 8 the wrapper
+      exited 143 and saved the run's log under `_logs/pod/ihv-cenic/`. The log shows three
+      batches with 0 differences.
+      [First wrapped run](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md#first-wrapped-run-december-8)
   - [x] Wrap the five other data-protection CronJobs: `chirpstack-archive-backup-east`,
         `map-dagster-artifacts-east`, `qdrant-snapshot-east`, `regional-s3-artifacts-central`,
         and `regional-s3-artifacts-east`. At 09:30 UTC on December 3,
@@ -634,7 +644,7 @@ done.
       of the tracked files. [Evidence](tmp/tasks/dev/notebook-build-context-1207/README.md)
 
 - [WAIT] Delete the unused ConfigMap `yolo-profile-notebooks`. The YOLO build Job now uses
-  `yolo-jupyterhub-build-context`. The completed Step 6 build Job refers to the old ConfigMap
-  until its 24-hour TTL ends, after 08:24 UTC on December 8.
-  [Evidence](tmp/tasks/dev/notebook-build-context-1207/README.md#old-configmap) Wait: the
-  user's approval to delete it.
+  `yolo-jupyterhub-build-context`. The Step 6 build Job's 24-hour TTL ended at 08:24 UTC on
+  December 8. At 08:56 UTC no Job, CronJob, Deployment, StatefulSet, or Pod referred to the old
+  ConfigMap. [Evidence](tmp/tasks/dev/notebook-build-context-1207/README.md#old-configmap)
+  Wait: the user's approval to delete it.

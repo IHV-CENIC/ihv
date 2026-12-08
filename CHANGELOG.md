@@ -11,6 +11,11 @@
   route geometries, because PostGIS drops the shared part of an overlapping MultiPolygon. On
   the two March 26 reports, a dry run admits one product from all 452 families of `1335_001`.
   [Route groups](tmp/tasks/map/march26-route-group-1208/README.md)
+- Move the 34 live failure-runtime consumers to `ac170f6a` in five groups, from 03:02 to 09:03
+  UTC. Each server diff before a group changed only the runtime line, and at 09:04 UTC the
+  diffs of all 34 consumers were empty. The first runs of Groups 1 to 3 passed, apart from a
+  Dagster artifacts copy that a node stop ended.
+  [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md)
 - Keep the frontend's connections to the map Services open. The frontend nginx opened a new
   connection for each proxied request. Commit `49205c02` sends Better Auth, Field Capture,
   STAC, and TiTiler requests through `upstream` blocks with `keepalive 16`. An idle connection
