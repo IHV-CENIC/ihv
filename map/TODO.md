@@ -27,8 +27,8 @@ done.
 
 - [WAIT] Confirm one live second run of a Field Capture read. The API log must show
   `Running GET … again after its database connection dropped`, and the same request must
-  return 200. Wait: the next primary restart or network drop, such as the restart that turns on
-  WAL archiving for the map PostGIS primary.
+  return 200. Wait: the next restart or switchover of the map PostGIS primary, or the next
+  network drop.
 
 - [ ] Place the map API Pods near the West database. `map-field-capture-api` has no region
       rule, and on December 8 it ran in Great Plains. The map frontend ran in Korea, and the
