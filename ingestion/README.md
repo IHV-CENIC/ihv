@@ -509,7 +509,8 @@ envelope, resource requirements, and volume-mount fragments. `kubernetes_rclone_
 owns the rclone image, secret, generated configuration volume/mount, S3 bootstrap contract,
 filtered source-download lifecycle, and default low-resource profile shared by I360 publish,
 direct-ODM workspace upload, and full-resolution COG publication containers. Download owners
-retain their source-type filters and larger stage-specific reservations.
+retain their source-type filters and larger stage-specific reservations. Each source download
+writes an rclone progress line each minute and one at its end.
 `direct_odm_batch_job_support.py` owns the direct-ODM namespace, scratch-PVC contract, node
 placement, and processor/retry names. Each stage Job avoids the nodes in the `dagster-runs`
 exclusion profile and prefers `us-west`. There one reader read the West CephFS scratch claim

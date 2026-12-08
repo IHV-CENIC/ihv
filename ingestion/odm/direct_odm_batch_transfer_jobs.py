@@ -37,6 +37,7 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
     volume_mounts,
 )
 from ingestion.kubernetes.kubernetes_rclone_container import (
+    RCLONE_PROGRESS_OPTIONS,
     build_rclone_container,
     build_rclone_source_download_script,
     build_rclone_transfer_job,
@@ -311,7 +312,8 @@ def _group_download_script(
                 f"mkdir -p {destination}\n"
                 f"printf '%s' {shlex.quote(encoded)} | base64 -d | gzip -d > {file_list}\n"
                 f"rclone copy {shlex.quote('s3:ihv-cenic/' + prefix + '/')} {destination} "
-                f"--files-from-raw {file_list} --config /config/rclone/rclone.conf\n"
+                f"--files-from-raw {file_list} --config /config/rclone/rclone.conf "
+                f"{RCLONE_PROGRESS_OPTIONS}\n"
             )
         script += (
             f"find {shlex.quote(member_dir + '/images')} -type f -exec sh -c '"

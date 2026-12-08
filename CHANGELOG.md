@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- Log the progress of the direct-ODM and I360 source downloads. Their `rclone copy` commands
+  had no `--stats` option, so a successful copy printed nothing. On December 8 the March 26
+  download Job ran 90 minutes and left no line about the copy. Each source download now passes
+  `--stats 1m --stats-one-line --stats-log-level NOTICE`.
+  [Evidence](tmp/tasks/map/download-progress-1208/README.md)
 - Deploy the Dagster image `ihv-map-dagster@sha256:6ab0e528…` from commit `3ed38a3b` at 18:13
   UTC. It carries the parallel source reads and the node rules of the stage Jobs. Its first run
   passed. The March 26 local ODM Job started before the deploy and keeps its old spec.

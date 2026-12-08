@@ -25,6 +25,9 @@ _SOURCE_DOWNLOAD_EXCLUDES = (
     "- output/**",
     "- **/output/**",
 )
+# One transfer line each minute and one at the end, at the default log level. Without these
+# options a successful copy prints nothing, so a stopped download leaves no trace of progress.
+RCLONE_PROGRESS_OPTIONS = "--stats 1m --stats-one-line --stats-log-level NOTICE"
 
 
 def rclone_config_volume() -> dict[str, Any]:
@@ -112,8 +115,8 @@ def build_rclone_source_download_script(
         max_depth: Optional source recursion limit. One selects only root files.
 
     Returns:
-        POSIX shell that resets the workspace, performs the filtered copy, and fails when the
-        required source file is absent.
+        POSIX shell that resets the workspace, performs the filtered copy with progress lines,
+        and fails when the required source file is absent.
     """
 
     destination = f"{workdir.rstrip('/')}/{destination_name.strip('/')}"
@@ -137,7 +140,7 @@ def build_rclone_source_download_script(
         f"rclone copy{' --max-depth ' + str(max_depth) if max_depth is not None else ''} "
         f"{shlex.quote(source)} "
         f"{shlex.quote(destination)} \\\n"
-        "  --config /config/rclone/rclone.conf"
+        f"  --config /config/rclone/rclone.conf {RCLONE_PROGRESS_OPTIONS}"
         f"{filter_options}\n"
         f'test -n "$(find {shlex.quote(destination)} -type f{required_name} -print -quit)"\n'
     )
@@ -197,6 +200,7 @@ def build_rclone_container(
 
 
 __all__ = [
+    "RCLONE_PROGRESS_OPTIONS",
     "build_rclone_container",
     "build_rclone_source_download_script",
     "build_rclone_transfer_job",

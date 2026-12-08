@@ -56,6 +56,13 @@ done.
   the `dagster-runs` exclusion profile, and it should run in `us-west` when a node there fits.
   Wait: the March 26 COG Job after its local ODM Job ends, or the next admitted product.
 
+- [/] Log the progress of the direct-ODM source downloads. On December 8 the March 26 download
+  Job copied 17 GB to the West CephFS claim from 09:55 to 11:25 UTC, and its log has no line
+  about the copy. The download in the local ODM Pod left an empty log. A stop in a download
+  leaves no trace of its progress. Both download paths now write an rclone progress line each
+  minute and one at the end. [Evidence](../tmp/tasks/map/download-progress-1208/README.md)
+  Next: deploy the Dagster image. Then check the progress lines of the next download.
+
 - [x] Place the map API Pods near the West database. On December 8 the frontend, the Field
       Capture API, and Better Auth moved to SDSU with a preferred `us-west` rule. STAC reads
       the East cluster and TiTiler reads S3 West, which is about 50 ms from each region, so

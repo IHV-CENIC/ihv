@@ -76,6 +76,7 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
         "volume_mounts",
     ]
     assert kubernetes_rclone_container.__all__ == [
+        "RCLONE_PROGRESS_OPTIONS",
         "build_rclone_container",
         "build_rclone_source_download_script",
         "build_rclone_transfer_job",
