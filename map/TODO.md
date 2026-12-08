@@ -118,8 +118,9 @@ done.
         areas in turns. Find the attempt boundaries. The pair covers 0.6% of Big 2, so Big 2 is
         not a candidate for that date. Each capture is one whole attempt of one Big 3 + Big 4
         route. `1402_002` has a blur run, so `1335_001` is the better attempt. Neither has RTK.
-  - [/] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
-    field product from `1335_001`. The user approved all three on December 7.
+  - [WAIT] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
+    field product from `1335_001`. The user approved all three on December 7. Wait: the
+    subtasks below.
     [Selections](../tmp/tasks/map/source-selection-1205/README.md#reviewed-selection-record-on-december-7)
     - [x] Build a reviewed source-selection record that discovery reads, because launch
           exclusions cannot drop a whole area visit. Discovery now reads `source_selections`
@@ -132,15 +133,20 @@ done.
           captures, and both started ODM.
           [Deployment](../tmp/tasks/map/source-selection-1205/README.md#deployment-on-december-7)
     - [WAIT] Check that the July 13 Big 2 and Big 3 products complete, pass map readback, and
-      become public. Wait: ODM processing, which started on December 7.
-    - [/] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`. Planning,
-      coverage review, and STAC must accept two route boundaries. The public raster
+      become public. On December 8 the Big 3 product `32a0a597…` passed map readback, and
+      public STAC lists it with a route coverage of 97.6%.
+      [Big 3](../tmp/tasks/map/source-selection-1205/july13-products-state-0937.json) Wait: the
+      ODM run of the Big 2 product, which started at 08:44 UTC on December 8.
+    - [WAIT] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`.
+      Planning, coverage review, and STAC must accept two route boundaries. The public raster
       `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the user
       what to do with it after the new product passes. A reviewed selection can now name a
-      group of Big routes. On the two March 26 reports, a dry run admits one product from all
-      452 families of `1335_001`, with fields C3, C8, F, and Q.
-      [Route groups](../tmp/tasks/map/march26-route-group-1208/README.md) Next: deploy the
-      Dagster image, add the March 26 entry to the policy, and check the next tick.
+      group of Big routes. At 09:33 UTC on December 8 Dagster moved to the route-group image,
+      and at 09:47 UTC the policy gained the March 26 entry. The next run admitted product
+      `b22371747acc526d` from all 452 families of `1335_001`, and its download started at 09:55
+      UTC.
+      [Policy and admission](../tmp/tasks/map/march26-route-group-1208/README.md#policy-on-december-8)
+      Wait: the ODM processing, map readback, and publication of the product.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping
@@ -168,10 +174,13 @@ done.
     area plan before catalog publication. Wait: a new Big source. The newest source is from
     September 25.
 
-- [ ] Decide whether discovery holds a route group whose visit includes a whole visit of
+- [x] Decide whether discovery holds a route group whose visit includes a whole visit of
       another Big route. The group keeps a pass over another route as context, with no size
       limit, and that pass can also form its own product. On March 26 the pass over Big 2 is 9
-      of 452 families, and Big 2 stays held.
+      of 452 families, and Big 2 stays held. Decision: no hold. A route group exists only
+      through a reviewed selection, and that review checks the attempt boundaries of each
+      capture. A family count cannot tell a crossing from a whole visit, because the March 26
+      crossing already has 9 families, three times the minimum visit.
       [Route groups](../tmp/tasks/map/march26-route-group-1208/README.md#review)
 
 - [x] Split `tests/ingestion/test_survey_area_pipeline.py` by owner. It held 584 lines before

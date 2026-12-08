@@ -2,6 +2,14 @@
 
 ## 2026-12-08
 
+- Deploy the Dagster image with route groups, `ihv-map-dagster@sha256:5763c344…` from commit
+  `6263d8f8`, at 09:33 UTC. Its first run passed. At 09:47 UTC the survey policy gained the
+  approved March 26 Big 3 + Big 4 entry. The next run admitted product `b22371747acc526d` from
+  all 452 families of `1335_001`, and its download started at 09:55 UTC.
+  [Deploy](tmp/tasks/map/dagster-deploy-5763c344-1208/README.md) and
+  [admission](tmp/tasks/map/march26-route-group-1208/README.md#policy-on-december-8)
+- The July 13 Big 3 product from `1134_003` passed map readback, and public STAC lists it with
+  a route coverage of 97.6%. The July 13 Big 2 product runs ODM since 08:44 UTC.
 - Split the survey-area pipeline tests by owner. The policy and reviewed-record tests moved to
   `tests/ingestion/test_survey_area_policy.py`, and the shared tick context and policy helpers
   to `tests/support/survey_area_pipeline_support.py`. The pipeline tests fell from 619 to 439
