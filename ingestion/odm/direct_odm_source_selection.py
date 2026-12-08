@@ -19,6 +19,7 @@ import zlib
 from typing import Any
 
 from common.io.json_helpers import canonical_json_bytes
+from ingestion.odm.direct_odm_source_reads import parallel_map_script
 
 SOURCE_SELECTION_REPORT = "odm-selected-source-review.json"
 _BANDS = frozenset({"RGB", "Green", "Red", "RedEdge", "NIR"})
@@ -252,10 +253,11 @@ def selection_preflight_script(entry: Mapping[str, Any], workdir: str) -> str:
         "        or photo.get('capture_uuid') != item['capture_uuid']\n"
         "        or photo.get('band_name') != item['band']):\n"
         "        raise SystemExit('Selected native family identity differs')\n"
+        "def _check_source_etag(item):\n"
         "    digest = hashlib.md5()\n"
         "    multipart = item.get('etag_part_size')\n"
         "    parts = []\n"
-        "    with path.open('rb') as stream:\n"
+        "    with (root / 'images' / item['name']).open('rb') as stream:\n"
         "        for chunk in iter(lambda: stream.read(multipart or 8 * 1024 * 1024), b''):\n"
         "            if multipart: parts.append(hashlib.md5(chunk).digest())\n"
         "            else: digest.update(chunk)\n"
@@ -263,6 +265,9 @@ def selection_preflight_script(entry: Mapping[str, Any], workdir: str) -> str:
         "              if multipart else digest.hexdigest())\n"
         "    if actual != item['etag'].strip(chr(34)):\n"
         "        raise SystemExit('Selected source content differs from its reviewed ETag')\n"
+        + parallel_map_script()
+        + "_parallel_map(_check_source_etag, expected,\n"
+        "              'Selected source files checked against their ETags')\n"
         f"review = {{'selection_sha256': {selected.digest!r},\n"
         "          'images_verified': len(expected), 'source_objects': expected}\n"
         f"output = root / {SOURCE_SELECTION_REPORT!r}\n"

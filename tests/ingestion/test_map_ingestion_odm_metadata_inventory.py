@@ -4,6 +4,7 @@ import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
+import re
 import subprocess
 
 import pytest
@@ -14,6 +15,7 @@ from ingestion.odm.direct_odm_metadata_job import (
     verify_metadata_script,
 )
 from ingestion.odm.direct_odm_rtk_summary import (
+    SOURCE_MANIFEST_NAME,
     SourceRtkSummaryError,
     bind_published_rtk_summary,
     position_review_hold_reason,
@@ -112,6 +114,45 @@ def test_hash_manifest_rejects_source_and_cache_changes(tmp_path: Path) -> None:
     cache_failure = subprocess.run(["bash", "-ec", check], capture_output=True, text=True)
     assert cache_failure.returncode != 0
     assert "metadata cache changed" in cache_failure.stderr
+
+
+def test_hash_manifest_logs_progress_and_keeps_path_order(tmp_path: Path) -> None:
+    """Log the start, each 100th file, and the last file, and keep rows in path order."""
+    images = tmp_path / "images"
+    (images / "sub").mkdir(parents=True)
+    names = [
+        f"sub/{index:03d}.JPG" if index % 2 else f"{index:03d}.JPG" for index in range(250)
+    ]
+    for index, name in enumerate(names):
+        (images / name).write_bytes(f"source-{index}".encode() * (index + 1))
+    (tmp_path / "images.json").write_text(
+        json.dumps([{"filename": Path(name).name, "pitch": 0} for name in names])
+    )
+
+    result = subprocess.run(
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_rgb_image"),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    counts = re.findall(r"Source files hashed with SHA-256: (\d+) of 250", result.stderr)
+    assert counts == ["0", "100", "200", "250"]
+    expected = [
+        [
+            path.relative_to(images).as_posix(),
+            path.stat().st_size,
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+        ]
+        for path in sorted(images.rglob("*"))
+        if path.is_file()
+    ]
+    manifest = json.loads((tmp_path / SOURCE_MANIFEST_NAME).read_text())
+    assert manifest["files"] == expected
 
 
 @pytest.mark.parametrize("asset_class", ["drone_rgb_image", "drone_multispectral"])

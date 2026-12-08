@@ -30,6 +30,23 @@ done.
   return 200. Wait: the next restart or switchover of the map PostGIS primary, or the next
   network drop.
 
+- [/] Shorten the silent hash phase of the ODM metadata stage, and log its progress. On
+  December 8 the March 26 metadata Pod read 1,808 images (17 GB) two times from the West CephFS
+  claim. This took 4 hours 16 minutes, with no log line and almost no CPU. A stop in this phase
+  leaves no trace of its progress. On the claim one reader read 6.97 MB/s in `us-west` and 1.76
+  MB/s in `us-east`. Eight readers read 62.11 and 15.05 MB/s. Both hash passes now use eight
+  readers and log their progress.
+  [Evidence](../tmp/tasks/map/metadata-hash-phase-1208/README.md) Next: deploy the Dagster
+  image. Then check the phase time and the progress lines on the next metadata run.
+
+- [ ] Give the ODM stage Jobs the `dagster-runs` node exclusions and a preferred `us-west`
+      rule. The pipeline builds these Jobs in code with a `nodeSelector` only, so neither rule
+      reaches them. On December 8 the March 26 metadata Pod ran on `pas.loui.net.internet2.edu`
+      in `us-east`, which the `dagster-runs` profile excludes. One reader in `us-east` read the
+      West CephFS claim four times slower than one reader in `us-west`. Next: list the stage
+      Jobs that mount the claim.
+      [Probe](../tmp/tasks/map/metadata-hash-phase-1208/README.md#probe)
+
 - [x] Place the map API Pods near the West database. On December 8 the frontend, the Field
       Capture API, and Better Auth moved to SDSU with a preferred `us-west` rule. STAC reads
       the East cluster and TiTiler reads S3 West, which is about 50 ms from each region, so

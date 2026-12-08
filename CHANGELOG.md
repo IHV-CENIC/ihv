@@ -2,6 +2,13 @@
 
 ## 2026-12-08
 
+- Read the ODM source images with eight parallel readers in both hash passes, and log their
+  progress. On December 8 the March 26 metadata Pod in `us-east` read 1,808 images (17 GB) two
+  times from the West CephFS claim. This took 4 hours 16 minutes and wrote no log line. A probe
+  on the claim read 6.97 MB/s with one reader and 62.11 MB/s with eight readers in `us-west`.
+  Each pass now writes a line before its first read, after each 100th image, and after the last
+  image. The local ODM stage runs the same two passes on its local disk.
+  [Evidence](tmp/tasks/map/metadata-hash-phase-1208/README.md)
 - Review the 24 node exclusion rules due December 9 one day early. 22 of the 23 nodes still
   showed their fault in Prometheus. On `gdc-mren-dtn.scidmz.northwestern.edu` a native DNS
   probe timed out to the CoreDNS Pod on `ps-sdmz.southalabama.edu` in all 10 rounds, the same

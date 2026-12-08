@@ -530,6 +530,8 @@ reachability, range-read, TiTiler metadata, and GDAL spatial-evidence policy use
 machine and selected-set registration. `direct_odm_batch_process_scripts.py` owns the ordinary
 full-workspace processor invocation and dispatches explicitly selected recovery strategies.
 `direct_odm_gdal_preflight.py` owns the GDAL capability check shared by every processor path.
+`direct_odm_source_reads.py` reads the source images with eight parallel readers in the two
+hash passes of the metadata and local ODM stages. It also writes their progress lines.
 `direct_odm_orthophoto_recovery.py` validates measured settings and selects the approved
 strategy. `direct_odm_orthophoto_sequential.py` renders one aligned band at a time.
 `direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.

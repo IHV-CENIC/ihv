@@ -23,7 +23,7 @@ from tests.support.direct_odm_selection_test_support import selected_entry
 def test_native_preflight_checks_selected_bytes_and_capture_identity(
     tmp_path: Path, change: str | None
 ) -> None:
-    """A real generated script rejects changed bytes, UUIDs and unselected images."""
+    """A generated script logs progress and rejects changed bytes, UUIDs and extra images."""
     entry = selected_entry()
     selection = selected_source_inventory(entry)
     assert selection is not None
@@ -54,6 +54,9 @@ def test_native_preflight_checks_selected_bytes_and_capture_identity(
         report = json.loads((tmp_path / "odm-selected-source-review.json").read_text())
         assert report["selection_sha256"] == selection.digest
         assert report["images_verified"] == 8
+        label = "Selected source files checked against their ETags"
+        assert f"{label}: 0 of 8" in result.stderr
+        assert f"{label}: 8 of 8 after" in result.stderr
 
 
 @pytest.mark.parametrize("failure", ["report", "bytes"])

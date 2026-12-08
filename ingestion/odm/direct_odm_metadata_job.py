@@ -29,6 +29,7 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
 )
+from ingestion.odm.direct_odm_source_reads import parallel_map_script
 from ingestion.odm.direct_odm_source_selection import (
     native_selection_command,
     selection_preflight_script,
@@ -263,16 +264,25 @@ def _metadata_review_script(asset_class: str) -> str:
 
 
 def _source_hash_rows_script() -> str:
-    """Build the same ordered byte digest rows for cache creation and admission."""
+    """Return Python code that builds the byte digest rows for cache creation and admission.
+
+    Returns:
+        Python code that sets ``rows`` in sorted path order. Parallel readers and progress
+        lines come from :func:`parallel_map_script`.
+    """
 
     return (
-        "rows = []\n"
-        "for path in sorted(p for p in images.rglob('*') if p.is_file()):\n"
+        "def _source_hash_row(path):\n"
         "    digest = hashlib.sha256()\n"
         "    with path.open('rb') as stream:\n"
         "        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b''):\n"
         "            digest.update(chunk)\n"
-        "    rows.append([path.relative_to(images).as_posix(), path.stat().st_size, digest.hexdigest()])\n"
+        "    return [path.relative_to(images).as_posix(), path.stat().st_size,\n"
+        "            digest.hexdigest()]\n"
+        + parallel_map_script()
+        + "rows = _parallel_map(_source_hash_row,\n"
+        "                     sorted(p for p in images.rglob('*') if p.is_file()),\n"
+        "                     'Source files hashed with SHA-256')\n"
     )
 
 
