@@ -132,12 +132,12 @@ done.
           policy file. On December 7 the next run admitted both products with the approved
           captures, and both started ODM.
           [Deployment](../tmp/tasks/map/source-selection-1205/README.md#deployment-on-december-7)
-    - [WAIT] Check that the July 13 Big 2 and Big 3 products complete, pass map readback, and
-      become public. On December 8 the Big 3 product `32a0a597…` passed map readback, and
-      public STAC lists it with a route coverage of 97.6%.
-      [Big 3](../tmp/tasks/map/source-selection-1205/july13-products-state-0937.json) The Big 2
-      ODM run started at 08:44 UTC on December 8, and its processing ended at 11:42 UTC. Wait:
-      the upload, COG, map readback, and publication of the Big 2 product.
+    - [x] Check that the July 13 Big 2 and Big 3 products complete, pass map readback, and
+          become public. On December 8 both passed map readback, and public STAC lists both:
+          Big 3 `32a0a597…` with a route coverage of 97.6%, and Big 2 `6d41a03d…` with 97.56%
+          at 13:23 UTC.
+          [Big 3](../tmp/tasks/map/source-selection-1205/july13-products-state-0937.json) and
+          [Big 2](../tmp/tasks/map/source-selection-1205/README.md#big-2-publication-on-december-8)
     - [WAIT] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`.
       Planning, coverage review, and STAC must accept two route boundaries. The public raster
       `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the user

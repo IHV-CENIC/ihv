@@ -52,7 +52,10 @@
   [Deploy](tmp/tasks/map/dagster-deploy-5763c344-1208/README.md) and
   [admission](tmp/tasks/map/march26-route-group-1208/README.md#policy-on-december-8)
 - The July 13 Big 3 product from `1134_003` passed map readback, and public STAC lists it with
-  a route coverage of 97.6%. The July 13 Big 2 product runs ODM since 08:44 UTC.
+  a route coverage of 97.6%. The July 13 Big 2 product from `1007_001` and `1059_002` also
+  passed: its ODM run went from 08:44 to 12:37 UTC, the COG stage wrote 7.7 GB, and public STAC
+  lists it since 13:23 UTC with a route coverage of 97.56%.
+  [Big 2](tmp/tasks/map/source-selection-1205/README.md#big-2-publication-on-december-8)
 - Split the survey-area pipeline tests by owner. The policy and reviewed-record tests moved to
   `tests/ingestion/test_survey_area_policy.py`, and the shared tick context and policy helpers
   to `tests/support/survey_area_pipeline_support.py`. The pipeline tests fell from 619 to 439
