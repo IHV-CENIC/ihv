@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+- Measure the June 1, 2026 Pix4D RGB and NDVI rasters within Big 1 to Big 4. The RGB raster
+  passes the 99% gate in each boundary. An audited write labels the NDVI raster
+  `GIS - NDVI - All (Big 3 97% coverage)` in its record and STAC item. H4
+  `DJI_202512161333_007` has no validity mask, so its label waits for the deferred December 16,
+  2025 H4 task.
+  [Measurements](tmp/tasks/map/raster-coverage-label-1208/README.md#the-three-unmeasured-rasters-on-december-8)
 - Make the East Dagster artifacts copy log its progress. rclone writes its `--stats` lines at
   INFO level, and its default log level is NOTICE. So two copies that node stops ended on
   December 8 left empty logs. The four rclone commands of `map-dagster-artifacts-east` now also

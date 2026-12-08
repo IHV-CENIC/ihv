@@ -473,8 +473,17 @@ done.
           13, 2025, and for Ce and H4 on December 16, 2025. The five December 17, 2025 Cd
           flights reach 92.42%. [Labels](../tmp/tasks/map/raster-coverage-label-1208/README.md)
           and [same-day union](../tmp/tasks/map/raster-coverage-union-1207/README.md)
-    - [ ] Give the June 1 NDVI and Pix4D rasters a boundary and H4 `DJI_202512161333_007` a
-          validity mask. Then measure and label them like the other 39.
+    - [x] Measure and label the June 1 NDVI and Pix4D rasters like the other 39. On December 8
+          the review measured both within Big 1 to Big 4. The Pix4D RGB raster passes with
+          99.99% or more. An audited write labels the NDVI raster
+          `GIS - NDVI - All (Big 3 97% coverage)`.
+          [June 1](../tmp/tasks/map/raster-coverage-label-1208/README.md#june-1-pix4d-and-ndvi)
+    - [WAIT] Measure and label H4 `DJI_202512161333_007`. Its four float32 bands have no
+      validity mask: no alpha band, no nodata value, and no internal mask. At overview level 6,
+      50.2% of its pixels are 0 and 45.9% are 2^32. The deferred task "Reconcile the December
+      16, 2025 H4 full-resolution COG" below owns its valid-pixel rule. Wait: the user resumes
+      pre-2026 work.
+      [H4](../tmp/tasks/map/raster-coverage-label-1208/README.md#h4-dji_202512161333_007)
     - [x] Deploy a Dagster image that includes commit `286546d9`. On December 8 at 02:23 UTC,
           between two batch runs, `ihv-map-dagster@sha256:64a4aa15…` replaced `93a920bd…`. The
           first run on it passed. [Deploy](../tmp/tasks/map/dagster-deploy-1208/README.md)
