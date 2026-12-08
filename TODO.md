@@ -120,12 +120,13 @@ done.
 
 - [WAIT] Move the live failure-runtime consumers to `ac170f6a`. The repository pins it since
   `19c11d33`. All five groups moved from 03:02 to 09:03 UTC on December 8, and at 09:04 UTC the
-  server diffs of all 34 consumers were empty. The first runs of Groups 1 to 3 passed, apart
-  from `map-dagster-artifacts-east`. Node stops ended that copy at 08:19 UTC and the manual
-  copy at 10:23 UTC. A second manual copy started at 10:27 UTC. The copy now logs its progress.
+  server diffs of all 34 consumers were empty. The first runs of Groups 1 to 3 passed. Node
+  stops ended the first two `map-dagster-artifacts-east` copies at 08:19 and 10:23 UTC. A third
+  copy ran from 10:27 to 17:53 UTC and found 0 differences in 146,541 files. The copy now logs
+  its progress.
   [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md#dagster-copy-on-december-8)
-  Wait: the second manual copy, and the first runs of the Group 4 restart CronJobs and
-  `ihv-s3-to-cephfs-nightly` from 02:00 UTC and the sorter at 09:00 UTC on December 9.
+  Wait: the first runs of the Group 4 restart CronJobs and `ihv-s3-to-cephfs-nightly` from
+  02:00 UTC and the sorter at 09:00 UTC on December 9.
 
 - [x] Fix the first code cell of the public sensor export notebook in the Sensor Data profile.
       The kernel starts in `/home/jovyan`, and the cell searched only that folder and its
