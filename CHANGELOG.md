@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+- Test that the Dagster webserver, the daemon, and the run launcher `job_image` pin one
+  `ihv-map-dagster` digest. Each deploy changes the three pins by hand, and a changed daemon
+  pin now fails the test.
 - Deploy the Dagster image with route groups, `ihv-map-dagster@sha256:5763c344…` from commit
   `6263d8f8`, at 09:33 UTC. Its first run passed. At 09:47 UTC the survey policy gained the
   approved March 26 Big 3 + Big 4 entry. The next run admitted product `b22371747acc526d` from

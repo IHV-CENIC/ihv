@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
+
+import yaml
 
 
 def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> None:
@@ -235,3 +238,36 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     ) in build_script
     assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest
+
+
+def test_dagster_services_and_run_pods_pin_one_image() -> None:
+    """The webserver, the daemon, and each run Pod must load one image revision.
+
+    A deploy changes the run launcher ``job_image`` and both Deployment images by hand.
+    """
+    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    documents = [doc for doc in yaml.safe_load_all(manifest) if doc]
+    (instance,) = [
+        doc
+        for doc in documents
+        if doc["kind"] == "ConfigMap" and "dagster.yaml" in doc.get("data", {})
+    ]
+    launcher = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"]
+    deployments = {
+        doc["metadata"]["name"]: [
+            c["image"] for c in doc["spec"]["template"]["spec"]["containers"]
+        ]
+        for doc in documents
+        if doc["kind"] == "Deployment"
+    }
+
+    assert set(deployments) == {"map-dagster-webserver", "map-dagster-daemon"}
+    images = {
+        launcher["job_image"],
+        *(image for pins in deployments.values() for image in pins),
+    }
+    assert len(images) == 1, images
+    assert re.fullmatch(
+        r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:[0-9a-f]{64}",
+        images.pop(),
+    )

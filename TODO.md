@@ -543,9 +543,15 @@ done.
   readback Job manifests. Wait: the CVAT backend backup runs at 06:07, 06:17, and 06:27 UTC on
   December 9. [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md)
 
-- [ ] Add a test that the three `ihv-map-dagster` pins in `ingestion/dagster/k8s/dagster.yaml`
+- [x] Add a test that the three `ihv-map-dagster` pins in `ingestion/dagster/k8s/dagster.yaml`
       match: the run launcher `job_image`, the webserver, and the daemon. Each deploy changes
-      all three by hand, and no test compares them.
+      all three by hand. `test_dagster_services_and_run_pods_pin_one_image` now fails when one
+      pin differs, as a changed daemon pin showed.
+
+- [ ] Give the Dagster tests one loader for `ingestion/dagster/k8s/dagster.yaml` and its
+      instance ConfigMap. Seven modules in `tests/ingestion/dagster/` each parse the manifest
+      and the `dagster.yaml` text of the ConfigMap, with small differences. Put the loader in
+      `tests/support/map_ingestion_dagster_test_support.py`.
 
 ## Deferred
 
