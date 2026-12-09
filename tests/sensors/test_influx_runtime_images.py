@@ -10,6 +10,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from tests.support.influx_runtime_test_support import prepend_image_source_dirs
+
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "sensors/influxdb/runtime"
@@ -19,8 +21,7 @@ RUNTIME = ROOT / "sensors/influxdb/runtime"
 def runtime(monkeypatch: pytest.MonkeyPatch):
     """Import standalone programs without starting their deployed main loops."""
     monkeypatch.setenv("INFLUX_TOKEN", "test-token")
-    monkeypatch.syspath_prepend(str(RUNTIME))
-    monkeypatch.syspath_prepend(str(RUNTIME.parent))
+    prepend_image_source_dirs(monkeypatch)
     return {
         name: runpy.run_path(str(RUNTIME / f"{name}.py"), run_name="test_runtime")
         for name in ("bridge", "snapshot_metadata", "reconcile_standby", "watchdog")

@@ -310,6 +310,12 @@ done.
 
 ### Maintenance
 
+<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 16: post InfluxDB watchdog Events through the shared Kubernetes service-account client -->
+
+- [/] Run a simplify/docs pass of up to 25 slices. Prefer refactors that span modules. Commit
+  each slice after its focused tests pass. Run the full suite after each fifth slice and at the
+  end. CHANGELOG.md records each slice.
+
 - [ ] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
       kept behavior, so the running images stay correct until then. The
       [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the two

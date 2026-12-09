@@ -2,6 +2,14 @@
 
 ## 2026-12-09
 
+- Gave the InfluxDB watchdog the shared Kubernetes service-account client for its Event post.
+  The watchdog built its own token read, TLS context, and POST request, so it kept a second
+  copy of the cluster CA workaround. `emit_event` now calls `KubernetesServiceAccountClient`,
+  and the runtime image copies `k8s/runtime/k8s_service_account.py` into `/app`. The client
+  reads the HTTPS port variable, which is also 443 in the cluster. A failed post still writes a
+  log line and does not fail the run, and two new tests prove both results. The runtime tests
+  now read their import path from `image-sources.list`. The three watchdog CronJobs use this
+  code after the next runtime image build.
 - Gave the live map catalog one schema module and removed a query helper with one caller. The
   ordered DDL plan and the `initialize_live_catalog_schema` function now share
   `ingestion/catalog/live_catalog_schema.py`, and the separate plan module is gone. The plan

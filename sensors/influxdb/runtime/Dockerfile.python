@@ -10,6 +10,7 @@ RUN python -m venv "${VIRTUAL_ENV}" \
     && python -m pip check
 COPY sensors/influxdb/runtime/*.py /app/
 COPY sensors/influxdb/sensor_notebook_sources.py /app/
+COPY k8s/runtime/k8s_service_account.py /app/
 WORKDIR /app
 RUN python -m compileall -q /app \
     && INFLUX_TOKEN=image-build python -c "import runpy; [runpy.run_path('/app/' + name, run_name='image_check') for name in ('bridge.py', 'snapshot_metadata.py', 'reconcile_standby.py', 'watchdog.py')]"

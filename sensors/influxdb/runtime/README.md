@@ -249,8 +249,12 @@ the CronJobs supply `INFLUX_TOKEN`, so each program keeps its own configuration 
 token it holds.
 
 The image copies every `.py` file in this directory into `/app` and starts each program by
-path. A runtime program can import a sibling module here, and cannot import code from the rest
-of the repository. Add each new file to `image-sources.list`.
+path. It also copies two shared modules into `/app`: the sensor source contract
+`sensor_notebook_sources.py` and the Kubernetes service-account client
+`k8s_service_account.py`. The watchdog posts its Kubernetes Event through that client, which
+reads the projected token and cluster CA. A runtime program imports these modules by their flat
+names in the image and by their package paths in the repository. Add each new file to
+`image-sources.list`.
 
 ## Independent metadata destinations
 

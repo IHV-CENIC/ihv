@@ -12,6 +12,7 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
+from tests.support.influx_runtime_test_support import prepend_image_source_dirs
 from tests.support.influx_runtime_test_support import watchdog as watchdog
 
 
@@ -53,13 +54,48 @@ def test_mode_selects_only_its_dependencies(
     assert bool(watchdog.problems) is fails
 
 
+def test_event_posts_through_the_service_account_client(watchdog, monkeypatch, capsys):
+    """A run result reaches the Kubernetes Events API through the shared client."""
+    requests = []
+
+    class Client:
+        def request(self, path, **options):
+            requests.append((path, options))
+
+    monkeypatch.setattr(
+        watchdog, "KubernetesServiceAccountClient", Mock(from_environment=Client)
+    )
+    watchdog.emit_event("InfluxWatchdogFailed", "x" * 1000, "Warning")
+    ((path, options),) = requests
+    assert path == f"/api/v1/namespaces/{watchdog.NAMESPACE}/events"
+    assert options["method"] == "POST"
+    assert options["content_type"] == "application/json"
+    event = options["payload"]
+    assert (event["reason"], event["type"]) == ("InfluxWatchdogFailed", "Warning")
+    assert event["message"] == "x" * 900
+    assert event["involvedObject"] == {
+        "kind": "Service",
+        "namespace": watchdog.NAMESPACE,
+        "name": "nrp-thingsboard-influxdb-influxdb2",
+    }
+    assert "k8s event emitted: InfluxWatchdogFailed" in capsys.readouterr().out
+
+
+def test_event_failure_does_not_fail_the_run(watchdog, monkeypatch, capsys):
+    """A missing service-account mount is logged, and the watchdog result stands."""
+    missing = Mock(side_effect=OSError("no token"))
+    monkeypatch.setattr(
+        watchdog, "KubernetesServiceAccountClient", Mock(from_environment=missing)
+    )
+    watchdog.emit_event("InfluxWatchdogPassed", "all 6 checks passed", "Normal")
+    assert "(could not emit k8s event: no token)" in capsys.readouterr().out
+
+
 def test_snapshot_mode_import_needs_no_secret(monkeypatch):
     """A credential-free regional job can load its real standalone entry point."""
     monkeypatch.delenv("INFLUX_TOKEN", raising=False)
     monkeypatch.setenv("WATCHDOG_MODE", "snapshots")
-    monkeypatch.syspath_prepend(str(RUNTIME))
-    # The runtime image also copies this shared source contract beside the scripts.
-    monkeypatch.syspath_prepend(str(RUNTIME.parent))
+    prepend_image_source_dirs(monkeypatch)
     namespace = runpy.run_path(str(RUNTIME / "watchdog.py"), run_name="snapshot_test")
     assert namespace["TOKEN"] == ""
 

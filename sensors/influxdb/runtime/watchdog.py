@@ -27,7 +27,6 @@ import json
 import gzip
 import urllib.request
 import urllib.parse
-import ssl
 from datetime import datetime, timezone, timedelta
 
 from influxdb_client import InfluxDBClient
@@ -35,12 +34,16 @@ from influxdb_client import InfluxDBClient
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
+    from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
+
     from . import bridge, bridge_store
     from .active_field_sources import active_fields
     from .field_freshness import field_query, freshness_problems
     from .metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
     from .runtime_support import api, log, utc_second_stamp
 else:
+    from k8s_service_account import KubernetesServiceAccountClient
+
     import bridge
     import bridge_store
     from active_field_sources import active_fields
@@ -344,39 +347,40 @@ def check_bridge():
 
 
 def emit_event(reason, message, etype):
-    """Best effort Kubernetes Event so failures surface in kubectl/dashboards."""
+    """Post one best-effort Kubernetes Event, and never fail the run for it.
+
+    The Event makes a result visible in kubectl and dashboards, not only in the Pod log.
+
+    Args:
+        reason: Event reason, such as ``InfluxWatchdogFailed``.
+        message: Event text. The Event keeps its first 900 characters.
+        etype: Kubernetes Event type, ``Normal`` or ``Warning``.
+    """
+
+    now = utc_second_stamp(datetime.now(timezone.utc))
+    body = {
+        "metadata": {"generateName": "influx-watchdog-"},
+        "involvedObject": {
+            "kind": "Service",
+            "namespace": NAMESPACE,
+            "name": "nrp-thingsboard-influxdb-influxdb2",
+        },
+        "reason": reason,
+        "message": message[:900],
+        "type": etype,
+        "source": {"component": "influx-watchdog"},
+        "firstTimestamp": now,
+        "lastTimestamp": now,
+        "count": 1,
+    }
     try:
-        sa = "/var/run/secrets/kubernetes.io/serviceaccount"
-        with open(f"{sa}/token") as fh:
-            tok = fh.read()
-        host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
-        port = os.environ.get("KUBERNETES_SERVICE_PORT", "443")
-        now = utc_second_stamp(datetime.now(timezone.utc))
-        body = {
-            "metadata": {"generateName": "influx-watchdog-"},
-            "involvedObject": {
-                "kind": "Service",
-                "namespace": NAMESPACE,
-                "name": "nrp-thingsboard-influxdb-influxdb2",
-            },
-            "reason": reason,
-            "message": message[:900],
-            "type": etype,
-            "source": {"component": "influx-watchdog"},
-            "firstTimestamp": now,
-            "lastTimestamp": now,
-            "count": 1,
-        }
-        req = urllib.request.Request(
-            f"https://{host}:{port}/api/v1/namespaces/{NAMESPACE}/events",
+        KubernetesServiceAccountClient.from_environment().request(
+            f"/api/v1/namespaces/{NAMESPACE}/events",
             method="POST",
-            data=json.dumps(body).encode(),
-            headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
+            payload=body,
+            response_json=False,
+            content_type="application/json",
         )
-        ctx = ssl.create_default_context(cafile=f"{sa}/ca.crt")
-        # The cluster CA omits AKI. Keep CA and hostname checks on Python 3.14.
-        ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
-        urllib.request.urlopen(req, timeout=20, context=ctx).read()
         log(f"k8s event emitted: {reason}")
     except Exception as e:
         log(f"(could not emit k8s event: {e})")
