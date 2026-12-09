@@ -150,9 +150,9 @@ The bridge and the digest read the same scope settings once for each run, as one
 value from `prometheus_alert_scope`: `PROMETHEUS_ALERT_NAMESPACE`,
 `PROMETHEUS_ALERT_NAMESPACES`, `PROMETHEUS_ALERT_TEAM`, and `PROMETHEUS_ALERT_STATE_OWNER`. The
 last one names the bridge CronJob. That CronJob holds the bridge state, and both scoped queries
-exclude its own alerts. A blank namespace list selects `nrp-thingsboard`. The query settings reject a
-list that names no namespace. The bridge records that error as a query outage, and the digest
-run fails.
+exclude its own alerts. A blank namespace list selects `nrp-thingsboard`.
+`AlertScope.require_namespaces` rejects a list that names no namespace. The bridge records that
+error as a query outage, and the digest run fails before it reads its state.
 
 Before this routing, the bridge sent immediate messages for every severity. A one-time
 migration cleared those warning records. On December 9, 2026, the live bridge state held the
@@ -370,6 +370,12 @@ These owners split the bridge and the digest:
   routing, prior-state selection, and operator reasons.
 - `k8s.monitoring.prometheus_terminal_job_alerts` owns terminal Job confirmation and the
   pending delivery queue.
+- `k8s.monitoring.prometheus_failure_targets` selects the owned Splat batch failures and turns
+  native Job-controller rejections into alerts.
+- `k8s.monitoring.prometheus_failure_capture` keeps the capture queue in the bridge state. It
+  runs each capture attempt as a child process with a 45-second deadline.
+- `k8s.monitoring.prometheus_failure_archive` is that child process. It archives one alert to
+  S3 and reports its stage and archive-scan cursor on stderr.
 - `k8s.monitoring.prometheus_alert_poll_state` keeps the consecutive-failure and
   recovery-confirmation counts in the bridge state.
 - The bridge itself retains SMTP, outage, and CLI orchestration.

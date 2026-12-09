@@ -471,6 +471,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_prometheus_alert_email_bridge.py`                   | alert selection, transitions, recovery, and outage state                          |
 | `test_prometheus_alert_query.py`                          | alert scope settings, scoped firing-series query, and its transport retries       |
 | `test_prometheus_alert_routing.py`                        | critical-only immediate delivery                                                  |
+| `test_prometheus_failure_targets.py`                      | owned batch-failure targets and Job-controller rejection pages                    |
+| `test_prometheus_failure_capture.py`                      | capture queue, state budget, receipts, and child-process errors                   |
+| `test_prometheus_failure_archive.py`                      | one-alert archive, completion marker, and safe error details                      |
 | `test_prometheus_alert_digest.py`                         | digest window, history summary, Pacific text, and delivery                        |
 | `test_prometheus_alert_digest_deployment.py`              | digest manifest, state owner, schedule, rules, and runtime assets                 |
 | `test_send_k8s_alert_digest.py`                           | audited digest email, Slack blocks, and webhook posts                             |

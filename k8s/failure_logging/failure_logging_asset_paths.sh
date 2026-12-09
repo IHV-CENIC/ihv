@@ -35,6 +35,8 @@ k8s/monitoring/prometheus_alert_query.py
 k8s/monitoring/prometheus_alert_history.py
 k8s/monitoring/prometheus_alert_email_bridge.py
 k8s/monitoring/prometheus_alert_digest.py
+k8s/monitoring/prometheus_failure_targets.py
+k8s/monitoring/prometheus_failure_archive.py
 k8s/monitoring/prometheus_failure_capture.py
 k8s/monitoring/prometheus_terminal_job_alerts.py
 EOF

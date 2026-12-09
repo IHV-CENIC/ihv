@@ -31,8 +31,8 @@ from k8s.monitoring.prometheus_alert_scope import DEFAULT_ALERT_TEAM, AlertScope
 from k8s.monitoring.prometheus_failure_capture import (
     capture_job_failure_alerts,
     controller_event_cursor,
-    controller_failure_alerts,
 )
+from k8s.monitoring.prometheus_failure_targets import controller_failure_alerts
 from k8s.failure_logging.k8s_failure_alert_monitor import (
     delivery_validation_requested as _delivery_validation_requested,
     send_delivery_validation_pair as _send_delivery_validation_pair,

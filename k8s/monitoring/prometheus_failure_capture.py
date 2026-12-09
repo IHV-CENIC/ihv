@@ -1,11 +1,15 @@
-"""Archive independent batch failures through the existing Kubernetes and S3 owners."""
+"""Queue owned batch failures and archive each one through a bounded child process.
+
+The alert bridge calls :func:`capture_job_failure_alerts` once for each poll. The queue lives
+in the bridge state under :data:`STATE_KEY`. Each attempt runs
+:mod:`k8s.monitoring.prometheus_failure_archive` as a child process, so a stuck Kubernetes or
+S3 read cannot hold the poll past its deadline.
+"""
 
 from __future__ import annotations
 
-import argparse
 from bisect import bisect_right
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from http.client import HTTPException
 import json
 from pathlib import Path
@@ -14,179 +18,37 @@ import subprocess
 import sys
 import tempfile
 from typing import Any
-import urllib.error
 
 from common.config.environment import text_env
-from common.values.time_helpers import parse_aware_rfc3339_utc, utc_now_compact
-from k8s.failure_logging.failure_log_upload import S3Uploader
-from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.failure_logging.k8s_failure_alert_state_kubernetes import encode_alert_state
-from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
-from k8s.monitoring.prometheus_alert_contract import (
-    alert_resource_name,
-    alert_series_key,
-    terminal_job_reference,
+from k8s.monitoring.prometheus_alert_contract import terminal_job_reference
+from k8s.monitoring.prometheus_failure_archive import (
+    ARCHIVE_CURSOR_PREFIX,
+    CAPTURE_STAGE_PREFIX,
+    CAPTURE_STAGES,
+)
+from k8s.monitoring.prometheus_failure_targets import (
+    CONTROLLER_EVENT_ALERT,
+    JOB_NAME_PATTERN,
+    SPLAT_JOB_PREFIXES,
+    ControllerEventPage,
+    failure_target,
 )
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
 
 STATE_KEY = "prometheus_failure_captures"
-_CONTROLLER_EVENT_ALERT = "IHVBatchJobControllerRejection"
-ALERTS = frozenset(
-    {
-        "IHVBatchJobFailed",
-        "IHVBatchJobDisappeared",
-        "IHVBatchJobNoPod",
-        _CONTROLLER_EVENT_ALERT,
-    }
-)
-_NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,251}[a-z0-9])?")
-_UID = re.compile(r"[A-Za-z0-9-]{1,128}")
-SPLAT_JOB_PREFIXES = ("video-splat-", "colmap-sfm-", "train-3dgs-", "export-splat-")
 _RECEIPT_CHECKS_PER_POLL = 4
-_CONTROLLER_PAGE_SIZE = 64
 _CONTROLLER_PENDING_LIMIT = 16
 _CONTROLLER_RECEIPT_LIMIT = 128
 # Reserve 32 KiB of the Kubernetes annotation allowance for ordinary alert changes.
 _CONTROLLER_STATE_BUDGET = 224 * 1024
-_CAPTURE_STAGE_PREFIX = "Capture stage: "
-_ARCHIVE_CURSOR_PREFIX = "Capture archive cursor: "
-_CAPTURE_STAGES = {
-    "archive_lookup",
-    "workload_read",
-    "event_read",
-    "artifact_upload",
-    "completion_upload",
-}
-
-
-def failure_target(alert: Mapping[str, Any]) -> tuple[str, str] | None:
-    """Select an owned Splat batch failure without accepting arbitrary API targets."""
-    labels = alert.get("labels", {})
-    if not isinstance(labels, Mapping):
-        return None
-    name = labels.get("job_name", "")
-    if (
-        labels.get("namespace") != "ihv-cenic"
-        or labels.get("alertname") not in ALERTS
-        or labels.get("team") != "ihv"
-        or not isinstance(name, str)
-        or not name.startswith(SPLAT_JOB_PREFIXES)
-        or not _NAME.fullmatch(name)
-    ):
-        return None
-    return "ihv-cenic", name
-
-
-def _controller_event_alert(event: object) -> dict[str, Any] | None:
-    """Project one owned FailedCreate event into an archive-only observation."""
-    if not isinstance(event, dict) or event.get("reason") != "FailedCreate":
-        return None
-    metadata, job = event.get("metadata"), event.get("involvedObject")
-    if not isinstance(metadata, dict) or not isinstance(job, dict):
-        return None
-    source = event.get("source")
-    controller = event.get("reportingComponent") or (
-        source.get("component") if isinstance(source, dict) else None
-    )
-    event_uid, job_uid = metadata.get("uid"), job.get("uid")
-    created = metadata.get("creationTimestamp")
-    if (
-        controller != "job-controller"
-        or metadata.get("namespace") != "ihv-cenic"
-        or job.get("namespace") != "ihv-cenic"
-        or job.get("kind") != "Job"
-        or not isinstance(event_uid, str)
-        or not _UID.fullmatch(event_uid)
-        or not isinstance(job_uid, str)
-        or not _UID.fullmatch(job_uid)
-        or not isinstance(created, str)
-    ):
-        return None
-    try:
-        started = parse_aware_rfc3339_utc(created).isoformat()
-    except ValueError:
-        return None
-    alert = {
-        "labels": {
-            "alertname": _CONTROLLER_EVENT_ALERT,
-            "namespace": "ihv-cenic",
-            "team": "ihv",
-            "job_name": job.get("name"),
-            "job_uid": job_uid,
-            "event_uid": event_uid,
-        },
-        "activeAt": started,
-        "native_event": {
-            **event,
-            "metadata": {
-                key: metadata[key]
-                for key in ("name", "namespace", "uid", "creationTimestamp", "resourceVersion")
-                if key in metadata
-            },
-        },
-    }
-    return alert if failure_target(alert) is not None else None
-
-
-@dataclass(frozen=True)
-class ControllerEventPage:
-    """One bounded native Event API page and its continuation."""
-
-    alerts: Mapping[tuple[str, str], dict[str, Any]]
-    cursor: str = ""
-    following: str = ""
 
 
 def controller_event_cursor(state: Mapping[str, Any]) -> str:
     """Read the saved page cursor from the batch capture queue."""
     cursor = (state.get(STATE_KEY) or {}).get("controller_event_cursor", "")
     return cursor if isinstance(cursor, str) else ""
-
-
-def controller_failure_alerts(
-    client: KubernetesServiceAccountClient | None = None, *, cursor: str = ""
-) -> ControllerEventPage:
-    """Read one page of native Splat Pod creation rejections."""
-    client = (
-        client if client is not None else KubernetesServiceAccountClient.from_environment()
-    )
-    path = "/api/v1/namespaces/ihv-cenic/events"
-    query = {
-        "fieldSelector": "involvedObject.kind=Job,reason=FailedCreate",
-        "limit": str(_CONTROLLER_PAGE_SIZE),
-    }
-    if cursor:
-        query["continue"] = cursor
-    try:
-        payload = client.request(path, query=query, timeout=5)
-    except KubernetesApiError as error:
-        if error.status_code != 410 or not cursor:
-            raise
-        cursor = ""
-        payload = client.request(
-            path,
-            query={key: value for key, value in query.items() if key != "continue"},
-            timeout=5,
-        )
-    if (
-        not isinstance(payload, dict)
-        or not isinstance(items := payload.get("items"), list)
-        or not isinstance(metadata := payload.get("metadata", {}), dict)
-        or not isinstance(following := metadata.get("continue", ""), str)
-    ):
-        raise ValueError("Invalid Kubernetes controller event page")
-    alerts = {
-        alert_series_key(alert): alert
-        for item in items
-        if (alert := _controller_event_alert(item)) is not None
-    }
-    return ControllerEventPage(alerts, cursor, following)
-
-
-def _report_stage(stage: str) -> None:
-    """Flush the current operation so the parent can identify a timed-out stage."""
-    print(f"{_CAPTURE_STAGE_PREFIX}{stage}", file=sys.stderr, flush=True)
 
 
 def _capture_identity(parts: list[str]) -> tuple[str, ...]:
@@ -255,7 +117,7 @@ def _retire_inactive_receipts(
             namespace == "ihv-cenic"
             and reference is not None
             and reference[0].startswith(SPLAT_JOB_PREFIXES)
-            and _NAME.fullmatch(reference[0])
+            and JOB_NAME_PATTERN.fullmatch(reference[0])
             and _job_is_gone(client, namespace, *reference)
         ):
             del captured_keys[identity]
@@ -265,246 +127,9 @@ def _retire_inactive_receipts(
         queue.pop("receipt_cursor", None)
 
 
-def _archived_object(store: S3Uploader, key: str, maximum: int) -> dict[str, Any]:
-    """Read archive JSON, leaving transport errors eligible for a retry."""
-    payload = store.read_object(key, maximum=maximum)
-    try:
-        value = json.loads(payload) if payload is not None else None
-    except ValueError:
-        return {}
-    return value if isinstance(value, dict) else {}
-
-
-def _capture_folder(prefix: str, folder: str) -> bool:
-    return (
-        folder.startswith(prefix)
-        and re.fullmatch(r"[0-9]{8}T[0-9]{6}Z/", folder.removeprefix(prefix)) is not None
-    )
-
-
-def _matches_archived_job(job: dict[str, Any], identity: tuple[str, str, str]) -> bool:
-    metadata, status = job.get("metadata"), job.get("status")
-    if not isinstance(metadata, dict) or not isinstance(status, dict):
-        return False
-    conditions = status.get("conditions")
-    return (
-        (metadata.get("namespace"), metadata.get("name"), metadata.get("uid")) == identity
-        and isinstance(conditions, list)
-        and any(
-            isinstance(row, dict)
-            and row.get("type") == "Failed"
-            and row.get("status") == "True"
-            for row in conditions
-        )
-    )
-
-
-def _completed_capture(
-    store: S3Uploader, prefix: str, identity: tuple[str, str, str], after: str | None
-) -> dict[str, str] | None:
-    """Resume scanning for one completed archive of the exact failed Job UID."""
-    if after is not None and not _capture_folder(prefix, after):
-        after = None
-    for folder in store.list_prefixes(prefix, after=after):
-        if not _capture_folder(prefix, folder):
-            continue
-        expected = {
-            "s3_prefix": f"s3://{store.bucket}/{folder}",
-            "status": "resources_captured",
-        }
-        if _archived_object(store, folder + "capture-complete.json", 4096) == expected:
-            job = _archived_object(store, folder + "job.json", 4 * 1024**2)
-            if _matches_archived_job(job, identity):
-                return expected
-        # The parent saves this position if a later read hits the helper deadline.
-        print(f"{_ARCHIVE_CURSOR_PREFIX}{folder}", file=sys.stderr, flush=True)
-    return None
-
-
-def _no_pod_snapshot(
-    client: KubernetesServiceAccountClient,
-    namespace: str,
-    name: str,
-    observed_creation: str,
-) -> tuple[dict[str, Any], str] | None:
-    """Read the same Job incarnation that the no-Pod rule observed."""
-    if not re.fullmatch(r"[0-9]{1,16}", observed_creation):
-        raise ValueError("No-Pod alert has an invalid Job creation time")
-    job = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{name}")
-    metadata = job.get("metadata", {})
-    uid = metadata.get("uid")
-    created = metadata.get("creationTimestamp")
-    if (
-        metadata.get("namespace") != namespace
-        or metadata.get("name") != name
-        or not isinstance(uid, str)
-        or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", uid)
-        or not isinstance(created, str)
-    ):
-        raise ValueError("Captured Job has an invalid identity")
-    if parse_aware_rfc3339_utc(created).timestamp() != int(observed_creation):
-        return None
-    return job, uid
-
-
-def _publish_capture(
-    uploader: S3Uploader, root: Path, prefix: str, receipt: dict[str, str]
-) -> dict[str, str]:
-    """Publish a completion marker after all capture artifacts."""
-    _report_stage("artifact_upload")
-    uploader.upload_directory(root, prefix)
-    complete = root / "capture-complete.json"
-    complete.write_text(json.dumps(receipt) + "\n")
-    _report_stage("completion_upload")
-    uploader.upload_file(complete, prefix + "/capture-complete.json")
-    return receipt
-
-
-def _archive_controller_event(
-    settings: FailureLogUploadSettings, uploader: S3Uploader, alert: dict[str, Any]
-) -> dict[str, str]:
-    """Archive the retained event at the same key across retries and expirations."""
-    observation = _controller_event_alert(alert.get("native_event"))
-    if observation is None or observation["labels"] != alert["labels"]:
-        raise ValueError("The controller event does not match its archive identity")
-    labels = observation["labels"]
-    prefix = settings.object_prefix(
-        "job",
-        labels["namespace"],
-        labels["job_name"],
-        f"controller-event-{labels['event_uid']}",
-    )
-    receipt = {
-        "s3_prefix": f"s3://{settings.bucket}/{prefix}/",
-        "status": "resources_captured",
-    }
-    _report_stage("archive_lookup")
-    if _archived_object(uploader, prefix + "/capture-complete.json", 4096) == receipt:
-        return receipt
-    with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
-        root = Path(directory)
-        event = observation.pop("native_event")
-        (root / "controller-event.json").write_text(json.dumps(event, indent=2) + "\n")
-        (root / "alert.json").write_text(json.dumps(observation, indent=2) + "\n")
-        return _publish_capture(uploader, root, prefix, receipt)
-
-
-def archive_alert(
-    alert: dict[str, Any], *, archive_after: str | None = None
-) -> dict[str, str]:
-    """Persist alert evidence and native diagnostics, publishing a completion marker last.
-
-    A missing or unidentified Job remains an explicitly unknown outcome. Other API or
-    upload failures propagate so the next poll retries without recording a capture.
-    """
-    target = failure_target(alert)
-    if target is None:
-        raise ValueError("The alert is not an owned batch failure.")
-    namespace, name = target
-    settings = FailureLogUploadSettings.from_environment()
-    settings.require_credentials()
-    uploader = S3Uploader(
-        settings.endpoint_url,
-        settings.bucket,
-        settings.access_key_id,
-        settings.secret_access_key,
-        settings.region,
-    )
-    if alert["labels"]["alertname"] == _CONTROLLER_EVENT_ALERT:
-        return _archive_controller_event(settings, uploader, alert)
-    reference = terminal_job_reference(alert_resource_name(alert))
-    if reference is not None:
-        _report_stage("archive_lookup")
-        receipt = _completed_capture(
-            uploader,
-            settings.object_prefix("job", namespace, name, ""),
-            (namespace, *reference),
-            archive_after,
-        )
-        if receipt is not None:
-            return receipt
-    prefix = settings.object_prefix("job", namespace, name, utc_now_compact())
-    with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
-        root = Path(directory)
-        labels = alert["labels"]
-        expected_uid = labels.get("job_uid")
-        no_pod = labels["alertname"] == "IHVBatchJobNoPod"
-        (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
-        receipt = {
-            "s3_prefix": f"s3://{settings.bucket}/{prefix}/",
-            "status": "resource_missing_outcome_unknown",
-        }
-        if not no_pod and (
-            not isinstance(expected_uid, str) or not _UID.fullmatch(expected_uid)
-        ):
-            return _publish_capture(uploader, root, prefix, receipt)
-
-        client = KubernetesServiceAccountClient.from_environment()
-        status = "resources_captured"
-        selectors: list[str] = []
-        _report_stage("workload_read")
-        try:
-            if no_pod:
-                snapshot = _no_pod_snapshot(
-                    client,
-                    namespace,
-                    name,
-                    labels.get("job_created_unix", ""),
-                )
-                if snapshot is None:
-                    status = "resource_missing_outcome_unknown"
-                else:
-                    job, uid = snapshot
-                    (root / "job.json").write_text(json.dumps(job) + "\n")
-                    selectors.append(f"involvedObject.kind=Job,involvedObject.uid={uid}")
-            elif not capture_workload_bundle(
-                client,
-                root,
-                namespace,
-                resource_type="job",
-                resource_name=name,
-                tail_lines=2000,
-                expected_job_uid=expected_uid,
-            ):
-                status = "resource_missing_outcome_unknown"
-        except KubernetesApiError as error:
-            if error.status_code != 404:
-                raise
-            status = "resource_missing_outcome_unknown"
-        if not no_pod:
-            job_file = root / "job.json"
-            job_uid = expected_uid
-            if job_file.exists():
-                job_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
-            # Events are independent of log availability and explain scheduling and eviction.
-            pods_file = root / "pods.json"
-            pods = (
-                json.loads(pods_file.read_text()).get("items", [])
-                if pods_file.exists()
-                else []
-            )
-            selectors = [
-                f"involvedObject.kind={kind},involvedObject.uid={uid}"
-                for kind, uid in (
-                    ("Job", job_uid),
-                    *(("Pod", pod.get("metadata", {}).get("uid")) for pod in pods),
-                )
-                if isinstance(uid, str) and _UID.fullmatch(uid)
-            ]
-        _report_stage("event_read")
-        for index, selector in enumerate(selectors):
-            events = client.request(
-                f"/api/v1/namespaces/{namespace}/events",
-                query={"fieldSelector": selector},
-            )
-            (root / f"events-{index}.json").write_text(json.dumps(events) + "\n")
-        receipt["status"] = status
-        return _publish_capture(uploader, root, prefix, receipt)
-
-
 def _controller_receipt(identity: tuple[str, ...]) -> bool:
     """Identify a native observation by its distinct archive resource name."""
-    return identity[1].startswith(_CONTROLLER_EVENT_ALERT + "[")
+    return identity[1].startswith(CONTROLLER_EVENT_ALERT + "[")
 
 
 def _fits_controller_budget(state: dict[str, Any], queue: dict[str, Any]) -> bool:
@@ -596,7 +221,7 @@ def capture_job_failure_alerts(
                 command = [
                     sys.executable,
                     "-m",
-                    "k8s.monitoring.prometheus_failure_capture",
+                    "k8s.monitoring.prometheus_failure_archive",
                     "--alert-file",
                     str(path),
                 ]
@@ -632,15 +257,15 @@ def capture_job_failure_alerts(
                     else error.stderr
                 )
                 for line in reversed(stderr.splitlines()):
-                    if line.startswith(_ARCHIVE_CURSOR_PREFIX):
-                        entry["archive_after"] = line.removeprefix(_ARCHIVE_CURSOR_PREFIX)
+                    if line.startswith(ARCHIVE_CURSOR_PREFIX):
+                        entry["archive_after"] = line.removeprefix(ARCHIVE_CURSOR_PREFIX)
                         break
             if isinstance(error, subprocess.TimeoutExpired) and error.stderr:
                 stderr = error.stderr.decode("utf-8", errors="replace")
                 for line in reversed(stderr.splitlines()):
-                    if line.startswith(_CAPTURE_STAGE_PREFIX):
-                        stage = line.removeprefix(_CAPTURE_STAGE_PREFIX)
-                        if stage in _CAPTURE_STAGES:
+                    if line.startswith(CAPTURE_STAGE_PREFIX):
+                        stage = line.removeprefix(CAPTURE_STAGE_PREFIX)
+                        if stage in CAPTURE_STAGES:
                             detail["stage"] = stage
                             break
             elif isinstance(error, subprocess.CalledProcessError) and error.stderr:
@@ -690,34 +315,8 @@ def capture_job_failure_alerts(
     return changed, failed
 
 
-def main() -> int:
-    """Run one bounded helper capture without sending application notifications."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alert-file", required=True, type=Path)
-    parser.add_argument("--archive-after")
-    args = parser.parse_args()
-    try:
-        print(
-            json.dumps(
-                archive_alert(
-                    json.loads(args.alert_file.read_text()), archive_after=args.archive_after
-                )
-            )
-        )
-        return 0
-    except (Exception, SystemExit) as error:
-        detail: dict[str, Any] = {"error_type": type(error).__name__}
-        if isinstance(error, KubernetesApiError):
-            detail.update(source="kubernetes", status_code=error.status_code)
-        elif isinstance(error, urllib.error.HTTPError):
-            detail.update(source="object_store", status_code=error.code)
-        elif isinstance(error, urllib.error.URLError):
-            detail.update(source="object_store_transport")
-        elif isinstance(error, SystemExit):
-            detail.update(source="configuration")
-        print(json.dumps(detail), file=sys.stderr)
-        return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+__all__ = [
+    "STATE_KEY",
+    "capture_job_failure_alerts",
+    "controller_event_cursor",
+]

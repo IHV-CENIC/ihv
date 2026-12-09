@@ -12,6 +12,7 @@ from k8s.failure_logging.k8s_failure_alert_state import resource_key
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
 from k8s.monitoring import prometheus_failure_capture as capture
+from k8s.monitoring import prometheus_failure_targets as targets
 from k8s.monitoring.prometheus_alert_scope import AlertScope
 from tests.support.prometheus_alert_test_support import (
     FakeAlertStateStore,
@@ -407,7 +408,7 @@ def test_controller_intake_at_capacity_keeps_email_delivery(monkeypatch):
         "activeAt": "2026-11-26T14:50:00Z",
         "native_event": {},
     }
-    intake = capture.ControllerEventPage(
+    intake = targets.ControllerEventPage(
         {prometheus_alert_contract.alert_series_key(candidate): candidate}, following="later"
     )
     monkeypatch.setattr(bridge, "controller_failure_alerts", Mock(return_value=intake))

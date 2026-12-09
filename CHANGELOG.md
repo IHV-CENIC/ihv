@@ -2,6 +2,15 @@
 
 ## 2026-12-09
 
+- Split the 723-line `prometheus_failure_capture` module at its process boundary.
+  `prometheus_failure_targets` selects the owned Splat batch failures and reads the
+  Job-controller rejection pages. `prometheus_failure_capture` keeps the capture queue in the
+  bridge state. `prometheus_failure_archive` is the child process that the queue starts with
+  `python -m` to archive one alert. The archive module owns the stage and cursor prefixes that
+  the child writes on stderr and the parent reads. The function bodies move without change. The
+  tests split the same way, and a new test starts the real child process, so a wrong module
+  name fails the test. The failure-runtime packaging list holds the two new modules. All 210
+  focused tests pass.
 - Read the Prometheus alert scope once for each bridge or digest run. The new
   `prometheus_alert_scope` module gives one frozen `AlertScope` value with the record
   namespace, the monitored namespaces, the team, and the bridge CronJob. The bridge, digest,

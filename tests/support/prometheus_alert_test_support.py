@@ -11,8 +11,46 @@ from typing import Any
 
 import yaml
 
+
+def batch_failure_alert() -> dict[str, Any]:
+    """Return one owned terminal failure with a stable observation identity."""
+    return {
+        "labels": {
+            "alertname": "IHVBatchJobFailed",
+            "namespace": "ihv-cenic",
+            "team": "ihv",
+            "job_name": "video-splat-recovery-test",
+        },
+        "activeAt": "2026-11-17T17:00:00Z",
+    }
+
+
+def controller_rejection_event(
+    event_uid: str = "event-a", job_uid: str = "job-a"
+) -> dict[str, Any]:
+    """Return a native Job controller rejection."""
+    return {
+        "metadata": {
+            "uid": event_uid,
+            "namespace": "ihv-cenic",
+            "creationTimestamp": "2026-11-26T14:50:00Z",
+        },
+        "involvedObject": {
+            "kind": "Job",
+            "name": "colmap-sfm-test",
+            "namespace": "ihv-cenic",
+            "uid": job_uid,
+        },
+        "reason": "FailedCreate",
+        "reportingComponent": "job-controller",
+        "message": "Quota rejected the Pod.",
+    }
+
+
 __all__ = [
     "FakeAlertStateStore",
+    "batch_failure_alert",
+    "controller_rejection_event",
     "firing_alert",
     "promtool_series",
     "replay_alert_rule",

@@ -1,4 +1,4 @@
-"""Verify durable diagnostics independently of worker death and notification state."""
+"""Verify the batch capture queue independently of worker death and notification state."""
 
 from http.client import IncompleteRead
 import json
@@ -9,69 +9,13 @@ from unittest.mock import Mock
 import pytest
 
 from k8s.monitoring import prometheus_failure_capture as capture
+from k8s.monitoring import prometheus_failure_targets as targets
 from k8s.monitoring.prometheus_alert_contract import alert_series_key
 from k8s.runtime.k8s_service_account import KubernetesApiError
-
-
-def alert():
-    """Return one owned terminal failure with a stable observation identity."""
-    return {
-        "labels": {
-            "alertname": "IHVBatchJobFailed",
-            "namespace": "ihv-cenic",
-            "team": "ihv",
-            "job_name": "video-splat-recovery-test",
-        },
-        "activeAt": "2026-11-17T17:00:00Z",
-    }
-
-
-def controller_event(event_uid="event-a", job_uid="job-a"):
-    """Return a native Job controller rejection."""
-    return {
-        "metadata": {
-            "uid": event_uid,
-            "namespace": "ihv-cenic",
-            "creationTimestamp": "2026-11-26T14:50:00Z",
-        },
-        "involvedObject": {
-            "kind": "Job",
-            "name": "colmap-sfm-test",
-            "namespace": "ihv-cenic",
-            "uid": job_uid,
-        },
-        "reason": "FailedCreate",
-        "reportingComponent": "job-controller",
-        "message": "Quota rejected the Pod.",
-    }
-
-
-def test_controller_rejections_keep_exact_event_identity():
-    """Select only Splat Job controller failures and keep replacement identities separate."""
-    first = controller_event()
-    updated = {**first, "count": 2, "lastTimestamp": "2026-11-26T14:51:00Z"}
-    second = controller_event("event-b", "job-b")
-    client = Mock()
-    client.request.return_value = {
-        "items": [
-            first,
-            second,
-            {**first, "reason": "SuccessfulCreate"},
-            {**first, "reportingComponent": "other"},
-            {**first, "involvedObject": {**first["involvedObject"], "name": "other"}},
-        ]
-    }
-    found = capture.controller_failure_alerts(client).alerts
-    assert len(found) == 2
-    client.request.assert_called_once_with(
-        "/api/v1/namespaces/ihv-cenic/events",
-        query={"fieldSelector": "involvedObject.kind=Job,reason=FailedCreate", "limit": "64"},
-        timeout=5,
-    )
-    client.request.return_value = {"items": [updated]}
-    (identity,) = capture.controller_failure_alerts(client).alerts
-    assert identity in found
-    assert found[identity]["native_event"] == first
+from tests.support.prometheus_alert_test_support import (
+    batch_failure_alert,
+    controller_rejection_event,
+)
 
 
 def test_controller_event_retries_after_event_expiry_and_keeps_receipt_on_read_error(
@@ -80,15 +24,15 @@ def test_controller_event_retries_after_event_expiry_and_keeps_receipt_on_read_e
     """Save the event before an upload and retry its copy after Kubernetes drops it."""
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
     client = Mock()
-    client.request.return_value = {"items": [controller_event()]}
-    events = capture.controller_failure_alerts(client)
+    client.request.return_value = {"items": [controller_rejection_event()]}
+    events = targets.controller_failure_alerts(client)
     saved = []
     receipt = '{"s3_prefix":"s3://fixture/archived/"}'
 
     def run(command, **_kwargs):
         assert saved[-1][capture.STATE_KEY]["pending"]
         (retried,) = saved[-1][capture.STATE_KEY]["pending"].values()
-        assert retried["alert"]["native_event"] == controller_event()
+        assert retried["alert"]["native_event"] == controller_rejection_event()
         if retried["attempts"] == 1:
             raise subprocess.TimeoutExpired(command, 45)
         return subprocess.CompletedProcess(command, 0, receipt)
@@ -111,42 +55,10 @@ def test_controller_event_retries_after_event_expiry_and_keeps_receipt_on_read_e
         {}, state, controller_events=events, persist=persist
     ) == (False, False)
     assert capture.capture_job_failure_alerts(
-        {}, state, controller_events=capture.ControllerEventPage({}), persist=persist
+        {}, state, controller_events=targets.ControllerEventPage({}), persist=persist
     ) == (True, False)
     assert state[capture.STATE_KEY]["captured"] == {}
     assert run.call_count == 2
-
-
-def test_controller_archive_uses_stable_prefix_after_native_event_disappears(monkeypatch):
-    """Use the existing archive owner without needing the Job or Event to remain live."""
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "fixture")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "fixture")
-    client = Mock()
-    client.request.return_value = {"items": [controller_event()]}
-    (event,) = capture.controller_failure_alerts(client).alerts.values()
-    monkeypatch.setattr(
-        capture.KubernetesServiceAccountClient,
-        "from_environment",
-        Mock(side_effect=AssertionError),
-    )
-    put = {}
-
-    def directory(_uploader, path, prefix):
-        assert json.loads((path / "controller-event.json").read_text()) == controller_event()
-        assert prefix.endswith("/colmap-sfm-test/controller-event-event-a")
-        put["event"] = prefix
-
-    def complete(_uploader, path, key):
-        assert put["event"] == key.removesuffix("/capture-complete.json")
-        put[key] = path.read_text()
-
-    monkeypatch.setattr(capture.S3Uploader, "read_object", lambda self, key, **_: put.get(key))
-    upload = Mock(side_effect=directory)
-    monkeypatch.setattr(capture.S3Uploader, "upload_directory", lambda *args: upload(*args))
-    monkeypatch.setattr(capture.S3Uploader, "upload_file", complete)
-    result = capture.archive_alert(event)
-    assert result == capture.archive_alert(event)
-    upload.assert_called_once()
 
 
 def test_controller_pages_resume_after_backlog_drains(monkeypatch):
@@ -156,10 +68,13 @@ def test_controller_pages_resume_after_backlog_drains(monkeypatch):
     monkeypatch.setattr(capture, "_CONTROLLER_RECEIPT_LIMIT", 2)
     client = Mock()
     client.request.return_value = {
-        "items": [controller_event("event-a"), controller_event("event-b")],
+        "items": [
+            controller_rejection_event("event-a"),
+            controller_rejection_event("event-b"),
+        ],
         "metadata": {"continue": "next"},
     }
-    page = capture.controller_failure_alerts(client, cursor="first")
+    page = targets.controller_failure_alerts(client, cursor="first")
     assert page.cursor == "first" and page.following == "next"
     assert client.request.call_args.kwargs["query"]["continue"] == "first"
     archived = []
@@ -201,11 +116,11 @@ def test_controller_intake_preserves_ordinary_archive_at_state_limit(monkeypatch
     monkeypatch.setattr(capture, "_CONTROLLER_STATE_BUDGET", 1)
     client = Mock()
     client.request.return_value = {
-        "items": [controller_event()],
+        "items": [controller_rejection_event()],
         "metadata": {"continue": "next"},
     }
-    page = capture.controller_failure_alerts(client, cursor="first")
-    ordinary = alert()
+    page = targets.controller_failure_alerts(client, cursor="first")
+    ordinary = batch_failure_alert()
     archived = []
 
     def upload(command, **_kwargs):
@@ -231,12 +146,12 @@ def test_oversize_controller_event_leaves_smaller_events_eligible(monkeypatch):
     client = Mock()
     client.request.return_value = {
         "items": [
-            {**controller_event("event-large"), "message": "x" * 3000},
-            controller_event("event-small"),
+            {**controller_rejection_event("event-large"), "message": "x" * 3000},
+            controller_rejection_event("event-small"),
         ],
         "metadata": {"continue": "next"},
     }
-    page = capture.controller_failure_alerts(client, cursor="first")
+    page = targets.controller_failure_alerts(client, cursor="first")
     uploaded = []
 
     def upload(command, **_kwargs):
@@ -260,37 +175,6 @@ def test_oversize_controller_event_leaves_smaller_events_eligible(monkeypatch):
     assert uploaded == ["event-small"]
 
 
-def test_controller_list_restarts_an_expired_page():
-    """Restart once from a replacement native snapshot when a cursor expires."""
-    client = Mock()
-    client.request.side_effect = [
-        KubernetesApiError("GET", "/events", 410, "expired"),
-        {"items": [controller_event()]},
-    ]
-    page = capture.controller_failure_alerts(client, cursor="expired")
-    assert page.cursor == "" and page.following == "" and len(page.alerts) == 1
-    first, second = client.request.call_args_list
-    assert first.kwargs["query"]["continue"] == "expired"
-    assert "continue" not in second.kwargs["query"]
-
-
-@pytest.mark.parametrize(
-    ("key", "value"),
-    [
-        ("namespace", "other"),
-        ("team", "other"),
-        ("job_name", "../../secrets"),
-        ("job_name", "another-job"),
-        ("alertname", "IHVWorkloadMemoryWarning"),
-    ],
-)
-def test_capture_rejects_unowned_targets(key, value):
-    """Do not let alert labels authorize arbitrary Kubernetes reads."""
-    candidate = alert()
-    candidate["labels"][key] = value
-    assert capture.failure_target(candidate) is None
-
-
 def test_capture_retries_failed_upload_even_after_alert_notification(monkeypatch):
     """Keep capture retry state independent of the existing notification state."""
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
@@ -301,7 +185,7 @@ def test_capture_retries_failed_upload_even_after_alert_notification(monkeypatch
         ]
     )
     monkeypatch.setattr(capture.subprocess, "run", run)
-    current = {("ihv-cenic", "failure"): alert()}
+    current = {("ihv-cenic", "failure"): batch_failure_alert()}
     state = {"resources": {"already_notified": {"status": "failing"}}}
     assert capture.capture_job_failure_alerts(current, state) == (True, True)
     assert capture.capture_job_failure_alerts(current, state) == (True, False)
@@ -313,6 +197,24 @@ def test_capture_retries_failed_upload_even_after_alert_notification(monkeypatch
     assert state["resources"]["already_notified"]["status"] == "failing"
 
 
+def test_capture_runs_the_archive_module_as_a_real_child_process(monkeypatch):
+    """Start the real archive child, so the module name of the process seam stays valid.
+
+    Without S3 credentials the child stops at its configuration check, before any network
+    read. The parent keeps the entry pending with the child's own safe error type and source.
+    """
+    monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
+    monkeypatch.delenv("AWS_ACCESS_KEY_ID", raising=False)
+    monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+    state: dict[str, object] = {}
+
+    assert capture.capture_job_failure_alerts(
+        {("ihv-cenic", "failure"): batch_failure_alert()}, state
+    ) == (True, True)
+    (entry,) = state[capture.STATE_KEY]["pending"].values()
+    assert entry["last_error"] == {"error_type": "SystemExit", "source": "configuration"}
+
+
 def test_confirmed_capture_survives_metric_gap_and_legacy_receipt(monkeypatch):
     """Keep the original capture for one UID and capture a replacement UID separately."""
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
@@ -320,7 +222,7 @@ def test_confirmed_capture_survives_metric_gap_and_legacy_receipt(monkeypatch):
         return_value=subprocess.CompletedProcess([], 0, '{"s3_prefix":"s3://test/new/"}')
     )
     monkeypatch.setattr(capture.subprocess, "run", run)
-    candidate = alert()
+    candidate = batch_failure_alert()
     candidate["labels"]["job_uid"] = "uid-a"
     identity = alert_series_key(candidate)
     saved_key = json.dumps([*identity, candidate["activeAt"]])
@@ -340,7 +242,7 @@ def test_confirmed_capture_survives_metric_gap_and_legacy_receipt(monkeypatch):
     assert candidate["diagnostic_capture"] == original
     run.assert_not_called()
 
-    replacement = alert()
+    replacement = batch_failure_alert()
     replacement["labels"]["job_uid"] = "uid-b"
     capture.capture_job_failure_alerts({alert_series_key(replacement): replacement}, state)
     assert replacement["diagnostic_capture"] == {"s3_prefix": "s3://test/new/"}
@@ -352,7 +254,7 @@ def test_confirmed_capture_retry_keeps_one_pending_entry_for_a_changed_activatio
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
     run = Mock(side_effect=subprocess.TimeoutExpired(["capture"], 45))
     monkeypatch.setattr(capture.subprocess, "run", run)
-    candidate = alert()
+    candidate = batch_failure_alert()
     candidate["labels"]["job_uid"] = "uid-a"
     identity = alert_series_key(candidate)
     legacy_key = json.dumps([*identity, candidate["activeAt"]])
@@ -363,7 +265,7 @@ def test_confirmed_capture_retry_keeps_one_pending_entry_for_a_changed_activatio
             "cursor": legacy_key,
         }
     }
-    reappeared = alert()
+    reappeared = batch_failure_alert()
     reappeared["labels"]["job_uid"] = "uid-a"
     reappeared["activeAt"] = "2026-11-18T17:00:00Z"
 
@@ -391,13 +293,13 @@ def test_inactive_terminal_receipt_uses_native_job_identity(
 ):
     """Remove a receipt only after Kubernetes confirms deletion or replacement."""
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
-    candidate = alert()
+    candidate = batch_failure_alert()
     candidate["labels"]["job_uid"] = "uid-a"
     identity = alert_series_key(candidate)
     saved_key = json.dumps([*identity, candidate["activeAt"]])
     receipt = {"s3_prefix": "s3://test/original/"}
     state = {capture.STATE_KEY: {"captured": {saved_key: receipt}, "pending": {}}}
-    namespace, name = capture.failure_target(candidate)
+    namespace, name = targets.failure_target(candidate)
     path = f"/apis/batch/v1/namespaces/{namespace}/jobs/{name}"
     client = Mock()
     if status_code == "truncated":
@@ -427,7 +329,7 @@ def test_inactive_terminal_receipt_checks_rotate_across_polls(monkeypatch):
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
     captured = {}
     for index in range(9):
-        candidate = alert()
+        candidate = batch_failure_alert()
         candidate["labels"]["job_uid"] = f"uid-{index}"
         candidate["labels"]["job_name"] += f"-{index}"
         key = json.dumps([*alert_series_key(candidate), candidate["activeAt"]])
@@ -466,9 +368,9 @@ def test_finished_capture_is_persisted_before_the_next_collector_starts(monkeypa
         ]
     )
     monkeypatch.setattr(capture.subprocess, "run", run)
-    candidate = alert()
+    candidate = batch_failure_alert()
     candidate["labels"]["job_uid"] = "uid-a"
-    second = alert()
+    second = batch_failure_alert()
     second["labels"]["job_uid"] = "uid-b"
     current = {alert_series_key(item): item for item in (candidate, second)}
     saved = []
@@ -506,7 +408,9 @@ def test_capture_timeout_keeps_only_the_last_known_stage(monkeypatch, capsys, st
     monkeypatch.setattr(capture.subprocess, "run", run)
     state = {}
 
-    assert capture.capture_job_failure_alerts({("ihv-cenic", "failure"): alert()}, state) == (
+    assert capture.capture_job_failure_alerts(
+        {("ihv-cenic", "failure"): batch_failure_alert()}, state
+    ) == (
         True,
         True,
     )
@@ -523,173 +427,15 @@ def test_capture_timeout_keeps_only_the_last_known_stage(monkeypatch, capsys, st
     assert run.call_args.kwargs["timeout"] == 45
 
 
-@pytest.mark.parametrize("missing", [False, True])
-@pytest.mark.parametrize("uid", ["uid-a", "uid-b"])
-def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
-    monkeypatch, capsys, missing, uid
-):
-    """Reuse native capture and S3 transport while preserving deletion uncertainty."""
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic")
-    client = Mock()
-    client.request.return_value = {"items": []}
-    monkeypatch.setattr(
-        capture.KubernetesServiceAccountClient, "from_environment", lambda: client
-    )
-    calls = []
-
-    def native(client, root, namespace, **kwargs):
-        assert namespace == "ihv-cenic"
-        assert kwargs["resource_name"] == "video-splat-recovery-test"
-        assert kwargs["expected_job_uid"] == uid
-        if missing:
-            raise KubernetesApiError("GET", "/job", 404, "gone")
-        if uid == "uid-b":
-            return False
-        (root / "job.json").write_text('{"metadata":{"uid":"uid-a"},"status":{"failed":1}}')
-        (root / "pods.json").write_text(
-            '{"items":[{"metadata":{"name":"pod-a","uid":"pod-uid-a"}}]}'
-        )
-        return True
-
-    def upload_directory(self, directory, prefix):
-        assert not (directory / "capture-complete.json").exists()
-        assert json.loads((directory / "alert.json").read_text()) == candidate
-        assert (directory / "job.json").exists() == (not missing and uid != "uid-b")
-        calls.append("artifacts")
-
-    def upload_file(self, path, key):
-        assert path.name == "capture-complete.json"
-        calls.append("complete")
-
-    monkeypatch.setattr(capture, "capture_workload_bundle", native)
-    monkeypatch.setattr(capture.S3Uploader, "list_prefixes", lambda *_, **__: ())
-    monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
-    monkeypatch.setattr(capture.S3Uploader, "upload_file", upload_file)
-    candidate = alert()
-    candidate["labels"]["job_uid"] = uid
-    result = capture.archive_alert(candidate)
-    unavailable = missing or uid == "uid-b"
-    assert result["status"] == (
-        "resource_missing_outcome_unknown" if unavailable else "resources_captured"
-    )
-    assert calls == ["artifacts", "complete"]
-    assert capsys.readouterr().err.splitlines() == [
-        "Capture stage: archive_lookup",
-        "Capture stage: workload_read",
-        "Capture stage: event_read",
-        "Capture stage: artifact_upload",
-        "Capture stage: completion_upload",
-    ]
-    selectors = [f"involvedObject.kind=Job,involvedObject.uid={uid}"] if unavailable else []
-    if not unavailable:
-        selectors = [
-            "involvedObject.kind=Job,involvedObject.uid=uid-a",
-            "involvedObject.kind=Pod,involvedObject.uid=pod-uid-a",
-        ]
-    assert [
-        call.kwargs["query"]["fieldSelector"] for call in client.request.call_args_list
-    ] == selectors
-
-
-@pytest.mark.parametrize("alertname", ["IHVBatchJobFailed", "IHVBatchJobDisappeared"])
-@pytest.mark.parametrize("uid", [None, "invalid uid", 123, True])
-def test_name_only_archive_keeps_unknown_outcome_without_native_reads(
-    monkeypatch, alertname, uid
-):
-    """Keep the original alert without inspecting a Job whose name may have been reused."""
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic")
-    native = Mock(side_effect=AssertionError("No Job UID means no Kubernetes access"))
-    monkeypatch.setattr(capture.KubernetesServiceAccountClient, "from_environment", native)
-    archive_lookup = Mock(side_effect=AssertionError("No Job UID means no receipt lookup"))
-    monkeypatch.setattr(capture, "_completed_capture", archive_lookup)
-    files = []
-
-    def upload_directory(self, directory, prefix):
-        assert json.loads((directory / "alert.json").read_text()) == candidate
-        files.extend(path.name for path in directory.iterdir())
-
-    def upload_file(self, path, key):
-        assert json.loads(path.read_text())["status"] == "resource_missing_outcome_unknown"
-        files.append(path.name)
-
-    monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
-    monkeypatch.setattr(capture.S3Uploader, "upload_file", upload_file)
-    candidate = alert()
-    candidate["labels"]["alertname"] = alertname
-    if uid is not None:
-        candidate["labels"]["job_uid"] = uid
-
-    assert capture.archive_alert(candidate)["status"] == "resource_missing_outcome_unknown"
-    native.assert_not_called()
-    archive_lookup.assert_not_called()
-    assert files == ["alert.json", "capture-complete.json"]
-
-
-@pytest.mark.parametrize("outcome", ["matched", "replaced", "missing"])
-def test_no_pod_archive_keeps_only_the_observed_job(monkeypatch, outcome):
-    """A delayed warning cannot capture a same-name replacement Job."""
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic")
-    candidate = alert()
-    candidate["labels"]["alertname"] = "IHVBatchJobNoPod"
-    candidate["labels"]["job_created_unix"] = "1795108500"
-    name = candidate["labels"]["job_name"]
-    native_uid = "uid-a" if outcome == "matched" else "uid-b"
-    created = "2026-11-19T17:15:00Z" if outcome == "matched" else "2026-11-19T17:22:00Z"
-    job = {
-        "metadata": {
-            "namespace": "ihv-cenic",
-            "name": name,
-            "uid": native_uid,
-            "creationTimestamp": created,
-        }
-    }
-    event = {"reason": "FailedCreate", "involvedObject": {"uid": native_uid}}
-    job_path = f"/apis/batch/v1/namespaces/ihv-cenic/jobs/{name}"
-    event_path = "/api/v1/namespaces/ihv-cenic/events"
-    client = Mock()
-
-    def request(path, **kwargs):
-        if path == job_path:
-            if outcome == "missing":
-                raise KubernetesApiError("GET", job_path, 404, "gone")
-            return job
-        assert path == event_path and outcome == "matched"
-        assert kwargs["query"] == {
-            "fieldSelector": "involvedObject.kind=Job,involvedObject.uid=uid-a"
-        }
-        return {"items": [event]}
-
-    def upload_directory(self, directory, prefix):
-        assert json.loads((directory / "alert.json").read_text()) == candidate
-        if outcome == "matched":
-            assert json.loads((directory / "job.json").read_text()) == job
-            assert json.loads((directory / "events-0.json").read_text()) == {"items": [event]}
-        else:
-            assert sorted(item.name for item in directory.iterdir()) == ["alert.json"]
-
-    client.request.side_effect = request
-    monkeypatch.setattr(
-        capture.KubernetesServiceAccountClient, "from_environment", lambda: client
-    )
-    monkeypatch.setattr(capture.S3Uploader, "upload_directory", upload_directory)
-    monkeypatch.setattr(capture.S3Uploader, "upload_file", Mock())
-
-    assert capture.archive_alert(candidate)["status"] == (
-        "resources_captured" if outcome == "matched" else "resource_missing_outcome_unknown"
-    )
-    assert client.request.call_count == (2 if outcome == "matched" else 1)
-
-
 def test_capture_disabled_leaves_delivery_state_and_api_untouched(monkeypatch):
     """Preserve existing bridge behavior until capture is explicitly enabled."""
     monkeypatch.delenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", raising=False)
     run = Mock()
     monkeypatch.setattr(capture.subprocess, "run", run)
     state = {}
-    assert capture.capture_job_failure_alerts({("ihv-cenic", "failure"): alert()}, state) == (
+    assert capture.capture_job_failure_alerts(
+        {("ihv-cenic", "failure"): batch_failure_alert()}, state
+    ) == (
         False,
         False,
     )
@@ -717,7 +463,7 @@ def test_capture_queue_survives_alert_expiry_and_does_not_starve_later_jobs(monk
     monkeypatch.setattr(capture.subprocess, "run", run)
     current = {}
     for suffix in ["a", "b", "c"]:
-        candidate = alert()
+        candidate = batch_failure_alert()
         candidate["labels"]["job_name"] = "video-splat-" + suffix
         current["ihv-cenic", suffix] = candidate
     state = {}
@@ -733,81 +479,10 @@ def test_capture_queue_survives_alert_expiry_and_does_not_starve_later_jobs(monk
     )
 
 
-def test_capture_helper_reports_safe_api_error_details(monkeypatch, tmp_path, capsys):
-    """Retain the API status while excluding arbitrary response text and credentials."""
-    path = tmp_path / "alert.json"
-    path.write_text(json.dumps(alert()))
-    monkeypatch.setattr("sys.argv", ["capture", "--alert-file", str(path)])
-    monkeypatch.setattr(
-        capture,
-        "archive_alert",
-        Mock(
-            side_effect=KubernetesApiError(
-                "GET", "/sensitive-path", 403, "synthetic-credential-must-not-appear"
-            )
-        ),
-    )
-    assert capture.main() == 1
-    error = capsys.readouterr().err
-    assert json.loads(error) == {
-        "error_type": "KubernetesApiError",
-        "source": "kubernetes",
-        "status_code": 403,
-    }
-    assert "synthetic-credential" not in error
-
-
-def test_missing_local_receipt_reuses_completed_archive_for_same_job_uid(monkeypatch):
-    """Recover an archived receipt after the CronJob loses its local copy."""
-    candidate = alert()
-    candidate["labels"]["job_uid"] = "uid-a"
-    name = candidate["labels"]["job_name"]
-    prefix = f"_logs/job/ihv-cenic/{name}/"
-    original = prefix + "20261117T170040Z/"
-    replacement = prefix + "20261117T170020Z/"
-    incomplete = prefix + "20261117T170010Z/"
-    malformed = prefix + "20261117T170030Z/"
-
-    def receipt(folder):
-        return {"s3_prefix": f"s3://ihv-cenic/{folder}", "status": "resources_captured"}
-
-    def job(uid):
-        return {
-            "metadata": {"uid": uid, "name": name, "namespace": "ihv-cenic"},
-            "status": {"conditions": [{"type": "Failed", "status": "True"}]},
-        }
-
-    archives = {
-        original + "capture-complete.json": receipt(original),
-        original + "job.json": job("uid-a"),
-        replacement + "capture-complete.json": receipt(replacement),
-        replacement + "job.json": job("uid-b"),
-        malformed + "capture-complete.json": receipt(malformed),
-        malformed + "job.json": None,
-    }
-    store = Mock(bucket="ihv-cenic")
-    store.list_prefixes.return_value = [incomplete, replacement, malformed, original]
-    store.read_object.side_effect = lambda key, **_: (
-        json.dumps(archives[key]).encode() if key in archives else None
-    )
-    monkeypatch.setattr(capture, "S3Uploader", Mock(return_value=store))
-    monkeypatch.setenv("LOG_S3_BUCKET", "ihv-cenic")
-    monkeypatch.setenv("LOG_S3_PREFIX", "_logs")
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
-    native = Mock(side_effect=AssertionError("An archived capture needs no native read"))
-    monkeypatch.setattr(capture.KubernetesServiceAccountClient, "from_environment", native)
-
-    assert capture.archive_alert(candidate) == receipt(original)
-    store.list_prefixes.assert_called_once_with(prefix, after=None)
-    store.upload_file.assert_not_called()
-    store.upload_directory.assert_not_called()
-
-
 def test_pending_capture_resumes_archive_scan_after_timeout(monkeypatch):
     """Keep the last checked folder when a later read exceeds the helper deadline."""
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
-    candidate = alert()
+    candidate = batch_failure_alert()
     candidate["labels"]["job_uid"] = "uid-a"
     cursor = "_logs/job/ihv-cenic/video-splat-recovery-test/20261117T170010Z/"
     run = Mock(
@@ -841,7 +516,7 @@ def test_pending_capture_is_saved_before_a_collector_can_be_killed(monkeypatch):
     monkeypatch.setattr(capture.subprocess, "run", Mock(side_effect=KeyboardInterrupt))
     with pytest.raises(KeyboardInterrupt):
         capture.capture_job_failure_alerts(
-            {("ihv-cenic", "failure"): alert()}, {}, persist=persist
+            {("ihv-cenic", "failure"): batch_failure_alert()}, {}, persist=persist
         )
     assert len(saved[-1][capture.STATE_KEY]["pending"]) == 1
     restarted = saved[-1]
