@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from storage.s3.s3_object_metadata import normalize_s3_etag  # noqa: E402
 
+from storage.recovery.aws_cli_json import run_aws_json  # noqa: E402
 from storage.recovery.report_files import write_recovery_report  # noqa: E402
 
 MAX_SINGLE_COPY_BYTES = 5_000_000_000
@@ -37,19 +38,6 @@ def run_aws(command: list[str]) -> subprocess.CompletedProcess[str]:
     """Run one captured AWS CLI command."""
 
     return subprocess.run(command, check=False, capture_output=True, text=True)
-
-
-def aws_json(command: list[str]) -> dict[str, Any]:
-    """Run a successful AWS CLI command and decode its object response."""
-
-    result = run_aws(command)
-    if result.returncode != 0:
-        message = result.stderr.strip() or result.stdout.strip() or "unknown AWS CLI failure"
-        raise RuntimeError(message)
-    payload = json.loads(result.stdout or "{}")
-    if not isinstance(payload, dict):
-        raise RuntimeError("AWS CLI response was not an object")
-    return payload
 
 
 def object_head(
@@ -137,7 +125,7 @@ def main() -> int:
                 continue
 
             copy_source = f"{bucket}/{key}?versionId={prior_version_id}"
-            copied = aws_json(
+            copied = run_aws_json(
                 [
                     *base,
                     "s3api",
@@ -148,7 +136,8 @@ def main() -> int:
                     key,
                     "--copy-source",
                     copy_source,
-                ]
+                ],
+                attempts=1,
             )
             restored_head, restored_error = object_head(base, bucket, key)
             if restored_head is None or not content_length_matches(restored_head, prior):

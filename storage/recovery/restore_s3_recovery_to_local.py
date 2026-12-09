@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from storage.s3.s3_object_metadata import normalize_s3_etag  # noqa: E402
 
 from common.io.json_helpers import load_json_object  # noqa: E402
+from storage.recovery.aws_cli_json import run_aws_json  # noqa: E402
 from storage.recovery.report_files import write_recovery_report  # noqa: E402
 
 
@@ -43,25 +44,12 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def run_json(command: list[str]) -> dict[str, Any]:
-    """Run a command and decode its JSON object response."""
-
-    completed = subprocess.run(command, check=False, capture_output=True, text=True)
-    if completed.returncode != 0:
-        detail = completed.stderr.strip() or completed.stdout.strip() or "unknown error"
-        raise RuntimeError(detail)
-    payload = json.loads(completed.stdout or "{}")
-    if not isinstance(payload, dict):
-        raise RuntimeError("Expected a JSON object from command")
-    return payload
-
-
 def multipart_md5(
     *, aws: str, endpoint_url: str, bucket: str, key: str, expected_size: int
 ) -> str:
     """Read rclone's whole-file MD5 metadata for a multipart S3 object."""
 
-    head = run_json(
+    head = run_aws_json(
         [
             aws,
             "--endpoint-url",
@@ -72,7 +60,8 @@ def multipart_md5(
             bucket,
             "--key",
             key,
-        ]
+        ],
+        attempts=1,
     )
     if int(head.get("ContentLength") or -1) != expected_size:
         raise RuntimeError(f"Live size changed while building recovery manifest: {key}")

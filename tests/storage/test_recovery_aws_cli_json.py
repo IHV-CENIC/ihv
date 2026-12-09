@@ -1,15 +1,18 @@
-"""Preserve AWS CLI retries and diagnostics through both recovery read callers."""
+"""Preserve AWS CLI retries for recovery reads and one attempt for the restore callers."""
 
 from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from typing import Any, Callable
 
 import pytest
 
 from storage.recovery import audit_studio_s3_deletions as audit
 from storage.recovery import aws_cli_json
+from storage.recovery import restore_s3_recovery_to_local as local_restore
+from storage.recovery import restore_studio_s3_deletions as restore
 from storage.recovery import verify_studio_s3_restoration as verifier
 
 
@@ -119,3 +122,74 @@ def test_empty_response_and_unretried_errors(monkeypatch, invocation, response) 
             invoke()
     assert len(calls) == 1
     assert waits == []
+
+
+def test_restore_copy_runs_once_and_records_its_failure(monkeypatch, tmp_path) -> None:
+    """A failed copy-object write does not run again, so it cannot add a second version."""
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "bucket": "bucket",
+                "endpoint_url": "endpoint",
+                "recovery_candidates": [
+                    {
+                        "key": "key",
+                        "prior_version": {"version_id": "v1", "size": 3, "etag": "abc"},
+                    }
+                ],
+            }
+        )
+    )
+    report = tmp_path / "report.json"
+    copies = []
+    waits = []
+
+    def run(command, **kwargs):
+        if "copy-object" in command:
+            copies.append(command)
+            return subprocess.CompletedProcess(command, 1, "", "throttled")
+        if "--version-id=v1" in command:
+            return subprocess.CompletedProcess(
+                command, 0, '{"ContentLength":3,"ETag":"abc"}', ""
+            )
+        return subprocess.CompletedProcess(command, 254, "", "Not Found")
+
+    monkeypatch.setattr(aws_cli_json.subprocess, "run", run)
+    monkeypatch.setattr(aws_cli_json.time, "sleep", waits.append)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["restore", "--manifest", str(manifest), "--report", str(report), "--apply"],
+    )
+    assert restore.main() == 1
+    (result,) = json.loads(report.read_text())["results"]
+    assert (result["status"], result["error"]) == ("failed", "throttled")
+    assert len(copies) == 1
+    assert waits == []
+
+
+def test_local_restore_manifest_head_runs_once(monkeypatch) -> None:
+    """A failed manifest read stops at once with the command diagnostic."""
+    calls = []
+    waits = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 2, "", "denied")
+
+    monkeypatch.setattr(aws_cli_json.subprocess, "run", run)
+    monkeypatch.setattr(aws_cli_json.time, "sleep", waits.append)
+    with pytest.raises(RuntimeError, match="^denied$"):
+        local_restore.multipart_md5(
+            aws="aws", endpoint_url="endpoint", bucket="bucket", key="key", expected_size=1
+        )
+    assert len(calls) == 1
+    assert waits == []
+
+
+def test_zero_attempts_is_rejected_before_any_command(monkeypatch) -> None:
+    """A caller cannot ask for no command run and get an unexplained result."""
+    monkeypatch.setattr(aws_cli_json.subprocess, "run", pytest.fail)
+    with pytest.raises(ValueError, match="at least 1"):
+        aws_cli_json.run_aws_json(["aws"], attempts=0)

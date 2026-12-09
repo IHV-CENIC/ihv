@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Gave the two S3 restore scripts the recovery AWS CLI JSON runner. Each script kept a private
+  copy of `run_aws_json` without its retries. The runner now takes an `attempts` count, and
+  both scripts use one attempt. The studio restore must not run its `copy-object` write two
+  times, because a lost response would then add a second object version. A failed command or a
+  response that is not an object now reports the shared runner's message. Two new tests prove
+  that the copy and the manifest read each run one time.
 - Gave the semantic launcher one Job envelope and one ConfigMap create-or-read flow. The CPU
   and GPU Job builders each wrote the retry limit, Job TTL, pull secret, and labels. Two
   builders wrote the completion index variable, and the dirt builder replaced its own command.
