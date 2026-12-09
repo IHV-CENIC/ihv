@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Ran the full gate after slice 5 of the simplify pass. `make test` passes with 8,037 general
+  tests and 175 Dagster tests. Prettier failed on three `splat` documents, and commit
+  `bac6dc51` reflowed them without a word change. Markdownlint still fails on the stop line at
+  `map/TODO.md:710`, which waits for the user's choice, and the other lint steps pass.
+  [Lint record](tmp/tasks/dev/map-todo-md036-1209/README.md)
 - Split the 723-line `prometheus_failure_capture` module at its process boundary.
   `prometheus_failure_targets` selects the owned Splat batch failures and reads the
   Job-controller rejection pages. `prometheus_failure_capture` keeps the capture queue in the

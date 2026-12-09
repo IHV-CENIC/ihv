@@ -91,6 +91,12 @@ done.
 
 ### Priority
 
+- [WAIT] Repair the markdownlint failure at `map/TODO.md:710`. Rule MD036 rejects the bold line
+  `**DON'T WORK ON TASKS PAST THIS POINT**`, so `make lint` stops there. Keep the line's words.
+  Change it to a heading, or put an MD036 disable comment above it. The other lint steps pass
+  on December 9. [Lint record](tmp/tasks/dev/map-todo-md036-1209/README.md) Wait: the user's
+  choice between the two forms.
+
 - [WAIT] Move the live backup CronJobs to build `2e09ce4c` one region at a time. From 08:15 UTC
   on December 9 `ihv-alert-audit-backup-west` uses it, and from 08:23 UTC
   `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. The alert-audit West
