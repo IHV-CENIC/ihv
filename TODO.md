@@ -145,8 +145,8 @@ done.
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
   response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md) Wait: a user server
-  that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 10:55
-  UTC on December 8, and the culler polls every 10 minutes with HTTP 200. The hub restarts at
+  that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 00:45
+  UTC on December 9, and the culler polls every 10 minutes with HTTP 200. The hub restarts at
   03:00 UTC every second day and loses its log, so read the log before the next restart.
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
@@ -168,10 +168,10 @@ done.
   were still degraded, down from 211 on November 29 and 21 at 12:50 UTC on December 4. Recovery
   needs about six more days at this rate. Recheck once a day.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
-  At 00:15 UTC on December 8, 7 groups were still degraded, with 0 incomplete. The count fell
-  from 15 to 7 on December 7 and was 7 from 13:15 UTC.
-  [Pool state](tmp/tasks/dev/waits-check-1207/README.md#west-rbd-pool) Wait: the West RBD pool
-  recovery. Recheck daily, next at about 00:20 UTC on December 9.
+  At 00:45 UTC on December 9, 6 groups were still degraded, with 0 incomplete. The count fell
+  from 7 to 6 at about 07:45 UTC on December 8, so recovery is now about one group each day.
+  [Pool state](tmp/tasks/dev/waits-check-1209/README.md#west-rbd-pool) Wait: the West RBD pool
+  recovery. Recheck daily, next at about 00:45 UTC on December 10.
 
 - [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
@@ -295,8 +295,8 @@ done.
     December 7, all three reported the same 8 alerts. At 11:44 UTC on December 8, each source
     reported 14 alerts. Replica 0 held the `thingsboard-timescaledb-0` memory alert as pending,
     because a 75-second gap in its memory samples at 09:01 UTC started the timer again. The
-    other two sources held it as firing.
-    [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
+    other two sources held it as firing. At 00:46 UTC on December 9, all three reported the
+    same 14 alerts. [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
