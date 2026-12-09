@@ -31,8 +31,9 @@ done.
 - [x] Place the six checked P preview tiles in the published flight's metric viewer frame.
       Restore the source-to-metre transform between inverse trainer normalization and the
       published display transform. Set the overview above the terrain and give the tiles a
-      shared camera frame. The public viewer serves the updated catalog and the original
-      PLY byte ranges. [Corrected P tile](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
+      shared camera frame. The public viewer serves the updated catalog and the original PLY
+      byte ranges.
+      [Corrected P tile](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
 
 - [x] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
       Train and publish four DA3 trials and three PaGeR trials with fixed camera poses, initial
@@ -54,87 +55,78 @@ done.
       skyline and leaves more sky opacity.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
-- [/] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
-      panorama, and calibration checks qualify reuse of 548 score maps per model. Run the
-      pinned inference images on the remaining 173 views across 46 new positions. Both
-      DA3 masks now cover all 721 views. Two PaGeR CPU shards reuse the pinned model
-      and four previously GPU-scored views per shard to check mask agreement. The first
-      shard finishes 87 new views, with at most 0.11% disagreement on the checks. The
-      second originally had no evaluation images and failed the native split check.
-      Its retry uses an evaluation panorama for the cross-device test. Both shards pass,
-      and the PaGeR 0.50 and 0.95 masks cover all 721 views. PaGeR 0.95 and DA3 0.90
-      train, export, and appear in the viewer. Their matched 71-render comparison gives
-      20.46% sky-edge opacity for DA3 and 33.82% for PaGeR. Protected skyline below
-      half opacity is 64.38% for DA3 and 41.46% for PaGeR. The first DA3 0.90 worker reaches
-      a node that no longer has its pinned image. The replacement uses fresh image probes.
-      DA3 0.50 starts after 89 minutes in the GPU queue. Its deadline now gives the worker
-      25 minutes from startup. It completes and publishes 266,086 Gaussians. Its 71 matched
-      renders give 12.54% sky-edge opacity and 81.51% protected skyline below half opacity.
-      Raw PaGeR 0.50 also finishes 2,000 steps and renders 289,812 Gaussians in the
-      public viewer.
-      Its matched renders give 19.56% sky-edge opacity and 68.74% protected skyline below
-      half opacity. Visual review finds stippling at both DA3 and both PaGeR cutoffs.
-      PaGeR 0.95 leaves more visible blue. Verify the DA3 0.90 checkpoint with 288,361
-      Gaussians, then queue a 4k continuation with more growth. Keep the 640 px images,
-      camera poses, masks, and 71 evaluation views fixed for the comparison. The DA3 4k
-      continuation exports 621,578 Gaussians and completes the 71 evaluation renders.
-      Whole-image PSNR rises from 10.91 to 11.22 dB. Review the visual texture before
-      selecting a density schedule. The PaGeR boundary trial completes and publishes
-      305,121 Gaussians. Across the same 71 renders, PaGeR gives 31.76% sky-edge opacity
-      and 43.92% protected skyline below half opacity.
-      Prepare a matched 1280 px DA3 0.90 trial. Reuse the camera poses, seeds,
-      masks, 2,000 steps and 71 evaluation views. Preserve the silhouette bands in
-      source image coordinates. The CPU worker prepares and validates 721 native images.
-      The first preflight binds all 650 training masks and exceeds its 12 GiB budget.
-      The cache and mask estimate is 14.51 GiB. The retry passes with 18 GiB reserved
-      and 12.03 GiB peak process memory. Queue the trainer on 17 qualified, prewarmed hosts.
-      The 640 px control retains 17.5% of source texture at the median across 71 held-out
-      foreground regions. Use the same poses and texture measure for the 1280 px output.
-      Monitor the assigned worker for loss of the pinned image before its container starts.
-      The assigned V100 starts the pinned container. Copying the 5.2 GiB cache to
-      local scratch takes 758 seconds and crosses the five-minute idle warning. The V100
-      passes the forward and backward check before the 15-minute stop. The container then
-      reaches its 18 GiB RAM limit while loading the training data. The retry keeps the same
-      input cache and settings and reserves 28 GiB. It finishes 2,000 steps and
-      71 evaluation renders with no cgroup OOM events. Staging takes 375 seconds.
-      The 78.4 MB PLY is public. Median foreground texture retention falls from 17.5% at
-      640 px to 16.1% at 1280 px on the same evaluation views. PaGeR 0.50 also finishes
-      2,000 steps with 32 GiB reserved and no cgroup OOM events. Its 1280 px output
-      retains 15.4% of fine texture, down from 16.5% at 640 px on the same 71 views.
-      [PaGeR 1280 px viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepagernative2k)
-      [DA3 1280 px viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3native2k)
-      [Native trainer failure](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-bn-dense-da3-native-res-train-v1-terminal.json)
-      [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
-      [Native resolution preflight](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-native-res-preflight.json)
-      [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
-      [PaGeR boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepgboundary2k)
-      The SegFormer reference finishes 2,000 steps and is published in the viewer.
-      Its 71 matched renders give 38.82% sky-edge opacity and 28.53% protected skyline below
-      half opacity. A CPU sweep on
-      the 650 training views
-      selects 0.50 inside the SegFormer reference sky and 0.95 outside it for both models.
-      Both masks cover more than 99.8% of the reference sky on these views. The paired 2k
-      trainers are queued with the same seeds, poses, and 71 held-out views.
-      GPU capacity remains unavailable to both Pods after 58 minutes. Extend their Job
-      deadlines from 95 to 180 minutes while they are unassigned. Keep the same Pods,
-      training settings, and 300-second soft and 900-second hard worker idle limits.
-      Reattach both export monitors to the original Jobs.
-      The DA3 boundary trainer starts after about 79 minutes in the queue. It completes
-      2,000 steps, exports 290,542 Gaussians, and renders all 71 held-out views. The public
-      viewer serves the 72,056,009-byte PLY. The matched renders give 22.26% sky-edge
-      opacity and 59.88% protected skyline below half opacity. Both measures fall between
-      the results for DA3 0.90 and the SegFormer control.
-      [DA3 boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3boundary2k)
-      [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
-      [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
+- [/] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image, panorama,
+  and calibration checks qualify reuse of 548 score maps per model. Run the pinned inference
+  images on the remaining 173 views across 46 new positions. Both DA3 masks now cover all 721
+  views. Two PaGeR CPU shards reuse the pinned model and four previously GPU-scored views per
+  shard to check mask agreement. The first shard finishes 87 new views, with at most 0.11%
+  disagreement on the checks. The second originally had no evaluation images and failed the
+  native split check. Its retry uses an evaluation panorama for the cross-device test. Both
+  shards pass, and the PaGeR 0.50 and 0.95 masks cover all 721 views. PaGeR 0.95 and DA3 0.90
+  train, export, and appear in the viewer. Their matched 71-render comparison gives 20.46%
+  sky-edge opacity for DA3 and 33.82% for PaGeR. Protected skyline below half opacity is 64.38%
+  for DA3 and 41.46% for PaGeR. The first DA3 0.90 worker reaches a node that no longer has its
+  pinned image. The replacement uses fresh image probes. DA3 0.50 starts after 89 minutes in
+  the GPU queue. Its deadline now gives the worker 25 minutes from startup. It completes and
+  publishes 266,086 Gaussians. Its 71 matched renders give 12.54% sky-edge opacity and 81.51%
+  protected skyline below half opacity. Raw PaGeR 0.50 also finishes 2,000 steps and renders
+  289,812 Gaussians in the public viewer. Its matched renders give 19.56% sky-edge opacity and
+  68.74% protected skyline below half opacity. Visual review finds stippling at both DA3 and
+  both PaGeR cutoffs. PaGeR 0.95 leaves more visible blue. Verify the DA3 0.90 checkpoint with
+  288,361 Gaussians, then queue a 4k continuation with more growth. Keep the 640 px images,
+  camera poses, masks, and 71 evaluation views fixed for the comparison. The DA3 4k
+  continuation exports 621,578 Gaussians and completes the 71 evaluation renders. Whole-image
+  PSNR rises from 10.91 to 11.22 dB. Review the visual texture before selecting a density
+  schedule. The PaGeR boundary trial completes and publishes 305,121 Gaussians. Across the same
+  71 renders, PaGeR gives 31.76% sky-edge opacity and 43.92% protected skyline below half
+  opacity. Prepare a matched 1280 px DA3 0.90 trial. Reuse the camera poses, seeds, masks,
+  2,000 steps and 71 evaluation views. Preserve the silhouette bands in source image
+  coordinates. The CPU worker prepares and validates 721 native images. The first preflight
+  binds all 650 training masks and exceeds its 12 GiB budget. The cache and mask estimate is
+  14.51 GiB. The retry passes with 18 GiB reserved and 12.03 GiB peak process memory. Queue the
+  trainer on 17 qualified, prewarmed hosts. The 640 px control retains 17.5% of source texture
+  at the median across 71 held-out foreground regions. Use the same poses and texture measure
+  for the 1280 px output. Monitor the assigned worker for loss of the pinned image before its
+  container starts. The assigned V100 starts the pinned container. Copying the 5.2 GiB cache to
+  local scratch takes 758 seconds and crosses the five-minute idle warning. The V100 passes the
+  forward and backward check before the 15-minute stop. The container then reaches its 18 GiB
+  RAM limit while loading the training data. The retry keeps the same input cache and settings
+  and reserves 28 GiB. It finishes 2,000 steps and 71 evaluation renders with no cgroup OOM
+  events. Staging takes 375 seconds. The 78.4 MB PLY is public. Median foreground texture
+  retention falls from 17.5% at 640 px to 16.1% at 1280 px on the same evaluation views. PaGeR
+  0.50 also finishes 2,000 steps with 32 GiB reserved and no cgroup OOM events. Its 1280 px
+  output retains 15.4% of fine texture, down from 16.5% at 640 px on the same 71 views.
+  [PaGeR 1280 px viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepagernative2k)
+  [DA3 1280 px viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3native2k)
+  [Native trainer failure](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-bn-dense-da3-native-res-train-v1-terminal.json)
+  [Paired texture baseline](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-da3-90-sky-metrics.json)
+  [Native resolution preflight](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-native-res-preflight.json)
+  [DA3 0.90 · 4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda390detail4k)
+  [PaGeR boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360densepgboundary2k)
+  The SegFormer reference finishes 2,000 steps and is published in the viewer. Its 71 matched
+  renders give 38.82% sky-edge opacity and 28.53% protected skyline below half opacity. A CPU
+  sweep on the 650 training views selects 0.50 inside the SegFormer reference sky and 0.95
+  outside it for both models. Both masks cover more than 99.8% of the reference sky on these
+  views. The paired 2k trainers are queued with the same seeds, poses, and 71 held-out views.
+  GPU capacity remains unavailable to both Pods after 58 minutes. Extend their Job deadlines
+  from 95 to 180 minutes while they are unassigned. Keep the same Pods, training settings, and
+  300-second soft and 900-second hard worker idle limits. Reattach both export monitors to the
+  original Jobs. The DA3 boundary trainer starts after about 79 minutes in the queue. It
+  completes 2,000 steps, exports 290,542 Gaussians, and renders all 71 held-out views. The
+  public viewer serves the 72,056,009-byte PLY. The matched renders give 22.26% sky-edge
+  opacity and 59.88% protected skyline below half opacity. Both measures fall between the
+  results for DA3 0.90 and the SegFormer control.
+  [DA3 boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3boundary2k)
+  [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
+  [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
 
-- [x] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat.
-      The aligned seeds and source observations identify distant treeline tracks
-      with small triangulation angles. The replay measures high-center growth at
-      steps 500, 1,000, 1,500, and 1,999. The qualified 10 m walking-corridor model
-      retains the original poses and all 190 positions. The 10 GiB retry exports
-      294,830 Gaussians with zero high centers above 6 m. On 71 common holdout views,
-      foreground PSNR stays at 14.07 dB and sky-edge opacity increases to 27.15%.
+- [x] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat. The aligned
+      seeds and source observations identify distant treeline tracks with small triangulation
+      angles. The replay measures high-center growth at steps 500, 1,000, 1,500, and 1,999. The
+      qualified 10 m walking-corridor model retains the original poses and all 190 positions.
+      The 10 GiB retry exports 294,830 Gaussians with zero high centers above 6 m. On 71 common
+      holdout views, foreground PSNR stays at 14.07 dB and sky-edge opacity increases to
+      27.15%.
       [Floater diagnosis and COLMAP validation](SKY_MASK_TRIALS.md#high-floaters-in-the-da3-boundary-trial)
       [Corridor viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor2k)
 
@@ -145,17 +137,17 @@ done.
       [4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor4k)
       [Comparison](SKY_MASK_TRIALS.md#corridor-continuation-to-4000-steps)
 
-- [x] Add a directional coverage screen and test it on the compact B North i360 input.
-      Verify all 252 RGB views. Apply the native per-image support check to recover 20
-      right-facing views. The right-facing gap falls from 13 positions to one. The trial
-      is held because 3 of 6 independent right-facing views pass.
+- [x] Add a directional coverage screen and test it on the compact B North i360 input. Verify
+      all 252 RGB views. Apply the native per-image support check to recover 20 right-facing
+      views. The right-facing gap falls from 13 positions to one. The trial is held because 3
+      of 6 independent right-facing views pass.
       [Native evidence](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
 
-- [ ] Improve geometric matching on the compact B North i360 right side before retraining.
-      Keep the source frames, poses and reserved captures fixed for the first comparison.
-      Local calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left.
-      Of the 161 right-facing pairs that fail verification, 150 have tentative matches.
-      Require the directional coverage screen and independent checks on both sides.
+- [ ] Improve geometric matching on the compact B North i360 right side before retraining. Keep
+      the source frames, poses and reserved captures fixed for the first comparison. Local
+      calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left. Of the 161
+      right-facing pairs that fail verification, 150 have tentative matches. Require the
+      directional coverage screen and independent checks on both sides.
       [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
@@ -186,175 +178,164 @@ done.
   retain separate observation indices. The 190-position stitch keeps all 144 original poses
   unchanged and gives 0.94 m held-out GPS RMS. Native geometry admits 170 training and 20
   evaluation positions. Train the extended section and map the neighboring full-video batches.
-  Batch 14 GPU matching resumed from saved features. Batch 13 native CPU matching
-  ran out of memory, including in 80-pair shards. Bounded mutual SIFT matching on the
-  saved descriptors, followed by native COLMAP geometric verification, retains 1,232 pairs
-  across all 120 captures. Free mapping registers only five captures per surviving
-  component. Decoded-pixel and rig checks identify ten shared positions. A retry freezes
-  seven positions and reserves three, but registers only the anchors. Batch 14 GPU matching
-  completed. Its 48-position window registers all captures but gives 3.41 m held-out GPS RMS
-  and a 13.84 m/s peak. A 16-position component has 0.34 m GPS RMS and insufficient coverage.
-  The denser batch 13 seed fixes 74 time-interpolated poses and seven exact poses. It still
-  registers none of the 36 earlier captures or the three withheld shared captures.
-  Extract the preceding 786–798 s interval at 4 fps and reuse the first 24 accepted captures
-  as overlap. The 48 new panoramas produce 192 views. The combined 288 views have prepared
-  masks and a native feature checkpoint. Bind the feature input to the new
-  prepared hash after the first reuse attempt checks an earlier cohort hash. Keep the
-  matching checkpoints. GPU matching completes against the verified feature checkpoint.
-  The fixed-pose worker places all 72 captures and recovers all eight withheld overlaps.
-  A pose at 790.86 s jumps far from the path, and even the suffix exceeds the walking
-  speed limit. Keep the stitch at 190 positions. Reuse the saved match database for a
-  CPU registration trial based on the triangulated structure and fixed overlap.
-  The direct resection returns 12 of 48 new positions and keeps the 24 overlaps. All
-  12 new poses and eight withheld overlaps fail the native unit-quaternion check.
-  On a copy of the pose data, normalization recovers the eight overlap controls
-  at 0.03 m RMS and 1.33 degrees maximum rotation error. The 12 new poses still include
-  a 2.30 s gap and a 10.49 m/s speed estimate. Keep this candidate held. The first
-  earlier-side anchor-track retry finds an ambiguous keypoint slot. Dropping slots
-  that bind to different points leaves too few exact tracks. Use the same verified
-  source image bytes and admit unambiguous keypoint pairs within 0.75 px. The mapper
-  starts with 5,792 anchor tracks and recovers 47 new poses. Drop three poses that
-  cause speed jumps. The remaining 44 pass the unchanged speed and gap limits.
-  Five independent fixes give 2.20 m RMS in the accepted frame. The native stitch
-  preserves all 190 existing camera positions and contains 234 positions total.
-  The merged trajectory gives 1.34 m RMS across 26 fixes. Native geometry admits 212
-  positions with enough seed support for a training cache. This includes 191
-  training positions and 21 evaluation positions. The preview finishes 2,000 steps,
-  renders 76 evaluation views and is public. It covers part of Clip 001.
+  Batch 14 GPU matching resumed from saved features. Batch 13 native CPU matching ran out of
+  memory, including in 80-pair shards. Bounded mutual SIFT matching on the saved descriptors,
+  followed by native COLMAP geometric verification, retains 1,232 pairs across all 120
+  captures. Free mapping registers only five captures per surviving component. Decoded-pixel
+  and rig checks identify ten shared positions. A retry freezes seven positions and reserves
+  three, but registers only the anchors. Batch 14 GPU matching completed. Its 48-position
+  window registers all captures but gives 3.41 m held-out GPS RMS and a 13.84 m/s peak. A
+  16-position component has 0.34 m GPS RMS and insufficient coverage. The denser batch 13 seed
+  fixes 74 time-interpolated poses and seven exact poses. It still registers none of the 36
+  earlier captures or the three withheld shared captures. Extract the preceding 786–798 s
+  interval at 4 fps and reuse the first 24 accepted captures as overlap. The 48 new panoramas
+  produce 192 views. The combined 288 views have prepared masks and a native feature
+  checkpoint. Bind the feature input to the new prepared hash after the first reuse attempt
+  checks an earlier cohort hash. Keep the matching checkpoints. GPU matching completes against
+  the verified feature checkpoint. The fixed-pose worker places all 72 captures and recovers
+  all eight withheld overlaps. A pose at 790.86 s jumps far from the path, and even the suffix
+  exceeds the walking speed limit. Keep the stitch at 190 positions. Reuse the saved match
+  database for a CPU registration trial based on the triangulated structure and fixed overlap.
+  The direct resection returns 12 of 48 new positions and keeps the 24 overlaps. All 12 new
+  poses and eight withheld overlaps fail the native unit-quaternion check. On a copy of the
+  pose data, normalization recovers the eight overlap controls at 0.03 m RMS and 1.33 degrees
+  maximum rotation error. The 12 new poses still include a 2.30 s gap and a 10.49 m/s speed
+  estimate. Keep this candidate held. The first earlier-side anchor-track retry finds an
+  ambiguous keypoint slot. Dropping slots that bind to different points leaves too few exact
+  tracks. Use the same verified source image bytes and admit unambiguous keypoint pairs within
+  0.75 px. The mapper starts with 5,792 anchor tracks and recovers 47 new poses. Drop three
+  poses that cause speed jumps. The remaining 44 pass the unchanged speed and gap limits. Five
+  independent fixes give 2.20 m RMS in the accepted frame. The native stitch preserves all 190
+  existing camera positions and contains 234 positions total. The merged trajectory gives 1.34
+  m RMS across 26 fixes. Native geometry admits 212 positions with enough seed support for a
+  training cache. This includes 191 training positions and 21 evaluation positions. The preview
+  finishes 2,000 steps, renders 76 evaluation views and is public. It covers part of Clip 001.
   [Expanded 212-position preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360earliermotion2342k)
-  Bind the next 48 earlier positions
-  to 24 accepted overlap positions. Reuse the saved panoramas and person masks, and
-  check their exact frame IDs against the extraction manifest. All 72 positions have
-  verified feature matches. The fixed-anchor mapper registers none of the new or
-  withheld positions. Reverse optical flow gives two rig fits for frame 23556 that
-  agree within 0.8 mm. It is 3.9 cm from the closest accepted camera. The flow checks
-  recover no independent withheld camera poses. Keep this frame out of the stitch.
-  Queue a 12 fps extraction from 783 to 789 seconds on a CPU worker to shorten the
-  gaps between optical-flow inputs. Keep the same independent controls.
+  Bind the next 48 earlier positions to 24 accepted overlap positions. Reuse the saved
+  panoramas and person masks, and check their exact frame IDs against the extraction manifest.
+  All 72 positions have verified feature matches. The fixed-anchor mapper registers none of the
+  new or withheld positions. Reverse optical flow gives two rig fits for frame 23556 that agree
+  within 0.8 mm. It is 3.9 cm from the closest accepted camera. The flow checks recover no
+  independent withheld camera poses. Keep this frame out of the stitch. Queue a 12 fps
+  extraction from 783 to 789 seconds on a CPU worker to shorten the gaps between optical-flow
+  inputs. Keep the same independent controls.
   [Earlier seam check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-older-bridge-agreement.json)
   [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
   [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
   [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
   [234-position native stitch](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-track-union-v1/trajectory-result.json)
-  Run a second CPU mapper using only verified near-time
-  edges from a copy of the saved match database. Limit same-face edges to 12 capture
-  intervals and adjacent-face edges to six. Discard opposing-face edges. Verify
-  the extension against the stable stitch. The filter retains 2,627 of 3,559 verified
-  edges. The mapper recovers all 48 new poses and lowers their local leave-one-out
-  GPS RMS from 2.77 m to 0.53 m. The short trajectory still implies 36 m/s. A path
-  check anchored to the stable stitch retains 42 positions with a 5.71 m/s peak,
-  but misses five independent GPS fixes by 3.75 m RMS. Keep the extension held.
-  The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and features with
-  the last 24 accepted poses as overlap, then apply the same 16-anchor and eight-holdout
-  registration check. Broad matching and near-time filtering alone both admit implausible
-  camera jumps. Disable COLMAP's structure-less fallback on the same near-time pairs.
-  It registers 45 of 48 new positions and all eight withheld overlap poses. Local held-out
-  GPS RMS is 0.35 m, with a 1.57 m/s peak speed. The same extension misses five independent
-  GPS fixes by 3.35 m RMS in the accepted reference frame. Hold the join. The equivalent
-  earlier trial registers only 13 of 48 new positions.
+  Run a second CPU mapper using only verified near-time edges from a copy of the saved match
+  database. Limit same-face edges to 12 capture intervals and adjacent-face edges to six.
+  Discard opposing-face edges. Verify the extension against the stable stitch. The filter
+  retains 2,627 of 3,559 verified edges. The mapper recovers all 48 new poses and lowers their
+  local leave-one-out GPS RMS from 2.77 m to 0.53 m. The short trajectory still implies 36 m/s.
+  A path check anchored to the stable stitch retains 42 positions with a 5.71 m/s peak, but
+  misses five independent GPS fixes by 3.75 m RMS. Keep the extension held. The 846–858 s
+  MediaSDK extraction completes at 4 fps. Prepare masks and features with the last 24 accepted
+  poses as overlap, then apply the same 16-anchor and eight-holdout registration check. Broad
+  matching and near-time filtering alone both admit implausible camera jumps. Disable COLMAP's
+  structure-less fallback on the same near-time pairs. It registers 45 of 48 new positions and
+  all eight withheld overlap poses. Local held-out GPS RMS is 0.35 m, with a 1.57 m/s peak
+  speed. The same extension misses five independent GPS fixes by 3.35 m RMS in the accepted
+  reference frame. Hold the join. The equivalent earlier trial registers only 13 of 48 new
+  positions.
 
-  The six 4 fps batches across 750–786 s and 858–894 s have masks and native features.
-  CPU matching reuses the 2 fps features in batches 6 and 12 and verifies 1,145 and 1,368
-  pairs. Incremental mapping reaches only two or three positions per component. The native
-  global mapper registers all 48 positions in each of eight windows on the same matches.
-  Every window fails timed GPS. The best RMS is 6.11 m in batch 6 and 4.98 m in batch 12.
-  Gravity from the stabilized views leaves batch 12 held at 4.37 m best RMS. A new run
-  reserves five fixes and refines the best window with six timed GPS priors. COLMAP cannot
-  fit its output to the priors. A two-worker CPU queue fills the remaining 14 match
-  checkpoints so mapper trials can reuse them.
-  The first two workers stall on cold image pulls before processing starts. Suspend them
-  and retry on CPU nodes that have both exact worker images. Batches 10, 11, 15, and 16
-  finish and save their match checkpoints. A separate test adds 279 same-direction image
-  pairs in batch 12 using forward and backward optical flow on the existing SIFT keypoints.
-  Native COLMAP verifies all 279 pairs and maps all 48 positions. A CPU readback from the
-  saved model checks the trajectory after the full binary pose log loses its header.
-  GPS RMS falls from 5.39 to 4.99 m on the same window. Estimated peak walking speed
-  rises from 15.68 to 32.47 m/s. Keep this model out of training. Start global mapping
-  in batches 11 and 15 from their saved match databases. The first retry corrects the
-  runtime to include the existing window planner and pose reporter.
-  Batches 11 and 15 map all 48 positions in seven windows. Each window fails the independent
-  trajectory checks. The best GPS RMS is 6.25 m in batch 11 and 4.59 m in batch 15.
-  Keep them out of the stitch. A two-worker CPU queue tests the remaining full-video
-  match checkpoints with the same global mapper and trajectory gates. All 14 match workers
-  finish. The 14-batch scan returns 51 windows, with zero passing the trajectory checks.
+  The six 4 fps batches across 750–786 s and 858–894 s have masks and native features. CPU
+  matching reuses the 2 fps features in batches 6 and 12 and verifies 1,145 and 1,368 pairs.
+  Incremental mapping reaches only two or three positions per component. The native global
+  mapper registers all 48 positions in each of eight windows on the same matches. Every window
+  fails timed GPS. The best RMS is 6.11 m in batch 6 and 4.98 m in batch 12. Gravity from the
+  stabilized views leaves batch 12 held at 4.37 m best RMS. A new run reserves five fixes and
+  refines the best window with six timed GPS priors. COLMAP cannot fit its output to the
+  priors. A two-worker CPU queue fills the remaining 14 match checkpoints so mapper trials can
+  reuse them. The first two workers stall on cold image pulls before processing starts. Suspend
+  them and retry on CPU nodes that have both exact worker images. Batches 10, 11, 15, and 16
+  finish and save their match checkpoints. A separate test adds 279 same-direction image pairs
+  in batch 12 using forward and backward optical flow on the existing SIFT keypoints. Native
+  COLMAP verifies all 279 pairs and maps all 48 positions. A CPU readback from the saved model
+  checks the trajectory after the full binary pose log loses its header. GPS RMS falls from
+  5.39 to 4.99 m on the same window. Estimated peak walking speed rises from 15.68 to 32.47
+  m/s. Keep this model out of training. Start global mapping in batches 11 and 15 from their
+  saved match databases. The first retry corrects the runtime to include the existing window
+  planner and pose reporter. Batches 11 and 15 map all 48 positions in seven windows. Each
+  window fails the independent trajectory checks. The best GPS RMS is 6.25 m in batch 11 and
+  4.59 m in batch 15. Keep them out of the stitch. A two-worker CPU queue tests the remaining
+  full-video match checkpoints with the same global mapper and trajectory gates. All 14 match
+  workers finish. The 14-batch scan returns 51 windows, with zero passing the trajectory
+  checks.
 
   Drone legs 3 and 4 cover the later extension. Rectifying their images and the i360 images
-  onto independent 3DEP terrain gives candidate shifts that differ by 3.25–9.54 m across
-  the held-out comparisons. No shift passes. Keep the 846–858 s join held. The 858–870 s
-  provisional bridge binds the last 24 poses to 48 new positions using the saved masks.
-  Bind the exact prepared frame indices after the timestamp-derived list fails validation.
-  Feature extraction saves a 288-view checkpoint. CUDA matching is queued from that checkpoint.
-  While the GPU matcher waits for capacity, run the qualified bounded CPU match on the same
-  feature database. It saves 829 verified pairs covering all 72 positions. The strict
-  structure-backed mapper retains 676 pairs, finds 113 points, and registers only the
-  16 fixed positions. Rebind 7,682 existing tracks through exact keypoint coordinates
-  at the fixed anchors. The mapper retains 7,361 points at 0.72 px mean reprojection error
-  and still registers no additional positions. A new match pass adds 3,388 candidate pairs
-  across the join. Cross-seam observations rise from 1,936 to 35,401 and reach 12 instead
-  of eight positions. Carrying the verified anchor structure into this wider graph still
-  registers only the 16 fixed positions. Keep this join out of the stitch.
-  A direct 2D–3D registration audit finds at most five unambiguous links to anchored
-  points per image in the 12 new positions. Withheld anchor views reach 42 inliers at 3 px.
-  The new verified image matches provide too little connection to existing 3D structure.
-  Track existing 3D points through the video with forward and backward optical flow.
-  Three saved frames fill the 0.8 s gap at the join. They raise the largest number of new
-  observations per view from 14 to 40. No new view passes the held-out reprojection check.
-  Using the denser provisional model as a source raises the maximum to 47 observations.
-  The best new pose has eight held-out inliers at 2.68 px median error. Those points cover
-  only 0.074% of its image, below the 0.5% minimum. Keep this join out of the stitch.
-  Fit all four calibrated panorama directions with one shared camera pose. The first new
-  position has 214 links, with 53 reserved. Median error on the two tested directions is
-  16.18 and 4.53 px. One withheld overlap passes, while no new position passes.
-  The CPU extraction at 12 fps for 856.5–859.5 s produces 36 panoramas and 144 masked
-  views. The first new position reaches 572 links and 59 fit inliers. No new position
-  passes the same held-out checks. Fixing orientation and fitting translation by consensus
-  raises the first position to 106 fit and 32 held-out inliers. No new position passes the
-  spatial and reprojection checks. Allowing up to two degrees of rotation raises the first
-  fit to 111 inliers, with no new position passing.
-  The source trailer contains 1,132,528 IMU samples near 1 kHz and 33,877 exposure times.
-  Across 47 verified FlowState pose intervals, a calibrated raw-gyro fit ranges from 5.5%
-  worse to 3.1% better than zero rotation on held-out RMS. The raw angular velocity lacks
-  a reliable mapping to the stabilized camera orientations.
-  Timed GPS identifies three separate passes near the accepted walk. The strongest revisit
-  spans 61 m of the accepted path, with 1.63 m median separation. Direct mutual SIFT matching
-  finds up to 15 links per repeat-pass view. The 28 held-out control views also fail, so the
-  test cannot rule out a connection. A pinned in-cluster LightGlue trial matches up to
-  164 repeat-pass and 170 control links per view on the saved keypoints. Neither group
-  passes the pose checks. Against known cameras, 90 of 98 high-confidence same-image
-  matches project within 3 px. The corresponding count across nearby images is 16 of 40.
-  The first revisit traveled in the opposite direction. Test the shorter pass at
-  421–439 s, which follows the accepted walk's direction within two degrees. That pass
-  reaches 141 links per view, with no pose passing the checks. Build DA3-BASE in the cluster
-  and test its multi-view poses on the accepted path and the 846–858 s extension. Use
-  separate fit and held-out cameras, then compare the new poses to timed GPS and the other
-  viewing direction. Restore six aliases of shared LayerNorm parameters and load the
-  checkpoint with strict validation. CPU inference at 280 and 392 px completes without a
-  GPU. At 392 px the ray-pose head misses the five independent GPS fixes by 7.20 and 13.27 m
-  RMS. Its two directions disagree by 7.50 m RMS. Keep the extension held and suspend the
-  unassigned GPU duplicate. The camera decoder also fails on the same 392 px inputs.
-  One direction misses GPS by 7.96 m RMS. The other returns a negative fit scale.
+  onto independent 3DEP terrain gives candidate shifts that differ by 3.25–9.54 m across the
+  held-out comparisons. No shift passes. Keep the 846–858 s join held. The 858–870 s
+  provisional bridge binds the last 24 poses to 48 new positions using the saved masks. Bind
+  the exact prepared frame indices after the timestamp-derived list fails validation. Feature
+  extraction saves a 288-view checkpoint. CUDA matching is queued from that checkpoint. While
+  the GPU matcher waits for capacity, run the qualified bounded CPU match on the same feature
+  database. It saves 829 verified pairs covering all 72 positions. The strict structure-backed
+  mapper retains 676 pairs, finds 113 points, and registers only the 16 fixed positions. Rebind
+  7,682 existing tracks through exact keypoint coordinates at the fixed anchors. The mapper
+  retains 7,361 points at 0.72 px mean reprojection error and still registers no additional
+  positions. A new match pass adds 3,388 candidate pairs across the join. Cross-seam
+  observations rise from 1,936 to 35,401 and reach 12 instead of eight positions. Carrying the
+  verified anchor structure into this wider graph still registers only the 16 fixed positions.
+  Keep this join out of the stitch. A direct 2D–3D registration audit finds at most five
+  unambiguous links to anchored points per image in the 12 new positions. Withheld anchor views
+  reach 42 inliers at 3 px. The new verified image matches provide too little connection to
+  existing 3D structure. Track existing 3D points through the video with forward and backward
+  optical flow. Three saved frames fill the 0.8 s gap at the join. They raise the largest
+  number of new observations per view from 14 to 40. No new view passes the held-out
+  reprojection check. Using the denser provisional model as a source raises the maximum to 47
+  observations. The best new pose has eight held-out inliers at 2.68 px median error. Those
+  points cover only 0.074% of its image, below the 0.5% minimum. Keep this join out of the
+  stitch. Fit all four calibrated panorama directions with one shared camera pose. The first
+  new position has 214 links, with 53 reserved. Median error on the two tested directions is
+  16.18 and 4.53 px. One withheld overlap passes, while no new position passes. The CPU
+  extraction at 12 fps for 856.5–859.5 s produces 36 panoramas and 144 masked views. The first
+  new position reaches 572 links and 59 fit inliers. No new position passes the same held-out
+  checks. Fixing orientation and fitting translation by consensus raises the first position to
+  106 fit and 32 held-out inliers. No new position passes the spatial and reprojection checks.
+  Allowing up to two degrees of rotation raises the first fit to 111 inliers, with no new
+  position passing. The source trailer contains 1,132,528 IMU samples near 1 kHz and 33,877
+  exposure times. Across 47 verified FlowState pose intervals, a calibrated raw-gyro fit ranges
+  from 5.5% worse to 3.1% better than zero rotation on held-out RMS. The raw angular velocity
+  lacks a reliable mapping to the stabilized camera orientations. Timed GPS identifies three
+  separate passes near the accepted walk. The strongest revisit spans 61 m of the accepted
+  path, with 1.63 m median separation. Direct mutual SIFT matching finds up to 15 links per
+  repeat-pass view. The 28 held-out control views also fail, so the test cannot rule out a
+  connection. A pinned in-cluster LightGlue trial matches up to 164 repeat-pass and 170 control
+  links per view on the saved keypoints. Neither group passes the pose checks. Against known
+  cameras, 90 of 98 high-confidence same-image matches project within 3 px. The corresponding
+  count across nearby images is 16 of 40. The first revisit traveled in the opposite direction.
+  Test the shorter pass at 421–439 s, which follows the accepted walk's direction within two
+  degrees. That pass reaches 141 links per view, with no pose passing the checks. Build
+  DA3-BASE in the cluster and test its multi-view poses on the accepted path and the 846–858 s
+  extension. Use separate fit and held-out cameras, then compare the new poses to timed GPS and
+  the other viewing direction. Restore six aliases of shared LayerNorm parameters and load the
+  checkpoint with strict validation. CPU inference at 280 and 392 px completes without a GPU.
+  At 392 px the ray-pose head misses the five independent GPS fixes by 7.20 and 13.27 m RMS.
+  Its two directions disagree by 7.50 m RMS. Keep the extension held and suspend the unassigned
+  GPU duplicate. The camera decoder also fails on the same 392 px inputs. One direction misses
+  GPS by 7.96 m RMS. The other returns a negative fit scale.
   [DA3 camera decoder audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-da3-base-pose-cpu-full-decoder-audit.json)
   [DA3 ray-pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-da3-base-pose-cpu-full-audit.json)
-  Test a constant GPS clock offset on 20 fixes from the accepted path. The best offset
-  leaves 3.91 m RMS on four later fixes, compared with 4.01 m at zero offset.
-  Run PyCOLMAP 4.0.4 bundle adjustment on the saved 45-position extension with 24 fixed
-  shared capture poses. Use the 851.4 s fix as a position prior. Reserve four GPS fixes and
-  610 image observations during refinement. The position prior leaves GPS RMS at
-  3.55 m. A linear position correction lowers GPS RMS to 1.08 m. With the corrected
-  poses fixed, point refinement raises median held-out reprojection error from
-  0.75 to 11.98 px. Both refinements fail the join checks. The native model has
-  26,106 extension-only tracks and 257 tracks across the join. Only nine tracks
-  across the join span four or more camera positions. None reaches the last 30
-  new positions. The 846–858 s retry rebinds 8,309 anchor tracks by exact keypoint
-  coordinates. It recovers 42 new positions and all eight withheld overlap positions.
-  In the accepted reference frame it misses five independent GPS fixes by 3.80 m RMS.
-  Keep the join held. Extract a 12 fps window from 843.75 to 847.75 s. Compare its
-  optical-flow support with the existing 4 fps inputs and the same anchor points.
-  The 4 fps control recovers both tested overlap poses. A consensus fit also admits
-  the first new rig pose at frame 25355, with held-out matches in three directions.
-  It agrees with the carried-track solve within 1.54 cm and 0.19 degrees.
-  Both rig fit methods recover two overlap poses at 12 fps. Neither admits a new
-  pose on the same held-out checks. Keep the 4 fps result for the first new pose.
+  Test a constant GPS clock offset on 20 fixes from the accepted path. The best offset leaves
+  3.91 m RMS on four later fixes, compared with 4.01 m at zero offset. Run PyCOLMAP 4.0.4
+  bundle adjustment on the saved 45-position extension with 24 fixed shared capture poses. Use
+  the 851.4 s fix as a position prior. Reserve four GPS fixes and 610 image observations during
+  refinement. The position prior leaves GPS RMS at 3.55 m. A linear position correction lowers
+  GPS RMS to 1.08 m. With the corrected poses fixed, point refinement raises median held-out
+  reprojection error from 0.75 to 11.98 px. Both refinements fail the join checks. The native
+  model has 26,106 extension-only tracks and 257 tracks across the join. Only nine tracks
+  across the join span four or more camera positions. None reaches the last 30 new positions.
+  The 846–858 s retry rebinds 8,309 anchor tracks by exact keypoint coordinates. It recovers 42
+  new positions and all eight withheld overlap positions. In the accepted reference frame it
+  misses five independent GPS fixes by 3.80 m RMS. Keep the join held. Extract a 12 fps window
+  from 843.75 to 847.75 s. Compare its optical-flow support with the existing 4 fps inputs and
+  the same anchor points. The 4 fps control recovers both tested overlap poses. A consensus fit
+  also admits the first new rig pose at frame 25355, with held-out matches in three directions.
+  It agrees with the carried-track solve within 1.54 cm and 0.19 degrees. Both rig fit methods
+  recover two overlap poses at 12 fps. Neither admits a new pose on the same held-out checks.
+  Keep the 4 fps result for the first new pose.
   [12 fps consensus audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-later-bridge-rig-consensus-12fps-fit.json)
   [First new rig pose agreement](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-later-bridge-rig-consensus-agreement.json)
   [Carried later tracks in the accepted frame](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-later-carried-anchor-tracks-v1/original-frame-audit.json)
@@ -408,34 +389,32 @@ done.
   two aerial passes with 1.75 px median error on other aerial views. Seven consecutive ground
   markings agree on the post. Shift the ground model 0.34 m east and 0.44 m north and refit its
   height. On the same 64 held-out terrain cells, median and 90th-percentile height disagreement
-  fall from 0.16 m and 0.62 m to 0.13 m and 0.52 m. On 238 common 0.65 m cells from the
-  trained Gaussian surfaces, median absolute disagreement rises from 0.54 m to 0.57 m.
-  Fit a constant height offset on alternating 2 m spatial groups. Held-out disagreement
-  remains 0.49 m at the median and 1.23 m at the 90th percentile. An exclusive XY seam
-  trial still leaves 0.48 m median height disagreement on held-out boundary cells. Publish
-  a canopy composition with continuous drone terrain and i360 foliage limited to 10
-  supported cells spanning 4.2 m². The installed viewer renders all 18,991 Gaussians.
-  Blue fringe remains visible on the i360 foliage. A separate irrigation-pipe base agrees
-  within 0.312 m horizontally on the trellis-post alignment. Its worst independent errors
-  are 7.39 px in aerial images and 4.72 px in i360 images. Its full 3D residual is 0.365 m.
-  Allowing canopy ownership near either landmark produces the same ten cells and identical
-  staged Gaussian inputs. A local 3 m height correction reduces held-out error in
-  interleaved cells, but its 90th-percentile error stays above 1.1 m on contiguous
-  strips held out in either direction. Keep the single drone terrain layer while
-  improving trained surfaces and source overlap.
-  The reviewed composite shows a small, low-detail aerial patch and a narrow
-  i360 contribution with visible sky in the retained 4.2 m². A source-pixel
-  check flags only four conservative blue centers and one projects onto green foreground
-  in the held-out views. Keep the original PLY. Save the same 128 training and 16 evaluation
-  views for a DA3 mask comparison before changing the composite. DA3 scores all 144 views.
-  Resume training from the saved masks with the original trainer image digest. The matched
-  run completes 2,000 steps and exports all 16 evaluation renders. The trained canopy meets
-  the original ownership rules in eight cells, covering 3.38 m² with 2,698 Gaussians.
-  Compose those cells with the same two drone tiles. The 18,162-Gaussian output preserves
-  the drone floor within the ownership cells. Both DA3 exports are in the viewer.
-  The DA3 canopy has zero centers that meet the same conservative sky-only check,
-  compared with four in the original composition. This test measures centers and
-  does not cover the edges of each Gaussian. Review the visible sky in the DA3 version.
+  fall from 0.16 m and 0.62 m to 0.13 m and 0.52 m. On 238 common 0.65 m cells from the trained
+  Gaussian surfaces, median absolute disagreement rises from 0.54 m to 0.57 m. Fit a constant
+  height offset on alternating 2 m spatial groups. Held-out disagreement remains 0.49 m at the
+  median and 1.23 m at the 90th percentile. An exclusive XY seam trial still leaves 0.48 m
+  median height disagreement on held-out boundary cells. Publish a canopy composition with
+  continuous drone terrain and i360 foliage limited to 10 supported cells spanning 4.2 m². The
+  installed viewer renders all 18,991 Gaussians. Blue fringe remains visible on the i360
+  foliage. A separate irrigation-pipe base agrees within 0.312 m horizontally on the
+  trellis-post alignment. Its worst independent errors are 7.39 px in aerial images and 4.72 px
+  in i360 images. Its full 3D residual is 0.365 m. Allowing canopy ownership near either
+  landmark produces the same ten cells and identical staged Gaussian inputs. A local 3 m height
+  correction reduces held-out error in interleaved cells, but its 90th-percentile error stays
+  above 1.1 m on contiguous strips held out in either direction. Keep the single drone terrain
+  layer while improving trained surfaces and source overlap. The reviewed composite shows a
+  small, low-detail aerial patch and a narrow i360 contribution with visible sky in the
+  retained 4.2 m². A source-pixel check flags only four conservative blue centers and one
+  projects onto green foreground in the held-out views. Keep the original PLY. Save the same
+  128 training and 16 evaluation views for a DA3 mask comparison before changing the composite.
+  DA3 scores all 144 views. Resume training from the saved masks with the original trainer
+  image digest. The matched run completes 2,000 steps and exports all 16 evaluation renders.
+  The trained canopy meets the original ownership rules in eight cells, covering 3.38 m² with
+  2,698 Gaussians. Compose those cells with the same two drone tiles. The 18,162-Gaussian
+  output preserves the drone floor within the ownership cells. Both DA3 exports are in the
+  viewer. The DA3 canopy has zero centers that meet the same conservative sky-only check,
+  compared with four in the original composition. This test measures centers and does not cover
+  the edges of each Gaussian. Review the visible sky in the DA3 version.
   [Matched sky-center check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-da3-sky-votes.json)
   [DA3 joint preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopyda3)
   [DA3 ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda3502k)
@@ -469,74 +448,67 @@ done.
   trajectory check. The additional cameras leave the eligible footprint unchanged. Train and
   publish the checked central core at 4,000 steps using 64 training views and four held-out
   views. Publish a second checked 4,000-step patch at core x004-y013. Run native geometry
-  checks on the eight cores around the first patch. The footprint audit
-  finds insufficient evaluation views in 15 of the 16 remaining published cores. Reserve
-  eight additional cameras globally and keep all previously held-out cameras. The planner
-  recovers 13 published cores. Wider contexts on the last three edge cores bring the plan
-  to 99 of 100 published cores, plus seven new cores. Six recovered cores pass native
-  admission and have trainer caches. The eight cores surrounding the central patch pass
-  native admission and have caches. The bounded CPU queue finishes ten shards and admits
-  75 cores total on the revised split. Widening the context at x008-y009 to 36% leaves that
-  core unsupported. The first queued trainer rejects the batched cache because its recorded
-  absolute image paths use a different scratch root. Two 4k retries render in the viewer.
-  The first rebuilds its cache at the canonical path. The second reuses the original
-  cache at its bound scratch path after a CPU check of 59 training and four evaluation
-  paths and the model hashes. Its footprint covers all 219 one-metre cells occupied by
-  the original patch. Held-out PSNR is 8.79 dB versus 8.88 dB on different evaluation sets.
-  Start a bounded trainer queue for admitted cores.
-  An in-cluster image packages the maintained batched view-support diagnostics. Wider
-  contexts and batched replacements admit 28 more cores. Resuming saved replacements
-  also admits x006-y007. The inventory now includes 99 of 100 published cores plus five
-  additional cores on the original split. The last published core has 99 support-qualified
-  points against a floor of 100. An alternate reserve raises that count to 101 and passes
-  native checks using 60 training views and four evaluation views. All 17 cells touched by
-  the swap pass native admission. Bind the complete 105-core grid to one 44-frame held-out
-  split, covering all 100 published cores and five additional cores. Four trained outputs
-  match the final split and geometry. The bounded queue adopts two already submitted jobs
-  and uses the verified geometry and cache for the remaining cores. A CPU SplatTransform
-  probe checks a real trained PLY, transform and half-open ownership. The composition
-  controller waits for every verified core export. The first new trainer, x003-y017,
-  completes and its 202,606 Gaussians render in the public viewer. The full-comparison
-  publisher waits for composition and verifies the
-  final grid hash, 105-core inventory and declared footprint area before uploading.
-  Refresh the two never-scheduled x002-y016 and x003-y015 trainers from 10 to 41
-  qualified prewarmed hosts and resume monitoring the exact same training split.
-  All 105 cores have verified exports. The public P stitch contains 3,029,560 Gaussians
-  across 22,680 m². It uses 1,670 RGB frames at 2 fps with the clip cap removed. The
-  composer excludes 55 cells that did not pass geometry admission. A cluster CPU worker
-  verifies the complete 751 MB public PLY and its SHA-256.
+  checks on the eight cores around the first patch. The footprint audit finds insufficient
+  evaluation views in 15 of the 16 remaining published cores. Reserve eight additional cameras
+  globally and keep all previously held-out cameras. The planner recovers 13 published cores.
+  Wider contexts on the last three edge cores bring the plan to 99 of 100 published cores, plus
+  seven new cores. Six recovered cores pass native admission and have trainer caches. The eight
+  cores surrounding the central patch pass native admission and have caches. The bounded CPU
+  queue finishes ten shards and admits 75 cores total on the revised split. Widening the
+  context at x008-y009 to 36% leaves that core unsupported. The first queued trainer rejects
+  the batched cache because its recorded absolute image paths use a different scratch root. Two
+  4k retries render in the viewer. The first rebuilds its cache at the canonical path. The
+  second reuses the original cache at its bound scratch path after a CPU check of 59 training
+  and four evaluation paths and the model hashes. Its footprint covers all 219 one-metre cells
+  occupied by the original patch. Held-out PSNR is 8.79 dB versus 8.88 dB on different
+  evaluation sets. Start a bounded trainer queue for admitted cores. An in-cluster image
+  packages the maintained batched view-support diagnostics. Wider contexts and batched
+  replacements admit 28 more cores. Resuming saved replacements also admits x006-y007. The
+  inventory now includes 99 of 100 published cores plus five additional cores on the original
+  split. The last published core has 99 support-qualified points against a floor of 100. An
+  alternate reserve raises that count to 101 and passes native checks using 60 training views
+  and four evaluation views. All 17 cells touched by the swap pass native admission. Bind the
+  complete 105-core grid to one 44-frame held-out split, covering all 100 published cores and
+  five additional cores. Four trained outputs match the final split and geometry. The bounded
+  queue adopts two already submitted jobs and uses the verified geometry and cache for the
+  remaining cores. A CPU SplatTransform probe checks a real trained PLY, transform and
+  half-open ownership. The composition controller waits for every verified core export. The
+  first new trainer, x003-y017, completes and its 202,606 Gaussians render in the public
+  viewer. The full-comparison publisher waits for composition and verifies the final grid hash,
+  105-core inventory and declared footprint area before uploading. Refresh the two
+  never-scheduled x002-y016 and x003-y015 trainers from 10 to 41 qualified prewarmed hosts and
+  resume monitoring the exact same training split. All 105 cores have verified exports. The
+  public P stitch contains 3,029,560 Gaussians across 22,680 m². It uses 1,670 RGB frames at 2
+  fps with the clip cap removed. The composer excludes 55 cells that did not pass geometry
+  admission. A cluster CPU worker verifies the complete 751 MB public PLY and its SHA-256.
   [Uncapped P stitch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedfull1054k)
   [Composition and coverage proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-composition-result.json)
-  Core x007-y012
-  completes, but Kubernetes cannot return its container log. A CPU worker reads the saved
-  result and verifies the PLY hash, the final training step and all four evaluation
+  Core x007-y012 completes, but Kubernetes cannot return its container log. A CPU worker reads
+  the saved result and verifies the PLY hash, the final training step and all four evaluation
   renders before reuse. The composition queue resumes from verified exports.
   [Recovered tile receipt](../tmp/tasks/splat/four-viewable-20261204/evidence/p-checked-balanced-x007-y012-trainer-result.json)
-  Core x004-y016
-  renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds and 55 held
-  cells form a disjoint partition. The checked output cores cover 22,680 m².
-  The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in
-  total. No idle warning fires. The CPU composer checks an actual batch export and retains
-  14,330 Gaussians in the x001-y018 output core. The dispatcher keeps at most three batch
-  Jobs in flight. Existing model settings, holdout splits and idle guards stay fixed.
-  A second batch exports three cores in 1,581 seconds from its first core start. The first
-  batch takes 770 seconds on the same measure for four different cores. Record the batch
-  timings separately from queue and container startup. When a scheduled Pod cannot find
-  its pinned image, prewarm the exact digest with a CPU worker. The batch monitor can
-  release the allocation before the 15-minute idle limit if the container has never started.
-  It releases the stalled `8ea72fce16` batch before the limit and returns four cores to the
-  queue. The dispatcher now prefers GPUs with compute capability major above 7 and keeps
-  the older qualified nodes eligible.
-  The CPU composer checks 16 large verified inputs. It stages 866 MB in 41 seconds and
-  composes 1.03 million Gaussians in 11 seconds. Peak child memory is 1.09 GiB. The release
-  worker verifies the complete public object and samples its bounds in one cluster-side read.
-  A 49 MB public patch reproduces the previous bounds and SHA-256 in 4.44 seconds.
-  Viewer review finds low detail in the small x003-y004 and x003-y005 patches.
-  The x003-y005 patch looks slightly sharper. Each final-grid cell spans about 17 m
-  by 13 m. The median render-to-source texture ratio across four held-out views is 0.11
-  at x003-y004 and 0.23 at x003-y005. The x004-y013 and central patches score 0.24 and
-  0.27. Each score uses the source images for its own tile. Finish the fixed-setting
-  coverage comparison before raising training resolution.
+  Core x004-y016 renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds
+  and 55 held cells form a disjoint partition. The checked output cores cover 22,680 m². The
+  first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in total.
+  No idle warning fires. The CPU composer checks an actual batch export and retains 14,330
+  Gaussians in the x001-y018 output core. The dispatcher keeps at most three batch Jobs in
+  flight. Existing model settings, holdout splits and idle guards stay fixed. A second batch
+  exports three cores in 1,581 seconds from its first core start. The first batch takes 770
+  seconds on the same measure for four different cores. Record the batch timings separately
+  from queue and container startup. When a scheduled Pod cannot find its pinned image, prewarm
+  the exact digest with a CPU worker. The batch monitor can release the allocation before the
+  15-minute idle limit if the container has never started. It releases the stalled `8ea72fce16`
+  batch before the limit and returns four cores to the queue. The dispatcher now prefers GPUs
+  with compute capability major above 7 and keeps the older qualified nodes eligible. The CPU
+  composer checks 16 large verified inputs. It stages 866 MB in 41 seconds and composes 1.03
+  million Gaussians in 11 seconds. Peak child memory is 1.09 GiB. The release worker verifies
+  the complete public object and samples its bounds in one cluster-side read. A 49 MB public
+  patch reproduces the previous bounds and SHA-256 in 4.44 seconds. Viewer review finds low
+  detail in the small x003-y004 and x003-y005 patches. The x003-y005 patch looks slightly
+  sharper. Each final-grid cell spans about 17 m by 13 m. The median render-to-source texture
+  ratio across four held-out views is 0.11 at x003-y004 and 0.23 at x003-y005. The x004-y013
+  and central patches score 0.24 and 0.27. Each score uses the source images for its own tile.
+  Finish the fixed-setting coverage comparison before raising training resolution.
   [Held-out texture measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/p-reviewed-render-detail-audit.json)
   [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
   [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
@@ -645,64 +617,59 @@ done.
   components. The largest component still has 8.23 m held-out horizontal GPS RMS. Twenty-five
   shorter segments cover 438 frames across all eight legs in two telemetry folds. Two tested
   cross-leg seams have independent horizontal p90 error of 2.01 and 1.48 m before translation,
-  and 0.20 and 0.22 m after translation. Bind the saved match database to the native
-  feature indices and confirm 13 of 20 segment links. Two more links pass after fitting
-  height shifts on alternating spatial groups. Six connected groups pass the terrain
-  check. The largest 130-camera group has 0.54 m horizontal disagreement around its loop.
-  Removing its weakest link still leaves 0.82 m terrain offset. Separate direct fits on
-  legs 3, 5, and 7 give 0.41–0.42 m held-out horizontal RMS across 150 cameras. Native
-  admission retains 147 cameras after removing one unsupported training view and replacing
-  two unsupported evaluation views in leg 7. Those three caches are ready. Independent
-  telemetry folds also pass on legs 1, 2, 4, and 8. Leg 1 passes native admission with 31
-  more cameras. Replacing weak evaluation views admits 24 cameras in leg 2 and 45 in leg 4,
-  for 247 cameras across six legs. Their caches are ready. A shorter leg 6 interval uses
-  31 cameras with at most 0.83 m held-out horizontal GPS RMS. Native COLMAP track filtering
-  at 3 px admits 30 cameras and reduces the retained reprojection RMS from 2.49 to 0.91 px.
-  This brings the total to 277 across seven legs, and the leg 6 cache is ready.
-  Leg 8's two isolated intervals pass five pose folds but still fail the image-support
-  check. Add nearby training views from the same native model only when every fold
-  places their cameras within 1 m horizontally, 0.8 m vertically and 8 degrees of
-  telemetry. The two scoped models now pass native admission at 0.90 and 1.04 px
-  reprojection RMS with 33 and 29 cameras, including context views. Both caches pass
-  and their trainers are submitted. The exact admitted seeds give held-out median
-  height errors of 0.16–0.56 m against independent 3DEP terrain across the nine sections.
-  The leg 5 to leg 6 overlap has 0.20 m median and 0.52 m p90 seed-height disagreement
-  after the height correction. The public leg 6 preview renders 223,235 Gaussians.
-  The two-leg trained stitch retains 1,832 m² of 4,620 m² with seed support. At the
-  shared boundaries its height difference is 0.29 m median and 0.80 m p90. All 697
-  held cells contain enough trained splat centers, but their surface heights fail
-  the comparison to bare-earth terrain. Lowering the center-opacity cutoff from 0.50
-  to 0.05 at the same 0.75 m height tolerance retains 770 of 1,155 cells, with 0.86 m
-  p90 height disagreement. The viewer renders the strict 40% stitch with visible
-  gaps. Keep it as a seam test. Use the exact trained outputs to check further seam
-  settings before selecting a full-flight composition.
-  The coverage comparison ranks each cell's sources by terrain agreement without
-  discarding its best source for exceeding a fixed height tolerance. With a 0.15
-  center-opacity threshold, it retains all 1,155 seed-supported cells and one
-  source per cell. Trained seam height disagreement is 0.44 m median and 0.97 m p90.
-  All nine trainers finish. The eight-leg comparison composes 1,848,407 Gaussians and
-  covers all 14,804 m² with admitted seed support. All nine sections contribute. This
-  output still has trained height disagreement, including a 1.43 m p90 at the leg 3–4
-  joins. Preserve the pose-checked coverage and assess the seams in the viewer.
-  A bounded queue advances the remaining admitted legs.
-  Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public
-  viewer renders all 462,918 Gaussians. The full-leg preview looks blurry across most
-  of its area, with sharper local sections. Its four held-out 1920 × 1080 renders
-  retain 2.8–8.2% of the source images' fine texture in the center crop. The images
-  still contain visible texture. Check view support and pose consistency before
-  changing the trainer settings.
+  and 0.20 and 0.22 m after translation. Bind the saved match database to the native feature
+  indices and confirm 13 of 20 segment links. Two more links pass after fitting height shifts
+  on alternating spatial groups. Six connected groups pass the terrain check. The largest
+  130-camera group has 0.54 m horizontal disagreement around its loop. Removing its weakest
+  link still leaves 0.82 m terrain offset. Separate direct fits on legs 3, 5, and 7 give
+  0.41–0.42 m held-out horizontal RMS across 150 cameras. Native admission retains 147 cameras
+  after removing one unsupported training view and replacing two unsupported evaluation views
+  in leg 7. Those three caches are ready. Independent telemetry folds also pass on legs 1, 2,
+  4, and 8. Leg 1 passes native admission with 31 more cameras. Replacing weak evaluation views
+  admits 24 cameras in leg 2 and 45 in leg 4, for 247 cameras across six legs. Their caches are
+  ready. A shorter leg 6 interval uses 31 cameras with at most 0.83 m held-out horizontal GPS
+  RMS. Native COLMAP track filtering at 3 px admits 30 cameras and reduces the retained
+  reprojection RMS from 2.49 to 0.91 px. This brings the total to 277 across seven legs, and
+  the leg 6 cache is ready. Leg 8's two isolated intervals pass five pose folds but still fail
+  the image-support check. Add nearby training views from the same native model only when every
+  fold places their cameras within 1 m horizontally, 0.8 m vertically and 8 degrees of
+  telemetry. The two scoped models now pass native admission at 0.90 and 1.04 px reprojection
+  RMS with 33 and 29 cameras, including context views. Both caches pass and their trainers are
+  submitted. The exact admitted seeds give held-out median height errors of 0.16–0.56 m against
+  independent 3DEP terrain across the nine sections. The leg 5 to leg 6 overlap has 0.20 m
+  median and 0.52 m p90 seed-height disagreement after the height correction. The public leg 6
+  preview renders 223,235 Gaussians. The two-leg trained stitch retains 1,832 m² of 4,620 m²
+  with seed support. At the shared boundaries its height difference is 0.29 m median and 0.80 m
+  p90. All 697 held cells contain enough trained splat centers, but their surface heights fail
+  the comparison to bare-earth terrain. Lowering the center-opacity cutoff from 0.50 to 0.05 at
+  the same 0.75 m height tolerance retains 770 of 1,155 cells, with 0.86 m p90 height
+  disagreement. The viewer renders the strict 40% stitch with visible gaps. Keep it as a seam
+  test. Use the exact trained outputs to check further seam settings before selecting a
+  full-flight composition. The coverage comparison ranks each cell's sources by terrain
+  agreement without discarding its best source for exceeding a fixed height tolerance. With a
+  0.15 center-opacity threshold, it retains all 1,155 seed-supported cells and one source per
+  cell. Trained seam height disagreement is 0.44 m median and 0.97 m p90. All nine trainers
+  finish. The eight-leg comparison composes 1,848,407 Gaussians and covers all 14,804 m² with
+  admitted seed support. All nine sections contribute. This output still has trained height
+  disagreement, including a 1.43 m p90 at the leg 3–4 joins. Preserve the pose-checked coverage
+  and assess the seams in the viewer. A bounded queue advances the remaining admitted legs. Leg
+  5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public viewer renders
+  all 462,918 Gaussians. The full-leg preview looks blurry across most of its area, with
+  sharper local sections. Its four held-out 1920 × 1080 renders retain 2.8–8.2% of the source
+  images' fine texture in the center crop. The images still contain visible texture. Check view
+  support and pose consistency before changing the trainer settings.
   [Leg 5 held-out texture](../tmp/tasks/splat/four-viewable-20261204/evidence/drone-render-detail-audit.json)
-  A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells
-  in the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components.
-  The strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area.
-  Leg 6 trains on nearly consecutive capture frames 329–360. Its three large regions already
-  separate in the sparse seeds. The early leg 8 island also exists in the seeds. More of its
-  seeds use only context frames than have observations from two primary frames. The late
-  leg 8 section has one connected region on this occupancy check. Test co-visible views for
-  the leg 6 gaps and constrain leg 8 context by target support before increasing resolution.
-  Adding six telemetry-checked views raises the upper gap's three-view seed count from
-  2,936 to 5,963. The lower gap stays at 593. Both gaps still fail the minimum training
-  and evaluation view counts. Keep them out of training and look for other crossing views.
+  A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells in
+  the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components. The
+  strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area. Leg 6
+  trains on nearly consecutive capture frames 329–360. Its three large regions already separate
+  in the sparse seeds. The early leg 8 island also exists in the seeds. More of its seeds use
+  only context frames than have observations from two primary frames. The late leg 8 section
+  has one connected region on this occupancy check. Test co-visible views for the leg 6 gaps
+  and constrain leg 8 context by target support before increasing resolution. Adding six
+  telemetry-checked views raises the upper gap's three-view seed count from 2,936 to 5,963. The
+  lower gap stays at 593. Both gaps still fail the minimum training and evaluation view counts.
+  Keep them out of training and look for other crossing views.
   [Drone gap audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-review-gap-audit.json)
   [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
   [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
@@ -811,8 +778,8 @@ done.
       shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
       measured headroom. Qualify exact parser-output reuse and concurrent reads before
       adoption. Preserve pixels, poses, source hashes and the 300-second soft and 900-second
-      hard idle limits. The B North boundary trainers stage the same 2.09 GB input tree in
-      273 seconds for DA3 and 475 seconds for PaGeR on different nodes. Compare the current
+      hard idle limits. The B North boundary trainers stage the same 2.09 GB input tree in 273
+      seconds for DA3 and 475 seconds for PaGeR on different nodes. Compare the current
       3,635-file copy with an immutable archive prepared by a CPU worker. See the
       [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
 
@@ -876,11 +843,11 @@ done.
   - Qualify native CASPAR solver activity, exact restoration, and geometry on the separate
     calibrated input. Run undistortion, compilation, and assembly on CPU. Use the qualified
     CASPAR path for GPU bundle adjustment and keep the low-use GPS-prior configuration on CPU.
-    [CASPAR trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md)
-    For the original 1,366-image cohort, bind future runs to the recovered list. The temporal
-    model on its separate claim verifies 1,348 registered names. To run with all 1,366
-    registered, qualify the 18 missing names first. Use the performance and recovery models
-    for single-clip diagnostics.
+    [CASPAR trial](../tmp/tasks/splat/caspar-qualification-2026-11-14/README.md) For the
+    original 1,366-image cohort, bind future runs to the recovered list. The temporal model on
+    its separate claim verifies 1,348 registered names. To run with all 1,366 registered,
+    qualify the 18 missing names first. Use the performance and recovery models for single-clip
+    diagnostics.
     [Verified bindings and missing names](../tmp/tasks/dev/caspar-binding-recheck-20261206/README.md)
   - Qualify a standalone i360 reconstruction on the prepared images, person masks, calibrated
     four-camera rig, and capture-level split. Verify decoder capability per assignment. Keep

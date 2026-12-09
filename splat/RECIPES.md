@@ -33,10 +33,10 @@ positions. This recipe establishes a compact comparison. The full clip still req
 adjacent windows and seams.
 
 For a new both-sides comparison, verify the extracted RGB and match receipts first. Pass the
-full source-ordered direction lists to `--directional-policy` for a registration screen.
-After native support filtering, check direction coverage against the same full lists. Check
-held-out triangulation on each required side before training. The compact direct-support
-trial recovers continuous right-side coverage and still fails the right-side holdout check.
+full source-ordered direction lists to `--directional-policy` for a registration screen. After
+native support filtering, check direction coverage against the same full lists. Check held-out
+triangulation on each required side before training. The compact direct-support trial recovers
+continuous right-side coverage and still fails the right-side holdout check.
 [Compact input qualification](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
 
 | Stage        | Qualified settings and evidence                                                                                                                                                                                                                                                                                 |
