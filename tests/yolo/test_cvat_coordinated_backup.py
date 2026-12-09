@@ -325,12 +325,18 @@ def test_manifest_keeps_source_readonly_and_credentials_projected():
 
 
 def test_manifest_persists_command_logs_without_kubernetes_credentials():
-    """Retain failure output, the original backup command, and the token policy."""
+    """Retain failure output, the original backup command, and the token policy.
+
+    The process timeout follows the Job deadline and leaves 10 minutes for Pod start and the
+    failure-log upload.
+    """
     root = Path(__file__).resolve().parents[2]
     job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
-    pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    template = job["spec"]["jobTemplate"]["spec"]
+    pod = template["template"]["spec"]
     container = pod["containers"][0]
     command = container["command"]
+    process_timeout = str(template["activeDeadlineSeconds"] - 600)
     assert command[:5] == [
         "python3",
         "-u",
@@ -344,7 +350,7 @@ def test_manifest_persists_command_logs_without_kubernetes_credentials():
         "INT",
         "-k",
         "15",
-        "1100",
+        process_timeout,
         "python3",
         "-u",
         "-m",

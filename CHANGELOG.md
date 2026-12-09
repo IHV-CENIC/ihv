@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Raise the East CVAT coordinated backup's process timeout from 1,100 to 3,000 seconds, 10
+  minutes below its one-hour Job deadline. The December 6 deadline change for the 4.58 GB
+  fisheye data kept the old process limit, and on December 9 that limit stopped a retry in its
+  copy stage. A test now derives the timeout from the deadline.
+  [Cause](tmp/tasks/dev/cvat-coordinated-1209/README.md#process-timeout)
 - Retry a failure-log bundle upload after a TLS EOF or a reset connection, with 3 attempts and
   waits of 1 and 2 seconds. Each attempt signs the request again. On December 9 a TLS EOF
   stopped the upload of a failed backup's bundle, and only the failed-Job sweeper kept its log.

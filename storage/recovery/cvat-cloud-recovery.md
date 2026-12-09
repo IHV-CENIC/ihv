@@ -119,10 +119,11 @@ readback, private ACLs, and anonymous denial. Plaintext exports stay in private 
 storage. Failure cannot publish a qualified completion receipt or prune any recovery copy.
 
 The [CronJob](../k8s/cvat-coordinated-backup.yaml) starts suspended. Its daily window is 06:47
-UTC. It has a one-hour deadline and zero retries. One CPU, 2 GiB RAM, and 1 GiB scratch bound
-the capture. Existing per-object, total-cloud, and backend limits remain enforced. Database
-fingerprinting and each export are bounded at 128 MiB. The encrypted bundle is bounded at 260
-MiB. Growth beyond any limit fails the run.
+UTC. It has a one-hour deadline and zero retries. The capture process stops after 50 minutes,
+so 10 minutes stay for Pod start and the failure-log upload. Change both limits together. One
+CPU, 2 GiB RAM, and 1 GiB scratch bound the capture. Existing per-object, total-cloud, and
+backend limits remain enforced. Database fingerprinting and each export are bounded at 128 MiB.
+The encrypted bundle is bounded at 260 MiB. Growth beyond any limit fails the run.
 
 1. Install the immutable code and suspended schedule:
 

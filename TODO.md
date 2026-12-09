@@ -139,9 +139,16 @@ done.
         boto3 upload passed. The checks in `alert_audit_backup.py`, `cvat_cloud_copy.py`, and
         `cvat_backend_publication.py` now call `storage/recovery/anonymous_denial.py`, with
         four attempts each.
-  - [ ] Publish the `alert-audit-backup` build with these changes. Pin it to
-        `cvat-coordinated-backup-east` and run one retry. Then pin it to the three alert-audit
-        backups and the three CVAT backend backups.
+  - [/] Publish the `alert-audit-backup` build with these changes. Pin it to
+    `cvat-coordinated-backup-east` and run one retry. Then pin it to the three alert-audit
+    backups and the three CVAT backend backups. Build `591b2493` from pipeline 96913 runs on
+    `cvat-coordinated-backup-east` since 07:43 UTC on December 9. Its first retry finished
+    capture in 3.5 minutes, and the process timeout stopped its copy stage at 08:02 UTC.
+    [Retry](tmp/tasks/dev/cvat-coordinated-1209/README.md#retry-on-build-591b2493)
+  - [x] Raise the coordinated process `timeout` from 1,100 to 3,000 seconds, 10 minutes below
+        the one-hour Job deadline. On December 6 commit `280cf4ca` raised the Job deadline for
+        the 4.58 GB fisheye data, but kept the process limit of 18 minutes.
+        [Cause](tmp/tasks/dev/cvat-coordinated-1209/README.md#process-timeout)
   - [x] Retry the failure-log upload after a TLS EOF or a reset connection, with 3 attempts and
         waits of 1 and 2 seconds. On December 9 a TLS EOF stopped the upload of the retry's
         bundle, and only the sweeper kept the Pod log. A timeout gets no retry, because one
