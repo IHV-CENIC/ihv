@@ -121,11 +121,14 @@ done.
 
 ### Priority
 
-- [/] Restore a fresh East CVAT coordinated backup. The last success ended at 07:21 UTC on
-  December 8. On December 9 the scheduled run stopped after 6 minutes with only `URLError`, and
-  one retry of the unchanged template stopped after 2 minutes with only `CalledProcessError`.
-  Both used the build `d60ea71c`, which passed on December 8. The coordinated path deletes no
-  objects, so a retry is safe. [Evidence](tmp/tasks/dev/cvat-coordinated-1209/README.md)
+- [x] Restore a fresh East CVAT coordinated backup. The last success ended at 07:21 UTC on
+      December 8. On December 9 the scheduled run stopped after 6 minutes with only `URLError`,
+      and one retry of the unchanged template stopped after 2 minutes with only
+      `CalledProcessError`. Both used the build `d60ea71c`, which passed on December 8. The
+      coordinated path deletes no objects, so a retry is safe. A retry on build `591b2493` with
+      the new process timeout passed at 08:22 UTC on December 9. It verified 515 objects with
+      4,581,444,387 bytes and published its receipt.
+      [Evidence](tmp/tasks/dev/cvat-coordinated-1209/README.md)
   - [x] Keep the cause of a failed run in its log: the network cause type and errno, the S3
         operation and code, and for a failed export the command, exit code, and masked last
         three stderr lines. A JSON line on stderr marks the start of each stage.
@@ -139,12 +142,12 @@ done.
         boto3 upload passed. The checks in `alert_audit_backup.py`, `cvat_cloud_copy.py`, and
         `cvat_backend_publication.py` now call `storage/recovery/anonymous_denial.py`, with
         four attempts each.
-  - [/] Publish the `alert-audit-backup` build with these changes. Pin it to
-    `cvat-coordinated-backup-east` and run one retry. Then pin it to the three alert-audit
-    backups and the three CVAT backend backups. Build `591b2493` from pipeline 96913 runs on
-    `cvat-coordinated-backup-east` since 07:43 UTC on December 9. Its first retry finished
-    capture in 3.5 minutes, and the process timeout stopped its copy stage at 08:02 UTC.
-    [Retry](tmp/tasks/dev/cvat-coordinated-1209/README.md#retry-on-build-591b2493)
+  - [x] Publish the `alert-audit-backup` build with these changes. Pin it to
+        `cvat-coordinated-backup-east` and run one retry. Build `591b2493` from pipeline 96913
+        ran both retries. The first retry stopped at the process timeout, and the second
+        passed. Build `2e09ce4c` from pipeline 96916 adds the progress lines and the upload
+        retry. The repository pins it on the coordinated, alert-audit, and CVAT backend
+        backups. [Retries](tmp/tasks/dev/cvat-coordinated-1209/README.md#second-retry)
   - [x] Raise the coordinated process `timeout` from 1,100 to 3,000 seconds, 10 minutes below
         the one-hour Job deadline. On December 6 commit `280cf4ca` raised the Job deadline for
         the 4.58 GB fisheye data, but kept the process limit of 18 minutes.
@@ -157,6 +160,16 @@ done.
         bundle, and only the sweeper kept the Pod log. A timeout gets no retry, because one
         timeout takes 60 seconds, which is more than the helper's 30-second limit. Each image
         that uses the failure wrapper takes the change at its next build.
+
+- [WAIT] Move the live backup CronJobs to build `2e09ce4c` one region at a time. From 08:15 UTC
+  on December 9 `ihv-alert-audit-backup-west` uses it, and from 08:23 UTC
+  `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. Apply the Central and
+  East alert-audit backups after the West run at 09:11 UTC passes. Apply the Central and East
+  CVAT backend backups after the West run at 06:07 UTC on December 10 passes. Do not run these
+  backups by hand, because they prune older copies.
+  [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c) Wait: the
+  alert-audit West run at 09:11 UTC on December 9 and the CVAT backend West run at 06:07 UTC on
+  December 10.
 
 - [x] Show rclone progress in the manual copy procedures that hide it, and test every rclone
       command that asks for `--stats`. The shared-media stage Job and the regional report batch

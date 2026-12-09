@@ -2,6 +2,10 @@
 
 ## 2026-12-09
 
+- Restore a fresh East CVAT coordinated backup. A retry passed at 08:22 UTC and verified 515
+  objects with 4,581,444,387 bytes. The last success before it ended at 07:21 UTC on
+  December 8. Build `2e09ce4c` now runs the coordinated backup and the West alert-audit and
+  CVAT backend backups. [Evidence](tmp/tasks/dev/cvat-coordinated-1209/README.md#second-retry)
 - Raise the East CVAT coordinated backup's process timeout from 1,100 to 3,000 seconds, 10
   minutes below its one-hour Job deadline. The December 6 deadline change for the 4.58 GB
   fisheye data kept the old process limit, and on December 9 that limit stopped a retry in its

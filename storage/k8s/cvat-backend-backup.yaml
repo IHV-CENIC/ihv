@@ -103,7 +103,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:d60ea71cfafcfc21c2bc0381f2c585ff707bbd77a98d8cf6a3e03015c860d05f
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:2e09ce4c16214e41758c17899b1714f2197a06f9c7a730013e71d1a5102c015c
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -309,7 +309,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:d60ea71cfafcfc21c2bc0381f2c585ff707bbd77a98d8cf6a3e03015c860d05f
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:2e09ce4c16214e41758c17899b1714f2197a06f9c7a730013e71d1a5102c015c
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
@@ -511,7 +511,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:d60ea71cfafcfc21c2bc0381f2c585ff707bbd77a98d8cf6a3e03015c860d05f
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:2e09ce4c16214e41758c17899b1714f2197a06f9c7a730013e71d1a5102c015c
               imagePullPolicy: IfNotPresent
               env:
                 - name: BACKUP_REGION
