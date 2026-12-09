@@ -73,7 +73,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:d60ea71cfafcfc21c2bc0381f2c585ff707bbd77a98d8cf6a3e03015c860d05f
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:591b2493c976f9a32a072440de7689a76ceb30f740028c633dfe877266fc18d7
               imagePullPolicy: IfNotPresent
               env:
                 - name: POD_NAME
