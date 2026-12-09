@@ -20,10 +20,7 @@ from k8s.failure_logging.k8s_failure_alert_notification import (
     select_notification_kind,
 )
 from k8s.failure_logging.k8s_failure_alert_state import previous_status, record_status
-from k8s.failure_logging.k8s_failure_alert_state_runtime import (
-    StateOwner,
-    persist_transition_state,
-)
+from k8s.failure_logging.k8s_failure_alert_state_runtime import AlertStateStore
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -118,7 +115,7 @@ def _notify_channel(
     context: AlertMessageContext,
     *,
     state: dict[str, Any],
-    state_owner: StateOwner,
+    state_owner: AlertStateStore,
     send_recovery_alerts: bool,
     channel_name: str,
     url: str,
@@ -189,7 +186,7 @@ def _notify_channel(
             exit_code=context.exit_code,
             reason=context.reason,
         )
-        persist_transition_state(state_owner, state)
+        state_owner.write(state)
     except (OSError, ValueError, RuntimeError):
         print(
             "WARNING: webhook delivery or state write failed. "
@@ -202,7 +199,7 @@ def notify_webhook(
     context: AlertMessageContext,
     *,
     state: dict[str, Any],
-    state_owner: StateOwner,
+    state_owner: AlertStateStore,
     send_recovery_alerts: bool,
 ) -> None:
     """Deliver generic and Slack webhooks with independent transition state.

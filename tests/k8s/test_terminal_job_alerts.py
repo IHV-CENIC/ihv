@@ -275,7 +275,6 @@ def test_terminal_identity_uses_native_uid_instead_of_alert_label(monkeypatch):
 def test_real_sender_persists_uid_only_after_smtp_acceptance(monkeypatch):
     """Exercise the shared sender, audit outbox and durable UID state across a gap."""
     from k8s.failure_logging import k8s_failure_alert_audit as audit
-    from k8s.failure_logging import k8s_failure_alert_delivery as delivery
     from k8s.failure_logging import k8s_failure_alert_smtp as smtp
     from k8s.failure_logging import send_k8s_failure_alert as sender
 
@@ -285,12 +284,6 @@ def test_real_sender_persists_uid_only_after_smtp_acceptance(monkeypatch):
     monkeypatch.setattr(bridge, "_send_transition", real_dispatch)
     monkeypatch.setattr(
         sender, "_load_transition_state", lambda **kwargs: (store.load(), store)
-    )
-    monkeypatch.setattr(
-        sender, "_persist_transition_state", lambda owner, state: owner.write(state)
-    )
-    monkeypatch.setattr(
-        delivery, "persist_transition_state", lambda owner, state: owner.write(state)
     )
     monkeypatch.setattr(sender, "_notify_webhook", lambda *args, **kwargs: None)
     monkeypatch.setattr(sender, "_configured_audit_settings", lambda: object())

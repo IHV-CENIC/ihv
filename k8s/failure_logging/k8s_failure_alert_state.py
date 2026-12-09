@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import json
 import os
 import sys
@@ -59,6 +60,39 @@ def write_state(path: Path, state: dict[str, Any]) -> None:
         _write_json_object_atomically(path, state)
     except OSError as exc:
         print(f"WARNING: could not write alert state {path}: {exc}", file=sys.stderr)
+
+
+@dataclass(frozen=True)
+class FileAlertStateStore:
+    """Read and write alert state in one local JSON file.
+
+    It has the ``load`` and ``write`` methods of
+    :class:`k8s.failure_logging.k8s_failure_alert_state_kubernetes.KubernetesAnnotationStateStore`,
+    so a caller can persist state without knowing its backend.
+
+    Attributes:
+        path: JSON state file.
+    """
+
+    path: Path
+
+    def load(self) -> dict[str, Any]:
+        """Return the stored state, or an empty state for a missing or invalid file.
+
+        Returns:
+            The state document that :func:`load_state` reads.
+        """
+
+        return load_state(self.path)
+
+    def write(self, state: dict[str, Any]) -> None:
+        """Replace the stored state atomically. A write error prints a warning.
+
+        Args:
+            state: Updated alert state document.
+        """
+
+        write_state(self.path, state)
 
 
 def resource_key(namespace: str, resource_type: str, resource_name: str) -> str:
@@ -135,6 +169,7 @@ def record_status(
 
 __all__ = [
     "DEFAULT_STATE_FILE",
+    "FileAlertStateStore",
     "STATUS_FAILING",
     "STATUS_OK",
     "empty_state",

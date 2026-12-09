@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Give failure-alert state one store interface. The new `FileAlertStateStore` has the same
+  `load` and `write` methods as the CronJob annotation store, so `load_transition_state`
+  returns a store for both backends. The `isinstance` dispatch in `persist_transition_state`
+  and the `StateOwner` union are deleted, and the delivery, webhook, digest, and command
+  modules call `write` on the store. All 245 focused tests pass, with two new tests for the
+  file store and the unsupported backend.
 - Retire the finished alert-routing state migration. On December 9 the live bridge state held
   its `prometheus_alert_routing` marker, so the migration cannot run again. The critical-only
   rule moves into `prometheus_alert_contract`, and this change deletes

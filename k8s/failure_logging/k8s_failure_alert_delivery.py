@@ -26,10 +26,7 @@ from k8s.failure_logging.k8s_failure_alert_notification import (
     build_message as _build_message,
 )
 from k8s.failure_logging.k8s_failure_alert_state import record_status
-from k8s.failure_logging.k8s_failure_alert_state_runtime import (
-    StateOwner,
-    persist_transition_state,
-)
+from k8s.failure_logging.k8s_failure_alert_state_runtime import AlertStateStore
 
 
 def deliver_alert(
@@ -38,7 +35,7 @@ def deliver_alert(
     notification_kind: NotificationKind,
     audit_settings: _audit.AlertDeliveryAuditSettings,
     state: dict[str, Any],
-    state_owner: StateOwner,
+    state_owner: AlertStateStore,
 ) -> str:
     """Send one alert and durably record that the SMTP server accepted it.
 
@@ -47,7 +44,7 @@ def deliver_alert(
         notification_kind: Selected ``failure``, ``recovery``, or ``digest`` notification.
         audit_settings: Configured audit transport; delivery is never attempted without one.
         state: Mutable transition-state document updated in place.
-        state_owner: File path or annotation store that persists ``state``.
+        state_owner: File or annotation store that persists ``state``.
 
     Returns:
         The recipient address the message was accepted for.
@@ -90,10 +87,10 @@ def deliver_alert(
     )
     audit_record = _audit.smtp_accepted_record(audit_record)
     _audit.enqueue_delivery(state, audit_record)
-    persist_transition_state(state_owner, state)
+    state_owner.write(state)
     _audit.record_delivery(audit_settings, audit_record)
     _audit.acknowledge_delivery(state, str(audit_record["deliveryId"]))
-    persist_transition_state(state_owner, state)
+    state_owner.write(state)
     return smtp_settings.to_address
 
 

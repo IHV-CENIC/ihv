@@ -89,19 +89,17 @@ def test_notification_kind_is_selected_from_explicit_transition_policy() -> None
 
 
 def test_state_runtime_is_direct_without_command_exports() -> None:
-    """Keep backend selection and persistence dispatch out of CLI orchestration."""
+    """Keep backend selection out of CLI orchestration."""
 
     assert k8s_failure_alert_state_runtime.__all__ == [
-        "StateOwner",
+        "AlertStateStore",
         "load_transition_state",
-        "persist_transition_state",
     ]
     for name in k8s_failure_alert_state_runtime.__all__:
         assert name not in send_k8s_failure_alert.__dict__
     command_source = Path(send_k8s_failure_alert.__file__).read_text(encoding="utf-8")
     runtime_source = Path(k8s_failure_alert_state_runtime.__file__).read_text(encoding="utf-8")
     assert "load_transition_state as _load_transition_state" in command_source
-    assert "persist_transition_state as _persist_transition_state" in command_source
     for state_dependency in (
         "KubernetesAnnotationStateStore",
         "load_state",
@@ -111,6 +109,39 @@ def test_state_runtime_is_direct_without_command_exports() -> None:
         assert state_dependency not in command_source
     for cli_dependency in ("argparse", "os.environ", "print("):
         assert cli_dependency not in runtime_source
+
+
+def test_file_backend_returns_a_store_that_keeps_written_state(tmp_path: Path) -> None:
+    """Give the file backend the same load and write interface as the annotation store."""
+
+    path = tmp_path / "alerts.json"
+    state, store = k8s_failure_alert_state_runtime.load_transition_state(
+        backend="file",
+        namespace="ihv-cenic",
+        resource_type="cronjob",
+        resource_name="example",
+        explicit_file_path=str(path),
+    )
+    assert state == k8s_failure_alert_state.empty_state()
+
+    state["resources"]["key"] = {"status": "failing"}
+    store.write(state)
+
+    assert store.load() == state
+    assert store == k8s_failure_alert_state.FileAlertStateStore(path)
+
+
+def test_unsupported_state_backend_is_rejected() -> None:
+    """Reject a backend name that selects neither a file nor an annotation."""
+
+    with pytest.raises(ValueError, match="Unsupported FAILURE_ALERT_STATE_BACKEND: redis"):
+        k8s_failure_alert_state_runtime.load_transition_state(
+            backend=" redis ",
+            namespace="ihv-cenic",
+            resource_type="cronjob",
+            resource_name="example",
+            explicit_file_path="",
+        )
 
 
 def test_file_state_write_keeps_shared_persistence_fail_soft(

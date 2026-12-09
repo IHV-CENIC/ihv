@@ -14,7 +14,7 @@ from k8s.failure_logging.k8s_failure_alert_notification import (
     AlertMessageContext,
     build_message,
 )
-from k8s.failure_logging.k8s_failure_alert_state import empty_state
+from k8s.failure_logging.k8s_failure_alert_state import FileAlertStateStore, empty_state
 from k8s.failure_logging.send_k8s_alert_digest import AlertDigest, send_digest
 from tests.support.k8s_failure_alert_test_support import set_required_smtp_env
 
@@ -193,7 +193,9 @@ def _saved(path: Path) -> dict[str, Any]:
 def test_send_digest_emails_first_then_posts_to_slack(delivery) -> None:
     """Persist the caller's window record with the accepted email."""
     state = empty_state()
-    send_digest(DIGEST, state=state, state_owner=delivery["path"], record=_record)
+    send_digest(
+        DIGEST, state=state, state_owner=FileAlertStateStore(delivery["path"]), record=_record
+    )
 
     assert [m["Subject"] for m in delivery["sent"]] == [f"[{DIGEST.namespace}] {TITLE}"]
     assert len(delivery["receiver"].requests) == 1
@@ -209,7 +211,9 @@ def test_disabled_email_still_records_the_window(delivery, monkeypatch, capsys) 
     """Skip SMTP when notifications are off, and still keep the window record."""
     monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "0")
     state = empty_state()
-    send_digest(DIGEST, state=state, state_owner=delivery["path"], record=_record)
+    send_digest(
+        DIGEST, state=state, state_owner=FileAlertStateStore(delivery["path"]), record=_record
+    )
 
     assert delivery["sent"] == []
     assert "FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled" in capsys.readouterr().err
@@ -222,7 +226,12 @@ def test_missing_audit_transport_blocks_the_digest_email(delivery, monkeypatch) 
     monkeypatch.delenv("FAILURE_ALERT_AUDIT_URL")
     monkeypatch.delenv("FAILURE_ALERT_AUDIT_TOKEN")
     with pytest.raises(ValueError, match="FAILURE_ALERT_AUDIT_URL"):
-        send_digest(DIGEST, state=empty_state(), state_owner=delivery["path"], record=_record)
+        send_digest(
+            DIGEST,
+            state=empty_state(),
+            state_owner=FileAlertStateStore(delivery["path"]),
+            record=_record,
+        )
     assert delivery["sent"] == [] and delivery["receiver"].requests == []
     assert "digest_window" not in _saved(delivery["path"])
 
@@ -230,7 +239,12 @@ def test_missing_audit_transport_blocks_the_digest_email(delivery, monkeypatch) 
 def test_failed_slack_post_keeps_the_accepted_email(delivery, capsys) -> None:
     """Warn about a rejected Slack post without failing an accepted digest."""
     delivery["receiver"].status = 500
-    send_digest(DIGEST, state=empty_state(), state_owner=delivery["path"], record=_record)
+    send_digest(
+        DIGEST,
+        state=empty_state(),
+        state_owner=FileAlertStateStore(delivery["path"]),
+        record=_record,
+    )
 
     assert len(delivery["sent"]) == 1
     assert len(delivery["receiver"].requests) == 3

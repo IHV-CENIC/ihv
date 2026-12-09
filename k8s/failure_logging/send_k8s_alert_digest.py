@@ -30,8 +30,7 @@ from k8s.failure_logging.k8s_failure_alert_notification import (
 )
 from k8s.failure_logging.k8s_failure_alert_state import STATUS_OK, record_status
 from k8s.failure_logging.k8s_failure_alert_state_runtime import (
-    StateOwner as _StateOwner,
-    persist_transition_state as _persist_transition_state,
+    AlertStateStore as _AlertStateStore,
 )
 from k8s.failure_logging.k8s_failure_alert_webhook import (
     notify_digest_webhooks as _notify_digest_webhooks,
@@ -66,7 +65,7 @@ def send_digest(
     digest: AlertDigest,
     *,
     state: dict[str, Any],
-    state_owner: _StateOwner,
+    state_owner: _AlertStateStore,
     record: Callable[[dict[str, Any]], None],
 ) -> None:
     """Email one digest through the audited path, then post it to the webhooks.
@@ -74,7 +73,7 @@ def send_digest(
     Args:
         digest: Message text and record identity.
         state: Mutable state document of the digest owner.
-        state_owner: File path or annotation store that persists ``state``.
+        state_owner: File or annotation store that persists ``state``.
         record: Callback that writes the delivered window into ``state``.
 
     Raises:
@@ -119,7 +118,7 @@ def send_digest(
             exit_code="",
             reason=digest.title,
         )
-        _persist_transition_state(state_owner, state)
+        state_owner.write(state)
     else:
         recipient = _deliver_alert(
             context,

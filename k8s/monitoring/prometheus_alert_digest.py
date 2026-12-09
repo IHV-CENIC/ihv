@@ -33,10 +33,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from common.config.environment import text_env
-from k8s.failure_logging.k8s_failure_alert_state_runtime import (
-    load_transition_state,
-    persist_transition_state,
-)
+from k8s.failure_logging.k8s_failure_alert_state_runtime import load_transition_state
 from k8s.failure_logging.send_k8s_alert_digest import AlertDigest, send_digest
 from k8s.monitoring import prometheus_alert_history, prometheus_alert_query
 from k8s.monitoring.prometheus_alert_contract import IMMEDIATE_SEVERITY
@@ -391,7 +388,7 @@ def run_digest(now: datetime | None = None) -> int:
         return 0
     if _covered_until(state) is None:
         state[STATE_KEY] = {"covered_until": window.start.astimezone(UTC).isoformat()}
-        persist_transition_state(state_owner, state)
+        state_owner.write(state)
     selector = text_env("PROMETHEUS_ALERT_DIGEST_QUERY") or digest_query(namespaces, team)
     history = prometheus_alert_history.fetch_alert_history(
         f"max_over_time({selector}[{STEP_SECONDS}s])",
@@ -410,7 +407,7 @@ def run_digest(now: datetime | None = None) -> int:
 
     if not rows:
         record(state)
-        persist_transition_state(state_owner, state)
+        state_owner.write(state)
         print(f"No warning alerts fired from {_local(window.start)} to {_local(window.end)}.")
         return 0
     title, text = render_digest(

@@ -75,8 +75,8 @@ Contains the scripts needed for failure log capture:
   transitions
 - `k8s.failure_logging.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation
   state backend
-- `k8s.failure_logging.k8s_failure_alert_state_runtime` - Local-versus-Kubernetes state-backend
-  routing
+- `k8s.failure_logging.k8s_failure_alert_state_runtime` - Selects the local file or Kubernetes
+  annotation state store. Both stores have the same `load` and `write` methods
 - `k8s.failure_logging.k8s_failure_alert_notification` - Transition selection and SMTP message
   composition
 - `k8s.failure_logging.k8s_failure_alert_smtp` - SMTP configuration, security, authentication,

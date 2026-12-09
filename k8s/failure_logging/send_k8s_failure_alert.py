@@ -39,9 +39,8 @@ from k8s.failure_logging.k8s_failure_alert_state import (
     resource_label,
 )
 from k8s.failure_logging.k8s_failure_alert_state_runtime import (
-    StateOwner as _StateOwner,
+    AlertStateStore as _AlertStateStore,
     load_transition_state as _load_transition_state,
-    persist_transition_state as _persist_transition_state,
 )
 from common.values.time_helpers import utc_now_iso
 
@@ -175,7 +174,7 @@ def _flush_delivery_audit_outbox(
 
 
 def prepare_delivery_audit(
-    state: dict[str, Any], state_owner: _StateOwner
+    state: dict[str, Any], state_owner: _AlertStateStore
 ) -> _audit.AlertDeliveryAuditSettings | None:
     """Return the audit transport after it confirms each accepted record still queued.
 
@@ -192,7 +191,7 @@ def prepare_delivery_audit(
 
     settings = _configured_audit_settings()
     if _flush_delivery_audit_outbox(state, settings):
-        _persist_transition_state(state_owner, state)
+        state_owner.write(state)
     return settings
 
 
@@ -280,7 +279,7 @@ def send_transition(transition: AlertTransition) -> int:
         exit_code=transition.exit_code,
         reason=reason,
     )
-    _persist_transition_state(state_owner, state)
+    state_owner.write(state)
     return 0
 
 
