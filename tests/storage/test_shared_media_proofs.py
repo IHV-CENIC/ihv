@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -77,6 +78,13 @@ def record_reads(monkeypatch: pytest.MonkeyPatch, *, fail_hashsum: int = 0) -> l
 
 def hashed(calls: list) -> set[str]:
     return set().union(*(names for kind, names in calls if kind == "hashsum"))
+
+
+def proof_rows(destination: Path) -> list:
+    return [
+        json.loads(line)
+        for line in (destination / proof_store.STORE).read_text().splitlines()[1:]
+    ]
 
 
 def verified_files(destination: Path, result: dict) -> int:
@@ -171,6 +179,70 @@ def test_a_batch_ends_at_the_file_limit_below_the_byte_limit(source, tmp_path, m
     assert verified_files(destination, result) == 5
 
 
+def test_a_pass_without_a_relay_reads_the_full_source_inventory_once(
+    source, tmp_path, monkeypatch
+):
+    """A batch reads only the identities of its own files, so a small batch stays cheap."""
+    scans = []
+    real = mirror.scan_source
+
+    def record(root: Path, **options) -> tuple:
+        if root == source.resolve():
+            scans.append(root)
+        return real(root, **options)
+
+    monkeypatch.setattr(mirror, "scan_source", record)
+    result = copy(source, tmp_path / "east", proof_batch_files=1)
+    # One scan before the seed copy, one after it, and one at the end of the only pass.
+    assert len(scans) == 3
+    assert verified_files(tmp_path / "east", result) == 5
+
+
+@pytest.mark.parametrize("stage", ["hashsum", "checksum"])
+def test_a_file_changed_after_its_check_keeps_only_the_proof_of_its_new_version(
+    source, tmp_path, monkeypatch, stage
+):
+    """A batch records a proof only for a version unchanged from its hash to its comparison."""
+    destination = tmp_path / "east"
+    changed = "IHV/SORTED/image.dat"
+    original = mirror.run_rclone
+    moved = False
+
+    def change(command, **kwargs):
+        nonlocal moved
+        out = original(command, **kwargs)
+        if command[0] == stage and not moved:
+            moved = True
+            (source / changed).write_bytes(b"refreshed overnight")
+        return out
+
+    monkeypatch.setattr(mirror, "run_rclone", change)
+    result = copy(source, destination)
+    hashes = [row[1] for row in proof_rows(destination) if row[0] == changed]
+    assert hashes == [hashlib.sha256(b"refreshed overnight").hexdigest()]
+    assert verified_files(destination, result) == 5
+
+
+def test_a_mismatch_with_an_unchanged_source_fails_without_a_proof(
+    source, tmp_path, monkeypatch
+):
+    destination = tmp_path / "east"
+    damaged = "IHV/SORTED/image.dat"
+    original = mirror.run_rclone
+
+    def damage(command, **kwargs):
+        out = original(command, **kwargs)
+        if command[0] == "copy":
+            (destination / damaged).write_bytes(b"damaged destination")
+        return out
+
+    monkeypatch.setattr(mirror, "run_rclone", damage)
+    with pytest.raises(RuntimeError, match="destination comparison failed"):
+        copy(source, destination)
+    assert damaged not in {row[0] for row in proof_rows(destination)}
+    assert not (destination / mirror.CONTROL / "latest-success.json").exists()
+
+
 @pytest.mark.parametrize("limit", ["proof_batch_bytes", "proof_batch_files"])
 def test_a_batch_limit_below_one_is_rejected(source, tmp_path, limit):
     with pytest.raises(ValueError, match="proof batch"):
@@ -212,8 +284,7 @@ def test_a_destination_size_change_records_no_proof(source, tmp_path):
     (destination / "IHV/SORTED/image.dat").write_bytes(b"longer than the source file")
     proof = {"IHV/SORTED/image.dat": {"size": 14, "sha256": "0" * 64}}
     proof_store.record_proofs(destination, proof, files)
-    stored = (destination / proof_store.STORE).read_text().splitlines()[1:]
-    assert [json.loads(line)[0] for line in stored].count("IHV/SORTED/image.dat") == 1
+    assert [row[0] for row in proof_rows(destination)].count("IHV/SORTED/image.dat") == 1
 
 
 def test_failed_load_leaves_no_temporary_file(source, tmp_path):

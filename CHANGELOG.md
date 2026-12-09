@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Read only the identities of a batch's own files after its checksums and after its comparison.
+  The East mirror writer ran two full source inventories after each proof batch, 2.5 to 4.5
+  minutes each for 1.02 million files, and held two copies of the inventory in memory. One full
+  inventory now runs at the end of each pass. It finds new, changed, and removed files and
+  creates new destination directories.
 - Close each East mirror proof batch at 100,000 files as well as at 512 GiB. The comparison
   memory grows with the file count. On December 9 one batch of 520,452 small files raised the
   writer RSS by 1 GiB, and its working set reached 2.71 GiB of the 3 GiB limit. The option

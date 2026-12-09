@@ -34,9 +34,13 @@ It repairs missing or different files through a separate retained version direct
 pass, then verifies those files again.
 
 If West changes during verification, the worker keeps proofs for the unchanged files. It checks
-additions and replacements in the next pass. A removed source file stays at the destination and
-leaves the receipt. After three verification passes, the run fails if any current source file
-or directory still needs verification.
+additions and replacements in the next pass. Without a verification relay, a batch reads the
+identity of its own files after the checksums and again after the comparison. A relay run reads
+one full inventory after its readers finish. One full source inventory at the end of each pass
+finds new, changed, and removed files and new directories, and it rejects a link or special
+file. A removed source file stays at the destination and leaves the receipt. After three
+verification passes, the run fails if any current source file or directory still needs
+verification.
 
 Without a verification relay, the worker checks the files of each pass in batches in path
 order. A batch ends at 512 GiB or at 100,000 files. The file limit keeps the memory of the

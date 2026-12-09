@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import deque
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -77,15 +77,36 @@ def scan_source(
             if _inventory_directory(info.st_mode):
                 directories.append(relative)
             else:
-                files[relative] = {
-                    "size": info.st_size,
-                    "mtime_ns": info.st_mtime_ns,
-                    "ctime_ns": info.st_ctime_ns,
-                    "inode": info.st_ino,
-                }
+                files[relative] = _file_identity(info)
                 if len(files) % 10000 == 0:
                     _stage("inventory", files=len(files), directories=len(directories))
     return files, sorted(directories)
+
+
+def _file_identity(info: os.stat_result) -> dict[str, int]:
+    return {
+        "size": info.st_size,
+        "mtime_ns": info.st_mtime_ns,
+        "ctime_ns": info.st_ctime_ns,
+        "inode": info.st_ino,
+    }
+
+
+def _identities(root: Path, names: Iterable[str]) -> dict[str, dict[str, int]]:
+    """Read the identity of each named file. Leave out a file that is gone or not regular.
+
+    This reads only the named files. The full inventory at the end of each pass finds new
+    files and directories, and it rejects a link or special file.
+    """
+    result = {}
+    for name in names:
+        try:
+            info = (root / name).lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        if stat.S_ISREG(info.st_mode):
+            result[name] = _file_identity(info)
+    return result
 
 
 def _read_destination_directory(root: Path, directory: Path) -> tuple[list[Path], int]:
@@ -284,15 +305,16 @@ def _batches(
 ) -> list[list[str]]:
     """Split the unverified files in path order.
 
-    A batch ends when it reaches `max_bytes` bytes or `max_files` files. The result always
-    holds at least one batch, so a pass with no unverified file still checks the source
-    inventory. A batch can pass `max_bytes` by the size of its last file.
+    A batch ends when it reaches `max_bytes` bytes or `max_files` files. A batch can pass
+    `max_bytes` by the size of its last file.
     """
-    batches: list[list[str]] = [[]]
+    batches: list[list[str]] = []
     size = 0
     for name in sorted(files.keys() - verified):
-        if (max_bytes is not None and size >= max_bytes) or (
-            max_files is not None and len(batches[-1]) >= max_files
+        if (
+            not batches
+            or (max_bytes is not None and size >= max_bytes)
+            or (max_files is not None and len(batches[-1]) >= max_files)
         ):
             batches.append([])
             size = 0
@@ -476,10 +498,18 @@ def copy_media(
                     command.append("--ignore-times")
                 run_rclone(command, lock_fd=lock.fileno())
 
+            def create_directories(names: list[str]) -> None:
+                # A cold East lookup costs one metadata round trip for each directory.
+                for directory in names:
+                    if directory not in destination_directories:
+                        (current / directory).mkdir(parents=True, exist_ok=True)
+                        destination_directories.add(directory)
+
             transfer(files, "initial", False)
             # Capture the complete current cohort after the potentially long seed. New
             # arrivals during seeding join this receipt rather than being silently omitted.
             files, directories = inventory()
+            create_directories(directories)
             # Load proofs after the seed, because the seed can replace destination files.
             contents = proof_store.load_proofs(destination, files)
             _stage(
@@ -493,55 +523,43 @@ def copy_media(
                 (proof_batch_bytes, proof_batch_files) if relay is None else (None, None)
             )
             for attempt in range(1, verification.MAX_VERIFICATION_PASSES + 1):
+                # Without a relay, a batch reads the identities of its own files only. One full
+                # inventory at the end of the pass finds the new, changed, and removed files.
                 for batch in _batches(files, contents, max_bytes, max_files):
-                    pending = {name: files[name] for name in batch if name in files}
+                    pending = {name: files[name] for name in batch}
                     repairs: list[str] = []
                     checked: dict[str, dict[str, Any]]
                     rewrite_hashes = False
                     if relay is not None:
-                        checked = {}
-                        if pending:
-                            _stage("distributed-checksums", run_id=run_id, files=len(pending))
-                            plan = relay.collect(
-                                pending, attempt, _space(destination, reserve_bytes)
-                            )
-                            checked_files, checked_directories = inventory()
-                            checked, repairs = verification.reconcile(
-                                relay, plan, attempt, checked_files, workspace
-                            )
-                        else:
-                            checked_files, checked_directories = inventory()
+                        _stage("distributed-checksums", run_id=run_id, files=len(pending))
+                        plan = relay.collect(
+                            pending, attempt, _space(destination, reserve_bytes)
+                        )
+                        identities, _ = inventory()
+                        checked, repairs = verification.reconcile(
+                            relay, plan, attempt, identities, workspace
+                        )
                     else:
-                        observed = {}
-                        failure = None
-                        if pending:
-                            _file_list(selection, pending)
-                            _stage("source-checksums", run_id=run_id, files=len(pending))
-                            failure = _capture_source_hashes(
-                                source, selection, hashes, lock.fileno()
-                            )
-                            observed = _hashes(hashes, pending)
-                        checked_files, checked_directories = inventory()
+                        _file_list(selection, pending)
+                        _stage("source-checksums", run_id=run_id, files=len(pending))
+                        failure = _capture_source_hashes(
+                            source, selection, hashes, lock.fileno()
+                        )
+                        observed = _hashes(hashes, pending)
+                        identities = _identities(source, pending)
                         missing = pending.keys() - observed.keys()
                         unexplained = any(
-                            checked_files.get(name) == pending[name] for name in missing
+                            identities.get(name) == pending[name] for name in missing
                         )
                         if failure is not None and (not missing or unexplained):
                             raise failure
                         if unexplained:
                             raise RuntimeError("The source checksum receipt is incomplete.")
                         # Keep proofs only for the same source file versions.
-                        checked = _unchanged(observed, files, checked_files)
+                        checked = _unchanged(observed, pending, identities)
                         rewrite_hashes = len(checked) != len(observed)
                         del observed, missing
-                    contents = _unchanged(contents, files, checked_files)
-                    files = checked_files
-                    del checked_files, pending
-                    # A cold East lookup costs one metadata round trip for each directory.
-                    for directory in checked_directories:
-                        if directory not in destination_directories:
-                            (current / directory).mkdir(parents=True, exist_ok=True)
-                            destination_directories.add(directory)
+                    del pending
                     mismatches = []
                     if checked:
                         if relay is None:
@@ -572,20 +590,22 @@ def copy_media(
                                 lock.fileno(),
                                 allow_repair=True,
                             )
-                    latest_files, directories = inventory()
-                    if any(files[name] == latest_files.get(name) for name in mismatches):
+                    latest = _identities(source, checked)
+                    if any(identities[name] == latest.get(name) for name in mismatches):
                         raise RuntimeError("The destination comparison failed.")
-                    contents.update(checked)
-                    contents = _unchanged(contents, files, latest_files)
-                    files = latest_files
+                    proven = _unchanged(checked, identities, latest)
+                    # A relay proof can cover a newer version than the pass started with.
+                    files.update({name: identities[name] for name in proven})
+                    contents.update(proven)
                     # Keep each finished batch if the run stops at its deadline.
-                    proof_store.record_proofs(
-                        destination,
-                        {name: contents[name] for name in checked if name in contents},
-                        files,
-                    )
-                    del latest_files, checked
-                if len(contents) == len(files) and directories == checked_directories:
+                    proof_store.record_proofs(destination, proven, files)
+                    del identities, latest, checked, proven
+                latest_files, directories = inventory()
+                contents = _unchanged(contents, files, latest_files)
+                files = latest_files
+                del latest_files
+                create_directories(directories)
+                if len(contents) == len(files):
                     break
             else:
                 raise RuntimeError("Source changed during checksum verification.")
