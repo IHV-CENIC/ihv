@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Finish the move of the live failure-runtime consumers to `ac170f6a`. The sorter, the last
+  consumer without a first run, passed at 09:02 UTC.
+- Finish the `s3transfer==0.17.1` pin in the alert-audit backup image. ODM state S3 passed at
+  09:11 UTC, so each consumer of build `d60ea71c` passed on it.
+
 - Restore a fresh East CVAT coordinated backup. A retry passed at 08:22 UTC and verified 515
   objects with 4,581,444,387 bytes. The last success before it ended at 07:21 UTC on
   December 8. Build `2e09ce4c` now runs the coordinated backup and the West alert-audit and

@@ -163,13 +163,13 @@ done.
 
 - [WAIT] Move the live backup CronJobs to build `2e09ce4c` one region at a time. From 08:15 UTC
   on December 9 `ihv-alert-audit-backup-west` uses it, and from 08:23 UTC
-  `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. Apply the Central and
-  East alert-audit backups after the West run at 09:11 UTC passes. Apply the Central and East
-  CVAT backend backups after the West run at 06:07 UTC on December 10 passes. Do not run these
-  backups by hand, because they prune older copies.
+  `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. The alert-audit West
+  run passed at 09:11 UTC, and at 09:14 UTC the Central and East alert-audit backups moved.
+  Apply the Central and East CVAT backend backups after the West run at 06:07 UTC on December
+  10 passes. Do not run these backups by hand, because they prune older copies.
   [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c) Wait: the
-  alert-audit West run at 09:11 UTC on December 9 and the CVAT backend West run at 06:07 UTC on
-  December 10.
+  alert-audit Central and East runs at 09:21 and 09:31 UTC on December 9, and the CVAT backend
+  West run at 06:07 UTC on December 10.
 
 - [x] Show rclone progress in the manual copy procedures that hide it, and test every rclone
       command that asks for `--stats`. The shared-media stage Job and the regional report batch
@@ -183,17 +183,18 @@ done.
       went live with the exclusion at 10:58 UTC, and the node review on December 10 covers the
       new holds. [Evidence](tmp/tasks/dev/alert-email-deadline-1208/README.md)
 
-- [WAIT] Move the live failure-runtime consumers to `ac170f6a`. The repository pins it since
-  `19c11d33`. All five groups moved from 03:02 to 09:03 UTC on December 8, and at 09:04 UTC the
-  server diffs of all 34 consumers were empty. The first runs of Groups 1 to 3 passed. Node
-  stops ended the first two `map-dagster-artifacts-east` copies at 08:19 and 10:23 UTC. A third
-  copy ran from 10:27 to 17:53 UTC and found 0 differences in 146,541 files. The copy now logs
-  its progress.
-  [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md#dagster-copy-on-december-8)
-  From 02:00 to 05:01 UTC on December 9 the first runs of the nine active Group 4 restart
-  CronJobs and `ihv-s3-to-cephfs-nightly` passed.
-  [First runs](tmp/tasks/dev/waits-check-1209/README.md#group-4-restart-and-nightly-copy-first-runs-on-ac170f6a)
-  Wait: the sorter at 09:00 UTC on December 9.
+- [x] Move the live failure-runtime consumers to `ac170f6a`. The repository pins it since
+      `19c11d33`. All five groups moved from 03:02 to 09:03 UTC on December 8, and at 09:04 UTC
+      the server diffs of all 34 consumers were empty. The first runs of Groups 1 to 3 passed.
+      Node stops ended the first two `map-dagster-artifacts-east` copies at 08:19 and 10:23
+      UTC. A third copy ran from 10:27 to 17:53 UTC and found 0 differences in 146,541 files.
+      The copy now logs its progress.
+      [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md#dagster-copy-on-december-8)
+      From 02:00 to 05:01 UTC on December 9 the first runs of the nine active Group 4 restart
+      CronJobs and `ihv-s3-to-cephfs-nightly` passed.
+      [First runs](tmp/tasks/dev/waits-check-1209/README.md#group-4-restart-and-nightly-copy-first-runs-on-ac170f6a)
+      The sorter `ihv-sort-unsorted-nightly-29946780` passed on `ac170f6a` from 09:00 to 09:02
+      UTC on December 9.
 
 - [x] Fix the first code cell of the public sensor export notebook in the Sensor Data profile.
       The kernel starts in `/home/jovyan`, and the cell searched only that folder and its
@@ -635,17 +636,18 @@ done.
   [Stall](tmp/tasks/dev/job-controller-stall-1208/README.md#pod-scheduling-after-the-stall)
   Wait: the December 9 run.
 
-- [WAIT] Install `s3transfer==0.17.1` by hash in
-  `storage/recovery/Dockerfile.alert-audit-backup`, and add `pip check` to its build. Alpine's
-  boto3 1.43.6 requires s3transfer 0.17 or later, but Alpine installs 0.16.0. Pipeline 96599
-  published the build `d60ea71c` on December 7, and `cvat-coordinated-backup-east` passed on it
-  at 06:47 UTC on December 8. The three alert-audit backups moved at 08:38 UTC, and their first
-  runs passed from 09:11 to 09:31 UTC. The CVAT backend backups moved at 09:27 UTC, and the ODM
-  state backups at 10:36 UTC. The two readback Job manifests moved in the repository. For these
-  consumers the new build changes no code that they run, only Alpine packages and s3transfer.
-  On December 9 ODM state East passed at 04:31 UTC, and the three CVAT backend backups passed
-  from 06:07 to 06:27 UTC. Wait: ODM state S3 at 09:11 UTC on December 9.
-  [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#fourth-pin-on-december-8)
+- [x] Install `s3transfer==0.17.1` by hash in `storage/recovery/Dockerfile.alert-audit-backup`,
+      and add `pip check` to its build. Alpine's boto3 1.43.6 requires s3transfer 0.17 or
+      later, but Alpine installs 0.16.0. Pipeline 96599 published the build `d60ea71c` on
+      December 7, and `cvat-coordinated-backup-east` passed on it at 06:47 UTC on December 8.
+      The three alert-audit backups moved at 08:38 UTC, and their first runs passed from 09:11
+      to 09:31 UTC. The CVAT backend backups moved at 09:27 UTC, and the ODM state backups at
+      10:36 UTC. The two readback Job manifests moved in the repository. For these consumers
+      the new build changes no code that they run, only Alpine packages and s3transfer. On
+      December 9 ODM state East passed at 04:31 UTC, and the three CVAT backend backups passed
+      from 06:07 to 06:27 UTC. ODM state S3 passed at 09:11 UTC, so each consumer passed on the
+      build.
+      [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#fourth-pin-on-december-8)
 
 - [x] Add a test that the three `ihv-map-dagster` pins in `ingestion/dagster/k8s/dagster.yaml`
       match: the run launcher `job_image`, the webserver, and the daemon. Each deploy changes
