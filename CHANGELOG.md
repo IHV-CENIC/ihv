@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Record the recovery of the Mac Studio ChirpStack service-state backup. Its run at 09:20 UTC
+  passed, both deadman checks passed at 09:36 UTC, and `chirpstack-archive-backup-east`
+  verified the December 9 Redis and Mosquitto files at 09:43 UTC. The cause of the December 8
+  failure stays in the Mac log.
+  [Evidence](tmp/tasks/sensors/chirpstack-deadman-1208/README.md#recovery-on-december-9)
 - Finish the move of the live failure-runtime consumers to `ac170f6a`. The sorter, the last
   consumer without a first run, passed at 09:02 UTC.
 - Finish the `s3transfer==0.17.1` pin in the alert-audit backup image. ODM state S3 passed at

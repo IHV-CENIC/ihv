@@ -165,11 +165,11 @@ done.
   on December 9 `ihv-alert-audit-backup-west` uses it, and from 08:23 UTC
   `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. The alert-audit West
   run passed at 09:11 UTC, and at 09:14 UTC the Central and East alert-audit backups moved.
-  Apply the Central and East CVAT backend backups after the West run at 06:07 UTC on December
-  10 passes. Do not run these backups by hand, because they prune older copies.
+  Their runs passed at 09:21 and 09:31 UTC. Apply the Central and East CVAT backend backups
+  after the West run at 06:07 UTC on December 10 passes. Do not run these backups by hand,
+  because they prune older copies.
   [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c) Wait: the
-  alert-audit Central and East runs at 09:21 and 09:31 UTC on December 9, and the CVAT backend
-  West run at 06:07 UTC on December 10.
+  CVAT backend West run at 06:07 UTC and the coordinated run at 06:47 UTC on December 10.
 
 - [x] Show rclone progress in the manual copy procedures that hide it, and test every rclone
       command that asks for `--stats`. The shared-media stage Job and the regional report batch
@@ -627,14 +627,11 @@ done.
 ### Maintenance
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
-  late Job in its task, with the saved logs. The check sends no message. The December 8 check
-  at 18:40 UTC found 10 failed Jobs and no late Job. Their tasks or records hold each one.
-  [Check](tmp/tasks/dev/data-protection-check-1208/README.md) On December 8 the Job controller
-  started no new Job from about 05:10 to 06:50 UTC. Then new Pods waited up to 13 minutes for a
-  node until about 07:30, and 19 Jobs with a 5-minute or 10-minute deadline failed. Each of
-  their CronJobs passed again by 18:45.
-  [Stall](tmp/tasks/dev/job-controller-stall-1208/README.md#pod-scheduling-after-the-stall)
-  Wait: the December 9 run.
+  late Job in its task, with the saved logs. The check sends no message. The December 9 check
+  at 09:44 UTC found 12 failed Jobs and no late Job. Their tasks or records hold each one. One
+  WAL receipt check Pod did not start in 300 seconds, and the next runs passed.
+  [Check](tmp/tasks/dev/data-protection-check-1209/README.md) Wait: the December 10 run, after
+  the Mac Studio backup at 09:20 UTC.
 
 - [x] Install `s3transfer==0.17.1` by hash in `storage/recovery/Dockerfile.alert-audit-backup`,
       and add `pip check` to its build. Alpine's boto3 1.43.6 requires s3transfer 0.17 or

@@ -11,14 +11,16 @@ in a fresh checkout.
 
 ## Priority
 
-- [WAIT] Restore the daily ChirpStack service-state backup on the Mac Studio. Its run at 09:20
-  UTC on December 8 failed within 55 seconds, before the Redis upload. West S3 has no December
-  8 Redis or Mosquitto file. So both Mac Studio deadman checks fail each minute, and
-  `chirpstack-archive-backup-east` fails each hour with "different UTC days". The database
-  dumps of 09:08 and 09:10 UTC arrived, so Docker, the disk, and S3 worked. The cause is in
-  `~/Library/Logs/ihv/ihv-chirpstack-service-state-backup.log` on the Mac, and namespace access
-  cannot read it. [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1208/README.md) Wait: the
-  next run at 09:20 UTC on December 9, or the user's read of the Mac log.
+- [x] Restore the daily ChirpStack service-state backup on the Mac Studio. Its run at 09:20 UTC
+      on December 8 failed within 55 seconds, before the Redis upload. West S3 has no December
+      8 Redis or Mosquitto file. So both Mac Studio deadman checks fail each minute, and
+      `chirpstack-archive-backup-east` fails each hour with "different UTC days". The database
+      dumps of 09:08 and 09:10 UTC arrived, so Docker, the disk, and S3 worked. The cause is in
+      `~/Library/Logs/ihv/ihv-chirpstack-service-state-backup.log` on the Mac, and namespace
+      access cannot read it. The run at 09:20 UTC on December 9 passed. Both deadman checks
+      passed at 09:36 UTC, and `chirpstack-archive-backup-east` verified the December 9 Redis
+      and Mosquitto files at 09:43 UTC. The cause of the December 8 failure stays on the Mac.
+      [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1208/README.md#recovery-on-december-9)
 - [WAIT] Send the summary and exit code of each failed check in the Mac watchdog heartbeat, so
   the cluster keeps the reason for a Mac backup failure. On December 8 the heartbeat named only
   `service-state-backup`, and the reason stayed on the Mac. The change touches the watchdog,
