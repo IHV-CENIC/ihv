@@ -156,6 +156,33 @@ def test_simultaneous_launch_uses_matching_config_maps(monkeypatch, launcher):
     assert controls["attempts"] == {"prepare": 1, "gpu": 1, "dirt": 1, "import": 1}
 
 
+def test_launch_rejects_existing_maps_with_other_data(monkeypatch, launcher):
+    """A run ID that already holds another profile or specification cannot start."""
+    controller = launcher
+    from yolo.semantic_launcher import kubernetes_runtime as kube
+
+    created = {}
+
+    class Core:
+        def read_namespaced_config_map(self, name, _namespace):
+            if name not in created:
+                raise controller.ApiException(status=404)
+            return created[name]
+
+        def create_namespaced_config_map(self, _namespace, body):
+            created[body.metadata.name] = body
+
+    monkeypatch.setattr(kube, "CORE", Core())
+    spec = {"id": "aaaaaaaaaaaaaaaaaaaa", "inspection_id": "inspection"}
+    controller.create_run(spec, {"worker.py": b"pinned"})
+    assert created["semantic-profile-aaaaaaaaaaaaaaaaaaaa"].immutable is True
+    assert created["semantic-run-aaaaaaaaaaaaaaaaaaaa"].immutable is None
+    with pytest.raises(ValueError, match="profile differs"):
+        controller.create_run(spec, {"worker.py": b"changed"})
+    with pytest.raises(ValueError, match="different specification"):
+        controller.create_run({**spec, "inspection_id": "other"}, {"worker.py": b"pinned"})
+
+
 @pytest.mark.parametrize("source", ["configmap", "launcher-image"])
 def test_launch_pins_worker_without_storing_image_code(
     monkeypatch, launcher, tmp_path, source

@@ -310,7 +310,7 @@ done.
 
 ### Maintenance
 
-<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 16: post InfluxDB watchdog Events through the shared Kubernetes service-account client -->
+<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 17: give the semantic launcher one Job envelope and one ConfigMap create-or-read flow -->
 
 - [/] Run a simplify/docs pass of up to 25 slices. Prefer refactors that span modules. Commit
   each slice after its focused tests pass. Run the full suite after each fifth slice and at the

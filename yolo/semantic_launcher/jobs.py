@@ -30,6 +30,70 @@ def _env(name: str, value: str) -> dict:
     return {"name": name, "value": value}
 
 
+def _completion_index_env() -> dict:
+    """Expose an indexed Job Pod's completion index as ``JOB_COMPLETION_INDEX``."""
+    return {
+        "name": "JOB_COMPLETION_INDEX",
+        "valueFrom": {
+            "fieldRef": {
+                "fieldPath": "metadata.annotations['batch.kubernetes.io/job-completion-index']"
+            }
+        },
+    }
+
+
+def _job_manifest(
+    name: str,
+    pod: dict,
+    *,
+    run_id: str | None = None,
+    completions: int | None = None,
+    parallelism: int = 1,
+) -> dict:
+    """Wrap one Pod spec in the Job envelope that every launcher stage shares.
+
+    Args:
+        name: Kubernetes Job name, including the attempt when applicable.
+        pod: Containers, volumes, and placement for the Job Pods.
+        run_id: Run identity for the ``semantic-run`` label, or None for no label.
+        completions: Completion count for an indexed Job, or None for a non-indexed Job.
+        parallelism: Concurrent workers for an indexed Job.
+
+    Returns:
+        A fresh Job with a two-retry limit, a seven-day finished Job TTL, the registry
+        pull secret, and Pods that do not restart.
+    """
+    labels = {"app.kubernetes.io/name": "semantic-launcher"}
+    if run_id is not None:
+        labels["semantic-run"] = run_id
+    spec: dict = {
+        "backoffLimit": 2,
+        "ttlSecondsAfterFinished": 604800,
+        "template": {
+            "metadata": {"labels": {"app.kubernetes.io/name": "semantic-launcher"}},
+            "spec": {
+                "restartPolicy": "Never",
+                "imagePullSecrets": [{"name": "gitlab-registry-push"}],
+                **pod,
+            },
+        },
+    }
+    if completions is not None:
+        spec.update(
+            {
+                "completionMode": "Indexed",
+                "completions": completions,
+                "parallelism": parallelism,
+            }
+        )
+    return {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {"name": name, "namespace": NAMESPACE, "labels": labels},
+        "spec": spec,
+    }
+
+
 def _secret_env():
     """Select the S3 credential Secret for a container."""
     return [{"secretRef": {"name": "s3-credentials"}}]
@@ -147,33 +211,12 @@ def _plain_job(
     )
     if cvat:
         volumes.append({"name": "labels", "configMap": {"name": profile_config_map}})
-    spec = {
-        "backoffLimit": 2,
-        "ttlSecondsAfterFinished": 604800,
-        "template": {
-            "metadata": {"labels": {"app.kubernetes.io/name": "semantic-launcher"}},
-            "spec": {
-                "restartPolicy": "Never",
-                "imagePullSecrets": [{"name": "gitlab-registry-push"}],
-                "containers": [container],
-                "volumes": volumes,
-            },
-        },
-    }
-    if indexed is not None:
-        spec.update(
-            {"completionMode": "Indexed", "completions": indexed, "parallelism": parallelism}
-        )
-    return {
-        "apiVersion": "batch/v1",
-        "kind": "Job",
-        "metadata": {
-            "name": name,
-            "namespace": NAMESPACE,
-            "labels": {"app.kubernetes.io/name": "semantic-launcher"},
-        },
-        "spec": spec,
-    }
+    return _job_manifest(
+        name,
+        {"containers": [container], "volumes": volumes},
+        completions=indexed,
+        parallelism=parallelism,
+    )
 
 
 def gpu_job(name: str, spec: dict, parallelism: int) -> dict:
@@ -233,8 +276,6 @@ export STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS
         {"name": "script", "configMap": {"name": f"semantic-profile-{spec['id']}"}},
     ]
     pod: dict = {
-        "restartPolicy": "Never",
-        "imagePullSecrets": [{"name": "gitlab-registry-push"}],
         "affinity": {
             "nodeAffinity": {
                 "requiredDuringSchedulingIgnoredDuringExecution": {
@@ -302,17 +343,7 @@ test -s /work/sam3-runtime.tar.gz && test -s /work/sam3.pt"""
                     _env("SEMANTIC_TRACK_WINDOW_FRAMES", "60"),
                     _env("SEMANTIC_MAX_OBJECTS", "32"),
                     _env("SHARDS_JSON", json.dumps(shard_values)),
-                    {
-                        "name": "JOB_COMPLETION_INDEX",
-                        "valueFrom": {
-                            "fieldRef": {
-                                "fieldPath": (
-                                    "metadata.annotations"
-                                    "['batch.kubernetes.io/job-completion-index']"
-                                )
-                            }
-                        },
-                    },
+                    _completion_index_env(),
                 ],
                 "envFrom": _secret_env(),
                 "resources": _resources("4", "32Gi", "16Gi", gpu=True),
@@ -327,29 +358,13 @@ test -s /work/sam3-runtime.tar.gz && test -s /work/sam3.pt"""
         worker_mounts.append(
             {"name": "image-worker", "mountPath": "/image-worker", "readOnly": True}
         )
-    return {
-        "apiVersion": "batch/v1",
-        "kind": "Job",
-        "metadata": {
-            "name": name,
-            "namespace": NAMESPACE,
-            "labels": {
-                "app.kubernetes.io/name": "semantic-launcher",
-                "semantic-run": spec["id"],
-            },
-        },
-        "spec": {
-            "backoffLimit": 2,
-            "completionMode": "Indexed",
-            "completions": len(segment_shards),
-            "parallelism": parallelism,
-            "ttlSecondsAfterFinished": 604800,
-            "template": {
-                "metadata": {"labels": {"app.kubernetes.io/name": "semantic-launcher"}},
-                "spec": pod,
-            },
-        },
-    }
+    return _job_manifest(
+        name,
+        pod,
+        run_id=spec["id"],
+        completions=len(segment_shards),
+        parallelism=parallelism,
+    )
 
 
 def inspection_job(name: str, identity: dict, identifier: str) -> dict:
@@ -419,37 +434,26 @@ def dirt_job(name: str, spec: dict, segment_counts: list[int]) -> dict:
         for stream, count in enumerate(segment_counts)
         for segment in range(count)
     ]
-    job = _plain_job(
+    return _plain_job(
         name,
-        ["python", "-m", "yolo.semantic_launcher.postprocess"],
+        [
+            "sh",
+            "-ceu",
+            """export SEGMENT_COORD=$(python -c 'import json,os
+coords=json.loads(os.environ["SEGMENT_COORDS_JSON"])
+print(coords[int(os.environ["JOB_COMPLETION_INDEX"])])')
+exec python -m yolo.semantic_launcher.postprocess""",
+        ],
         [
             *env,
             _env("POSTPROCESS_ACTION", "derive"),
-            {
-                "name": "JOB_COMPLETION_INDEX",
-                "valueFrom": {
-                    "fieldRef": {
-                        "fieldPath": (
-                            "metadata.annotations['batch.kubernetes.io/job-completion-index']"
-                        )
-                    }
-                },
-            },
+            _completion_index_env(),
             _env("SEGMENT_COORDS_JSON", json.dumps(coords)),
         ],
         indexed=len(coords),
         parallelism=8,
         image=spec["launcher_image"],
     )
-    job["spec"]["template"]["spec"]["containers"][0]["command"] = [
-        "sh",
-        "-ceu",
-        """export SEGMENT_COORD=$(python -c 'import json,os
-coords=json.loads(os.environ["SEGMENT_COORDS_JSON"])
-print(coords[int(os.environ["JOB_COMPLETION_INDEX"])])')
-exec python -m yolo.semantic_launcher.postprocess""",
-    ]
-    return job
 
 
 def import_job(name: str, spec: dict, identifier: str) -> dict:

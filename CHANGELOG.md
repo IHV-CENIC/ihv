@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Gave the semantic launcher one Job envelope and one ConfigMap create-or-read flow. The CPU
+  and GPU Job builders each wrote the retry limit, Job TTL, pull secret, and labels. Two
+  builders wrote the completion index variable, and the dirt builder replaced its own command.
+  The run start repeated its read, create, and read steps for two maps. Each shape now has one
+  helper in `jobs.py` or `controller.py`, and the seven stage manifests stayed byte-identical.
+  A new test proves that a reused run ID with other data cannot start.
 - Gave the InfluxDB watchdog the shared Kubernetes service-account client for its Event post.
   The watchdog built its own token read, TLS context, and POST request, so it kept a second
   copy of the cluster CA workaround. `emit_event` now calls `KubernetesServiceAccountClient`,

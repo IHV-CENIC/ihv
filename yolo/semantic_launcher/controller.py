@@ -74,74 +74,71 @@ def create_inspection(identity: dict, identifier: str) -> None:
     kube.create_job(jobs.inspection_job(name, identity, identifier))
 
 
-def create_run(spec: dict, files: dict[str, bytes]) -> dict:
-    name = f"semantic-run-{spec['id']}"
-    profile_name = f"semantic-profile-{spec['id']}"
-    profile_data = {key: value.decode() for key, value in files.items()}
+def _ensure_config_map(
+    name: str, labels: dict[str, str], data: dict[str, str], *, immutable: bool | None = None
+) -> client.V1ConfigMap:
+    """Read one launcher ConfigMap, and create it first when it is missing.
 
-    def profile_map():
-        return kube.CORE.read_namespaced_config_map(profile_name, jobs.NAMESPACE)
+    Two launches of the same run can create the map at the same time. The loser gets 409
+    and reads the winner's map, so each caller must compare the returned data with its own.
 
+    Args:
+        name: ConfigMap name.
+        labels: Labels for a new map.
+        data: Data for a new map.
+        immutable: Immutable flag for a new map, or None to omit it.
+
+    Returns:
+        The stored ConfigMap, which can hold another launch's data.
+
+    Raises:
+        ApiException: If the API rejects the read or create for another reason.
+    """
     try:
-        profile = profile_map()
+        return kube.CORE.read_namespaced_config_map(name, jobs.NAMESPACE)
     except ApiException as exc:
         if exc.status != 404:
             raise
-        try:
-            kube.CORE.create_namespaced_config_map(
-                jobs.NAMESPACE,
-                client.V1ConfigMap(
-                    metadata=client.V1ObjectMeta(
-                        name=profile_name,
-                        labels={"app.kubernetes.io/name": "semantic-launcher"},
-                    ),
-                    immutable=True,
-                    data=profile_data,
-                ),
-            )
-        except ApiException as conflict:
-            if conflict.status != 409:
-                raise
-        profile = profile_map()
+    try:
+        kube.CORE.create_namespaced_config_map(
+            jobs.NAMESPACE,
+            client.V1ConfigMap(
+                metadata=client.V1ObjectMeta(name=name, labels=labels),
+                immutable=immutable,
+                data=data,
+            ),
+        )
+    except ApiException as conflict:
+        if conflict.status != 409:
+            raise
+    return kube.CORE.read_namespaced_config_map(name, jobs.NAMESPACE)
+
+
+def create_run(spec: dict, files: dict[str, bytes]) -> dict:
+    profile_data = {key: value.decode() for key, value in files.items()}
+    profile = _ensure_config_map(
+        f"semantic-profile-{spec['id']}",
+        {"app.kubernetes.io/name": "semantic-launcher"},
+        profile_data,
+        immutable=True,
+    )
     if profile.data != profile_data:
         raise ValueError("existing run profile differs from the requested profile")
-
-    try:
-        old = kube.CORE.read_namespaced_config_map(name, jobs.NAMESPACE)
-    except ApiException as exc:
-        if exc.status != 404:
-            raise
-        controls = {
-            "parallelism": 4,
-            "paused": False,
-            "attempts": {"prepare": 1, "gpu": 1, "dirt": 1, "import": 1},
-            "completed": {},
-            "failed": {},
-        }
-        try:
-            kube.CORE.create_namespaced_config_map(
-                jobs.NAMESPACE,
-                client.V1ConfigMap(
-                    metadata=client.V1ObjectMeta(
-                        name=name,
-                        labels={
-                            "app.kubernetes.io/name": "semantic-launcher",
-                            "semantic-run": spec["id"],
-                        },
-                    ),
-                    data={
-                        "spec.json": json.dumps(spec),
-                        "controls.json": json.dumps(controls),
-                    },
-                ),
-            )
-        except ApiException as conflict:
-            if conflict.status != 409:
-                raise
-        old = kube.CORE.read_namespaced_config_map(name, jobs.NAMESPACE)
-    if json.loads(kube.config_map_data(old)["spec.json"]) != spec:
+    controls = {
+        "parallelism": 4,
+        "paused": False,
+        "attempts": {"prepare": 1, "gpu": 1, "dirt": 1, "import": 1},
+        "completed": {},
+        "failed": {},
+    }
+    run = _ensure_config_map(
+        f"semantic-run-{spec['id']}",
+        {"app.kubernetes.io/name": "semantic-launcher", "semantic-run": spec["id"]},
+        {"spec.json": json.dumps(spec), "controls.json": json.dumps(controls)},
+    )
+    if json.loads(kube.config_map_data(run)["spec.json"]) != spec:
         raise ValueError("existing run ID has a different specification")
-    return json.loads(kube.config_map_data(old)["controls.json"])
+    return json.loads(kube.config_map_data(run)["controls.json"])
 
 
 def load_run(identifier: str) -> tuple[dict, dict, client.V1ConfigMap]:
@@ -221,8 +218,7 @@ def update_controls(identifier: str, change: dict) -> dict:
         ):
             raise ValueError("only a failed stage may be retried")
         controls["attempts"][stage] += 1
-    kube.config_map_data(cm)["controls.json"] = json.dumps(controls)
-    kube.CORE.replace_namespaced_config_map(kube.config_map_name(cm), jobs.NAMESPACE, cm)
+    _save_controls(cm, controls)
     gpu = kube.get_job(_stage_name(identifier, "gpu", controls))
     if gpu and kube.job_state(gpu.metadata.name)["state"] == "running":
         kube.BATCH.patch_namespaced_job(
@@ -231,6 +227,16 @@ def update_controls(identifier: str, change: dict) -> dict:
             {"spec": {"suspend": controls["paused"], "parallelism": controls["parallelism"]}},
         )
     return controls
+
+
+def _save_controls(cm: client.V1ConfigMap, controls: dict) -> None:
+    """Replace a run ConfigMap with new controls.
+
+    The map keeps the resource version of its read, so a write that races another write fails
+    with 409 and does not overwrite it.
+    """
+    kube.config_map_data(cm)["controls.json"] = json.dumps(controls)
+    kube.CORE.replace_namespaced_config_map(kube.config_map_name(cm), jobs.NAMESPACE, cm)
 
 
 def _stage_name(identifier: str, stage: str, controls: dict) -> str:
@@ -256,8 +262,7 @@ def _durable_stage_state(identifier: str, stage: str, controls: dict) -> dict:
         current.setdefault("completed", {})[stage] = attempt
     else:
         current.setdefault("failed", {})[stage] = {"attempt": attempt, "job": job}
-    kube.config_map_data(cm)["controls.json"] = json.dumps(current)
-    kube.CORE.replace_namespaced_config_map(kube.config_map_name(cm), jobs.NAMESPACE, cm)
+    _save_controls(cm, current)
     return job
 
 
