@@ -8,22 +8,22 @@ A versioned CVAT label profile in ``yolo/config`` sets the class IDs.
 
 from __future__ import annotations
 
-import argparse
-from collections import Counter
-import hashlib
+from collections.abc import Mapping
+import io
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import numpy as np
 from PIL import Image
-import yaml
 
 from yolo.scripts.cvat_image_export import (
-    CvatImageExport,
+    TrialFormat,
+    convert_trial_export,
     decode_mask,
     load_label_profile,
-    staged_dataset,
+    parse_trial_arguments,
+    write_trial_dataset,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -63,73 +63,40 @@ def semantic_map(
     }
 
 
+def _mask_file(image: ET.Element, labels: tuple[str, ...]) -> tuple[bytes, Mapping[str, int]]:
+    """Return one image's class-map PNG and its region counts."""
+    mask, stats = semantic_map(image, labels)
+    png = io.BytesIO()
+    Image.fromarray(mask).save(png, format="PNG")
+    return png.getvalue(), stats
+
+
+SEMANTIC_TRIAL = TrialFormat(
+    kind="cvat_accepted_semantic_trial",
+    target_dir="masks",
+    target_suffix=".png",
+    encode=_mask_file,
+    data_config={"masks_dir": "masks"},
+    policy={
+        "overlap_policy": "larger regions first; smaller regions override",
+        "uncovered_pixel": IGNORED_PIXEL,
+    },
+)
+
+
 def convert_export(
     export: Path, dataset: Path, split: str, labels: tuple[str, ...]
 ) -> dict[str, object]:
     """Convert one task ZIP, retaining its digest and image-level counts."""
-    if split not in {"train", "val"}:
-        raise ValueError("split must be train or val")
-    counts: Counter[str] = Counter()
-    with CvatImageExport(export, labels) as accepted:
-        for image in accepted.images():
-            mask, stats = semantic_map(image.element, labels)
-            image_path = dataset / "images" / split / f"{image.stem}.png"
-            mask_path = dataset / "masks" / split / f"{image.stem}.png"
-            image_path.parent.mkdir(parents=True, exist_ok=True)
-            mask_path.parent.mkdir(parents=True, exist_ok=True)
-            image_path.write_bytes(image.data)
-            Image.fromarray(mask).save(mask_path)
-            counts.update(stats)
-            counts["images"] += 1
-    return {
-        "task_id": accepted.task_id,
-        "split": split,
-        "export_sha256": accepted.sha256,
-        "counts": dict(counts),
-    }
+    return convert_trial_export(export, dataset, split, labels, SEMANTIC_TRIAL)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--train-export", type=Path, required=True)
-    parser.add_argument("--val-export", type=Path, required=True)
-    parser.add_argument("--dataset", type=Path, required=True)
-    parser.add_argument("--labels", type=Path, default=DEFAULT_LABEL_PROFILE)
-    args = parser.parse_args()
+    args = parse_trial_arguments(__doc__, default_labels=DEFAULT_LABEL_PROFILE)
     labels = load_label_profile(args.labels)
     if len(labels) >= IGNORED_PIXEL:
         raise ValueError(f"label profile {args.labels} has too many labels for 8-bit masks")
-    with staged_dataset(args.dataset) as staging:
-        summaries = [
-            convert_export(args.train_export, staging, "train", labels),
-            convert_export(args.val_export, staging, "val", labels),
-        ]
-        configuration = {
-            "path": str(args.dataset.resolve()),
-            "train": "images/train",
-            "val": "images/val",
-            "masks_dir": "masks",
-            "names": dict(enumerate(labels)),
-        }
-        (staging / "data.yaml").write_text(yaml.safe_dump(configuration, sort_keys=False))
-        (staging / "manifest.json").write_text(
-            json.dumps(
-                {
-                    "kind": "cvat_accepted_semantic_trial",
-                    "labels": labels,
-                    "label_profile": {
-                        "path": str(args.labels),
-                        "sha256": hashlib.sha256(args.labels.read_bytes()).hexdigest(),
-                    },
-                    "overlap_policy": "larger regions first; smaller regions override",
-                    "uncovered_pixel": IGNORED_PIXEL,
-                    "exports": summaries,
-                },
-                indent=2,
-            )
-            + "\n"
-        )
-    print(json.dumps(summaries, indent=2))
+    print(json.dumps(write_trial_dataset(args, labels, SEMANTIC_TRIAL), indent=2))
 
 
 if __name__ == "__main__":

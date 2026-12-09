@@ -667,7 +667,9 @@ it. An empty mask, or a mask too thin for a three-point outline, also stops the 
 outer outline fills a hole inside a mask, and the manifest counts each filled hole. An image
 with no mask gets an empty label file. Both converters write into a hidden staging folder next
 to the dataset directory. The folder gets the dataset name only after every check passes, so a
-stopped conversion leaves no partial dataset. The
+stopped conversion leaves no partial dataset. `yolo/scripts/cvat_image_export.py` reads and
+checks each export and writes both datasets. Each converter supplies its `TrialFormat`: the
+target file for each image, its counts, and its `data.yaml` and manifest entries. The
 [draft instance profile](config/vineyard-instance-v1-draft.cvat-labels.json) holds the
 detector's five instance labels until the domain reviewer freezes the names. The fixed-source
 training Job and script in

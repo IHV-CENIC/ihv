@@ -9,22 +9,22 @@ sets the class IDs. ``cvat_image_export`` reads and checks the export.
 
 from __future__ import annotations
 
-import argparse
 from collections import Counter
-import hashlib
+from collections.abc import Mapping
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import cv2
 import numpy as np
-import yaml
 
 from yolo.scripts.cvat_image_export import (
-    CvatImageExport,
+    TrialFormat,
+    convert_trial_export,
     decode_mask,
     load_label_profile,
-    staged_dataset,
+    parse_trial_arguments,
+    write_trial_dataset,
 )
 
 
@@ -81,6 +81,26 @@ def instance_polygons(
     return lines, dict(counts)
 
 
+def _label_file(image: ET.Element, labels: tuple[str, ...]) -> tuple[bytes, Mapping[str, int]]:
+    """Return one image's YOLO label file and its instance counts."""
+    lines, stats = instance_polygons(image, labels)
+    text = "".join(f"{line}\n" for line in lines)
+    return text.encode(), {**stats, "empty_images": int(not lines)}
+
+
+INSTANCE_TRIAL = TrialFormat(
+    kind="cvat_accepted_instance_trial",
+    target_dir="labels",
+    target_suffix=".txt",
+    encode=_label_file,
+    count_keys=("images", "instances", "filled_holes", "empty_images"),
+    policy={
+        "instance_rule": "One CVAT mask is one instance. A mask with separate "
+        "parts fails. The outer outline fills holes.",
+    },
+)
+
+
 def convert_export(
     export: Path, dataset: Path, split: str, labels: tuple[str, ...]
 ) -> dict[str, object]:
@@ -99,67 +119,12 @@ def convert_export(
     Raises:
         ValueError: If the split is unknown, or the export or a mask fails a check.
     """
-    if split not in {"train", "val"}:
-        raise ValueError("split must be train or val")
-    counts: Counter[str] = Counter(images=0, instances=0, filled_holes=0, empty_images=0)
-    with CvatImageExport(export, labels) as accepted:
-        for image in accepted.images():
-            lines, stats = instance_polygons(image.element, labels)
-            image_path = dataset / "images" / split / f"{image.stem}.png"
-            label_path = dataset / "labels" / split / f"{image.stem}.txt"
-            image_path.parent.mkdir(parents=True, exist_ok=True)
-            label_path.parent.mkdir(parents=True, exist_ok=True)
-            image_path.write_bytes(image.data)
-            label_path.write_text("".join(f"{line}\n" for line in lines))
-            counts.update(stats)
-            counts["images"] += 1
-            if not lines:
-                counts["empty_images"] += 1
-    return {
-        "task_id": accepted.task_id,
-        "split": split,
-        "export_sha256": accepted.sha256,
-        "counts": dict(counts),
-    }
+    return convert_trial_export(export, dataset, split, labels, INSTANCE_TRIAL)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--train-export", type=Path, required=True)
-    parser.add_argument("--val-export", type=Path, required=True)
-    parser.add_argument("--dataset", type=Path, required=True)
-    parser.add_argument("--labels", type=Path, required=True)
-    args = parser.parse_args()
-    labels = load_label_profile(args.labels)
-    with staged_dataset(args.dataset) as staging:
-        summaries = [
-            convert_export(args.train_export, staging, "train", labels),
-            convert_export(args.val_export, staging, "val", labels),
-        ]
-        configuration = {
-            "path": str(args.dataset.resolve()),
-            "train": "images/train",
-            "val": "images/val",
-            "names": dict(enumerate(labels)),
-        }
-        (staging / "data.yaml").write_text(yaml.safe_dump(configuration, sort_keys=False))
-        (staging / "manifest.json").write_text(
-            json.dumps(
-                {
-                    "kind": "cvat_accepted_instance_trial",
-                    "labels": labels,
-                    "label_profile": {
-                        "path": str(args.labels),
-                        "sha256": hashlib.sha256(args.labels.read_bytes()).hexdigest(),
-                    },
-                    "instance_rule": "One CVAT mask is one instance. A mask with separate "
-                    "parts fails. The outer outline fills holes.",
-                    "exports": summaries,
-                },
-                indent=2,
-            )
-            + "\n"
-        )
+    args = parse_trial_arguments(__doc__)
+    summaries = write_trial_dataset(args, load_label_profile(args.labels), INSTANCE_TRIAL)
     print(json.dumps(summaries, indent=2))
 
 

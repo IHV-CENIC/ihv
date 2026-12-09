@@ -10,7 +10,12 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from yolo.scripts.cvat_image_export import decode_mask, load_label_profile
+from yolo.scripts.cvat_image_export import (
+    TrialFormat,
+    convert_trial_export,
+    decode_mask,
+    load_label_profile,
+)
 from yolo.scripts.cvat_semantic_export_to_yolo import convert_export, main, semantic_map
 from yolo.yolo26_shim.cvat import SEMANTIC_LABELS
 
@@ -153,3 +158,20 @@ def test_maintained_profile_matches_the_semantic_detector_labels() -> None:
     """Keep the default export profile equal to the detector's semantic labels."""
     profile = REPO_ROOT / "yolo/config/vineyard-semantic-v2.cvat-labels.json"
     assert load_label_profile(profile) == SEMANTIC_LABELS
+
+
+def test_trial_export_writes_nothing_for_an_image_whose_target_fails(tmp_path: Path) -> None:
+    """Encode each target before the shared driver writes that image or its target."""
+    labels = ("canopy", "pipe")
+    export = tmp_path / "task.zip"
+    _write_export(export, labels, "canopy")
+
+    def refuse(image: ET.Element, labels: tuple[str, ...]) -> tuple[bytes, dict[str, int]]:
+        raise ValueError("target refused")
+
+    trial = TrialFormat(
+        kind="probe", target_dir="targets", target_suffix=".bin", encode=refuse
+    )
+    with pytest.raises(ValueError, match="target refused"):
+        convert_trial_export(export, tmp_path / "dataset", "train", labels, trial)
+    assert not (tmp_path / "dataset").exists()

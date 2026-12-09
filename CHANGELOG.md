@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Gave the two CVAT-to-YOLO converters one export-to-dataset driver. In
+  `yolo/scripts/cvat_image_export.py`, `convert_trial_export` copies each checked image and its
+  target into a split. `parse_trial_arguments` reads the shared options, and
+  `write_trial_dataset` writes the staged dataset with its `data.yaml` and manifest. Each
+  converter now supplies only a `TrialFormat`: its per-image target, its counts, and its
+  manifest rules. A byte comparison of the old and new code on the same exports found all
+  output files identical. A new test shows that a failing target writes nothing for its image.
 - Gave the three direct ODM operator actions one opening check and one audit name rule. In
   `ingestion/odm/direct_odm_retry_policy.py`, `open_failed_entry_action` checks for a failed
   entry, a retry token and reason, and a token that no processor retry used. It returns the

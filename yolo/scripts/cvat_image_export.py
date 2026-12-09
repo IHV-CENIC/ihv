@@ -1,15 +1,21 @@
-"""Read accepted CVAT image exports for the YOLO dataset converters.
+"""Read accepted CVAT image exports and write the YOLO converters' trial datasets.
 
 The caller verifies the CVAT jobs are accepted before exporting. This module checks the
 task identity, the label profile, the image count, safe image paths, and image dimensions.
 ``staged_dataset`` gives the converters a dataset folder that appears only when they succeed.
+
+Each converter describes its output with one ``TrialFormat``: the target file for each image,
+the counts it reports, and its own ``data.yaml`` and manifest entries. ``convert_trial_export``
+and ``write_trial_dataset`` do the rest of the work for both converters.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import argparse
+from collections import Counter
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import io
 import json
@@ -22,6 +28,7 @@ import zipfile
 
 import numpy as np
 from PIL import Image
+import yaml
 
 
 def load_label_profile(path: Path) -> tuple[str, ...]:
@@ -194,3 +201,137 @@ class CvatImageExport:
                 check.verify()
             stem = f"task{self.task_id}-frame{int(image.get('id', '-1')):06d}"
             yield ExportImage(stem=stem, element=image, data=raw)
+
+
+@dataclass(frozen=True)
+class TrialFormat:
+    """What one converter writes for each image and records for its trial dataset.
+
+    Attributes:
+        kind: Manifest ``kind`` value.
+        target_dir: Dataset folder for the per-image targets, such as ``labels``.
+        target_suffix: Suffix of each target file, such as ``.txt``.
+        encode: Return the target file bytes and the counts for one CVAT ``image`` element.
+            It raises before anything for that image is written.
+        count_keys: Counts that every split summary reports, even when they stay zero.
+        data_config: ``data.yaml`` entries for this format, written before ``names``.
+        policy: Manifest entries that state the format's rules, written before ``exports``.
+    """
+
+    kind: str
+    target_dir: str
+    target_suffix: str
+    encode: Callable[[ET.Element, tuple[str, ...]], tuple[bytes, Mapping[str, int]]]
+    count_keys: tuple[str, ...] = ()
+    data_config: Mapping[str, object] = field(default_factory=dict)
+    policy: Mapping[str, object] = field(default_factory=dict)
+
+
+def convert_trial_export(
+    export: Path, dataset: Path, split: str, labels: tuple[str, ...], trial: TrialFormat
+) -> dict[str, object]:
+    """Write each image of one task export and its target into one dataset split.
+
+    Args:
+        export: CVAT for images 1.1 export ZIP.
+        dataset: Dataset folder that receives ``images/<split>`` and the target folder.
+        split: ``train`` or ``val``.
+        labels: Label profile. Each name's position is its class ID.
+        trial: Converter format that encodes each target.
+
+    Returns:
+        The task ID, split, export SHA-256, and the image and format counts.
+
+    Raises:
+        ValueError: If the split is unknown, or the export or a target fails a check.
+    """
+    if split not in {"train", "val"}:
+        raise ValueError("split must be train or val")
+    counts: Counter[str] = Counter(dict.fromkeys(trial.count_keys, 0))
+    with CvatImageExport(export, labels) as accepted:
+        for image in accepted.images():
+            target, stats = trial.encode(image.element, labels)
+            image_path = dataset / "images" / split / f"{image.stem}.png"
+            target_path = (
+                dataset / trial.target_dir / split / f"{image.stem}{trial.target_suffix}"
+            )
+            image_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            image_path.write_bytes(image.data)
+            target_path.write_bytes(target)
+            counts.update(stats)
+            counts["images"] += 1
+    return {
+        "task_id": accepted.task_id,
+        "split": split,
+        "export_sha256": accepted.sha256,
+        "counts": dict(counts),
+    }
+
+
+def parse_trial_arguments(
+    description: str | None, *, default_labels: Path | None = None
+) -> argparse.Namespace:
+    """Read the two task exports, the dataset folder, and the label profile.
+
+    Args:
+        description: Converter help text.
+        default_labels: Label profile to use when ``--labels`` is absent. Without one,
+            ``--labels`` is required.
+
+    Returns:
+        ``train_export``, ``val_export``, ``dataset``, and ``labels`` paths.
+    """
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--train-export", type=Path, required=True)
+    parser.add_argument("--val-export", type=Path, required=True)
+    parser.add_argument("--dataset", type=Path, required=True)
+    if default_labels is None:
+        parser.add_argument("--labels", type=Path, required=True)
+    else:
+        parser.add_argument("--labels", type=Path, default=default_labels)
+    return parser.parse_args()
+
+
+def write_trial_dataset(
+    args: argparse.Namespace, labels: tuple[str, ...], trial: TrialFormat
+) -> list[dict[str, object]]:
+    """Convert both exports and publish the dataset with its ``data.yaml`` and manifest.
+
+    Args:
+        args: Paths from ``parse_trial_arguments``.
+        labels: Label profile read from ``args.labels``.
+        trial: Converter format.
+
+    Returns:
+        The train and val split summaries, in that order.
+
+    Raises:
+        SystemExit: If the dataset folder holds files.
+        ValueError: If an export or a target fails a check. No dataset files stay.
+    """
+    with staged_dataset(args.dataset) as staging:
+        summaries = [
+            convert_trial_export(args.train_export, staging, "train", labels, trial),
+            convert_trial_export(args.val_export, staging, "val", labels, trial),
+        ]
+        configuration = {
+            "path": str(args.dataset.resolve()),
+            "train": "images/train",
+            "val": "images/val",
+            **trial.data_config,
+            "names": dict(enumerate(labels)),
+        }
+        (staging / "data.yaml").write_text(yaml.safe_dump(configuration, sort_keys=False))
+        manifest = {
+            "kind": trial.kind,
+            "labels": labels,
+            "label_profile": {
+                "path": str(args.labels),
+                "sha256": hashlib.sha256(args.labels.read_bytes()).hexdigest(),
+            },
+            **trial.policy,
+            "exports": summaries,
+        }
+        (staging / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return summaries
