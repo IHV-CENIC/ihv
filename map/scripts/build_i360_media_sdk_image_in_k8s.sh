@@ -103,23 +103,8 @@ cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-
 archive_path="${tmpdir}/${IMAGE_NAME}-context.tgz"
 tar -czf "${archive_path}" -C "${tmpdir}/context" .
 
-ARCHIVE_PATH="${archive_path}" \
-K8S_NAMESPACE="${K8S_NAMESPACE}" \
-S3_SECRET_NAME="${S3_SECRET_NAME}" \
-S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
-S3_CONTEXT_KEY="${s3_context_key}" \
-bash "${upload_helper}"
-
-job_yaml="${tmpdir}/build-${IMAGE_NAME}.yaml"
-S3_CONTEXT_KEY="${s3_context_key}" \
-k8s_image_render_archive_job \
-    "${template_path}" \
-    "${job_name}" \
-    "${destination_image}" \
-    "/workspace/map/k8s/Dockerfile.i360-media-sdk" >"${job_yaml}"
-
-kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-"${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" "${job_name}" \
+    "${destination_image}" "map/k8s/Dockerfile.i360-media-sdk"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

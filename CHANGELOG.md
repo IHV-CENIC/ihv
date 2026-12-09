@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Gave five in-cluster image builders one archive build run. Five builders repeated the same
+  tail: upload the context, render the Kaniko Job, apply it, and wait. They are the runtime,
+  CVAT, Dagster, frontend, and I360 builders. The new `k8s_image_run_archive_build` function in
+  `k8s/images/k8s_image_build_common.sh` does these steps, and each builder keeps its own wait
+  timeout and exports. The function renders the whole Job before `kubectl` reads it, so a
+  render error applies nothing. A stub harness ran 13 builder cases before and after the change
+  with the same results.
 - Fixed the I360 MediaSDK image build context. The November 17 folder reorganization moved the
   staged modules into `common/config`, `common/io`, `map/postgres`, `ingestion/commands`, and
   `ingestion/media`, but the builder still created only the old folders. Each build therefore

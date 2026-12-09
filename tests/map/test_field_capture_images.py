@@ -29,8 +29,7 @@ def test_field_capture_image_builder_allows_large_gpu_archives_to_publish() -> N
 
     source = Path("k8s/images/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
 
-    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"' in source
-    assert '"${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"' in source
+    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}" k8s_image_run_archive_build' in source
 
 
 def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
@@ -105,7 +104,7 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
         'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"'
         in builder
     )
-    assert 'IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}"' in builder
+    assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
     renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")
 

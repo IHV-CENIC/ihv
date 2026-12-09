@@ -29,6 +29,12 @@ IMAGE_BUILD_SCRIPTS = (
     "ingestion/dagster/build_dagster_image_in_k8s.sh",
     *BUILD_PROBE_SCRIPTS,
 )
+ARCHIVE_BUILD_SCRIPTS = (
+    "ingestion/dagster/build_dagster_image_in_k8s.sh",
+    *BUILD_PROBE_SCRIPTS,
+    "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
+    "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+)
 
 
 def test_operator_modules_do_not_restore_subprocess_bootstrap() -> None:
@@ -75,9 +81,20 @@ def test_build_probe_scripts_declare_operator_package_paths() -> None:
 def test_image_build_scripts_use_checked_in_upload_and_wait_owners() -> None:
     """Keep image builds on their canonical shared helpers without executable overrides."""
 
-    for relative_path in IMAGE_BUILD_SCRIPTS:
+    owners = (
+        "k8s/images/build_support_image_in_k8s.sh",
+        "k8s/images/k8s_image_build_common.sh",
+    )
+    for relative_path in owners:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert 'bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"' in source
         assert '"${root}/k8s/jobs/wait_job.sh"' in source
+    for relative_path in dict.fromkeys((*IMAGE_BUILD_SCRIPTS, *ARCHIVE_BUILD_SCRIPTS)):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "UPLOAD_BUILDCTX_HELPER" not in source
         assert "WAIT_JOB_HELPER" not in source
+    for relative_path in ARCHIVE_BUILD_SCRIPTS:
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in source
+        assert 'bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"' not in source
+        assert '"${root}/k8s/jobs/wait_job.sh" "${job_name}"' not in source

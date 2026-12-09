@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Purpose: Validate build inputs, select native recipes, render manifests, and resolve digests.
+# Purpose: Validate build inputs, select native recipes, run archive builds, and resolve digests.
 # Usage: Source from an in-cluster image build or rollout script after enabling its shell mode.
 # Environment: Callers pass required variable names; sanitizers accept values as arguments.
 # Notes: Validation failures exit with code 2 so callers share one operator-facing contract.
@@ -181,6 +181,39 @@ k8s_image_render_archive_job() {
     KANIKO_BUILD_ARGS_BLOCK="" \
     render_kaniko_job_template \
         "${template_path}" "${job_name}" "${destination_image}" "${dockerfile}"
+}
+
+# Upload one prepared context, start its archive-backed Kaniko Job, and wait for the Job.
+# Requires: render_kaniko_job_template is loaded by the calling builder.
+# Args: $1 is the checkout root, $2 the context archive, $3 the S3 context key, $4 the Job
+#   name, $5 the image, and $6 the Dockerfile path inside the context.
+# Environment: K8S_NAMESPACE, S3_SECRET_NAME, S3_CONTEXT_BUCKET, the render settings, and
+#   WAIT_TIMEOUT, which only the Job wait reads. IMAGE_PUBLISH_PARALLEL_COPIES defaults to 1.
+# Outputs: Upload, apply, and wait progress. The caller reads the pushed digest after this.
+k8s_image_run_archive_build() {
+    local root="$1" archive="$2" context_key="$3" job_name="$4" destination_image="$5"
+    local dockerfile="$6" manifest status
+    ARCHIVE_PATH="${archive}" \
+    K8S_NAMESPACE="${K8S_NAMESPACE}" \
+    S3_SECRET_NAME="${S3_SECRET_NAME}" \
+    S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
+    S3_CONTEXT_KEY="${context_key}" \
+        bash "${root}/splat/scripts/upload_buildctx_from_archive.sh" || return $?
+    # Render the whole manifest before kubectl reads it. The assignment stays a plain command,
+    # because a || list would turn off errexit for every step of the render.
+    manifest="$(
+        set -e
+        S3_CONTEXT_KEY="${context_key}" \
+        IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES:-1}" \
+            k8s_image_render_archive_job "${root}/splat/k8s/jobs/build-train-image.job.yaml" \
+            "${job_name}" "${destination_image}" "/workspace/${dockerfile}"
+    )"
+    status=$?
+    if [[ "${status}" -ne 0 ]]; then
+        return "${status}"
+    fi
+    kubectl -n "${K8S_NAMESPACE}" apply -f - <<<"${manifest}" || return $?
+    "${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 }
 
 # Select one native image recipe without invoking Python or a cluster command.

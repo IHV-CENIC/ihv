@@ -35,7 +35,6 @@ source "${root}/k8s/images/k8s_image_build_common.sh"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 : "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
-: "${IMAGE_PUBLISH_PARALLEL_COPIES:=1}"
 
 component_spec="$(k8s_image_component_spec "${root}/k8s/images/native-image-catalog.tsv" cvat "${CVAT_COMPONENT}")" || {
     echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}" >&2
@@ -129,27 +128,11 @@ if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     exit 0
 fi
 
-ARCHIVE_PATH="${archive_path}" \
-K8S_NAMESPACE="${K8S_NAMESPACE}" \
-S3_SECRET_NAME="${S3_SECRET_NAME}" \
-S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
-S3_CONTEXT_KEY="${s3_context_key}" \
-bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"
-
-job_yaml="${tmpdir}/build-${image_name}.yaml"
-S3_CONTEXT_KEY="${s3_context_key}" \
-IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}" \
-k8s_image_render_archive_job \
-    "${template_path}" \
-    "${job_name}" \
-    "${destination_image}" \
-    "/workspace/yolo/k8s/${dockerfile_name}" >"${job_yaml}"
-
-kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 # Wait as long as the Job's own deadline. A large image can still be publishing after an
 # hour, and the wait returns early when the Job fails.
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-${IMAGE_BUILD_DEADLINE_SECONDS:-14400}s}" \
-    "${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+    k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" \
+    "${job_name}" "${destination_image}" "yolo/k8s/${dockerfile_name}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}" "digest")"

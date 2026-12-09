@@ -13,9 +13,11 @@ outside this directory.
   build-tools images through `K8S_AWS_CLI_IMAGE` and `K8S_BUILD_TOOLS_IMAGE`.
 
 - `k8s_image_build_common.sh`: validates build inputs, normalizes names and tags, stages
-  selected repository files, and resolves published registry digests. The runtime, Dagster,
-  frontend, I360, MCP, and CVAT builders share its package-based probe, digest validation, and
-  failure handling while retaining their own build sequences and image exports.
+  selected repository files, runs archive builds, and resolves published registry digests. The
+  runtime, Dagster, frontend, I360, and CVAT builders share one run that uploads the context,
+  applies the Kaniko Job, and waits for it. Each builder keeps its own wait timeout and image
+  exports. The MCP support builder keeps its own Job template. All six builders share the
+  package-based probe, digest validation, and failure handling.
 
 - `k8s_image_build_resources.sh`: owns CPU and memory defaults for the shared COLMAP and
   trainer build templates. The manifest renderer loads the defaults locally when a selected

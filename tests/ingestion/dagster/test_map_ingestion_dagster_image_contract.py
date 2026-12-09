@@ -46,8 +46,8 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         '"${tmpdir}/context/requirements-dagster.txt"' in build_script
     )
     assert (
-        'WAIT_TIMEOUT=60m "${root}/k8s/jobs/wait_job.sh" '
-        '"${job_name}" "${K8S_NAMESPACE}"' in build_script
+        'WAIT_TIMEOUT=60m k8s_image_run_archive_build "${root}" "${archive_path}" '
+        in build_script
     )
 
 
