@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -28,6 +29,8 @@ from common.protocols.redis_protocol import redis_scalar_command
 
 
 MAX_DATABASE_BYTES = 128 * 1024 * 1024
+_QUOTED = re.compile(r'"[^"]*"')
+_ADDRESS = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 SOURCE_SYSTEM_ID = "7695472543473676305"
 QUEUE_NAMES = (
     "import",
@@ -371,11 +374,44 @@ def capture(source: Path, client: Any, destination: Path) -> dict[str, Any]:
     }
 
 
+def _stage(name: str) -> None:
+    """Log a stage before it starts, so the last line of a failed run locates the fault."""
+    started = datetime.now(UTC).isoformat()
+    record = {"event": "stage", "stage": name, "startedAt": started}
+    print(json.dumps(record, sort_keys=True), file=sys.stderr, flush=True)
+
+
+def _stderr_tail(stderr: bytes | str | None) -> list[str]:
+    """Return the last three stderr lines with quoted names and IPv4 addresses masked."""
+    text = stderr.decode("utf-8", "replace") if isinstance(stderr, bytes) else stderr or ""
+    lines = [line.strip() for line in text.splitlines() if line.strip()][-3:]
+    return [_ADDRESS.sub("<address>", _QUOTED.sub('"<name>"', line))[:240] for line in lines]
+
+
+def failure_record(error: Exception) -> dict[str, Any]:
+    """Keep the safe cause of a failed run and the text of this module's own checks.
+
+    A failed export keeps its command name, exit code, and masked stderr tail. The masks
+    remove hosts, snapshot names, and addresses, as the connection failure record does.
+    """
+    details = cloud.safe_error_details(error)
+    if isinstance(error, ValueError):
+        details["error"] = str(error)
+    if isinstance(error, subprocess.CalledProcessError | subprocess.TimeoutExpired):
+        details["command"] = Path(str(error.cmd[0])).name
+        details["stderr"] = _stderr_tail(error.stderr)
+    if isinstance(error, subprocess.CalledProcessError):
+        details["exitCode"] = error.returncode
+    return details
+
+
 def run(source: Path, west: Any, east: Any, directory: Path) -> dict[str, Any]:
     """Publish a verified East cloud copy and its encrypted matching recovery bundle."""
     captured = directory / "capture"
+    _stage("capture")
     receipt = capture(source, west, captured)
     rows = json.loads((captured / "cloud-inventory.json").read_text())
+    _stage("copy")
     copied = cloud.copy_inventory(west, east, rows, "east")
     (captured / "cloud-receipt.json").write_bytes(_encoded(copied))
     members = {
@@ -383,6 +419,7 @@ def run(source: Path, west: Any, east: Any, directory: Path) -> dict[str, Any]:
         for p in sorted(captured.iterdir())
     }
     (captured / "manifest.json").write_bytes(_encoded({**receipt, "members": members}))
+    _stage("publish")
     archive = directory / "recovery.tar.gz"
     with tarfile.open(archive, "x:gz") as bundle:
         for path in sorted(captured.iterdir()):
@@ -425,7 +462,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        details = {"errorType": type(error).__name__}
-        if isinstance(error, ValueError):
-            details["error"] = str(error)
-        raise SystemExit(json.dumps(details)) from None
+        raise SystemExit(json.dumps(failure_record(error))) from None

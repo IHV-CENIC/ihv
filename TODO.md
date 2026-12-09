@@ -121,6 +121,26 @@ done.
 
 ### Priority
 
+- [/] Restore a fresh East CVAT coordinated backup. The last success ended at 07:21 UTC on
+  December 8. On December 9 the scheduled run stopped after 6 minutes with only `URLError`, and
+  one retry of the unchanged template stopped after 2 minutes with only `CalledProcessError`.
+  Both used the build `d60ea71c`, which passed on December 8. The coordinated path deletes no
+  objects, so a retry is safe. [Evidence](tmp/tasks/dev/cvat-coordinated-1209/README.md)
+  - [x] Keep the cause of a failed run in its log: the network cause type and errno, the S3
+        operation and code, and for a failed export the command, exit code, and masked last
+        three stderr lines. A JSON line on stderr marks the start of each stage.
+  - [ ] Publish the `alert-audit-backup` build with this change, pin it to
+        `cvat-coordinated-backup-east`, and run one retry.
+  - [ ] Retry a TLS handshake timeout, a TLS EOF, or a connection reset in the anonymous
+        privacy `HEAD` checks, with the same attempt bound. From 05:31 to 06:58 UTC on December
+        9, TLS faults to S3 hit Jobs on four sites. The alert-audit East backup failed in its
+        privacy check after its boto3 upload passed. The checks in `alert_audit_backup.py`,
+        `cvat_cloud_copy.py`, and `cvat_backend_publication.py` each retry other errors.
+  - [ ] Retry the failure-log upload after a TLS handshake EOF. On December 9 the upload of the
+        retry's bundle failed with `ssl.SSLEOFError` and has no retry, so only the sweeper
+        keeps the Pod log. `k8s/failure_logging/failure_log_upload.py` ships in each image that
+        uses the failure wrapper.
+
 - [x] Show rclone progress in the manual copy procedures that hide it, and test every rclone
       command that asks for `--stats`. The shared-media stage Job and the regional report batch
       worker now pass `--stats-log-level NOTICE`. A test scans each tracked manifest and
@@ -590,8 +610,8 @@ done.
   runs passed from 09:11 to 09:31 UTC. The CVAT backend backups moved at 09:27 UTC, and the ODM
   state backups at 10:36 UTC. The two readback Job manifests moved in the repository. For these
   consumers the new build changes no code that they run, only Alpine packages and s3transfer.
-  Wait: the first runs on December 9, ODM state East at 04:31 UTC, CVAT backend at 06:07,
-  06:17, and 06:27 UTC, and ODM state S3 at 09:11 UTC.
+  On December 9 ODM state East passed at 04:31 UTC, and the three CVAT backend backups passed
+  from 06:07 to 06:27 UTC. Wait: ODM state S3 at 09:11 UTC on December 9.
   [Evidence](tmp/tasks/dev/alert-audit-backup-s3transfer-1207/README.md#fourth-pin-on-december-8)
 
 - [x] Add a test that the three `ihv-map-dagster` pins in `ingestion/dagster/k8s/dagster.yaml`

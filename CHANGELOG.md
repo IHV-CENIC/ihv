@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Keep the cause of a failed East CVAT coordinated backup in its log. On December 9 the
+  scheduled run stopped with only `URLError`, and its retry stopped with only
+  `CalledProcessError`. The exit line now keeps the network cause type and errno, and the S3
+  operation and code. For a failed `pg_dump` or `pg_dumpall` it keeps the command, the exit
+  code, and the last three stderr lines, with quoted text and IPv4 addresses masked. A JSON
+  line on stderr marks the start of each stage: capture, copy, and publish.
+  [Evidence](tmp/tasks/dev/cvat-coordinated-1209/README.md)
 - Give the East mirror writer 3 GiB of memory. At 05:08 UTC the kernel stopped the December 8
   run at the 2 GiB limit, 9 seconds into the comparison of a batch of 518,661 small files.
   Three earlier batches of 241,363 files matched with 0 differences, so 414,743 files now have

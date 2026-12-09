@@ -381,13 +381,26 @@ def main() -> None:
     )
 
 
+def safe_error_details(error: BaseException) -> dict[str, Any]:
+    """Return the error class, S3 codes, and network cause, with no message text.
+
+    SDK and network messages can contain credentials, hosts, or object keys. Only type
+    names, error numbers, and S3 error codes leave the process.
+    """
+    details: dict[str, Any] = {"errorType": type(error).__name__}
+    if hasattr(error, "response"):
+        details["operation"] = str(getattr(error, "operation_name", "unknown"))
+        details["code"] = str(error.response.get("Error", {}).get("Code", "unknown"))
+    cause = error.reason if isinstance(error, urllib.error.URLError) else error
+    if isinstance(cause, BaseException) and cause is not error:
+        details["reason"] = type(cause).__name__
+    if isinstance(cause, OSError) and cause.errno is not None:
+        details["errno"] = cause.errno
+    return details
+
+
 if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        # SDK exception messages can contain credentials. Retain only safe fields.
-        details = {"errorType": type(error).__name__}
-        if hasattr(error, "response"):
-            details["operation"] = str(getattr(error, "operation_name", "unknown"))
-            details["code"] = str(error.response.get("Error", {}).get("Code", "unknown"))
-        raise SystemExit(json.dumps(details)) from None
+        raise SystemExit(json.dumps(safe_error_details(error))) from None

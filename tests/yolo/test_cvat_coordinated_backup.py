@@ -6,8 +6,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from datetime import datetime
 import json
+import subprocess
 from threading import Barrier
+import urllib.error
 
+from botocore.exceptions import ClientError
 import pytest
 import yaml
 
@@ -198,6 +201,109 @@ def test_run_cannot_publish_after_a_capture_change(tmp_path, monkeypatch, fault)
     )
     with pytest.raises(ValueError, match="changed"):
         backup.run(tmp_path, source, object(), tmp_path)
+
+
+@pytest.mark.parametrize("fault", ["capture", "copy", "publish"])
+def test_run_logs_each_stage_before_it_starts(tmp_path, monkeypatch, capsys, fault):
+    """A failed run shows the last stage that started, so its log locates the fault."""
+    failure = urllib.error.URLError(TimeoutError("timed out"))
+
+    def step(name, result=None):
+        def call(*args):
+            if fault == name:
+                raise failure
+            return result
+
+        return call
+
+    def capture(source, client, destination):
+        step("capture")()
+        destination.mkdir()
+        (destination / "cloud-inventory.json").write_text("[]")
+        return {}
+
+    monkeypatch.setattr(backup, "capture", capture)
+    monkeypatch.setattr(backup.cloud, "copy_inventory", step("copy", {}))
+    monkeypatch.setattr(
+        backup.publication, "encrypt", lambda archive, recipient, out: out.write_bytes(b"")
+    )
+    monkeypatch.setattr(backup.cloud, "publish_bundle", step("publish"))
+    with pytest.raises(urllib.error.URLError):
+        backup.run(tmp_path, object(), object(), tmp_path)
+    output = capsys.readouterr()
+    records = [json.loads(line) for line in output.err.splitlines()]
+    assert not output.out
+    assert {record["event"] for record in records} == {"stage"}
+    stages = [record["stage"] for record in records]
+    assert stages == ["capture", "copy", "publish"][: stages.index(fault) + 1]
+    assert stages[-1] == fault
+    assert all(datetime.fromisoformat(record["startedAt"]) for record in records)
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (
+            urllib.error.URLError(TimeoutError("timed out to private-host")),
+            {"errorType": "URLError", "reason": "TimeoutError"},
+        ),
+        (
+            urllib.error.URLError(ConnectionResetError(104, "reset by private-host")),
+            {"errorType": "URLError", "reason": "ConnectionResetError", "errno": 104},
+        ),
+        (
+            urllib.error.URLError("private-host refused"),
+            {"errorType": "URLError"},
+        ),
+        (
+            ClientError(
+                {"Error": {"Code": "SlowDown", "Message": "private-key"}}, "HeadObject"
+            ),
+            {"errorType": "ClientError", "operation": "HeadObject", "code": "SlowDown"},
+        ),
+        (
+            ValueError("CVAT source changed during the capture"),
+            {"errorType": "ValueError", "error": "CVAT source changed during the capture"},
+        ),
+        (OSError(28, "private-path"), {"errorType": "OSError", "errno": 28}),
+        (
+            subprocess.CalledProcessError(
+                1,
+                ["pg_dump", "--format=custom", "--snapshot=private-snapshot"],
+                stderr=b"pg_dump: warning: first\nsecond\n\n"
+                b'pg_dump: error: connection to server at "private-host" (10.1.2.3), '
+                b"port 5432 failed: SSL SYSCALL error: EOF detected\n"
+                b'pg_dump: detail: invalid snapshot identifier: "private-snapshot"\n',
+            ),
+            {
+                "errorType": "CalledProcessError",
+                "command": "pg_dump",
+                "exitCode": 1,
+                "stderr": [
+                    "second",
+                    'pg_dump: error: connection to server at "<name>" (<address>), '
+                    "port 5432 failed: SSL SYSCALL error: EOF detected",
+                    'pg_dump: detail: invalid snapshot identifier: "<name>"',
+                ],
+            },
+        ),
+        (
+            subprocess.TimeoutExpired(["pg_dumpall", "--roles-only"], 120),
+            {"errorType": "TimeoutExpired", "command": "pg_dumpall", "stderr": []},
+        ),
+    ],
+)
+def test_failure_record_keeps_a_safe_cause(error, expected):
+    """The exit line names the cause class without hosts, keys, or SDK messages."""
+    record = backup.failure_record(error)
+    assert record == expected
+    assert "private" not in json.dumps(record) and "10.1.2.3" not in json.dumps(record)
+
+
+def test_failure_record_bounds_each_stderr_line():
+    """A long native error line cannot fill the exit message."""
+    error = subprocess.CalledProcessError(1, ["pg_dump"], stderr=b"x" * 1000)
+    assert backup.failure_record(error)["stderr"] == ["x" * 240]
 
 
 def test_manifest_keeps_source_readonly_and_credentials_projected():
