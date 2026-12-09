@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Ran the full gate after slice 10 of the simplify pass. `make test` passes with 8,062 general
+  tests, the same 9 skips as after slice 5, and 175 Dagster tests. Markdownlint still fails
+  only on the stop line at `map/TODO.md:710`, which waits for the user's choice. Prettier,
+  ruff, and the other lint steps pass.
+  [Lint record](tmp/tasks/dev/map-todo-md036-1209/README.md)
 - Gave the two CVAT-to-YOLO converters one export-to-dataset driver. In
   `yolo/scripts/cvat_image_export.py`, `convert_trial_export` copies each checked image and its
   target into a split. `parse_trial_arguments` reads the shared options, and
