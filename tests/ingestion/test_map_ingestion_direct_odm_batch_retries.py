@@ -470,3 +470,26 @@ def test_failed_processor_cannot_reuse_an_earlier_retry_token(tmp_path: Path) ->
         )
     assert api.created == []
     assert json.loads(manifest_path.read_text()) == manifest
+
+
+def test_retry_refuses_an_entry_without_an_execution_record(tmp_path: Path) -> None:
+    """Stop with the action's own error before any Job or manifest write."""
+
+    manifest_path = tmp_path / "approval.json"
+    manifest = {"candidates": [{"dataset_id": "never-run", "execution": None}]}
+    manifest_path.write_text(json.dumps(manifest))
+    api = BatchApiDouble()
+
+    with pytest.raises(
+        ValueError, match="direct ODM retry requires a failed entry: never-run"
+    ):
+        direct_odm_batch_retries.retry_failed_direct_odm_entry(
+            approval_manifest_path=manifest_path,
+            report_root=tmp_path,
+            dataset_id="never-run",
+            retry_token="first",
+            reason="operator retry",
+            batch_api=api,
+        )
+    assert api.created == []
+    assert json.loads(manifest_path.read_text()) == manifest

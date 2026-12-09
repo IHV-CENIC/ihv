@@ -65,21 +65,20 @@ def retry_failed_direct_odm_entry(
 
     manifest_path = Path(approval_manifest_path)
     manifest = _load_json_object(manifest_path)
-    entry = retry_policy.manifest_entry(manifest, dataset_id)
-    execution = entry.setdefault("execution", {})
-    if str(execution.get("state") or "") != "failed":
-        raise ValueError(f"direct ODM retry requires a failed entry: {dataset_id}")
+    request = retry_policy.open_failed_entry_action(
+        manifest,
+        dataset_id,
+        retry_token=retry_token,
+        reason=reason,
+        action="direct ODM retry",
+    )
+    entry, execution = request.entry, request.execution
+    retry_token, reason = request.retry_token, request.reason
     previous_stage = retry_policy.failed_retry_stage(execution, dataset_id)
     previous_job_name = str(execution[f"{previous_stage}_job_name"])
     previous_job_namespace = _kubernetes.job_namespace(
         execution, f"{previous_stage}_job_namespace"
     )
-    retry_token = retry_token.strip()
-    reason = reason.strip()
-    if not retry_token or not reason:
-        raise ValueError("direct ODM retry requires non-empty retry_token and reason")
-    if retry_policy.retry_token_was_used(execution, retry_token):
-        raise ValueError("direct ODM retry token was already used")
 
     metadata_name = odm_metadata_job_name(dataset_id)
     recorded_version = execution.get("odm_metadata_orientation_version")
@@ -188,11 +187,8 @@ def retry_failed_direct_odm_entry(
             metadata_retry_token=retry_token,
         )
     _write_json_object_atomically(manifest_path, manifest)
-    audit_timestamp = retry_at.replace(":", "").replace("+00:00", "Z")
-    audit_filename = f"{audit_timestamp}-{retry_policy.slug_label(retry_token)}.json"
-    audit_path = Path(report_root) / "direct-odm-batch" / "retry-audits" / audit_filename
     _write_json_object_atomically(
-        audit_path,
+        retry_policy.operator_audit_path(report_root, "retry-audits", retry_at, retry_token),
         {
             "at": retry_at,
             "created_job": retry_name,

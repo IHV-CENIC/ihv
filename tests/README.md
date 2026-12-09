@@ -402,6 +402,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_review_action_s3_transport.py`        | bounded config and source transport contracts                                     |
 | `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement                                    |
 | `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior                                  |
+| `test_map_ingestion_direct_odm_retry_policy.py`           | shared opening checks and audit names for direct ODM operator actions             |
 | `test_map_ingestion_direct_odm_batch_boundaries.py`       | runner, Kubernetes observation, and publication ownership                         |
 | `test_map_environment_contract.py`                        | shared environment readers and retired map facade                                 |
 | `test_map_ingestion_dagster_module_surfaces.py`           | direct job, schedule, and preview owner boundaries                                |

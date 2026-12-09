@@ -58,19 +58,19 @@ def diagnose_failed_local_odm_entry(
 
     manifest_path = Path(approval_manifest_path)
     manifest_bytes = manifest_path.read_bytes()
-    manifest = _load_json_object(manifest_path)
-    entry = retry_policy.manifest_entry(manifest, dataset_id)
-    execution = dict(entry.get("execution") or {})
-    if execution.get("state") != "failed" or not execution.get("direct_odm_job_name"):
+    request = retry_policy.open_failed_entry_action(
+        _load_json_object(manifest_path),
+        dataset_id,
+        retry_token=retry_token,
+        reason=reason,
+        action="diagnostic",
+    )
+    entry, execution = request.entry, request.execution
+    retry_token, reason = request.retry_token, request.reason
+    if not execution.get("direct_odm_job_name"):
         raise ValueError("diagnostic requires a failed direct ODM processor entry")
     if entry.get("workspace_mode") != "node_local":
         raise ValueError("diagnostic requires a node-local processor entry")
-    retry_token = retry_token.strip()
-    reason = reason.strip()
-    if not retry_token or not reason:
-        raise ValueError("diagnostic requires a retry token and reason")
-    if retry_policy.retry_token_was_used(execution, retry_token):
-        raise ValueError("diagnostic token was already used by a processor retry")
 
     client = batch_api or _kubernetes.batch_api()
     previous_name = str(execution["direct_odm_job_name"])
@@ -89,15 +89,8 @@ def diagnose_failed_local_odm_entry(
     job = build_local_odm_diagnostic_job(entry, job_name=name, metadata_job_name=metadata_name)
     output_uri = f"s3://ihv-cenic/{DIRECT_ODM_DIAGNOSTIC_ROOT}/{name}/"
     at = submitted_at or _utc_now_iso(timespec="seconds")
-    timestamp = at.replace(":", "").replace("+00:00", "Z")
-    audit_path = (
-        Path(report_root)
-        / "direct-odm-batch"
-        / "diagnostic-audits"
-        / (
-            f"{timestamp}-{retry_policy.slug_label(dataset_id)}-"
-            f"{retry_policy.slug_label(retry_token)}.json"
-        )
+    audit_path = retry_policy.operator_audit_path(
+        report_root, "diagnostic-audits", at, dataset_id, retry_token
     )
     audit = {
         "at": at,

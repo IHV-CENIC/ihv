@@ -2,6 +2,18 @@
 
 ## 2026-12-09
 
+- Gave the three direct ODM operator actions one opening check and one audit name rule. In
+  `ingestion/odm/direct_odm_retry_policy.py`, `open_failed_entry_action` checks for a failed
+  entry, a retry token and reason, and a token that no processor retry used. It returns the
+  manifest's own entry and execution records. `operator_audit_path` names each action audit.
+  The orientation preflight, processor retry, and isolated diagnostic keep their own extra
+  checks after the shared ones, so a request with more than one fault can now report a
+  different first error. Some error texts now use one form for all three actions, for example
+  "direct ODM retry requires a retry token and reason". A processor retry on an entry without
+  an execution record now stops with a `ValueError`, not an `AttributeError`, and a new test
+  pins this. A diagnostic on an entry that did not fail now reports "diagnostic requires a
+  failed entry". The audit name rule dropped a `+00:00` replacement that could not match, so
+  audit names do not change.
 - Gave the external cluster monitor and the Mac archive watchdog one check-alert owner.
   `k8s/monitoring/monitor_checks.py` replaces `check_delivery_validation.py`. It owns the
   shared `CheckResult` type and maps each check onto its own transition, with the check as the

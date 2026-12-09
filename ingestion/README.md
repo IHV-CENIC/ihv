@@ -270,7 +270,10 @@ identity checks and the immediate retry command remain unchanged.
 `direct_odm_batch_retries` owns processor submission and approval mutation.
 `direct_odm_batch_diagnostics` owns isolated diagnostic submission with unchanged approval
 bytes. All three use `direct_odm_retry_policy` for exact manifest selection, failed-stage
-identity, retry history, and label formatting.
+identity, retry history, and label formatting. Its `open_failed_entry_action` applies the same
+opening checks to each action: a failed entry, a retry token and reason, and a token that no
+processor retry used. Its `operator_audit_path` gives each action audit one name rule under
+`direct-odm-batch/<kind>/`.
 
 ## Sensor schema deployment
 

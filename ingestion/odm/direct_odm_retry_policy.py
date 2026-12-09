@@ -1,8 +1,15 @@
-"""Validate failed-stage identities, exact manifest selection, and durable retry history."""
+"""Validate failed-stage identities, exact manifest selection, and durable retry history.
+
+The three operator actions on a failed approval entry share this policy: the orientation
+preflight, the processor retry, and the isolated node-local diagnostic. Each opens with the
+same entry, token, and reason checks, and each writes its audit under one naming rule.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 from ingestion.odm.direct_odm_metadata_job import (
@@ -99,4 +106,84 @@ def retry_token_was_used(execution: Mapping[str, Any], retry_token: str) -> bool
     )
 
 
-__all__ = ["failed_retry_stage", "manifest_entry", "retry_token_was_used", "slug_label"]
+@dataclass(frozen=True)
+class FailedEntryAction:
+    """Hold the checked request for one operator action on a failed approval entry.
+
+    Attributes:
+        entry: The selected mutable manifest candidate.
+        execution: The candidate's own execution record, in failed state.
+        retry_token: Stripped operator token that no processor retry has used.
+        reason: Stripped operator reason.
+    """
+
+    entry: dict[str, Any]
+    execution: dict[str, Any]
+    retry_token: str
+    reason: str
+
+
+def open_failed_entry_action(
+    manifest: Mapping[str, Any],
+    dataset_id: str,
+    *,
+    retry_token: str,
+    reason: str,
+    action: str,
+) -> FailedEntryAction:
+    """Select one failed entry and check the operator token and reason for an action.
+
+    Args:
+        manifest: Direct-ODM approval manifest with candidate entries.
+        dataset_id: Durable ID of the failed candidate.
+        retry_token: Operator token, compared with the processor retry history.
+        reason: Operator explanation for the action.
+        action: Operator action name for errors, such as ``"direct ODM retry"``.
+
+    Returns:
+        The entry, its execution record, and the stripped token and reason.
+
+    Raises:
+        ValueError: If the manifest has no single matching entry, the entry has not failed,
+            the token or reason is empty, or a processor retry already used the token.
+    """
+
+    entry = manifest_entry(manifest, dataset_id)
+    execution = entry.get("execution")
+    if not isinstance(execution, dict) or str(execution.get("state") or "") != "failed":
+        raise ValueError(f"{action} requires a failed entry: {dataset_id}")
+    retry_token = retry_token.strip()
+    reason = reason.strip()
+    if not retry_token or not reason:
+        raise ValueError(f"{action} requires a retry token and reason")
+    if retry_token_was_used(execution, retry_token):
+        raise ValueError(f"{action} token was already used by a processor retry")
+    return FailedEntryAction(entry, execution, retry_token, reason)
+
+
+def operator_audit_path(report_root: str | Path, kind: str, at: str, *labels: str) -> Path:
+    """Return the durable audit path for one operator action.
+
+    Args:
+        report_root: Root for direct-ODM reports.
+        kind: Audit directory, such as ``"retry-audits"``.
+        at: UTC ISO timestamp of the action. The name keeps it without colons.
+        *labels: Dataset ID, retry token, or both, in name order.
+
+    Returns:
+        ``<report_root>/direct-odm-batch/<kind>/<timestamp>-<labels>.json``.
+    """
+
+    name = "-".join([at.replace(":", ""), *(slug_label(label) for label in labels)])
+    return Path(report_root) / "direct-odm-batch" / kind / f"{name}.json"
+
+
+__all__ = [
+    "FailedEntryAction",
+    "failed_retry_stage",
+    "manifest_entry",
+    "open_failed_entry_action",
+    "operator_audit_path",
+    "retry_token_was_used",
+    "slug_label",
+]

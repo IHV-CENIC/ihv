@@ -58,21 +58,19 @@ def preflight_failed_direct_odm_entry(
     """
 
     manifest_path = Path(approval_manifest_path)
-    manifest = _load_json_object(manifest_path)
-    entry = retry_policy.manifest_entry(manifest, dataset_id)
-    execution = dict(entry.get("execution") or {})
-    if str(execution.get("state") or "") != "failed":
-        raise ValueError(f"orientation preflight requires a failed entry: {dataset_id}")
+    request = retry_policy.open_failed_entry_action(
+        _load_json_object(manifest_path),
+        dataset_id,
+        retry_token=retry_token,
+        reason=reason,
+        action="orientation preflight",
+    )
+    entry, execution = request.entry, request.execution
+    retry_token, reason = request.retry_token, request.reason
     previous_stage = retry_policy.failed_retry_stage(execution, dataset_id)
-    retry_token = retry_token.strip()
-    reason = reason.strip()
     excluded_node = excluded_node.strip() if excluded_node is not None else None
-    if not retry_token or not reason:
-        raise ValueError("orientation preflight requires a retry token and reason")
     if excluded_node == "":
         raise ValueError("excluded node must be a non-empty hostname")
-    if retry_policy.retry_token_was_used(execution, retry_token):
-        raise ValueError("orientation preflight retry token was already used")
 
     client = batch_api or _kubernetes.batch_api()
     previous_name = str(execution[f"{previous_stage}_job_name"])
@@ -87,15 +85,8 @@ def preflight_failed_direct_odm_entry(
     metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
     job = build_retry_metadata_job(entry, job_name=metadata_name, excluded_node=excluded_node)
     preflight_at = submitted_at or _utc_now_iso(timespec="seconds")
-    audit_timestamp = preflight_at.replace(":", "").replace("+00:00", "Z")
-    audit_path = (
-        Path(report_root)
-        / "direct-odm-batch"
-        / "orientation-preflight-audits"
-        / (
-            f"{audit_timestamp}-{retry_policy.slug_label(dataset_id)}-"
-            f"{retry_policy.slug_label(retry_token)}.json"
-        )
+    audit_path = retry_policy.operator_audit_path(
+        report_root, "orientation-preflight-audits", preflight_at, dataset_id, retry_token
     )
     audit = {
         "at": preflight_at,
