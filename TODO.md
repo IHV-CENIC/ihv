@@ -80,7 +80,11 @@ done.
     the writer for memory at 05:08 UTC on December 9.
     [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md) Wait: the first full East
     receipt. Now 414,743 of 1,019,291 files have proofs, and 604,548 files remain in 2 batches.
-    The December 9 run starts at 10:13 UTC with 3 GiB.
+    The December 9 run failed at 15:40 UTC in the comparison of its batch of 520,452 files. For
+    two minutes at 14:54 UTC another process filled the node's file table, and `rclone` could
+    not open directories. The manual run `ihv-data-mirror-east-manual-1209` started at 15:43
+    UTC on image `38890a03`.
+    [Failure](tmp/tasks/dev/east-mirror-oom-1209/README.md#december-9-failure)
   - [x] Give the East writer 3 GiB of memory. On December 9 the writer held the inventory of
         1.02 million files and a batch of 518,661 small files, and the kernel stopped it at the
         2 GiB limit. At the comparison of a 170,567-file batch the resident memory grew by 0.5
@@ -89,16 +93,22 @@ done.
         05:21 UTC. The relay schedule renderer now sets its reader memory to 2 GiB and no
         longer copies the writer memory.
         [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md)
-  - [/] Close each proof batch at 100,000 files as well as at 512 GiB. The comparison memory
-    grows with the file count, not the bytes. On December 9 the comparison of 520,452 small
-    files raised the writer RSS from 1.06 to 2.14 GiB, and its working set reached 2.71 GiB of
-    the 3 GiB limit. Each file adds about 2 KB, so 100,000 files add about 0.2 GiB. Build the
-    `s3-mirror` image, pin it on `ihv-data-mirror-east`, and apply it before the December 10
-    run at 10:13 UTC. [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md)
+  - [x] Close each proof batch at 100,000 files as well as at 512 GiB. The comparison memory
+        grows with the file count, not the bytes. On December 9 the comparison of 520,452 small
+        files raised the writer RSS from 1.06 to 2.16 GiB, and its working set reached 2.86 GiB
+        of the 3 GiB limit. Each file adds about 2 KB, so 100,000 files add about 0.2 GiB.
+        Image `38890a03` from commit `f5727a11` passed its smoke Job, and the live CronJob
+        `ihv-data-mirror-east` uses it from 15:21 UTC on December 9.
+        [Memory stop, build, smoke, and pin](tmp/tasks/dev/east-mirror-oom-1209/README.md#file-limit-and-batch-identities)
     - [x] Read only the batch's own file identities after each batch. The writer ran two full
           source inventories after each batch, 2.5 to 4.5 minutes each for 1.02 million files,
           and held two copies of the inventory. Now one full inventory runs at the end of each
           pass.
+  - [WAIT] Check the first run on image `38890a03`: the batch sizes, the time of each batch,
+    and the peak RSS. Expect batches of at most 100,000 files, a few seconds of identity reads
+    after each batch, and a peak RSS below the 2.16 GiB of December 9. Wait: the manual run
+    `ihv-data-mirror-east-manual-1209`, which started at 15:43 UTC on December 9. `Forbid`
+    skips the December 10 run at 10:13 UTC while it is active.
   - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
         every directory under `/mirror`, so each batch walked all 40,879 East directories from
         the West node, and one unreadable directory outside the batch failed the comparison.
@@ -122,7 +132,7 @@ done.
     the first full East receipt and its independent readback, about December 9 or 10.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
-    natural East reader now pins `a956b80b`, which is built from later code with this change.
+    natural East reader now pins `38890a03`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
     Wait: the first full East receipt and its independent readback, about December 9 or 10.
 

@@ -2,6 +2,9 @@
 
 ## 2026-12-09
 
+- Pin the East mirror writer and reader to `ihv-s3-mirror` image `38890a03` from commit
+  `f5727a11`. Its smoke Job passed with one file in each batch, and a guarded JSON patch
+  changed only the image of the live CronJob `ihv-data-mirror-east` at 15:21 UTC.
 - Read only the identities of a batch's own files after its checksums and after its comparison.
   The East mirror writer ran two full source inventories after each proof batch, 2.5 to 4.5
   minutes each for 1.02 million files, and held two copies of the inventory in memory. One full
