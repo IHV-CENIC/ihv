@@ -75,8 +75,23 @@ done.
     81,431 files with 0 differences, and its deadline stopped it in batch 4 at 06:52 UTC on
     December 8.
     [December 7 run](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md#first-wrapped-run-december-8)
-    Wait: the first full East receipt. A batch holds at least 512 GiB, so at least 4.97 of 8.94
-    TB have proofs. At 3 to 4 batches a day, the receipt comes in the December 9 or 10 run.
+    The December 8 run reused 173,380 files and 4.98 TB of proofs. It matched 3 batches of
+    241,363 files with 0 differences. Batch 4 held 518,661 small files, and the kernel stopped
+    the writer for memory at 05:08 UTC on December 9.
+    [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md) Wait: the first full East
+    receipt. Now 414,743 of 1,019,291 files have proofs, and 604,548 files remain in 2 batches.
+    The December 9 run starts at 10:13 UTC with 3 GiB.
+  - [x] Give the East writer 3 GiB of memory. On December 9 the writer held the inventory of
+        1.02 million files and a batch of 518,661 small files, and the kernel stopped it at the
+        2 GiB limit. At the comparison of a 170,567-file batch the resident memory grew by 0.5
+        GiB, so the large batch needs about 2.45 GiB. The lowest hourly mean use was 0.81 GiB,
+        so 3 GiB stays above the 20% underuse alert. The live CronJob has used 3 GiB since
+        05:21 UTC. The relay schedule renderer now sets its reader memory to 2 GiB and no
+        longer copies the writer memory.
+        [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md)
+  - [WAIT] Check peak memory against 3 GiB in the comparison of the 518,661-file batch. If it
+    passes 2.7 GiB, close each batch at a file count as well as at 512 GiB. Wait: the December
+    9 run, which reaches that comparison at about 14:00 UTC.
   - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
         every directory under `/mirror`, so each batch walked all 40,879 East directories from
         the West node, and one unreadable directory outside the batch failed the comparison.

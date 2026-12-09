@@ -592,15 +592,23 @@ def test_readback_rejects_changed_staged_paths(source, tmp_path, monkeypatch):
         mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
 
 
-def test_deployed_copy_and_readback_keep_independent_mounts():
-    docs = list(
-        yaml.safe_load_all(Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text())
+def _east_mirror_document(kind: str) -> dict:
+    """Return the document of this kind from the East mirror manifest."""
+    return next(
+        d
+        for d in yaml.safe_load_all(
+            Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text()
+        )
+        if d["kind"] == kind
     )
-    claim = next(d for d in docs if d["kind"] == "PersistentVolumeClaim")
+
+
+def test_deployed_copy_and_readback_keep_independent_mounts():
+    claim = _east_mirror_document("PersistentVolumeClaim")
     assert claim["metadata"]["name"] == "ihv-data-cephfs-east-v1"
     assert claim["spec"]["storageClassName"] == "rook-cephfs-east"
     assert claim["spec"]["resources"]["requests"]["storage"] == "10Ti"
-    cron = next(d for d in docs if d["kind"] == "CronJob")
+    cron = _east_mirror_document("CronJob")
     assert cron["spec"]["concurrencyPolicy"] == "Forbid"
     assert cron["spec"]["suspend"] is True
     spec = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
@@ -629,13 +637,7 @@ def test_east_writer_and_reader_replace_a_pod_that_node_loss_evicts():
     Node remediation taints a failed node out of service, and the taint manager marks the
     evicted Pod DisruptionTarget=True. A command that exits nonzero still fails the Job.
     """
-    writer = next(
-        d
-        for d in yaml.safe_load_all(
-            Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text()
-        )
-        if d["kind"] == "CronJob"
-    )["spec"]["jobTemplate"]
+    writer = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
     reader = yaml.safe_load(
         Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
     )
@@ -652,6 +654,21 @@ def test_east_writer_and_reader_replace_a_pod_that_node_loss_evicts():
         assert job["template"]["spec"]["restartPolicy"] == "Never"
 
 
+def test_east_writer_memory_holds_a_batch_of_many_small_files():
+    """The writer keeps 3 GiB, with the request equal to the limit.
+
+    The writer holds the full source inventory and one proof batch in memory. On December 9
+    a batch of 518,661 small files reached the 2 GiB limit, and the kernel stopped the writer
+    9 seconds into its destination checksums. The comparison of a 170,567-file batch added
+    0.5 GiB, so the large batch needs about 2.45 GiB. The lowest hourly mean use was 0.81 GiB.
+    A limit of 4 GiB puts that hour near the 20% underuse alert.
+    """
+    job = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
+    (container,) = job["spec"]["template"]["spec"]["containers"]
+    assert container["resources"]["requests"]["memory"] == "3Gi"
+    assert container["resources"]["limits"]["memory"] == "3Gi"
+
+
 def test_east_writer_saves_the_log_of_a_failed_copy():
     """The writer runs the wrapper from its image, so a copy that fails keeps its log in S3.
 
@@ -659,13 +676,8 @@ def test_east_writer_saves_the_log_of_a_failed_copy():
     The wrapper hides the S3 keys from the copy command and sends no message. The reader has no
     environment variables or credentials.
     """
-    writer = next(
-        d
-        for d in yaml.safe_load_all(
-            Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text()
-        )
-        if d["kind"] == "CronJob"
-    )["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    job = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
+    writer = job["spec"]["template"]["spec"]
     reader = yaml.safe_load(
         Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
     )["spec"]["template"]["spec"]

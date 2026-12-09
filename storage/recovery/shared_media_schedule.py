@@ -150,8 +150,9 @@ def render_schedule(
             if volume["name"] in {data_volume, "mirror", "temporary"}
         ]
         (reader_worker,) = reader_pod["containers"]
+        # A reader holds one shard, not the full inventory, so it keeps its own budget.
         for resources in reader_worker["resources"].values():
-            resources["cpu"] = "1"
+            resources.update(cpu="1", memory="2Gi")
         reader_worker["command"][-1] = "read-shards"
         reader_worker["args"] = [
             "--verification-cronjob",

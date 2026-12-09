@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Give the East mirror writer 3 GiB of memory. At 05:08 UTC the kernel stopped the December 8
+  run at the 2 GiB limit, 9 seconds into the comparison of a batch of 518,661 small files.
+  Three earlier batches of 241,363 files matched with 0 differences, so 414,743 files now have
+  proofs. The live CronJob has used 3 GiB since 05:21 UTC. The relay schedule renderer now sets
+  its reader memory to 2 GiB. [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md)
 - Review the nine node exclusion records due December 10, one day early. Native copies started
   in 5 to 19 seconds on `k8s-3090-01.clemson.edu`, `node-2-6.sdsc.optiputer.net`, and
   `hcc-nrp-sec-c1109.unl.edu`. The first two leave the registry, and the third keeps only its
