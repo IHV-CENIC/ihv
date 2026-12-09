@@ -7,6 +7,7 @@ from typing import Any as _Any
 
 from ingestion.dagster.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
+    dagster_report_path as _dagster_report_path,
 )
 from common.config.environment import bool_env as _bool_env, int_env as _int_env
 from ingestion.dagster.dagster_media_environment import (
@@ -37,7 +38,7 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
         "endpoint_url": _os.environ.get("S3_ENDPOINT_URL", ""),
         "output_path": _os.environ.get(
             "MAP_UNSORTED_MEDIA_INTAKE_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/unsorted-media-intake-report.json",
+            _dagster_report_path("unsorted-media-intake-report.json"),
         ),
         "sorted_prefix": _os.environ.get("MAP_SORTED_PREFIX", _DEFAULT_SORTED_PREFIX),
         "sample_limit": int(_os.environ.get("MAP_UNSORTED_SAMPLE_LIMIT", "25")),
@@ -67,7 +68,7 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
         ),
         "processed_copy_report_path": _os.environ.get(
             "MAP_UNSORTED_PROCESSED_COPY_REPORT_PATH",
-            "/var/lib/map-ingestion/reports/sorting-copy-report.json",
+            _dagster_report_path("sorting-copy-report.json"),
         ),
         "record_extractor_outputs": _bool_env(
             "MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS",

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.dagster.dagster_guidance import production_pipeline_sequence_markdown
-from ingestion.dagster.dagster_production_run_config import map_production_ingestion_run_config
+from ingestion.dagster.dagster_production_config import map_production_ingestion_run_config
 from ingestion.dagster.dagster_production_sequence import production_pipeline_sequence
 from tests.support.map_ingestion_dagster_test_support import (
     dagster_op_config,

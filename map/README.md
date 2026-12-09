@@ -1073,14 +1073,17 @@ The first ingestion slice lives in [ingestion/](../ingestion/). It has:
   integration tests separately cover schema creation, audited SQL, persistence, reads, and
   geometry parameters.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
-- Optional Dagster assets, jobs, and schedules in `ingestion.dagster.dagster_defs`, with
-  intermediate S3-root policy in `ingestion.dagster.dagster_artifact_config`, shared
-  embedded-GPS environment policy in `ingestion.dagster.dagster_media_environment`, direct
-  sorted-media and unsorted-intake defaults in
-  `ingestion.dagster.dagster_sorted_media_defaults` and
+- Optional Dagster assets, jobs, and schedules in `ingestion.dagster.dagster_defs`, with the
+  PVC report directory and intermediate S3-root policy in
+  `ingestion.dagster.dagster_artifact_config`, shared embedded-GPS environment policy in
+  `ingestion.dagster.dagster_media_environment`, direct sorted-media and unsorted-intake
+  defaults in `ingestion.dagster.dagster_sorted_media_defaults` and
   `ingestion.dagster.dagster_unsorted_media_defaults`, validation/review/smoke defaults in
   `ingestion.dagster.dagster_operational_config`, job launch config in
-  `ingestion.dagster.dagster_run_config`, and direct materialization preview renderers in
+  `ingestion.dagster.dagster_run_config`, one defaults-and-run-config module for each of the
+  production, selected sorted-set ODM, selected extractor, and direct-ODM batch jobs
+  (`dagster_production_config`, `dagster_sorted_odm_config`, `dagster_sorted_extractor_config`,
+  and `dagster_direct_odm_batch_config`), and direct materialization preview renderers in
   `ingestion.dagster.dagster_media_report_previews`,
   `ingestion.dagster.dagster_registration_preview`, and
   `ingestion.dagster.dagster_validation_preview`.
@@ -1924,7 +1927,9 @@ report type. The lightweight `dagster_artifact_config` owner supplies this root 
 validation, and review publishers without importing their workflow defaults. Review-action
 publication uses the separate `MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT`. Final
 operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion/reports` so
-they remain available through the reports PVC/WebDAV mount.
+they remain available through the reports PVC/WebDAV mount. The same owner keeps that directory
+as `DAGSTER_REPORT_DIR`, and `dagster_report_path(name)` builds each default report path below
+it.
 
 File-backed ingestion reports, approvals, manifests, and summary artifacts are object-shaped
 JSON contracts. Their consumers use repository-wide `common.io.json_helpers.load_json_object`,

@@ -9,15 +9,15 @@ import pytest
 
 from ingestion.dagster import (
     dagster_artifact_config,
-    dagster_direct_odm_batch_run_config,
+    dagster_direct_odm_batch_config,
     dagster_media_environment,
     dagster_operational_config,
     dagster_review_actions,
     dagster_run_config,
     dagster_run_config_helpers,
+    dagster_sorted_extractor_config,
     dagster_sorted_media_defaults,
-    dagster_sorted_extractor_run_config,
-    dagster_sorted_odm_run_config,
+    dagster_sorted_odm_config,
     dagster_unsorted_media_defaults,
 )
 from ingestion.dagster.dagster_artifact_config import (
@@ -64,8 +64,10 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
 
     module_exports = {
         dagster_artifact_config: {
+            "DAGSTER_REPORT_DIR",
             "DEFAULT_DAGSTER_S3_ARTIFACT_ROOT",
             "dagster_artifact_root_default",
+            "dagster_report_path",
         },
         dagster_media_environment: {
             "DEFAULT_CLUSTER_BOUNDARY_SOURCE",
@@ -105,9 +107,21 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
             "unsorted_media_review_table_run_config",
             "unsorted_review_intake_defaults",
         },
-        dagster_direct_odm_batch_run_config: {"map_direct_odm_batch_run_config"},
-        dagster_sorted_extractor_run_config: {"map_sorted_extractor_run_config"},
-        dagster_sorted_odm_run_config: {"map_sorted_odm_pipeline_run_config"},
+        dagster_direct_odm_batch_config: {
+            "DIRECT_ODM_BATCH_DEFAULTS",
+            "direct_odm_batch_defaults",
+            "map_direct_odm_batch_run_config",
+        },
+        dagster_sorted_extractor_config: {
+            "SORTED_EXTRACTOR_DEFAULTS",
+            "map_sorted_extractor_run_config",
+            "sorted_extractor_defaults",
+        },
+        dagster_sorted_odm_config: {
+            "SORTED_ODM_PIPELINE_DEFAULTS",
+            "map_sorted_odm_pipeline_run_config",
+            "sorted_odm_pipeline_defaults",
+        },
     }
     private_names = {
         "Any",
@@ -126,6 +140,7 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
         "bool_env",
         "dagster_artifact_root_default",
+        "dagster_report_path",
         "embedded_gps_defaults",
         "int_env",
         "local_sorted_registration_config",

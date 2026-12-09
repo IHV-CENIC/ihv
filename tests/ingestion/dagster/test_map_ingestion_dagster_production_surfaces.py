@@ -97,8 +97,8 @@ def test_dagster_guidance_exposes_only_guidance_operations() -> None:
     }
 
 
-def test_dagster_production_config_exposes_only_defaults_and_paths() -> None:
-    """Production config should not re-export environment or source-default helpers."""
+def test_dagster_production_config_exposes_only_defaults_and_run_config() -> None:
+    """Production config should not re-export environment, source, or assembly helpers."""
 
     from ingestion.dagster import dagster_production_config
 
@@ -108,34 +108,17 @@ def test_dagster_production_config_exposes_only_defaults_and_paths() -> None:
         "bool_env",
         "int_env",
         "DEFAULT_SORTED_PREFIX",
-    ):
-        assert name not in dagster_production_config.__dict__
-    assert set(dagster_production_config.__all__) == {
-        "MAP_PRODUCTION_INGESTION_DEFAULTS",
-        "PRODUCTION_REPORT_DIR",
-        "PRODUCTION_REPORT_OUTPUT_DEFAULTS",
-        "map_production_ingestion_defaults",
-        "production_report_path",
-    }
-
-
-def test_dagster_production_run_config_exposes_only_the_builder() -> None:
-    """The production run-config owner should not re-export assembly dependencies."""
-
-    from ingestion.dagster import dagster_production_run_config
-
-    for name in (
-        "os",
-        "bool_env",
-        "int_env",
-        "MAP_PRODUCTION_INGESTION_DEFAULTS",
-        "production_report_path",
+        "dagster_report_path",
         "PRODUCTION_STAGE_CONFIG_FIELD_GROUPS",
         "ops_run_config",
         "review_unsorted_intake_config",
     ):
-        assert name not in dagster_production_run_config.__dict__
-    assert dagster_production_run_config.__all__ == ["map_production_ingestion_run_config"]
+        assert name not in dagster_production_config.__dict__
+    assert set(dagster_production_config.__all__) == {
+        "MAP_PRODUCTION_INGESTION_DEFAULTS",
+        "map_production_ingestion_defaults",
+        "map_production_ingestion_run_config",
+    }
 
 
 def test_dagster_production_stage_schemas_exposes_only_schema_constants() -> None:

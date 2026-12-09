@@ -208,7 +208,6 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
         "ingestion/dagster/dagster_media_environment.py",
         "ingestion/dagster/dagster_operational_config.py",
         "ingestion/dagster/dagster_production_config.py",
-        "ingestion/dagster/dagster_production_run_config.py",
         "ingestion/dagster/dagster_run_config.py",
         "ingestion/dagster/dagster_run_config_helpers.py",
         "ingestion/dagster/dagster_sorted_extractor_config.py",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.dagster.dagster_sorted_odm_run_config import map_sorted_odm_pipeline_run_config
+from ingestion.dagster.dagster_sorted_odm_config import map_sorted_odm_pipeline_run_config
 import ingestion.sorting.sorted_odm_contracts as sorted_odm_contracts
 from ingestion.sorting.sorted_odm_planning import build_sorted_odm_pipeline_report
 import ingestion.sorting.sorted_odm_planning as sorted_odm_planning

@@ -2,6 +2,15 @@
 
 ## 2026-12-09
 
+- Give each of four Dagster jobs one config module. The production, selected sorted-set ODM,
+  selected extractor, and direct-ODM batch jobs each had a `*_config.py` module for defaults
+  and a `*_run_config.py` module for one run-config function. Each run-config function moves
+  into its `*_config.py` module, and this change deletes the four `*_run_config.py` modules.
+  `dagster_artifact_config` now owns the PVC report directory as `DAGSTER_REPORT_DIR` and
+  `dagster_report_path(name)`. These replace four report-directory constants,
+  `production_report_path`, and 23 hard-coded report paths. A comparison with HEAD gave
+  byte-identical run configs, defaults, and review-action schema defaults, with and without
+  environment overrides. All 281 focused tests pass.
 - Give failure-alert state one store interface. The new `FileAlertStateStore` has the same
   `load` and `write` methods as the CronJob annotation store, so `load_transition_state`
   returns a store for both backends. The `isinstance` dispatch in `persist_transition_state`

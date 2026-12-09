@@ -1,7 +1,7 @@
-"""Environment-backed defaults for the production Dagster ingestion pipeline.
+"""Defaults and run config for the production Dagster ingestion pipeline.
 
-The module owns production report paths and defaults; environment readers and source defaults
-remain private implementation dependencies.
+The module owns production report paths, defaults, and the job's run config. Environment
+readers, source defaults, and run-config assembly helpers remain private dependencies.
 """
 
 from __future__ import annotations
@@ -9,17 +9,25 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
+from common.config.environment import bool_env as _bool_env, int_env as _int_env
+from ingestion.dagster.dagster_artifact_config import (
+    dagster_report_path as _dagster_report_path,
+)
 from ingestion.dagster.dagster_media_environment import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
+)
+from ingestion.dagster.dagster_production_stage_fields import (
+    PRODUCTION_STAGE_CONFIG_FIELD_GROUPS as _PRODUCTION_STAGE_CONFIG_FIELD_GROUPS,
+)
+from ingestion.dagster.dagster_run_config_helpers import (
+    ops_run_config as _ops_run_config,
+    review_unsorted_intake_config as _review_unsorted_intake_config,
 )
 from ingestion.intake.unsorted_intake_options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
 )
-from common.config.environment import bool_env as _bool_env, int_env as _int_env
 
-PRODUCTION_REPORT_DIR = "/var/lib/map-ingestion/reports"
-
-PRODUCTION_REPORT_OUTPUT_DEFAULTS: tuple[tuple[str, str, str], ...] = (
+_PRODUCTION_REPORT_OUTPUTS: tuple[tuple[str, str, str], ...] = (
     (
         "spatial_report_output_path",
         "MAP_PRODUCTION_SPATIAL_REPORT_OUTPUT_PATH",
@@ -53,18 +61,12 @@ PRODUCTION_REPORT_OUTPUT_DEFAULTS: tuple[tuple[str, str, str], ...] = (
 )
 
 
-def production_report_path(filename: str) -> str:
-    """Return a production report path under the shared report directory."""
-
-    return f"{PRODUCTION_REPORT_DIR}/{filename}"
-
-
 def _production_report_output_defaults() -> dict[str, str]:
     """Return environment-backed production report output paths."""
 
     return {
-        key: _os.environ.get(env_name, production_report_path(filename))
-        for key, env_name, filename in PRODUCTION_REPORT_OUTPUT_DEFAULTS
+        key: _os.environ.get(env_name, _dagster_report_path(filename))
+        for key, env_name, filename in _PRODUCTION_REPORT_OUTPUTS
     }
 
 
@@ -87,7 +89,7 @@ def map_production_ingestion_defaults() -> dict[str, Any]:
         "asset_root": _os.environ.get("MAP_PRODUCTION_ASSET_ROOT", "IHV"),
         "store_root": _os.environ.get(
             "MAP_PRODUCTION_STORE_ROOT",
-            "/var/lib/map-ingestion/reports/production-catalog",
+            _dagster_report_path("production-catalog"),
         ),
         "store_kind": _os.environ.get("MAP_PRODUCTION_STORE_KIND", "local"),
         "max_register_sets": _int_env("MAP_PRODUCTION_MAX_REGISTER_SETS", 0),
@@ -97,10 +99,44 @@ def map_production_ingestion_defaults() -> dict[str, Any]:
 
 MAP_PRODUCTION_INGESTION_DEFAULTS = map_production_ingestion_defaults()
 
+
+def map_production_ingestion_run_config() -> dict[str, Any]:
+    """Build run config for the report-driven production ingestion job.
+
+    The production config wires each report-chain stage to its configured
+    output path and defaults to catalog-only publish decisions unless the
+    production defaults or environment overrides say otherwise.
+
+    Returns:
+        Dagster run config for the production unsorted-intake through
+        publish-decision assets.
+    """
+
+    intake_config = _review_unsorted_intake_config(
+        output_path=_os.environ.get(
+            "MAP_PRODUCTION_UNSORTED_INTAKE_OUTPUT_PATH",
+            _dagster_report_path("production-unsorted-intake.json"),
+        ),
+        max_sets=_int_env("MAP_PRODUCTION_UNSORTED_MAX_SETS", 0),
+        parse_embedded_gps_content=_bool_env(
+            "MAP_PRODUCTION_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT",
+            True,
+        ),
+    )
+    defaults = MAP_PRODUCTION_INGESTION_DEFAULTS
+    return _ops_run_config(
+        {
+            "map_ingestion_01_unsorted_intake": intake_config,
+            **{
+                op_name: {key: defaults[key] for key in fields}
+                for op_name, fields in _PRODUCTION_STAGE_CONFIG_FIELD_GROUPS
+            },
+        }
+    )
+
+
 __all__ = [
     "MAP_PRODUCTION_INGESTION_DEFAULTS",
-    "PRODUCTION_REPORT_DIR",
-    "PRODUCTION_REPORT_OUTPUT_DEFAULTS",
     "map_production_ingestion_defaults",
-    "production_report_path",
+    "map_production_ingestion_run_config",
 ]

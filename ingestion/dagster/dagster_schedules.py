@@ -17,8 +17,6 @@ from dagster import (  # type: ignore[import-not-found]
 from ingestion.dagster.dagster_approval_probe import approval_manifest_exists
 from ingestion.dagster.dagster_direct_odm_batch_config import (
     DIRECT_ODM_BATCH_DEFAULTS as _DIRECT_ODM_BATCH_DEFAULTS,
-)
-from ingestion.dagster.dagster_direct_odm_batch_run_config import (
     map_direct_odm_batch_run_config as _map_direct_odm_batch_run_config,
 )
 from ingestion.dagster.dagster_run_config import (

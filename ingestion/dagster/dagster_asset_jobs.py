@@ -8,10 +8,10 @@ import json
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from dagster import AssetSelection, define_asset_job  # type: ignore[import-not-found]
-from ingestion.dagster.dagster_direct_odm_batch_run_config import (
+from ingestion.dagster.dagster_direct_odm_batch_config import (
     map_direct_odm_batch_run_config as _map_direct_odm_batch_run_config,
 )
-from ingestion.dagster.dagster_production_run_config import (
+from ingestion.dagster.dagster_production_config import (
     map_production_ingestion_run_config as _map_production_ingestion_run_config,
 )
 from ingestion.dagster.dagster_run_config import (
@@ -21,13 +21,13 @@ from ingestion.dagster.dagster_run_config import (
 from ingestion.dagster.dagster_sorted_extractor_resources import (
     sorted_extractor_k8s_tags as _sorted_extractor_k8s_tags,
 )
-from ingestion.dagster.dagster_sorted_extractor_run_config import (
+from ingestion.dagster.dagster_sorted_extractor_config import (
     map_sorted_extractor_run_config as _map_sorted_extractor_run_config,
 )
 from ingestion.dagster.dagster_sorted_metadata_parallel import (
     standalone_sorted_media_metadata_report_job as _standalone_sorted_media_job,
 )
-from ingestion.dagster.dagster_sorted_odm_run_config import (
+from ingestion.dagster.dagster_sorted_odm_config import (
     map_sorted_odm_pipeline_run_config as _map_sorted_odm_pipeline_run_config,
 )
 from ingestion.dagster.dagster_unsorted_intake_parallel import (

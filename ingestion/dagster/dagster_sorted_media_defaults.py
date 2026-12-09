@@ -7,6 +7,7 @@ from typing import Any as _Any
 
 from ingestion.dagster.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
+    dagster_report_path as _dagster_report_path,
 )
 from ingestion.dagster.dagster_media_environment import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
@@ -47,7 +48,7 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
         "sample_limit": int(_os.environ.get("MAP_SORTED_MEDIA_SAMPLE_LIMIT", "25")),
         "output_path": _os.environ.get(
             "MAP_SORTED_MEDIA_METADATA_REPORT_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/sorted-media-metadata-report.json",
+            _dagster_report_path("sorted-media-metadata-report.json"),
         ),
         "max_sidecar_bytes": int(
             _os.environ.get(
