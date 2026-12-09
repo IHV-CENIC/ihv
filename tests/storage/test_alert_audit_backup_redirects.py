@@ -12,6 +12,7 @@ from botocore.exceptions import ClientError
 import pytest
 
 from storage.recovery import alert_audit_backup as backup
+from storage.recovery import archive_pair_retention
 
 
 SLOW_DOWN = (
@@ -172,10 +173,7 @@ def test_central_publish_reconciles_committed_delete_redirects(monkeypatch, tmp_
         def head_object(self, **kwargs):
             return transport.head_object(**kwargs)
 
-    plan = backup.retention_plan
-    monkeypatch.setattr(
-        backup, "retention_plan", lambda rows, current: plan(rows, current, keep=1)
-    )
+    monkeypatch.setattr(backup, "RETAINED_BACKUPS", 1)
 
     def anonymous(*args, **kwargs):
         raise urllib.error.HTTPError("https://test", 403, "denied", {}, None)
@@ -358,7 +356,7 @@ def test_delete_permission_failure_is_not_reconciled_or_repeated(monkeypatch):
     }
     try:
         with pytest.raises(ClientError, match="403"):
-            backup._delete_retained_version(client, version)
+            backup.SERIES.delete_central_version(client, version)
         assert len(requests) == 1 and requests[0][0] == "DELETE" and replies == []
     finally:
         client.close()
@@ -369,7 +367,7 @@ def test_retention_rejects_an_unowned_key_before_any_write(monkeypatch):
     client, requests, _ = sdk_client(monkeypatch, [])
     try:
         with pytest.raises(ValueError, match="Invalid audit retention version"):
-            backup._delete_retained_version(
+            backup.SERIES.delete_central_version(
                 client, {"Key": "IHV/scientific-data", "VersionId": "retained-v1"}
             )
         assert requests == []
@@ -402,13 +400,13 @@ def test_central_delete_repeats_only_after_exact_version_is_confirmed_present(
         replies.extend([(200, {"x-amz-version-id": "retained-v1"}, b""), (204, {}, b"")])
     replies.append((404, {}, b""))
     client, requests, _ = sdk_client(monkeypatch, replies)
-    monkeypatch.setattr(backup.time, "sleep", lambda _: None)
+    monkeypatch.setattr(archive_pair_retention.time, "sleep", lambda _: None)
     version = {
         "Key": backup.PREFIX + "alert-audit-20261001T000000Z-12345678.dump.age",
         "VersionId": "retained-v1",
     }
     try:
-        backup._delete_retained_version(client, version)
+        backup.SERIES.delete_central_version(client, version)
         assert [method for method, _ in requests] == ["DELETE", "HEAD"] * (
             1 if committed else 2
         )
@@ -436,7 +434,7 @@ def test_unknown_delete_readback_never_repeats_the_write(monkeypatch, readback, 
     }
     try:
         with pytest.raises(error):
-            backup._delete_retained_version(client, version)
+            backup.SERIES.delete_central_version(client, version)
         assert sum(method == "DELETE" for method, _ in requests) == 1
         assert replies == []
     finally:
@@ -447,14 +445,14 @@ def test_permanent_delete_redirect_stops_after_three_verified_attempts(monkeypat
     """A retained target must not cause an unbounded deletion loop."""
     replies = [(302, {}, b""), (200, {"x-amz-version-id": "retained-v1"}, b"")] * 3
     client, requests, _ = sdk_client(monkeypatch, replies)
-    monkeypatch.setattr(backup.time, "sleep", lambda _: None)
+    monkeypatch.setattr(archive_pair_retention.time, "sleep", lambda _: None)
     version = {
         "Key": backup.PREFIX + "alert-audit-20261001T000000Z-12345678.dump.age",
         "VersionId": "retained-v1",
     }
     try:
         with pytest.raises(ClientError, match="302"):
-            backup._delete_retained_version(client, version)
+            backup.SERIES.delete_central_version(client, version)
         assert [method for method, _ in requests] == ["DELETE", "HEAD"] * 3
         assert len({url for _, url in requests}) == 1 and replies == []
     finally:
@@ -471,7 +469,7 @@ def test_successful_delete_response_requires_absence_readback(monkeypatch):
     }
     try:
         with pytest.raises(ValueError, match="selected version present"):
-            backup._delete_retained_version(client, version)
+            backup.SERIES.delete_central_version(client, version)
         assert [method for method, _ in requests] == ["DELETE", "HEAD"] and replies == []
     finally:
         client.close()
@@ -487,7 +485,7 @@ def test_invalid_retention_identity_is_rejected_before_any_write(monkeypatch, id
     }
     try:
         with pytest.raises(ValueError, match="Invalid audit retention version"):
-            backup._delete_retained_version(client, version)
+            backup.SERIES.delete_central_version(client, version)
         assert requests == []
     finally:
         client.close()

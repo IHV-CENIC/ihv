@@ -155,7 +155,7 @@ def test_central_delete_redirect_requires_exact_version_readback(monkeypatch, re
         replies += [(204, {}), (404, {})]
     client, requests = _retention_client(monkeypatch, replies)
     try:
-        publication._delete_retained_version(client, _old_version())
+        publication.SERIES.delete_central_version(client, _old_version())
         assert [method for method, _ in requests] == (
             ["DELETE", "HEAD", "DELETE", "HEAD"] if remains else ["DELETE", "HEAD"]
         )
@@ -174,7 +174,7 @@ def test_unknown_or_mismatched_delete_readback_never_repeats_a_write(
     client, requests = _retention_client(monkeypatch, [(302, {}), (readback, headers)])
     try:
         with pytest.raises(ValueError if readback == 200 else ClientError):
-            publication._delete_retained_version(client, _old_version())
+            publication.SERIES.delete_central_version(client, _old_version())
         assert [method for method, _ in requests] == ["DELETE", "HEAD"]
     finally:
         client.close()
@@ -186,7 +186,7 @@ def test_central_delete_stops_after_three_verified_attempts(monkeypatch) -> None
     client, requests = _retention_client(monkeypatch, replies)
     try:
         with pytest.raises(publication._CentralDeleteRedirect):
-            publication._delete_retained_version(client, _old_version())
+            publication.SERIES.delete_central_version(client, _old_version())
         assert [method for method, _ in requests] == ["DELETE", "HEAD"] * 3
         assert all("versionId=selected-version" in url for _, url in requests)
         assert not replies
@@ -202,7 +202,7 @@ def test_backend_retention_rejects_unversioned_deletion(monkeypatch, identity) -
     version["VersionId"] = identity
     try:
         with pytest.raises(ValueError, match="retention version"):
-            publication._delete_retained_version(client, version)
+            publication.SERIES.delete_central_version(client, version)
         assert requests == []
     finally:
         client.close()

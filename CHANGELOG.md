@@ -2,6 +2,14 @@
 
 ## 2026-12-09
 
+- Gave the alert-audit and CVAT backend backups one archive-pair retention owner.
+  `storage/recovery/archive_pair_retention.py` plans which complete archive and receipt pairs
+  to delete, deletes them by explicit version, and reads each Central delete back. The two
+  Central retry hooks stay separate. Three changes are deliberate. Both plans now skip versions
+  with an empty or `null` version ID, so a pair with such a latest version is never complete
+  and never deleted. A Central readback error without an S3 response, such as a read timeout,
+  now keeps its own type. Retention errors name the backup. The alert-audit image source list
+  ships the new module, which the CVAT backend Job also runs.
 - Gave the three InfluxDB token flows one dedicated bucket-authorization type.
   `sensors/influxdb/bucket_authorization.py` replaces the permission matcher. It builds the
   creation request, yields the active copies by description, and checks the scope of each one.

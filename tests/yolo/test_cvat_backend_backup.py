@@ -259,12 +259,17 @@ def test_retention_preserves_foreign_orphan_and_legacy_objects(
             "_backups/cvat_backend/v1/cvat-backend-20261007T172202Z.tar.gz.age",
         ]
     ]
-    assert {row["Key"] for row in publication.retention_plan(versions, current)} == {
+    assert {
+        row["Key"]
+        for row in publication.SERIES.retention_plan(
+            versions, current, publication.RETAINED_BACKUPS
+        )
+    } == {
         publication.PREFIX + older,
         publication.PREFIX + older + ".receipt.json",
     }
     with pytest.raises(ValueError, match="missing"):
-        publication.retention_plan([], current)
+        publication.SERIES.retention_plan([], current, publication.RETAINED_BACKUPS)
 
 
 def test_failed_encryption_removes_partial_ciphertext(

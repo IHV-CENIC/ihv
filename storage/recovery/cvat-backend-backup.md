@@ -20,11 +20,13 @@ nanosecond modification time. It limits source content to 256 MiB and the invent
 entries. Archives and ciphertext must each fit within 260 MiB. These limits leave room within
 the bounded scratch volume. Growth beyond a limit fails the Job and requires capacity review.
 
-The [publication module](cvat_backend_publication.py) owns encryption, regional readback,
-private receipts and retention. Both the archive CLI and coordinated capture use this owner. It
-verifies the pinned public recipient before encryption. The private identity stays on the
-recovery workstation. It never enters a Job, ConfigMap, or archive. Temporary plaintext and
-ciphertext disappear when the Job's private scratch volume disappears.
+The [publication module](cvat_backend_publication.py) owns encryption, regional readback, and
+private receipts. Both the archive CLI and coordinated capture use this owner. It verifies the
+pinned public recipient before encryption. The private identity stays on the recovery
+workstation. It never enters a Job, ConfigMap, or archive. Temporary plaintext and ciphertext
+disappear when the Job's private scratch volume disappears. The shared
+[archive pair retention owner](archive_pair_retention.py) prunes older pairs for this backup
+and for the alert-audit backup.
 
 A unique archive goes under `_backups/cvat_backend/periodic/v1/`. Publication requires enabled
 bucket versioning and a private ACL. Its filename includes the complete ciphertext SHA-256. The
@@ -40,9 +42,9 @@ stage and error type, to avoid SDK credential disclosure.
 Each region retains the verified current pair and its newest 29 other complete archive/receipt
 pairs. It preserves all versions of those retained names. Retries can create extra versions
 without creating another archive pair. Pruning names exact object versions and stays inside the
-periodic prefix. It preserves unknown keys, incomplete pairs, and the original October 7
-migration snapshot. A failed capture, encryption, readback, privacy check, or receipt check
-cannot prune prior backups.
+periodic prefix. It preserves unknown keys, unversioned objects, incomplete pairs, and the
+original October 7 migration snapshot. A failed capture, encryption, readback, privacy check,
+or receipt check cannot prune prior backups.
 
 Central read requests retry an HTTP 302 only when its Location exactly equals the original
 HTTPS request URL. The supported reads are bucket versioning, object HEAD, exact-version GET

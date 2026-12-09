@@ -12,7 +12,6 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-import time
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -24,6 +23,7 @@ import psycopg2
 from psycopg2 import sql
 
 from storage.recovery.anonymous_denial import require_anonymous_denial
+from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
 
 PREFIX = "_backups/ihv_alert_audit/v1/"
 # Central answers HTTP 503 Slow Down for short periods under load.
@@ -31,12 +31,22 @@ CENTRAL_BUSY_ATTEMPTS = 5
 BUCKET = "ihv-cenic"
 RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
 ARCHIVE_NAME = re.compile(r"alert-audit-\d{8}T\d{6}Z-[0-9a-f]{8}\.dump\.age\Z")
+RETAINED_BACKUPS = 720
 REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 LOGGER = logging.getLogger(__name__)
 
 
 class _CentralSelfRedirect(ClientError):
     """Identify an exact Central delete redirect before SDK retry handlers run."""
+
+
+SERIES = ArchivePairSeries(
+    bucket=BUCKET,
+    prefix=PREFIX,
+    archive_name=ARCHIVE_NAME,
+    label="audit",
+    delete_redirect_error=_CentralSelfRedirect,
+)
 
 
 def _safe_request_id(value: str) -> str:
@@ -258,68 +268,6 @@ def _put_verified_central_object(client: Any, key: str, expected: bytes | Path) 
         raise ValueError("Central audit object ACL is not private")
 
 
-def retention_plan(
-    versions: list[dict[str, Any]], current: str, keep: int = 720
-) -> list[dict[str, str]]:
-    """Retain the current pair and newest complete pairs; spare unknown and orphan keys."""
-    if keep < 1 or not ARCHIVE_NAME.fullmatch(current):
-        raise ValueError("Invalid audit retention request")
-    groups: dict[str, list[dict[str, str]]] = {}
-    suffixes: dict[str, set[str]] = {}
-    for version in versions:
-        key = version["Key"]
-        if not key.startswith(PREFIX):
-            continue
-        name = key.removeprefix(PREFIX)
-        base = name.removesuffix(".receipt.json")
-        if not ARCHIVE_NAME.fullmatch(base) or not version.get("VersionId"):
-            continue
-        groups.setdefault(base, []).append({"Key": key, "VersionId": version["VersionId"]})
-        if version.get("IsLatest"):
-            suffixes.setdefault(base, set()).add(name.removeprefix(base))
-    complete = {base for base, suffix in suffixes.items() if suffix == {"", ".receipt.json"}}
-    if current not in complete:
-        raise ValueError("Current verified audit backup pair is missing")
-    retained = {current, *sorted(complete - {current}, reverse=True)[: keep - 1]}
-    return [item for base in sorted(complete - retained) for item in groups[base]]
-
-
-def _delete_retained_version(client: Any, version: dict[str, str]) -> None:
-    """Verify exact-version removal before accepting or repeating a Central delete."""
-    key, identity = version.get("Key"), version.get("VersionId")
-    if (
-        set(version) != {"Key", "VersionId"}
-        or not isinstance(key, str)
-        or not key.startswith(PREFIX)
-        or not ARCHIVE_NAME.fullmatch(key.removeprefix(PREFIX).removesuffix(".receipt.json"))
-        or not isinstance(identity, str)
-        or identity in {"", "null"}
-    ):
-        raise ValueError("Invalid audit retention version")
-    for attempt in range(3):
-        redirect = None
-        try:
-            client.delete_object(Bucket=BUCKET, **version)
-        except _CentralSelfRedirect as error:
-            redirect = error
-        try:
-            head = client.head_object(Bucket=BUCKET, **version)
-        except ClientError as error:
-            if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404 and (
-                error.response.get("Error", {}).get("Code")
-                in {"404", "NoSuchKey", "NoSuchVersion", "NotFound"}
-            ):
-                return
-            raise
-        if head.get("VersionId") != identity:
-            raise ValueError("Retention readback returned another version")
-        if redirect is None:
-            raise ValueError("Retention deletion left the selected version present")
-        if attempt == 2:
-            raise redirect
-        time.sleep(0.25 * (attempt + 1))
-
-
 def publish(
     client: Any, archive: Path, receipt: dict[str, Any], region: str
 ) -> dict[str, Any]:
@@ -337,26 +285,14 @@ def publish(
     require_anonymous_denial(f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}")
     result = {**receipt, "region": region, "key": key, "remoteVerified": True, "private": True}
     encoded = (json.dumps(result, sort_keys=True) + "\n").encode()
-    receipt_key = key + ".receipt.json"
+    receipt_key = key + RECEIPT_SUFFIX
     if region == "central":
         _put_verified_central_object(client, receipt_key, encoded)
     else:
         client.put_object(Bucket=BUCKET, Key=receipt_key, Body=encoded, ACL="private")
         verify_object(client, receipt_key, encoded)
-    versions = [
-        v
-        for page in client.get_paginator("list_object_versions").paginate(
-            Bucket=BUCKET, Prefix=PREFIX
-        )
-        for v in page.get("Versions", [])
-    ]
-    removals = retention_plan(versions, name)
-    for version in removals:
-        if region == "central":
-            _delete_retained_version(client, version)
-        else:
-            client.delete_object(Bucket=BUCKET, **version)
-    return {**result, "removedObjectVersions": len(removals)}
+    removed = SERIES.prune(client, name, keep=RETAINED_BACKUPS, region=region)
+    return {**result, "removedObjectVersions": removed}
 
 
 def main() -> None:

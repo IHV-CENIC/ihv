@@ -13,12 +13,12 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import time
 from typing import Any
 from urllib.parse import urlsplit
 
 from storage.recovery import cvat_backend_backup as backend_archive
 from storage.recovery.anonymous_denial import require_anonymous_denial
+from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
 
 
 BUCKET = "ihv-cenic"
@@ -40,6 +40,15 @@ ARCHIVE_NAME = re.compile(
 
 class _CentralDeleteRedirect(RuntimeError):
     """Identify an uncertain exact-version delete before SDK redirect handling."""
+
+
+SERIES = ArchivePairSeries(
+    bucket=BUCKET,
+    prefix=PREFIX,
+    archive_name=ARCHIVE_NAME,
+    label="backend",
+    delete_redirect_error=_CentralDeleteRedirect,
+)
 
 
 def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
@@ -74,43 +83,6 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
             raise RuntimeError("Central read self-redirect limit exceeded")
         return 0.25 * attempts
     return None
-
-
-def _delete_retained_version(client: Any, version: dict[str, str]) -> None:
-    """Confirm exact-version absence before accepting or repeating a Central delete."""
-    key, identity = version.get("Key"), version.get("VersionId")
-    if (
-        set(version) != {"Key", "VersionId"}
-        or not isinstance(key, str)
-        or not key.startswith(PREFIX)
-        or not ARCHIVE_NAME.fullmatch(key.removeprefix(PREFIX).removesuffix(".receipt.json"))
-        or not isinstance(identity, str)
-        or identity in {"", "null"}
-    ):
-        raise ValueError("Invalid backend retention version")
-    for attempt in range(3):
-        redirect = None
-        try:
-            client.delete_object(Bucket=BUCKET, **version)
-        except _CentralDeleteRedirect as error:
-            redirect = error
-        try:
-            head = client.head_object(Bucket=BUCKET, **version)
-        except Exception as error:
-            response = getattr(error, "response", {})
-            if response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404 and (
-                response.get("Error", {}).get("Code")
-                in {"404", "NoSuchKey", "NoSuchVersion", "NotFound"}
-            ):
-                return
-            raise
-        if head.get("VersionId") != identity:
-            raise ValueError("Backend retention readback returned another version")
-        if redirect is None:
-            raise ValueError("Backend retention deletion left the selected version present")
-        if attempt == 2:
-            raise redirect
-        time.sleep(0.25 * (attempt + 1))
 
 
 def encrypt(archive: Path, recipient: Path, destination: Path) -> None:
@@ -156,28 +128,6 @@ def verify_object(client: Any, key: str, version: str, expected: bytes | Path) -
         raise ValueError("Backend regional readback differs")
 
 
-def retention_plan(versions: list[dict[str, Any]], current: str) -> list[dict[str, str]]:
-    """Select older complete owned pairs, preserving unknown and incomplete objects."""
-    groups: dict[str, list[dict[str, str]]] = {}
-    latest: dict[str, set[str]] = {}
-    for version in versions:
-        key = version["Key"]
-        if not key.startswith(PREFIX) or version.get("VersionId") in {None, "null"}:
-            continue
-        name = key.removeprefix(PREFIX)
-        archive = name.removesuffix(".receipt.json")
-        if not ARCHIVE_NAME.fullmatch(archive):
-            continue
-        groups.setdefault(archive, []).append({"Key": key, "VersionId": version["VersionId"]})
-        if version.get("IsLatest"):
-            latest.setdefault(archive, set()).add(name.removeprefix(archive))
-    complete = {name for name, suffixes in latest.items() if suffixes == {"", ".receipt.json"}}
-    if current not in complete:
-        raise ValueError("Current verified backend pair is missing")
-    keep = {current, *sorted(complete - {current}, reverse=True)[: RETAINED_BACKUPS - 1]}
-    return [version for name in sorted(complete - keep) for version in groups[name]]
-
-
 def publish(
     client: Any, archive: Path, rows: list[dict[str, Any]], region: str
 ) -> dict[str, Any]:
@@ -218,25 +168,14 @@ def publish(
     }
     encoded = json.dumps(receipt, sort_keys=True).encode()
     result = client.put_object(
-        Bucket=BUCKET, Key=key + ".receipt.json", Body=encoded, ACL="private", IfNoneMatch="*"
+        Bucket=BUCKET, Key=key + RECEIPT_SUFFIX, Body=encoded, ACL="private", IfNoneMatch="*"
     )
     receipt_version = result.get("VersionId")
     if not receipt_version or receipt_version == "null":
         raise ValueError("Backend receipt has no version identity")
-    verify_object(client, key + ".receipt.json", receipt_version, encoded)
-    versions = [
-        version
-        for page in client.get_paginator("list_object_versions").paginate(
-            Bucket=BUCKET, Prefix=PREFIX
-        )
-        for version in page.get("Versions", [])
-    ]
-    for item in retention_plan(versions, archive.name):
-        if region == "central":
-            _delete_retained_version(client, item)
-        else:
-            client.delete_object(Bucket=BUCKET, **item)
+    verify_object(client, key + RECEIPT_SUFFIX, receipt_version, encoded)
+    SERIES.prune(client, archive.name, keep=RETAINED_BACKUPS, region=region)
     return receipt
 
 
-__all__ = ["encrypt", "publish", "retention_plan", "verify_object"]
+__all__ = ["SERIES", "encrypt", "publish", "verify_object"]

@@ -123,7 +123,7 @@ def test_retention_protects_current_pair_recent_history_and_unknown_files() -> N
         {"Key": backup.PREFIX + "unrecognized", "VersionId": "foreign", "IsLatest": True},
         {"Key": "other/" + names[1], "VersionId": "outside", "IsLatest": True},
     ]
-    removed = backup.retention_plan(versions, current, keep=3)
+    removed = backup.SERIES.retention_plan(versions, current, keep=3)
     assert {v["Key"] for v in removed} == {
         backup.PREFIX + name + suffix
         for name in names[1:6]
@@ -150,7 +150,7 @@ def test_retention_refuses_missing_current_pair_or_invalid_request(
 ) -> None:
     """Require a complete current pair before any deletion can be planned."""
     with pytest.raises(ValueError):
-        backup.retention_plan([], current, keep)
+        backup.SERIES.retention_plan([], current, keep)
 
 
 @pytest.mark.parametrize("actual", [b"truncated", b"incorrect content"])
@@ -344,11 +344,8 @@ def test_publish_requires_private_archive_and_verified_receipt_before_retention(
         raise urllib.error.HTTPError("https://test", status, "denied", {}, None)
 
     monkeypatch.setattr(urllib.request, "urlopen", anonymous)
-    monkeypatch.setattr(backup.time, "sleep", waits.append)
-    plan = backup.retention_plan
-    monkeypatch.setattr(
-        backup, "retention_plan", lambda versions, current: plan(versions, current, keep=2)
-    )
+    monkeypatch.setattr(anonymous_denial.time, "sleep", waits.append)
+    monkeypatch.setattr(backup, "RETAINED_BACKUPS", 2)
     if privacy_statuses[-1] == 403 and not corrupt_receipt:
         result = backup.publish(Client(), archive, {}, "east")
         assert result["remoteVerified"] is True and result["removedObjectVersions"] == 2
