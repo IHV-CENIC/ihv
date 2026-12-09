@@ -304,7 +304,10 @@ done.
     Wait: the next coordinated restart of each other CNPG Cluster consumer.
   - [SKIP] Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity
     block the original workload checks. At 22:34 UTC on December 3, all three still had the
-    `nautilus.io/issue` taint, and Haosu-22 also had a `self-node-remediation` taint.
+    `nautilus.io/issue` taint, and Haosu-22 also had a `self-node-remediation` taint. At 07:45
+    UTC on December 9 Chase CI 01 had no `nautilus.io/issue` taint, but it had the
+    `nvidia.com/gpu=nodeshutdown` taint and 0 allocatable GPUs. Haosu-21 and Haosu-22 still had
+    the `nautilus.io/issue` taint and 0 allocatable GPUs.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md) Blocker: the
     `nautilus.io/issue` taints and GPU capacity block the original workload checks. Only the
     platform can remove the taints.
