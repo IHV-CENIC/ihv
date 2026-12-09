@@ -9,7 +9,12 @@ import pytest
 
 from ingestion.dagster.dagster_cluster_smoke import ready_sorting_candidate_ids
 from ingestion.dagster.dagster_cluster_smoke_payloads import cluster_smoke_preview
-from ingestion.dagster.dagster_production_workflow import production_ingestion_result
+from ingestion.dagster import dagster_production_payloads as payloads
+from ingestion.dagster.dagster_production_results import (
+    ProductionStageOutputs,
+    production_ingestion_result_from_stage_outputs,
+)
+from ingestion.dagster.dagster_stage_outputs import report_stage_output
 
 
 def test_cluster_smoke_payload_helpers_are_readable(tmp_path: Path) -> None:
@@ -64,7 +69,7 @@ def test_production_ingestion_payload_writes_intermediate_reports(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The production payload helper should chain existing report builders."""
+    """Each stage payload passes its report path and settings to the next builder."""
 
     intake_path = tmp_path / "intake.json"
     intake_path.write_text(json.dumps({"sets": []}), encoding="utf-8")
@@ -172,7 +177,34 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         fake_publish,
     )
 
-    result = production_ingestion_result(config, intake_report_path=str(intake_path))
+    spatial = payloads.spatial_classification_report_output(
+        config, intake_report_path=str(intake_path)
+    )
+    organized = payloads.asset_organization_report_output(
+        config, spatial_report_path=str(spatial[0])
+    )
+    derivatives = payloads.derivative_generation_report_output(
+        config, organized_report_path=str(organized[0])
+    )
+    storage = payloads.storage_location_report_output(
+        config, derivative_report_path=str(derivatives[0])
+    )
+    registration = payloads.stac_registration_report_output(
+        config, derivative_report_path=str(derivatives[0])
+    )
+    publish = payloads.publish_report_output(config, registration_report=registration[1])
+    result = production_ingestion_result_from_stage_outputs(
+        config,
+        ProductionStageOutputs(
+            intake_report_path=str(intake_path),
+            spatial=report_stage_output(*spatial),
+            organization=report_stage_output(*organized),
+            derivative=report_stage_output(*derivatives),
+            storage=report_stage_output(*storage),
+            registration=report_stage_output(*registration),
+            publish=report_stage_output(*publish),
+        ),
+    )
 
     assert seen == {
         "spatial": (

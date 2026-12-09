@@ -38,10 +38,10 @@ def test_dagster_production_payloads_exposes_only_stage_operations() -> None:
     }
 
 
-def test_dagster_production_workflow_and_results_have_direct_owners() -> None:
-    """Keep effectful stage execution separate from pure final-result shaping."""
+def test_dagster_production_results_have_a_direct_owner() -> None:
+    """Keep pure final-result shaping apart from the effectful stage builders."""
 
-    from ingestion.dagster import dagster_production_results, dagster_production_workflow
+    from ingestion.dagster import dagster_production_results
 
     for name in (
         "asset_organization_report_output",
@@ -62,19 +62,6 @@ def test_dagster_production_workflow_and_results_have_direct_owners() -> None:
         "ProductionStageOutputs",
         "production_ingestion_result_from_stage_outputs",
     }
-    for name in (
-        "ProductionStageOutputs",
-        "asset_organization_report_output",
-        "derivative_generation_report_output",
-        "production_ingestion_result_from_stage_outputs",
-        "publish_report_output",
-        "report_stage_output",
-        "spatial_classification_report_output",
-        "stac_registration_report_output",
-        "storage_location_report_output",
-    ):
-        assert name not in dagster_production_workflow.__dict__
-    assert dagster_production_workflow.__all__ == ["production_ingestion_result"]
     assert not Path("ingestion/dagster_pipeline_results.py").exists()
 
 

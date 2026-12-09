@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Deleted `ingestion/dagster/dagster_production_workflow.py`. Its standalone
+  `production_ingestion_result` ran the six production report stages in order, but no code,
+  command, notebook, or image called it. Only one test did. The Dagster production job runs the
+  same stages through its own assets. The payload test now calls the six stage payload
+  functions and the result shaper directly, with every earlier assertion kept.
+  `ingestion/README.md` and `map/EXTRACTION.md` no longer name the helper.
 - Ran the full gate after slice 10 of the simplify pass. `make test` passes with 8,062 general
   tests, the same 9 skips as after slice 5, and 175 Dagster tests. Markdownlint still fails
   only on the stop line at `map/TODO.md:710`, which waits for the user's choice. Prettier,

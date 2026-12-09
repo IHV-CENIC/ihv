@@ -396,10 +396,8 @@ The root validation gate runs every `test_map_ingestion_dagster_*` module in tha
 environment and excludes the same modules from general pytest discovery, so dependency
 separation does not create skipped or duplicate coverage.
 
-Production result ownership is direct as well. `dagster_production_workflow.py` owns sequential
-execution of the six effectful report stages for the standalone helper, while
-`dagster_production_results.py` owns the typed materialized-stage contract and pure final
-summary/path shaping used by the stage-eight asset.
+Production result ownership is direct as well. `dagster_production_results.py` owns the typed
+materialized-stage contract and pure final summary/path shaping used by the stage-eight asset.
 
 ### Spatial and metadata ownership
 
@@ -451,17 +449,17 @@ GPS parsers, altitude samples, and coordinate sampling remain independent owners
 ### Artifacts, commands, and processing owners
 
 `dagster_stage_outputs.py` owns the detached report-path and summary projection shared by
-production workflow results, production and standalone materializations, specialized sorted
-report assets, parallel report merges, and file-backed report reconstruction without importing
-Dagster. `dagster_stage_metadata.py` owns the common path, summary, and preview metadata shared
-by production, standalone, sorted-parallel, and unsorted-parallel materializations. Parallel
-merge owners retain their specialized metadata and full report outputs.
-`dagster_artifact_io.py` owns local/S3 location normalization, stable local JSON persistence,
-remote dispatch, and best-effort optional-cache behavior. `dagster_artifact_s3.py` owns S3 JSON
-transfer, same-parent batch downloads, final report publication, endpoint selection, and
-bounded AWS CLI retries. Review-action, mismatch-correction, and parallel report publishers
-import that transport directly instead of routing publication through the generic IO owner.
-File-backed ingestion report, approval, manifest, and summary consumers use repository-wide
+production and standalone materializations, specialized sorted report assets, parallel report
+merges, and file-backed report reconstruction without importing Dagster.
+`dagster_stage_metadata.py` owns the common path, summary, and preview metadata shared by
+production, standalone, sorted-parallel, and unsorted-parallel materializations. Parallel merge
+owners retain their specialized metadata and full report outputs. `dagster_artifact_io.py` owns
+local/S3 location normalization, stable local JSON persistence, remote dispatch, and
+best-effort optional-cache behavior. `dagster_artifact_s3.py` owns S3 JSON transfer,
+same-parent batch downloads, final report publication, endpoint selection, and bounded AWS CLI
+retries. Review-action, mismatch-correction, and parallel report publishers import that
+transport directly instead of routing publication through the generic IO owner. File-backed
+ingestion report, approval, manifest, and summary consumers use repository-wide
 `common.io.json_helpers.load_json_object`, so every local workflow rejects a non-object
 document at the same boundary before applying report-specific policy. Its non-copying
 `mapping_or_empty` adapter owns tolerant nested-object traversal for ingestion reports, all

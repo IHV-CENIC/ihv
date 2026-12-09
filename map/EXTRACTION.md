@@ -31,9 +31,8 @@ Kubernetes resource profile rather than inheriting the generic report-job cap: `
 requests 16 CPU and 32 GiB for 16 workers, and the pod releases that allocation immediately
 after the run completes. In Dagster, the production job exposes each report step as a numbered
 stage asset so operators can see the sequence before and after a run.
-`dagster_production_workflow` owns sequential execution for the standalone report-chain helper.
-`dagster_production_results` separately shapes the already-materialized stage outputs used by
-the final asset without invoking report builders.
+`dagster_production_results` shapes the already-materialized stage outputs used by the final
+asset without invoking report builders.
 
 The checked-in definitions assemble 10 explicit named jobs, 20 assets, 3 schedules, and 2
 sensors. Module `dagster_asset_jobs` owns the ordered jobs. Module `dagster_schedules` owns
