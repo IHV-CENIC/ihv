@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from sensors.reporting.data import read_time
-from sensors.reporting.prepare_sheets import excel_day
+from sensors.reporting.workbook_sheets import excel_day
 
 
 def verify_daily(analysis: Path, native: dict, *, tolerance: float = 1e-9) -> dict:

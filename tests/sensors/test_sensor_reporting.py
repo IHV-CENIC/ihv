@@ -14,7 +14,7 @@ from sensors.reporting.data import (
     rain_events,
 )
 from common.io.file_hashes import sha256_file
-from sensors.reporting.prepare_sheets import prepare
+from sensors.reporting.prepare_sheets import comparison_dates, prepare
 from sensors.reporting.assemble import document_requests, utf16_length
 from sensors.reporting.tables import build_tables
 import json
@@ -341,3 +341,51 @@ def test_observation_counts_expose_sparse_hours_without_changing_values(tmp_path
     assert soil_row[1:] == ["5", "4", "1", "3 / 49", "0.08", "0.00"]
     workbook = prepare(output, pre_date="2026-11-01", post_date="2026-11-02")
     assert workbook["sheets"]["Completeness"]["values"] == table
+
+
+def _rain_events() -> pd.DataFrame:
+    """Return two substantial events and one larger event that is not substantial."""
+    return pd.DataFrame(
+        dict(
+            substantial=[True, True, False],
+            recorded_mm=[5.0, 12.0, 30.0],
+            # 05:00 UTC on November 5 is 21:00 Pacific time on November 4.
+            start=["2026-11-02T18:00:00Z", "2026-11-05T05:00:00Z", "2026-11-08T00:00:00Z"],
+        )
+    )
+
+
+def test_comparison_days_bracket_the_largest_substantial_rain_in_local_time():
+    """Start the day before the event's local day and end seven days after it."""
+    stop = "2026-11-20T00:00:00-08:00"
+    dates = [f"2026-11-{day:02d}" for day in range(1, 20)]
+    assert comparison_dates(stop, _rain_events(), dates, None, None) == (
+        "2026-11-03",
+        "2026-11-11",
+    )
+    assert comparison_dates(stop, _rain_events(), dates, "2026-11-01", None) == (
+        "2026-11-01",
+        "2026-11-11",
+    )
+
+
+def test_comparison_end_stops_at_the_last_full_day():
+    """Use the last full day when the period ends within seven days of the rain."""
+    stop = "2026-11-08T00:00:00-08:00"
+    dates = [f"2026-11-{day:02d}" for day in range(1, 8)]
+    assert comparison_dates(stop, _rain_events(), dates, None, None) == (
+        "2026-11-03",
+        "2026-11-07",
+    )
+
+
+def test_comparison_days_need_rain_or_ordered_selected_days():
+    """Refuse to guess without substantial rain, and refuse reversed or outside days."""
+    stop = "2026-11-08T00:00:00-08:00"
+    dates = [f"2026-11-{day:02d}" for day in range(1, 8)]
+    no_rain = _rain_events().assign(substantial=False)
+    with pytest.raises(ValueError, match="no substantial rain"):
+        comparison_dates(stop, no_rain, dates, "2026-11-02", None)
+    for pre_date, post_date in [("2026-11-05", "2026-11-02"), ("2026-11-02", "2026-11-09")]:
+        with pytest.raises(ValueError, match="ordered days inside the selected period"):
+            comparison_dates(stop, no_rain, dates, pre_date, post_date)

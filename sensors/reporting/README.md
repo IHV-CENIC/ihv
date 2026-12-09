@@ -133,6 +133,9 @@ MPLCONFIGDIR=tmp/sensor-report/mpl .venv/bin/python -m sensors.reporting.prepare
 The workbook contains accepted hourly summaries. Raw exported rows remain in the hashed
 snapshot. Excel or Google Sheets calculates the daily formulas from the imported hourly cells.
 UTC hour keys preserve both instances of the repeated local hour at daylight-saving fallback.
+`workbook_sheets.py` builds the source, formula, chart data, inventory, and ReadMe sheets.
+`prepare_sheets.py` chooses the comparison days, assembles the workbook, and binds chart
+requests.
 
 Import the workbook with the Google Drive connector using `native_google_sheets`. Read back its
 metadata and save the spreadsheet resource as JSON. Then bind chart requests to the observed

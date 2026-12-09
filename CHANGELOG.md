@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Split the 310-line `prepare` in `sensors/reporting/prepare_sheets.py` into one builder per
+  workbook sheet. The new `sensors/reporting/workbook_sheets.py` builds the hourly source,
+  daily formulas, overview, both chart data sheets, inventory, and ReadMe, and holds the shared
+  cell helpers. `prepare_sheets.py` keeps `comparison_dates`, the orchestrating `prepare`,
+  chart request binding, and the command. A golden comparison on the same analysis inputs found
+  `workbook-input.json` and the chart requests identical. New tests cover the comparison-day
+  rule, including the local day of a rain event that starts in the evening.
 - Deleted `ingestion/dagster/dagster_production_workflow.py`. Its standalone
   `production_ingestion_result` ran the six production report stages in order, but no code,
   command, notebook, or image called it. Only one test did. The Dagster production job runs the
