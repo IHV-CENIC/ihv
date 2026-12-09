@@ -3,7 +3,7 @@
 
 Only critical series get immediate failing and recovery messages. Warning series go to the
 four-hourly digest in :mod:`k8s.monitoring.prometheus_alert_digest`. Failure capture still
-covers every firing series. :mod:`k8s.monitoring.prometheus_alert_routing` owns that policy.
+covers every firing series. :mod:`k8s.monitoring.prometheus_alert_contract` owns that policy.
 """
 
 from __future__ import annotations
@@ -22,12 +22,18 @@ from k8s.failure_logging.k8s_failure_alert_state import (
 from k8s.failure_logging.k8s_failure_alert_state_kubernetes import (
     KubernetesAnnotationStateStore,
 )
-from common.config.environment import comma_separated_env, text_env
+from common.config.environment import text_env
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_poll_state
 from k8s.monitoring import prometheus_alert_query
-from k8s.monitoring import prometheus_alert_routing
 from k8s.monitoring import prometheus_terminal_job_alerts
+from k8s.monitoring.prometheus_alert_query import (
+    DEFAULT_ALERT_TEAM,
+    alert_namespace,
+    alert_namespaces,
+    alert_team,
+    bridge_state_owner,
+)
 from k8s.monitoring.prometheus_failure_capture import (
     capture_job_failure_alerts,
     controller_event_cursor,
@@ -44,53 +50,17 @@ from k8s.failure_logging.send_k8s_failure_alert import (
 )
 
 
-DEFAULT_NAMESPACE = "nrp-thingsboard"
-DEFAULT_NAMESPACES = ("nrp-thingsboard",)
-DEFAULT_TEAM = "ihv"
-DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-email"
 BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
 BRIDGE_RESOURCE_NAME = "prometheus-api"
-
-
-def _namespace() -> str:
-    """Return the namespace recorded on every bridged alert."""
-
-    return text_env("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_NAMESPACE)
-
-
-def _namespaces() -> tuple[str, ...]:
-    """Return the nonempty, de-duplicated alert namespaces in configured order."""
-
-    namespaces = comma_separated_env(
-        "PROMETHEUS_ALERT_NAMESPACES",
-        DEFAULT_NAMESPACES,
-        blank_as_missing=True,
-        deduplicate=True,
-    )
-    if not namespaces:
-        raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")
-    return namespaces
-
-
-def _team() -> str:
-    """Return the team recorded on every bridged alert."""
-
-    return text_env("PROMETHEUS_ALERT_TEAM", DEFAULT_TEAM)
-
-
-def _state_owner_name() -> str:
-    """Return the CronJob that owns the shared alert-state annotation."""
-
-    return text_env("PROMETHEUS_ALERT_STATE_OWNER", DEFAULT_STATE_OWNER_NAME)
 
 
 def _state_store() -> KubernetesAnnotationStateStore:
     """Return the CronJob-backed shared transition-state store."""
 
     return KubernetesAnnotationStateStore.from_environment(
-        namespace=_namespace(),
+        namespace=alert_namespace(),
         resource_type="cronjob",
-        resource_name=_state_owner_name(),
+        resource_name=bridge_state_owner(),
     )
 
 
@@ -98,47 +68,10 @@ def _fetch_alerts() -> list[dict[str, Any]]:
     """Fetch firing IHV alerts through the bounded scoped-query owner."""
 
     alerts = prometheus_alert_query.fetch_firing_alerts(
-        namespaces=_namespaces(),
-        team=_team(),
+        namespaces=alert_namespaces(),
+        team=alert_team(),
     )
     return prometheus_terminal_job_alerts.confirm_failures(alerts)
-
-
-def _migrate_routing_state(
-    store: KubernetesAnnotationStateStore,
-    state: dict[str, Any],
-    *,
-    current: Mapping[tuple[str, str], dict[str, Any]],
-    namespaces: tuple[str, ...],
-) -> bool:
-    """Clear warning states from before severity routing once, without recovery messages.
-
-    Returns:
-        Whether recovery may run in this poll. It may not while the migration is pending,
-        because a stopped warning series would otherwise get a recovery message.
-    """
-
-    if not prometheus_alert_routing.migration_pending(state):
-        return True
-    try:
-        cleared = prometheus_alert_routing.migrate_state(
-            state,
-            current=current,
-            namespaces=namespaces,
-            read_rules=lambda: prometheus_alert_query.fetch_alert_rules(
-                namespaces=namespaces, team=_team()
-            ),
-        )
-    except Exception as exc:
-        print(
-            "WARNING: Alert routing migration needs the scoped rule read. Recovery waits for "
-            f"the next poll: {type(exc).__name__}: {exc}",
-            file=sys.stderr,
-        )
-        return False
-    store.write(state)
-    print(f"Cleared {len(cleared)} non-critical alert states without recovery messages.")
-    return True
 
 
 def _send_transition(
@@ -167,17 +100,17 @@ def _send_transition(
         The shared transition sender's exit code.
     """
 
-    alert_namespace = namespace or _namespace()
+    state_namespace = alert_namespace()
     transition = AlertTransition(
         resource_type=resource_type,
         resource_name=resource_name,
-        namespace=alert_namespace,
+        namespace=namespace or state_namespace,
         status=status,
         reason=reason,
         details_file=details_file,
-        state_owner_namespace=_namespace(),
+        state_owner_namespace=state_namespace,
         state_owner_resource_type="cronjob",
-        state_owner_resource_name=_state_owner_name(),
+        state_owner_resource_name=bridge_state_owner(),
     )
     if details is not None:
         return _send_transition_with_json_details(transition, details)
@@ -191,13 +124,13 @@ def _validate_delivery() -> int:
         AlertTransition(
             resource_type="prometheus-alert-validation",
             resource_name="intentional-delivery-test",
-            namespace=_namespace(),
+            namespace=alert_namespace(),
             reason="Intentional SMTP delivery validation; no production alert fired.",
         ),
         AlertTransition(
             resource_type="prometheus-alert-validation",
             resource_name="intentional-delivery-test",
-            namespace=_namespace(),
+            namespace=alert_namespace(),
             status=STATUS_OK,
             reason="Intentional SMTP delivery validation completed successfully.",
         ),
@@ -222,7 +155,7 @@ def _record_query_outage(
     if (
         previous_status(
             state,
-            namespace=_namespace(),
+            namespace=alert_namespace(),
             resource_type=BRIDGE_RESOURCE_TYPE,
             resource_name=BRIDGE_RESOURCE_NAME,
         )
@@ -270,14 +203,14 @@ def run_bridge() -> int:
     outage: Exception | None = None
     namespaces: tuple[str, ...] = ()
     try:
-        namespaces = _namespaces()
+        namespaces = alert_namespaces()
         alerts = _fetch_alerts()
     except Exception as exc:
         outage = exc
         if not namespaces:
             return _record_query_outage(store, state, exc)
         alerts = prometheus_terminal_job_alerts.outage_failures(
-            exc, namespaces=namespaces, team=_team()
+            exc, namespaces=namespaces, team=alert_team()
         )
 
     if outage is None:
@@ -287,7 +220,7 @@ def run_bridge() -> int:
         if (
             previous_status(
                 state,
-                namespace=_namespace(),
+                namespace=alert_namespace(),
                 resource_type=BRIDGE_RESOURCE_TYPE,
                 resource_name=BRIDGE_RESOURCE_NAME,
             )
@@ -304,7 +237,7 @@ def run_bridge() -> int:
     current = prometheus_alert_contract.firing_alerts(
         alerts,
         namespaces=namespaces,
-        team=_team(),
+        team=alert_team(),
     )
     if prometheus_terminal_job_alerts.retain_pending_deliveries(current, state):
         store.write(state)
@@ -319,7 +252,7 @@ def run_bridge() -> int:
     capture_failed = False
     if capture_enabled:
         controller_events = None
-        if "ihv-cenic" in namespaces and _team() == DEFAULT_TEAM:
+        if "ihv-cenic" in namespaces and alert_team() == DEFAULT_ALERT_TEAM:
             try:
                 controller_events = controller_failure_alerts(
                     cursor=controller_event_cursor(state)
@@ -335,16 +268,13 @@ def run_bridge() -> int:
         )
     if outage is not None and not current:
         return outage_result or int(capture_failed)
-    recovery_allowed = outage is None and _migrate_routing_state(
-        store, state, current=current, namespaces=namespaces
-    )
-    immediate = prometheus_alert_routing.immediate_alerts(current)
+    immediate = prometheus_alert_contract.immediate_alerts(current)
     previous = prometheus_alert_contract.previous_firing_alerts(
         state,
         namespaces=namespaces,
     )
     recoveries: set[tuple[str, str]] = set()
-    if recovery_allowed:
+    if outage is None:
         # Every firing series counts as present, so a series whose rule became a warning
         # keeps its failing record and recovers only when it stops.
         recoveries, recovery_state_changed = prometheus_alert_poll_state.confirmed_recoveries(
@@ -355,7 +285,7 @@ def run_bridge() -> int:
         if recoveries:
             try:
                 recoveries = prometheus_alert_query.confirm_resolved_alerts(
-                    recoveries, namespaces=namespaces, team=_team()
+                    recoveries, namespaces=namespaces, team=alert_team()
                 )
             except Exception as exc:
                 print(

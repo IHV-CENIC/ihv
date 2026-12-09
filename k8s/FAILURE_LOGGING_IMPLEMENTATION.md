@@ -207,14 +207,15 @@ The ThingsBoard/InfluxDB Prometheus bridge uses the shared failure runtime image
 `nrp-thingsboard` and mirrors those SMTP values into `ihv-prometheus-email-smtp`. Its logical
 `prometheus-alert` identities use `--state-owner-*` arguments so each alert series retains
 independent transition state on the single `ihv-prometheus-alert-email` CronJob annotation.
-`prometheus_alert_contract.py` owns pure series identity, filtering, prior-state selection, and
-operator reasons. `prometheus_alert_query.py` owns scoped PromQL/rule transport, parsing,
-annotation enrichment, and bounded retries. `prometheus_alert_email_bridge.py` retains SMTP,
-outage, and CLI orchestration. `prometheus_alert_poll_state.py` keeps the consecutive-failure
-and recovery-confirmation counts. `prometheus_alert_routing.py` sends only critical series to
-immediate messages. `prometheus_alert_digest.py` and `send_k8s_alert_digest.py` send the other
-series in one audited digest every four hours. `prometheus_alert_history.py` reads the alert
-history for that digest. The failure runtime image includes all of these owners.
+`prometheus_alert_contract.py` owns pure series identity, filtering, severity routing,
+prior-state selection, and operator reasons. It selects only critical series for immediate
+messages. `prometheus_alert_query.py` owns the alert scope settings, scoped PromQL/rule
+transport, parsing, annotation enrichment, and bounded retries.
+`prometheus_alert_email_bridge.py` retains SMTP, outage, and CLI orchestration.
+`prometheus_alert_poll_state.py` keeps the consecutive-failure and recovery-confirmation
+counts. `prometheus_alert_digest.py` and `send_k8s_alert_digest.py` send the other series in
+one audited digest every four hours. `prometheus_alert_history.py` reads the alert history for
+that digest. The failure runtime image includes all of these owners.
 
 The Prometheus bridge, Mac external cluster monitor, and local archive watchdog route their
 explicit delivery-test commands through `send_delivery_validation_pair` in

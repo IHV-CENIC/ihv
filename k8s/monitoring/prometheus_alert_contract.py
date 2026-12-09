@@ -1,4 +1,9 @@
-"""Define pure Prometheus alert-series identity and transition policy."""
+"""Define pure Prometheus alert-series identity, severity routing, and transition policy.
+
+Only ``severity="critical"`` series get immediate failing and recovery messages from the
+bridge. Every other series goes to the four-hourly digest in
+:mod:`k8s.monitoring.prometheus_alert_digest`. Failure capture ignores this routing.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,7 @@ from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING
 
 
 ALERT_RESOURCE_TYPE = "prometheus-alert"
+IMMEDIATE_SEVERITY = "critical"
 _TERMINAL_JOB = re.compile(
     r"IHVBatchJobFailed\[job_name=([a-z0-9-]{1,253}),job_uid=([A-Za-z0-9-]{1,128})\]"
 )
@@ -97,6 +103,35 @@ def firing_alerts(
     return selected
 
 
+def is_immediate(alert: Mapping[str, Any]) -> bool:
+    """Return whether one alert gets immediate failing and recovery messages.
+
+    Args:
+        alert: Prometheus alert object with its labels.
+
+    Returns:
+        ``True`` only when the alert's ``severity`` label is ``critical``.
+    """
+
+    labels = alert.get("labels")
+    return isinstance(labels, Mapping) and labels.get("severity") == IMMEDIATE_SEVERITY
+
+
+def immediate_alerts(
+    alerts: Mapping[tuple[str, str], dict[str, Any]],
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """Select the firing series that get immediate messages.
+
+    Args:
+        alerts: Firing alert objects keyed by series identity.
+
+    Returns:
+        The critical subset, keyed by the same identities.
+    """
+
+    return {identity: alert for identity, alert in alerts.items() if is_immediate(alert)}
+
+
 def previous_firing_alerts(
     state: Mapping[str, Any],
     *,
@@ -149,9 +184,12 @@ def alert_reason(alert: Mapping[str, Any]) -> str:
 
 __all__ = [
     "ALERT_RESOURCE_TYPE",
+    "IMMEDIATE_SEVERITY",
     "alert_reason",
     "alert_resource_name",
     "alert_series_key",
     "firing_alerts",
+    "immediate_alerts",
+    "is_immediate",
     "previous_firing_alerts",
 ]

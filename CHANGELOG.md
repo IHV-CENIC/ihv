@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Retire the finished alert-routing state migration. On December 9 the live bridge state held
+  its `prometheus_alert_routing` marker, so the migration cannot run again. The critical-only
+  rule moves into `prometheus_alert_contract`, and this change deletes
+  `prometheus_alert_routing.py` and the five migration tests. The bridge and the digest now
+  read one set of scope settings and the bridge CronJob name from `prometheus_alert_query`. The
+  bridge and terminal-Job tests share one in-memory state store in `tests/support`.
 - Pin the East mirror writer and reader to `ihv-s3-mirror` image `38890a03` from commit
   `f5727a11`. Its smoke Job passed with one file in each batch, and a guarded JSON patch
   changed only the image of the live CronJob `ihv-data-mirror-east` at 15:21 UTC.

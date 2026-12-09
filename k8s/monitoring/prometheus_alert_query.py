@@ -24,6 +24,64 @@ from k8s.monitoring import prometheus_alert_contract
 
 DEFAULT_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
 DEFAULT_RULES_URL = "https://prometheus.nrp-nautilus.io/api/v1/rules"
+DEFAULT_ALERT_NAMESPACE = "nrp-thingsboard"
+DEFAULT_ALERT_TEAM = "ihv"
+BRIDGE_CRONJOB = "ihv-prometheus-alert-email"
+
+
+def alert_namespace() -> str:
+    """Return the namespace that records bridge and digest alerts and holds their state.
+
+    Returns:
+        ``PROMETHEUS_ALERT_NAMESPACE``, or ``nrp-thingsboard`` when it is not set.
+    """
+
+    return text_env("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_ALERT_NAMESPACE)
+
+
+def alert_namespaces() -> tuple[str, ...]:
+    """Return the monitored alert namespaces in configured order, without duplicates.
+
+    A blank setting selects the default namespace.
+
+    Returns:
+        The namespaces from ``PROMETHEUS_ALERT_NAMESPACES``.
+
+    Raises:
+        ValueError: If the setting names no namespace.
+    """
+
+    namespaces = comma_separated_env(
+        "PROMETHEUS_ALERT_NAMESPACES",
+        (DEFAULT_ALERT_NAMESPACE,),
+        blank_as_missing=True,
+        deduplicate=True,
+    )
+    if not namespaces:
+        raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")
+    return namespaces
+
+
+def alert_team() -> str:
+    """Return the team label that every monitored alert must carry.
+
+    Returns:
+        ``PROMETHEUS_ALERT_TEAM``, or ``ihv`` when it is not set.
+    """
+
+    return text_env("PROMETHEUS_ALERT_TEAM", DEFAULT_ALERT_TEAM)
+
+
+def bridge_state_owner() -> str:
+    """Return the bridge CronJob that holds the shared alert-state annotation.
+
+    The scoped alert query also excludes this CronJob's own alerts.
+
+    Returns:
+        ``PROMETHEUS_ALERT_STATE_OWNER``, or :data:`BRIDGE_CRONJOB` when it is not set.
+    """
+
+    return text_env("PROMETHEUS_ALERT_STATE_OWNER", BRIDGE_CRONJOB)
 
 
 class PrometheusAlertQueryUnavailable(RuntimeError):
@@ -58,13 +116,8 @@ class PrometheusAlertQuerySettings:
 
         if not namespaces:
             raise ValueError("at least one Prometheus alert namespace is required")
-        state_owner_name = text_env(
-            "PROMETHEUS_ALERT_STATE_OWNER",
-            "ihv-prometheus-alert-email",
-        )
-
         query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or scoped_alert_query(
-            namespaces, team, excluded_cronjob=state_owner_name
+            namespaces, team, excluded_cronjob=bridge_state_owner()
         )
         # Generic cross-namespace rules inherit ``namespace`` from their result series, so
         # the rule definition itself has no static namespace label. Team ownership remains a
@@ -437,8 +490,15 @@ def fetch_alert_rules(*, namespaces: Sequence[str], team: str) -> list[dict[str,
 
 
 __all__ = [
+    "BRIDGE_CRONJOB",
+    "DEFAULT_ALERT_NAMESPACE",
+    "DEFAULT_ALERT_TEAM",
     "PrometheusAlertQuerySettings",
     "PrometheusAlertQueryUnavailable",
+    "alert_namespace",
+    "alert_namespaces",
+    "alert_team",
+    "bridge_state_owner",
     "confirm_resolved_alerts",
     "fetch_alert_rules",
     "fetch_firing_alerts",

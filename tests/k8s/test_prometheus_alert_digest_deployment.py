@@ -198,14 +198,14 @@ def test_digest_cronjob_has_failure_staleness_and_deadline_alerts() -> None:
     ) in stale
 
 
-def test_runtime_archive_supplies_every_digest_and_routing_module(tmp_path: Path) -> None:
+def test_runtime_archive_supplies_every_digest_and_contract_module(tmp_path: Path) -> None:
     """Import the bridge and digest from the failure ZIP alone, as their Pods do."""
     payload = build_runtime_archive()
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         names = set(archive.namelist())
     for module in (
         "k8s/monitoring/prometheus_alert_digest.py",
-        "k8s/monitoring/prometheus_alert_routing.py",
+        "k8s/monitoring/prometheus_alert_contract.py",
         "k8s/monitoring/prometheus_alert_history.py",
         "k8s/failure_logging/send_k8s_alert_digest.py",
     ):

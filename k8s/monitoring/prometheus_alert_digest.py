@@ -32,29 +32,25 @@ import sys
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from common.config.environment import comma_separated_env, text_env
+from common.config.environment import text_env
 from k8s.failure_logging.k8s_failure_alert_state_runtime import (
     load_transition_state,
     persist_transition_state,
 )
 from k8s.failure_logging.send_k8s_alert_digest import AlertDigest, send_digest
 from k8s.monitoring import prometheus_alert_history, prometheus_alert_query
-from k8s.monitoring.prometheus_alert_routing import IMMEDIATE_SEVERITY
+from k8s.monitoring.prometheus_alert_contract import IMMEDIATE_SEVERITY
 
 
 DIGEST_TIMEZONE = "America/Los_Angeles"
 DIGEST_HOURS = (3, 7, 11, 15, 19, 23)
 STATE_KEY = "prometheus_alert_digest"
-DEFAULT_NAMESPACE = "nrp-thingsboard"
-DEFAULT_NAMESPACES = ("nrp-thingsboard",)
-DEFAULT_TEAM = "ihv"
 DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-digest"
 DIGEST_RESOURCE_TYPE = "prometheus-alert-digest"
 DIGEST_RESOURCE_NAME = "warning-alerts"
 MAX_WINDOW = timedelta(hours=24)
 STEP_SECONDS = 60
 GAP_SECONDS = 300
-_BRIDGE_CRONJOB = "ihv-prometheus-alert-email"
 _ROW_EXCLUDED_LABELS = frozenset({"alertname", "namespace", "runbook", "severity", "team"})
 
 
@@ -183,7 +179,7 @@ def digest_query(namespaces: Sequence[str], team: str) -> str:
     return prometheus_alert_query.scoped_alert_query(
         namespaces,
         team,
-        excluded_cronjob=_BRIDGE_CRONJOB,
+        excluded_cronjob=prometheus_alert_query.BRIDGE_CRONJOB,
         extra_matchers=(f'severity!="{IMMEDIATE_SEVERITY}"',),
     )
 
@@ -313,20 +309,6 @@ def render_digest(
     return title, "\n".join(lines)
 
 
-def _namespaces() -> tuple[str, ...]:
-    """Return the configured alert namespaces in order, without duplicates."""
-
-    namespaces = comma_separated_env(
-        "PROMETHEUS_ALERT_NAMESPACES",
-        DEFAULT_NAMESPACES,
-        blank_as_missing=True,
-        deduplicate=True,
-    )
-    if not namespaces:
-        raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")
-    return namespaces
-
-
 def _rule_summaries(namespaces: Sequence[str], team: str) -> dict[str, str]:
     """Return rule summary annotations by alert name. A failed read gives no summaries."""
 
@@ -355,7 +337,7 @@ def _critical_now(
     query = prometheus_alert_query.scoped_alert_query(
         namespaces,
         team,
-        excluded_cronjob=_BRIDGE_CRONJOB,
+        excluded_cronjob=prometheus_alert_query.BRIDGE_CRONJOB,
         extra_matchers=(f'severity="{IMMEDIATE_SEVERITY}"',),
     )
     moment = int(now.timestamp())
@@ -391,9 +373,9 @@ def run_digest(now: datetime | None = None) -> int:
     """
 
     now = now or datetime.now(UTC)
-    namespace = text_env("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_NAMESPACE)
-    namespaces = _namespaces()
-    team = text_env("PROMETHEUS_ALERT_TEAM", DEFAULT_TEAM)
+    namespace = prometheus_alert_query.alert_namespace()
+    namespaces = prometheus_alert_query.alert_namespaces()
+    team = prometheus_alert_query.alert_team()
     state, state_owner = load_transition_state(
         backend=os.environ.get("FAILURE_ALERT_STATE_BACKEND", "file"),
         namespace=namespace,

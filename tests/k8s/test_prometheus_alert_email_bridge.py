@@ -10,55 +10,12 @@ import pytest
 from k8s.failure_logging.k8s_failure_alert_state import resource_key
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
-from k8s.monitoring import prometheus_alert_routing as routing
+from k8s.monitoring import prometheus_alert_query
 from k8s.monitoring import prometheus_failure_capture as capture
-from tests.support.prometheus_alert_test_support import firing_alert
-
-
-class _FakeStore:
-    """Hold alert state in memory and keep every write for later assertions.
-
-    Attributes:
-        state: Current alert state, replaced on each write.
-        writes: Deep copy of each written state, in write order.
-    """
-
-    def __init__(self, state: dict[str, object] | None = None) -> None:
-        """Store a deep copy of the starting state and start an empty write log."""
-        self.state = json.loads(json.dumps(state or {"version": 1, "resources": {}}))
-        self.writes: list[dict[str, object]] = []
-
-    def load(self) -> dict[str, object]:
-        """Return a deep copy of the current alert state."""
-        return json.loads(json.dumps(self.state))
-
-    def write(self, state: dict[str, object]) -> None:
-        """Replace the state with a deep copy and record the write."""
-        self.state = json.loads(json.dumps(state))
-        self.writes.append(json.loads(json.dumps(state)))
-
-
-def _routed(state: dict[str, object]) -> dict[str, object]:
-    """Mark a state as already migrated to severity routing."""
-    return {
-        **state,
-        routing.ROUTING_STATE_KEY: {"immediate_severity": routing.IMMEDIATE_SEVERITY},
-    }
-
-
-def test_bridge_namespace_list_preserves_blank_default_and_stable_deduplication(
-    monkeypatch,
-) -> None:
-    """Keep the bridge's historical blank default while sharing list normalization."""
-
-    monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "   ")
-    assert bridge._namespaces() == bridge.DEFAULT_NAMESPACES
-
-    monkeypatch.setenv(
-        "PROMETHEUS_ALERT_NAMESPACES",
-        " ihv-cenic, nrp-thingsboard,ihv-cenic ",
-    )
-    assert bridge._namespaces() == ("ihv-cenic", "nrp-thingsboard")
+from tests.support.prometheus_alert_test_support import (
+    FakeAlertStateStore,
+    firing_alert,
+)
 
 
 def test_bridge_selects_only_firing_owned_ihv_alert_series() -> None:
@@ -87,10 +44,13 @@ def test_bridge_selects_only_firing_owned_ihv_alert_series() -> None:
     )
     assert prometheus_alert_contract.__all__ == [
         "ALERT_RESOURCE_TYPE",
+        "IMMEDIATE_SEVERITY",
         "alert_reason",
         "alert_resource_name",
         "alert_series_key",
         "firing_alerts",
+        "immediate_alerts",
+        "is_immediate",
         "previous_firing_alerts",
     ]
     for moved_name in (
@@ -117,33 +77,31 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
         pod="thingsboard-native-core-abc",
         severity="critical",
     )
-    state = _routed(
-        {
-            "version": 1,
-            "resources": {
-                resource_key(
-                    "nrp-thingsboard",
-                    prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    old_name,
-                ): {
-                    "namespace": "nrp-thingsboard",
-                    "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    "resource_name": old_name,
-                    "status": "failing",
-                },
-                resource_key(
-                    "nrp-thingsboard",
-                    bridge.BRIDGE_RESOURCE_TYPE,
-                    bridge.BRIDGE_RESOURCE_NAME,
-                ): {
-                    "namespace": "nrp-thingsboard",
-                    "resource_type": bridge.BRIDGE_RESOURCE_TYPE,
-                    "resource_name": bridge.BRIDGE_RESOURCE_NAME,
-                    "status": "failing",
-                },
+    state = {
+        "version": 1,
+        "resources": {
+            resource_key(
+                "nrp-thingsboard",
+                prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                old_name,
+            ): {
+                "namespace": "nrp-thingsboard",
+                "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                "resource_name": old_name,
+                "status": "failing",
             },
-        }
-    )
+            resource_key(
+                "nrp-thingsboard",
+                bridge.BRIDGE_RESOURCE_TYPE,
+                bridge.BRIDGE_RESOURCE_NAME,
+            ): {
+                "namespace": "nrp-thingsboard",
+                "resource_type": bridge.BRIDGE_RESOURCE_TYPE,
+                "resource_name": bridge.BRIDGE_RESOURCE_NAME,
+                "status": "failing",
+            },
+        },
+    }
     calls: list[dict[str, object]] = []
 
     class FakeStore:
@@ -217,9 +175,9 @@ def test_transition_dispatch_delegates_json_artifacts_to_the_shared_sender(
     transition, payload = calls[0]
     assert payload == details
     assert transition.namespace == "ihv-cenic"
-    assert transition.state_owner_namespace == bridge.DEFAULT_NAMESPACE
+    assert transition.state_owner_namespace == prometheus_alert_query.DEFAULT_ALERT_NAMESPACE
     assert transition.state_owner_resource_type == "cronjob"
-    assert transition.state_owner_resource_name == bridge.DEFAULT_STATE_OWNER_NAME
+    assert transition.state_owner_resource_name == prometheus_alert_query.BRIDGE_CRONJOB
 
 
 def test_bridge_requires_consecutive_missing_reads_before_recovery(monkeypatch) -> None:
@@ -229,24 +187,22 @@ def test_bridge_requires_consecutive_missing_reads_before_recovery(monkeypatch) 
         bridge.prometheus_alert_query, "_scoped_rule_alerts", lambda settings: []
     )
     resource_name = "IHVCronJobRunFailed[cronjob=archive-deadman]"
-    state = _routed(
-        {
-            "version": 1,
-            "resources": {
-                resource_key(
-                    "nrp-thingsboard",
-                    prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    resource_name,
-                ): {
-                    "namespace": "nrp-thingsboard",
-                    "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    "resource_name": resource_name,
-                    "status": "failing",
-                }
-            },
-        }
-    )
-    store = _FakeStore(state)
+    state = {
+        "version": 1,
+        "resources": {
+            resource_key(
+                "nrp-thingsboard",
+                prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name,
+            ): {
+                "namespace": "nrp-thingsboard",
+                "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                "resource_name": resource_name,
+                "status": "failing",
+            }
+        },
+    }
+    store = FakeAlertStateStore(state)
     calls: list[dict[str, str]] = []
     monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
     monkeypatch.setattr(bridge, "_state_store", lambda: store)
@@ -274,24 +230,22 @@ def test_bridge_cancels_pending_recovery_when_series_reappears(monkeypatch) -> N
 
     alert = firing_alert("IHVCronJobRunFailed", pod="archive-deadman", severity="critical")
     resource_name = prometheus_alert_contract.alert_resource_name(alert)
-    state = _routed(
-        {
-            "version": 1,
-            "resources": {
-                resource_key(
-                    "nrp-thingsboard",
-                    prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    resource_name,
-                ): {
-                    "namespace": "nrp-thingsboard",
-                    "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    "resource_name": resource_name,
-                    "status": "failing",
-                }
-            },
-        }
-    )
-    store = _FakeStore(state)
+    state = {
+        "version": 1,
+        "resources": {
+            resource_key(
+                "nrp-thingsboard",
+                prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name,
+            ): {
+                "namespace": "nrp-thingsboard",
+                "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                "resource_name": resource_name,
+                "status": "failing",
+            }
+        },
+    }
+    store = FakeAlertStateStore(state)
     fetched: list[list[dict[str, object]]] = [[], [alert], []]
     calls: list[dict[str, str]] = []
     monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
@@ -316,7 +270,7 @@ def test_bridge_records_api_outage_without_failing_each_scheduled_job(
     """Report one outage after repeated query failures and keep every job exit code at zero."""
 
     calls: list[dict[str, str]] = []
-    store = _FakeStore()
+    store = FakeAlertStateStore()
     monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "3")
     monkeypatch.setattr(bridge, "_state_store", lambda: store)
     monkeypatch.setattr(
@@ -343,7 +297,7 @@ def test_bridge_clears_transient_query_failure_without_outage_transition(
 ) -> None:
     """Clear a single failed query without sending an outage message."""
 
-    store = _FakeStore(
+    store = FakeAlertStateStore(
         {
             "version": 1,
             "resources": {},
@@ -369,7 +323,7 @@ def test_bridge_archives_controller_events_outside_notification_state(
     monkeypatch, query_outage
 ):
     """Capture controller evidence even when no Prometheus alert can drive an email."""
-    store = _FakeStore()
+    store = FakeAlertStateStore()
     monkeypatch.setattr(bridge, "_state_store", lambda: store)
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic")
     monkeypatch.setenv("PROMETHEUS_ALERT_TEAM", "ihv")
@@ -400,7 +354,7 @@ def test_bridge_archives_controller_events_outside_notification_state(
 
 def test_controller_intake_at_capacity_keeps_email_delivery(monkeypatch):
     """Defer the archive-only observation without blocking a firing alert transition."""
-    store = _FakeStore()
+    store = FakeAlertStateStore()
     monkeypatch.setattr(bridge, "_state_store", lambda: store)
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic,nrp-thingsboard")
     monkeypatch.setenv("PROMETHEUS_ALERT_TEAM", "ihv")
@@ -436,7 +390,7 @@ def test_controller_intake_at_capacity_keeps_email_delivery(monkeypatch):
 def test_bridge_propagates_api_outage_transition_failure(monkeypatch) -> None:
     """Return the sender's failure code when the outage message does not go out."""
 
-    store = _FakeStore()
+    store = FakeAlertStateStore()
     monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "1")
     monkeypatch.setattr(bridge, "_state_store", lambda: store)
     monkeypatch.setattr(
@@ -477,20 +431,18 @@ def test_bridge_does_not_recover_when_rule_still_reports_active(
     """Do not send recovery after missing samples while the rule remains active."""
     alert = firing_alert("IHVPodMemoryUnderutilized", pod="map-postgis-0", severity="critical")
     name = prometheus_alert_contract.alert_resource_name(alert)
-    store = _FakeStore(
-        _routed(
-            {
-                "version": 1,
-                "resources": {
-                    resource_key("nrp-thingsboard", "prometheus-alert", name): {
-                        "namespace": "nrp-thingsboard",
-                        "resource_type": "prometheus-alert",
-                        "resource_name": name,
-                        "status": "failing",
-                    },
+    store = FakeAlertStateStore(
+        {
+            "version": 1,
+            "resources": {
+                resource_key("nrp-thingsboard", "prometheus-alert", name): {
+                    "namespace": "nrp-thingsboard",
+                    "resource_type": "prometheus-alert",
+                    "resource_name": name,
+                    "status": "failing",
                 },
-            }
-        )
+            },
+        }
     )
     calls = []
     alert["state"] = rule_state

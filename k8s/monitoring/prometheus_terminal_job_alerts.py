@@ -15,7 +15,7 @@ from k8s.failure_logging.k8s_failure_alert_state import (
 )
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_query
-from k8s.monitoring.prometheus_alert_routing import is_immediate
+from k8s.monitoring.prometheus_alert_contract import is_immediate
 from k8s.monitoring.prometheus_failure_capture import failure_target
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,7 +11,45 @@ from typing import Any
 
 import yaml
 
-__all__ = ["firing_alert", "promtool_series", "replay_alert_rule", "replay_promql"]
+__all__ = [
+    "FakeAlertStateStore",
+    "firing_alert",
+    "promtool_series",
+    "replay_alert_rule",
+    "replay_promql",
+]
+
+
+class FakeAlertStateStore:
+    """Hold bridge alert state in memory, as the CronJob annotation store does.
+
+    Attributes:
+        state: Current alert state, replaced by a deep copy on each write.
+    """
+
+    def __init__(self, state: dict[str, object] | None = None) -> None:
+        """Store a deep copy of the starting state, or an empty state.
+
+        Args:
+            state: Starting alert state. ``None`` selects an empty version 1 state.
+        """
+        self.state = json.loads(json.dumps(state or {"version": 1, "resources": {}}))
+
+    def load(self) -> dict[str, object]:
+        """Return a deep copy of the current alert state.
+
+        Returns:
+            A copy that the caller can change without changing the store.
+        """
+        return json.loads(json.dumps(self.state))
+
+    def write(self, state: dict[str, object]) -> None:
+        """Replace the current state with a deep copy of ``state``.
+
+        Args:
+            state: Alert state to keep.
+        """
+        self.state = json.loads(json.dumps(state))
 
 
 def firing_alert(

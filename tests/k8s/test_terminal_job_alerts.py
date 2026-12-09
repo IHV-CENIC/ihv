@@ -9,7 +9,7 @@ import pytest
 from k8s.failure_logging.k8s_failure_alert_state import record_status
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
 from k8s.runtime.k8s_service_account import KubernetesApiError
-from tests.k8s.test_prometheus_alert_email_bridge import _FakeStore
+from tests.support.prometheus_alert_test_support import FakeAlertStateStore
 from tests.support.prometheus_alert_test_support import firing_alert
 
 
@@ -40,7 +40,7 @@ def _job(uid="uid-a", *, failed=True):
 
 
 def _harness(monkeypatch):
-    store, accepted = _FakeStore(), []
+    store, accepted = FakeAlertStateStore(), []
     current = {"alerts": [_alert()], "job": _job(), "smtp_error": False}
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic")
     monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "1")

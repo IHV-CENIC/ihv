@@ -643,6 +643,12 @@ done.
 
 ### Maintenance
 
+- [/] Run a simplify/docs pass of up to 25 slices. Prefer refactors that span modules. Commit
+  each slice after its focused tests pass. Run the full suite after each fifth slice and at the
+  end. CHANGELOG.md records each slice.
+  - [ ] Read the alert scope (namespaces and team) once for each bridge or digest run, and pass
+        it as one value. The bridge now reads `PROMETHEUS_ALERT_TEAM` five times in each poll.
+
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 9 check
   at 09:44 UTC found 12 failed Jobs and no late Job. Their tasks or records hold each one. One

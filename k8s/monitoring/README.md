@@ -135,8 +135,8 @@ The bridge sends immediate messages only for alerts with `severity="critical"`. 
 series gets one email and one Slack post when it fires, and the same when it clears. All other
 IHV alerts get no immediate message. This includes alerts without a severity label. They go to
 one digest that `ihv-prometheus-alert-digest` sends at 03, 07, 11, 15, 19, and 23 o'clock
-America/Los_Angeles. `k8s.monitoring.prometheus_alert_routing` holds this rule in one constant,
-`IMMEDIATE_SEVERITY`.
+America/Los_Angeles. `k8s.monitoring.prometheus_alert_contract` holds this rule in one
+constant, `IMMEDIATE_SEVERITY`.
 
 Failure capture does not use this routing. The bridge archives failed Jobs to S3 for every
 severity. Only a critical terminal Job failure enters the pending delivery queue. The bridge
@@ -146,15 +146,15 @@ A series that fires as critical and then fires as a warning keeps its failing re
 bridge sends its recovery message when the series stops. It sends no immediate message for a
 new warning series.
 
-Before this routing, the bridge sent immediate messages for every severity. Its state can
-therefore hold failing warning records. The first poll with the routing clears those records
-once and sends no recovery message for them. That includes series that still fire, series that
-stopped, and series that wait for recovery confirmation. A firing series uses its own severity
-label. A series that stopped uses the severity of its rule from the scoped rule read. The
-bridge also clears a record whose rule no longer exists. It then writes the
-`prometheus_alert_routing` marker into its state. A failed rule read stops the migration and
-every recovery in that poll. The next poll tries again. A Prometheus query outage also delays
-the migration. Outage messages and the dead-man rules do not change.
+The bridge and the digest read the same scope settings through `prometheus_alert_query`:
+`PROMETHEUS_ALERT_NAMESPACE`, `PROMETHEUS_ALERT_NAMESPACES`, and `PROMETHEUS_ALERT_TEAM`. A
+blank namespace list selects `nrp-thingsboard`. A list that names no namespace is an error. The
+bridge records it as a query outage, and the digest run fails.
+
+Before this routing, the bridge sent immediate messages for every severity. A one-time
+migration cleared those warning records. On December 9, 2026, the live bridge state held the
+`prometheus_alert_routing` marker of that migration. This change removes the migration code.
+The marker stays in the state, and no code reads it.
 
 `prometheus-alert-digest.yaml` runs the digest with the bridge image pins, node exclusions,
 Secrets, security context, and resources. It keeps its state on its own CronJob annotation. Its
@@ -357,14 +357,12 @@ covers a stalled run.
 
 These owners split the bridge and the digest:
 
-- `k8s.monitoring.prometheus_alert_query` owns scoped query/rule transport, parsing,
-  enrichment, and retry policy.
+- `k8s.monitoring.prometheus_alert_query` owns the alert scope settings, scoped query/rule
+  transport, parsing, enrichment, and retry policy.
 - `k8s.monitoring.prometheus_alert_history` owns the digest's range read from every source and
   joins the series of the replicas.
-- `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, prior-state
-  selection, and operator reasons.
-- `k8s.monitoring.prometheus_alert_routing` owns the severity routing and its one-time state
-  migration.
+- `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, severity
+  routing, prior-state selection, and operator reasons.
 - `k8s.monitoring.prometheus_terminal_job_alerts` owns terminal Job confirmation and the
   pending delivery queue.
 - `k8s.monitoring.prometheus_alert_poll_state` keeps the consecutive-failure and
