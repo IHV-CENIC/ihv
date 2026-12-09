@@ -52,17 +52,21 @@ done.
       local and retry Jobs keep them.
       [Evidence](../tmp/tasks/map/odm-stage-placement-1208/README.md)
 
-- [WAIT] Check the node rules on the next direct-ODM stage Pod. It must not run on a node of
-  the `dagster-runs` exclusion profile, and it should run in `us-west` when a node there fits.
-  Wait: the March 26 COG Job after its local ODM Job ends, or the next admitted product.
+- [x] Check the node rules on the next direct-ODM stage Pod. The March 26 COG Job of 19:14 UTC
+      on December 8 was the first stage Job that the new code built. It held both rules, and
+      its Pod ran on `cph-dgx-node6.humboldt.edu` in `us-west`, which the `dagster-runs`
+      profile does not exclude. [COG Job](../tmp/tasks/map/march26-route-group-1208/cog/)
 
-<!-- working-on: Log the progress of the direct-ODM source downloads. -->
-- [/] Log the progress of the direct-ODM source downloads. On December 8 the March 26 download
-  Job copied 17 GB to the West CephFS claim from 09:55 to 11:25 UTC, and its log has no line
-  about the copy. The download in the local ODM Pod left an empty log. A stop in a download
-  leaves no trace of its progress. Both download paths now write an rclone progress line each
-  minute and one at the end. [Evidence](../tmp/tasks/map/download-progress-1208/README.md)
-  Next: deploy the Dagster image. Then check the progress lines of the next download.
+- [x] Log the progress of the direct-ODM source downloads. On December 8 the March 26 download
+      Job copied 17 GB to the West CephFS claim from 09:55 to 11:25 UTC, and its log has no
+      line about the copy. The download in the local ODM Pod left an empty log. Both download
+      paths now write an rclone progress line each minute and one at the end. Dagster runs this
+      code since 19:04 UTC on December 8.
+      [Evidence](../tmp/tasks/map/download-progress-1208/README.md) and
+      [deploy](../tmp/tasks/map/dagster-deploy-9be7507a-1208/README.md)
+
+- [WAIT] Check the progress lines in the log of the next direct-ODM source download. Expect one
+  line each minute and one at the end. Wait: the download stage of the next admitted product.
 
 - [x] Place the map API Pods near the West database. On December 8 the frontend, the Field
       Capture API, and Better Auth moved to SDSU with a preferred `us-west` rule. STAC reads
@@ -152,10 +156,10 @@ done.
         areas in turns. Find the attempt boundaries. The pair covers 0.6% of Big 2, so Big 2 is
         not a candidate for that date. Each capture is one whole attempt of one Big 3 + Big 4
         route. `1402_002` has a blur run, so `1335_001` is the better attempt. Neither has RTK.
-  - [WAIT] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
-    field product from `1335_001`. The user approved all three on December 7. Wait: the
-    subtasks below.
-    [Selections](../tmp/tasks/map/source-selection-1205/README.md#reviewed-selection-record-on-december-7)
+  - [x] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
+        field product from `1335_001`. The user approved all three on December 7. By 19:55 UTC
+        on December 8 all three products passed map readback, and public STAC lists them.
+        [Selections](../tmp/tasks/map/source-selection-1205/README.md#reviewed-selection-record-on-december-7)
     - [x] Build a reviewed source-selection record that discovery reads, because launch
           exclusions cannot drop a whole area visit. Discovery now reads `source_selections`
           from `survey-area-policy.json`. On the four July 13 reports, a dry run admits Big 2
@@ -172,17 +176,17 @@ done.
           at 13:23 UTC.
           [Big 3](../tmp/tasks/map/source-selection-1205/july13-products-state-0937.json) and
           [Big 2](../tmp/tasks/map/source-selection-1205/README.md#big-2-publication-on-december-8)
-    - [WAIT] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`.
-      Planning, coverage review, and STAC must accept two route boundaries. The public raster
-      `derived-odm-202603261402-002` comes from the blurred attempt `1402_002`. Ask the user
-      what to do with it after the new product passes. A reviewed selection can now name a
-      group of Big routes. At 09:33 UTC on December 8 Dagster moved to the route-group image,
-      and at 09:47 UTC the policy gained the March 26 entry. The next run admitted product
-      `b22371747acc526d` from all 452 families of `1335_001`, and its download ran from 09:55
-      to 11:25 UTC. Its ODM metadata stage ran from 11:33 to 16:54 UTC, and its local ODM Pod
-      started at 17:02 UTC.
-      [Policy and admission](../tmp/tasks/map/march26-route-group-1208/README.md#policy-on-december-8)
-      Wait: the ODM processing, map readback, and publication of the product.
+    - [x] Add a combined Big 3 + Big 4 area for the March 26 product from `1335_001`. A
+          reviewed selection can now name a group of Big routes. On December 8 the policy
+          gained the March 26 entry at 09:47 UTC, and the next run admitted product
+          `b22371747acc526d` from all 452 families of `1335_001`. Local ODM ended at 19:00 UTC,
+          and the COG at 19:44 UTC. The product passed map readback, and public STAC lists it
+          with a route coverage of 59.06% of the two routes, as the dry run measured.
+          [Publication](../tmp/tasks/map/march26-route-group-1208/README.md#publication)
+  - [WAIT] Decide what to do with the public raster `derived-odm-202603261402-002`. It comes
+    from `1402_002`, the March 26 attempt with a blur run. Since December 8 public STAC also
+    lists the Big 3 + Big 4 product `b22371747acc526d` from the better attempt `1335_001`.
+    Wait: the user's decision.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping

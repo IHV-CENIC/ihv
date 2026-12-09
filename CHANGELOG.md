@@ -2,6 +2,14 @@
 
 ## 2026-12-08
 
+- Publish the combined March 26 Big 3 + Big 4 product `b22371747acc526d` from `1335_001`. Local
+  ODM ended at 19:00 UTC and uploaded 147.810 GiB with 0 differences. The COG Job ran on
+  `cph-dgx-node6.humboldt.edu` in `us-west`, so the new node rules work. The product passed map
+  readback, and public STAC lists it at 19:54 UTC with a route coverage of 59.06%.
+  [Publication](tmp/tasks/map/march26-route-group-1208/README.md#publication)
+- Deploy the Dagster image `ihv-map-dagster@sha256:9be7507a…` from commit `60afe9fd` at 19:04
+  UTC. It carries the progress lines of the source downloads. Its first run passed.
+  [Deploy](tmp/tasks/map/dagster-deploy-9be7507a-1208/README.md)
 - Log the progress of the direct-ODM and I360 source downloads. Their `rclone copy` commands
   had no `--stats` option, so a successful copy printed nothing. On December 8 the March 26
   download Job ran 90 minutes and left no line about the copy. Each source download now passes
