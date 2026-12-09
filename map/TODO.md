@@ -458,8 +458,10 @@ done.
   same prior ETag yield one accepted write and one rejection. Read back the accepted version.
   Keep the append-only journal until writer fencing passes.
   [Live reproduction](../tmp/tasks/map/odm-conditional-put-20261130-87wu7aaq/result.json) and
-  [Ceph backport](https://github.com/ceph/ceph/pull/65932). Blocker: the storage owner has not
-  deployed the Ceph fix on the West S3 gateway.
+  [Ceph backport](https://github.com/ceph/ceph/pull/65932). At 07:50 UTC on December 9
+  Prometheus showed all 12 gateway containers on `quay.io/ceph/ceph:v19.2.4-20260528`, the
+  image of the November 30 reproduction. Blocker: the storage owner has not deployed the Ceph
+  fix on the West S3 gateway.
 
 - [WAIT] Diagnose ODM metadata eviction and scratch mount failures using tenant evidence. Keep
   the failed and suspended Jobs, events, and claim. Check node and storage access before
