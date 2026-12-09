@@ -155,3 +155,7 @@ The generator writes both public and authenticated workflows with cleared output
 counts. It rejects unexpected notebook files before writing. Hub startup refreshes the default
 export notebook on every launch; save personal edits under another filename. Saved analysis
 notebooks remain intact.
+
+The CSV analysis and export notebooks show the same matric response split guide. Its text is in
+`sensors/influxdb/sensor_notebook_matric_split.py`. Each notebook adds only its own heading and
+its own example that reads response records.

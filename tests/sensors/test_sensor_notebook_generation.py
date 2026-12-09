@@ -89,6 +89,7 @@ def test_generator_command_uses_isolated_payload(tmp_path, entrypoint):
         "sensor_analysis_summary_cells.py",
         "sensor_analysis_comparison_cells.py",
         "sensor_analysis_reference_cells.py",
+        "sensor_notebook_matric_split.py",
     ):
         (directory / name).write_bytes(Path("sensors/influxdb", name).read_bytes())
     command = (

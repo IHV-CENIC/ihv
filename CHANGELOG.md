@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Gave the CSV analysis and export sensor notebooks one matric response split guide. Both
+  reference cell modules held the same 62 lines of tutorial text and code. The new
+  `sensors/influxdb/sensor_notebook_matric_split.py` owns that text. Its `matric_split_cell`
+  function adds the heading and the example that reads each notebook's own response records.
+  The generated notebooks did not change. The isolated generator test now copies the new
+  module.
 - Deleted the Nerfstudio notebook generator. The eight modules in `notebooks/generators` held
   each cell of `notebooks/workflows/nerfstudio_standalone_workflow.ipynb` as Python strings. A
   test required the tracked notebook to match their output byte for byte. Neither changed after
