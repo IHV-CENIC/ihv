@@ -9,6 +9,7 @@ import ingestion.odm.direct_odm_batch_process_job as direct_odm_batch_process_jo
 import ingestion.odm.direct_odm_batch_process_scripts as direct_odm_batch_process_scripts
 import ingestion.odm.direct_odm_batch_transfer_jobs as direct_odm_batch_transfer_jobs
 import ingestion.odm.direct_odm_gdal_preflight as direct_odm_gdal_preflight
+import ingestion.odm.direct_odm_orthophoto_bands as direct_odm_orthophoto_bands
 import ingestion.odm.direct_odm_orthophoto_recovery as direct_odm_orthophoto_recovery
 import ingestion.odm.direct_odm_orthophoto_sequential as direct_odm_orthophoto_sequential
 import ingestion.odm.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
@@ -275,6 +276,13 @@ def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
     assert "_MESH_TILE_SCRIPT" in tiled_source
     assert "def build_spatially_tiled_band_recovery_script" in tiled_source
     assert "def gdal_tool_preflight" in gdal_source
+    # Both strategies render and assemble bands through one shared owner.
+    bands_source = Path(direct_odm_orthophoto_bands.__file__).read_text(encoding="utf-8")
+    assert "bin/odm_orthophoto" in bands_source
+    assert "gdal_translate" in bands_source
+    for strategy_source in (sequential_source, tiled_source):
+        assert "bin/odm_orthophoto" not in strategy_source
+        assert "gdal_translate" not in strategy_source
 
 
 def test_odm_and_cog_preflight_activate_image_gdal() -> None:

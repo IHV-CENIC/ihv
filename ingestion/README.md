@@ -539,6 +539,8 @@ hash passes of the metadata and local ODM stages. It also writes their progress 
 `direct_odm_orthophoto_recovery.py` validates measured settings and selects the approved
 strategy. `direct_odm_orthophoto_sequential.py` renders one aligned band at a time.
 `direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.
+`direct_odm_orthophoto_bands.py` owns what both strategies share: the band table, the
+`odm_orthophoto` command and its GeoTIFF options, and the four-band assembly and check.
 `fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and verified COG
 upload. I360 source download and verified publication share one stage-parameterized name and
 Job owner in `i360_stitch_transfer_jobs.py` while retaining their distinct containers and

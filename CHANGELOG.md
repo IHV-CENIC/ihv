@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Gave the two ODM orthophoto recovery strategies one band module. The sequential and the
+  spatially tiled strategies each wrote the four-band table, the `odm_orthophoto` command with
+  its GeoTIFF options, and the four-band assembly and band-count check. These now live in
+  `ingestion/odm/direct_odm_orthophoto_bands.py`, so an output option changes in one place for
+  both strategies. All eight generated test scripts stayed byte-identical. The ownership test
+  now fails if a strategy writes its own `odm_orthophoto` or `gdal_translate` call.
 - Gave the two S3 restore scripts the recovery AWS CLI JSON runner. Each script kept a private
   copy of `run_aws_json` without its retries. The runner now takes an `attempts` count, and
   both scripts use one attempt. The studio restore must not run its `copy-object` write two
