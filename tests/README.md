@@ -171,6 +171,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_dashboard_probe_influxdb_variables.py`              | variable inventory, Markdown, and command boundaries                              |
 | `test_influx_query_transport.py`                          | shared Flux request execution and CSV stream ownership                            |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                                             |
+| `test_influx_bucket_authorization.py`                     | shared dedicated bucket-authorization request, match, and scope rules             |
 | `test_influx_runtime_recovery.py`                         | PostgreSQL bridge state, repair pages, and progress checks                        |
 | `test_influx_runtime_metadata.py`                         | metadata parsing and stored snapshot validation                                   |
 | `test_influx_runtime_images.py`                           | runtime packaging, clients, and field mapping                                     |

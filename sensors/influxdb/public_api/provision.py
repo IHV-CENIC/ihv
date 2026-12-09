@@ -8,11 +8,14 @@ import secrets
 import subprocess
 from urllib.request import Request, urlopen
 
-from sensors.influxdb.influxdb_authorization_permissions import has_bucket_permission
+from sensors.influxdb.bucket_authorization import BucketAuthorization
 
 NAMESPACE = "nrp-thingsboard"
 SECRET = "ihv-influx-public-read"
-DESCRIPTION = "IHV anonymous sanitized API standby read"
+PUBLIC_READ_AUTHORIZATION = BucketAuthorization(
+    description="IHV anonymous sanitized API standby read",
+    action="read",
+)
 
 
 def provision(host: str = "http://127.0.0.1:18086") -> None:
@@ -48,29 +51,23 @@ def provision(host: str = "http://127.0.0.1:18086") -> None:
         for bucket in api("buckets")["buckets"]
         if bucket["name"] == "ihv" and bucket["orgID"] == org["id"]
     )
-    matches = [
-        auth
-        for auth in api("authorizations")["authorizations"]
-        if auth.get("description") == DESCRIPTION and auth.get("status") == "active"
-    ]
-    if len(matches) > 1:
-        raise ValueError("Multiple public read authorizations require operator review")
-    auth = (
-        matches[0]
-        if matches
-        else api(
-            "authorizations",
-            {
-                "orgID": org["id"],
-                "description": DESCRIPTION,
-                "permissions": [
-                    {"action": "read", "resource": {"type": "buckets", "id": bucket["id"]}}
-                ],
-            },
+    matches = list(
+        PUBLIC_READ_AUTHORIZATION.active_matches(
+            api("authorizations")["authorizations"], bucket_id=bucket["id"]
         )
     )
-    if not has_bucket_permission(auth, action="read", bucket_id=bucket["id"], exact=True):
-        raise ValueError("Public authorization is not exactly one bucket-read permission")
+    if len(matches) > 1:
+        raise ValueError("Multiple public read authorizations require operator review")
+    if matches:
+        auth = matches[0]
+    else:
+        auth = api(
+            "authorizations",
+            PUBLIC_READ_AUTHORIZATION.request_payload(
+                org_id=org["id"], bucket_id=bucket["id"]
+            ),
+        )
+        PUBLIC_READ_AUTHORIZATION.require_created_scope(auth, bucket_id=bucket["id"])
     old = subprocess.run(
         [
             "kubectl",

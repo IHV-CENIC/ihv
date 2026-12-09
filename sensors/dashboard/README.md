@@ -340,9 +340,9 @@ credentials.
 - `sensors/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
   newline-safe private mode-0600 runtime-environment persistence
 
-- `sensors/purpleair/influxdb_authorization.py`: active PurpleAir authorization selection,
+- `sensors/purpleair/influxdb_authorization.py`: first-match PurpleAir token reuse,
   recoverable-token validation, and bucket-write authorization creation over the shared
-  InfluxDB bucket-permission matcher
+  dedicated bucket-authorization type
 
 - `sensors/purpleair/provisioning_runtime.py`: authenticated ThingsBoard/InfluxDB sink
   lifecycle, exact bucket resolution, runtime-environment handoff, and credential-free reports
@@ -670,8 +670,9 @@ credentials.
 - `sensors/influxdb/influxdb_flux.py`: allowlisted annotated-CSV Flux-query transport plus
   shared measurement and response-value extraction for operator inventories
 
-- `sensors/influxdb/influxdb_authorization_permissions.py`: shared bucket resource/action
-  matching with caller-selected contained-permission or exact-single-permission policy
+- `sensors/influxdb/bucket_authorization.py`: dedicated single-bucket authorization type that
+  builds the creation request, finds active copies by description, and checks contained or
+  exact scope for the PurpleAir, operator-read, and public API token flows
 
 - `sensors/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
   bucket-read authorization policy. They own dry-run-first, rollback-safe local credential

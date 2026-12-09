@@ -7,14 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from sensors.influxdb import (
-    influxdb_authorization_permissions,
-    influxdb_auth,
-    rotate_operator_read_token,
-)
+from sensors.influxdb import influxdb_auth, rotate_operator_read_token
 from sensors.influxdb.operator_read_token import (
-    AUTHORIZATION_DESCRIPTION,
-    authorization_payload,
+    OPERATOR_READ_AUTHORIZATION,
     config_with_read_token,
     matching_authorization_ids,
     write_private_config,
@@ -27,9 +22,9 @@ def test_operator_read_token_contract_is_exact_and_replaces_stale_session_auth(
 ) -> None:
     """Provision one bucket-read scope and keep the ignored config token-only and private."""
 
-    payload = authorization_payload(org_id="org-1", bucket_id="bucket-1")
+    payload = OPERATOR_READ_AUTHORIZATION.request_payload(org_id="org-1", bucket_id="bucket-1")
     assert payload == {
-        "description": AUTHORIZATION_DESCRIPTION,
+        "description": "IHV repository operator readback",
         "orgID": "org-1",
         "permissions": [
             {
@@ -41,7 +36,7 @@ def test_operator_read_token_contract_is_exact_and_replaces_stale_session_auth(
     matches = matching_authorization_ids(
         [
             {
-                "description": AUTHORIZATION_DESCRIPTION,
+                "description": OPERATOR_READ_AUTHORIZATION.description,
                 "id": "auth-1",
                 "permissions": payload["permissions"],
                 "status": "active",
@@ -87,7 +82,7 @@ def test_operator_read_token_rejects_same_description_with_broader_scope() -> No
         matching_authorization_ids(
             [
                 {
-                    "description": AUTHORIZATION_DESCRIPTION,
+                    "description": OPERATOR_READ_AUTHORIZATION.description,
                     "id": "auth-1",
                     "permissions": [
                         {
@@ -104,40 +99,6 @@ def test_operator_read_token_rejects_same_description_with_broader_scope() -> No
             ],
             bucket_id="bucket-1",
         )
-
-
-def test_bucket_permission_matcher_preserves_contained_and_exact_scope_policy() -> None:
-    """Share permission traversal without widening exact operator-read authorization."""
-
-    authorization = {
-        "permissions": [
-            {
-                "action": "write",
-                "resource": {"id": "bucket-1", "type": "buckets"},
-            },
-            {
-                "action": "read",
-                "resource": {"id": "bucket-1", "type": "buckets"},
-            },
-        ]
-    }
-
-    assert influxdb_authorization_permissions.has_bucket_permission(
-        authorization,
-        action="write",
-        bucket_id="bucket-1",
-    )
-    assert not influxdb_authorization_permissions.has_bucket_permission(
-        authorization,
-        action="read",
-        bucket_id="bucket-1",
-        exact=True,
-    )
-    assert not influxdb_authorization_permissions.has_bucket_permission(
-        authorization,
-        action="write",
-        bucket_id="another-bucket",
-    )
 
 
 def test_operator_read_token_write_probe_uses_an_empty_exact_bucket_write(

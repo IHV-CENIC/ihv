@@ -16,7 +16,6 @@ from sensors.influxdb.influxdb_api import (
     api_get_json,
     api_json_request,
 )
-from sensors.influxdb.influxdb_authorization_permissions import has_bucket_permission
 from sensors.influxdb.influxdb_auth import (
     INFLUXDB_CREDENTIALS_PATH,
     InfluxRequestContext,
@@ -28,8 +27,7 @@ from sensors.influxdb.influxdb_flux import (
     parse_annotated_csv_values,
 )
 from sensors.influxdb.operator_read_token import (
-    AUTHORIZATION_DESCRIPTION,
-    authorization_payload,
+    OPERATOR_READ_AUTHORIZATION,
     config_with_read_token,
     matching_authorization_ids,
     write_private_config,
@@ -164,12 +162,12 @@ def rotate(
     previous_ids = matching_authorization_ids(authorizations, bucket_id=bucket_id)
     report: dict[str, Any] = {
         "apply": apply,
-        "authorization_description": AUTHORIZATION_DESCRIPTION,
+        "authorization_description": OPERATOR_READ_AUTHORIZATION.description,
         "bucket_id": bucket_id,
         "bucket_name": bucket_name,
         "credentials_in_report": False,
         "org_id": org_id,
-        "permission_actions": ["read"],
+        "permission_actions": [OPERATOR_READ_AUTHORIZATION.action],
         "permission_resource_types": ["buckets"],
         "previous_authorizations": len(previous_ids),
         "recorded_at": utc_now_iso(),
@@ -185,7 +183,9 @@ def rotate(
             admin_context,
             "/api/v2/authorizations",
             method="POST",
-            payload=authorization_payload(org_id=org_id, bucket_id=bucket_id),
+            payload=OPERATOR_READ_AUTHORIZATION.request_payload(
+                org_id=org_id, bucket_id=bucket_id
+            ),
         )
         created_id = _required_json_text(
             created.get("id"),
@@ -197,13 +197,7 @@ def rotate(
             "created authorization token",
             error_message="created authorization token is required",
         )
-        if not has_bucket_permission(
-            created,
-            action="read",
-            bucket_id=bucket_id,
-            exact=True,
-        ):
-            raise ValueError("Created operator-read authorization has unexpected permissions")
+        OPERATOR_READ_AUTHORIZATION.require_created_scope(created, bucket_id=bucket_id)
         proposed_config = config_with_read_token(original_config, token)
         proposed_context = InfluxRequestContext(
             base_url=admin_context.base_url,

@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Gave the three InfluxDB token flows one dedicated bucket-authorization type.
+  `sensors/influxdb/bucket_authorization.py` replaces the permission matcher. It builds the
+  creation request, yields the active copies by description, and checks the scope of each one.
+  The PurpleAir provisioner, the operator-read rotation, and the public API provisioner use it,
+  and each keeps its own reuse policy. Two changes are deliberate. Scope errors now name the
+  authorization's description. The public API provisioner now skips only inactive copies, as
+  the other flows do, and checks the scope of each existing copy before it counts them.
 - Ran the full gate after slice 5 of the simplify pass. `make test` passes with 8,037 general
   tests and 175 Dagster tests. Prettier failed on three `splat` documents, and commit
   `bac6dc51` reflowed them without a word change. Markdownlint still fails on the stop line at

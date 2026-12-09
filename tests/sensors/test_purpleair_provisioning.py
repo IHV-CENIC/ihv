@@ -43,7 +43,7 @@ def test_influx_authorization_reuses_exact_bucket_write_token(monkeypatch) -> No
         lambda *_: {
             "authorizations": [
                 {
-                    "description": influxdb_authorization.AUTHORIZATION_DESCRIPTION,
+                    "description": influxdb_authorization.COLLECTOR_AUTHORIZATION.description,
                     "status": "active",
                     "token": "collector-token",
                     "permissions": [
@@ -74,18 +74,18 @@ def test_influx_authorization_reuses_exact_bucket_write_token(monkeypatch) -> No
         (
             [
                 {
-                    "description": influxdb_authorization.AUTHORIZATION_DESCRIPTION,
+                    "description": influxdb_authorization.COLLECTOR_AUTHORIZATION.description,
                     "status": "active",
                     "token": "over-broad-token",
                     "permissions": [],
                 }
             ],
-            "has the wrong permissions",
+            "has unexpected permissions",
         ),
         (
             [
                 {
-                    "description": influxdb_authorization.AUTHORIZATION_DESCRIPTION,
+                    "description": influxdb_authorization.COLLECTOR_AUTHORIZATION.description,
                     "status": "active",
                     "token": "redacted",
                     "permissions": [
@@ -157,7 +157,7 @@ def test_influx_authorization_creates_only_bucket_write_permission(monkeypatch) 
             "path": "/api/v2/authorizations",
             "method": "POST",
             "payload": {
-                "description": influxdb_authorization.AUTHORIZATION_DESCRIPTION,
+                "description": influxdb_authorization.COLLECTOR_AUTHORIZATION.description,
                 "orgID": "org-1",
                 "permissions": [
                     {

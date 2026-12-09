@@ -9,10 +9,13 @@ from typing import Any
 
 import yaml
 
-from sensors.influxdb.influxdb_authorization_permissions import has_bucket_permission
+from sensors.influxdb.bucket_authorization import BucketAuthorization
 
 
-AUTHORIZATION_DESCRIPTION = "IHV repository operator readback"
+OPERATOR_READ_AUTHORIZATION = BucketAuthorization(
+    description="IHV repository operator readback",
+    action="read",
+)
 PRIMARY_QUERY_PATH = "/primary/api/v2/query"
 
 
@@ -23,43 +26,15 @@ def matching_authorization_ids(
 ) -> list[str]:
     """Return active dedicated authorization IDs after validating their exact scope."""
 
-    if not isinstance(authorizations, list):
-        raise ValueError("InfluxDB authorizations response has no authorization list")
     matches: list[str] = []
-    for authorization in authorizations:
-        if not isinstance(authorization, dict):
-            continue
-        if authorization.get("description") != AUTHORIZATION_DESCRIPTION:
-            continue
-        if authorization.get("status") == "inactive":
-            continue
-        if not has_bucket_permission(
-            authorization,
-            action="read",
-            bucket_id=bucket_id,
-            exact=True,
-        ):
-            raise ValueError("Existing operator-read authorization has unexpected permissions")
+    for authorization in OPERATOR_READ_AUTHORIZATION.active_matches(
+        authorizations, bucket_id=bucket_id
+    ):
         authorization_id = authorization.get("id")
         if not isinstance(authorization_id, str) or not authorization_id:
             raise ValueError("Existing operator-read authorization has no ID")
         matches.append(authorization_id)
     return matches
-
-
-def authorization_payload(*, org_id: str, bucket_id: str) -> dict[str, Any]:
-    """Build the exact single-bucket read authorization request."""
-
-    return {
-        "description": AUTHORIZATION_DESCRIPTION,
-        "orgID": org_id,
-        "permissions": [
-            {
-                "action": "read",
-                "resource": {"id": bucket_id, "type": "buckets"},
-            }
-        ],
-    }
 
 
 def config_with_read_token(config: dict[str, Any], token: str) -> dict[str, Any]:
@@ -107,9 +82,8 @@ def write_private_config(path: Path, config: dict[str, Any]) -> None:
 
 
 __all__ = [
-    "AUTHORIZATION_DESCRIPTION",
+    "OPERATOR_READ_AUTHORIZATION",
     "PRIMARY_QUERY_PATH",
-    "authorization_payload",
     "config_with_read_token",
     "matching_authorization_ids",
     "write_private_config",
