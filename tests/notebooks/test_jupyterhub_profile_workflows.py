@@ -174,3 +174,44 @@ def test_sam3_notebook_has_training_and_inference_cells() -> None:
     assert any("AutoModel" in source for source in sources)
     assert any("post_process_masks" in source for source in sources)
     assert any("train_loader" in source for source in sources)
+
+
+def test_nerfstudio_notebook_drives_the_checked_in_standalone_job() -> None:
+    """Keep the Nerfstudio notebook sections in order and its code cells valid Python."""
+    notebook = json.loads(
+        (REPO_ROOT / "notebooks/workflows/nerfstudio_standalone_workflow.ipynb").read_text()
+    )
+    cells = notebook["cells"]
+    sources = ["".join(cell["source"]) for cell in cells]
+    headings = [
+        source.splitlines()[0]
+        for cell, source in zip(cells, sources, strict=True)
+        if cell["cell_type"] == "markdown"
+    ]
+    cell_ids = [cell["id"] for cell in cells]
+
+    assert (notebook["nbformat"], notebook["nbformat_minor"]) == (4, 5)
+    assert notebook["metadata"]["kernelspec"]["name"] == "python3"
+    assert headings == [
+        "# IHV Nerfstudio Standalone Workflow in JupyterHub",
+        "## Environment setup",
+        "## Locate the IHV repository",
+        "## Configure run parameters",
+        "## Load S3 credentials",
+        "## Browse the S3 input prefix",
+        "## Submit the Nerfstudio standalone job",
+        "## Parse the submitted job name",
+        "## Monitor job status",
+        "## Inspect the output in S3",
+        "## Download a sample output",
+    ]
+    assert len(cell_ids) == len(set(cell_ids)) == len(cells)
+    assert any("submit_nerfstudio_job.sh" in source for source in sources)
+    assert any("_get_job_status" in source for source in sources)
+    assert "_download_key" in sources[-1]
+    for cell, source in zip(cells, sources, strict=True):
+        if cell["cell_type"] == "code":
+            python = "\n".join(
+                line for line in source.splitlines() if not line.lstrip().startswith("%")
+            )
+            compile(python, f"cell {cell['id']}", "exec")

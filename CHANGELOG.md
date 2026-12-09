@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Deleted the Nerfstudio notebook generator. The eight modules in `notebooks/generators` held
+  each cell of `notebooks/workflows/nerfstudio_standalone_workflow.ipynb` as Python strings. A
+  test required the tracked notebook to match their output byte for byte. Neither changed after
+  the repository layout change. The tracked notebook is now the only source, as for the other
+  workflow notebooks. A new test in `tests/notebooks/test_jupyterhub_profile_workflows.py`
+  checks its section order and unique cell IDs. It also checks the submit and monitor steps and
+  that each code cell is valid Python. The notebook itself did not change.
 - Split the 310-line `prepare` in `sensors/reporting/prepare_sheets.py` into one builder per
   workbook sheet. The new `sensors/reporting/workbook_sheets.py` builds the hourly source,
   daily formulas, overview, both chart data sheets, inventory, and ReadMe, and holds the shared

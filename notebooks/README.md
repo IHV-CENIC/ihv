@@ -14,8 +14,6 @@ one-off data exploration.
 - `nerfstudio_standalone_workflow.ipynb`: JupyterHub workflow for the standalone Nerfstudio
   Kubernetes Job. It submits, monitors, and inspects that Job with the same checked-in scripts
   and image references as the operator shell flow.
-- `gen_nerfstudio_notebook.py`: authoring helper that regenerates the tracked standalone
-  Nerfstudio notebook.
 - `.env.notebook`: local-only environment file for notebook credentials and endpoint settings.
   Keep it untracked and locked down with `chmod 600`.
 
@@ -26,15 +24,9 @@ and the official `ghcr.io/nerfstudio-project/nerfstudio:1.1.5` runtime used by t
 The notebook image also includes `git` and `kubectl`. We can therefore clone the repo inside
 the notebook container and submit jobs from JupyterHub without extra image surgery.
 
-The `notebooks/generators/gen_nerfstudio_notebook.py` helper regenerates the current tracked
-notebook and maintains the generated notebook asset. It delegates cell construction and section
-assembly to `nerfstudio_notebook_cells.py`, `nerfstudio_notebook_environment_cells.py`,
-`nerfstudio_notebook_input_cells.py`, `nerfstudio_notebook_submission_cells.py`,
-`nerfstudio_notebook_monitoring_cells.py`, `nerfstudio_notebook_output_cells.py`, and
-`nerfstudio_notebook_spec.py`. The spec imports each phase privately and directly. There is no
-forwarding setup or run-cell aggregate. Final cell IDs derive from each cell position, type,
-and source. Regression coverage requires consecutive builds plus the serialized tracked
-artifact to match exactly.
+Edit the tracked Nerfstudio notebook directly, as with the other workflow notebooks.
+`tests/notebooks/test_jupyterhub_profile_workflows.py` checks its section order, its cell IDs,
+and that each code cell is valid Python.
 
 A live pod can still run an older image without `kubectl`. The submit helpers then bootstrap a
 local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they talk to the cluster.
