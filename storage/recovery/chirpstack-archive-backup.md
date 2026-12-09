@@ -22,6 +22,12 @@ within those prefixes. The September 29 live no-op run found zero eligible versi
 matching [`Mac retention`](../macos/prune-chirpstack-local-backups.py) no-op run found zero
 eligible files. At that checkpoint, no aged production file had exercised either delete path.
 
+The wrapper writes its success and failure receipts through the adjacent
+[`write-chirpstack-backup-state.py`](../macos/write-chirpstack-backup-state.py) helper. Copy
+the helper with the wrapper into `~/Library/Scripts/ihv` on the Studio. Without the helper,
+each archive or core run fails and writes no receipt. The watchdog then reports only the stale
+receipt after 36 hours.
+
 The wrapper checks the SHA-256 of the public recipient before writing. It uploads ciphertext to
 `nrp:ihv-cenic/_backups/chirpstack_integration/` with a private ACL and no overwrite, then
 reads the complete S3 object back and compares SHA-256. It also requires an anonymous HEAD

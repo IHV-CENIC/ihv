@@ -20,6 +20,14 @@ retries completed local files after an upload failure. See the
 and [Mosquitto configuration manual](https://mosquitto.org/man/mosquitto-conf-5.html) for the
 source snapshot behavior.
 
+The script writes its receipts through the adjacent
+[`write-chirpstack-backup-state.py`](../macos/write-chirpstack-backup-state.py) helper. After a
+success, it runs the adjacent
+[`prune-chirpstack-local-backups.py`](../macos/prune-chirpstack-local-backups.py) and
+[`prune-chirpstack-west-s3.py`](../macos/prune-chirpstack-west-s3.py) scripts. Copy all four
+files into `~/Library/Scripts/ihv` on the Studio. Without the helper, each run fails and writes
+no receipt.
+
 The hourly `chirpstack-archive-backup-east` Job copies the encrypted files to the
 `chirpstack-archive-backup-east` CephFS claim. It requires the latest Redis and both broker
 files to have the same UTC backup day. It checks the recorded SHA-256 of all three before it

@@ -11,6 +11,7 @@ backup_root="$HOME/Library/Application Support/IHV/service-state-backups"
 s3_dir=nrp:ihv-cenic/_backups/chirpstack_state
 lock_file="$HOME/Library/Application Support/IHV/chirpstack-service-state-backup.lock"
 state_file="$HOME/Library/Application Support/IHV/chirpstack-service-state-backup-state.json"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
 part_file=
 
 mkdir -p "$(dirname "$lock_file")"
@@ -22,26 +23,7 @@ record_exit() {
         rm -f -- "$part_file"
     fi
     if [[ "$result" -ne 0 ]]; then
-        python3 - "$state_file" "$result" <<'PY'
-import json
-import os
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
-path = Path(sys.argv[1])
-temporary = path.with_name(path.name + ".tmp")
-record = {
-    "exit_code": int(sys.argv[2]),
-    "failed_at": datetime.now(timezone.utc).isoformat(),
-    "status": "failing",
-}
-with temporary.open("w", encoding="utf-8") as stream:
-    json.dump(record, stream, sort_keys=True)
-    stream.write("\n")
-os.chmod(temporary, 0o600)
-os.replace(temporary, path)
-PY
+        python3 "$script_dir/write-chirpstack-backup-state.py" failing "$state_file" "$result"
         echo "Encrypted ChirpStack service-state backup failed with exit code $result." >&2
     fi
     exit "$result"
@@ -132,8 +114,7 @@ capture_file() {
 
 components=(redis mosquitto mosquitto_archive)
 selected_files=()
-selected_hashes=()
-selected_bytes=()
+receipt_args=()
 today="$(date -u +%Y%m%d)"
 shopt -s nullglob
 for component in "${components[@]}"; do
@@ -181,7 +162,8 @@ for component in "${components[@]}"; do
     done
 done
 
-for file in "${selected_files[@]}"; do
+for index in "${!components[@]}"; do
+    file="${selected_files[index]}"
     name="${file##*/}"
     local_sha="$(shasum -a 256 "$file" | awk '{print $1}')"
     remote_sha="$(rclone cat --bwlimit 4M "$s3_dir/$name" | shasum -a 256 | awk '{print $1}')"
@@ -195,39 +177,11 @@ for file in "${selected_files[@]}"; do
         echo "ChirpStack state backup is not confirmed private (HTTP $status)." >&2
         exit 1
     }
-    selected_hashes+=("$local_sha")
-    selected_bytes+=("$(stat -f '%z' "$file")")
+    bytes="$(stat -f '%z' "$file")"
+    receipt_args+=(--backup "${components[index]}" "$name" "$bytes" "$local_sha")
 done
 
-python3 - "$state_file" "${selected_files[@]}" "${selected_hashes[@]}" "${selected_bytes[@]}" <<'PY'
-import json
-import os
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
-path = Path(sys.argv[1])
-temporary = path.with_name(path.name + ".tmp")
-components = ("redis", "mosquitto", "mosquitto_archive")
-files, hashes, sizes = sys.argv[2:5], sys.argv[5:8], sys.argv[8:11]
-record = {
-    "backups": {
-        component: {
-            "backup_file": Path(file).name,
-            "bytes": int(size),
-            "sha256": digest,
-        }
-        for component, file, digest, size in zip(components, files, hashes, sizes)
-    },
-    "completed_at": datetime.now(timezone.utc).isoformat(),
-    "status": "ok",
-}
-with temporary.open("w", encoding="utf-8") as stream:
-    json.dump(record, stream, sort_keys=True)
-    stream.write("\n")
-os.chmod(temporary, 0o600)
-os.replace(temporary, path)
-PY
-python3 "$(dirname "$0")/prune-chirpstack-local-backups.py" --apply
-python3 "$(dirname "$0")/prune-chirpstack-west-s3.py" --apply
+python3 "$script_dir/write-chirpstack-backup-state.py" service-state "$state_file" "${receipt_args[@]}"
+python3 "$script_dir/prune-chirpstack-local-backups.py" --apply
+python3 "$script_dir/prune-chirpstack-west-s3.py" --apply
 echo "Encrypted ChirpStack Redis and MQTT state backups verified."

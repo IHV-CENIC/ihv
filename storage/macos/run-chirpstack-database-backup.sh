@@ -28,6 +28,7 @@ compose_dir="${HOME}/chirpstack-docker"
 s3_dir="nrp:ihv-cenic/_backups/${database}"
 lock_file="${HOME}/Library/Application Support/IHV/chirpstack-${label}-backup.lock"
 state_file="${HOME}/Library/Application Support/IHV/chirpstack-${label}-backup-state.json"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
 
 mkdir -p "$(dirname "${lock_file}")"
 record_exit() {
@@ -38,26 +39,7 @@ record_exit() {
         rm -f -- "${part_file}"
     fi
     if [[ "${result}" -ne 0 ]]; then
-        python3 - "${state_file}" "${result}" <<'PY'
-import json
-import os
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
-path = Path(sys.argv[1])
-temporary = path.with_name(path.name + ".tmp")
-record = {
-    "exit_code": int(sys.argv[2]),
-    "failed_at": datetime.now(timezone.utc).isoformat(),
-    "status": "failing",
-}
-with temporary.open("w", encoding="utf-8") as stream:
-    json.dump(record, stream, sort_keys=True)
-    stream.write("\n")
-os.chmod(temporary, 0o600)
-os.replace(temporary, path)
-PY
+        python3 "${script_dir}/write-chirpstack-backup-state.py" failing "${state_file}" "${result}"
         echo "Encrypted ${title} failed with exit code ${result}." >&2
     fi
     exit "${result}"
@@ -122,26 +104,6 @@ if [[ "${anonymous_status}" != "403" ]]; then
 fi
 
 backup_bytes="$(stat -f '%z' "${backup_file}")"
-python3 - "${state_file}" "${backup_file##*/}" "${backup_bytes}" "${local_sha}" <<'PY'
-import json
-import os
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
-path = Path(sys.argv[1])
-temporary = path.with_name(path.name + ".tmp")
-record = {
-    "backup_file": sys.argv[2],
-    "bytes": int(sys.argv[3]),
-    "completed_at": datetime.now(timezone.utc).isoformat(),
-    "sha256": sys.argv[4],
-    "status": "ok",
-}
-with temporary.open("w", encoding="utf-8") as stream:
-    json.dump(record, stream, sort_keys=True)
-    stream.write("\n")
-os.chmod(temporary, 0o600)
-os.replace(temporary, path)
-PY
+python3 "${script_dir}/write-chirpstack-backup-state.py" database "${state_file}" \
+    "${backup_file##*/}" "${backup_bytes}" "${local_sha}"
 echo "Encrypted ${title} verified: ${backup_file##*/} (${backup_bytes} bytes)."

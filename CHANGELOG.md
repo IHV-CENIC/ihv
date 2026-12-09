@@ -2,6 +2,16 @@
 
 ## 2026-12-09
 
+- Gave the ChirpStack backup runners one receipt writer. The database runner and the
+  service-state runner each wrote their state receipts with inline Python. That made four
+  copies of the same atomic mode-0600 write. The new adjacent
+  `storage/macos/write-chirpstack-backup-state.py` writes the failing, database, and
+  service-state receipts, and the receipt shapes do not change. It refuses a service-state
+  receipt that does not name redis, mosquitto, and mosquitto_archive in that order. The stubbed
+  Studio test harness moved to `tests/support/chirpstack_studio_test_support.py`. New tests run
+  the service-state runner and pin both of its receipts. The archive and service-state runbooks
+  tell the operator to install the writer next to the runners. Copy the writer and both runners
+  to `~/Library/Scripts/ihv` to deploy this change.
 - Let the ThingsBoard telemetry module own the device write path. `write_device_batch` in
   `sensors/thingsboard/thingsboard_telemetry_writes.py` now takes a device ID, builds the
   `timeseries/ANY` path, and has the shared policy of 3 attempts with a 1 second base delay as
