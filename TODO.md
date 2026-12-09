@@ -145,9 +145,12 @@ done.
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
   response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md) Wait: a user server
-  that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 00:45
+  that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 03:05
   UTC on December 9, and the culler polls every 10 minutes with HTTP 200. The hub restarts at
-  03:00 UTC every second day and loses its log, so read the log before the next restart.
+  03:00 UTC every second day and loses its log, so read the log before the next restart, at
+  03:00 UTC on December 11. The restart on December 9 lost a log from a time with no user
+  server.
+  [Check](tmp/tasks/dev/waits-check-1209/README.md#hub-culler-log-at-the-december-9-restart)
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up

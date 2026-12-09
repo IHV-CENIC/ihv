@@ -187,8 +187,8 @@ done.
   `yolo/semantic_launcher/jobs.py` when the SAM3 runtime no longer imports `pkg_resources`.
   Build the runtime archive from that commit, and repeat the one-segment comparison before the
   move. [Finding](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md#finding) Wait: an
-  upstream SAM3 commit without the import. On December 7, `main` still imports it in
-  `sam3/model_builder.py` (last change `7f473cfd`, October 14, 2026).
+  upstream SAM3 commit without the import. At 03:15 UTC on December 9, `main` at `931158ed`
+  still imports it in `sam3/model_builder.py`.
 
 - [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
   annotation workflow. Wait: the user's decision to deploy a new service.
