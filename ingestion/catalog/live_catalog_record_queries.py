@@ -1,39 +1,12 @@
-"""Read current JSON records needed by live catalog persistence owners.
+"""Read the current JSON record that a live catalog write is about to replace.
 
-The helpers centralize connection and cursor query mechanics without owning any mutation or
-audit policy. Callers provide trusted table and key-column names selected by repository code.
+The helper owns only the cursor query, not any mutation or audit policy. Callers provide
+trusted table and key-column names selected by repository code.
 """
 
 from __future__ import annotations
 
 from typing import Any
-
-
-def load_related_records(
-    connection: Any,
-    schema: str,
-    table: str,
-    dataset_id: str,
-) -> list[dict[str, Any]]:
-    """Load JSON records associated with one dataset.
-
-    Args:
-        connection: Open Postgres connection used for the lookup.
-        schema: Trusted live catalog schema name.
-        table: Trusted related-record table name.
-        dataset_id: Dataset whose records should be returned.
-
-    Returns:
-        Stored payloads in stable database order.
-    """
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            f"select record from {schema}.{table} where dataset_id = %s order by 1",
-            (dataset_id,),
-        )
-        rows = cursor.fetchall()
-    return [dict(row[0]) for row in rows]
 
 
 def previous_record(
@@ -72,4 +45,4 @@ def previous_record(
     return dict(row[0]) if row else None
 
 
-__all__ = ["load_related_records", "previous_record"]
+__all__ = ["previous_record"]

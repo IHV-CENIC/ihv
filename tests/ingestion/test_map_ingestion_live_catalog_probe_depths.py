@@ -12,7 +12,7 @@ import psycopg2.errors
 import pytest
 
 from ingestion.catalog.live_catalog_probe_depths import sync_probe_depths
-from ingestion.catalog.live_catalog_schema_plan import build_live_catalog_schema_plan
+from ingestion.catalog.live_catalog_schema import build_live_catalog_schema_plan
 from ingestion.commands import cli_reference_commands
 from ingestion.commands.cli import main as ingestion_main
 from sensors.influxdb.probe_depths import ProbeDepths, load_probe_depths, parse_probe_depths

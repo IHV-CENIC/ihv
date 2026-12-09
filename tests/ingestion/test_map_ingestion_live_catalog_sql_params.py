@@ -32,7 +32,7 @@ def test_live_catalog_sql_owners_are_direct_and_aggregate_is_retired() -> None:
 
     assert find_spec("ingestion.live_catalog_sql") is None
     assert audit.__all__ == ["LiveCatalogAudit", "write_audit"]
-    assert queries.__all__ == ["load_related_records", "previous_record"]
+    assert queries.__all__ == ["previous_record"]
     assert spatial.__all__ == [
         "SpatialRecordKind",
         "reconcile_boundary_taxonomy",

@@ -315,7 +315,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_i360_media_sdk_image_build.py`                  | I360 SDK image and shared dependency packaging                                    |
 | `test_map_ingestion_extractor_outputs.py`                 | extractor object, attachment, and summary owners                                  |
 | `test_map_ingestion_s3_media_objects.py`                  | generic S3 object and lister contracts                                            |
-| `test_map_ingestion_live_catalog_schema.py`               | immutable DDL plan and cursor execution ownership                                 |
+| `test_map_ingestion_live_catalog_schema.py`               | immutable DDL plan and its cursor execution                                       |
 | `test_map_ingestion_live_catalog_store.py`                | live kind-selected spatial and PostGIS/pgSTAC contracts                           |
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters                                   |
 | `test_map_ingestion_stac_dataset_metadata.py`             | complete registration metadata and job grouping                                   |

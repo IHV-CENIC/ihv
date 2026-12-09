@@ -5,9 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ingestion.catalog.live_catalog_record_queries import (
-    load_related_records as _load_related_records,
-)
 from ingestion.contracts.related_record_contracts import RelatedRecordKind, related_record_spec
 
 
@@ -39,12 +36,14 @@ class LiveRelatedRecordQuery:
             Selected records in stable database order.
         """
 
-        return _load_related_records(
-            self.connection,
-            self.schema,
-            related_record_spec(kind).table_name,
-            dataset_id,
-        )
+        table = related_record_spec(kind).table_name
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                f"select record from {self.schema}.{table} where dataset_id = %s order by 1",
+                (dataset_id,),
+            )
+            rows = cursor.fetchall()
+        return [dict(row[0]) for row in rows]
 
 
 __all__ = ["LiveRelatedRecordQuery"]

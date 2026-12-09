@@ -264,16 +264,16 @@ owner for local directories, live tables, identifier fields, and audit actions. 
 Neither exposes an aggregate save/load method surface. Local JSON persistence lives in
 `local_catalog_dataset_queries.py`, `local_catalog_dataset_writes.py`,
 `local_catalog_related_record_queries.py`, `local_catalog_related_record_writes.py`,
-`local_catalog_stac.py`, and `catalog_audit.py`. Direct live dataset and related-record
-query/write owners call `live_catalog_record_queries.py` for current JSON state and
-`live_catalog_audit.py` for previous-state-aware audit rows. The live related-record writer
-selects asset/product SQL and parameters through one kind-selected policy inside one shared
-audited transaction. `live_catalog_spatial.py` directly owns kind-selected boundary/sensor
-upserts through one typed spatial-record policy plus the separate boundary-taxonomy
-reconciliation. `live_catalog_schema_plan.py` owns the immutable ordered PostGIS
-object/migration and index statements, while `live_catalog_schema.py` owns only submitting that
-plan through the transaction-bound cursor. Live-only spatial operations do not pretend the
-report-local backend supports them.
+`local_catalog_stac.py`, and `catalog_audit.py`. Direct live write owners call
+`live_catalog_record_queries.py` for the record that a write replaces and
+`live_catalog_audit.py` for previous-state-aware audit rows. The live related-record query owns
+its own read SQL. The live related-record writer selects asset/product SQL and parameters
+through one kind-selected policy inside one shared audited transaction.
+`live_catalog_spatial.py` directly owns kind-selected boundary/sensor upserts through one typed
+spatial-record policy plus the separate boundary-taxonomy reconciliation.
+`live_catalog_schema.py` owns the immutable ordered PostGIS object/migration and index
+statements. It also submits that plan through the transaction-bound cursor. Live-only spatial
+operations do not pretend the report-local backend supports them.
 
 InfluxDB remains the time-series authority. The current sensor loader joins location inventory
 to Influx device identifiers/tags where available, but it does not make the frontend a direct

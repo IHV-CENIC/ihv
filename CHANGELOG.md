@@ -2,6 +2,12 @@
 
 ## 2026-12-09
 
+- Gave the live map catalog one schema module and removed a query helper with one caller. The
+  ordered DDL plan and the `initialize_live_catalog_schema` function now share
+  `ingestion/catalog/live_catalog_schema.py`, and the separate plan module is gone. The plan
+  still needs no database connection, so tests inspect it directly. `LiveRelatedRecordQuery`
+  now runs its own read query. The record-query module keeps only `previous_record` for the
+  three live write owners. The SQL text and statement order did not change.
 - Closed the simplify and docs pass after 14 of its 25 slices. No candidate that spans modules
   remained. Each other candidate was small, kept a design that tests or docs record, or needs a
   user decision. Two examples are the SAM3 trial scripts that `yolo/TRIALS.md` keeps and the

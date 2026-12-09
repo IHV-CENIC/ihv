@@ -194,8 +194,8 @@ external-tool execution over every object.
   upserts. `ingestion.catalog.live_catalog_related_record_queries` owns live asset/product
   reads. And `ingestion.catalog.live_catalog_related_record_writes` owns their audited upserts.
   `ingestion.catalog.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter
-  serialization. `ingestion.catalog.live_catalog_record_queries` owns current-record reads.
-  `ingestion.catalog.live_catalog_audit` owns shared audit writes.
+  serialization. `ingestion.catalog.live_catalog_record_queries` reads the record that an
+  audited write replaces. `ingestion.catalog.live_catalog_audit` owns shared audit writes.
   `ingestion.catalog.live_catalog_spatial` owns boundary/sensor persistence and taxonomy
   repair.
 - `ingestion.workflows.publish_service` applies registration-report publish decisions, either
