@@ -7,7 +7,8 @@
     <string>com.ihv.chirpstack-core-backup</string>
     <key>ProgramArguments</key>
     <array>
-        <string>@@SCRIPTS_DIR@@/run-chirpstack-core-backup.sh</string>
+        <string>@@SCRIPTS_DIR@@/run-chirpstack-database-backup.sh</string>
+        <string>core</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>

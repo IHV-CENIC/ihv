@@ -310,7 +310,7 @@ done.
 
 ### Maintenance
 
-<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 21: reconcile three READMEs with the current tree -->
+<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 22: give the ChirpStack archive and core backups one runner -->
 
 - [/] Run a simplify/docs pass of up to 25 slices. Prefer refactors that span modules. Commit
   each slice after its focused tests pass. Run the full suite after each fifth slice and at the
@@ -318,9 +318,9 @@ done.
 
 - [ ] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
       kept behavior, so the running images stay correct until then. The
-      [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the two
-      Mac installations, and the slices that changed them. Rebuild `ihv-alert-audit-backup`
-      only after the rollout of build `2e09ce4c` ends.
+      [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the
+      three Mac installations, and the slices that changed them. Rebuild
+      `ihv-alert-audit-backup` only after the rollout of build `2e09ce4c` ends.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 9 check

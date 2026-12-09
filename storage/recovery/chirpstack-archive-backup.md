@@ -1,13 +1,14 @@
 # ChirpStack raw archive backup
 
-The Mac Studio runs `com.ihv.chirpstack-archive-backup` at 01:00 local time. Its
-[`run-chirpstack-archive-backup.sh`](../macos/run-chirpstack-archive-backup.sh) wrapper makes
-one consistent `chirpstack_integration` PostgreSQL dump per UTC day. It encrypts the dump
-before writing to `~/Library/Application Support/IHV/archive-backups/chirpstack_integration/`
-on the Studio. It keeps completed local files when S3 is unavailable and retries their upload
-on the next run. After all five encrypted backups have successful current UTC-day receipts, the
-final service-state wrapper removes local files older than seven full days. It never copies the
-live PostgreSQL data directory. The first, separately made encrypted copy also resides on the
+The Mac Studio runs `com.ihv.chirpstack-archive-backup` at 01:00 local time. It runs the shared
+[`run-chirpstack-database-backup.sh`](../macos/run-chirpstack-database-backup.sh) wrapper with
+the `archive` label. The wrapper makes one consistent `chirpstack_integration` PostgreSQL dump
+per UTC day. It encrypts the dump before writing to
+`~/Library/Application Support/IHV/archive-backups/chirpstack_integration/` on the Studio. It
+keeps completed local files when S3 is unavailable and retries their upload on the next run.
+After all five encrypted backups have successful current UTC-day receipts, the final
+service-state wrapper removes local files older than seven full days. It never copies the live
+PostgreSQL data directory. The first, separately made encrypted copy also resides on the
 external `ihv-studio-ext` volume. macOS denies the backup LaunchAgent access to that removable
 volume, so scheduled dumps use the internal staging path.
 

@@ -1,13 +1,14 @@
 # ChirpStack core database backup
 
 The Mac Studio runs `com.ihv.chirpstack-core-backup` at 01:10 local time, after the raw archive
-backup. Its [`run-chirpstack-core-backup.sh`](../macos/run-chirpstack-core-backup.sh) wrapper
-makes one consistent PostgreSQL custom-format dump of the live `chirpstack` database per UTC
-day. It encrypts the dump before it writes to local staging, then copies the ciphertext to
-private, versioned West S3. It compares the full S3 byte stream with the local SHA-256 and
-requires anonymous HTTP 403 before it records success. The recovery identity has restricted
-copies on the Studio and recovery workstation. An independent namespace Secret copy passes
-October 10 readback and full-dump decryption. The
+backup. It runs the shared
+[`run-chirpstack-database-backup.sh`](../macos/run-chirpstack-database-backup.sh) wrapper with
+the `core` label. The wrapper makes one consistent PostgreSQL custom-format dump of the live
+`chirpstack` database per UTC day. It encrypts the dump before it writes to local staging, then
+copies the ciphertext to private, versioned West S3. It compares the full S3 byte stream with
+the local SHA-256 and requires anonymous HTTP 403 before it records success. The recovery
+identity has restricted copies on the Studio and recovery workstation. An independent namespace
+Secret copy passes October 10 readback and full-dump decryption. The
 [key recovery procedure](chirpstack-archive-backup.md#recovery-key-copies) uses the existing
 `.env` and Secret convention.
 

@@ -2,6 +2,14 @@
 
 ## 2026-12-09
 
+- Gave the ChirpStack archive and core database backups one runner. The two Mac Studio runners
+  were 134-line copies that differed only in the database, the lock and state file names, and
+  messages. The new `run-chirpstack-database-backup.sh` runner takes an `archive` or `core`
+  label, and each LaunchAgent template passes its label. The labels, schedules, logs, lock
+  files, and state receipts stay the same. A stub harness ran six scenarios before and after
+  the change. The files, receipts, exit codes, and S3 and Docker calls were the same. New tests
+  run the runner for both labels, and the archive backup had no test before. The Studio keeps
+  its installed copies until a reinstall, which the image map lists.
 - Reconciled three READMEs with the current tree. `tests/README.md` listed 25 test files and
   one support module from the sibling `mcp` and `coder` repositories. It now points to those
   repositories. The ingestion README named a split media module that the split candidate plan
