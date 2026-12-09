@@ -196,7 +196,8 @@ done.
         `pas.minn` copies reached their deadlines during image downloads, and on
         `gpn-fiona-mizzou-7` three images took 149 to 177 seconds to start. Three nodes had too
         many not-Ready minutes. These six records stay. The dead-man copies failed on the Mac
-        Studio backup, as the live Jobs did.
+        Studio backup, as the live Jobs did. At 01:21 UTC 18 live CronJobs took the release,
+        and the CNPG Clusters take it at their next coordinated restart.
         [December 9 review](tmp/tasks/dev/node-review-1209/README.md)
   - [WAIT] Review the seven records kept on December 9. Wait: their review date, December 16.
   - [WAIT] Review the 23 rules kept on December 8 for a current fault by December 15. Wait:
