@@ -125,8 +125,10 @@ done.
   copy ran from 10:27 to 17:53 UTC and found 0 differences in 146,541 files. The copy now logs
   its progress.
   [Move](tmp/tasks/dev/runtime-ac170f6a-qualify-1208/move/README.md#dagster-copy-on-december-8)
-  Wait: the first runs of the Group 4 restart CronJobs and `ihv-s3-to-cephfs-nightly` from
-  02:00 UTC and the sorter at 09:00 UTC on December 9.
+  From 02:00 to 05:01 UTC on December 9 the first runs of the nine active Group 4 restart
+  CronJobs and `ihv-s3-to-cephfs-nightly` passed.
+  [First runs](tmp/tasks/dev/waits-check-1209/README.md#group-4-restart-and-nightly-copy-first-runs-on-ac170f6a)
+  Wait: the sorter at 09:00 UTC on December 9.
 
 - [x] Fix the first code cell of the public sensor export notebook in the Sensor Data profile.
       The kernel starts in `/home/jovyan`, and the cell searched only that folder and its
