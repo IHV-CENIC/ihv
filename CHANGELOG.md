@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Closed the simplify and docs pass after 14 of its 25 slices. No candidate that spans modules
+  remained. Each other candidate was small, kept a design that tests or docs record, or needs a
+  user decision. Two examples are the SAM3 trial scripts that `yolo/TRIALS.md` keeps and the
+  semantic launcher's ConfigMap worker source. The final gate passed `make test`: 8060 tests
+  passed and 9 skipped, and the Dagster suite passed 175. Every lint step passed except the
+  known MD036 failure at `map/TODO.md:710`. A new Maintenance task in `TODO.md` lists the
+  images that hold code from the pass.
 - Gave the CSV analysis and export sensor notebooks one matric response split guide. Both
   reference cell modules held the same 62 lines of tutorial text and code. The new
   `sensors/influxdb/sensor_notebook_matric_split.py` owns that text. Its `matric_split_cell`

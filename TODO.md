@@ -310,9 +310,11 @@ done.
 
 ### Maintenance
 
-- [/] Run a simplify/docs pass of up to 25 slices. Prefer refactors that span modules. Commit
-  each slice after its focused tests pass. Run the full suite after each fifth slice and at the
-  end. CHANGELOG.md records each slice.
+- [ ] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
+      kept behavior, so the running images stay correct until then. The
+      [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the two
+      Mac installations, and the slices that changed them. Rebuild `ihv-alert-audit-backup`
+      only after the rollout of build `2e09ce4c` ends.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 9 check
