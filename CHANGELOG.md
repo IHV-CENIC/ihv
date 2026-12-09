@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Gave four ThingsBoard device telemetry writers one batch write loop. Two backfills and two
+  ChirpStack repair reconcilers each built the device telemetry path, split the records into
+  batches, wrote each batch with retries, and stopped at the first failure.
+  `thingsboard_telemetry_writes.py` now owns that loop as `write_device_telemetry`, and each
+  caller keeps its own failure rule. The two reconcilers also shared their report counters, so
+  `write_planned_device_telemetry` now owns those. Two new tests prove the batch order, the
+  device path, and that no batch follows a failed batch.
 - Gave the two ODM orthophoto recovery strategies one band module. The sequential and the
   spatially tiled strategies each wrote the four-band table, the `odm_orthophoto` command with
   its GeoTIFF options, and the four-band assembly and band-count check. These now live in

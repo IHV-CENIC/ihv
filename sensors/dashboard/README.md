@@ -641,7 +641,9 @@ credentials.
   replay, audit, PurpleAir, and GDD workflows
 
 - `sensors/thingsboard/thingsboard_telemetry_writes.py`: bounded exponential retry transport
-  for authenticated replay, correction, and GDD batch writes
+  for authenticated replay, correction, and GDD batch writes. It also writes one device's
+  records in batches to the device telemetry path and stops after the first failed batch. The
+  two ChirpStack repair reconcilers share its report counter loop
 
 - `sensors/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
   canonical node and missing-connection insertion primitives used by the ATMOS normalizer and

@@ -12,8 +12,7 @@ from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.thingsboard.thingsboard_auth import (
     load_authenticated_session,
 )
-from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_planned_device_telemetry
 from common.values.time_helpers import utc_now_iso
 
 
@@ -167,22 +166,9 @@ def reconcile_sensor_store_parity(
     if not apply or not records:
         return report
 
-    session = load_authenticated_session(thingsboard_config)
-    for device_id, device_records in records.items():
-        for batch in iter_telemetry_batches(device_records, batch_size=500):
-            retries, failure = write_batch_with_retries(
-                session,
-                path=f"/api/plugins/telemetry/DEVICE/{device_id}/timeseries/ANY",
-                batch=batch,
-                max_attempts=3,
-                retry_delay_seconds=1,
-            )
-            report["write_retry_count"] += retries
-            if failure is not None:
-                report["write_failure"] = failure
-                return report
-            report["written_record_count"] += len(batch)
-            report["written_value_count"] += sum(len(record["values"]) for record in batch)
+    write_planned_device_telemetry(
+        load_authenticated_session(thingsboard_config), records, report
+    )
     return report
 
 

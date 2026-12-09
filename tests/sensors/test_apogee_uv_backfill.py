@@ -11,6 +11,7 @@ from sensors.thingsboard import apogee_uv_backfill as backfill
 from sensors.thingsboard import apogee_uv_records as records
 from sensors.thingsboard import apogee_uv_replay_sources as replay_sources
 from sensors.thingsboard import backfill_apogee_uv as command
+from sensors.thingsboard import thingsboard_telemetry_writes as telemetry_writes
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
@@ -83,7 +84,7 @@ def test_backfill_writes_only_missing_records(monkeypatch: pytest.MonkeyPatch) -
         written.append(batch)
         return 0, None
 
-    monkeypatch.setattr(backfill, "write_batch_with_retries", fake_write)
+    monkeypatch.setattr(telemetry_writes, "write_batch_with_retries", fake_write)
 
     report = backfill.backfill_apogee_uv(
         cast(ThingsBoardSession, object()),
@@ -120,7 +121,7 @@ def test_backfill_failure_retains_planned_chunk_and_retry_evidence(
         },
     )
     monkeypatch.setattr(
-        backfill,
+        telemetry_writes,
         "write_batch_with_retries",
         lambda *_args, **_kwargs: (2, "write rejected"),
     )

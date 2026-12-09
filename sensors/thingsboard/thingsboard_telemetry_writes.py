@@ -1,16 +1,19 @@
-"""Write ThingsBoard telemetry batches with shared retry policy.
+"""Write ThingsBoard device telemetry in batches with one shared retry policy.
 
-Dashboard replay and correction workflows use this authenticated transport owner after the
-pure batching policy has partitioned their timestamped records.
+Dashboard replay, backfill, and repair workflows use this authenticated transport owner.
+It builds the device telemetry path, splits records with the pure batching policy, and stops
+a device write at the first batch that keeps failing. Each caller keeps its own failure rule.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping, MutableMapping
+from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError
 
+from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from sensors.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
     session_request as _session_request,
@@ -62,4 +65,96 @@ def write_batch_with_retries(
     raise AssertionError("write retry loop exited unexpectedly")
 
 
-__all__ = ["write_batch_with_retries"]
+@dataclass(frozen=True)
+class TelemetryBatchWrite:
+    """Result of one device telemetry batch.
+
+    Attributes:
+        batch: Records sent in the request.
+        retries: Attempts after the first request.
+        failure: Error summary after the last attempt failed, or None after a write.
+    """
+
+    batch: list[dict[str, Any]]
+    retries: int
+    failure: str | None
+
+
+def write_device_telemetry(
+    session: _ThingsBoardSession,
+    device_id: str,
+    records: list[dict[str, Any]],
+    *,
+    batch_size: int,
+    max_attempts: int = 3,
+    retry_delay_seconds: float = 1.0,
+) -> Iterator[TelemetryBatchWrite]:
+    """Write one device's records in input order, one batch for each request.
+
+    The iterator gives each batch result before it sends the next batch, so a caller can
+    count progress as batches land. It sends no batch after a failed batch.
+
+    Args:
+        session: Authenticated ThingsBoard session.
+        device_id: ThingsBoard device ID.
+        records: Timestamped records to write.
+        batch_size: Maximum records in one request.
+        max_attempts: Total attempts for each batch, including the first request.
+        retry_delay_seconds: Base delay before the second attempt of a batch.
+
+    Yields:
+        One result for each batch sent, the last of which can hold a failure.
+
+    Raises:
+        ValueError: If the batch size or the retry policy is not valid.
+    """
+
+    path = f"/api/plugins/telemetry/DEVICE/{device_id}/timeseries/ANY"
+    for batch in iter_telemetry_batches(records, batch_size):
+        retries, failure = write_batch_with_retries(
+            session,
+            path=path,
+            batch=batch,
+            max_attempts=max_attempts,
+            retry_delay_seconds=retry_delay_seconds,
+        )
+        yield TelemetryBatchWrite(batch, retries, failure)
+        if failure is not None:
+            return
+
+
+def write_planned_device_telemetry(
+    session: _ThingsBoardSession,
+    writes: Mapping[str, list[dict[str, Any]]],
+    report: MutableMapping[str, Any],
+) -> None:
+    """Write planned repair records for each device in 500-record batches.
+
+    The report counts each batch when it lands, so a stopped run still records what it
+    wrote. The first batch that keeps failing sets ``write_failure`` and stops the run.
+
+    Args:
+        session: Authenticated ThingsBoard session.
+        writes: Planned records keyed by ThingsBoard device ID.
+        report: Repair report with ``write_retry_count``, ``written_record_count``, and
+            ``written_value_count`` counters, updated in place.
+    """
+
+    for device_id, records in writes.items():
+        for write in write_device_telemetry(session, device_id, records, batch_size=500):
+            report["write_retry_count"] += write.retries
+            if write.failure is not None:
+                report["write_failure"] = write.failure
+                return
+            report["written_record_count"] += len(write.batch)
+            report["written_value_count"] += sum(
+                len(record["values"]) for record in write.batch
+            )
+
+
+__all__ = [
+    "TelemetryBatchWrite",
+    "write_batch_with_retries",
+    "write_device_telemetry",
+    "write_planned_device_telemetry",
+]

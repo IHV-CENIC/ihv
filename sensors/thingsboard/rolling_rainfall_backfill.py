@@ -13,12 +13,11 @@ from sensors.thingsboard.rolling_rainfall_contract import (
     ROLLING_RAINFALL_SPECS,
     SOURCE_KEY,
 )
-from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from sensors.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_timeseries_rows,
     inclusive_time_ranges,
 )
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_telemetry
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
@@ -214,18 +213,12 @@ def apply_rolling_backfill(
     """Write an approved plan in bounded batches and verify exact readback."""
 
     retries = 0
-    path = f"/api/plugins/telemetry/DEVICE/{ATMOS41_DEVICE_ID}/timeseries/ANY"
-    for batch in iter_telemetry_batches(records, BACKFILL_WRITE_BATCH_SIZE):
-        batch_retries, failure = write_batch_with_retries(
-            session,
-            path=path,
-            batch=batch,
-            max_attempts=3,
-            retry_delay_seconds=1.0,
-        )
-        retries += batch_retries
-        if failure is not None:
-            raise RuntimeError(f"Rolling-rainfall backfill failed: {failure}")
+    for write in write_device_telemetry(
+        session, ATMOS41_DEVICE_ID, records, batch_size=BACKFILL_WRITE_BATCH_SIZE
+    ):
+        retries += write.retries
+        if write.failure is not None:
+            raise RuntimeError(f"Rolling-rainfall backfill failed: {write.failure}")
 
     actual = _target_values(
         session,

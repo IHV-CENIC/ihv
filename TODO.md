@@ -310,7 +310,7 @@ done.
 
 ### Maintenance
 
-<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 19: give the two ODM orthophoto recovery strategies one band renderer and one four-band assembly -->
+<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 20: give four ThingsBoard device telemetry writers one batch write loop -->
 
 - [/] Run a simplify/docs pass of up to 25 slices. Prefer refactors that span modules. Commit
   each slice after its focused tests pass. Run the full suite after each fifth slice and at the

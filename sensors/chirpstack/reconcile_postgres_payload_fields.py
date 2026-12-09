@@ -20,8 +20,7 @@ from sensors.chirpstack.sensor_store_sources import (
     frame_counter_key_id,
 )
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
-from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_planned_device_telemetry
 from common.values.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
@@ -141,7 +140,9 @@ def reconcile_postgres_payload_fields(
     report = _plan_report(device_reports, apply=apply)
     if not apply:
         return report
-    _write_planned_records(report, writes, thingsboard_config=thingsboard_config)
+    write_planned_device_telemetry(
+        load_authenticated_session(thingsboard_config), writes, report
+    )
     return report
 
 
@@ -322,41 +323,6 @@ def _plan_report(
         "devices": list(device_reports),
         "credentials_in_report": False,
     }
-
-
-def _write_planned_records(
-    report: dict[str, Any],
-    writes: Mapping[str, list[dict[str, Any]]],
-    *,
-    thingsboard_config: Path,
-) -> None:
-    """Write every planned batch, stopping at the first batch that keeps failing.
-
-    The report is updated as batches land, so a stopped run still records exactly
-    what was written before the failure.
-
-    Args:
-        report: Plan report, updated in place with write counts and any failure.
-        writes: Planned records keyed by ThingsBoard device ID.
-        thingsboard_config: Credential file for the authenticated session.
-    """
-
-    session = load_authenticated_session(thingsboard_config)
-    for device_id, records in writes.items():
-        for batch in iter_telemetry_batches(records, batch_size=500):
-            retries, failure = write_batch_with_retries(
-                session,
-                path=f"/api/plugins/telemetry/DEVICE/{device_id}/timeseries/ANY",
-                batch=batch,
-                max_attempts=3,
-                retry_delay_seconds=1,
-            )
-            report["write_retry_count"] += retries
-            if failure is not None:
-                report["write_failure"] = failure
-                return
-            report["written_record_count"] += len(batch)
-            report["written_value_count"] += sum(len(record["values"]) for record in batch)
 
 
 __all__ = ["reconcile_postgres_payload_fields"]

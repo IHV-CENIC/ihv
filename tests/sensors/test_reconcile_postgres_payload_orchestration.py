@@ -10,6 +10,7 @@ import pytest
 from sensors.chirpstack import reconcile_postgres_payload_fields as reconciler
 from sensors.chirpstack import sensor_store_sources
 from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.thingsboard import thingsboard_telemetry_writes as telemetry_writes
 
 
 CONFIG = Path("/nonexistent/thingsboard.env")
@@ -115,7 +116,7 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         state["writes"].append((path, [record["ts"] for record in batch]))
         return (1, state["failure"]) if state["failure"] else (0, None)
 
-    monkeypatch.setattr(reconciler, "write_batch_with_retries", write_batch)
+    monkeypatch.setattr(telemetry_writes, "write_batch_with_retries", write_batch)
     return state
 
 

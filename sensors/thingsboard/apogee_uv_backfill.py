@@ -16,9 +16,8 @@ from sensors.chirpstack.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
 from sensors.thingsboard import apogee_uv_records
 from sensors.thingsboard import apogee_uv_replay_sources
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
-from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from sensors.thingsboard.thingsboard_telemetry_window_reads import inclusive_time_ranges
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_telemetry
 from common.values.time_helpers import utc_now_iso
 
 
@@ -134,19 +133,18 @@ def _write_records(
         Writes telemetry and updates accepted-record and retry counts.
     """
 
-    target_path = f"/api/plugins/telemetry/DEVICE/{current_device_id}/timeseries/ANY"
-    for batch in iter_telemetry_batches(records, settings.write_batch_size):
-        retries, failure = write_batch_with_retries(
-            session,
-            path=target_path,
-            batch=batch,
-            max_attempts=settings.max_write_attempts,
-            retry_delay_seconds=settings.write_retry_delay_seconds,
-        )
-        report["write_retries"] += retries
-        if failure is not None:
-            raise RuntimeError(failure)
-        report["written_records"] += len(batch)
+    for write in write_device_telemetry(
+        session,
+        current_device_id,
+        records,
+        batch_size=settings.write_batch_size,
+        max_attempts=settings.max_write_attempts,
+        retry_delay_seconds=settings.write_retry_delay_seconds,
+    ):
+        report["write_retries"] += write.retries
+        if write.failure is not None:
+            raise RuntimeError(write.failure)
+        report["written_records"] += len(write.batch)
 
 
 def backfill_apogee_uv(

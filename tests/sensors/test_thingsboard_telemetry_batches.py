@@ -111,6 +111,74 @@ def test_write_batch_reports_the_terminal_failure(
     assert all(error.closed for error in errors)
 
 
+def test_device_telemetry_writes_batches_in_order_and_stops_after_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Send each batch to the device path, and send no batch after a failed one."""
+
+    sent = []
+    outcomes = iter([(0, None), (2, "HTTPError: 503")])
+
+    def write(_session, *, path, batch, max_attempts, retry_delay_seconds):
+        sent.append(
+            (path, [record["ts"] for record in batch], max_attempts, retry_delay_seconds)
+        )
+        return next(outcomes)
+
+    monkeypatch.setattr(thingsboard_telemetry_writes, "write_batch_with_retries", write)
+    records = [{"ts": ts, "values": {"a": 1}} for ts in range(5)]
+
+    results = list(
+        thingsboard_telemetry_writes.write_device_telemetry(
+            "session", "device-1", records, batch_size=2
+        )
+    )
+
+    path = "/api/plugins/telemetry/DEVICE/device-1/timeseries/ANY"
+    assert sent == [(path, [0, 1], 3, 1.0), (path, [2, 3], 3, 1.0)]
+    assert [(len(item.batch), item.retries, item.failure) for item in results] == [
+        (2, 0, None),
+        (2, 2, "HTTPError: 503"),
+    ]
+
+
+def test_planned_device_telemetry_counts_only_what_landed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed batch stops the run, and the report keeps the earlier counts."""
+
+    devices = []
+    outcomes = iter([(1, None), (0, "denied")])
+
+    def write(_session, *, path, batch, max_attempts, retry_delay_seconds):
+        del batch, max_attempts, retry_delay_seconds
+        devices.append(path.split("/")[5])
+        return next(outcomes)
+
+    monkeypatch.setattr(thingsboard_telemetry_writes, "write_batch_with_retries", write)
+    report = {
+        "write_retry_count": 0,
+        "write_failure": None,
+        "written_record_count": 0,
+        "written_value_count": 0,
+    }
+    writes = {
+        "device-1": [{"ts": 1, "values": {"a": 1, "b": 2}}],
+        "device-2": [{"ts": 2, "values": {"a": 3}}],
+        "device-3": [{"ts": 3, "values": {"a": 4}}],
+    }
+
+    thingsboard_telemetry_writes.write_planned_device_telemetry("session", writes, report)
+
+    assert devices == ["device-1", "device-2"]
+    assert report == {
+        "write_retry_count": 1,
+        "write_failure": "denied",
+        "written_record_count": 1,
+        "written_value_count": 2,
+    }
+
+
 def test_transports_do_not_restore_batch_partitioning_or_exports() -> None:
     """Keep slicing policy on its pure direct owner instead of either HTTP transport."""
 
@@ -121,7 +189,12 @@ def test_transports_do_not_restore_batch_partitioning_or_exports() -> None:
 
     assert thingsboard_telemetry_batches.__all__ == ["iter_telemetry_batches"]
     assert thingsboard_device_telemetry.__all__ == ["upload_telemetry"]
-    assert thingsboard_telemetry_writes.__all__ == ["write_batch_with_retries"]
+    assert thingsboard_telemetry_writes.__all__ == [
+        "TelemetryBatchWrite",
+        "write_batch_with_retries",
+        "write_device_telemetry",
+        "write_planned_device_telemetry",
+    ]
     assert "def batches(" not in device_source
     assert "def batches(" not in authenticated_source
     assert "thingsboard_telemetry_batches import" in device_source
