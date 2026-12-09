@@ -149,6 +149,9 @@ done.
         the one-hour Job deadline. On December 6 commit `280cf4ca` raised the Job deadline for
         the 4.58 GB fisheye data, but kept the process limit of 18 minutes.
         [Cause](tmp/tasks/dev/cvat-coordinated-1209/README.md#process-timeout)
+  - [x] Log copy progress after each 64 objects and after the last object: the object count,
+        the bytes, and the UTC time. On December 9 the log of the stopped retry showed its
+        stage but not how far the copy got. The next `alert-audit-backup` build carries it.
   - [x] Retry the failure-log upload after a TLS EOF or a reset connection, with 3 attempts and
         waits of 1 and 2 seconds. On December 9 a TLS EOF stopped the upload of the retry's
         bundle, and only the sweeper kept the Pod log. A timeout gets no retry, because one

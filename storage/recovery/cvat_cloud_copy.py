@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import UTC, datetime
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import time
 from typing import Any
@@ -24,6 +26,7 @@ BUCKET = "ihv-cenic"
 PREFIX = "_backups/cvat_cloud/v1/"
 MAX_OBJECT_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024 * 1024
+PROGRESS_EVERY = 64
 
 
 def _central_read_retry(response, attempts, operation, request_dict, **_kwargs):
@@ -168,6 +171,19 @@ def _publish_private(client: Any, key: str, body: Any, size: int, checksum: str)
     raise RuntimeError("Cloud publication exceeds its attempt bound")
 
 
+def _log_progress(objects: int, total: int, size: int) -> None:
+    """Write one copy progress line to stderr, which the failure wrapper keeps."""
+    record = {
+        "event": "progress",
+        "stage": "copy",
+        "objects": objects,
+        "of": total,
+        "bytes": size,
+        "at": datetime.now(UTC).isoformat(),
+    }
+    print(json.dumps(record, sort_keys=True), file=sys.stderr, flush=True)
+
+
 def copy_inventory(
     source: Any, destination: Any, rows: list[dict[str, Any]], region: str
 ) -> dict[str, Any]:
@@ -194,8 +210,12 @@ def copy_inventory(
             version = _publish_private(destination, key, staged, row["bytes"], row["sha256"])
         return {**row, "destinationKey": key, "destinationVersionId": version}
 
+    copied: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=4) as pool:
-        copied = list(pool.map(copy, rows))
+        for row in pool.map(copy, rows):
+            copied.append(row)
+            if len(copied) % PROGRESS_EVERY == 0 or len(copied) == len(rows):
+                _log_progress(len(copied), len(rows), sum(item["bytes"] for item in copied))
     receipt = {
         "schema": 1,
         "region": region,

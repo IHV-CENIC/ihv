@@ -103,6 +103,37 @@ def test_dns_failure_without_anonymous_denial_blocks_receipt(monkeypatch, code, 
     assert not any("/receipts/" in put["Key"] for put in destination.puts)
 
 
+def test_copy_logs_progress_after_each_64_objects_and_the_last(capsys):
+    """A stopped copy shows in its log how many objects and bytes it finished."""
+    rows, objects = [], {}
+    for index in range(130):
+        content = f"frame {index}".encode()
+        row = {
+            "key": f"_cvat/task/frame-{index}.png",
+            "versionId": "source-v1",
+            "bytes": len(content),
+            "sha256": hashlib.sha256(content).hexdigest(),
+        }
+        rows.append(row)
+        objects[row["key"], "source-v1"] = content
+    source, destination = stores()
+    source.objects = objects
+
+    cloud.copy_inventory(source, destination, rows, "east")
+
+    lines = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    progress = [line for line in lines if line.get("event") == "progress"]
+    assert [(line["objects"], line["of"], line["stage"]) for line in progress] == [
+        (64, 130, "copy"),
+        (128, 130, "copy"),
+        (130, 130, "copy"),
+    ]
+    assert [line["bytes"] for line in progress] == [
+        sum(row["bytes"] for row in rows[:count]) for count in (64, 128, 130)
+    ]
+    assert all(line["at"].endswith("+00:00") for line in progress)
+
+
 def bundle_inputs(tmp_path, region="east"):
     """Build a private cloud receipt and synthetic bundle bytes with an age header."""
     source, destination = stores()
