@@ -183,18 +183,22 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 10, 11, and 15 reviews in the subtasks.
+  Wait: the December 11, 15, and 16 reviews in the subtasks.
   - [x] Review the 24 rules due December 9: 22 node records and two `video-splat-gpu`
         exclusions. At 11:30 UTC on December 8, 22 of the 23 nodes still showed their fault in
         Prometheus: not Ready, a blocking taint, a hardware condition, absence, or 9,069
         not-Ready minutes in seven days on `nrp-01.laccd.edu`. On `gdc-mren-dtn` a native DNS
         probe timed out to one CoreDNS Pod in all 10 rounds, and a control node passed. Every
         rule stays. [December 8 review](tmp/tasks/dev/node-review-1208/README.md)
-  - [WAIT] Review the nine records due December 10. They include the `prp-gpu-2` holds and the
-    `pas.minn`, `pas.hart2`, and `gpn-fiona-mizzou-7` autoscaler holds, which stayed after
-    stalled image downloads on December 3.
-    [Autoscaler probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md)
-    Wait: their review date, December 10.
+  - [x] Review the nine records due December 10. On December 9 native copies started in 5 to 19
+        seconds on `k8s-3090-01`, `node-2-6`, and `hcc-nrp-sec-c1109`. The first two leave the
+        registry, and `hcc-nrp-sec-c1109` keeps only its `purpleair` hold. On `pas.hart2` and
+        `pas.minn` copies reached their deadlines during image downloads, and on
+        `gpn-fiona-mizzou-7` three images took 149 to 177 seconds to start. Three nodes had too
+        many not-Ready minutes. These six records stay. The dead-man copies failed on the Mac
+        Studio backup, as the live Jobs did.
+        [December 9 review](tmp/tasks/dev/node-review-1209/README.md)
+  - [WAIT] Review the seven records kept on December 9. Wait: their review date, December 16.
   - [WAIT] Review the 23 rules kept on December 8 for a current fault by December 15. Wait:
     their review date, December 15.
   - [WAIT] Review the 18 records due January 2. Their workloads have no copy that runs without

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-09
+
+- Review the nine node exclusion records due December 10, one day early. Native copies started
+  in 5 to 19 seconds on `k8s-3090-01.clemson.edu`, `node-2-6.sdsc.optiputer.net`, and
+  `hcc-nrp-sec-c1109.unl.edu`. The first two leave the registry, and the third keeps only its
+  `purpleair` hold. The other six records stay until December 16. Three of those nodes had too
+  many not-Ready minutes, and slow image downloads stopped or delayed copies on the other
+  three. [Review](tmp/tasks/dev/node-review-1209/README.md)
+
 ## 2026-12-08
 
 - Publish the combined March 26 Big 3 + Big 4 product `b22371747acc526d` from `1335_001`. Local

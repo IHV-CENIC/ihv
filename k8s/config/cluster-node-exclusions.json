@@ -41,11 +41,9 @@
       "gpn-fiona-mizzou-7.rnet.missouri.edu",
       "pas.hart2.net.internet2.edu",
       "hcc-chase-shor-c4705.unl.edu",
-      "hcc-nrp-sec-c1109.unl.edu",
       "nautilus02.hsrn.nyu.edu",
       "bak-hpc1.csub.edu",
       "bak-hpc2.csub.edu",
-      "k8s-3090-01.clemson.edu",
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
@@ -60,11 +58,9 @@
       "gpn-fiona-mizzou-7.rnet.missouri.edu",
       "pas.hart2.net.internet2.edu",
       "hcc-chase-shor-c4705.unl.edu",
-      "hcc-nrp-sec-c1109.unl.edu",
       "nautilus02.hsrn.nyu.edu",
       "bak-hpc1.csub.edu",
       "bak-hpc2.csub.edu",
-      "k8s-3090-01.clemson.edu",
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
@@ -75,7 +71,6 @@
       "nrp-01.laccd.edu",
       "k8s-haosu-21.sdsc.optiputer.net",
       "k8s-chase-ci-07.calit2.optiputer.net",
-      "node-2-6.sdsc.optiputer.net",
       "k8s-haosu-07.sdsc.optiputer.net",
       "k8s-haosu-03.sdsc.optiputer.net",
       "prp-gpu-2.t2.ucsd.edu"
@@ -280,7 +275,7 @@
       "review_due": "2026-12-15"
     },
     "gpn-fiona-mizzou-7.rnet.missouri.edu": {
-      "reason": "A pinned CVAT autoscaler probe on December 3 reached its deadline during image downloads, so the hold stays. Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after December 9 review. Native copies of the CVAT autoscaler, the alert email bridge, and the Dagster run Pod check completed, but their images took 149 to 177 seconds to start, about half of each deadline. The archive dead-man copies started in 20 and 24 seconds and failed, as the live Jobs did, on the failed Mac Studio backup.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -295,10 +290,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gpn-fiona-mizzou-7.rnet.missouri.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
+        "tmp/tasks/dev/node-review-1209/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
+      "last_reviewed": "2026-12-09",
+      "review_due": "2026-12-16"
     },
     "gpu-17.nrp.mghpcc.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -340,7 +336,7 @@
       "review_due": "2026-12-15"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
-      "reason": "A pinned CVAT autoscaler probe completed normally on December 3, so the node left the cvat-autoscaler profile. Retain after November 17 review. Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after December 9 review. Only the purpleair hold stays. Native copies of the monitoring checks and the archive dead-man started in 8 to 19 seconds, and the node was Ready for seven days, so it left the monitoring and archive-heartbeat profiles. The PurpleAir sync is a Deployment and has no native copy.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -354,10 +350,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-nrp-sec-c1109.unl.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
+        "tmp/tasks/dev/node-review-1209/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
+      "last_reviewed": "2026-12-09",
+      "review_due": "2026-12-16"
     },
     "hpc-nrp-g1.nmsu.edu": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -375,25 +372,6 @@
       ],
       "last_reviewed": "2026-12-03",
       "review_due": "2027-01-02"
-    },
-    "k8s-3090-01.clemson.edu": {
-      "reason": "Retain after December 3 review. A native archive heartbeat copy passed, but it started only after 216 seconds of image download, near its 300-second deadline. The PostGIS TLS check copy reached its 180-second deadline while its image downloaded. Release after the monitoring copies start well within their deadlines.",
-      "evidence": [
-        "k8s/monitoring/chirpstack-archive-deadman.yaml",
-        "k8s/monitoring/prometheus-email-bridge.yaml",
-        "k8s/monitoring/README.md",
-        "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
-        "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-3090-01.clemson.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md"
-      ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
     },
     "k8s-a100-01.suncorridor.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -647,17 +625,18 @@
       "review_due": "2027-01-02"
     },
     "oru.gp-argo.greatplains.net": {
-      "reason": "A pinned CVAT autoscaler probe completed normally on December 3, so the node left the cvat-autoscaler profile. Three CVAT import autoscaler Jobs reached their deadlines on this node on November 25. The node also went NotReady. A Central alert-audit backup container exited zero after publication, but repeated sandbox kill timeouts blocked Job completion. Keep each exclusion until its workload passes a native check on this node.",
+      "reason": "Retain after December 9 review. The node was not Ready for 10 minutes in seven days, the last at 07:09 UTC on December 8, inside the last 72 hours. The Central alert-audit backup has no copy without side effects.",
       "evidence": [
         "tmp/tasks/dev/urgent-runtime-20261125-bVpHGD/README.md#cvat-autoscaler",
         "tmp/tasks/dev/central-native-canary-20261125-A1zaRr/central-audit-1821-exit-events.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
+        "tmp/tasks/dev/node-review-1209/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
+      "last_reviewed": "2026-12-09",
+      "review_due": "2026-12-16"
     },
     "pas.hart2.net.internet2.edu": {
-      "reason": "A pinned CVAT autoscaler probe on December 3 reached its deadline during image downloads, so the hold stays. Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after December 9 review. Native copies of the CVAT autoscaler and the Dagster run Pod check reached their deadlines during image downloads. The alert email copy started after 454 seconds and reached its deadline, and the PostGIS TLS copy started after 392 seconds. The CephFS free-space copy passed. The S3 to CephFS mirror and the PurpleAir sync have no native copy.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -676,10 +655,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-pas.hart2.net.internet2.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
+        "tmp/tasks/dev/node-review-1209/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
+      "last_reviewed": "2026-12-09",
+      "review_due": "2026-12-16"
     },
     "pas.loui.net.internet2.edu": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
@@ -818,7 +798,7 @@
       "review_due": "2026-12-11"
     },
     "hcc-chase-shor-c4709.unl.edu": {
-      "reason": "A pinned CVAT autoscaler probe completed normally on December 3, so the node left the cvat-autoscaler profile. Retain after November 17 review. Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after December 9 review. The node was not Ready for 18 minutes in seven days, the last at 11:44 UTC on December 8. A release needs at most 10, none in the last 72 hours.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -830,10 +810,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-chase-shor-c4709.unl.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
+        "tmp/tasks/dev/node-review-1209/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
+      "last_reviewed": "2026-12-09",
+      "review_due": "2026-12-16"
     },
     "starlightdtn108.scidmz.northwestern.edu": {
       "reason": "Retain after December 4 review. Three native rounds timed out over UDP and TCP to the CoreDNS Pod on ps-sdmz.southalabama.edu. The same Pod passed on the control node. Two service name lookups also failed on Northwestern.",
@@ -945,18 +926,6 @@
       ],
       "last_reviewed": "2026-12-03",
       "review_due": "2027-01-02"
-    },
-    "node-2-6.sdsc.optiputer.net": {
-      "reason": "A pinned CVAT autoscaler probe completed normally on December 3, so the node left the cvat-autoscaler profile. The CVAT autoscaler and alert email Jobs reached their deadlines. Container startup or cleanup timed out. The terminating email Pod held the schedule. Keep both workloads off this node until each passes normal startup and completion there.",
-      "evidence": [
-        "tmp/tasks/dev/cvat-deadline-1251-F1Q8lRpD/pod-events.json",
-        "tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/primary-pod-events.json",
-        "tmp/tasks/dev/influx-network-recovered-1244-KtNmshrW/node-condition.json",
-        "tmp/tasks/dev/bridge-node2-6-1552-DZ5rI5yp/pod-events.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md"
-      ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
     },
     "nrp-01.laccd.edu": {
       "reason": "Retain after December 8 review. The node was not Ready from before December 1 to 20:53 UTC on December 7, and again near 22:45 UTC on December 7 and at 08:58 UTC on December 8. That is 9,069 not-Ready minutes in seven days. A release needs at most 10, none in the last 72 hours.",
@@ -1118,7 +1087,7 @@
       "review_due": "2027-01-02"
     },
     "prp-gpu-2.t2.ucsd.edu": {
-      "reason": "Three ChirpStack archive and backup dead-man Jobs reached their deadlines; two recorded sandbox timeouts. CVAT TLS and CephFS checks also reached their deadlines. Kafka broker 0 then lost containerd and RBD CSI access before its sandbox restarted. Require native workload recovery for each hold. On December 3 native copies of both archive dead-man Jobs and the CVAT PostgreSQL TLS check passed, which removed the archive-deadman hold. The CephFS sync writes data, and Kafka broker 0 is a StatefulSet member, so neither has a safe copy. Those holds stay. On December 8 the node went NotReady 10 times from 23:35 UTC on December 7 to 10:50 UTC. Since 08:19 UTC each failed alert email and CVAT autoscaler run ran there: Pods started late, and two alert email runs finished their work in seconds but stayed Running until the 6-minute deadline. So the email-bridge and cvat-autoscaler profiles exclude it too.",
+      "reason": "Retain after December 9 review. The node was not Ready for 143 minutes in seven days, the last at 16:39 UTC on December 8. A release needs at most 10, none in the last 72 hours. The CephFS sync writes data, and Kafka broker 0 is a StatefulSet member, so neither has a safe copy.",
       "evidence": [
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-job-cause.json",
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl",
@@ -1127,21 +1096,23 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
         "tmp/tasks/dev/alert-email-deadline-1208/README.md",
         "tmp/tasks/dev/alert-email-deadline-1208/failed-job-nodes.txt",
-        "tmp/tasks/dev/alert-email-deadline-1208/prp-gpu-2-pods.txt"
+        "tmp/tasks/dev/alert-email-deadline-1208/prp-gpu-2-pods.txt",
+        "tmp/tasks/dev/node-review-1209/README.md"
       ],
-      "last_reviewed": "2026-12-08",
-      "review_due": "2026-12-10"
+      "last_reviewed": "2026-12-09",
+      "review_due": "2026-12-16"
     },
     "pas.minn.net.internet2.edu": {
-      "reason": "A pinned CVAT autoscaler probe on December 3 reached its deadline during image downloads, so the hold stays. The CVAT autoscaler, a separate pinned-image probe, and the Central alert-audit backup each timed out against the same registry address. A Pod on this node resolved a reachable address. Require the pinned pull and normal Job completion for each affected workload before lifting its hold.",
+      "reason": "Retain after December 9 review. A native CVAT autoscaler copy reached its deadline during image downloads. The Central alert-audit backup has no copy without side effects.",
       "evidence": [
         "tmp/tasks/dev/cvat-autoscaler-cold-pull-20261125-ODmm3q/registry-address-followup.md",
         "tmp/tasks/dev/pas-registry-followup-20261125-eFAwnY/two-pull-failures.json",
         "tmp/tasks/dev/priority-waits-0102-20261127-d3wEa7/central/startup-event-audit.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
+        "tmp/tasks/dev/node-review-1209/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2026-12-10"
+      "last_reviewed": "2026-12-09",
+      "review_due": "2026-12-16"
     },
     "gdc-mren-dtn.scidmz.northwestern.edu": {
       "reason": "Retain after December 8 review. A native DNS probe on December 8 timed out to the CoreDNS Pod on ps-sdmz.southalabama.edu over UDP and TCP in all 10 rounds, and 15 lookups or the checks that needed them failed. A control node passed all 450 checks. The node keeps the December 2 holds for the Central alert-audit DNS failures.",

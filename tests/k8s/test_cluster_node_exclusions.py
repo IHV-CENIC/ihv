@@ -22,6 +22,10 @@ from k8s.nodes.cluster_node_exclusions import (
 )
 
 
+def _node_profiles(data: dict, node: str) -> set[str]:
+    return {name for name, nodes in data["profiles"].items() if node in nodes}
+
+
 def test_checked_in_outputs_and_all_static_exclusions_are_managed():
     data = load_manifest(MANIFEST)
     assert sync(data, ROOT, write=False) == []
@@ -71,9 +75,6 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
 def test_december_3_probe_releases_keep_unprobed_holds():
     data = load_manifest(MANIFEST)
 
-    def profiles(node):
-        return {name for name, nodes in data["profiles"].items() if node in nodes}
-
     bridge = (ROOT / "k8s/monitoring/prometheus-email-bridge.yaml").read_text()
     for node in (
         "hcc-nrp-shor-c5834.unl.edu",
@@ -83,16 +84,31 @@ def test_december_3_probe_releases_keep_unprobed_holds():
         "chi-dgx-node01.csuchico.edu",
     ):
         assert node not in data["nodes"]
-        assert not profiles(node)
+        assert not _node_profiles(data, node)
         assert node not in bridge
 
     patternlab = "patternlab.calit2.optiputer.net"
-    assert profiles(patternlab) == {"reference-ingest"}
+    assert _node_profiles(data, patternlab) == {"reference-ingest"}
     assert patternlab not in bridge
-    prp_gpu_2 = profiles("prp-gpu-2.t2.ucsd.edu")
+    prp_gpu_2 = _node_profiles(data, "prp-gpu-2.t2.ucsd.edu")
     assert "archive-deadman" not in prp_gpu_2
     assert {"cvat-tls-cephfs-health", "thingsboard-kafka", "core-services"} <= prp_gpu_2
-    assert profiles("k8s-3090-01.clemson.edu") == {"monitoring", "archive-heartbeat"}
+
+
+def test_december_9_review_releases_only_the_probed_profiles():
+    """Release a profile only where its native copies started well within their deadlines.
+
+    On December 9 the copies on ``k8s-3090-01``, ``hcc-nrp-sec-c1109``, and ``node-2-6``
+    started in 5 to 19 seconds. The PurpleAir sync has no native copy, so that hold stays.
+    """
+    data = load_manifest(MANIFEST)
+
+    for node in ("k8s-3090-01.clemson.edu", "node-2-6.sdsc.optiputer.net"):
+        assert node not in data["nodes"]
+        assert not _node_profiles(data, node)
+    assert _node_profiles(data, "hcc-nrp-sec-c1109.unl.edu") == {"purpleair"}
+    assert "cvat-autoscaler" in _node_profiles(data, "gpn-fiona-mizzou-7.rnet.missouri.edu")
+    assert "cvat-autoscaler" in _node_profiles(data, "pas.minn.net.internet2.edu")
 
 
 def test_december_8_flapping_node_leaves_the_minute_level_jobs():
@@ -120,9 +136,7 @@ def test_cvat_releases_keep_other_workload_exclusions():
     ry16 = "ry-gpu-16.sdsc.optiputer.net"
     assert ry16 not in data["profiles"]["cvat-autoscaler"]
     assert ry16 not in autoscaler
-    assert {"monitoring", "dagster-health", "archive-heartbeat"} <= {
-        name for name, nodes in data["profiles"].items() if ry16 in nodes
-    }
+    assert {"monitoring", "dagster-health", "archive-heartbeat"} <= _node_profiles(data, ry16)
 
     hartford = "pas.hart2.net.internet2.edu"
     assert hartford in data["profiles"]["cvat-autoscaler"]
@@ -140,10 +154,7 @@ def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
     data = load_manifest(MANIFEST)
     for host in ("k8s-haosu-07.sdsc.optiputer.net", "k8s-haosu-03.sdsc.optiputer.net"):
         assert host in data["nodes"]
-        assert {name for name, nodes in data["profiles"].items() if host in nodes} == {
-            "archive-deadman",
-            "email-bridge",
-        }
+        assert _node_profiles(data, host) == {"archive-deadman", "email-bridge"}
 
 
 def _required_hostname_exclusions(affinity: dict) -> set[str]:
