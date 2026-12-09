@@ -136,10 +136,10 @@ done.
   were still degraded, down from 211 on November 29 and 21 at 12:50 UTC on December 4. Recovery
   needs about six more days at this rate. Recheck once a day.
   [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
-  At 00:45 UTC on December 9, 6 groups were still degraded, with 0 incomplete. The count fell
-  from 7 to 6 at about 07:45 UTC on December 8, so recovery is now about one group each day.
+  At 22:13 UTC on December 9, 5 groups were still degraded, with 0 incomplete. The count fell
+  from 6 to 5 at about 20:00 UTC on December 9, so recovery stays at about one group each day.
   [Pool state](tmp/tasks/dev/waits-check-1209/README.md#west-rbd-pool) Wait: the West RBD pool
-  recovery. Recheck daily, next at about 00:45 UTC on December 10.
+  recovery. Recheck daily, next at about 22:15 UTC on December 10.
 
 - [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
