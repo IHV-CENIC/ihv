@@ -15,11 +15,10 @@ import re
 import subprocess
 import time
 from typing import Any
-import urllib.error
-import urllib.request
 from urllib.parse import urlsplit
 
 from storage.recovery import cvat_backend_backup as backend_archive
+from storage.recovery.anonymous_denial import require_anonymous_denial
 
 
 BUCKET = "ihv-cenic"
@@ -199,20 +198,7 @@ def publish(
     if not version or version == "null":
         raise ValueError("Backend archive has no version identity")
     verify_object(client, key, version, archive)
-    try:
-        with urllib.request.urlopen(
-            urllib.request.Request(
-                f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}", method="HEAD"
-            ),
-            timeout=10,
-        ):
-            raise ValueError("Backend archive permits anonymous access")
-    except urllib.error.HTTPError as error:
-        try:
-            if error.code != 403:
-                raise ValueError("Backend archive privacy is unverified") from error
-        finally:
-            error.close()
+    require_anonymous_denial(f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}")
     receipt = {
         "schema": 1,
         "sourceClaim": "cvat-backend-data-west-v1",

@@ -1,6 +1,7 @@
 """Protect bounded reconciliation of uncertain cloud object and receipt writes."""
 
 from io import BytesIO
+import urllib.request
 
 from botocore.exceptions import ClientError
 import pytest
@@ -183,7 +184,7 @@ def test_uncertain_committed_object_still_requires_full_private_proof(monkeypatc
             lambda **args: {**original(**args), "VersionId": "wrong"},
         )
     else:
-        monkeypatch.setattr(cloud.urllib.request, "urlopen", lambda *args, **kwargs: BytesIO())
+        monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs: BytesIO())
     source, _ = stores()
     with pytest.raises(ValueError):
         cloud.copy_inventory(source, destination, [ROW], "central")

@@ -133,13 +133,15 @@ done.
         PostGIS archive Dockerfiles. Pipeline 96909 failed because the Alpine 3.24 index now
         has only `3.14.11-r0`. The other pins still match, and all of them install in the base
         image.
-  - [ ] Publish the `alert-audit-backup` build with this change, pin it to
-        `cvat-coordinated-backup-east`, and run one retry.
-  - [ ] Retry a TLS handshake timeout, a TLS EOF, or a connection reset in the anonymous
-        privacy `HEAD` checks, with the same attempt bound. From 05:31 to 06:58 UTC on December
-        9, TLS faults to S3 hit Jobs on four sites. The alert-audit East backup failed in its
-        privacy check after its boto3 upload passed. The checks in `alert_audit_backup.py`,
-        `cvat_cloud_copy.py`, and `cvat_backend_publication.py` each retry other errors.
+  - [x] Retry a TLS handshake timeout, a TLS EOF, or a connection reset in the anonymous
+        privacy `HEAD` checks. From 05:31 to 06:58 UTC on December 9, TLS faults to S3 hit Jobs
+        on four sites, and the alert-audit East backup failed in its privacy check after its
+        boto3 upload passed. The checks in `alert_audit_backup.py`, `cvat_cloud_copy.py`, and
+        `cvat_backend_publication.py` now call `storage/recovery/anonymous_denial.py`, with
+        four attempts each.
+  - [ ] Publish the `alert-audit-backup` build with these changes. Pin it to
+        `cvat-coordinated-backup-east` and run one retry. Then pin it to the three alert-audit
+        backups and the three CVAT backend backups.
   - [ ] Retry the failure-log upload after a TLS handshake EOF. On December 9 the upload of the
         retry's bundle failed with `ssl.SSLEOFError` and has no retry, so only the sweeper
         keeps the Pod log. `k8s/failure_logging/failure_log_upload.py` ships in each image that

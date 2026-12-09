@@ -4,11 +4,10 @@ import hashlib
 from io import BytesIO
 from types import SimpleNamespace
 import urllib.error
+import urllib.request
 
 from botocore.exceptions import ClientError
 import pytest
-
-from storage.recovery import cvat_cloud_copy as cloud
 
 
 CONTENT = b"original frame"
@@ -30,7 +29,7 @@ def anonymous_denied(monkeypatch):
         """Deny anonymous HTTP locally with the required 403 response."""
         raise urllib.error.HTTPError(request.full_url, 403, "denied", {}, BytesIO())
 
-    monkeypatch.setattr(cloud.urllib.request, "urlopen", deny)
+    monkeypatch.setattr(urllib.request, "urlopen", deny)
 
 
 class Store:

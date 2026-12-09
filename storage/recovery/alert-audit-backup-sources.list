@@ -1,4 +1,5 @@
 storage/recovery/alert_audit_backup.py
+storage/recovery/anonymous_denial.py
 storage/recovery/byte_samples.py
 storage/recovery/cvat_backend_backup.py
 storage/recovery/cvat_backend_publication.py

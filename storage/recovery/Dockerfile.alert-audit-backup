@@ -10,10 +10,11 @@ RUN apk add --no-cache --virtual .s3transfer-install py3-pip=26.1.2-r1 \
     && python3 -m pip check \
     && apk del .s3transfer-install \
     && rm /tmp/backup-requirements.txt
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PGCONNECT_TIMEOUT=5 PGOPTIONS="-c statement_timeout=120000 -c lock_timeout=5000"
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/workspace PGCONNECT_TIMEOUT=5 PGOPTIONS="-c statement_timeout=120000 -c lock_timeout=5000"
 COPY runtime/ /workspace/
-RUN PYTHONPATH=/workspace python3 -m storage.recovery.cvat_backend_backup --help >/dev/null \
-    && PYTHONPATH=/workspace python3 -c "from storage.recovery import cvat_coordinated_backup, odm_state_backup, report_readback, wal_archive_receipt_check; from k8s.failure_logging import run_with_python_failure_logging" \
+RUN python3 -m storage.recovery.cvat_backend_backup --help >/dev/null \
+    && python3 -c "from storage.recovery import cvat_coordinated_backup, odm_state_backup, report_readback, wal_archive_receipt_check; from k8s.failure_logging import run_with_python_failure_logging" \
+    && python3 -c "import runpy; runpy.run_path('/workspace/storage/recovery/alert_audit_backup.py', run_name='image_check')" \
     && python3 /workspace/storage/scripts/archive_readback.py --help >/dev/null
 USER 70:70
 ENTRYPOINT ["python3", "/workspace/storage/recovery/alert_audit_backup.py"]

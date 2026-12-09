@@ -6,9 +6,11 @@ import json
 import socket
 from types import SimpleNamespace
 import urllib.error
+import urllib.request
 
 import pytest
 
+from storage.recovery import anonymous_denial
 from storage.recovery import cvat_cloud_copy as cloud
 
 from tests.support.cvat_cloud_copy_test_support import (
@@ -30,7 +32,7 @@ def test_acl_alone_cannot_accept_anonymous_access(monkeypatch, status):
             raise urllib.error.HTTPError(request.full_url, 404, "missing", {}, BytesIO())
         return BytesIO()
 
-    monkeypatch.setattr(cloud.urllib.request, "urlopen", answer)
+    monkeypatch.setattr(urllib.request, "urlopen", answer)
     with pytest.raises(ValueError, match="anonymous"):
         cloud.copy_inventory(source, destination, [ROW], "east")
     assert not any("/receipts/" in p["Key"] for p in destination.puts)
@@ -46,7 +48,7 @@ def test_private_version_cannot_hide_a_public_live_key(monkeypatch):
             raise urllib.error.HTTPError(request.full_url, 403, "denied", {}, BytesIO())
         return BytesIO()
 
-    monkeypatch.setattr(cloud.urllib.request, "urlopen", answer)
+    monkeypatch.setattr(urllib.request, "urlopen", answer)
     with pytest.raises(ValueError, match="anonymous"):
         cloud.copy_inventory(source, destination, [ROW], "east")
     assert not any("/receipts/" in p["Key"] for p in destination.puts)
@@ -68,8 +70,8 @@ def test_temporary_dns_error_retries_the_same_privacy_check(monkeypatch, exact_v
                 raise urllib.error.URLError(socket.gaierror(socket.EAI_AGAIN, "Try again"))
         raise urllib.error.HTTPError(url, 403, "denied", {}, BytesIO())
 
-    monkeypatch.setattr(cloud.urllib.request, "urlopen", answer)
-    monkeypatch.setattr(cloud.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(urllib.request, "urlopen", answer)
+    monkeypatch.setattr(anonymous_denial.time, "sleep", lambda seconds: None)
     receipt = cloud.copy_inventory(source, destination, [ROW], "east")
     assert "/receipts/" in receipt["receiptKey"]
     assert len(object_urls) == 3
@@ -77,7 +79,10 @@ def test_temporary_dns_error_retries_the_same_privacy_check(monkeypatch, exact_v
     assert object_urls[retry] == object_urls[retry + 1]
 
 
-@pytest.mark.parametrize(("code", "requests"), [(socket.EAI_AGAIN, 3), (socket.EAI_NONAME, 1)])
+@pytest.mark.parametrize(
+    ("code", "requests"),
+    [(socket.EAI_AGAIN, anonymous_denial.ATTEMPTS), (socket.EAI_NONAME, 1)],
+)
 def test_dns_failure_without_anonymous_denial_blocks_receipt(monkeypatch, code, requests):
     """Bound temporary retries and fail immediately for a permanent DNS error."""
     source, destination = stores()
@@ -88,8 +93,8 @@ def test_dns_failure_without_anonymous_denial_blocks_receipt(monkeypatch, code, 
         tested_urls.append(request.full_url)
         raise urllib.error.URLError(socket.gaierror(code, "DNS failure"))
 
-    monkeypatch.setattr(cloud.urllib.request, "urlopen", answer)
-    monkeypatch.setattr(cloud.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(urllib.request, "urlopen", answer)
+    monkeypatch.setattr(anonymous_denial.time, "sleep", lambda seconds: None)
     with pytest.raises(urllib.error.URLError) as failure:
         cloud.copy_inventory(source, destination, [ROW], "east")
     assert failure.value.reason.errno == code

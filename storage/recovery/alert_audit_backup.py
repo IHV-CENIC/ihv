@@ -23,8 +23,9 @@ from botocore.exceptions import ClientError
 import psycopg2
 from psycopg2 import sql
 
+from storage.recovery.anonymous_denial import require_anonymous_denial
+
 PREFIX = "_backups/ihv_alert_audit/v1/"
-PRIVACY_CHECK_ATTEMPTS = 4
 # Central answers HTTP 503 Slow Down for short periods under load.
 CENTRAL_BUSY_ATTEMPTS = 5
 BUCKET = "ihv-cenic"
@@ -333,28 +334,7 @@ def publish(
         client.upload_file(str(archive), BUCKET, key, ExtraArgs={"ACL": "private"})
         verify_object(client, key, archive)
     # Publication requires a private prefix, a private ACL, and anonymous rejection.
-    import urllib.error
-    import urllib.request
-
-    # S3 can answer HTTP 503 Slow Down under load. Retry only that answer, then require 403.
-    for attempt in range(PRIVACY_CHECK_ATTEMPTS):
-        try:
-            with urllib.request.urlopen(
-                urllib.request.Request(
-                    f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}", method="HEAD"
-                ),
-                timeout=10,
-            ):
-                raise ValueError("Encrypted audit archive is anonymously accessible")
-        except urllib.error.HTTPError as error:
-            try:
-                if error.code == 403:
-                    break
-                if error.code != 503 or attempt == PRIVACY_CHECK_ATTEMPTS - 1:
-                    raise ValueError("Audit archive privacy is unverified") from error
-            finally:
-                error.close()
-        time.sleep(2**attempt)
+    require_anonymous_denial(f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}")
     result = {**receipt, "region": region, "key": key, "remoteVerified": True, "private": True}
     encoded = (json.dumps(result, sort_keys=True) + "\n").encode()
     receipt_key = key + ".receipt.json"

@@ -9,6 +9,7 @@ import subprocess
 import tarfile
 from typing import Any
 import urllib.error
+import urllib.request
 
 from botocore.exceptions import ClientError
 import pytest
@@ -193,7 +194,7 @@ def test_only_verified_private_versioned_pairs_can_trigger_retention(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, corrupt: str, region: str
 ) -> None:
     """Prune prior versions only after private ciphertext and receipt readbacks both pass."""
-    monkeypatch.setattr(publication.urllib.request, "urlopen", forbid_anonymous)
+    monkeypatch.setattr(urllib.request, "urlopen", forbid_anonymous)
     monkeypatch.setattr(publication, "RETAINED_BACKUPS", 1)
     client = Client(corrupt)
     old = publication.PREFIX + "cvat-backend-20261007T060000Z-12345678.tar.gz.age"
@@ -368,7 +369,7 @@ def test_publish_rejects_different_bytes_under_a_prior_ciphertext_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, digest_length: int
 ) -> None:
     """Reject different bytes under a prior ciphertext name without conditional PUT support."""
-    monkeypatch.setattr(publication.urllib.request, "urlopen", forbid_anonymous)
+    monkeypatch.setattr(urllib.request, "urlopen", forbid_anonymous)
     original = b"original ciphertext"
     name = (
         "cvat-backend-20261008T060000Z-"

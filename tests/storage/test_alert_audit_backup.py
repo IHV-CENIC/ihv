@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from storage.recovery import alert_audit_backup as backup
+from storage.recovery import anonymous_denial
 
 
 def _configure_source(monkeypatch, region: str, source: str) -> None:
@@ -356,7 +357,7 @@ def test_publish_requires_private_archive_and_verified_receipt_before_retention(
         with pytest.raises(ValueError):
             backup.publish(Client(), archive, {}, "east")
         assert "retention" not in calls and "delete-version" not in calls
-    retries = min(privacy_statuses.count(503), backup.PRIVACY_CHECK_ATTEMPTS - 1)
+    retries = min(privacy_statuses.count(503), anonymous_denial.ATTEMPTS - 1)
     assert not answers and waits == [1, 2, 4][:retries]
 
 

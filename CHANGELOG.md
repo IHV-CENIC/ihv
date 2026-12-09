@@ -2,6 +2,15 @@
 
 ## 2026-12-09
 
+- Retry temporary network faults in the anonymous privacy check of the alert-audit, CVAT cloud,
+  and CVAT backend backups. From 05:31 to 06:58 UTC TLS faults to S3 hit Jobs on four sites,
+  and the alert-audit East backup failed after its upload passed. The three modules now share
+  `storage/recovery/anonymous_denial.py`. It retries HTTP 503, a temporary DNS answer, a TLS
+  handshake timeout or EOF, and a reset connection, with four attempts. It still requires
+  HTTP 403. The image sets `PYTHONPATH=/workspace`, because its entrypoint runs the script by
+  path, and the build runs that script file. A test checks that the image source list holds
+  each local module that its sources import.
+  [Evidence](tmp/tasks/dev/cvat-coordinated-1209/README.md#tls-faults-on-four-sites)
 - Pin `python3=3.14.11-r0` in the alert-audit backup and PostGIS archive Dockerfiles. Alpine
   3.24 replaced `3.14.10-r2`, so pipeline 96909 stopped in its first `apk add`. The other pins
   still match the 3.24 index, and the full pin set installs in the base image.
