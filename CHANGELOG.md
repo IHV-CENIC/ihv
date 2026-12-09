@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Retry a failure-log bundle upload after a TLS EOF or a reset connection, with 3 attempts and
+  waits of 1 and 2 seconds. Each attempt signs the request again. On December 9 a TLS EOF
+  stopped the upload of a failed backup's bundle, and only the failed-Job sweeper kept its log.
+  A timeout gets no retry, because the persistence helper has a 30-second limit.
+  [Evidence](tmp/tasks/dev/cvat-coordinated-1209/README.md#tls-faults-on-four-sites)
 - Retry temporary network faults in the anonymous privacy check of the alert-audit, CVAT cloud,
   and CVAT backend backups. From 05:31 to 06:58 UTC TLS faults to S3 hit Jobs on four sites,
   and the alert-audit East backup failed after its upload passed. The three modules now share

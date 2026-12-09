@@ -734,3 +734,72 @@ def test_init_transport_failure_keeps_regular_log_artifacts(tmp_path, monkeypatc
         )
     assert (tmp_path / "failed-pod-main-logs.txt").read_text() == "regular log\n"
     assert (tmp_path / "failed-pod-main-previous-logs.txt").read_text() == "regular log\n"
+
+
+def _uploads(monkeypatch, *answers):
+    """Answer each PUT in order, and record the requests and the waits."""
+    pending, calls, waits = list(answers), [], []
+
+    def urlopen(request, *, timeout):
+        calls.append((request, timeout))
+        answer = pending.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return io.BytesIO()
+
+    monkeypatch.setattr(failure_log_upload.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(failure_log_upload.time, "sleep", waits.append)
+    uploader = failure_log_upload.S3Uploader(
+        "https://s3.example.test", "bucket", "fixture-access", "fixture-secret"
+    )
+    return uploader, pending, calls, waits
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        urllib.error.URLError(ssl.SSLEOFError(8, "EOF occurred in violation of protocol")),
+        urllib.error.URLError(ConnectionResetError(104, "Connection reset by peer")),
+        ConnectionResetError(104, "Connection reset by peer"),
+    ],
+    ids=["tls-eof", "reset", "reset-while-reading"],
+)
+def test_upload_retries_an_instant_connection_fault(tmp_path, monkeypatch, fault) -> None:
+    """On December 9 a TLS EOF stopped a bundle upload, and only the sweeper kept the log."""
+    path = tmp_path / "stderr.log"
+    path.write_bytes(b"captured command failure")
+    uploader, pending, calls, waits = _uploads(monkeypatch, fault, fault, None)
+    uploader.upload_file(path, "key")
+    assert not pending and waits == [1, 2]
+    assert [timeout for _, timeout in calls] == [60, 60, 60]
+    assert {request.data for request, _ in calls} == {b"captured command failure"}
+    assert len({id(request) for request, _ in calls}) == 3
+
+
+def test_upload_stops_after_three_instant_faults(tmp_path, monkeypatch) -> None:
+    """A lasting fault raises its own error, so the caller can record it."""
+    path = tmp_path / "stderr.log"
+    path.write_bytes(b"failure")
+    fault = urllib.error.URLError(ssl.SSLEOFError(8, "EOF occurred in violation of protocol"))
+    uploader, _, calls, waits = _uploads(monkeypatch, fault, fault, fault)
+    with pytest.raises(urllib.error.URLError) as caught:
+        uploader.upload_file(path, "key")
+    assert caught.value is fault and len(calls) == 3 and waits == [1, 2]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        urllib.error.URLError(TimeoutError("The handshake operation timed out")),
+        urllib.error.URLError(ConnectionRefusedError(111, "Connection refused")),
+    ],
+    ids=["timeout", "refused"],
+)
+def test_upload_does_not_retry_a_slow_or_permanent_fault(tmp_path, monkeypatch, fault) -> None:
+    """A timeout costs 60 seconds, so a retry would pass the helper's 30-second limit."""
+    path = tmp_path / "stderr.log"
+    path.write_bytes(b"failure")
+    uploader, _, calls, waits = _uploads(monkeypatch, fault)
+    with pytest.raises(urllib.error.URLError) as caught:
+        uploader.upload_file(path, "key")
+    assert caught.value is fault and len(calls) == 1 and not waits

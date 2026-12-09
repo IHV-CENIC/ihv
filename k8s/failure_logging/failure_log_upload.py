@@ -11,7 +11,9 @@ import hashlib
 import hmac
 import json
 import re
+import ssl
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,6 +22,12 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree
+
+
+UPLOAD_ATTEMPTS = 3
+# A TLS EOF or a reset fails at once, so two more tries fit the helper's time limit. A timeout
+# already uses 60 seconds, so it gets no retry.
+_INSTANT_FAULTS = (ssl.SSLEOFError, ConnectionResetError)
 
 
 class _ArchiveReadLimit(ValueError):
@@ -74,19 +82,32 @@ class S3Uploader:
             path: Local file to read and upload.
             object_key: Destination object key relative to ``bucket``.
 
+        A TLS EOF or a reset connection gets two more signed attempts, after 1 and then 2
+        seconds. The same bytes go to the same key, so a repeated ``PUT`` is safe.
+
         Raises:
-            OSError: If the local file cannot be read.
+            OSError: If the local file cannot be read, or a reset occurs on the last attempt.
             urllib.error.URLError: If the S3-compatible endpoint cannot be reached.
             urllib.error.HTTPError: If the endpoint rejects the upload request.
         """
 
-        request = self._signed_request("PUT", object_key, payload=path.read_bytes())
-        try:
-            with urllib.request.urlopen(request, timeout=60):
-                return
-        except urllib.error.HTTPError as error:
-            self._report_http_failure(error)
-            raise
+        payload = path.read_bytes()
+        for attempt in range(UPLOAD_ATTEMPTS):
+            last = attempt == UPLOAD_ATTEMPTS - 1
+            request = self._signed_request("PUT", object_key, payload=payload)
+            try:
+                with urllib.request.urlopen(request, timeout=60):
+                    return
+            except urllib.error.HTTPError as error:
+                self._report_http_failure(error)
+                raise
+            except urllib.error.URLError as error:
+                if last or not isinstance(error.reason, _INSTANT_FAULTS):
+                    raise
+            except _INSTANT_FAULTS:
+                if last:
+                    raise
+            time.sleep(attempt + 1)
 
     def read_object(self, object_key: str, *, maximum: int) -> bytes | None:
         """Read a bounded archive object. Missing and oversized objects have no usable data."""

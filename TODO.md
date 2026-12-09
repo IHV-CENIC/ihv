@@ -142,10 +142,11 @@ done.
   - [ ] Publish the `alert-audit-backup` build with these changes. Pin it to
         `cvat-coordinated-backup-east` and run one retry. Then pin it to the three alert-audit
         backups and the three CVAT backend backups.
-  - [ ] Retry the failure-log upload after a TLS handshake EOF. On December 9 the upload of the
-        retry's bundle failed with `ssl.SSLEOFError` and has no retry, so only the sweeper
-        keeps the Pod log. `k8s/failure_logging/failure_log_upload.py` ships in each image that
-        uses the failure wrapper.
+  - [x] Retry the failure-log upload after a TLS EOF or a reset connection, with 3 attempts and
+        waits of 1 and 2 seconds. On December 9 a TLS EOF stopped the upload of the retry's
+        bundle, and only the sweeper kept the Pod log. A timeout gets no retry, because one
+        timeout takes 60 seconds, which is more than the helper's 30-second limit. Each image
+        that uses the failure wrapper takes the change at its next build.
 
 - [x] Show rclone progress in the manual copy procedures that hide it, and test every rclone
       command that asks for `--stats`. The shared-media stage Job and the regional report batch
