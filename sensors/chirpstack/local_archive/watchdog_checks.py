@@ -13,6 +13,7 @@ import shutil
 import subprocess
 from typing import Any, Mapping
 
+from k8s.monitoring import monitor_checks
 from sensors.chirpstack.local_archive import watchdog_compose_checks
 from sensors.chirpstack.local_archive import watchdog_contracts
 from sensors.chirpstack.local_archive import watchdog_state_checks
@@ -56,7 +57,7 @@ def _upload_bisync_is_running() -> bool:
 def _restart_check(
     services: Mapping[str, Mapping[str, Any]],
     previous: Mapping[str, Any],
-) -> tuple[watchdog_contracts.CheckResult, dict[str, int], dict[str, str]]:
+) -> tuple[monitor_checks.CheckResult, dict[str, int], dict[str, str]]:
     """Report the services that restarted since the previous check.
 
     Count increases and container-ID changes are recorded independently. A
@@ -102,7 +103,7 @@ def _restart_check(
             f"replacements={json.dumps(replacements, sort_keys=True)}"
         )
     return (
-        watchdog_contracts.CheckResult(
+        monitor_checks.CheckResult(
             name="container-restarts",
             ok=not increases and not replacements,
             summary=summary,
@@ -141,7 +142,7 @@ def _parse_disk_percent(output: str) -> int:
 def _disk_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     runner: watchdog_contracts.CommandExecutor,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Check host and per-service disk utilization against the configured ceiling.
 
     The host is measured directly and each service inside its own container, because a
@@ -176,7 +177,7 @@ def _disk_check(
     over = {
         name: value for name, value in percentages.items() if value >= config.disk_max_percent
     }
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="disk-utilization",
         ok=not over,
         summary=(
@@ -191,7 +192,7 @@ def _nextcloud_temp_file_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
     now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Return a cached Nextcloud audit or scan and record a fresh observation.
 
     Live nightly-upload and bisync processes defer the tree scan. Missing or corrupt
@@ -214,7 +215,7 @@ def _nextcloud_temp_file_check(
     if str(
         upload_state.get("status", "")
     ).lower() == "running" and watchdog_state_checks.pid_is_alive(upload_state.get("pid")):
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="nextcloud-temp-files",
             ok=True,
             summary="Nextcloud temporary-file audit deferred while nightly upload is active",
@@ -225,7 +226,7 @@ def _nextcloud_temp_file_check(
             },
         )
     if _upload_bisync_is_running():
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="nextcloud-temp-files",
             ok=True,
             summary="Nextcloud temporary-file audit deferred while local bisync is active",
@@ -255,7 +256,7 @@ def _nextcloud_temp_file_check(
                 previous_payload=payload,
             ).to_payload()
         except (OSError, ValueError) as exc:
-            return watchdog_contracts.CheckResult(
+            return monitor_checks.CheckResult(
                 name="nextcloud-temp-files",
                 ok=False,
                 summary=f"Nextcloud temporary-file audit failed: {exc}",
@@ -294,7 +295,7 @@ def _nextcloud_temp_file_check(
             "no orphaned Nextcloud chunks; "
             f"active temporary files={int(payload.get('active_file_count') or 0)}"
         )
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="nextcloud-temp-files",
         ok=orphan_count == 0,
         summary=summary,
@@ -305,7 +306,7 @@ def _nextcloud_temp_file_check(
 def collect_checks(
     config: watchdog_contracts.WatchdogCheckConfig,
     runner: watchdog_contracts.CommandExecutor,
-) -> list[watchdog_contracts.CheckResult]:
+) -> list[monitor_checks.CheckResult]:
     """Collect archive runtime, delivery, disk, and independent storage checks.
 
     Args:

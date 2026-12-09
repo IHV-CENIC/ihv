@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
+from k8s.monitoring import monitor_checks
 from sensors.chirpstack.local_archive import watchdog_contracts
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
@@ -58,7 +59,7 @@ def service_check(
     services: Mapping[str, Mapping[str, Any]],
     service: str,
     name: str,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Evaluate one monitored container's running state.
 
     Args:
@@ -74,7 +75,7 @@ def service_check(
     state = container.get("State", {})
     running = bool(state.get("Running"))
     status = str(state.get("Status", "missing"))
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name=name,
         ok=running,
         summary=f"{service} is {status}",
@@ -85,7 +86,7 @@ def service_check(
 def bridge_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     runner: watchdog_contracts.CommandExecutor,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Evaluate the primary-to-private MQTT bridge retained state.
 
     Args:
@@ -115,7 +116,7 @@ def bridge_check(
         )
     )
     state = output.splitlines()[-1].strip() if output else ""
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="mqtt-bridge",
         ok=state == "1",
         summary=f"primary-to-private bridge state is {state or 'missing'}",
@@ -200,7 +201,7 @@ def receipt_check(
     snapshot: Mapping[str, Any],
     kind: str,
     maximum: float,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Evaluate application or gateway receipt freshness.
 
     Args:
@@ -214,7 +215,7 @@ def receipt_check(
 
     age = float(snapshot[f"{kind}_age_seconds"])
     ok = 0 <= age <= maximum
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name=f"{kind}-receipt-freshness",
         ok=ok,
         summary=f"latest {kind} receipt is {age:.1f}s old (limit {maximum:.0f}s)",
@@ -225,7 +226,7 @@ def receipt_check(
 def qos_check(
     snapshot: Mapping[str, Any],
     cutoff: str,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Evaluate the post-rollout durable MQTT QoS contract.
 
     Args:
@@ -238,7 +239,7 @@ def qos_check(
 
     application = int(snapshot["application_qos0_after_cutoff"])
     gateway = int(snapshot["gateway_qos0_after_cutoff"])
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="post-rollout-qos",
         ok=application == 0 and gateway == 0,
         summary=(
@@ -255,7 +256,7 @@ def qos_check(
 def backlog_check(
     snapshot: Mapping[str, Any],
     config: watchdog_contracts.WatchdogCheckConfig,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Evaluate outstanding delivery count, age, and blocked rows.
 
     Args:
@@ -276,7 +277,7 @@ def backlog_check(
         and outstanding <= config.backlog_max_count
         and oldest <= config.backlog_max_age_seconds
     )
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="delivery-backlog",
         ok=ok,
         summary=(

@@ -27,7 +27,7 @@ k8s/failure_logging/failure_log_upload_settings.py
 k8s/failure_logging/failure_log_upload.py
 k8s/failure_logging/k8s_failure_bundle_artifacts.py
 k8s/failure_logging/k8s_failure_capture.py
-k8s/monitoring/check_delivery_validation.py
+k8s/monitoring/monitor_checks.py
 k8s/monitoring/prometheus_alert_scope.py
 k8s/monitoring/prometheus_alert_contract.py
 k8s/monitoring/prometheus_alert_poll_state.py

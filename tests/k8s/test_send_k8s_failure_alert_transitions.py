@@ -84,9 +84,8 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         "send_delivery_validation_pair",
     ]
     for relative_path in (
-        "sensors/chirpstack/local_archive/watchdog.py",
+        "k8s/monitoring/monitor_checks.py",
         "sensors/chirpstack/chirpstack_archive_deadman.py",
-        "k8s/monitoring/external_cluster_monitor.py",
         "k8s/monitoring/prometheus_alert_email_bridge.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
@@ -103,7 +102,8 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         assert "NamedTemporaryFile" not in source
         assert "configure_file_alert_environment" in source
         assert "send_check_delivery_validation_pair" in source
-        assert "send_transition_with_json_details" in source
+        assert "send_check(" in source
+        assert "AlertTransition(" not in source
 
     deadman_source = (
         REPO_ROOT / "sensors/chirpstack/chirpstack_archive_deadman.py"

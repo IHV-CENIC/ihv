@@ -255,16 +255,17 @@ work. Any blocked delivery or 85% disk use also triggers an alert. A restart-cou
 container replacement alerts once and recovers on the next steady observation. Persistent
 failures remain failing until fixed.
 
-`sensors.chirpstack.local_archive.watchdog_contracts` owns the shared typed result,
-configuration, and command-runner contracts. `watchdog_compose_checks` owns Compose service and
-bridge capture plus database receipt, QoS, and backlog evaluation. `watchdog_state_checks` owns
+`sensors.chirpstack.local_archive.watchdog_contracts` owns the configuration and command-runner
+contracts. The typed check result comes from `k8s.monitoring.monitor_checks`, which the
+external cluster monitor also uses. `watchdog_compose_checks` owns Compose service and bridge
+capture plus database receipt, QoS, and backlog evaluation. `watchdog_state_checks` owns
 persisted upload deadlines, encrypted backup receipts, checksum-audit state, tolerant state
 reads, and process liveness. `watchdog_checks` owns host disk, restart, and Nextcloud
 temporary-file checks, stable collection order, and restart-observation persistence. The
 smaller `watchdog` module owns environment configuration, the bounded subprocess adapter,
-transition alerts, external heartbeat publication, and the command-line entry point. Its QoS
-cutoff reuses the repository's strict aware timestamp parser while retaining the
-`IHV_ARCHIVE_QOS_CUTOFF` diagnostic.
+transition alerts through `monitor_checks`, external heartbeat publication, and the
+command-line entry point. Its QoS cutoff reuses the repository's strict aware timestamp parser
+while retaining the `IHV_ARCHIVE_QOS_CUTOFF` diagnostic.
 
 The watchdog deployer ships that complete module closure as one runtime bundle.
 

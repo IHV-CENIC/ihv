@@ -15,6 +15,7 @@ from urllib.request import Request
 import pytest
 
 from k8s.failure_logging.failure_logging_runtime import asset_inventory
+from k8s.monitoring import monitor_checks
 from sensors.chirpstack.local_archive import (
     watchdog,
     watchdog_checks,
@@ -47,8 +48,8 @@ def test_main_emits_every_check_to_transition_alert_path(
     """Send the runtime check and every collected check through the shared alert path."""
 
     config = watchdog_config(tmp_path)
-    checks = [watchdog_contracts.CheckResult("mqtt-bridge", True, "connected", {})]
-    sent: list[watchdog_contracts.CheckResult] = []
+    checks = [monitor_checks.CheckResult("mqtt-bridge", True, "connected", {})]
+    sent: list[monitor_checks.CheckResult] = []
     monkeypatch.setattr(watchdog.WatchdogConfig, "from_environment", lambda: config)
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "test-value")
     monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "test-value")
@@ -66,8 +67,8 @@ def test_main_emits_every_check_to_transition_alert_path(
         watchdog,
         "_publish_heartbeats",
         lambda _config, _checks: (
-            watchdog_contracts.CheckResult("archive-backup-heartbeat", True, "accepted", {}),
-            watchdog_contracts.CheckResult("external-heartbeat", True, "accepted", {}),
+            monitor_checks.CheckResult("archive-backup-heartbeat", True, "accepted", {}),
+            monitor_checks.CheckResult("external-heartbeat", True, "accepted", {}),
         ),
     )
 
@@ -108,10 +109,10 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
     result = watchdog._publish_heartbeats(
         config,
         [
-            watchdog_contracts.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"}),
-            watchdog_contracts.CheckResult("archive-backup", True, "fresh", {}),
-            watchdog_contracts.CheckResult("core-backup", True, "fresh", {}),
-            watchdog_contracts.CheckResult("service-state-backup", True, "fresh", {}),
+            monitor_checks.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"}),
+            monitor_checks.CheckResult("archive-backup", True, "fresh", {}),
+            monitor_checks.CheckResult("core-backup", True, "fresh", {}),
+            monitor_checks.CheckResult("service-state-backup", True, "fresh", {}),
         ],
     )
 
@@ -153,7 +154,7 @@ def test_backup_heartbeat_fails_when_a_receipt_check_is_not_collected(
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     watchdog._publish_heartbeats(
         watchdog_config(tmp_path),
-        [watchdog_contracts.CheckResult("archive-backup", True, "fresh", {})],
+        [monitor_checks.CheckResult("archive-backup", True, "fresh", {})],
     )
     backup = json.loads(requests[0].data)
     assert backup["healthy"] is False
@@ -184,10 +185,10 @@ def test_backup_failure_has_its_own_heartbeat(
     result = watchdog._publish_heartbeats(
         watchdog_config(tmp_path),
         [
-            watchdog_contracts.CheckResult("checksum-audit", False, "overdue", {}),
-            watchdog_contracts.CheckResult("archive-backup", False, "failed", {}),
-            watchdog_contracts.CheckResult("core-backup", False, "stale", {}),
-            watchdog_contracts.CheckResult("service-state-backup", True, "fresh", {}),
+            monitor_checks.CheckResult("checksum-audit", False, "overdue", {}),
+            monitor_checks.CheckResult("archive-backup", False, "failed", {}),
+            monitor_checks.CheckResult("core-backup", False, "stale", {}),
+            monitor_checks.CheckResult("service-state-backup", True, "fresh", {}),
         ],
     )
     payloads = [json.loads(request.data) for request in requests]
@@ -222,7 +223,7 @@ def test_backup_heartbeat_transport_failure_fails_aggregate(
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     backup, aggregate = watchdog._publish_heartbeats(
         watchdog_config(tmp_path),
-        [watchdog_contracts.CheckResult("archive-backup", True, "fresh", {})],
+        [monitor_checks.CheckResult("archive-backup", True, "fresh", {})],
     )
     assert not backup.ok
     assert aggregate.ok
@@ -285,11 +286,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert not hasattr(watchdog_checks, "service_check")
     assert not hasattr(watchdog_compose_checks, "compose_command")
     assert watchdog_checks.__all__ == ["collect_checks"]
-    assert watchdog_contracts.__all__ == [
-        "CheckResult",
-        "CommandExecutor",
-        "WatchdogCheckConfig",
-    ]
+    assert watchdog_contracts.__all__ == ["CommandExecutor", "WatchdogCheckConfig"]
 
 
 def test_deployer_pairs_private_archive_settings_without_enabling_notifications(

@@ -193,6 +193,11 @@ both messages, then restores the caller environment. Ordinary monitor notificati
 remains unchanged. The sender can keep a logical alert identity distinct from the stable
 Kubernetes annotation owner.
 
+The local archive watchdog and the external cluster monitor report independent named checks.
+`k8s/monitoring/monitor_checks.py` owns their shared `CheckResult` type. It sends each check as
+its own transition, with the check as the JSON details. It also builds their synthetic
+delivery-validation checks.
+
 These modules own the Prometheus path:
 
 - `k8s.monitoring.prometheus_alert_contract` owns stable series identity, IHV namespace/team

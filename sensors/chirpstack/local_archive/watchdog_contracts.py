@@ -2,26 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Protocol, Sequence
-
-
-@dataclass(frozen=True)
-class CheckResult:
-    """Represent one stable watchdog check and its current health.
-
-    Attributes:
-        name: Stable transition-alert identity for the check.
-        ok: Whether the current observation satisfies its contract.
-        summary: Credential-free human-readable observation summary.
-        details: Structured credential-free evidence for diagnostics.
-    """
-
-    name: str
-    ok: bool
-    summary: str
-    details: Mapping[str, Any]
+from typing import Protocol, Sequence
 
 
 class WatchdogCheckConfig(Protocol):
@@ -157,4 +139,4 @@ class CommandExecutor(Protocol):
         ...
 
 
-__all__ = ["CheckResult", "CommandExecutor", "WatchdogCheckConfig"]
+__all__ = ["CommandExecutor", "WatchdogCheckConfig"]

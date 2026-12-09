@@ -10,9 +10,6 @@ import subprocess
 from typing import Sequence
 import urllib.request
 
-from sensors.chirpstack.local_archive.watchdog_contracts import (
-    CheckResult as _CheckResult,
-)
 from sensors.chirpstack.local_archive.watchdog_checks import (
     collect_checks as _collect_checks,
 )
@@ -22,13 +19,15 @@ from common.config.environment import (
     positive_int_env as _positive_int_env,
     required_text_env as _required_text_env,
 )
-from k8s.monitoring.check_delivery_validation import send_check_delivery_validation_pair
+from k8s.monitoring.monitor_checks import (
+    CheckResult as _CheckResult,
+    send_check,
+    send_check_delivery_validation_pair,
+)
 from k8s.failure_logging.k8s_failure_alert_monitor import (
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
-    send_transition_with_json_details as _send_transition_with_json_details,
 )
-from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
 from common.values.time_helpers import parse_aware_rfc3339_utc, utc_now_iso, utc_now_iso_offset
 
 
@@ -37,6 +36,8 @@ DEFAULT_QOS_CUTOFF = "2026-08-21T05:12:20Z"
 DEFAULT_HEARTBEAT_URL = (
     "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"
 )
+_ALERT_RESOURCE_TYPE = "chirpstack-archive-watchdog"
+_ALERT_NAMESPACE = "ihv-mac-studio"
 
 
 @dataclass(frozen=True)
@@ -348,17 +349,11 @@ def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
     transitions of the others.
     """
 
-    _send_transition_with_json_details(
-        AlertTransition(
-            resource_type="chirpstack-archive-watchdog",
-            resource_name=check.name,
-            namespace="ihv-mac-studio",
-            status="ok" if check.ok else "failing",
-            reason=check.summary,
-            exit_code="0" if check.ok else "1",
-            state_file=str(config.alert_state_file),
-        ),
-        asdict(check),
+    send_check(
+        check,
+        resource_type=_ALERT_RESOURCE_TYPE,
+        namespace=_ALERT_NAMESPACE,
+        state_file=config.alert_state_file,
     )
 
 
@@ -366,8 +361,8 @@ def _validate_alert_delivery() -> int:
     """Send the watchdog's isolated intentional failure/recovery pair."""
 
     result = send_check_delivery_validation_pair(
-        resource_type="chirpstack-archive-watchdog",
-        namespace="ihv-mac-studio",
+        resource_type=_ALERT_RESOURCE_TYPE,
+        namespace=_ALERT_NAMESPACE,
         failure_reason="intentional watchdog failure/recovery email-path validation",
         recovery_reason="intentional watchdog email-path validation recovered",
     )

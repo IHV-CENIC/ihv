@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Gave the external cluster monitor and the Mac archive watchdog one check-alert owner.
+  `k8s/monitoring/monitor_checks.py` replaces `check_delivery_validation.py`. It owns the
+  shared `CheckResult` type and maps each check onto its own transition, with the check as the
+  JSON details. It also builds the synthetic delivery-validation checks. Each monitor keeps its
+  identity, reasons, and return policy. A new test pins the transition that each monitor sends.
+  The failure runtime asset list names the new file, so the failure runtime image and both Mac
+  installations need a rebuild or redeploy before the change runs.
 - Gave the alert-audit and CVAT backend backups one archive-pair retention owner.
   `storage/recovery/archive_pair_retention.py` plans which complete archive and receipt pairs
   to delete, deletes them by explicit version, and reads each Central delete back. The two

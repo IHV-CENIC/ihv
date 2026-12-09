@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from k8s.monitoring import monitor_checks
 from common.io.json_helpers import load_json_object as _load_json_object_document
 from common.values.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
 from sensors.chirpstack.local_archive import watchdog_contracts
@@ -68,7 +69,7 @@ def nightly_upload_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
     now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Report failed or over-deadline nightly-upload state from the internal disk.
 
     Args:
@@ -83,7 +84,7 @@ def nightly_upload_check(
 
     path = config.nightly_upload_state_file
     if not path.exists():
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="nightly-upload",
             ok=True,
             summary="nightly upload has not published stage state yet",
@@ -97,7 +98,7 @@ def nightly_upload_check(
     try:
         started = _parse_aware_rfc3339_utc(started_at)
     except (TypeError, ValueError) as exc:
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="nightly-upload",
             ok=False,
             summary=f"nightly upload state has an invalid stage timestamp: {exc}",
@@ -137,7 +138,7 @@ def nightly_upload_check(
             f"nightly upload status={status}, stage={stage}, age={age_seconds:.1f}s, "
             f"limit={maximum_age:.0f}s"
         )
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="nightly-upload",
         ok=ok,
         summary=summary,
@@ -157,7 +158,7 @@ def archive_backup_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
     now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Report a failed or overdue encrypted archive backup.
 
     Args:
@@ -173,7 +174,7 @@ def archive_backup_check(
 
     path = config.archive_backup_state_file
     if not path.exists():
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="archive-backup",
             ok=False,
             summary="encrypted archive backup has not published state",
@@ -183,7 +184,7 @@ def archive_backup_check(
     status = str(payload.get("status", ""))
     if status == "failing":
         exit_code = payload.get("exit_code")
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="archive-backup",
             ok=False,
             summary=f"encrypted archive backup failed with exit code {exit_code}",
@@ -194,7 +195,7 @@ def archive_backup_check(
             },
         )
     if status != "ok":
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="archive-backup",
             ok=False,
             summary=f"encrypted archive backup has unsupported status {status!r}",
@@ -204,7 +205,7 @@ def archive_backup_check(
     try:
         completed = _parse_aware_rfc3339_utc(completed_at)
     except (TypeError, ValueError) as exc:
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="archive-backup",
             ok=False,
             summary=f"encrypted archive backup has an invalid completion time: {exc}",
@@ -241,7 +242,7 @@ def archive_backup_check(
         )
     else:
         summary = f"encrypted archive backup verified {age_seconds:.1f}s ago"
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="archive-backup",
         ok=ok,
         summary=summary,
@@ -262,7 +263,7 @@ def companion_backup_check(
     name: str,
     *,
     now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Check a core or service-state receipt from the same Mac backup directory.
 
     Args:
@@ -279,7 +280,7 @@ def companion_backup_check(
 
     path = config.archive_backup_state_file.with_name(f"chirpstack-{name}-state.json")
     if not path.exists():
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name=name,
             ok=False,
             summary=f"{name} has not published backup state",
@@ -288,7 +289,7 @@ def companion_backup_check(
     payload = load_state(path)
     status = payload.get("status")
     if status != "ok":
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name=name,
             ok=False,
             summary=f"{name} backup status is {status!r}",
@@ -348,7 +349,7 @@ def companion_backup_check(
         and age_seconds is not None
         and 0 <= age_seconds <= config.archive_backup_max_age_seconds
     )
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name=name,
         ok=ok,
         summary=(
@@ -370,7 +371,7 @@ def checksum_audit_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
     now: datetime | None = None,
-) -> watchdog_contracts.CheckResult:
+) -> monitor_checks.CheckResult:
     """Report the independent weekly audit's failure, stall, or missing run.
 
     Args:
@@ -385,7 +386,7 @@ def checksum_audit_check(
 
     path = config.checksum_audit_state_file
     if not path.exists():
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="checksum-audit",
             ok=False,
             summary="checksum audit has not published state",
@@ -398,7 +399,7 @@ def checksum_audit_check(
     try:
         started = _parse_aware_rfc3339_utc(started_at)
     except (TypeError, ValueError) as exc:
-        return watchdog_contracts.CheckResult(
+        return monitor_checks.CheckResult(
             name="checksum-audit",
             ok=False,
             summary=f"checksum audit state has an invalid run timestamp: {exc}",
@@ -424,7 +425,7 @@ def checksum_audit_check(
         summary = f"checksum audit {status} for {age_seconds:.1f}s (limit {maximum_age:.0f}s)"
     else:
         summary = f"checksum audit status={status}, age={age_seconds:.1f}s"
-    return watchdog_contracts.CheckResult(
+    return monitor_checks.CheckResult(
         name="checksum-audit",
         ok=ok,
         summary=summary,

@@ -1,12 +1,13 @@
-"""Check both monitors at the shared failure/recovery delivery boundary."""
+"""Check both monitors at the shared check-send and delivery-validation boundary."""
 
-from types import ModuleType
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
 from sensors.chirpstack.local_archive import watchdog
-from k8s.monitoring import check_delivery_validation
+from k8s.monitoring import monitor_checks
 from k8s.monitoring import external_cluster_monitor as monitor
 from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
 
@@ -50,7 +51,7 @@ def test_delivery_validation_delegates_the_labeled_pair(
     """Preserve each monitor's identity, diagnostics, and sender return code."""
 
     sender = Mock(return_value=return_code)
-    monkeypatch.setattr(check_delivery_validation, "send_delivery_validation_pair", sender)
+    monkeypatch.setattr(monitor_checks, "send_delivery_validation_pair", sender)
 
     assert getattr(owner, command)() == return_code
     sender.assert_called_once()
@@ -84,3 +85,64 @@ def test_delivery_validation_delegates_the_labeled_pair(
             "details": {"synthetic": True},
         },
     }
+
+
+@pytest.mark.parametrize(
+    ("owner", "config_field", "resource_type", "namespace", "returned"),
+    [
+        pytest.param(
+            watchdog,
+            "alert_state_file",
+            "chirpstack-archive-watchdog",
+            "ihv-mac-studio",
+            None,
+            id="archive-watchdog",
+        ),
+        pytest.param(
+            monitor,
+            "state_file",
+            "external-cluster-monitor",
+            "nrp-cluster",
+            7,
+            id="external-cluster-monitor",
+        ),
+    ],
+)
+@pytest.mark.parametrize("ok", [False, True])
+def test_check_send_keeps_each_monitor_identity_and_return_policy(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    owner: ModuleType,
+    config_field: str,
+    resource_type: str,
+    namespace: str,
+    returned: int | None,
+    ok: bool,
+) -> None:
+    """Send one check as its own transition, with the check as the JSON details."""
+
+    sender = Mock(return_value=7)
+    monkeypatch.setattr(monitor_checks, "send_transition_with_json_details", sender)
+    state_file = tmp_path / "state" / "alerts.json"
+    check = monitor_checks.CheckResult("disk", ok, "disk summary", {"used": 0.5})
+
+    result = owner._send_check(SimpleNamespace(**{config_field: state_file}), check)
+
+    assert result == returned
+    (transition, details), _ = sender.call_args
+    assert transition == AlertTransition(
+        resource_type=resource_type,
+        resource_name="disk",
+        namespace=namespace,
+        status="ok" if ok else "failing",
+        reason="disk summary",
+        exit_code="0" if ok else "1",
+        state_file=str(state_file),
+    )
+    assert details == {
+        "name": "disk",
+        "ok": ok,
+        "summary": "disk summary",
+        "details": {"used": 0.5},
+    }
+    assert state_file.parent.is_dir() is (owner is monitor)
