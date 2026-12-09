@@ -82,8 +82,6 @@ trap 'rm -rf "${tmpdir}"' EXIT
 
 mkdir -p \
   "${tmpdir}/context/map/k8s" \
-  "${tmpdir}/context/ingestion" \
-  "${tmpdir}/context/scripts" \
   "${tmpdir}/context/sdk"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.i360-media-sdk"
 for source_path in \
@@ -98,7 +96,7 @@ for source_path in \
   ingestion/media/i360_metadata_attachment_decoder.py \
   ingestion/media/i360_metadata_attachment_encoder.py \
   ingestion/media/i360_stitch_validation.py; do
-  cp "${root}/${source_path}" "${tmpdir}/context/${source_path}"
+  k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_path}"
 done
 cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
 

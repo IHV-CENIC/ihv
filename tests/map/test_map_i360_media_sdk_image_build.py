@@ -1,4 +1,4 @@
-"""Static checks for the I360 MediaSDK processor image build path."""
+"""Checks for the I360 MediaSDK processor image and its in-cluster build path."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
+import zipfile
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -62,11 +64,73 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "i360_metadata_attachment_encoder.py" in source
     assert "i360_stitch_validation.py" in source
     assert "i360_metadata_attachment_codec.py" not in source
-    assert ('cp "${root}/${source_path}" "${tmpdir}/context/${source_path}"') in source
     assert "upload_buildctx_from_archive.sh" in source
     assert "k8s_image_render_archive_job" in source
     assert "k8s_image_registry_digest" in source
     assert "export MAP_I360_STITCH_IMAGE=${immutable_image}" in source
+
+
+# The builder starts these through bash functions, so BASH_ENV can stand in for the
+# cluster, the registry, and the S3 upload without a PATH that the builder controls.
+CLUSTER_STUBS = r"""
+kubectl() {
+    case "$*" in
+    *"wait --for=condition=complete"*) printf 'complete:0\n' ;;
+    *"wait --for=condition=failed"*) sleep 30 ;;
+    *" apply -f "*) printf 'job.batch/stub created\n' ;;
+    esac
+}
+bash() {
+    if [[ "${1:-}" == */upload_buildctx_from_archive.sh ]]; then
+        cp "$ARCHIVE_PATH" "$STUB_ARCHIVE_COPY"
+        return 0
+    fi
+    command bash "$@"
+}
+python3() {
+    if [[ "$*" == *gitlab_registry_v2_probe* ]]; then
+        printf 'MANIFEST_GET 200 sha256:%064d\n' 0
+        return 0
+    fi
+    command python3 "$@"
+}
+"""
+
+
+def test_build_context_holds_every_dockerfile_source(tmp_path: Path) -> None:
+    """Upload a context that holds each file the Dockerfile copies."""
+
+    sdk = tmp_path / "sdk.zip"
+    with zipfile.ZipFile(sdk, "w") as archive:
+        archive.writestr("readme.txt", "fixture SDK")
+    stubs = tmp_path / "stubs.bash"
+    stubs.write_text(CLUSTER_STUBS, encoding="utf-8")
+    uploaded = tmp_path / "uploaded.tgz"
+    env = {
+        **os.environ,
+        "BASH_ENV": str(stubs),
+        "I360_SDK_ZIP_PATH": str(sdk),
+        "STUB_ARCHIVE_COPY": str(uploaded),
+        "TAG": "20261209-test",
+        "KUBECONFIG": os.devnull,
+    }
+
+    result = subprocess.run(
+        ["bash", str(BUILD_SCRIPT)], env=env, capture_output=True, text=True, check=False
+    )
+
+    assert result.returncode == 0, result.stderr
+    sources = [
+        line.split()[1]
+        for line in DOCKERFILE.read_text(encoding="utf-8").splitlines()
+        if line.startswith("COPY ")
+    ]
+    with tarfile.open(uploaded) as context:
+        staged = {name.removeprefix("./") for name in context.getnames()}
+    assert sources and set(sources) <= staged
+    assert "map/k8s/Dockerfile.i360-media-sdk" in staged
+    image = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-i360-media-sdk"
+    assert f"export MAP_I360_STITCH_IMAGE={image}@sha256:{0:064d}\n" in result.stdout
 
 
 def test_staged_mediasdk_adapter_executes_without_command_stage_dependency(tmp_path) -> None:

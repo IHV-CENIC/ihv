@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Fixed the I360 MediaSDK image build context. The November 17 folder reorganization moved the
+  staged modules into `common/config`, `common/io`, `map/postgres`, `ingestion/commands`, and
+  `ingestion/media`, but the builder still created only the old folders. Each build therefore
+  stopped at the first copy, and the source-text tests did not see it. The builder now stages
+  each file through the shared stager, which creates its folder. A new test runs the builder
+  with stub cluster, registry, and upload commands. It checks that the uploaded context holds
+  every file that the Dockerfile copies.
 - Gave the ChirpStack archive and core database backups one runner. The two Mac Studio runners
   were 134-line copies that differed only in the database, the lock and state file names, and
   messages. The new `run-chirpstack-database-backup.sh` runner takes an `archive` or `core`
