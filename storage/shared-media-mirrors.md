@@ -38,15 +38,16 @@ additions and replacements in the next pass. A removed source file stays at the 
 leaves the receipt. After three verification passes, the run fails if any current source file
 or directory still needs verification.
 
-Without a verification relay, the worker checks the files of each pass in batches of 512 GiB in
-path order. Set `--proof-batch-bytes` to change the batch size. A relay run checks each pass as
-one batch. After each batch, the worker adds the new proofs to `.ihv-mirror/proofs.jsonl`. A
-run that stops at its deadline keeps the proofs of its finished batches, and the next run
-checks only the other files. A damaged line ends the proof store, and the run checks the files
-of the later lines again. If the store header is invalid, the run uses no stored proofs and
-checks every file. The independent reader still reads every destination file against the
-receipt. To make the next run check one destination file again, change its modification time
-with `touch`.
+Without a verification relay, the worker checks the files of each pass in batches in path
+order. A batch ends at 512 GiB or at 100,000 files. The file limit keeps the memory of the
+comparison near 0.2 GiB, because each file adds about 2 KB. Set `--proof-batch-bytes` or
+`--proof-batch-files` to change a limit. A relay run checks each pass as one batch. After each
+batch, the worker adds the new proofs to `.ihv-mirror/proofs.jsonl`. A run that stops at its
+deadline keeps the proofs of its finished batches, and the next run checks only the other
+files. A damaged line ends the proof store, and the run checks the files of the later lines
+again. If the store header is invalid, the run uses no stored proofs and checks every file. The
+independent reader still reads every destination file against the receipt. To make the next run
+check one destination file again, change its modification time with `touch`.
 
 A run does not read an unchanged West file again after its proof exists. The proofs protect
 against changed files and media errors, but not against a person who writes to the East claim

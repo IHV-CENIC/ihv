@@ -160,6 +160,23 @@ def test_failed_run_keeps_the_proofs_of_finished_batches(source, tmp_path, monke
     assert verified_files(destination, result) == 5
 
 
+def test_a_batch_ends_at_the_file_limit_below_the_byte_limit(source, tmp_path, monkeypatch):
+    """The comparison memory grows with the file count, so small files also close a batch."""
+    destination = tmp_path / "east"
+    calls = record_reads(monkeypatch)
+    result = copy(source, destination, proof_batch_files=2)
+    batches = [names for kind, names in calls if kind == "hashsum"]
+    assert [len(names) for names in batches] == [2, 2, 1]
+    assert set().union(*batches) == ALL_FILES
+    assert verified_files(destination, result) == 5
+
+
+@pytest.mark.parametrize("limit", ["proof_batch_bytes", "proof_batch_files"])
+def test_a_batch_limit_below_one_is_rejected(source, tmp_path, limit):
+    with pytest.raises(ValueError, match="proof batch"):
+        copy(source, tmp_path / "east", **{limit: 0})
+
+
 def test_cut_off_last_line_keeps_the_earlier_proofs(source, tmp_path, monkeypatch):
     destination = tmp_path / "east"
     copy(source, destination)

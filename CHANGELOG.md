@@ -2,6 +2,10 @@
 
 ## 2026-12-09
 
+- Close each East mirror proof batch at 100,000 files as well as at 512 GiB. The comparison
+  memory grows with the file count. On December 9 one batch of 520,452 small files raised the
+  writer RSS by 1 GiB, and its working set reached 2.71 GiB of the 3 GiB limit. The option
+  `--proof-batch-files` changes the limit.
 - Record the recovery of the Mac Studio ChirpStack service-state backup. Its run at 09:20 UTC
   passed, both deadman checks passed at 09:36 UTC, and `chirpstack-archive-backup-east`
   verified the December 9 Redis and Mosquitto files at 09:43 UTC. The cause of the December 8

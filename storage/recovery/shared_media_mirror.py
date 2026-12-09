@@ -37,6 +37,9 @@ safe_path = verification.safe_path
 _DESTINATION_INVENTORY_WORKERS = 4
 # At the measured 133 MB/s, each side of a 512 GiB batch reads in about 70 minutes.
 PROOF_BATCH_BYTES = 512 * 1024**3
+# The comparison adds about 2 KB of memory for each file in the batch. On December 9 a batch of
+# 520,452 small files added 1 GiB, so 100,000 files add about 0.2 GiB.
+PROOF_BATCH_FILES = 100_000
 
 
 def _inventory_directory(mode: int) -> bool:
@@ -274,17 +277,23 @@ def _capture_source_hashes(
 
 
 def _batches(
-    files: dict[str, dict[str, int]], verified: Collection[str], limit: int | None
+    files: dict[str, dict[str, int]],
+    verified: Collection[str],
+    max_bytes: int | None,
+    max_files: int | None,
 ) -> list[list[str]]:
-    """Split the unverified files in path order. A batch ends when it reaches `limit` bytes.
+    """Split the unverified files in path order.
 
-    The result always holds at least one batch, so a pass with no unverified file still
-    checks the source inventory. A batch can pass `limit` by the size of its last file.
+    A batch ends when it reaches `max_bytes` bytes or `max_files` files. The result always
+    holds at least one batch, so a pass with no unverified file still checks the source
+    inventory. A batch can pass `max_bytes` by the size of its last file.
     """
     batches: list[list[str]] = [[]]
     size = 0
     for name in sorted(files.keys() - verified):
-        if limit is not None and size >= limit:
+        if (max_bytes is not None and size >= max_bytes) or (
+            max_files is not None and len(batches[-1]) >= max_files
+        ):
             batches.append([])
             size = 0
         batches[-1].append(name)
@@ -387,6 +396,7 @@ def copy_media(
     verification_relay: verification.RelayConfig | None = None,
     parallel_destination_inventory: bool = False,
     proof_batch_bytes: int = PROOF_BATCH_BYTES,
+    proof_batch_files: int = PROOF_BATCH_FILES,
 ) -> dict[str, Any]:
     """Publish a complete stable file cohort only after every destination hash passes."""
     if source.is_symlink() or destination.is_symlink():
@@ -396,8 +406,8 @@ def copy_media(
         raise ValueError("The source and destination must not overlap.")
     if min(minimum_files, minimum_bytes, reserve_bytes) < 0:
         raise ValueError("Mirror limits must not be negative.")
-    if proof_batch_bytes < 1:
-        raise ValueError("The proof batch must hold at least one byte.")
+    if min(proof_batch_bytes, proof_batch_files) < 1:
+        raise ValueError("The proof batch must hold at least one byte and one file.")
 
     def inventory() -> tuple[dict[str, dict[str, int]], list[str]]:
         try:
@@ -478,10 +488,12 @@ def copy_media(
                 files=len(contents),
                 bytes=sum(row["size"] for row in contents.values()),
             )
+            # The relay plans its own shards, so it checks a whole pass at once.
+            max_bytes, max_files = (
+                (proof_batch_bytes, proof_batch_files) if relay is None else (None, None)
+            )
             for attempt in range(1, verification.MAX_VERIFICATION_PASSES + 1):
-                # The relay plans its own shards, so it checks a whole pass at once.
-                limit = proof_batch_bytes if relay is None else None
-                for batch in _batches(files, contents, limit):
+                for batch in _batches(files, contents, max_bytes, max_files):
                     pending = {name: files[name] for name in batch if name in files}
                     repairs: list[str] = []
                     checked: dict[str, dict[str, Any]]
@@ -681,6 +693,7 @@ def main() -> None:
     parser.add_argument("--bwlimit", default="200M")
     parser.add_argument("--parallel-destination-inventory", action="store_true")
     parser.add_argument("--proof-batch-bytes", type=int, default=PROOF_BATCH_BYTES)
+    parser.add_argument("--proof-batch-files", type=int, default=PROOF_BATCH_FILES)
     parser.add_argument("--expected-receipt-sha256")
     identity = parser.add_mutually_exclusive_group()
     identity.add_argument("--verification-session")
@@ -770,6 +783,7 @@ def main() -> None:
             verification_relay=config,
             parallel_destination_inventory=args.parallel_destination_inventory,
             proof_batch_bytes=args.proof_batch_bytes,
+            proof_batch_files=args.proof_batch_files,
         )
     else:
         print(

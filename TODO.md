@@ -89,9 +89,12 @@ done.
         05:21 UTC. The relay schedule renderer now sets its reader memory to 2 GiB and no
         longer copies the writer memory.
         [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md)
-  - [WAIT] Check peak memory against 3 GiB in the comparison of the 518,661-file batch. If it
-    passes 2.7 GiB, close each batch at a file count as well as at 512 GiB. Wait: the December
-    9 run, which reaches that comparison at about 14:00 UTC.
+  - [/] Close each proof batch at 100,000 files as well as at 512 GiB. The comparison memory
+    grows with the file count, not the bytes. On December 9 the comparison of 520,452 small
+    files raised the writer RSS from 1.06 to 2.14 GiB, and its working set reached 2.71 GiB of
+    the 3 GiB limit. Each file adds about 2 KB, so 100,000 files add about 0.2 GiB. Build the
+    `s3-mirror` image, pin it on `ihv-data-mirror-east`, and apply it before the December 10
+    run at 10:13 UTC. [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md)
   - [x] Speed up each writer comparison on East. Without a file list, `rclone checksum` opened
         every directory under `/mirror`, so each batch walked all 40,879 East directories from
         the West node, and one unreadable directory outside the batch failed the comparison.
