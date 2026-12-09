@@ -37,6 +37,7 @@ from k8s.failure_logging.k8s_failure_alert_state_runtime import load_transition_
 from k8s.failure_logging.send_k8s_alert_digest import AlertDigest, send_digest
 from k8s.monitoring import prometheus_alert_history, prometheus_alert_query
 from k8s.monitoring.prometheus_alert_contract import IMMEDIATE_SEVERITY
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 DIGEST_TIMEZONE = "America/Los_Angeles"
@@ -159,25 +160,21 @@ def digest_window(state: Mapping[str, Any], now: datetime) -> DigestWindow | Non
     return DigestWindow(start=start, end=end, capped=False)
 
 
-def digest_query(namespaces: Sequence[str], team: str) -> str:
+def digest_query(scope: AlertScope) -> str:
     """Return the scoped ``ALERTS`` selector for every series that is not critical.
 
     The scope is the bridge scope with the opposite severity filter. Each series therefore
     goes either to an immediate message or to the digest.
 
     Args:
-        namespaces: Alert namespaces that the digest covers.
-        team: Required alert team label.
+        scope: Alert namespaces and team that the digest covers.
 
     Returns:
         The PromQL selector for non-critical firing alert series.
     """
 
     return prometheus_alert_query.scoped_alert_query(
-        namespaces,
-        team,
-        excluded_cronjob=prometheus_alert_query.BRIDGE_CRONJOB,
-        extra_matchers=(f'severity!="{IMMEDIATE_SEVERITY}"',),
+        scope, extra_matchers=(f'severity!="{IMMEDIATE_SEVERITY}"',)
     )
 
 
@@ -306,11 +303,11 @@ def render_digest(
     return title, "\n".join(lines)
 
 
-def _rule_summaries(namespaces: Sequence[str], team: str) -> dict[str, str]:
+def _rule_summaries(scope: AlertScope) -> dict[str, str]:
     """Return rule summary annotations by alert name. A failed read gives no summaries."""
 
     try:
-        rules = prometheus_alert_query.fetch_alert_rules(namespaces=namespaces, team=team)
+        rules = prometheus_alert_query.fetch_alert_rules(scope=scope)
     except Exception as exc:
         print(
             f"WARNING: Alert rule summaries unavailable: {type(exc).__name__}: {exc}",
@@ -326,16 +323,11 @@ def _rule_summaries(namespaces: Sequence[str], team: str) -> dict[str, str]:
     return summaries
 
 
-def _critical_now(
-    namespaces: Sequence[str], team: str, now: datetime
-) -> dict[str, int] | None:
+def _critical_now(scope: AlertScope, now: datetime) -> dict[str, int] | None:
     """Count the critical series that fire at ``now`` by alert name, or ``None`` on error."""
 
     query = prometheus_alert_query.scoped_alert_query(
-        namespaces,
-        team,
-        excluded_cronjob=prometheus_alert_query.BRIDGE_CRONJOB,
-        extra_matchers=(f'severity="{IMMEDIATE_SEVERITY}"',),
+        scope, extra_matchers=(f'severity="{IMMEDIATE_SEVERITY}"',)
     )
     moment = int(now.timestamp())
     try:
@@ -344,8 +336,7 @@ def _critical_now(
             start=moment,
             end=moment,
             step_seconds=STEP_SECONDS,
-            namespaces=namespaces,
-            team=team,
+            scope=scope,
         )
     except Exception as exc:
         print(
@@ -366,16 +357,16 @@ def run_digest(now: datetime | None = None) -> int:
         Zero after a delivered, skipped, or empty digest.
 
     Raises:
+        ValueError: If the alert scope names no namespace. The run reads no state.
         Exception: A Prometheus, audit, or SMTP error. The state is then unchanged.
     """
 
     now = now or datetime.now(UTC)
-    namespace = prometheus_alert_query.alert_namespace()
-    namespaces = prometheus_alert_query.alert_namespaces()
-    team = prometheus_alert_query.alert_team()
+    scope = AlertScope.from_environment()
+    scope.require_namespaces()
     state, state_owner = load_transition_state(
         backend=os.environ.get("FAILURE_ALERT_STATE_BACKEND", "file"),
-        namespace=namespace,
+        namespace=scope.namespace,
         resource_type="cronjob",
         resource_name=text_env(
             "PROMETHEUS_ALERT_DIGEST_STATE_OWNER", DEFAULT_STATE_OWNER_NAME
@@ -389,18 +380,15 @@ def run_digest(now: datetime | None = None) -> int:
     if _covered_until(state) is None:
         state[STATE_KEY] = {"covered_until": window.start.astimezone(UTC).isoformat()}
         state_owner.write(state)
-    selector = text_env("PROMETHEUS_ALERT_DIGEST_QUERY") or digest_query(namespaces, team)
+    selector = text_env("PROMETHEUS_ALERT_DIGEST_QUERY") or digest_query(scope)
     history = prometheus_alert_history.fetch_alert_history(
         f"max_over_time({selector}[{STEP_SECONDS}s])",
         start=int(window.start.timestamp()) + STEP_SECONDS,
         end=int(window.end.timestamp()),
         step_seconds=STEP_SECONDS,
-        namespaces=namespaces,
-        team=team,
+        scope=scope,
     )
-    rows = summarize_history(
-        history, window=window, summaries=_rule_summaries(namespaces, team)
-    )
+    rows = summarize_history(history, window=window, summaries=_rule_summaries(scope))
 
     def record(document: dict[str, Any]) -> None:
         document[STATE_KEY] = {"covered_until": window.end.astimezone(UTC).isoformat()}
@@ -410,12 +398,10 @@ def run_digest(now: datetime | None = None) -> int:
         state_owner.write(state)
         print(f"No warning alerts fired from {_local(window.start)} to {_local(window.end)}.")
         return 0
-    title, text = render_digest(
-        rows, window=window, critical_now=_critical_now(namespaces, team, now)
-    )
+    title, text = render_digest(rows, window=window, critical_now=_critical_now(scope, now))
     send_digest(
         AlertDigest(
-            namespace=namespace,
+            namespace=scope.namespace,
             resource_type=DIGEST_RESOURCE_TYPE,
             resource_name=DIGEST_RESOURCE_NAME,
             title=title,

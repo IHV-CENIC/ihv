@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from k8s.monitoring import prometheus_alert_contract
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
 
@@ -47,7 +48,7 @@ def test_database_alerts_enter_the_owned_email_delivery_scope(manifest: str) -> 
 
     assert alerts
     selected = prometheus_alert_contract.firing_alerts(
-        alerts, namespaces=("ihv-cenic", "nrp-thingsboard"), team="ihv"
+        alerts, scope=AlertScope(namespaces=("ihv-cenic", "nrp-thingsboard"))
     )
     assert list(selected.values()) == alerts
     assert document["metadata"]["labels"]["prometheus"] == "k8s"

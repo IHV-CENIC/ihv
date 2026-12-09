@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import sys
 import time
-from typing import Sequence
 
 from k8s.monitoring import prometheus_alert_contract, prometheus_alert_query
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 _TRANSPORT_LABELS = frozenset({"__name__", "alertstate", "prometheus", "prometheus_replica"})
@@ -68,8 +68,7 @@ def fetch_alert_history(
     start: int,
     end: int,
     step_seconds: int,
-    namespaces: Sequence[str],
-    team: str,
+    scope: AlertScope,
 ) -> list[tuple[dict[str, str], list[float]]]:
     """Read one range query from every configured source and join replica series.
 
@@ -81,8 +80,7 @@ def fetch_alert_history(
         start: Unix seconds of the first evaluation.
         end: Unix seconds of the last evaluation.
         step_seconds: Evaluation step.
-        namespaces: Allowed alert namespace labels.
-        team: Required alert team label.
+        scope: Monitored namespaces and team that select the sources' settings.
 
     Returns:
         Each series' labels, without transport labels, and its sorted sample times.
@@ -91,9 +89,7 @@ def fetch_alert_history(
         Exception: The last read error of a source that failed every attempt.
     """
 
-    settings = prometheus_alert_query.PrometheusAlertQuerySettings.from_environment(
-        namespaces=namespaces, team=team
-    )
+    settings = prometheus_alert_query.PrometheusAlertQuerySettings.from_environment(scope)
     joined: dict[tuple[str, str], tuple[dict[str, str], set[float]]] = {}
     for source in prometheus_alert_query.source_settings(settings) or [settings]:
         for attempt in range(1, source.attempts + 1):

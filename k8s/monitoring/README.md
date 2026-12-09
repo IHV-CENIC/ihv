@@ -146,10 +146,13 @@ A series that fires as critical and then fires as a warning keeps its failing re
 bridge sends its recovery message when the series stops. It sends no immediate message for a
 new warning series.
 
-The bridge and the digest read the same scope settings through `prometheus_alert_query`:
-`PROMETHEUS_ALERT_NAMESPACE`, `PROMETHEUS_ALERT_NAMESPACES`, and `PROMETHEUS_ALERT_TEAM`. A
-blank namespace list selects `nrp-thingsboard`. A list that names no namespace is an error. The
-bridge records it as a query outage, and the digest run fails.
+The bridge and the digest read the same scope settings once for each run, as one `AlertScope`
+value from `prometheus_alert_scope`: `PROMETHEUS_ALERT_NAMESPACE`,
+`PROMETHEUS_ALERT_NAMESPACES`, `PROMETHEUS_ALERT_TEAM`, and `PROMETHEUS_ALERT_STATE_OWNER`. The
+last one names the bridge CronJob. That CronJob holds the bridge state, and both scoped queries
+exclude its own alerts. A blank namespace list selects `nrp-thingsboard`. The query settings reject a
+list that names no namespace. The bridge records that error as a query outage, and the digest
+run fails.
 
 Before this routing, the bridge sent immediate messages for every severity. A one-time
 migration cleared those warning records. On December 9, 2026, the live bridge state held the
@@ -357,8 +360,10 @@ covers a stalled run.
 
 These owners split the bridge and the digest:
 
-- `k8s.monitoring.prometheus_alert_query` owns the alert scope settings, scoped query/rule
-  transport, parsing, enrichment, and retry policy.
+- `k8s.monitoring.prometheus_alert_scope` reads the alert scope settings once for each run as
+  one `AlertScope` value.
+- `k8s.monitoring.prometheus_alert_query` owns the scoped query/rule transport, parsing,
+  enrichment, and retry policy.
 - `k8s.monitoring.prometheus_alert_history` owns the digest's range read from every source and
   joins the series of the replicas.
 - `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, severity

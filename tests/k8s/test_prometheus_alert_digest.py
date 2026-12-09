@@ -15,6 +15,7 @@ from k8s.failure_logging import k8s_failure_alert_webhook as webhook
 from k8s.monitoring import prometheus_alert_digest as digest
 from k8s.monitoring import prometheus_alert_history
 from k8s.monitoring import prometheus_alert_query as query
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 def _utc(text: str) -> datetime:
@@ -337,6 +338,21 @@ def test_digest_sends_one_email_and_one_slack_post_then_skips_a_rerun(live) -> N
     assert len(live["slack"]) == 1
 
 
+def test_scope_without_namespaces_fails_even_when_the_window_is_covered(
+    live, monkeypatch
+) -> None:
+    """Fail a run that names no namespace before it reads or changes the digest state."""
+
+    assert digest.run_digest(NOW) == 0
+    saved = _saved_state(live)
+    monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", " , ")
+
+    with pytest.raises(ValueError, match="at least one namespace"):
+        digest.run_digest(NOW + timedelta(minutes=30))
+    assert _saved_state(live) == saved
+    assert len(live["messages"]) == 1
+
+
 def test_digest_queries_range_history_for_non_critical_ihv_alerts(live) -> None:
     """Read minute samples after the last covered time through the window end."""
     assert digest.run_digest(NOW) == 0
@@ -492,7 +508,6 @@ def test_replicas_merge_into_one_series(live, monkeypatch) -> None:
         start=int(WINDOW.start.timestamp()),
         end=int(WINDOW.end.timestamp()),
         step_seconds=60,
-        namespaces=("nrp-thingsboard",),
-        team="ihv",
+        scope=AlertScope(),
     )
     assert history == [(labels, sorted(first + second))]

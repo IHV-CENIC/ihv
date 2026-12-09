@@ -65,8 +65,8 @@ def harness(monkeypatch):
         store.write(state)
         return 0
 
-    monkeypatch.setattr(bridge, "_state_store", lambda: current["store"])
-    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: list(current["alerts"]))
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: current["store"])
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda scope: list(current["alerts"]))
     monkeypatch.setattr(bridge, "_send_transition", send)
     current["calls"] = calls
     return current

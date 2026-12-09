@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -10,8 +11,8 @@ import pytest
 from k8s.failure_logging.k8s_failure_alert_state import resource_key
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
-from k8s.monitoring import prometheus_alert_query
 from k8s.monitoring import prometheus_failure_capture as capture
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 from tests.support.prometheus_alert_test_support import (
     FakeAlertStateStore,
     firing_alert,
@@ -31,8 +32,7 @@ def test_bridge_selects_only_firing_owned_ihv_alert_series() -> None:
 
     selected = prometheus_alert_contract.firing_alerts(
         alerts,
-        namespaces=("nrp-thingsboard",),
-        team="ihv",
+        scope=AlertScope(),
     )
 
     assert list(selected) == [
@@ -112,11 +112,11 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
 
             return json.loads(json.dumps(state))
 
-    monkeypatch.setattr(bridge, "_state_store", lambda: FakeStore())
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: FakeStore())
     monkeypatch.setattr(
         bridge,
         "_fetch_alerts",
-        lambda: [current_alert],
+        lambda scope: [current_alert],
     )
     monkeypatch.setattr(
         bridge,
@@ -161,6 +161,7 @@ def test_transition_dispatch_delegates_json_artifacts_to_the_shared_sender(
 
     assert (
         bridge._send_transition(
+            scope=AlertScope(namespace="ihv-state", bridge_cronjob="ihv-bridge"),
             namespace="ihv-cenic",
             resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
             resource_name="IHVWorkloadMemoryWarning[pod=map-1]",
@@ -175,9 +176,9 @@ def test_transition_dispatch_delegates_json_artifacts_to_the_shared_sender(
     transition, payload = calls[0]
     assert payload == details
     assert transition.namespace == "ihv-cenic"
-    assert transition.state_owner_namespace == prometheus_alert_query.DEFAULT_ALERT_NAMESPACE
+    assert transition.state_owner_namespace == "ihv-state"
     assert transition.state_owner_resource_type == "cronjob"
-    assert transition.state_owner_resource_name == prometheus_alert_query.BRIDGE_CRONJOB
+    assert transition.state_owner_resource_name == "ihv-bridge"
 
 
 def test_bridge_requires_consecutive_missing_reads_before_recovery(monkeypatch) -> None:
@@ -205,8 +206,8 @@ def test_bridge_requires_consecutive_missing_reads_before_recovery(monkeypatch) 
     store = FakeAlertStateStore(state)
     calls: list[dict[str, str]] = []
     monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
-    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: [])
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda scope: [])
     monkeypatch.setattr(
         bridge,
         "_send_transition",
@@ -249,8 +250,8 @@ def test_bridge_cancels_pending_recovery_when_series_reappears(monkeypatch) -> N
     fetched: list[list[dict[str, object]]] = [[], [alert], []]
     calls: list[dict[str, str]] = []
     monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
-    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: fetched.pop(0))
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda scope: fetched.pop(0))
     monkeypatch.setattr(
         bridge,
         "_send_transition",
@@ -272,11 +273,11 @@ def test_bridge_records_api_outage_without_failing_each_scheduled_job(
     calls: list[dict[str, str]] = []
     store = FakeAlertStateStore()
     monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "3")
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
     monkeypatch.setattr(
         bridge,
         "_fetch_alerts",
-        lambda: (_ for _ in ()).throw(OSError("temporary network failure")),
+        lambda scope: (_ for _ in ()).throw(OSError("temporary network failure")),
     )
     monkeypatch.setattr(
         bridge,
@@ -292,6 +293,39 @@ def test_bridge_records_api_outage_without_failing_each_scheduled_job(
     assert store.state["prometheus_alert_fetch"] == {"consecutive_failures": 3}
 
 
+def test_bridge_records_a_scope_without_namespaces_as_a_query_outage(monkeypatch) -> None:
+    """Treat a namespace setting that names no namespace as an outage of the whole poll."""
+
+    calls: list[dict[str, str]] = []
+    store = FakeAlertStateStore()
+    monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", " , ")
+    monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "2")
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
+    monkeypatch.setattr(
+        bridge,
+        "_send_transition",
+        lambda **values: (
+            calls.append(
+                {
+                    **values,
+                    "detail_text": Path(values["details_file"]).read_text(encoding="utf-8"),
+                }
+            )
+            or 0
+        ),
+    )
+
+    assert [bridge.run_bridge() for _ in range(2)] == [0, 0]
+    assert store.state["prometheus_alert_fetch"] == {"consecutive_failures": 2}
+    assert [(call["resource_type"], call["status"]) for call in calls] == [
+        (bridge.BRIDGE_RESOURCE_TYPE, "failing")
+    ]
+    assert (
+        "PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace"
+        in (calls[0]["detail_text"])
+    )
+
+
 def test_bridge_clears_transient_query_failure_without_outage_transition(
     monkeypatch,
 ) -> None:
@@ -305,8 +339,8 @@ def test_bridge_clears_transient_query_failure_without_outage_transition(
         }
     )
     calls: list[dict[str, str]] = []
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
-    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: [])
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda scope: [])
     monkeypatch.setattr(
         bridge,
         "_send_transition",
@@ -324,7 +358,7 @@ def test_bridge_archives_controller_events_outside_notification_state(
 ):
     """Capture controller evidence even when no Prometheus alert can drive an email."""
     store = FakeAlertStateStore()
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic")
     monkeypatch.setenv("PROMETHEUS_ALERT_TEAM", "ihv")
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
@@ -355,13 +389,13 @@ def test_bridge_archives_controller_events_outside_notification_state(
 def test_controller_intake_at_capacity_keeps_email_delivery(monkeypatch):
     """Defer the archive-only observation without blocking a firing alert transition."""
     store = FakeAlertStateStore()
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic,nrp-thingsboard")
     monkeypatch.setenv("PROMETHEUS_ALERT_TEAM", "ihv")
     monkeypatch.setenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", "1")
     monkeypatch.setattr(capture, "_CONTROLLER_STATE_BUDGET", 1)
     original = firing_alert("IHVFixtureAlert", severity="critical")
-    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: [original])
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda scope: [original])
     candidate = {
         "labels": {
             "namespace": "ihv-cenic",
@@ -392,11 +426,11 @@ def test_bridge_propagates_api_outage_transition_failure(monkeypatch) -> None:
 
     store = FakeAlertStateStore()
     monkeypatch.setenv("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "1")
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
     monkeypatch.setattr(
         bridge,
         "_fetch_alerts",
-        lambda: (_ for _ in ()).throw(OSError("temporary network failure")),
+        lambda scope: (_ for _ in ()).throw(OSError("temporary network failure")),
     )
     monkeypatch.setattr(bridge, "_send_transition", lambda **values: 1)
 
@@ -453,8 +487,8 @@ def test_bridge_does_not_recover_when_rule_still_reports_active(
         return [alert]
 
     monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
-    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: [])
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda scope: [])
     monkeypatch.setattr(bridge, "_send_transition", lambda **values: calls.append(values) or 0)
     monkeypatch.setattr(bridge.prometheus_alert_query, "_scoped_rule_alerts", rules)
     for _ in range(6):

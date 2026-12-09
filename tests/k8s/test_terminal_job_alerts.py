@@ -45,7 +45,7 @@ def _harness(monkeypatch):
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "ihv-cenic")
     monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "1")
     monkeypatch.delenv("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES", raising=False)
-    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_state_store", lambda scope: store)
     monkeypatch.setattr(
         bridge.prometheus_alert_query,
         "fetch_firing_alerts",

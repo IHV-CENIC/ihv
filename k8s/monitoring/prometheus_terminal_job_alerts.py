@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
 import json
 import re
 import sys
@@ -16,6 +15,7 @@ from k8s.failure_logging.k8s_failure_alert_state import (
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_query
 from k8s.monitoring.prometheus_alert_contract import is_immediate
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 from k8s.monitoring.prometheus_failure_capture import failure_target
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
@@ -136,16 +136,20 @@ def retain_pending_deliveries(
     return changed
 
 
-def outage_failures(
-    error: Exception, *, namespaces: Collection[str], team: str
-) -> list[dict[str, Any]]:
-    """Confirm only owned terminal Job failures from the data an outage still returned."""
+def outage_failures(error: Exception, *, scope: AlertScope) -> list[dict[str, Any]]:
+    """Confirm only owned terminal Job failures from the data an outage still returned.
+
+    Args:
+        error: The error of the failed scoped query.
+        scope: Monitored namespaces and team that own the alerts.
+
+    Returns:
+        The confirmed terminal Job failures, or an empty list for an error without alerts.
+    """
 
     if not isinstance(error, prometheus_alert_query.PrometheusAlertQueryUnavailable):
         return []
-    available = prometheus_alert_contract.firing_alerts(
-        error.alerts, namespaces=namespaces, team=team
-    )
+    available = prometheus_alert_contract.firing_alerts(error.alerts, scope=scope)
     candidates = [
         alert
         for alert in available.values()

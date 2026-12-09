@@ -14,6 +14,7 @@ import yaml
 
 from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
 from k8s.monitoring import prometheus_alert_digest as digest
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 from tests.support.cronjob_monitoring_test_support import _alert_rules, _rule
 
 
@@ -142,7 +143,7 @@ def test_digest_reuses_the_bridge_delivery_and_audit_settings() -> None:
     assert env["FAILURE_ALERT_STATE_BACKEND"]["value"] == "kubernetes-annotation"
     namespaces = tuple(env["PROMETHEUS_ALERT_NAMESPACES"]["value"].split(","))
     assert env["PROMETHEUS_ALERT_DIGEST_QUERY"]["value"] == digest.digest_query(
-        namespaces, env["PROMETHEUS_ALERT_TEAM"]["value"]
+        AlertScope(namespaces=namespaces, team=env["PROMETHEUS_ALERT_TEAM"]["value"])
     )
     assert set(env) == set(SHARED_ENV) | {
         "PROMETHEUS_ALERT_DIGEST_STATE_OWNER",

@@ -27,13 +27,7 @@ from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_poll_state
 from k8s.monitoring import prometheus_alert_query
 from k8s.monitoring import prometheus_terminal_job_alerts
-from k8s.monitoring.prometheus_alert_query import (
-    DEFAULT_ALERT_TEAM,
-    alert_namespace,
-    alert_namespaces,
-    alert_team,
-    bridge_state_owner,
-)
+from k8s.monitoring.prometheus_alert_scope import DEFAULT_ALERT_TEAM, AlertScope
 from k8s.monitoring.prometheus_failure_capture import (
     capture_job_failure_alerts,
     controller_event_cursor,
@@ -54,28 +48,26 @@ BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
 BRIDGE_RESOURCE_NAME = "prometheus-api"
 
 
-def _state_store() -> KubernetesAnnotationStateStore:
+def _state_store(scope: AlertScope) -> KubernetesAnnotationStateStore:
     """Return the CronJob-backed shared transition-state store."""
 
     return KubernetesAnnotationStateStore.from_environment(
-        namespace=alert_namespace(),
+        namespace=scope.namespace,
         resource_type="cronjob",
-        resource_name=bridge_state_owner(),
+        resource_name=scope.bridge_cronjob,
     )
 
 
-def _fetch_alerts() -> list[dict[str, Any]]:
+def _fetch_alerts(scope: AlertScope) -> list[dict[str, Any]]:
     """Fetch firing IHV alerts through the bounded scoped-query owner."""
 
-    alerts = prometheus_alert_query.fetch_firing_alerts(
-        namespaces=alert_namespaces(),
-        team=alert_team(),
-    )
+    alerts = prometheus_alert_query.fetch_firing_alerts(scope=scope)
     return prometheus_terminal_job_alerts.confirm_failures(alerts)
 
 
 def _send_transition(
     *,
+    scope: AlertScope,
     namespace: str | None = None,
     resource_type: str,
     resource_name: str,
@@ -87,6 +79,7 @@ def _send_transition(
     """Invoke the SMTP sender with the bridge's shared CronJob annotation owner.
 
     Args:
+        scope: Alert scope that names the bridge namespace and state-owner CronJob.
         namespace: Optional alert-series namespace. The bridge namespace is used when omitted.
         resource_type: Logical alert kind used in transition identity.
         resource_name: Logical alert-series identity.
@@ -100,17 +93,16 @@ def _send_transition(
         The shared transition sender's exit code.
     """
 
-    state_namespace = alert_namespace()
     transition = AlertTransition(
         resource_type=resource_type,
         resource_name=resource_name,
-        namespace=namespace or state_namespace,
+        namespace=namespace or scope.namespace,
         status=status,
         reason=reason,
         details_file=details_file,
-        state_owner_namespace=state_namespace,
+        state_owner_namespace=scope.namespace,
         state_owner_resource_type="cronjob",
-        state_owner_resource_name=bridge_state_owner(),
+        state_owner_resource_name=scope.bridge_cronjob,
     )
     if details is not None:
         return _send_transition_with_json_details(transition, details)
@@ -120,17 +112,18 @@ def _send_transition(
 def _validate_delivery() -> int:
     """Send an explicit failure/recovery pair without changing production alert state."""
 
+    namespace = AlertScope.from_environment().namespace
     return _send_delivery_validation_pair(
         AlertTransition(
             resource_type="prometheus-alert-validation",
             resource_name="intentional-delivery-test",
-            namespace=alert_namespace(),
+            namespace=namespace,
             reason="Intentional SMTP delivery validation; no production alert fired.",
         ),
         AlertTransition(
             resource_type="prometheus-alert-validation",
             resource_name="intentional-delivery-test",
-            namespace=alert_namespace(),
+            namespace=namespace,
             status=STATUS_OK,
             reason="Intentional SMTP delivery validation completed successfully.",
         ),
@@ -138,7 +131,10 @@ def _validate_delivery() -> int:
 
 
 def _record_query_outage(
-    store: KubernetesAnnotationStateStore, state: dict[str, Any], exc: Exception
+    scope: AlertScope,
+    store: KubernetesAnnotationStateStore,
+    state: dict[str, Any],
+    exc: Exception,
 ) -> int:
     """Persist repeated outages and report their transition through the shared sender."""
 
@@ -155,7 +151,7 @@ def _record_query_outage(
     if (
         previous_status(
             state,
-            namespace=alert_namespace(),
+            namespace=scope.namespace,
             resource_type=BRIDGE_RESOURCE_TYPE,
             resource_name=BRIDGE_RESOURCE_NAME,
         )
@@ -176,6 +172,7 @@ def _record_query_outage(
             encoding="utf-8",
         )
         transition_exit_code = _send_transition(
+            scope=scope,
             resource_type=BRIDGE_RESOURCE_TYPE,
             resource_name=BRIDGE_RESOURCE_NAME,
             status=STATUS_FAILING,
@@ -198,20 +195,19 @@ def _record_query_outage(
 def run_bridge() -> int:
     """Reconcile Prometheus firing state into transition-aware SMTP notifications."""
 
-    store = _state_store()
+    scope = AlertScope.from_environment()
+    store = _state_store(scope)
     state = store.load()
     outage: Exception | None = None
-    namespaces: tuple[str, ...] = ()
     try:
-        namespaces = alert_namespaces()
-        alerts = _fetch_alerts()
+        alerts = _fetch_alerts(scope)
     except Exception as exc:
         outage = exc
-        if not namespaces:
-            return _record_query_outage(store, state, exc)
-        alerts = prometheus_terminal_job_alerts.outage_failures(
-            exc, namespaces=namespaces, team=alert_team()
-        )
+        # The query settings reject a scope without namespaces. That configuration error is
+        # an outage of the whole poll, with no partial observations to deliver.
+        if not scope.namespaces:
+            return _record_query_outage(scope, store, state, exc)
+        alerts = prometheus_terminal_job_alerts.outage_failures(exc, scope=scope)
 
     if outage is None:
         if prometheus_alert_poll_state.clear_fetch_failures(state):
@@ -220,13 +216,14 @@ def run_bridge() -> int:
         if (
             previous_status(
                 state,
-                namespace=alert_namespace(),
+                namespace=scope.namespace,
                 resource_type=BRIDGE_RESOURCE_TYPE,
                 resource_name=BRIDGE_RESOURCE_NAME,
             )
             == STATUS_FAILING
         ):
             _send_transition(
+                scope=scope,
                 resource_type=BRIDGE_RESOURCE_TYPE,
                 resource_name=BRIDGE_RESOURCE_NAME,
                 status=STATUS_OK,
@@ -234,17 +231,13 @@ def run_bridge() -> int:
             )
             state = store.load()
 
-    current = prometheus_alert_contract.firing_alerts(
-        alerts,
-        namespaces=namespaces,
-        team=alert_team(),
-    )
+    current = prometheus_alert_contract.firing_alerts(alerts, scope=scope)
     if prometheus_terminal_job_alerts.retain_pending_deliveries(current, state):
         store.write(state)
     outage_result = 0
     capture_enabled = text_env("PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES") == "1"
     if outage is not None:
-        outage_result = _record_query_outage(store, state, outage)
+        outage_result = _record_query_outage(scope, store, state, outage)
         if not current and not capture_enabled:
             return outage_result
         state = store.load()
@@ -252,7 +245,7 @@ def run_bridge() -> int:
     capture_failed = False
     if capture_enabled:
         controller_events = None
-        if "ihv-cenic" in namespaces and alert_team() == DEFAULT_ALERT_TEAM:
+        if "ihv-cenic" in scope.namespaces and scope.team == DEFAULT_ALERT_TEAM:
             try:
                 controller_events = controller_failure_alerts(
                     cursor=controller_event_cursor(state)
@@ -271,7 +264,7 @@ def run_bridge() -> int:
     immediate = prometheus_alert_contract.immediate_alerts(current)
     previous = prometheus_alert_contract.previous_firing_alerts(
         state,
-        namespaces=namespaces,
+        namespaces=scope.namespaces,
     )
     recoveries: set[tuple[str, str]] = set()
     if outage is None:
@@ -285,7 +278,7 @@ def run_bridge() -> int:
         if recoveries:
             try:
                 recoveries = prometheus_alert_query.confirm_resolved_alerts(
-                    recoveries, namespaces=namespaces, team=alert_team()
+                    recoveries, scope=scope
                 )
             except Exception as exc:
                 print(
@@ -301,6 +294,7 @@ def run_bridge() -> int:
     ]
     for (namespace, resource_name), alert in new_alerts:
         _send_transition(
+            scope=scope,
             namespace=namespace,
             resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
             resource_name=resource_name,
@@ -310,6 +304,7 @@ def run_bridge() -> int:
         )
     for namespace, resource_name in sorted(recoveries):
         _send_transition(
+            scope=scope,
             namespace=namespace,
             resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
             resource_name=resource_name,

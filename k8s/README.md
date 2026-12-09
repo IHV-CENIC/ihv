@@ -198,8 +198,10 @@ These modules own the Prometheus path:
 - `k8s.monitoring.prometheus_alert_contract` owns stable series identity, IHV namespace/team
   selection, the critical-only severity routing, prior firing-state reads, and operator
   reasons.
-- `k8s.monitoring.prometheus_alert_query` owns the alert scope settings, scoped PromQL/rule
-  reads, parsing, enrichment, and bounded retries.
+- `k8s.monitoring.prometheus_alert_scope` reads the alert scope settings once for each run as
+  one `AlertScope` value.
+- `k8s.monitoring.prometheus_alert_query` owns the scoped PromQL/rule reads, parsing,
+  enrichment, and bounded retries.
 - `k8s.monitoring.prometheus_alert_history` reads the alert history for the warning digest.
 - `k8s.monitoring.prometheus_alert_poll_state` keeps the consecutive-failure and
   recovery-confirmation counts in the bridge state.

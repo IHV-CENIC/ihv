@@ -2,6 +2,17 @@
 
 ## 2026-12-09
 
+- Read the Prometheus alert scope once for each bridge or digest run. The new
+  `prometheus_alert_scope` module gives one frozen `AlertScope` value with the record
+  namespace, the monitored namespaces, the team, and the bridge CronJob. The bridge, digest,
+  query, contract, history, and terminal-Job modules take this value in place of separate
+  namespace and team arguments. Before this change, the bridge read `PROMETHEUS_ALERT_TEAM`
+  five times in each poll. The digest now excludes the bridge CronJob that
+  `PROMETHEUS_ALERT_STATE_OWNER` names, as the bridge does. `AlertScope.require_namespaces`
+  rejects an empty namespace list. The bridge still records that error as a query outage, and
+  the digest still fails before it reads its state. Two new tests follow both paths.
+  `prometheus_alert_query.py` falls from 508 to 457 lines. The change also repairs the shared
+  list-parser test that the alert-routing slice broke. All 246 focused tests pass.
 - Give each of four Dagster jobs one config module. The production, selected sorted-set ODM,
   selected extractor, and direct-ODM batch jobs each had a `*_config.py` module for defaults
   and a `*_run_config.py` module for one run-config function. Each run-config function moves

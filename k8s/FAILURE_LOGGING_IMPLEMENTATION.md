@@ -209,13 +209,14 @@ The ThingsBoard/InfluxDB Prometheus bridge uses the shared failure runtime image
 independent transition state on the single `ihv-prometheus-alert-email` CronJob annotation.
 `prometheus_alert_contract.py` owns pure series identity, filtering, severity routing,
 prior-state selection, and operator reasons. It selects only critical series for immediate
-messages. `prometheus_alert_query.py` owns the alert scope settings, scoped PromQL/rule
-transport, parsing, annotation enrichment, and bounded retries.
-`prometheus_alert_email_bridge.py` retains SMTP, outage, and CLI orchestration.
-`prometheus_alert_poll_state.py` keeps the consecutive-failure and recovery-confirmation
-counts. `prometheus_alert_digest.py` and `send_k8s_alert_digest.py` send the other series in
-one audited digest every four hours. `prometheus_alert_history.py` reads the alert history for
-that digest. The failure runtime image includes all of these owners.
+messages. `prometheus_alert_scope.py` reads the alert scope once for each run as one
+`AlertScope` value. `prometheus_alert_query.py` owns the scoped PromQL/rule transport, parsing,
+annotation enrichment, and bounded retries. `prometheus_alert_email_bridge.py` retains SMTP,
+outage, and CLI orchestration. `prometheus_alert_poll_state.py` keeps the consecutive-failure
+and recovery-confirmation counts. `prometheus_alert_digest.py` and `send_k8s_alert_digest.py`
+send the other series in one audited digest every four hours. `prometheus_alert_history.py`
+reads the alert history for that digest. The failure runtime image includes all of these
+owners.
 
 The Prometheus bridge, Mac external cluster monitor, and local archive watchdog route their
 explicit delivery-test commands through `send_delivery_validation_pair` in

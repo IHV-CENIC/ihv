@@ -11,6 +11,7 @@ import re
 from typing import Any, Collection, Mapping, Sequence
 
 from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 ALERT_RESOURCE_TYPE = "prometheus-alert"
@@ -75,15 +76,13 @@ def terminal_job_reference(resource_name: str) -> tuple[str, str] | None:
 def firing_alerts(
     alerts: Sequence[dict[str, Any]],
     *,
-    namespaces: Collection[str],
-    team: str,
+    scope: AlertScope,
 ) -> dict[tuple[str, str], dict[str, Any]]:
     """Select firing IHV alert series owned by monitored namespaces and one team.
 
     Args:
         alerts: Prometheus alert objects in API response order.
-        namespaces: Allowed alert namespace labels.
-        team: Required alert team label.
+        scope: Allowed alert namespace labels and the required team label.
 
     Returns:
         Selected alert objects keyed by stable series identity.
@@ -95,8 +94,8 @@ def firing_alerts(
         namespace = labels.get("namespace", "")
         if (
             alert.get("state") == "firing"
-            and namespace in namespaces
-            and labels.get("team") == team
+            and namespace in scope.namespaces
+            and labels.get("team") == scope.team
             and labels.get("alertname", "").startswith("IHV")
         ):
             selected[alert_series_key(alert)] = alert

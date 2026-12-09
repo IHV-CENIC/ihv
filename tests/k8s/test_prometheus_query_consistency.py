@@ -11,6 +11,7 @@ import pytest
 from k8s.monitoring import external_cluster_monitor as external
 from k8s.monitoring import prometheus_alert_contract as contract
 from k8s.monitoring import prometheus_alert_query as query
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 from tests.support.prometheus_alert_test_support import firing_alert
 
 
@@ -94,7 +95,7 @@ def test_replica_query_keeps_failures_reported_by_either_backend(monkeypatch) ->
         return {"status": "success", "data": {"resultType": "vector", "result": result}}
 
     monkeypatch.setattr(query, "request_json", response)
-    alerts = query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv")
+    alerts = query.fetch_firing_alerts(scope=AlertScope())
     assert {a["labels"]["alertname"] for a in alerts} == {
         "IHVCommon",
         "IHVOnlyZero",
@@ -114,7 +115,7 @@ def test_one_failed_replica_does_not_become_an_empty_success(monkeypatch) -> Non
 
     monkeypatch.setattr(query, "_query_firing_alerts", response)
     with pytest.raises(RuntimeError, match="replica unavailable"):
-        query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv")
+        query.fetch_firing_alerts(scope=AlertScope())
 
 
 def test_incomplete_reads_retain_available_alerts_across_retries(monkeypatch) -> None:
@@ -134,7 +135,7 @@ def test_incomplete_reads_retain_available_alerts_across_retries(monkeypatch) ->
     monkeypatch.setattr(query, "_scoped_rule_alerts", lambda settings: [])
 
     with pytest.raises(RuntimeError, match="replica unavailable") as failure:
-        query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv")
+        query.fetch_firing_alerts(scope=AlertScope())
 
     assert getattr(failure.value, "alerts", None) == [alert]
 
@@ -159,7 +160,7 @@ def test_completed_retry_retains_only_terminal_observations(monkeypatch) -> None
     monkeypatch.setattr(query, "_query_firing_alerts", response)
     monkeypatch.setattr(query, "_scoped_rule_alerts", lambda settings: [])
 
-    assert query.fetch_firing_alerts(namespaces=("nrp-thingsboard",), team="ihv") == [terminal]
+    assert query.fetch_firing_alerts(scope=AlertScope()) == [terminal]
 
 
 @pytest.mark.parametrize("state", ["firing", "pending", "unavailable", "inactive"])
@@ -179,11 +180,7 @@ def test_recovery_requires_every_replica_to_clear_the_identity(monkeypatch, stat
     monkeypatch.setattr(query, "_scoped_rule_alerts", rules)
     if state == "unavailable":
         with pytest.raises(OSError, match="rule read unavailable"):
-            query.confirm_resolved_alerts(
-                {identity}, namespaces=("nrp-thingsboard",), team="ihv"
-            )
+            query.confirm_resolved_alerts({identity}, scope=AlertScope())
     else:
-        actual = query.confirm_resolved_alerts(
-            {identity}, namespaces=("nrp-thingsboard",), team="ihv"
-        )
+        actual = query.confirm_resolved_alerts({identity}, scope=AlertScope())
         assert actual == ({identity} if state == "inactive" else set())

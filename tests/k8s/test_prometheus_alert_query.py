@@ -5,24 +5,40 @@ from __future__ import annotations
 import pytest
 
 from k8s.monitoring import prometheus_alert_query
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 from tests.support.prometheus_alert_test_support import firing_alert
 
 
-def test_alert_namespaces_keep_blank_default_and_stable_deduplication(monkeypatch) -> None:
-    """Give the bridge and the digest one ordered, de-duplicated namespace list."""
+def test_alert_scope_keeps_blank_default_and_stable_deduplication(monkeypatch) -> None:
+    """Read one scope with defaults, an ordered de-duplicated namespace list, and a check.
 
+    A setting that names no namespace gives an empty list. The scope check and the query
+    settings both reject that scope.
+    """
+
+    for name in ("NAMESPACE", "TEAM", "STATE_OWNER"):
+        monkeypatch.delenv(f"PROMETHEUS_ALERT_{name}", raising=False)
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "   ")
-    assert prometheus_alert_query.alert_namespaces() == ("nrp-thingsboard",)
+    assert AlertScope.from_environment() == AlertScope(
+        namespace="nrp-thingsboard",
+        namespaces=("nrp-thingsboard",),
+        team="ihv",
+        bridge_cronjob="ihv-prometheus-alert-email",
+    )
 
     monkeypatch.setenv(
         "PROMETHEUS_ALERT_NAMESPACES",
         " ihv-cenic, nrp-thingsboard,ihv-cenic ",
     )
-    assert prometheus_alert_query.alert_namespaces() == ("ihv-cenic", "nrp-thingsboard")
+    assert AlertScope.from_environment().namespaces == ("ihv-cenic", "nrp-thingsboard")
 
     monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", " , ")
+    empty = AlertScope.from_environment()
+    assert empty.namespaces == ()
     with pytest.raises(ValueError, match="at least one namespace"):
-        prometheus_alert_query.alert_namespaces()
+        empty.require_namespaces()
+    with pytest.raises(ValueError, match="at least one namespace"):
+        prometheus_alert_query.PrometheusAlertQuerySettings.from_environment(empty)
 
 
 def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
@@ -80,8 +96,7 @@ def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
     monkeypatch.setattr(prometheus_alert_query, "request_json", fake_request)
 
     alerts = prometheus_alert_query.fetch_firing_alerts(
-        namespaces=("nrp-thingsboard",),
-        team="ihv",
+        scope=AlertScope(),
     )
 
     assert alerts == [firing_alert("IHVWorkloadMemoryWarning")]
@@ -122,8 +137,7 @@ def test_scoped_query_retries_transport_failures(monkeypatch) -> None:
 
     assert (
         prometheus_alert_query.fetch_firing_alerts(
-            namespaces=("nrp-thingsboard",),
-            team="ihv",
+            scope=AlertScope(),
         )
         == []
     )

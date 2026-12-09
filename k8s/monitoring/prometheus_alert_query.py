@@ -20,68 +20,11 @@ from common.config.environment import (
     text_env,
 )
 from k8s.monitoring import prometheus_alert_contract
+from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 DEFAULT_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
 DEFAULT_RULES_URL = "https://prometheus.nrp-nautilus.io/api/v1/rules"
-DEFAULT_ALERT_NAMESPACE = "nrp-thingsboard"
-DEFAULT_ALERT_TEAM = "ihv"
-BRIDGE_CRONJOB = "ihv-prometheus-alert-email"
-
-
-def alert_namespace() -> str:
-    """Return the namespace that records bridge and digest alerts and holds their state.
-
-    Returns:
-        ``PROMETHEUS_ALERT_NAMESPACE``, or ``nrp-thingsboard`` when it is not set.
-    """
-
-    return text_env("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_ALERT_NAMESPACE)
-
-
-def alert_namespaces() -> tuple[str, ...]:
-    """Return the monitored alert namespaces in configured order, without duplicates.
-
-    A blank setting selects the default namespace.
-
-    Returns:
-        The namespaces from ``PROMETHEUS_ALERT_NAMESPACES``.
-
-    Raises:
-        ValueError: If the setting names no namespace.
-    """
-
-    namespaces = comma_separated_env(
-        "PROMETHEUS_ALERT_NAMESPACES",
-        (DEFAULT_ALERT_NAMESPACE,),
-        blank_as_missing=True,
-        deduplicate=True,
-    )
-    if not namespaces:
-        raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")
-    return namespaces
-
-
-def alert_team() -> str:
-    """Return the team label that every monitored alert must carry.
-
-    Returns:
-        ``PROMETHEUS_ALERT_TEAM``, or ``ihv`` when it is not set.
-    """
-
-    return text_env("PROMETHEUS_ALERT_TEAM", DEFAULT_ALERT_TEAM)
-
-
-def bridge_state_owner() -> str:
-    """Return the bridge CronJob that holds the shared alert-state annotation.
-
-    The scoped alert query also excludes this CronJob's own alerts.
-
-    Returns:
-        ``PROMETHEUS_ALERT_STATE_OWNER``, or :data:`BRIDGE_CRONJOB` when it is not set.
-    """
-
-    return text_env("PROMETHEUS_ALERT_STATE_OWNER", BRIDGE_CRONJOB)
 
 
 class PrometheusAlertQueryUnavailable(RuntimeError):
@@ -106,24 +49,28 @@ class PrometheusAlertQuerySettings:
     sources: tuple[tuple[str, str], ...] = ()
 
     @classmethod
-    def from_environment(
-        cls,
-        *,
-        namespaces: Sequence[str],
-        team: str,
-    ) -> PrometheusAlertQuerySettings:
-        """Build validated settings for monitored namespaces and one team."""
+    def from_environment(cls, scope: AlertScope) -> PrometheusAlertQuerySettings:
+        """Build validated settings for one alert scope.
 
-        if not namespaces:
-            raise ValueError("at least one Prometheus alert namespace is required")
+        Args:
+            scope: Monitored namespaces, team, and bridge CronJob of this run.
+
+        Returns:
+            The query and retry settings.
+
+        Raises:
+            ValueError: If the scope names no namespace or a setting is invalid.
+        """
+
+        scope.require_namespaces()
         query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or scoped_alert_query(
-            namespaces, team, excluded_cronjob=bridge_state_owner()
+            scope
         )
         # Generic cross-namespace rules inherit ``namespace`` from their result series, so
         # the rule definition itself has no static namespace label. Team ownership remains a
         # narrow rule-endpoint selector; the instant ALERTS query and contract enforce the
         # monitored namespace set before delivery.
-        rule_matcher = f"{{team={json.dumps(team)}}}"
+        rule_matcher = f"{{team={json.dumps(scope.team)}}}"
         timeout_seconds = positive_float_env(
             "PROMETHEUS_ALERT_TIMEOUT_SECONDS",
             10,
@@ -152,25 +99,20 @@ class PrometheusAlertQuerySettings:
         )
 
 
-def scoped_alert_query(
-    namespaces: Sequence[str],
-    team: str,
-    *,
-    excluded_cronjob: str,
-    extra_matchers: Sequence[str] = (),
-) -> str:
+def scoped_alert_query(scope: AlertScope, *, extra_matchers: Sequence[str] = ()) -> str:
     """Build the scoped firing ``ALERTS`` selector that the bridge and digest share.
 
+    The selector excludes the bridge CronJob's own alerts.
+
     Args:
-        namespaces: Allowed alert namespace labels.
-        team: Required alert team label.
-        excluded_cronjob: CronJob whose own alerts stay out of delivery.
+        scope: Monitored namespaces, team, and bridge CronJob.
         extra_matchers: More PromQL label matchers, such as a severity filter.
 
     Returns:
         The PromQL ``ALERTS`` selector.
     """
 
+    namespaces = scope.namespaces
     namespace_pattern = "|".join(re.escape(namespace) for namespace in namespaces)
     namespace_matcher = (
         f"namespace={json.dumps(namespaces[0])}"
@@ -180,9 +122,9 @@ def scoped_alert_query(
     matchers = (
         'alertstate="firing"',
         namespace_matcher,
-        f"team={json.dumps(team)}",
+        f"team={json.dumps(scope.team)}",
         'alertname=~"IHV.+"',
-        f"cronjob!={json.dumps(excluded_cronjob)}",
+        f"cronjob!={json.dumps(scope.bridge_cronjob)}",
         *extra_matchers,
     )
     return "ALERTS{" + ",".join(matchers) + "}"
@@ -402,12 +344,22 @@ def source_settings(
 def confirm_resolved_alerts(
     candidates: set[tuple[str, str]],
     *,
-    namespaces: Sequence[str],
-    team: str,
+    scope: AlertScope,
 ) -> set[tuple[str, str]]:
-    """Confirm missing query identities against the independent active-rule view."""
+    """Confirm missing query identities against the independent active-rule view.
 
-    settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+    Args:
+        candidates: Series identities that the scoped query no longer returns.
+        scope: Monitored namespaces, team, and bridge CronJob.
+
+    Returns:
+        The candidates that no source reports as firing or pending.
+
+    Raises:
+        ValueError: If the scope names no namespace or a setting is invalid.
+    """
+
+    settings = PrometheusAlertQuerySettings.from_environment(scope)
     if settings.sources:
         with ThreadPoolExecutor(max_workers=len(settings.sources)) as pool:
             observations = list(pool.map(_scoped_rule_alerts, source_settings(settings)))
@@ -422,17 +374,22 @@ def confirm_resolved_alerts(
     return candidates - active
 
 
-def fetch_firing_alerts(
-    *,
-    namespaces: Sequence[str],
-    team: str,
-) -> list[dict[str, Any]]:
-    """Fetch firing IHV alerts after bounded retry of the scoped PromQL query."""
+def fetch_firing_alerts(*, scope: AlertScope) -> list[dict[str, Any]]:
+    """Fetch firing IHV alerts after bounded retry of the scoped PromQL query.
 
-    settings = PrometheusAlertQuerySettings.from_environment(
-        namespaces=namespaces,
-        team=team,
-    )
+    Args:
+        scope: Monitored namespaces, team, and bridge CronJob.
+
+    Returns:
+        The firing alerts, plus terminal Job failures that an earlier failed attempt saw.
+
+    Raises:
+        ValueError: If the scope names no namespace or a setting is invalid.
+        PrometheusAlertQueryUnavailable: If every attempt fails. It carries the alerts that
+            the failed attempts saw.
+    """
+
+    settings = PrometheusAlertQuerySettings.from_environment(scope)
     observed: dict[tuple[str, str], dict[str, Any]] = {}
     for attempt in range(1, settings.attempts + 1):
         try:
@@ -473,32 +430,24 @@ def fetch_firing_alerts(
     raise AssertionError("unreachable Prometheus retry state")
 
 
-def fetch_alert_rules(*, namespaces: Sequence[str], team: str) -> list[dict[str, Any]]:
+def fetch_alert_rules(*, scope: AlertScope) -> list[dict[str, Any]]:
     """Return the scoped alerting rule definitions from every configured source.
 
     Args:
-        namespaces: Allowed alert namespace labels.
-        team: Required alert team label.
+        scope: Monitored namespaces and team.
 
     Returns:
         The alerting rules of every source, in source order.
     """
 
-    settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+    settings = PrometheusAlertQuerySettings.from_environment(scope)
     sources = source_settings(settings) or [settings]
     return [rule for source in sources for rule in _scoped_rules(source)]
 
 
 __all__ = [
-    "BRIDGE_CRONJOB",
-    "DEFAULT_ALERT_NAMESPACE",
-    "DEFAULT_ALERT_TEAM",
     "PrometheusAlertQuerySettings",
     "PrometheusAlertQueryUnavailable",
-    "alert_namespace",
-    "alert_namespaces",
-    "alert_team",
-    "bridge_state_owner",
     "confirm_resolved_alerts",
     "fetch_alert_rules",
     "fetch_firing_alerts",

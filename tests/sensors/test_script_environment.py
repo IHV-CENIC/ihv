@@ -83,7 +83,7 @@ def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
     """Keep repository runtimes and their isolated images on the shared list parser."""
 
     consumers = (
-        Path("k8s/monitoring/prometheus_alert_email_bridge.py"),
+        Path("k8s/monitoring/prometheus_alert_scope.py"),
         Path("map/field_capture/settings.py"),
         Path("ingestion/dagster/dagster_step_config.py"),
         Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
