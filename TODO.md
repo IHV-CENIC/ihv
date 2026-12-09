@@ -129,6 +129,10 @@ done.
   - [x] Keep the cause of a failed run in its log: the network cause type and errno, the S3
         operation and code, and for a failed export the command, exit code, and masked last
         three stderr lines. A JSON line on stderr marks the start of each stage.
+  - [x] Move the Alpine pin `python3=3.14.10-r2` to `3.14.11-r0` in the alert-audit backup and
+        PostGIS archive Dockerfiles. Pipeline 96909 failed because the Alpine 3.24 index now
+        has only `3.14.11-r0`. The other pins still match, and all of them install in the base
+        image.
   - [ ] Publish the `alert-audit-backup` build with this change, pin it to
         `cvat-coordinated-backup-east`, and run one retry.
   - [ ] Retry a TLS handshake timeout, a TLS EOF, or a connection reset in the anonymous

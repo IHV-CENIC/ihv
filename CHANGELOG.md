@@ -2,6 +2,10 @@
 
 ## 2026-12-09
 
+- Pin `python3=3.14.11-r0` in the alert-audit backup and PostGIS archive Dockerfiles. Alpine
+  3.24 replaced `3.14.10-r2`, so pipeline 96909 stopped in its first `apk add`. The other pins
+  still match the 3.24 index, and the full pin set installs in the base image.
+  [Build](tmp/tasks/dev/cvat-coordinated-1209/README.md#build-on-december-9)
 - Keep the cause of a failed East CVAT coordinated backup in its log. On December 9 the
   scheduled run stopped with only `URLError`, and its retry stopped with only
   `CalledProcessError`. The exit line now keeps the network cause type and errno, and the S3

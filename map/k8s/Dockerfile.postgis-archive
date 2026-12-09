@@ -6,7 +6,7 @@ FROM postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025
 # barman and its S3 client come from PyPI by hash, because the Alpine boto3 needs a newer
 # s3transfer than Alpine ships. psycopg2 comes from Alpine, because it links to the musl libpq.
 COPY map/k8s/postgis-archive-requirements.txt /tmp/barman-requirements.txt
-RUN apk add --no-cache python3=3.14.10-r2 py3-psycopg2=2.9.12-r0 \
+RUN apk add --no-cache python3=3.14.11-r0 py3-psycopg2=2.9.12-r0 \
     && apk add --no-cache --virtual .barman-install py3-pip=26.1.2-r1 \
     && python3 -m pip install --no-cache-dir --no-deps --require-hashes \
         --break-system-packages --disable-pip-version-check --root-user-action=ignore \
