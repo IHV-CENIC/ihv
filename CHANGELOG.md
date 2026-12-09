@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+- Reconciled three READMEs with the current tree. `tests/README.md` listed 25 test files and
+  one support module from the sibling `mcp` and `coder` repositories. It now points to those
+  repositories. The ingestion README named a split media module that the split candidate plan
+  absorbed in October. The splat scripts README pointed three shared Job and image helpers into
+  `splat/k8s` instead of the repository `k8s` folder.
 - Gave four ThingsBoard device telemetry writers one batch write loop. Two backfills and two
   ChirpStack repair reconcilers each built the device telemetry path, split the records into
   batches, wrote each batch with retries, and stopped at the first failure.

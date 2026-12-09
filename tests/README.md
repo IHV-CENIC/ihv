@@ -252,27 +252,6 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_extract_ugcs_route_sources.py`                      | UgCS source loading and shared S3 transport boundary                              |
 | `test_extract_ugcs_route_summaries.py`                    | segment values, aggregation, and CSV export flow                                  |
 | `test_ugcs_route_module_boundaries.py`                    | route, CLI, and shared KML mutation ownership                                     |
-| `test_indexing_progress.py`                               | incremental indexer state and result helpers                                      |
-| `test_indexing_runtime.py`                                | shared indexer context and loop requests                                          |
-| `test_embeddings.py`                                      | embedding config, cache, and adapter owners                                       |
-| `test_indexing_discovery.py`                              | artifact discovery and shared indexing configuration                              |
-| `test_indexer_artifact_arguments.py`                      | artifact-specific indexer CLI argument registration                               |
-| `test_indexer_cli_parser.py`                              | shared indexer CLI parser specs                                                   |
-| `test_indexer_cli_runner.py`                              | shared indexer dispatch, summaries, and command bindings                          |
-| `test_code_extraction.py`                                 | direct metadata and Python symbol owners                                          |
-| `test_video_indexer.py`                                   | video request and direct extraction handoff                                       |
-| `test_chunk_owners.py`                                    | source identity, mtime, and record-field ownership                                |
-| `test_chunk_windowing.py`                                 | token estimates and overlapping chunk windows                                     |
-| `test_qdrant_payloads.py`                                 | base serialization and modality factory ownership                                 |
-| `test_qdrant_owners.py`                                   | direct transport and embedded-upsert ownership                                    |
-| `test_qdrant_counts.py`                                   | count filters, query order, retries, and CLI output                               |
-| `test_retrieval_candidates.py`                            | dense and keyword candidate collection ownership                                  |
-| `test_retrieval_ranking.py`                               | complete hybrid-search fusion, parent deduplication, and reranking                |
-| `test_retrieval_search.py`                                | cached search orchestration and parent-aware fetch                                |
-| `test_retrieval_payloads.py`                              | normalized retrieval payload ownership                                            |
-| `test_video_transcription.py`                             | video audio and transcript helper contracts                                       |
-| `test_image_metadata.py`                                  | direct Pillow and image-source metadata owner                                     |
-| `test_image_text.py`                                      | optional OCR/caption and combined record owner                                    |
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment                                     |
 | `test_map_frontend_field_capture.py`                      | workspace, Scout lifecycle, API owner, auth bounds                                |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries                                 |
@@ -354,8 +333,6 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_unsorted_intake_paths.py`             | source identity and set-listing path contracts                                    |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                                                  |
 | `test_map_upload_watcher.py`                              | watcher settings, shared text, state, and scaling                                 |
-| `test_mcp_server.py`                                      | FastMCP v3 tool-registry contract                                                 |
-| `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary                                       |
 | `test_align_local_sorted_to_s3_planning.py`               | plan contract and target-planning ownership                                       |
 | `test_align_local_sorted_to_s3_inventory.py`              | local inventory and shared S3 listing adaptation                                  |
 | `test_align_local_sorted_to_s3_report.py`                 | shared URI input and plan-audit output ownership                                  |
@@ -432,7 +409,6 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_sort_unsorted_launch_scripts.py`                    | sort-unsorted CronJob launcher regressions                                        |
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions                                      |
 | `test_common_sh_helpers.py`                               | direct kubectl, Secret, storage, and RBAC owners                                  |
-| `test_coder_shell_helpers.py`                             | Coder runtime and deployment-readiness owners                                     |
 | `test_splat_manifest_helper_ownership.py`                 | render-only and cluster-lifecycle owner boundaries                                |
 | `test_splat_run_verification.py`                          | direct run transport/stage policy and log snapshots                               |
 | `test_colmap_helper_ownership.py`                         | COLMAP acquisition/preflight/reconstruction/output                                |
@@ -462,7 +438,6 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_dagster_run_pod_health.py`                      | pod-health policy and shell runtime                                               |
 | `test_map_dagster_run_pod_health_auth.py`                 | authentication and stale-invocation policy                                        |
 | `test_map_dagster_run_pod_health_manifest.py`             | Dagster health schedule, alert identity, and RBAC                                 |
-| `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest                                          |
 | `test_send_k8s_failure_alert_transitions.py`              | typed/file/JSON dispatch and validation pair owner                                |
 | `test_send_k8s_failure_alert_contracts.py`                | notification, state-runtime, and skip-reason ownership                            |
 | `test_send_k8s_failure_alert_packaging.py`                | package-import contract and embedded ConfigMap assets                             |
@@ -820,11 +795,6 @@ normalized backend selection through the shared environment factory while retain
 defaults and invalid-value errors, keeps the application factory free of compatibility exports,
 and verifies that both direct model image contexts stage every runtime owner.
 
-Typed indexer entrypoint and runtime tests share their successful processed-path recorder in
-`indexing_test_support.py`. Each layer retains its own discovery, request construction, loop,
-context, callback-identity, and result assertions while using the same path/source/mtime
-capture and processed result.
-
 Sorted and unsorted map media report tests reuse the recording embedded-GPS loader, SRT GPS
 footprint renderer, and successful external-extractor runner in
 `map_ingestion_unsorted_report_support.py`. The helpers emit the same in-block H4 fixture
@@ -946,5 +916,7 @@ selection. Missing, ambiguous, remapped, or disagreeing inputs must stop before 
 read or mutation. Caller checks preserve release order, other instance settings, image
 artifacts, and guarded ConfigMap identity and data.
 
-Retrieval tests belong to the standalone `../mcp/tests` suite. Run `make -C ../mcp all` to
-validate that repository with its declared IHV source dependency.
+Indexing, retrieval, MCP server, and MCP restart CronJob tests belong to the standalone
+`../mcp/tests` suite. Run `make -C ../mcp all` to validate that repository with its declared
+IHV source dependency. The Coder shell helper tests belong to `../coder/tests`. Run
+`make -C ../coder all` to validate them.

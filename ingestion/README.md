@@ -590,14 +590,14 @@ also owns the capture source resolved across extracted, path, and sorting-candid
 and the set reference that names cross-set candidate members, so route continuation, set
 relation, and quality-flag detection read one identity rule. `metadata_report_files.py` owns
 common scanned-file records and one parent/stem/extension lookup primitive shared by the
-explicit media-to-sidecar and sidecar-to-media relationships.
-`sorted_split_media_assignment.py` owns typed media/sidecar inventory, capture-point grouping,
-section-path resolution, and assignment-gap evidence. `sorted_split_candidate_plan.py` owns
-route and combination safety gates, status selection, lineage markers, and the stable review
-plan. `sorted_metadata_report_merge.py` owns partial file/set deduplication and the ordered
-cross-set spatial, combination, grouping, sibling-split, and duplicate-lineage reconciliation
-pipeline. It owns the final source envelope and private aggregate file/set summaries. Separate
-lazy views retain files and set records from one-shot partial iterables.
+explicit media-to-sidecar and sidecar-to-media relationships. `sorted_split_candidate_plan.py`
+owns the private typed media/sidecar inventory, capture-point grouping, section-path
+resolution, assignment-gap evidence, route and combination safety gates, status selection,
+lineage markers, and the stable review plan. `sorted_metadata_report_merge.py` owns partial
+file/set deduplication and the ordered cross-set spatial, combination, grouping, sibling-split,
+and duplicate-lineage reconciliation pipeline. It owns the final source envelope and private
+aggregate file/set summaries. Separate lazy views retain files and set records from one-shot
+partial iterables.
 
 ## I360 operator stages
 

@@ -34,17 +34,17 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 
 ## Shared Job helpers
 
-- `../k8s/jobs/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
-  flows. Failed waits and failed inspections now also upload triage bundles under
+- `../../k8s/jobs/check_job.sh`: shared Job inspection helper with useful pod/log output for
+  splat flows. Failed waits and failed inspections now also upload triage bundles under
   `s3://ihv-cenic/_logs/job/...`
-- `../k8s/jobs/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts.
+- `../../k8s/jobs/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts.
   Failed waits now persist the same S3-backed job triage bundles for later debugging
 
 ## Image push recovery
 
-- `../k8s/images/push_image_from_pod.sh`: shared relay helper for a stalled push step. It
+- `../../k8s/images/push_image_from_pod.sh`: shared relay helper for a stalled push step. It
   recovers a finished `/workspace/image.tar` from a source pod into a dedicated in-cluster
-  skopeo push job. It waits through `../k8s/jobs/wait_job.sh` with the existing four-hour
+  skopeo push job. It waits through `../../k8s/jobs/wait_job.sh` with the existing four-hour
   bound. It retries failed push jobs with bounded backoff, so a transient registry disconnect
   can recover without a rebuild
 
