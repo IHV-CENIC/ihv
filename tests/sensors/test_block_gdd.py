@@ -130,7 +130,7 @@ def test_preparation_owner_binds_plan_and_evidence_without_live_dependencies() -
     for live_dependency in (
         "argparse",
         "load_authenticated_session",
-        "write_batch_with_retries",
+        "write_device_batch",
         "write_json",
     ):
         assert live_dependency not in source

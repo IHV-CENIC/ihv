@@ -64,7 +64,7 @@ def test_write_plan_records_counts_each_device_and_persists_progress(
 
     monkeypatch.setattr(
         command,
-        "write_batch_with_retries",
+        "write_device_batch",
         lambda *_args, **_kwargs: (0, None),
     )
     original_persist = command._persist_report
@@ -99,7 +99,7 @@ def test_write_plan_records_stops_at_the_first_failing_device(
 
     monkeypatch.setattr(
         command,
-        "write_batch_with_retries",
+        "write_device_batch",
         lambda *_args, **_kwargs: (2, {"status": 503}),
     )
 

@@ -11,7 +11,7 @@ from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.chirpstack.local_archive.payloads import _best_rx_value
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
 
 register_uuid()
 tb = _connect_thingsboard()
@@ -86,13 +86,7 @@ if os.environ.get("RECONCILIATION_APPLY") == "true":
     )
     for id, rs in plans.items():
         for batch in iter_telemetry_batches(rs, batch_size=250):
-            retry, failure = write_batch_with_retries(
-                s,
-                path=f"/api/plugins/telemetry/DEVICE/{id}/timeseries/ANY",
-                batch=batch,
-                max_attempts=3,
-                retry_delay_seconds=1,
-            )
+            retry, failure = write_device_batch(s, id, batch)
             assert failure is None, failure
             result["writtenValues"] += sum(len(r["values"]) for r in batch)
 print(json.dumps(result, indent=2))

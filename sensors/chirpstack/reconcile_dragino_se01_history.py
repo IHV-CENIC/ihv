@@ -39,7 +39,7 @@ from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_complete_timeseries_rows,
 )
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
@@ -291,12 +291,8 @@ def reconcile(
                 f"Sink changed during SE01 candidate write: {item.source_event_id}"
             )
         if tb.state == "write":
-            _retries, failure = write_batch_with_retries(
-                session,
-                path=f"/api/plugins/telemetry/DEVICE/{device_ids[item.device_name]}/timeseries/ANY",
-                batch=thingsboard_batch(item),
-                max_attempts=3,
-                retry_delay_seconds=1,
+            _retries, failure = write_device_batch(
+                session, device_ids[item.device_name], thingsboard_batch(item)
             )
             if failure:
                 raise ValueError(f"ThingsBoard candidate write failed: {failure}")

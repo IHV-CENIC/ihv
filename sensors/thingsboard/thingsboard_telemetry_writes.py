@@ -1,8 +1,9 @@
 """Write ThingsBoard device telemetry in batches with one shared retry policy.
 
 Dashboard replay, backfill, and repair workflows use this authenticated transport owner.
-It builds the device telemetry path, splits records with the pure batching policy, and stops
-a device write at the first batch that keeps failing. Each caller keeps its own failure rule.
+It owns the device telemetry path and the default retry policy, splits records with the pure
+batching policy, and stops a device write at the first batch that keeps failing. Each caller
+keeps its own failure rule.
 """
 
 from __future__ import annotations
@@ -20,20 +21,20 @@ from sensors.thingsboard.thingsboard_transport import (
 )
 
 
-def write_batch_with_retries(
+def write_device_batch(
     session: _ThingsBoardSession,
-    *,
-    path: str,
+    device_id: str,
     batch: list[dict[str, Any]],
-    max_attempts: int,
-    retry_delay_seconds: float,
+    *,
+    max_attempts: int = 3,
+    retry_delay_seconds: float = 1.0,
     sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[int, str | None]:
-    """Write one batch with bounded exponential retry for transport failures.
+    """Write one batch to one device with bounded exponential retry for transport failures.
 
     Args:
         session: Authenticated ThingsBoard session.
-        path: Telemetry write API path.
+        device_id: ThingsBoard device ID.
         batch: Timestamped records to write.
         max_attempts: Total allowed attempts, including the initial request.
         retry_delay_seconds: Base delay multiplied exponentially after each failure.
@@ -51,6 +52,7 @@ def write_batch_with_retries(
     if retry_delay_seconds < 0:
         raise ValueError("retry_delay_seconds must not be negative")
 
+    path = f"/api/plugins/telemetry/DEVICE/{device_id}/timeseries/ANY"
     for attempt in range(1, max_attempts + 1):
         try:
             _session_request(session, path=path, method="POST", payload=batch)
@@ -109,12 +111,11 @@ def write_device_telemetry(
         ValueError: If the batch size or the retry policy is not valid.
     """
 
-    path = f"/api/plugins/telemetry/DEVICE/{device_id}/timeseries/ANY"
     for batch in iter_telemetry_batches(records, batch_size):
-        retries, failure = write_batch_with_retries(
+        retries, failure = write_device_batch(
             session,
-            path=path,
-            batch=batch,
+            device_id,
+            batch,
             max_attempts=max_attempts,
             retry_delay_seconds=retry_delay_seconds,
         )
@@ -154,7 +155,7 @@ def write_planned_device_telemetry(
 
 __all__ = [
     "TelemetryBatchWrite",
-    "write_batch_with_retries",
+    "write_device_batch",
     "write_device_telemetry",
     "write_planned_device_telemetry",
 ]

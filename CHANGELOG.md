@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Let the ThingsBoard telemetry module own the device write path. `write_device_batch` in
+  `sensors/thingsboard/thingsboard_telemetry_writes.py` now takes a device ID, builds the
+  `timeseries/ANY` path, and has the shared policy of 3 attempts with a 1 second base delay as
+  its default. The Dragino SE01 and Milesight reconcilers, the block and hybrid GDD backfills,
+  and the fleet recovery radio repair no longer build the path or repeat the policy. The hybrid
+  GDD backfill lost its two path constants. A new test pins the default policy. Rebuild the
+  images that copy `sensors/` to deploy this change.
 - Gave five in-cluster image builders one archive build run. Five builders repeated the same
   tail: upload the context, render the Kaniko Job, apply it, and wait. They are the runtime,
   CVAT, Dagster, frontend, and I360 builders. The new `k8s_image_run_archive_build` function in

@@ -39,16 +39,12 @@ from sensors.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH,
     load_authenticated_session,
 )
-from sensors.thingsboard.thingsboard_telemetry_writes import (
-    write_batch_with_retries as _write_batch_with_retries,
-)
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
 from common.io.json_helpers import emit_json_report
 from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 
 
 DEFAULT_START_DATE = season_bounds(LATEST_GDD_SEASON_YEAR)[0].date()
-ATMOS_WRITE_PATH = f"/api/plugins/telemetry/DEVICE/{ATMOS41_DEVICE_ID}/timeseries/ANY"
-KSTS_WRITE_PATH = f"/api/plugins/telemetry/DEVICE/{KSTS_DEVICE_ID}/timeseries/ANY"
 
 
 def main() -> int:
@@ -131,25 +127,13 @@ def main() -> int:
         "kstsWritten": 0,
     }
     if args.apply and records:
-        retries, failure = _write_batch_with_retries(
-            session,
-            path=ATMOS_WRITE_PATH,
-            batch=records,
-            max_attempts=3,
-            retry_delay_seconds=1.0,
-        )
+        retries, failure = write_device_batch(session, ATMOS41_DEVICE_ID, records)
         report["writeRetries"] = retries
         if failure is not None:
             raise RuntimeError(f"hybrid GDD telemetry write failed: {failure}")
         report["written"] = len(records)
     if args.apply and ksts_records and not args.skip_ksts_write:
-        retries, failure = _write_batch_with_retries(
-            session,
-            path=KSTS_WRITE_PATH,
-            batch=ksts_records,
-            max_attempts=3,
-            retry_delay_seconds=1.0,
-        )
+        retries, failure = write_device_batch(session, KSTS_DEVICE_ID, ksts_records)
         report["kstsWriteRetries"] = retries
         if failure is not None:
             raise RuntimeError(f"KSTS GDD telemetry write failed: {failure}")

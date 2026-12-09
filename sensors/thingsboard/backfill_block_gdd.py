@@ -24,9 +24,7 @@ from sensors.thingsboard.gdd_cli_dates import (
     validate_season_window,
 )
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
-from sensors.thingsboard.thingsboard_telemetry_writes import (
-    write_batch_with_retries,
-)
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
 from common.io.json_helpers import emit_json_report, load_json_object, write_json
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -111,13 +109,7 @@ def _write_plan_records(
     """
 
     for device_id, records in plan.records_by_device.items():
-        retries, failure = write_batch_with_retries(
-            session,
-            path=f"/api/plugins/telemetry/DEVICE/{device_id}/timeseries/ANY",
-            batch=records,
-            max_attempts=3,
-            retry_delay_seconds=1.0,
-        )
+        retries, failure = write_device_batch(session, device_id, records)
         if failure is not None:
             _fail(
                 report,

@@ -77,14 +77,15 @@ def test_backfill_writes_only_missing_records(monkeypatch: pytest.MonkeyPatch) -
     )
 
     def fake_write(
-        *_args: Any,
+        _session: Any,
+        _device_id: str,
         batch: list[dict[str, Any]],
         **_kwargs: Any,
     ) -> tuple[int, None]:
         written.append(batch)
         return 0, None
 
-    monkeypatch.setattr(telemetry_writes, "write_batch_with_retries", fake_write)
+    monkeypatch.setattr(telemetry_writes, "write_device_batch", fake_write)
 
     report = backfill.backfill_apogee_uv(
         cast(ThingsBoardSession, object()),
@@ -122,7 +123,7 @@ def test_backfill_failure_retains_planned_chunk_and_retry_evidence(
     )
     monkeypatch.setattr(
         telemetry_writes,
-        "write_batch_with_retries",
+        "write_device_batch",
         lambda *_args, **_kwargs: (2, "write rejected"),
     )
 

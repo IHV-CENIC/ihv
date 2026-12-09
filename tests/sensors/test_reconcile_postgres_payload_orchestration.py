@@ -110,13 +110,13 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     )
     monkeypatch.setattr(reconciler, "load_authenticated_session", lambda _p: "session")
 
-    def write_batch(_session, *, path, batch, max_attempts, retry_delay_seconds):
+    def write_batch(_session, device_id, batch, *, max_attempts, retry_delay_seconds):
         """Record one telemetry batch and return the configured outcome."""
         del max_attempts, retry_delay_seconds
-        state["writes"].append((path, [record["ts"] for record in batch]))
+        state["writes"].append((device_id, [record["ts"] for record in batch]))
         return (1, state["failure"]) if state["failure"] else (0, None)
 
-    monkeypatch.setattr(telemetry_writes, "write_batch_with_retries", write_batch)
+    monkeypatch.setattr(telemetry_writes, "write_device_batch", write_batch)
     return state
 
 
@@ -192,9 +192,7 @@ def test_reconcile_writes_every_planned_batch_when_applying(seams) -> None:
     """Send the plan to the device timeseries endpoint and count what landed."""
     report = _reconcile(apply=True)
 
-    assert seams["writes"] == [
-        ("/api/plugins/telemetry/DEVICE/tb-1/timeseries/ANY", [1_000, 1_010])
-    ]
+    assert seams["writes"] == [("tb-1", [1_000, 1_010])]
     assert report["written_record_count"] == 2
     assert report["written_value_count"] == 3
     assert report["write_retry_count"] == 0

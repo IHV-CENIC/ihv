@@ -310,7 +310,7 @@ done.
 
 ### Maintenance
 
-<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 23: give five in-cluster image builders one archive build run -->
+<!-- working-on: Simplify/docs pass of up to 25 slices (Maintenance), slice 24: let the ThingsBoard telemetry module own the device write path -->
 
 - [/] Run a simplify/docs pass of up to 25 slices. Prefer refactors that span modules. Commit
   each slice after its focused tests pass. Run the full suite after each fifth slice and at the

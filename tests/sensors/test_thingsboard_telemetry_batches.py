@@ -12,7 +12,7 @@ from sensors.thingsboard import thingsboard_device_telemetry
 from sensors.thingsboard import thingsboard_telemetry_batches
 from sensors.thingsboard import thingsboard_telemetry_writes
 from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
 
 
 def test_batches_preserve_order_and_accept_an_empty_record_set() -> None:
@@ -44,10 +44,12 @@ def test_write_batch_retries_a_transient_http_failure(
     attempts = 0
     delays: list[float] = []
     errors: list[HTTPError] = []
+    requests: list[tuple[object, object, object]] = []
 
-    def fake_request(*_args: object, **_kwargs: object) -> None:
+    def fake_request(*_args: object, **kwargs: object) -> None:
         nonlocal attempts
         attempts += 1
+        requests.append((kwargs["path"], kwargs["method"], kwargs["payload"]))
         if attempts == 1:
             error = HTTPError(
                 "https://thingsboard.invalid",
@@ -61,10 +63,11 @@ def test_write_batch_retries_a_transient_http_failure(
 
     monkeypatch.setattr(thingsboard_telemetry_writes, "_session_request", fake_request)
 
-    retries, failure = write_batch_with_retries(
+    batch = [{"ts": 1, "values": {"gustWindSpeed": 1.0}}]
+    retries, failure = write_device_batch(
         object(),
-        path="/api/test",
-        batch=[{"ts": 1, "values": {"gustWindSpeed": 1.0}}],
+        "device-1",
+        batch,
         max_attempts=3,
         retry_delay_seconds=2,
         sleep=delays.append,
@@ -73,6 +76,8 @@ def test_write_batch_retries_a_transient_http_failure(
     assert retries == 1
     assert failure is None
     assert attempts == 2
+    path = "/api/plugins/telemetry/DEVICE/device-1/timeseries/ANY"
+    assert requests == [(path, "POST", batch), (path, "POST", batch)]
     assert delays == [2]
     assert errors[0].closed
 
@@ -97,10 +102,10 @@ def test_write_batch_reports_the_terminal_failure(
 
     monkeypatch.setattr(thingsboard_telemetry_writes, "_session_request", fake_request)
 
-    retries, failure = write_batch_with_retries(
+    retries, failure = write_device_batch(
         object(),
-        path="/api/test",
-        batch=[{"ts": 1, "values": {"gustWindSpeed": 1.0}}],
+        "device-1",
+        [{"ts": 1, "values": {"gustWindSpeed": 1.0}}],
         max_attempts=2,
         retry_delay_seconds=0,
         sleep=lambda _: None,
@@ -111,6 +116,29 @@ def test_write_batch_reports_the_terminal_failure(
     assert all(error.closed for error in errors)
 
 
+def test_device_batch_default_policy_tries_three_times(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Callers that pass no policy get three attempts with 1 and 2 second waits."""
+
+    attempts = 0
+    delays: list[float] = []
+
+    def fake_request(*_args: object, **_kwargs: object) -> None:
+        nonlocal attempts
+        attempts += 1
+        raise OSError("connection reset")
+
+    monkeypatch.setattr(thingsboard_telemetry_writes, "_session_request", fake_request)
+
+    retries, failure = write_device_batch(
+        object(), "device-1", [{"ts": 1, "values": {"a": 1}}], sleep=delays.append
+    )
+
+    assert (attempts, retries, delays) == (3, 2, [1.0, 2.0])
+    assert failure == "OSError: connection reset"
+
+
 def test_device_telemetry_writes_batches_in_order_and_stops_after_a_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -119,13 +147,13 @@ def test_device_telemetry_writes_batches_in_order_and_stops_after_a_failure(
     sent = []
     outcomes = iter([(0, None), (2, "HTTPError: 503")])
 
-    def write(_session, *, path, batch, max_attempts, retry_delay_seconds):
+    def write(_session, device_id, batch, *, max_attempts, retry_delay_seconds):
         sent.append(
-            (path, [record["ts"] for record in batch], max_attempts, retry_delay_seconds)
+            (device_id, [record["ts"] for record in batch], max_attempts, retry_delay_seconds)
         )
         return next(outcomes)
 
-    monkeypatch.setattr(thingsboard_telemetry_writes, "write_batch_with_retries", write)
+    monkeypatch.setattr(thingsboard_telemetry_writes, "write_device_batch", write)
     records = [{"ts": ts, "values": {"a": 1}} for ts in range(5)]
 
     results = list(
@@ -134,8 +162,7 @@ def test_device_telemetry_writes_batches_in_order_and_stops_after_a_failure(
         )
     )
 
-    path = "/api/plugins/telemetry/DEVICE/device-1/timeseries/ANY"
-    assert sent == [(path, [0, 1], 3, 1.0), (path, [2, 3], 3, 1.0)]
+    assert sent == [("device-1", [0, 1], 3, 1.0), ("device-1", [2, 3], 3, 1.0)]
     assert [(len(item.batch), item.retries, item.failure) for item in results] == [
         (2, 0, None),
         (2, 2, "HTTPError: 503"),
@@ -150,12 +177,12 @@ def test_planned_device_telemetry_counts_only_what_landed(
     devices = []
     outcomes = iter([(1, None), (0, "denied")])
 
-    def write(_session, *, path, batch, max_attempts, retry_delay_seconds):
+    def write(_session, device_id, batch, *, max_attempts, retry_delay_seconds):
         del batch, max_attempts, retry_delay_seconds
-        devices.append(path.split("/")[5])
+        devices.append(device_id)
         return next(outcomes)
 
-    monkeypatch.setattr(thingsboard_telemetry_writes, "write_batch_with_retries", write)
+    monkeypatch.setattr(thingsboard_telemetry_writes, "write_device_batch", write)
     report = {
         "write_retry_count": 0,
         "write_failure": None,
@@ -191,7 +218,7 @@ def test_transports_do_not_restore_batch_partitioning_or_exports() -> None:
     assert thingsboard_device_telemetry.__all__ == ["upload_telemetry"]
     assert thingsboard_telemetry_writes.__all__ == [
         "TelemetryBatchWrite",
-        "write_batch_with_retries",
+        "write_device_batch",
         "write_device_telemetry",
         "write_planned_device_telemetry",
     ]

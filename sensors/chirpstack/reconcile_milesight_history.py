@@ -24,7 +24,7 @@ from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from sensors.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_complete_timeseries_rows,
 )
-from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
 from common.io.json_helpers import load_json_object, write_json
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -125,13 +125,7 @@ def reconcile(
     if not apply or not planned:
         return result
 
-    retries, failure = write_batch_with_retries(
-        session,
-        path=f"/api/plugins/telemetry/DEVICE/{current_id}/timeseries/ANY",
-        batch=planned,
-        max_attempts=3,
-        retry_delay_seconds=1,
-    )
+    retries, failure = write_device_batch(session, current_id, planned)
     result["write_retries"] = retries
     if failure is not None:
         result["failure"] = failure
