@@ -9,21 +9,15 @@ import time
 import pytest
 import yaml
 
-MANIFEST = Path(__file__).resolve().parents[2] / "map/k8s/postgis-writer-guard.yaml"
-PACKAGED_GUARD = MANIFEST.parents[1] / "postgres/writer_guard"
+MAP = Path(__file__).resolve().parents[2] / "map"
+PACKAGED_GUARD = MAP / "postgres/writer_guard"
 
 
 @pytest.fixture
 def guard(tmp_path):
     """Stage the image-owned scripts and substitute only external processes."""
-    document = yaml.safe_load(MANIFEST.read_text())
-    for name, text in document["data"].items():
-        packaged = (PACKAGED_GUARD / name).read_bytes()
-        fallback_bytes = (
-            packaged.removeprefix(b"#!/bin/sh\n") if name == "common.sh" else packaged
-        )
-        assert fallback_bytes == text.encode()
-        (tmp_path / name).write_bytes(packaged)
+    for name in ("common.sh", "probe.sh", "start.sh"):
+        (tmp_path / name).write_bytes((PACKAGED_GUARD / name).read_bytes())
     entrypoint = tmp_path / "docker-entrypoint.sh"
     entrypoint.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$ENTRYPOINT_RECORD"\nexit 17\n')
     entrypoint.chmod(0o700)
@@ -140,7 +134,7 @@ def test_invalid_fence_configuration_never_starts_postgres(guard, path):
 
 def test_guard_is_mounted_on_the_native_writer_with_a_persistent_fence():
     """Keep the marker on the data claim but outside replicated PostgreSQL contents."""
-    objects = list(yaml.safe_load_all((MANIFEST.parent / "postgis-pgstac.yaml").read_text()))
+    objects = list(yaml.safe_load_all((MAP / "k8s/postgis-pgstac.yaml").read_text()))
     pod = next(d for d in objects if d["kind"] == "StatefulSet")["spec"]["template"]["spec"]
     writer = next(c for c in pod["containers"] if c["name"] == "postgis")
     assert writer["command"] == ["sh", "/writer-guard/start.sh"]

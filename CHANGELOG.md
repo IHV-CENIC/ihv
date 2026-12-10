@@ -18,6 +18,10 @@
 
 ## 2026-12-09
 
+- Removed `map/k8s/postgis-writer-guard.yaml`, the kept ConfigMap copy of the PostGIS writer
+  guard scripts. The writer runs the guard from the operations image, and no workload mounted
+  the ConfigMap. The live ConfigMap went away with the other unmounted code ConfigMaps. The
+  guard tests now run the packaged scripts directly.
 - Dropped the legacy `ihv-image-runner-gitlab-runner` ConfigMap from the runner post-renderer.
   The runner takes its scripts from its image and its TOML from the `-settings` ConfigMap. The
   post-renderer still checks the chart scripts against the image first. A Helm rollback to an
