@@ -101,7 +101,6 @@ root="$(cd "${here}/../.." && pwd)"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 
 dockerfile_path="${root}/ingestion/dagster/k8s/Dockerfile.dagster"
-dagster_requirements_path="${root}/requirements-dagster.txt"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
 image_build_common_sh="${root}/k8s/images/k8s_image_build_common.sh"
@@ -127,10 +126,6 @@ source "${image_build_common_sh}"
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
-[[ -f "${dagster_requirements_path}" ]] || {
-    echo "Missing Dagster requirements: ${dagster_requirements_path}" >&2
-    exit 2
-}
 [[ -f "${template_path}" ]] || { echo "Missing job template: ${template_path}" >&2; exit 2; }
 [[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
     echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
@@ -160,21 +155,13 @@ if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
     archive_path="${BUILD_CONTEXT_INPUT}"
 else
     archive_path="${tmpdir}/map-dagster-context.tgz"
-    mkdir -p \
-        "${tmpdir}/context/GIS" \
-        "${tmpdir}/context/map/fixtures" \
-        "${tmpdir}/context/ingestion/dagster/k8s"
-    cp "${dockerfile_path}" "${tmpdir}/context/ingestion/dagster/k8s/Dockerfile.dagster"
-    cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
-    # dagster-sources.list names every shared Python module and install script. The Dockerfile
-    # copies the staged common/, k8s/, sensors/, and storage/ trees whole, so for those four
-    # folders the list is the closure. Each other listed file has its own COPY line.
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" \
+        "ingestion/dagster/k8s/Dockerfile.dagster"
+    # dagster-sources.list names every other build input: whole folders such as ingestion/, and
+    # the shared modules under common/, k8s/, sensors/, and storage/. The Dockerfile copies
+    # those four trees whole, so for them the list is the closure.
     k8s_image_stage_source_list "${root}" "${tmpdir}/context" \
         "${root}/ingestion/dagster/k8s/dagster-sources.list"
-    cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"
-    cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
-    cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
-    cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
     find "${tmpdir}/context" -type f -name '*.pyc' -delete
     COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .

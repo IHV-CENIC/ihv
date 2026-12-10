@@ -44,8 +44,7 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
     for requirement in requirements:
         assert f'"{requirement}"' not in dockerfile
     assert (
-        'cp "${dagster_requirements_path}" '
-        '"${tmpdir}/context/requirements-dagster.txt"' in build_script
+        "requirements-dagster.txt" in DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
     )
     assert (
         'WAIT_TIMEOUT=60m k8s_image_run_archive_build "${root}" "${archive_path}" '
@@ -173,9 +172,6 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
 
     manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
     dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
-        encoding="utf-8"
-    )
 
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY ingestion/ /workspace/ingestion/" in dockerfile
@@ -185,8 +181,8 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     )
     assert "test -f /workspace/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_mutations.py" in dockerfile
-    assert 'cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"' in build_script
-    assert "map/postgres/postgres_json.py" in DAGSTER_SOURCES.read_text(encoding="utf-8")
+    sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
+    assert {"ingestion/", "map/postgres/postgres_json.py"} <= set(sources)
     assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest
 

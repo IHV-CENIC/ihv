@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+- Declared the whole Dagster build context in `dagster-sources.list`. The list now also names
+  `ingestion/`, the GIS packages, the fixtures, and `requirements-dagster.txt`, so the builder
+  stages its Dockerfile plus one list. The exported context holds the same entries as before.
 - Normalized the runtime image source lists and widened the closure test to every catalog list.
   The lists are sorted and never name their own Dockerfile, and three lists that held only a
   Dockerfile are gone. The influx restore image has its own list, so neither influx context

@@ -1,3 +1,5 @@
+GIS/kmz/
+GIS/scripts/
 common/config/__init__.py
 common/config/environment.py
 common/io/file_hashes.py
@@ -11,12 +13,15 @@ common/values/text_values.py
 common/values/time_helpers.py
 dev/install/install_aws_cli.sh
 dev/install/install_exiftool.sh
+ingestion/
 k8s/config/cluster-node-exclusions.json
 k8s/jobs/kubectl_batch_api.py
 k8s/nodes/cluster_node_exclusions.py
 k8s/runtime/incluster_runtime.py
 k8s/runtime/k8s_service_account.py
+map/fixtures/datasets/
 map/postgres/postgres_json.py
+requirements-dagster.txt
 sensors/data/probe_depths.json
 sensors/influxdb/probe_depths.py
 storage/diagnostics/nextcloud_temp_files.py
