@@ -85,7 +85,19 @@ def same(original, destination, relative):
     return False
 
 
-if command == "lsf":
+if command == "lsf" and "--format" in args:
+    # Seconds would hide a rewrite within the same second.
+    assert args[args.index("--time-format") + 1] == "RFC3339Nano"
+    for path in files:
+        if (root / path).is_file():
+            info = (root / path).stat()
+            print(f"{info.st_size}\t{info.st_mtime_ns}\t{path}")
+    touch = os.environ.get("TEST_TOUCH", "")
+    if touch and root == source:
+        # The new time stays older than the one-hour age filter of the next run.
+        (source / touch).write_text("changed after listing")
+        os.utime(source / touch, (time.time() - 7000, time.time() - 7000))
+elif command == "lsf":
     assert args[args.index("--min-age") + 1] == "1h"
     cutoff = time.time() - 3600
     files = [path for path in files if (root / path).stat().st_mtime < cutoff]
@@ -103,6 +115,9 @@ elif command == "copy":
         destination.parent.mkdir(parents=True, exist_ok=True)
         read(relative)
         shutil.copy2(original, destination)
+    remove = os.environ.get("TEST_REMOVE", "")
+    if remove and root == source:
+        (Path(args[0]) / remove).unlink(missing_ok=True)
     damage = os.environ.get("TEST_DAMAGE", "")
     if damage and root != source:
         (Path(args[0]) / damage).write_text("damaged")
@@ -169,6 +184,8 @@ def _run_east_copy(
     report: str = "",
     change_again: bool = False,
     damage: str = "",
+    touch: str = "",
+    remove: str = "",
 ) -> subprocess.CompletedProcess[str]:
     """Run the CronJob script with fake rclone, flock and df commands.
 
@@ -179,6 +196,8 @@ def _run_east_copy(
         report: A source file that a writer changes during each copy from the source.
         change_again: Whether the writer changes the report again after the receipt.
         damage: A file that each copy from a staged folder damages in the destination.
+        touch: A source file that a writer changes after each source identity listing.
+        remove: A destination file that disappears after each copy from the source.
 
     Returns:
         The completed shell process.
@@ -216,6 +235,8 @@ def _run_east_copy(
         "TEST_READS": str(tmp_path / "reads.log"),
         "CHANGE_AGAIN": "1" if change_again else "0",
         "TEST_DAMAGE": damage,
+        "TEST_TOUCH": touch,
+        "TEST_REMOVE": remove,
     }
     return subprocess.run(["bash", "-euc", script], env=env, capture_output=True, text=True)
 
@@ -301,22 +322,150 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
         assert not list((backup / "receipts/.incoming").iterdir())
 
 
-def test_a_second_copy_reads_each_unchanged_file_once_on_each_side(tmp_path: Path) -> None:
-    """The copies skip unchanged files. Only the receipt and the final check read them."""
+def _receipt(backup: Path) -> dict[str, str]:
+    """Return the hash of each path in the receipt of the last verified run."""
+    run = (backup / "latest-success").read_text().strip()
+    rows = (backup / f"receipts/{run}.md5").read_text().splitlines()
+    return {row[34:]: row[:32] for row in rows}
+
+
+def _hashes(root: Path, *relatives: str) -> dict[str, str]:
+    """Return the MD5 hash of each file."""
+    return {name: hashlib.md5((root / name).read_bytes()).hexdigest() for name in relatives}
+
+
+def test_a_second_copy_reads_no_unchanged_file(tmp_path: Path) -> None:
+    """Unchanged files keep the hashes of the last verified receipt."""
     source = _source(tmp_path)
     backup = tmp_path / "backup"
-    _old_file(source / "map-ingestion/cache/stable.txt", "stable file")
+    relative = "map-ingestion/cache/stable.txt"
+    _old_file(source / relative, "stable file")
     assert _run_east_copy(tmp_path, source, backup).returncode == 0
     (tmp_path / "reads.log").unlink()
 
     result = _run_east_copy(tmp_path, source, backup)
 
     assert result.returncode == 0, result.stderr
+    assert not (tmp_path / "reads.log").exists()
+    assert _receipt(backup) == _hashes(source, relative)
+
+
+def test_a_changed_file_is_read_once_on_each_side(tmp_path: Path) -> None:
+    """Only a file with a new size or time gets a new hash and a destination check."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    stable, changed = "map-ingestion/cache/stable.txt", "map-ingestion/cache/changed.txt"
+    _old_file(source / stable, "stable file")
+    _old_file(source / changed, "first version")
+    assert _run_east_copy(tmp_path, source, backup).returncode == 0
+    (tmp_path / "reads.log").unlink()
+    _old_file(source / changed, "second version")
+    os.utime(source / changed, (time() - 3700, time() - 3700))
+
+    result = _run_east_copy(tmp_path, source, backup)
+
+    assert result.returncode == 0, result.stderr
     reads = (tmp_path / "reads.log").read_text().splitlines()
     assert sorted(reads) == [
-        "md5sum current map-ingestion/cache/stable.txt",
-        "md5sum source map-ingestion/cache/stable.txt",
+        f"copy source {changed}",
+        f"md5sum current {changed}",
+        f"md5sum source {changed}",
     ]
+    assert _receipt(backup) == _hashes(source, stable, changed)
+
+
+@pytest.mark.parametrize(("days", "full"), [(4.5, False), (6.5, True)])
+def test_every_seventh_copy_reads_every_file_on_both_sides(
+    tmp_path: Path, days: float, full: bool
+) -> None:
+    """A run reads every file when the last full read ended 6 days ago or more."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    relative = "map-ingestion/cache/stable.txt"
+    _old_file(source / relative, "stable file")
+    assert _run_east_copy(tmp_path, source, backup).returncode == 0
+    (tmp_path / "reads.log").unlink()
+    last_full = time() - days * 86400
+    os.utime(backup / "latest-full", (last_full, last_full))
+
+    result = _run_east_copy(tmp_path, source, backup)
+
+    assert result.returncode == 0, result.stderr
+    reads = tmp_path / "reads.log"
+    expected = [f"md5sum current {relative}", f"md5sum source {relative}"]
+    assert (sorted(reads.read_text().splitlines()) if reads.exists() else []) == (
+        expected if full else []
+    )
+    assert ((backup / "latest-full").stat().st_mtime > time() - 600) is full
+
+
+def test_identities_from_another_run_give_a_full_read(tmp_path: Path) -> None:
+    """Identities that do not belong to the last verified receipt are not used."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    relative = "map-ingestion/cache/stable.txt"
+    _old_file(source / relative, "stable file")
+    assert _run_east_copy(tmp_path, source, backup).returncode == 0
+    (tmp_path / "reads.log").unlink()
+    identities = backup / "verified-identities"
+    rows = identities.read_text().splitlines()
+    identities.write_text("\n".join(["20261101T041300Z-other", *rows[1:]]) + "\n")
+
+    result = _run_east_copy(tmp_path, source, backup)
+
+    assert result.returncode == 0, result.stderr
+    reads = sorted((tmp_path / "reads.log").read_text().splitlines())
+    assert reads == [f"md5sum current {relative}", f"md5sum source {relative}"]
+
+
+def test_a_retry_uses_the_identities_of_the_last_verified_run(tmp_path: Path) -> None:
+    """A failed run leaves the last verified identities, so a retry reads only changes."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    stable, touched = "map-ingestion/cache/stable.txt", "map-ingestion/cache/touched.txt"
+    _old_file(source / stable, "stable file")
+    _old_file(source / touched, "touched file")
+    assert _run_east_copy(tmp_path, source, backup).returncode == 0
+    assert _run_east_copy(tmp_path, source, backup, touch=touched).returncode == 1
+    (tmp_path / "reads.log").unlink()
+
+    result = _run_east_copy(tmp_path, source, backup)
+
+    assert result.returncode == 0, result.stderr
+    reads = sorted((tmp_path / "reads.log").read_text().splitlines())
+    assert reads == [f"md5sum current {touched}", f"md5sum source {touched}"]
+    assert _receipt(backup) == _hashes(source, stable, touched)
+
+
+def test_a_destination_file_that_disappears_stops_the_run(tmp_path: Path) -> None:
+    """A destination file that the listing cannot find would escape the check."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    relative = "map-ingestion/cache/stable.txt"
+    _old_file(source / relative, "stable file")
+
+    result = _run_east_copy(tmp_path, source, backup, remove=relative)
+
+    assert result.returncode == 1
+    assert "A selected Dagster file is missing from the East claim." in result.stderr
+    assert not (backup / "latest-success").exists()
+
+
+def test_a_file_that_changes_after_its_hash_is_reused_stops_the_run(tmp_path: Path) -> None:
+    """The destination check catches a copy that no longer matches the reused hash."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    relative = "map-ingestion/cache/stable.txt"
+    _old_file(source / relative, "stable file")
+    assert _run_east_copy(tmp_path, source, backup).returncode == 0
+    first = (backup / "latest-success").read_text()
+
+    result = _run_east_copy(tmp_path, source, backup, touch=relative)
+
+    assert result.returncode == 1
+    assert "A copied file does not match the receipt. Retry later." in result.stderr
+    assert (backup / "latest-success").read_text() == first
+    assert (backup / "verified-identities").read_text().splitlines()[0] == first.strip()
 
 
 def test_a_destination_file_with_the_source_size_and_time_but_other_bytes_is_copied_again(

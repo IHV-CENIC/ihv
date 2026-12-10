@@ -2,6 +2,16 @@
 
 ## 2026-12-10
 
+- Reuse the hashes of unchanged files in the Dagster East copy. A file keeps its hash from the
+  last verified receipt while the size and time of its destination copy stay the same. A daily
+  run reads only the journal, the files with a new size or time, and their destination copies.
+  Every seventh run reads every file on both sides and names itself in `latest-full`. The new
+  `verified-identities` file holds the size and time of each accepted destination file, and the
+  receipt stays the only source of hashes. A retry uses the identities of the last verified
+  run. A daily run no longer finds damage that keeps the size and time of a file. The seventh
+  run finds it and copies the file again. The scratch volume grows from 64 to 512 MiB for six
+  path lists of about 26 MB.
+  [Hash reuse](tmp/tasks/dev/dagster-east-reads-1210/README.md#hash-reuse)
 - Read each file once on each side in the Dagster East copy, not three times. The two bulk
   copies now compare size and modification time, not checksums. The December 9 run read 52 GiB
   three times from West and three times from East in 7 hours 42 minutes. On December 10 the

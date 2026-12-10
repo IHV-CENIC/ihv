@@ -115,10 +115,15 @@ West artifact claim and retains replaced destination files. It stages one versio
 journal when the file exists. The copy and checksum use the same staged version. The one-hour
 age filter applies to other files. Those files use source checksums and a second copy to
 reconcile changes. The copies compare size and modification time, so they do not read unchanged
-files. The final check reads every selected destination file. If a file differs, the Job copies
-it again, keeps the replaced version, and checks it again. The Job publishes `latest-success`
-only after every selected destination file matches the receipt. Each file reflects the time the
-Job read it.
+files. A file keeps its hash from the last verified receipt while the size and time of its
+destination copy stay the same. The `verified-identities` file holds the size and time of each
+destination file that the last verified run accepted. The final check reads the journal, each
+source file with a new hash, and each destination file whose size or time differs from these
+identities. Every seventh run reads every file on both sides and names itself in `latest-full`.
+Thus a daily receipt reads only the changed files, and the seventh run reads every byte. If a
+checked file differs, the Job copies it again, keeps the replaced version, and checks it again.
+The Job publishes `latest-success` only after every checked destination file matches the
+receipt. Each receipt row reflects the last run that read that file.
 
 Database recovery uses database-native paths for
 [Map PostGIS](map-postgis-regional-replication.md),

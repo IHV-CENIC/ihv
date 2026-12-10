@@ -167,16 +167,49 @@ spec:
                   run_id="$(date -u +%Y%m%dT%H%M%SZ)-${HOSTNAME}"
                   receipt_tmp="${backup_root}/receipts/.incoming/${run_id}.md5"
                   receipt="${backup_root}/receipts/${run_id}.md5"
+                  # A file keeps its hash from the last verified receipt while the size and time
+                  # of its destination copy stay the same. Every seventh run reads all files.
+                  identities="${backup_root}/verified-identities"
+                  prior_receipt=/dev/null
+                  prior_identities=/dev/null
+                  prior_run="$(cat "${backup_root}/latest-success" 2>/dev/null || true)"
+                  # A full run writes latest-full when it ends. The runs start 24 hours apart and
+                  # take less than 18 hours, so the seventh run after a full run is the next one.
+                  if [ -n "${prior_run}" ] && [ -f "${identities}" ] &&
+                    [ -f "${backup_root}/receipts/${prior_run}.md5" ] &&
+                    [ "$(head -n 1 "${identities}")" = "${prior_run}" ] &&
+                    [ -n "$(find "${backup_root}/latest-full" -mtime -6 2>/dev/null)" ]; then
+                    prior_receipt="${backup_root}/receipts/${prior_run}.md5"
+                    prior_identities="${identities}"
+                  fi
+                  tab="$(printf '\t')"
+                  # Each identity row holds the size, the modification time and the path.
+                  list_identities() {
+                    rclone lsf "$1" --recursive --files-only --files-from "$2" --checkers 16 \
+                      --format stp --separator "${tab}" --time-format RFC3339Nano
+                  }
                   # Size and modification time select the changed files, so the copies do not
-                  # read unchanged ones. The receipt reads each source file, and the final check
-                  # reads each destination file.
+                  # read unchanged ones.
                   rclone copy "${source_root}" "${backup_root}/current" \
                     --backup-dir "${backup_root}/versions/${run_id}" \
                     --files-from "${file_list}" \
                     --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
                     --stats-one-line --stats-log-level NOTICE
-                  rclone md5sum "${source_root}" --files-from "${file_list}" \
-                    --output-file "${receipt_tmp}"
+                  changed=/tmp/dagster-changed-files
+                  : > "${receipt_tmp}"
+                  list_identities "${source_root}" "${file_list}" |
+                    awk -F "${tab}" -v receipt="${prior_receipt}" -v known="${prior_identities}" \
+                      -v out="${receipt_tmp}" '
+                      FILENAME == receipt { hash[substr($0, 35)] = substr($0, 1, 32); next }
+                      FILENAME == known { if (FNR > 1) verified[$0] = 1; next }
+                      {
+                        path = substr($0, length($1 $2) + 3)
+                        if (($0 in verified) && (path in hash)) print hash[path] "  " path >> out
+                        else print path
+                      }' "${prior_receipt}" "${prior_identities}" - > "${changed}"
+                  if [ -s "${changed}" ]; then
+                    rclone md5sum "${source_root}" --files-from "${changed}" >> "${receipt_tmp}"
+                  fi
                   [ "$(wc -l < "${receipt_tmp}" | tr -d ' ')" -eq "${bulk_count}" ] || {
                     echo "Dagster source changed during the copy. Retry later." >&2
                     exit 1
@@ -189,6 +222,25 @@ spec:
                     --files-from "${file_list}" \
                     --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
                     --stats-one-line --stats-log-level NOTICE
+                  # Check each destination file whose size or time differs from the last verified
+                  # identities, and each source file that got a new hash.
+                  checks=/tmp/dagster-destination-checks
+                  identities_tmp=/tmp/dagster-verified-identities
+                  printf '%s\n' "${run_id}" > "${identities_tmp}"
+                  list_identities "${backup_root}/current" "${file_list}" |
+                    awk -F "${tab}" -v known="${prior_identities}" -v changed="${changed}" \
+                      -v out="${identities_tmp}" '
+                      FILENAME == known { if (FNR > 1) verified[$0] = 1; next }
+                      FILENAME == changed { recheck[$0] = 1; next }
+                      {
+                        path = substr($0, length($1 $2) + 3)
+                        print >> out
+                        if (!($0 in verified) || (path in recheck)) print path
+                      }' "${prior_identities}" "${changed}" - > "${checks}"
+                  [ "$(($(wc -l < "${identities_tmp}") - 1))" -eq "${bulk_count}" ] || {
+                    echo "A selected Dagster file is missing from the East claim." >&2
+                    exit 1
+                  }
                   if [ "${journal_selected}" -eq 1 ]; then
                     # The writer replaces this journal atomically. A single open file
                     # supplies a stable version for both the copy and its receipt.
@@ -212,6 +264,7 @@ spec:
                     rm -rf -- "${journal_snapshot}"
                     trap - EXIT
                     printf '%s\n' "${survey_journal}" >> "${file_list}"
+                    printf '%s\n' "${survey_journal}" >> "${checks}"
                   fi
                   receipt_files="$(wc -l < "${receipt_tmp}" | tr -d ' ')"
                   [ "${receipt_files}" -eq "${source_files}" ] || {
@@ -220,7 +273,7 @@ spec:
                   }
                   mismatches=/tmp/dagster-destination-mismatches
                   if ! rclone md5sum "${backup_root}/current" \
-                    --files-from "${file_list}" -C "${receipt_tmp}" \
+                    --files-from "${checks}" -C "${receipt_tmp}" \
                     --download --checkers 16 --stats 60s \
                     --stats-one-line --stats-log-level NOTICE |
                     awk '$1 != "="' > "${mismatches}"; then
@@ -255,9 +308,16 @@ spec:
                   fi
                   check_free_space
                   mv -- "${receipt_tmp}" "${receipt}"
+                  cp -- "${identities_tmp}" "${identities}.new"
+                  mv -- "${identities}.new" "${identities}"
+                  if [ "${prior_identities}" = /dev/null ]; then
+                    printf '%s\n' "${run_id}" > "${backup_root}/latest-full.new"
+                    mv -- "${backup_root}/latest-full.new" "${backup_root}/latest-full"
+                  fi
                   printf '%s\n' "${run_id}" > "${backup_root}/latest-success.new"
                   mv -- "${backup_root}/latest-success.new" \
                     "${backup_root}/latest-success"
+                  echo "The run checked $(wc -l < "${checks}" | tr -d ' ') destination files."
                   echo "East Dagster copy verified: ${receipt_files} files; receipt ${run_id}."
               # The copy uses no S3. Only the wrapper's failure-log upload gets these keys,
               # because FAILURE_LOG_HIDE_S3_KEYS removes them from the copy's environment.
@@ -322,7 +382,9 @@ spec:
               persistentVolumeClaim:
                 claimName: map-dagster-artifacts-east-v1
             - name: temporary
+              # A full run with repairs keeps up to six lists of all paths in /tmp. On
+              # December 9 such a list held 147,159 paths in about 26 MB.
               emptyDir:
-                sizeLimit: 64Mi
+                sizeLimit: 512Mi
             - name: scripts-volume
               emptyDir: {}

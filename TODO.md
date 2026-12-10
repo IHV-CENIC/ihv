@@ -44,13 +44,13 @@ done.
         modification time, so a run reads each file once on each side, not three times. A
         destination file with other bytes but the source size and time gets a second copy.
         [Reads](tmp/tasks/dev/dagster-east-reads-1210/README.md)
-  - [WAIT] Record the run time of the first Dagster East copy with one read on each side, and
-    compare it with the 7 hours 42 minutes of December 9. Wait: the run at 04:13 UTC on
-    December 11.
-  - [WAIT] Decide whether the Dagster East copy reuses the hashes of unchanged files from its
-    last receipt. That cuts the two full reads to the changed files, with one full read each
-    week. But then a daily receipt no longer proves every byte on both sides. Wait: the user's
-    choice.
+  - [x] Reuse the hashes of unchanged files from the last verified receipt in the Dagster East
+        copy, as the user chose on December 10. A daily run reads only the files whose
+        destination size or time changed. Every seventh run reads every file on both sides.
+        [Hash reuse](tmp/tasks/dev/dagster-east-reads-1210/README.md#hash-reuse)
+  - [WAIT] Record the run times of the full Dagster East run on December 11 and the first run
+    that reuses hashes on December 12. Compare them with the 7 hours 42 minutes of December 9.
+    Wait: the runs at 04:13 UTC on December 11 and 12.
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
