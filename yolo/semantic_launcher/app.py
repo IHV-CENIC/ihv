@@ -35,17 +35,24 @@ YOLO_FRONTEND = Path(__file__).with_name("yolo.html")
 PROFILE_DIR = Path("/profile")
 
 
-def _profile_files() -> tuple[dict[str, Path], dict[str, str]]:
-    """Resolve profile inputs and record the image worker source when enabled."""
-    source = os.environ.get("SEMANTIC_WORKER_SOURCE", "configmap")
-    if source not in ("configmap", jobs.IMAGE_WORKER_SOURCE):
-        raise ValueError("Unknown semantic worker source")
-    paths = {name: PROFILE_DIR / name for name in ("prompts.json", "labels.json", "worker.py")}
-    if source == jobs.IMAGE_WORKER_SOURCE:
-        jobs.require_pinned_launcher(jobs.IMAGE)
-        paths["worker.py"] = Path(jobs.IMAGE_WORKER_PATH)
-        return paths, {"worker_source": source}
-    return paths, {}
+PROFILE_PARAMETERS = ("prompts.json", "labels.json")
+
+
+def _profile_paths() -> dict[str, Path]:
+    """Return the mounted run parameters and the image-owned worker.
+
+    The profile ConfigMap holds parameters only. The worker code ships in the
+    digest-pinned launcher image, and each GPU Job checks it against its hash.
+
+    Returns:
+        The path of each parameter file and of ``worker.py``.
+
+    Raises:
+        ValueError: If the launcher image is not pinned by digest.
+    """
+    jobs.require_pinned_launcher(jobs.IMAGE)
+    paths = {name: PROFILE_DIR / name for name in PROFILE_PARAMETERS}
+    return {**paths, "worker.py": Path(jobs.IMAGE_WORKER_PATH)}
 
 
 @asynccontextmanager
@@ -60,7 +67,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
 @app.get("/healthz")
 def healthz():
     try:
-        paths, _ = _profile_files()
+        paths = _profile_paths()
     except ValueError as exc:
         raise HTTPException(503, str(exc)) from exc
     if not all(path.is_file() for path in paths.values()):
@@ -265,11 +272,9 @@ def launch(request: Request, body: LaunchRequest):
             body.new_pass and existing["state"] in controller.FINISHED_STATES
         ):
             return existing
-        paths, worker_source = _profile_files()
-        files = {name: path.read_bytes() for name, path in paths.items()}
-        hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
-        if worker_source:
-            del files["worker.py"]
+        contents = {name: path.read_bytes() for name, path in _profile_paths().items()}
+        hashes = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}
+        files = {name: contents[name] for name in PROFILE_PARAMETERS}
         s3 = s3_client()
         model_etag = s3.head_object(Bucket=BUCKET, Key=jobs.MODEL_KEY)["ETag"]
         runtime_etag = s3.head_object(Bucket=BUCKET, Key=jobs.RUNTIME_KEY)["ETag"]
@@ -279,7 +284,7 @@ def launch(request: Request, body: LaunchRequest):
             "gpu_image": jobs.GPU_IMAGE,
             "model_etag": model_etag,
             "runtime_etag": runtime_etag,
-            **worker_source,
+            "worker_source": jobs.IMAGE_WORKER_SOURCE,
         }
         revision = hashlib.sha256(
             json.dumps(revision_source, sort_keys=True).encode()
@@ -300,7 +305,7 @@ def launch(request: Request, body: LaunchRequest):
             "gpu_image": jobs.GPU_IMAGE,
             "model_etag": model_etag,
             "runtime_etag": runtime_etag,
-            **worker_source,
+            "worker_source": jobs.IMAGE_WORKER_SOURCE,
         }
         controller.create_run(spec, files)
         controller.reconcile(identifier)

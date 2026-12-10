@@ -80,6 +80,8 @@ spec:
                   fieldPath: metadata.namespace
             - name: SEMANTIC_LAUNCHER_IMAGE
               value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:99871c17919ba41c64ebf714d4e2e5270cbff20c479347e25671bdb554ab899d
+            # The pinned launcher image predates image-only workers and reads this setting.
+            # Remove it in the same change that pins a newer launcher image.
             - name: SEMANTIC_WORKER_SOURCE
               value: launcher-image
             - name: AWS_EC2_METADATA_DISABLED

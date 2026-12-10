@@ -58,9 +58,7 @@ def test_simultaneous_job_create_accepts_existing_job(monkeypatch, launcher):
     )
 
 
-@pytest.mark.parametrize(
-    "stage", ["inspection", "prepare", "gpu", "gpu-image-worker", "dirt", "import"]
-)
+@pytest.mark.parametrize("stage", ["inspection", "prepare", "gpu", "dirt", "import"])
 def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, launcher):
     """Keep every stage manifest intact through generated Kubernetes models."""
     from yolo.semantic_launcher import kubernetes_runtime as kube
@@ -69,48 +67,38 @@ def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, lau
 
     spec = {
         "id": "a" * 20,
-        "launcher_image": "pinned-launcher",
+        "launcher_image": "registry.example/launcher@sha256:" + "a" * 64,
         "gpu_image": "pinned-gpu",
         "segment_counts": [3, 2],
         "model_etag": "model-etag",
         "runtime_etag": "runtime-etag",
+        "worker_source": "launcher-image",
+        "profile_hashes": {"worker.py": "b" * 64},
     }
-    if stage == "gpu-image-worker":
-        spec.update(
-            launcher_image="registry.example/launcher@sha256:" + "a" * 64,
-            worker_source="launcher-image",
-            profile_hashes={"worker.py": "b" * 64},
-        )
     manifests = {
         "inspection": lambda: jobs.inspection_job("inspect", {"key": "clip.mp4"}, "identity"),
         "prepare": lambda: jobs.prepare_job("prepare", spec),
         "gpu": lambda: jobs.gpu_job("gpu", spec, 2),
-        "gpu-image-worker": lambda: jobs.gpu_job("gpu-image-worker", spec, 2),
         "dirt": lambda: jobs.dirt_job("dirt", spec, [3, 2]),
         "import": lambda: jobs.import_job("import", spec, spec["id"]),
     }
     manifest = manifests[stage]()
-    if stage.startswith("gpu"):
+    if stage == "gpu":
         pod = manifest["spec"]["template"]["spec"]
         args = pod["containers"][0]["args"][0]
-        if stage == "gpu-image-worker":
-            install, fetch = pod["initContainers"]
-            assert install["image"] == spec["launcher_image"]
-            assert {"name": "WORKER_SHA256", "value": "b" * 64} in install["env"]
-            assert fetch["name"] == "fetch-runtime-and-model"
-            assert {"name": "MODEL_ETAG", "value": "model-etag"} in fetch["env"]
-            assert pod["containers"][0]["image"] == spec["gpu_image"]
-            assert "python /image-worker/worker.py" in args
-            assert {
-                "name": "image-worker",
-                "mountPath": "/image-worker",
-                "readOnly": True,
-            } in (pod["containers"][0]["volumeMounts"])
-        else:
-            assert [item["name"] for item in pod["initContainers"]] == [
-                "fetch-runtime-and-model"
-            ]
-            assert "python /scripts/worker.py" in args
+        install, fetch = pod["initContainers"]
+        assert install["image"] == spec["launcher_image"]
+        assert {"name": "WORKER_SHA256", "value": "b" * 64} in install["env"]
+        assert fetch["name"] == "fetch-runtime-and-model"
+        assert {"name": "MODEL_ETAG", "value": "model-etag"} in fetch["env"]
+        assert pod["containers"][0]["image"] == spec["gpu_image"]
+        assert "python /image-worker/worker.py" in args
+        assert "/scripts/worker.py" not in args
+        assert {
+            "name": "image-worker",
+            "mountPath": "/image-worker",
+            "readOnly": True,
+        } in (pod["containers"][0]["volumeMounts"])
     sent = []
     monkeypatch.setattr(kube, "get_job", lambda _: None)
     monkeypatch.setattr(
@@ -126,7 +114,9 @@ def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, lau
 @pytest.mark.parametrize(
     "field, value, message",
     [
-        ("worker_source", "unknown", "Unknown semantic worker source"),
+        ("worker_source", None, "Launch the selection again"),
+        ("worker_source", "configmap", "Launch the selection again"),
+        ("worker_source", "unknown", "Launch the selection again"),
         ("launcher_image", "registry.example/launcher:latest", "digest-pinned"),
         ("profile_hashes", {}, "valid worker checksum"),
     ],
@@ -145,13 +135,15 @@ def test_image_worker_rejects_an_unpinned_run(launcher, field, value, message):
         "worker_source": "launcher-image",
         "profile_hashes": {"worker.py": "b" * 64},
     }
-    spec[field] = value
+    if value is None:
+        del spec[field]
+    else:
+        spec[field] = value
     with pytest.raises(ValueError, match=message):
         jobs.gpu_job("gpu", spec, 1)
 
 
-@pytest.mark.parametrize("worker_source", ["configmap", "launcher-image"])
-def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher, worker_source):
+def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher):
     """Install a Setuptools release that ships pkg_resources before the worker starts.
 
     The SAM3 runtime archive imports pkg_resources in sam3/model_builder.py. Setuptools
@@ -166,7 +158,7 @@ def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher, wo
         "segment_counts": [1],
         "model_etag": "model-etag",
         "runtime_etag": "runtime-etag",
-        "worker_source": worker_source,
+        "worker_source": "launcher-image",
         "profile_hashes": {"worker.py": "b" * 64},
     }
     pod = jobs.gpu_job("gpu", spec, 1)["spec"]["template"]["spec"]
@@ -180,21 +172,9 @@ def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher, wo
     assert pins[0].start() < worker_start.start()
 
 
-@pytest.mark.parametrize(
-    "source, override, expected_profile",
-    [
-        ("configmap", "", "semantic-launcher-profile"),
-        ("configmap", "pinned", "semantic-launcher-profile"),
-        ("launcher-image", "pinned", "semantic-launcher-data"),
-        ("launcher-image", "", "semantic-launcher-data"),
-        (None, "", "semantic-launcher-data"),
-        ("launcher-image", "mutable", None),
-    ],
-)
-def test_launcher_deploy_pairs_profile_and_worker_source(
-    tmp_path, source, override, expected_profile
-):
-    """Deploy the right profile through the release entry point or reject an invalid pin."""
+@pytest.mark.parametrize("override", ["", "pinned", "mutable"])
+def test_launcher_deploy_sends_only_profile_parameters(tmp_path, override):
+    """Deploy the data-only profile through the release entry point or reject a bad pin."""
     root = Path(__file__).resolve().parents[2]
     kubectl = shutil.which("kubectl")
     if kubectl is None:
@@ -232,9 +212,6 @@ def test_launcher_deploy_pairs_profile_and_worker_source(
         "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
         "CVAT_SEMANTIC_LAUNCHER_IMAGE": image,
     }
-    deploy_env.pop("CVAT_SEMANTIC_WORKER_SOURCE", None)
-    if source is not None:
-        deploy_env["CVAT_SEMANTIC_WORKER_SOURCE"] = source
     result = subprocess.run(
         ["bash", str(root / "yolo/scripts/deploy_cvat_semantic_launcher.sh")],
         env=deploy_env,
@@ -242,27 +219,25 @@ def test_launcher_deploy_pairs_profile_and_worker_source(
         text=True,
         timeout=15,
     )
-    if expected_profile is None:
+    if override == "mutable":
         assert result.returncode == 2
         assert "CVAT_SEMANTIC_LAUNCHER_IMAGE" in result.stderr
         assert not profile.exists() and not manifest.exists()
         return
     assert result.returncode == 0, result.stderr
     created = json.loads(profile.read_text())
-    assert created["name"] == expected_profile
-    expected_source = source or "launcher-image"
-    assert created["files"] == ["labels.json", "prompts.json"] + (
-        ["worker.py"] if expected_source == "configmap" else []
-    )
+    assert created == {
+        "name": "semantic-launcher-data",
+        "files": ["labels.json", "prompts.json"],
+    }
     deployment = next(
         x for x in yaml.safe_load_all(manifest.read_text()) if x["kind"] == "Deployment"
     )
     pod = deployment["spec"]["template"]["spec"]
-    assert pod["volumes"][0]["configMap"]["name"] == expected_profile
+    assert pod["volumes"][0]["configMap"]["name"] == "semantic-launcher-data"
     (web,) = pod["containers"]
     env = {setting["name"]: setting.get("value") for setting in web["env"]}
     assert web["image"] == env["SEMANTIC_LAUNCHER_IMAGE"]
-    assert env["SEMANTIC_WORKER_SOURCE"] == expected_source
     if image:
         assert web["image"] == image
     else:

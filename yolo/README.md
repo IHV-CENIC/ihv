@@ -542,13 +542,12 @@ digest in both image fields of `k8s/cvat-semantic-launcher.yaml`, then run
 `scripts/deploy_cvat.sh`. The deploy also adds the CVAT menu entry. The direct gateway serves
 the Nuclio-compatible API that CVAT uses.
 
-The deploy uses the pinned launcher image with a profile that contains prompts and labels. New
-runs record the worker checksum and the launcher image digest. Each GPU Job checks the worker
-checksum before it loads the model. Older runs use their saved profiles.
-
-Set `CVAT_SEMANTIC_WORKER_SOURCE=configmap` to use the retained worker file during rollback.
-Keep a launcher image that supports both sources so saved runs can still retry.
-`CVAT_SEMANTIC_LAUNCHER_IMAGE` can select a different published digest.
+The deploy uses the pinned launcher image with a profile that holds only prompts and labels.
+ConfigMaps carry parameters, and the worker code ships in the launcher image. Each run records
+the worker checksum and the launcher image digest. Each GPU Job copies the worker from that
+image and checks its checksum before it loads the model. A run saved before image-owned workers
+cannot start GPU work again, so launch its selection again. `CVAT_SEMANTIC_LAUNCHER_IMAGE` can
+select a different published digest.
 
 The CVAT deploy uses the pinned operations image for Redis startup and health scripts and
 ClickHouse setup. The deploy checks the rendered chart scripts against the package. The init

@@ -233,15 +233,15 @@ def gpu_job(name: str, spec: dict, parallelism: int) -> dict:
 
     Raises:
         KeyError: If a required run specification field is absent.
-        ValueError: If the run identity or segment counts are invalid.
+        ValueError: If the run identity or segment counts are invalid, or the run
+            has no image-owned worker.
     """
     segment_shards = shards(spec["segment_counts"])
     prefix = output_prefix(spec["id"])
-    source = spec.get("worker_source", "configmap")
-    if source not in ("configmap", IMAGE_WORKER_SOURCE):
-        raise ValueError("Unknown semantic worker source")
-    image_worker = source == IMAGE_WORKER_SOURCE
-    worker = "/image-worker/worker.py" if image_worker else "/scripts/worker.py"
+    if spec.get("worker_source") != IMAGE_WORKER_SOURCE:
+        raise ValueError(
+            f"Run {spec['id']} has no image-owned worker. Launch the selection again."
+        )
     # The SAM3 runtime imports pkg_resources. Setuptools 82.0.0 removed that module, and the
     # December 7 SAM3 image does not include it. Setuptools 81.0.0 is the last release with it.
     script = (
@@ -261,7 +261,7 @@ print(x["stream"],x["start"],x["end"],x["count"])'
 )
 export STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS
 """
-        + f"python {worker}\n"
+        + "python /image-worker/worker.py\n"
     )
     # Shard selection uses fixed code. JSON values contain integers only.
     shard_values = [
@@ -270,10 +270,12 @@ export STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS
     worker_mounts = [
         {"name": "work", "mountPath": "/work"},
         {"name": "script", "mountPath": "/scripts", "readOnly": True},
+        {"name": "image-worker", "mountPath": "/image-worker", "readOnly": True},
     ]
     volumes = [
         {"name": "work", "emptyDir": {"sizeLimit": "20Gi"}},
         {"name": "script", "configMap": {"name": f"semantic-profile-{spec['id']}"}},
+        {"name": "image-worker", "emptyDir": {"sizeLimit": "1Mi"}},
     ]
     pod: dict = {
         "affinity": {
@@ -352,12 +354,7 @@ test -s /work/sam3-runtime.tar.gz && test -s /work/sam3.pt"""
         ],
         "volumes": volumes,
     }
-    if image_worker:
-        pod["initContainers"].insert(0, _worker_installer(spec))
-        volumes.append({"name": "image-worker", "emptyDir": {"sizeLimit": "1Mi"}})
-        worker_mounts.append(
-            {"name": "image-worker", "mountPath": "/image-worker", "readOnly": True}
-        )
+    pod["initContainers"].insert(0, _worker_installer(spec))
     return _job_manifest(
         name,
         pod,

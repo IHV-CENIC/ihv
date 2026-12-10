@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+- Made the semantic launcher take its GPU worker only from its digest-pinned image. ConfigMaps
+  now carry only parameters, as the Kubernetes ConfigMap guidance describes. The launcher, the
+  GPU Job builder, and `yolo/scripts/deploy_cvat_semantic_launcher.sh` no longer have a
+  `configmap` worker source. A saved run without an image-owned worker cannot start GPU work
+  again, so launch its selection again. The current launcher image still reads
+  `SEMANTIC_WORKER_SOURCE`, so the manifest keeps that setting. Rebuild the CVAT semantic
+  launcher image, then pin it and remove the setting in one change.
 - Made `WATCHDOG_MODE` required for the InfluxDB watchdog and removed the combined `all` mode.
   Every CronJob already sets `service` or `snapshots`, in the repo and in the live namespace.
   No caller used the `all` default. A missing or unknown mode now fails before any check

@@ -17,10 +17,12 @@ def run_spec():
         "id": "a" * 20,
         "streams": [0, 1],
         "source": {"key": "IHV/SORTED/clip.mp4"},
-        "launcher_image": "launcher@sha256:pinned",
+        "launcher_image": "registry.example/launcher@sha256:" + "a" * 64,
         "gpu_image": "gpu@sha256:pinned",
         "model_etag": '"model"',
         "runtime_etag": '"runtime"',
+        "worker_source": "launcher-image",
+        "profile_hashes": {"worker.py": "b" * 64},
     }
 
 
