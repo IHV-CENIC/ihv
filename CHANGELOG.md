@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- `k8s/diagnostics/prometheus_query.py` runs named query sets from
+  `k8s/diagnostics/query_sets/`, with `--param` values, `--since` ranges, and runs of samples
+  at or above a threshold. `k8s/diagnostics/prometheus_rule_health.py` reports the health of
+  named rule groups. Seven query sets replace 20 one-off incident scripts. The memory dead-man,
+  resource sizing, and alert cause records name each removed script and the command that
+  repeats its check.
 - `regional-s3-artifacts-central` now runs the s3-mirror build from `398ca247`, so its repair
   uses the shared exact-version checks. The live CronJob took the same pin on December 10.
 - The nightly sorter runs `ihv-sort-unsorted@sha256:0310908c…`, built by pipeline 97100 with

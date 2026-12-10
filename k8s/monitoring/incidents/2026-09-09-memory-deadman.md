@@ -91,3 +91,48 @@ bridge also observed zero firing IHV alert series.
 Python tests and 120 Dagster tests, plus the repository lint, build, shell, and JavaScript
 checks. The PromQL replay ran with Prometheus 3.5.0. The deployed manifests match the
 repository.
+
+## Diagnostic commands
+
+The `k8s/diagnostics/ihv_alert/` scripts collected this evidence. Commit `4c176d03` holds them.
+NRP Prometheus keeps about one week of data. The commands below repeat each check on recent
+data. The September values exist only in this record.
+
+- `average_utilization.py` read the 1-hour and 24-hour averages of the TimescaleDB container.
+  Use the `workload_usage` query set with `window=1h` or `window=24h`.
+- `memory_timeline.py` read memory, file cache, CPU, and disk use for 24 hours.
+  `check_memory_pressure.py` read the current memory pressure and the 1-hour rate of memory
+  limit hits. Use the `container_memory` query set for both.
+- `cache_step.py` read memory and file cache from 08:30 to 10:00 UTC on September 9, at
+  15-minute steps. Use the `container_memory` query set with `--start`, `--end`, and
+  `--step 15m`. The script also counted the forwarded points for each hour in a saved bridge
+  log. That log was local evidence.
+- `check_live.py` read the working-set ratio and the cache-adjusted ratio at 09:39:24 UTC. The
+  cache-adjusted recording rule did not exist until 16:54 UTC. The script therefore evaluated
+  the rule `expr` from `k8s/monitoring/thingsboard-influxdb-alerts.yaml`. Both recording rules
+  exist now, so the commands below read the recorded series. The script also read the state of
+  both alerts and the age of the dead-man CronJob.
+- `check_recovery.py` read the two alert rules, the dead-man CronJob status, and the bridge
+  state of both alerts. The rules are in the `ihv-thingsboard-influxdb.resources` and
+  `ihv-cronjobs.reliability` groups. The bridge keeps its state in the annotations of the
+  `ihv-prometheus-alert-email` CronJob.
+
+```sh
+selector='namespace="nrp-thingsboard",pod="thingsboard-timescaledb-0",container="postgres"'
+python -m k8s.diagnostics.prometheus_query --query-set container_memory \
+  --param "selector=$selector" --since 24h --step 5m --output tmp/timescaledb-memory.json
+python -m k8s.diagnostics.prometheus_query --query-set workload_usage \
+  --param "selector=$selector" --param window=24h --output tmp/timescaledb-usage.json
+python -m k8s.diagnostics.prometheus_query --output tmp/timescaledb-adjusted-ratio.json \
+  --query 'ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio'
+python -m k8s.diagnostics.prometheus_query --output tmp/timescaledb-working-set-ratio.json \
+  --query "ihv_nrp_thingsboard:container_memory_limit_utilization:ratio{$selector}"
+python -m k8s.diagnostics.prometheus_query --output tmp/memory-deadman-alerts.json \
+  --query 'ALERTS{namespace="nrp-thingsboard",alertname=~"IHVWorkloadMemoryWarning|IHVChirpStackArchiveDeadmanStale"}'
+python -m k8s.diagnostics.prometheus_query --output tmp/deadman-age.json \
+  --query 'ihv:cronjob_last_success_age_seconds:max{cronjob="ihv-chirpstack-archive-deadman"}'
+python -m k8s.diagnostics.prometheus_rule_health --output tmp/memory-deadman-rules.json \
+  --group ihv-thingsboard-influxdb.resources --group ihv-cronjobs.reliability
+kubectl -n nrp-thingsboard get cronjob ihv-chirpstack-archive-deadman \
+  ihv-prometheus-alert-email -o json > tmp/memory-deadman-cronjobs.json
+```

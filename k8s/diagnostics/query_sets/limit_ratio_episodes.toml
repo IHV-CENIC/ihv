@@ -1,0 +1,6 @@
+description = "Memory and CPU use of one container as a fraction of its limits, with each run at or above 70 percent."
+episodes_above = 0.70
+
+[queries]
+memory_ratio = 'max(container_memory_working_set_bytes{$selector,image!=""}) / max(kube_pod_container_resource_limits{$selector,resource="memory"})'
+cpu_ratio = 'sum(rate(container_cpu_usage_seconds_total{$selector,image!=""}[5m])) / max(kube_pod_container_resource_limits{$selector,resource="cpu"})'

@@ -1,0 +1,13 @@
+description = "Memory, cache, CPU, disk I/O, and memory pressure of one container."
+
+[queries]
+working_set_GiB = 'max(container_memory_working_set_bytes{$selector,image!=""}) / 1073741824'
+usage_GiB = 'max(container_memory_usage_bytes{$selector,image!=""}) / 1073741824'
+active_file_GiB = 'max(container_memory_total_active_file_bytes{$selector,image!=""}) / 1073741824'
+inactive_file_GiB = 'max(container_memory_total_inactive_file_bytes{$selector,image!=""}) / 1073741824'
+rss_MiB = 'max(container_memory_rss{$selector,image!=""}) / 1048576'
+cpu_cores = 'sum(rate(container_cpu_usage_seconds_total{$selector,image!=""}[5m]))'
+read_MiB_s = 'sum(rate(container_fs_reads_bytes_total{$selector,image!=""}[5m])) / 1048576'
+write_MiB_s = 'sum(rate(container_fs_writes_bytes_total{$selector,image!=""}[5m])) / 1048576'
+memory_failcnt_rate = 'rate(container_memory_failcnt{$selector}[1h])'
+memory_pressure = '{$selector,__name__=~"container_pressure_memory_.*"}'

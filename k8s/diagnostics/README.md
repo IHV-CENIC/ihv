@@ -1,19 +1,68 @@
 # Kubernetes diagnostics
 
-Run read-only Prometheus queries with an explicit report path:
+Run each command from the repository root. Each Prometheus command writes one JSON report to
+the path that you give. It checks for an API success response before it writes the report. Help
+and option errors do not contact Prometheus.
+
+## Prometheus queries
+
+Run one read-only query:
 
 ```sh
-python k8s/diagnostics/prometheus_query.py \
+python -m k8s.diagnostics.prometheus_query \
   --query 'up{namespace="nrp-thingsboard"}' \
   --output tmp/prometheus-up.json
 ```
 
-For a range query, supply both `--start` and `--end`. Each accepts a Unix timestamp or an RFC
-3339 timestamp. Use `--step` for the resolution, `--url` for another Prometheus server, and
-`--timeout` for the HTTP timeout in seconds.
+For a range query, give `--since` with a duration such as `24h`, or give both `--start` and
+`--end`. Each time is a Unix timestamp or an RFC 3339 timestamp. Use `--step` for the
+resolution, in seconds or as a duration such as `1m30s`. Use `--time` to evaluate an instant
+query at an earlier time. Use `--url` for another Prometheus server and `--timeout` for the
+HTTP timeout in seconds. NRP Prometheus keeps about one week of data, so a time more than one
+week ago returns no series.
 
-The helper checks for an API success response before it writes the report. Help and option
-validation do not contact Prometheus.
+## Query sets
+
+A query set is a TOML file in [query_sets/](query_sets/) that names a group of PromQL
+expressions. Its placeholders, such as `$selector`, take values from `--param NAME=VALUE`. The
+`[parameters]` table of the file gives defaults. The command stops before it contacts
+Prometheus when a placeholder has no value, or when a value names no placeholder.
+
+| Query set               | Measures                                                                        | Parameters and defaults                                    |
+| ----------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `container_memory`      | Memory, file cache, CPU, disk I/O, and memory pressure                          | `selector`                                                 |
+| `workload_usage`        | Average and peak CPU and memory of each container                               | `selector`, `window=72h`, `resolution=1m`                  |
+| `workload_limit_ratio`  | Use against the CPU and memory limits of each container                         | `selector`, `window=1h`, `resolution=5m`, `threshold=0.70` |
+| `limit_ratio_episodes`  | Each run at or above 70% of the limits, for a range query                       | `selector`                                                 |
+| `gpu_allocation`        | GPU limits now and in a window, and the average GPU use                         | `selector`, `window=72h`                                   |
+| `pod_placement`         | The node and UID of each Pod                                                    | `selector`, `window=2h`                                    |
+| `pod_utilization_rules` | Series counts of the pod utilization recording rules, and pending IHVPod alerts | None                                                       |
+
+A `selector` is a list of label matchers, for example
+`namespace="nrp-thingsboard",pod="influxdb-standby-0",container="influxdb2"`. The report holds
+the parameters, each filled expression, and each result.
+
+```sh
+python -m k8s.diagnostics.prometheus_query --query-set limit_ratio_episodes \
+  --param 'selector=namespace="nrp-thingsboard",pod="influxdb-standby-0",container="influxdb2"' \
+  --since 72h --step 5m --output tmp/influx-standby-episodes.json
+```
+
+## Rule health
+
+After a PrometheusRule change, check its rule groups:
+
+```sh
+python -m k8s.diagnostics.prometheus_rule_health \
+  --group ihv-pod-resource-utilization --output tmp/rule-health.json
+```
+
+The command exits 1 when a named group is missing, or when one of its rules reports an error.
+
+The [incident records](../monitoring/incidents/) name each retired incident script and the
+command or query that repeats its check.
+
+## Other scripts
 
 Other retained scripts preserve specialized incident procedures. Some contain fixed inputs or
 change live resources. Review the script and its inputs before running it.

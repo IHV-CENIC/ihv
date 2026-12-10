@@ -146,3 +146,73 @@ The final `direnv exec . make all` passed with
 tests and 122 Dagster tests, plus formatting, lint, type, build, shell, JavaScript, and
 manifest checks. The separate PostgreSQL runtime suite passed all 20 tests. The new incident
 record also passed Markdown checks. `git diff --check` passed.
+
+## Diagnostic commands
+
+The `k8s/diagnostics/ihv_row_audit/` scripts reviewed workload use for these alerts. Commit
+`4c176d03` holds them. NRP Prometheus keeps about one week of data. The commands below repeat
+each check on recent data.
+
+- `workload_utilization.py` compared the 1-hour use of each container in `ihv-cenic` and
+  `nrp-thingsboard` with its limits. Use the `workload_limit_ratio` query set with `window=1h`
+  and `resolution=1m`. For the raw 1-hour averages, use the `workload_usage` query set with
+  `window=1h`. The script also read the firing IHV alerts.
+- `workload_utilization_72h.py` made the same comparison over 72 hours at 5-minute steps. Use
+  the `workload_limit_ratio` query set with `window=72h`.
+- `high_utilization_episodes.py` found the runs at or above 70% for each container in the
+  table, at 5-minute steps. Use the `limit_ratio_episodes` query set with `--since 72h` and
+  `--step 5m`.
+- `high_utilization_episodes_fine.py` did the same at 30-second steps. It also printed the
+  average, the peak, and the minutes above 70% for the full range. Use `--step 30s`, and
+  calculate those values from the saved results.
+
+| Resource       | Namespace         | Pod                                                      | Container    |
+| -------------- | ----------------- | -------------------------------------------------------- | ------------ |
+| Memory         | `nrp-thingsboard` | `influxdb-standby-0`                                     | `influxdb2`  |
+| CPU            | `ihv-cenic`       | `cvat-clickhouse-shard0-0`                               | `clickhouse` |
+| Memory and CPU | `ihv-cenic`       | `ihv-s3-to-cephfs-nightly-manual-permissions-0908-sdz8p` | `sync`       |
+
+```sh
+namespaces='namespace=~"ihv-cenic|nrp-thingsboard"'
+python -m k8s.diagnostics.prometheus_query --query-set workload_limit_ratio \
+  --param "selector=$namespaces" --param window=72h --output tmp/workload-limit-ratio.json
+python -m k8s.diagnostics.prometheus_query --query-set limit_ratio_episodes \
+  --param 'selector=namespace="nrp-thingsboard",pod="influxdb-standby-0",container="influxdb2"' \
+  --since 72h --step 5m --output tmp/influxdb-standby-episodes.json
+python -m k8s.diagnostics.prometheus_query --output tmp/ihv-firing-alerts.json \
+  --query "ALERTS{$namespaces,alertstate=\"firing\",team=\"ihv\"}"
+```
+
+Three scripts read other sources:
+
+- `current_workloads.py` listed Pod phase, readiness, and owners. Use
+  `kubectl get pods -o json` in each namespace.
+- `compare_fields.py` compared the counts for February 1, 2026 in `telemetry.bridge_points` and
+  in the InfluxDB `ihv` bucket. Run the SQL query with `psql -v org="$INFLUXDB_ORG"`, and run
+  the first Flux query.
+- `measurement_inventory.py` listed the InfluxDB measurements with the second Flux query.
+
+```sql
+select measurement_name, count(*) from telemetry.bridge_points
+where organization = :'org' and bucket = 'ihv'
+  and time >= '2026-02-01T00:00:00Z' and time < '2026-02-02T00:00:00Z'
+group by measurement_name order by count(*) desc;
+```
+
+```flux
+from(bucket: "ihv")
+  |> range(start: 2026-02-01T00:00:00Z, stop: 2026-02-02T00:00:00Z)
+  |> count()
+  |> group(columns: ["_measurement", "_field"])
+  |> sum()
+```
+
+```flux
+import "influxdata/influxdb/schema"
+
+schema.measurements(bucket: "ihv", start: 2026-01-22T00:00:00Z)
+```
+
+The bounded reverse repair in
+[the InfluxDB runtime](../../../sensors/influxdb/runtime/README.md#bounded-reverse-repair) now
+compares bucket row counts on each pass.

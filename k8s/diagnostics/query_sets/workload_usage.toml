@@ -1,0 +1,14 @@
+description = "Average and peak CPU and memory of each matching container over a window."
+
+[parameters]
+window = "72h"
+resolution = "1m"
+
+[queries]
+cpu_cores_avg = 'avg_over_time((sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{$selector,container!="",image!=""}[5m])))[$window:$resolution])'
+cpu_cores_peak = 'max_over_time((sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{$selector,container!="",image!=""}[5m])))[$window:$resolution])'
+working_set_bytes_avg = 'avg_over_time((max by (namespace, pod, container) (container_memory_working_set_bytes{$selector,container!="",image!=""}))[$window:$resolution])'
+working_set_bytes_peak = 'max_over_time((max by (namespace, pod, container) (container_memory_working_set_bytes{$selector,container!="",image!=""}))[$window:$resolution])'
+usage_bytes_avg = 'avg_over_time((max by (namespace, pod, container) (container_memory_usage_bytes{$selector,container!="",image!=""}))[$window:$resolution])'
+usage_bytes_peak = 'max_over_time((max by (namespace, pod, container) (container_memory_usage_bytes{$selector,container!="",image!=""}))[$window:$resolution])'
+active_file_bytes_avg = 'avg_over_time((max by (namespace, pod, container) (container_memory_total_active_file_bytes{$selector,container!="",image!=""}))[$window:$resolution])'

@@ -1,0 +1,7 @@
+description = "The node and UID of each matching pod seen in a window."
+
+[parameters]
+window = "2h"
+
+[queries]
+pod_info = 'last_over_time(kube_pod_info{$selector}[$window])'

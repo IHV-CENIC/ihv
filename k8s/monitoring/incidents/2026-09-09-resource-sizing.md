@@ -90,3 +90,51 @@ TimescaleDB became ready with requests and limits of 1 CPU and 16 GiB RAM. Its m
 limit was 17,179,869,184 bytes. The main backfill checkpoint advanced after the restart at
 18:38:14 UTC. The archive dead-man continued to complete successful checks after recovery. The
 S3 sync resource change is ready for the next scheduled job; no extra data sync was started.
+
+## Diagnostic commands
+
+The `k8s/diagnostics/ihv_rightsize/` and `ihv_util_alerts/` scripts collected this evidence.
+Commit `4c176d03` holds them. NRP Prometheus keeps about one week of data. The commands below
+repeat each check on recent data.
+
+- `absolute.py` read the 72-hour average and peak of CPU, working set, and total memory for the
+  Pods in the selector below. Use the `workload_usage` query set. Its defaults are the 72-hour
+  window and one-minute samples.
+- `gpu.py` read the GPU limits and use in `ihv-cenic` and `nrp-thingsboard`. Use the
+  `gpu_allocation` query set.
+- `placement.py` read the node of `influxdb-standby-0` and the `hub-` Pods. Use the
+  `pod_placement` query set.
+- `verify_live.py` checked the `ihv-pod-resource-utilization` and
+  `ihv-thingsboard-influxdb.resources` rule groups and their recording rules. Use
+  `prometheus_rule_health.py` with both groups and the `pod_utilization_rules` query set.
+
+```sh
+pods='hub-.*|proxy-.*|qdrant-0|map-postgis-0|thingsboard-timescaledb-0|influxdb-standby-0|ihv-s3-to-cephfs-nightly.*'
+python -m k8s.diagnostics.prometheus_query --query-set workload_usage \
+  --param "selector=namespace=~\"ihv-cenic|nrp-thingsboard\",pod=~\"$pods\"" \
+  --output tmp/rightsize-usage.json
+python -m k8s.diagnostics.prometheus_query --query-set gpu_allocation \
+  --param 'selector=namespace=~"ihv-cenic|nrp-thingsboard"' --output tmp/rightsize-gpu.json
+python -m k8s.diagnostics.prometheus_query --query-set pod_placement \
+  --param 'selector=namespace=~"ihv-cenic|nrp-thingsboard",pod=~"influxdb-standby-0|hub-.*"' \
+  --output tmp/rightsize-placement.json
+python -m k8s.diagnostics.prometheus_rule_health --output tmp/rightsize-rules.json \
+  --group ihv-pod-resource-utilization --group ihv-thingsboard-influxdb.resources
+python -m k8s.diagnostics.prometheus_query --query-set pod_utilization_rules \
+  --output tmp/rightsize-recording-rules.json
+```
+
+Three scripts read other sources:
+
+- `inventory.py` listed the resource fields of each controller in `ihv-cenic` and
+  `nrp-thingsboard`. Use `kubectl get deployment,statefulset,cronjob -o json` in each
+  namespace.
+- `health.py` made direct HTTP checks from a Pod in the cluster. It read
+  `http://qdrant.ihv-cenic.svc.cluster.local:6333/readyz`,
+  `http://map-sensor-ingestion.ihv-cenic.svc.cluster.local:8080/readyz`, and
+  `http://influxdb-standby.nrp-thingsboard.svc.cluster.local:80/health`.
+- `database_health.py` confirmed that the backfill checkpoint advanced. It ran this query:
+
+```sql
+select bucket, watermark, advanced_at from telemetry.bridge_targets order by bucket;
+```

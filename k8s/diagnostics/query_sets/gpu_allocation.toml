@@ -1,0 +1,9 @@
+description = "GPU limits that matching pods hold now and over a window, and the average GPU use."
+
+[parameters]
+window = "72h"
+
+[queries]
+allocated = 'kube_pod_container_resource_limits{$selector,resource=~".*gpu.*"} > 0'
+allocated_in_window = 'max_over_time(kube_pod_container_resource_limits{$selector,resource=~".*gpu.*"}[$window]) > 0'
+utilization_avg = 'avg_over_time(DCGM_FI_DEV_GPU_UTIL{$selector}[$window])'

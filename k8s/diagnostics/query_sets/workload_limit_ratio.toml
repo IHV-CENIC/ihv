@@ -1,0 +1,20 @@
+description = "Use of each matching container against its CPU and memory limits over a window."
+
+[parameters]
+window = "1h"
+resolution = "5m"
+threshold = "0.70"
+
+[queries]
+memory_limit_bytes = 'max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="memory"})'
+memory_bytes_now = 'max by (namespace, pod, container) (container_memory_working_set_bytes{$selector,container!="",image!=""})'
+memory_ratio_avg = 'avg_over_time((max by (namespace, pod, container) (container_memory_working_set_bytes{$selector,container!="",image!=""}) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="memory"}) > 0))[$window:$resolution])'
+memory_ratio_peak = 'max_over_time((max by (namespace, pod, container) (container_memory_working_set_bytes{$selector,container!="",image!=""}) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="memory"}) > 0))[$window:$resolution])'
+memory_ratio_samples = 'count_over_time((max by (namespace, pod, container) (container_memory_working_set_bytes{$selector,container!="",image!=""}) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="memory"}) > 0))[$window:$resolution])'
+memory_ratio_high_samples = 'sum_over_time((max by (namespace, pod, container) (container_memory_working_set_bytes{$selector,container!="",image!=""}) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="memory"}) > 0) >= bool $threshold)[$window:$resolution])'
+cpu_limit_cores = 'max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="cpu"})'
+cpu_cores_now = 'sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{$selector,container!="",image!=""}[5m]))'
+cpu_ratio_avg = 'avg_over_time((sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{$selector,container!="",image!=""}[5m])) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="cpu"}) > 0))[$window:$resolution])'
+cpu_ratio_peak = 'max_over_time((sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{$selector,container!="",image!=""}[5m])) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="cpu"}) > 0))[$window:$resolution])'
+cpu_ratio_samples = 'count_over_time((sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{$selector,container!="",image!=""}[5m])) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="cpu"}) > 0))[$window:$resolution])'
+cpu_ratio_high_samples = 'sum_over_time((sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{$selector,container!="",image!=""}[5m])) / (max by (namespace, pod, container) (kube_pod_container_resource_limits{$selector,resource="cpu"}) > 0) >= bool $threshold)[$window:$resolution])'

@@ -1,0 +1,8 @@
+description = "Series counts of the pod utilization recording rules, and pending IHVPod alerts."
+
+[queries]
+running = 'count by (namespace) (ihv:pod_running:bool)'
+memory_eligible = 'count by (namespace) (ihv:pod_memory_eligible:bytes)'
+cpu_eligible = 'count by (namespace) (ihv:pod_cpu_eligible:cores)'
+memory_request_use = 'count by (namespace) (ihv:pod_memory_request_use:ratio)'
+pending_alerts = 'ALERTS{team="ihv",alertname=~"IHVPod.*",alertstate="pending"}'

@@ -3,6 +3,8 @@
 from io import BytesIO
 import json
 from pathlib import Path
+import shutil
+import subprocess
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -41,8 +43,13 @@ def test_query_saves_response(tmp_path: Path, monkeypatch, range_args: list[str]
     assert json.loads(output.read_text()) == payload
 
 
-def test_incomplete_range_cannot_send_request(tmp_path: Path, monkeypatch) -> None:
-    """Reject a partial time range before any network request or output mutation."""
+@pytest.mark.parametrize(
+    "extra",
+    [["--start", "100"], ["--param", "selector=x"], ["--timeout", "0"]],
+    ids=["start-only", "param", "zero-timeout"],
+)
+def test_invalid_query_options_send_no_request(tmp_path: Path, monkeypatch, extra) -> None:
+    """Reject a partial range or a query-set value before any request or output change."""
 
     def unexpected_request(*args, **kwargs):
         pytest.fail("invalid options must not contact Prometheus")
@@ -50,9 +57,37 @@ def test_incomplete_range_cannot_send_request(tmp_path: Path, monkeypatch) -> No
     monkeypatch.setattr(prometheus_query, "urlopen", unexpected_request)
     output = tmp_path / "query.json"
     with pytest.raises(SystemExit) as error:
-        prometheus_query.main(["--query", "up", "--output", str(output), "--start", "100"])
+        prometheus_query.main(["--query", "up", "--output", str(output), *extra])
     assert error.value.code == 2
     assert not output.exists()
+
+
+def test_since_with_one_query_reads_a_range(tmp_path: Path, monkeypatch) -> None:
+    """``--since`` gives one expression a range that ends at the current second."""
+    monkeypatch.setattr(prometheus_query.time, "time", lambda: 10_000.5)
+    calls = _recording(monkeypatch, {"status": "success", "data": {"result": []}})
+    output = tmp_path / "query.json"
+    arguments = ["--query", "up", "--since", "1m30s", "--step", "0.5", "--output", str(output)]
+    assert prometheus_query.main(arguments) == 0
+    assert calls[0].path == "/api/v1/query_range"
+    query = parse_qs(calls[0].query)
+    assert (query["start"], query["end"], query["step"]) == (["9910"], ["10000"], ["0.5"])
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("300", 300), ("0.5", 0.5), ("5m", 300), ("1m30s", 90), ("1d2h", 93_600), ("500ms", 0.5)],
+)
+def test_seconds_reads_prometheus_steps_and_durations(text: str, expected: float) -> None:
+    """Each form that Prometheus accepts as a step gives its length in seconds."""
+    assert prometheus_query.seconds(text) == expected
+
+
+@pytest.mark.parametrize("text", ["", "0", "0s", "-1", "5x", "1s1h", "inf", "nan"])
+def test_seconds_rejects_empty_and_invalid_lengths(text: str) -> None:
+    """A zero, negative, infinite, or malformed length is not a duration."""
+    with pytest.raises(ValueError, match="invalid duration"):
+        prometheus_query.seconds(text)
 
 
 def test_api_error_preserves_existing_report(tmp_path: Path, monkeypatch) -> None:
@@ -67,3 +102,183 @@ def test_api_error_preserves_existing_report(tmp_path: Path, monkeypatch) -> Non
     with pytest.raises(ValueError, match="did not return success"):
         prometheus_query.main(["--query", "up", "--output", str(output)])
     assert output.read_text() == "previous report"
+
+
+def _recording(monkeypatch, payload: dict) -> list:
+    calls: list = []
+
+    def request(url: str, *, timeout: int) -> BytesIO:
+        calls.append(urlsplit(url))
+        return BytesIO(json.dumps(payload).encode())
+
+    monkeypatch.setattr(prometheus_query, "urlopen", request)
+    return calls
+
+
+QUERY_SET = """
+description = "Example set."
+episodes_above = 0.5
+
+[parameters]
+window = "1h"
+
+[queries]
+usage = 'max(usage{$selector}[$window])'
+limit = 'max(limit{$selector})'
+"""
+
+
+def test_query_set_fills_placeholders_and_saves_one_report(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A query-set report names each filled expression with its own result."""
+    query_set = tmp_path / "example.toml"
+    query_set.write_text(QUERY_SET)
+    data = {"resultType": "vector", "result": []}
+    calls = _recording(monkeypatch, {"status": "success", "data": data})
+    output = tmp_path / "report.json"
+    arguments = ["--query-set", str(query_set), "--param", 'selector=pod="a"']
+    arguments += ["--param", "window=6h", "--time", "100", "--output", str(output)]
+    assert prometheus_query.main(arguments) == 0
+
+    sent = {parse_qs(url.query)["query"][0]: parse_qs(url.query) for url in calls}
+    assert set(sent) == {'max(usage{pod="a"}[6h])', 'max(limit{pod="a"})'}
+    assert all(url.path == "/api/v1/query" for url in calls)
+    assert all(query["time"] == ["100"] for query in sent.values())
+    report = json.loads(output.read_text())
+    assert report["query_set"] == "example"
+    assert report["parameters"] == {"window": "6h", "selector": 'pod="a"'}
+    assert report["results"] == {"usage": data, "limit": data}
+    assert "episodes" not in report
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        [],
+        ["--param", 'selector=pod="a"', "--param", "windw=6h"],
+        ["--param", "selector"],
+        ["--param", 'selector=pod="a"', "--since", "1h", "--start", "1", "--end", "2"],
+        ["--param", 'selector=pod="a"', "--since", "1h", "--time", "100"],
+        ["--param", 'selector=pod="a"', "--since", "0h"],
+    ],
+    ids=["missing", "unknown", "malformed", "since-and-start", "range-and-time", "zero-since"],
+)
+def test_invalid_query_set_options_send_no_request(tmp_path: Path, monkeypatch, extra) -> None:
+    """Each option or placeholder error stops the command before Prometheus or the report."""
+
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("invalid options must not contact Prometheus")
+
+    monkeypatch.setattr(prometheus_query, "urlopen", unexpected_request)
+    query_set = tmp_path / "example.toml"
+    query_set.write_text(QUERY_SET)
+    output = tmp_path / "report.json"
+    with pytest.raises(SystemExit) as error:
+        prometheus_query.main(["--query-set", str(query_set), "--output", str(output), *extra])
+    assert error.value.code == 2
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "text",
+    ['description = "No queries."', "[queries]", "[queries]\nusage = 1"],
+    ids=["no-table", "empty-table", "not-a-string"],
+)
+def test_query_set_without_string_queries_sends_no_request(
+    tmp_path: Path, monkeypatch, text: str
+) -> None:
+    """A set file without a ``[queries]`` table of strings is a usage error."""
+    monkeypatch.setattr(prometheus_query, "urlopen", lambda *a, **k: pytest.fail("no request"))
+    query_set = tmp_path / "example.toml"
+    query_set.write_text(text)
+    output = tmp_path / "report.json"
+    with pytest.raises(SystemExit) as error:
+        prometheus_query.main(["--query-set", str(query_set), "--output", str(output)])
+    assert error.value.code == 2
+    assert not output.exists()
+
+
+def test_since_reads_a_range_that_ends_now(tmp_path: Path, monkeypatch) -> None:
+    """``--since`` asks for the given duration up to the current second, with episodes."""
+    query_set = tmp_path / "example.toml"
+    query_set.write_text(QUERY_SET)
+    monkeypatch.setattr(prometheus_query.time, "time", lambda: 10_000.5)
+    series = {"metric": {"pod": "a"}, "values": [[9_400, "0.6"], [9_700, "0.2"]]}
+    data = {"resultType": "matrix", "result": [series]}
+    calls = _recording(monkeypatch, {"status": "success", "data": data})
+    output = tmp_path / "report.json"
+    arguments = ["--query-set", str(query_set), "--param", 'selector=pod="a"']
+    arguments += ["--since", "1h", "--step", "5m", "--output", str(output)]
+    assert prometheus_query.main(arguments) == 0
+
+    assert all(url.path == "/api/v1/query_range" for url in calls)
+    query = parse_qs(calls[0].query)
+    assert (query["start"], query["end"], query["step"]) == (["6400"], ["10000"], ["5m"])
+    report = json.loads(output.read_text())
+    assert report["episodes"]["usage"] == [
+        {
+            "metric": {"pod": "a"},
+            "episodes": [
+                {
+                    "first": "1970-01-01T02:36:40+00:00",
+                    "last": "1970-01-01T02:36:40+00:00",
+                    "minutes": 5.0,
+                    "peak": 0.6,
+                }
+            ],
+        }
+    ]
+
+
+def test_episodes_split_on_low_samples_and_gaps() -> None:
+    """A run ends at a sample below the threshold or at a gap longer than one step."""
+    values = [[0, "0.8"], [60, "0.9"], [120, "0.1"], [180, "0.7"], [360, "0.75"], [420, "NaN"]]
+    runs = prometheus_query.episodes(values, 0.7, 60)
+    assert [(run["first"][11:19], run["minutes"], run["peak"]) for run in runs] == [
+        ("00:00:00", 2.0, 0.9),
+        ("00:03:00", 1.0, 0.7),
+        ("00:06:00", 1.0, 0.75),
+    ]
+
+
+def test_failed_query_in_a_set_preserves_existing_report(tmp_path: Path, monkeypatch) -> None:
+    """One failed expression leaves the earlier report in place."""
+    query_set = tmp_path / "example.toml"
+    query_set.write_text(QUERY_SET)
+    responses = iter([b'{"status":"success","data":{"result":[]}}', b'{"status":"error"}'])
+    monkeypatch.setattr(prometheus_query, "urlopen", lambda *a, **k: BytesIO(next(responses)))
+    output = tmp_path / "report.json"
+    output.write_text("previous report")
+    with pytest.raises(ValueError, match="did not return success"):
+        prometheus_query.main(
+            ["--query-set", str(query_set), "--param", "selector=x", "--output", str(output)]
+        )
+    assert output.read_text() == "previous report"
+
+
+@pytest.mark.parametrize(
+    "path", sorted(prometheus_query.QUERY_SETS.glob("*.toml")), ids=lambda path: path.stem
+)
+def test_each_shipped_query_set_is_valid_promql(path: Path, tmp_path: Path) -> None:
+    """Every shipped set describes itself, fills from a selector, and parses in promtool."""
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required to parse the shipped query sets"
+    items = ['selector=namespace="example"'] if "$selector" in path.read_text() else []
+    loaded = prometheus_query.load_query_set(str(path), items)
+    assert loaded.description
+    # promtool parses a rule expression only inside a rules file.
+    rules = [
+        {"record": f"ihv_query_set:{name}", "expr": expression}
+        for name, expression in loaded.queries.items()
+    ]
+    rules_file = tmp_path / "rules.yaml"
+    rules_file.write_text(json.dumps({"groups": [{"name": path.stem, "rules": rules}]}))
+    result = subprocess.run(
+        [promtool, "check", "rules", str(rules_file)],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

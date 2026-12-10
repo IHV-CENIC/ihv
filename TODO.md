@@ -452,13 +452,19 @@ done.
       it in the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to
       2026-09-05, and `CHANGELOG.md` starts at 2026-09-06.
 
-- [WAIT] Decide whether to retire two groups of manual tools that the second simplify pass
-  found. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md) Wait: the user decides for each
-  group.
-  - The manual sorted-alignment command (about 600 lines). Confirm that the live S3 inventory
-    planning and the plan-here, run-elsewhere scripts are unused.
-  - The one-off `k8s/diagnostics` incident scripts (about 2,200 lines). The folder README keeps
-    them on purpose.
+- [WAIT] Decide whether to retire the manual sorted-alignment command (about 600 lines) that
+  the second simplify pass found. Confirm that the live S3 inventory planning and the
+  plan-here, run-elsewhere scripts are unused.
+  [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md) Wait: the user decides.
+
+- [/] Replace the one-off `k8s/diagnostics` incident scripts. The user approved the plan on
+  December 10. The read-only Prometheus audits now run as query sets through
+  `prometheus_query.py`, and `prometheus_rule_health.py` checks rule groups. Next: add each
+  script that changes live resources to its incident record, then remove it. Keep
+  `cron_alerts/` and `probe_timeline.py`.
+  - [ ] Decide whether `probe_timeline.py` should read its named PromQL from a query set. Its
+        `queries()` function is a second way to define named queries. The join of the saved
+        results stays in the script.
 
 - [x] Pin a rebuilt s3-mirror image on the Central regional copy Job, the only Job that runs
       the repair. `storage/recovery/regional_s3_artifact_repair.py` now uses the shared
