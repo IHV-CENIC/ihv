@@ -227,7 +227,6 @@ Internally, four modules own S3 access:
   orchestration, inventory, and GPS media analysis therefore import S3 staging directly, and
   GPS parsing never becomes a compatibility surface.
 - `runtime_s3` filters the raw inventory and builds only the sorter input context.
-- `kmz_source` reuses the raw listing to select the newest matching export.
 
 Repository-wide `storage.s3.s3_cli` owns AWS executable/endpoint selection, checked JSON
 decoding, and paginated raw-object listing.
@@ -316,8 +315,7 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   traversal. The `common.values.geographic_distance` module supplies the shared unit-selected
   Haversine calculation that this traversal and seam analysis use
 
-- remaining `gps_*` and `kmz_source.py`: GPS sampling, sidecar handling, block assignment, and
-  KMZ source discovery
+- remaining `gps_*` modules: GPS sampling, sidecar handling, and block assignment
 
 - `set_date_*.py` modules: set-date candidate collection, metadata cache bookkeeping, metadata
   resolution, and final date-provenance records. Cache updates reuse the repository time owner

@@ -13,7 +13,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 SORTER_MODULES_WITH_RETIRED_BOOTSTRAP = (
     "ingestion.sorter.dji_capture_keys",
-    "ingestion.sorter.kmz_source",
     "ingestion.sorter.sort_unsorted_media_by_block",
 )
 

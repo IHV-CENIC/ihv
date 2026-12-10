@@ -94,10 +94,6 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "#!/usr/bin/env python3\nprint('sorter')\n",
         encoding="utf-8",
     )
-    (temp_repo / "ingestion/sorter/kmz_source.py").write_text(
-        "#!/usr/bin/env python3\nprint('kmz helper')\n",
-        encoding="utf-8",
-    )
     (temp_repo / "ingestion/sorter/postgis_boundaries.py").write_text(
         "#!/usr/bin/env python3\nprint('postgis helper')\n",
         encoding="utf-8",

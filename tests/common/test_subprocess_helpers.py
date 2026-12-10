@@ -7,7 +7,6 @@ import importlib
 import json
 import subprocess
 from pathlib import Path
-import zipfile
 
 import pytest
 
@@ -166,83 +165,6 @@ def test_retry_k8s_job_main_accepts_explicit_argv(monkeypatch):
         "sanitize": (loaded_job, "retry-job", 2),
         "create": ("ihv-cenic", sanitized_job),
     }
-
-
-def test_kmz_source_uses_shared_listing_and_extracts_placemarks(
-    tmp_path: Path,
-    monkeypatch,
-):
-    """Use shared paginated listing while preserving placemark extraction."""
-    kmz_source = importlib.import_module("ingestion.sorter.kmz_source")
-    assert "run_text_command" not in kmz_source.__dict__
-    recorded: dict[str, object] = {}
-
-    def fake_list_s3_objects(
-        bucket: str,
-        prefix: str,
-        endpoint_url: str | None,
-    ) -> list[dict[str, str]]:
-        """Return a deterministic S3 listing for the KMZ discovery path."""
-        recorded.update(
-            bucket=bucket,
-            prefix=prefix,
-            endpoint_url=endpoint_url,
-        )
-        return [
-            {"Key": "exports/older.kmz", "LastModified": "2025-01-01T00:00:00Z"},
-            {"Key": "exports/newer.kmz", "LastModified": "2025-01-02T00:00:00Z"},
-        ]
-
-    monkeypatch.setattr(kmz_source, "_list_s3_objects", fake_list_s3_objects)
-
-    assert kmz_source.select_latest_kmz_key("bucket", "exports/", None) == "exports/newer.kmz"
-    assert recorded == {
-        "bucket": "bucket",
-        "prefix": "exports/",
-        "endpoint_url": None,
-    }
-
-    kmz_path = tmp_path / "sample.kmz"
-    with zipfile.ZipFile(kmz_path, "w") as archive:
-        archive.writestr(
-            "doc.kml",
-            """<?xml version='1.0' encoding='UTF-8'?>
-<kml xmlns='http://www.opengis.net/kml/2.2'>
-  <Document>
-    <Placemark>
-      <name>Block A</name>
-      <Polygon>
-        <outerBoundaryIs>
-          <LinearRing>
-            <coordinates>
-              -122.0,38.0,0 -122.0,38.1,0 -122.1,38.1,0 -122.0,38.0,0
-            </coordinates>
-          </LinearRing>
-        </outerBoundaryIs>
-      </Polygon>
-    </Placemark>
-    <Placemark>
-      <name>Invalid Token Polygon</name>
-      <Polygon>
-        <outerBoundaryIs>
-          <LinearRing>
-            <coordinates>
-              invalid -122.0,38.0,0 still-invalid -122.0,38.1,0
-            </coordinates>
-          </LinearRing>
-        </outerBoundaryIs>
-      </Polygon>
-    </Placemark>
-  </Document>
-</kml>
-""",
-        )
-
-    output_dir = tmp_path / "out"
-    output_dir.mkdir()
-    assert kmz_source.extract_kmz_placemarks(kmz_path, output_dir) == 1
-    assert (output_dir / "Block_A.kml").exists()
-    assert not (output_dir / "Invalid_Token_Polygon.kml").exists()
 
 
 def test_check_registry_access_reads_the_secret_through_the_kubectl_owner(monkeypatch, capsys):

@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+- Remove the unused sorter KMZ source helper, `ingestion/sorter/kmz_source.py`, with its tests
+  and README lines. The sorter reads live PostGIS boundaries. No script, manifest, or module
+  ran the helper after the July launch rewrite.
 - Give Python reads of Kubernetes Secret values one owner in `common/io/kubectl.py`.
   `secret_values` reads one Secret and decodes the named keys, and `decode_secret_values`
   decodes a Secret that the caller already read. The external alert environment, the InfluxDB
