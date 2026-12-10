@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Update the Studio checkout to `638e0f33` and start a fresh ChirpStack 4.19.2 ARM64 build.
+  Keep the prior checkout with its local changes. The isolated broker restart test delivered
+  seven queued uplinks once each. Studio returned HTTP 200 and sent new measurements to
+  InfluxDB, PostgreSQL, and ThingsBoard.
+  [Running image](sensors/chirpstack/server-patches/README.md#running-image)
 - Give the operator commands one kubectl runner, `common/io/kubectl.py`. It builds the command
   line with the context, request timeout, and namespace. It sends a JSON body or a manifest on
   standard input and decodes JSON replies. A failed command raises `KubectlError`, a
