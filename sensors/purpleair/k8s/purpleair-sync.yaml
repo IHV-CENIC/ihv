@@ -83,7 +83,7 @@ spec:
               mountPath: /failure-code
       containers:
         - name: sync
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:24b73e479cc236948f04dfbab05b36f9572b4b65be0c5a5ab686290b1c1fa23d
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:e998062569a8072acf6cca4c2120e53e9b40502358142eccaba8826a966d5292
           imagePullPolicy: IfNotPresent
           workingDir: /app
           # The service runs one cycle at start, then one at each 10-minute boundary. Each

@@ -3,17 +3,17 @@
   "qualification_scope": "Native Python imports and selected CLI help through the shared failure harness; no collector operations.",
   "images": [
     {
-      "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:e691864d845496f4c992bd681f54d553cff867f1715585f8e2b66c66f4aabe44",
+      "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d",
       "platform": "Linux/x86_64",
-      "entrypoint": "dashboard.thingsboard.weather_gov_observation_sync",
+      "entrypoint": "sensors.thingsboard.weather_gov_observation_sync",
       "cli_help_exit": 0,
       "module_imports": {
-        "dashboard.thingsboard.weather_gov_observation_sync": true,
-        "sensors.thingsboard.weather_gov_observation_sync": false
+        "dashboard.thingsboard.weather_gov_observation_sync": false,
+        "sensors.thingsboard.weather_gov_observation_sync": true
       }
     },
     {
-      "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d",
+      "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:e998062569a8072acf6cca4c2120e53e9b40502358142eccaba8826a966d5292",
       "platform": "Linux/x86_64",
       "entrypoint": "sensors.thingsboard.weather_gov_observation_sync",
       "cli_help_exit": 0,

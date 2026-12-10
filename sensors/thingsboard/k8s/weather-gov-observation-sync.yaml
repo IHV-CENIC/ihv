@@ -74,7 +74,7 @@ spec:
                   mountPath: /failure-code
           containers:
             - name: sync
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:e998062569a8072acf6cca4c2120e53e9b40502358142eccaba8826a966d5292
               imagePullPolicy: IfNotPresent
               workingDir: /app
               command:

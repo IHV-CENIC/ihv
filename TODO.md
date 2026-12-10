@@ -486,6 +486,10 @@ done.
         answers 200.
   - [x] Pin the sensor-store reconciliation image `687352cf` from pipeline 97098 in
         `sensors/config/runtime-images.env`. Its two Job templates run only on demand.
+  - [x] Pin the collectors image `e9980625` from pipeline 97099 on the PurpleAir Deployment and
+        the weather.gov CronJob. Live from 17:50 UTC on December 10.
+  - [WAIT] Record the first weather.gov run on `e9980625`. Wait: the 18:15 UTC run on
+    December 10.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check

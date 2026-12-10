@@ -13,11 +13,9 @@ The [legacy HTTP endpoint](http://thingsboard.nrp-nautilus.io:8080/) also serves
 
 ## Weather.gov image and module contract
 
-The running collector and the checked-in deployment use different qualified image versions. The
-running image uses `dashboard.thingsboard.weather_gov_observation_sync`. The checked-in image
-uses `sensors.thingsboard.weather_gov_observation_sync`. Each image imports its own module and
-starts its CLI through the shared failure harness. Neither image imports the other module path.
-The working collector remains unchanged.
+The collector runs `sensors.thingsboard.weather_gov_observation_sync`. Each qualified image
+imports this module and starts its CLI through the shared failure harness. No qualified image
+imports the older `dashboard.thingsboard.weather_gov_observation_sync` path.
 
 The native import and CLI results are recorded in
 [`weather-gov-image-entrypoints.json`](../../tests/fixtures/weather-gov-image-entrypoints.json).

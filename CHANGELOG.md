@@ -4,6 +4,13 @@
 
 - `regional-s3-artifacts-central` now runs the s3-mirror build from `398ca247`, so its repair
   uses the shared exact-version checks. The live CronJob took the same pin on December 10.
+- The PurpleAir Deployment and the weather.gov CronJob run
+  `ihv-environmental-collectors@sha256:e9980625…`, built by pipeline 97099 with the
+  simplify-pass code. A smoke Job qualified both collector modules through the failure harness.
+  The new PurpleAir Pod started at 17:50 UTC, and its first cycle succeeded.
+  `tests/fixtures/weather-gov-image-entrypoints.json` holds the new digest, and the ThingsBoard
+  README no longer describes the older `dashboard.*` collector as live.
+  [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#3-environmental-collectors)
 - `sensors/config/runtime-images.env` pins `ihv-sensor-store-reconciliation@sha256:687352cf…`,
   built by pipeline 97098 with the simplify-pass code. A smoke Job imported both entrypoints.
   The reconciliation and history-backfill Jobs run only on demand.
