@@ -2,6 +2,14 @@
 
 ## 2026-12-10
 
+- Switch the East writer to image `9841c3d2`, as the user chose. At 07:15 UTC guarded JSON
+  patches suspended the manual run `ihv-data-mirror-east-manual-1209` after batch 6 saved its
+  proofs, moved the CronJob `ihv-data-mirror-east` to the new image, and held its schedule. The
+  new manual run `ihv-data-mirror-east-manual-1210` started at 07:16 UTC from the saved proofs.
+  The old run matched 6 batches of 532,588 files with 0 differences, so 947,331 of 1,021,082
+  files have proofs. Its peak RSS was 1.31 GiB.
+  [Switch](tmp/tasks/dev/backup-retries-1210/README.md#east-switch) and
+  [run end](tmp/tasks/dev/east-mirror-oom-1209/README.md#manual-run-end)
 - Give the Mac Studio LaunchAgent deploy one owner. The sourced library
   `k8s/failure_logging/remote_mac_launchagent.sh` sets the SSH and rsync options and copies a
   bundle with the failure-alert package. It then runs

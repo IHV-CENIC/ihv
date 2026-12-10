@@ -25,10 +25,15 @@ done.
         walks East with 16 workers and reads each entry type from its listing. A probe read the
         whole East claim this way in 206 seconds.
         [Walk probe](tmp/tasks/dev/backup-retries-1210/README.md#east-startup-walk)
-  - [WAIT] Pin the mirror image with the new walk and the 30-minute batches on the East writer
-    and reader. Record the startup time and the batch times of the first run. Wait: the end of
-    the manual run `ihv-data-mirror-east-manual-1209`, so the change does not touch a running
-    writer.
+  - [x] Pin the mirror image `9841c3d2` with the new walk and the 30-minute batches on the East
+        writer and reader. As the user chose, the switch at 07:15 UTC on December 10 suspended
+        the manual run after batch 6 saved its proofs, and held the CronJob schedule. The new
+        manual run `ihv-data-mirror-east-manual-1210` started at 07:16 UTC.
+        [Switch](tmp/tasks/dev/backup-retries-1210/README.md#east-switch)
+  - [WAIT] Record the startup time, the batch times, and the gaps between batches of
+    `ihv-data-mirror-east-manual-1210`. Expect the walk in about 4 minutes and batches of at
+    most about 30 minutes. A watcher unsuspends the CronJob with a guarded patch when the run
+    ends. Wait: the end of the run.
   - [x] Limit the work that a failure or a deadline loses. A batch now ends before its
         estimated read time passes 30 minutes: 10 milliseconds for each file plus 1 second for
         each 12 MB, from the measured batches. The source hashes of an unfinished batch are not
@@ -119,19 +124,22 @@ done.
     two minutes at 14:54 UTC another process filled the node's file table, and `rclone` could
     not open directories. The manual run `ihv-data-mirror-east-manual-1209` started at 15:43
     UTC on image `38890a03`.
-    [Failure](tmp/tasks/dev/east-mirror-oom-1209/README.md#december-9-failure)
-  - [WAIT] Check the first run on image `38890a03`: the batch sizes, the time of each batch,
-    and the peak RSS. Expect batches of at most 100,000 files, a few seconds of identity reads
-    after each batch, and a peak RSS below the 2.16 GiB of December 9. Wait: the manual run
-    `ihv-data-mirror-east-manual-1209`, which started at 15:43 UTC on December 9. `Forbid`
-    skips the December 10 run at 10:13 UTC while it is active.
+    [Failure](tmp/tasks/dev/east-mirror-oom-1209/README.md#december-9-failure) The manual run
+    saved proofs for 532,588 more files before the switch, so 947,331 of 1,021,082 files have
+    proofs and 73,751 remain.
+  - [x] Check the first run on image `38890a03`. The manual run matched 6 batches of at most
+        100,000 files with 0 differences in 14 hours 2 minutes. Peak RSS was 1.31 GiB, below
+        the 2.16 GiB of December 9. The gap after a batch took 8 seconds after a short batch
+        and up to 21 minutes after a long batch. After batch 6, the proof record read 32,588
+        destination identities at about 128 files each second.
+        [Run end](tmp/tasks/dev/east-mirror-oom-1209/README.md#manual-run-end)
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
     the first full East receipt and its independent readback, about December 9 or 10.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
-    natural East reader now pins `38890a03`, which is built from later code with this change.
+    natural East reader now pins `9841c3d2`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
     Wait: the first full East receipt and its independent readback, about December 9 or 10.
 
