@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Staged the six CVAT image contexts from source lists. Each CVAT row of
+  `native-image-catalog.tsv` now names its list in the `sources` column, which the CVAT builder
+  used to ignore. One list call replaces the per-component `case` and `if` blocks. A new test
+  exports each offline CVAT context and checks that every `COPY` source is staged. The context
+  digests did not change.
 - Staged the sorter and image-archive publisher contexts from source lists. A list entry that
   ends in `/` now stages a whole folder. Each Dockerfile has a `<name>-sources.list` beside it,
   and a test checks that a `COPY` line reaches each entry. The contexts no longer carry the

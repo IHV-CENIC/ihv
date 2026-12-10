@@ -13,6 +13,7 @@ from zipfile import ZipFile
 import pytest
 
 from dev.images import image_push_pipeline as pipeline
+from k8s.images.native_image_catalog import load_native_image_catalog
 
 
 @pytest.mark.parametrize(
@@ -86,6 +87,48 @@ NOTEBOOK_CONTEXTS = {
     "sam3-notebook": (),
     "nerfstudio-notebook": (),
 }
+
+
+def _export_context(
+    tmp_path: Path, builder: str, **settings: str
+) -> tuple[Path, dict[str, str]]:
+    """Run one real builder in BUILD_CONTEXT_OUTPUT mode, with a kubectl that must not run.
+
+    Returns:
+        The exported archive and the environment, so a caller can run the builder again.
+    """
+    executable = tmp_path / "bin" / "kubectl"
+    executable.parent.mkdir()
+    executable.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    executable.chmod(0o755)
+    archive = tmp_path / "context.tgz"
+    env = {
+        **os.environ,
+        **settings,
+        "BUILD_CONTEXT_OUTPUT": str(archive),
+        "PATH": str(executable.parent) + os.pathsep + os.environ["PATH"],
+    }
+    result = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    return archive, env
+
+
+def _assert_copy_sources_staged(
+    dockerfile: str, dockerfile_text: str, names: set[str]
+) -> None:
+    """Fail when a COPY in the Dockerfile has no input in the staged context names."""
+    for line in dockerfile_text.replace("\\\n", " ").splitlines():
+        if not line.startswith("COPY "):
+            continue
+        tokens = shlex.split(line)[1:]
+        if any(token.startswith("--from=") for token in tokens):
+            continue
+        sources = [token for token in tokens[:-1] if not token.startswith("--")]
+        for source_path in sources:
+            pattern = source_path.removeprefix("./").rstrip("/")
+            assert any(
+                PurePosixPath(name).full_match(pattern, case_sensitive=True) for name in names
+            ), (dockerfile, source_path, "COPY has no staged input")
 
 
 @pytest.mark.parametrize(
@@ -198,17 +241,6 @@ NOTEBOOK_CONTEXTS = {
 def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, required):
     """The real builder must stage each relocated payload before any network operation."""
 
-    executable = tmp_path / "bin" / "kubectl"
-    executable.parent.mkdir()
-    executable.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
-    executable.chmod(0o755)
-    archive = tmp_path / "context.tgz"
-    env = {
-        **os.environ,
-        "FIELD_CAPTURE_COMPONENT": component,
-        "BUILD_CONTEXT_OUTPUT": str(archive),
-        "PATH": str(executable.parent) + os.pathsep + os.environ["PATH"],
-    }
     builder = (
         "ingestion/dagster/build_dagster_image_in_k8s.sh"
         if component == "dagster"
@@ -216,32 +248,16 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         if component in {"sorter", "publisher"}
         else "k8s/images/build_runtime_image_in_k8s.sh"
     )
-    env["DOCKERFILE"] = dockerfile
-    result = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
+    archive, env = _export_context(
+        tmp_path, builder, FIELD_CAPTURE_COMPONENT=component, DOCKERFILE=dockerfile
+    )
     with tarfile.open(archive) as bundle:
         names = {name.removeprefix("./") for name in bundle.getnames()}
         assert {dockerfile, required} <= names
         member = bundle.extractfile("./" + dockerfile)
         assert member is not None
         source = member.read().decode()
-        for line in source.replace("\\\n", " ").splitlines():
-            if not line.startswith("COPY "):
-                continue
-            tokens = shlex.split(line)[1:]
-            if any(token.startswith("--from=") for token in tokens):
-                continue
-            sources = [token for token in tokens[:-1] if not token.startswith("--")]
-            for source_path in sources:
-                pattern = source_path.removeprefix("./").rstrip("/")
-                assert any(
-                    PurePosixPath(name).full_match(pattern, case_sensitive=True)
-                    for name in names
-                ), (
-                    dockerfile,
-                    source_path,
-                    "COPY has no staged input",
-                )
+        _assert_copy_sources_staged(dockerfile, source, names)
         if component in {"sorter", "dagster"}:
             helper = bundle.extractfile("./common/io/subprocess_helpers.py")
             assert helper is not None
@@ -391,3 +407,29 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
     repeated = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
     assert repeated.returncode != 0
     assert archive.read_bytes() == previous
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        entry
+        for entry in load_native_image_catalog()
+        if entry.family == "cvat" and entry.component != "semantic-frontend"
+    ],
+    ids=lambda entry: entry.component,
+)
+def test_cvat_context_stages_every_copy_source(tmp_path, entry):
+    """Each CVAT source list gives the real builder every input its Dockerfile copies.
+
+    The semantic-frontend context is left out, because it downloads the upstream CVAT source.
+    """
+    archive, _ = _export_context(
+        tmp_path,
+        "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+        CVAT_COMPONENT=entry.component,
+    )
+    with tarfile.open(archive) as bundle:
+        names = {name.removeprefix("./") for name in bundle.getnames()}
+        member = bundle.extractfile("./" + entry.dockerfile)
+        assert member is not None
+        _assert_copy_sources_staged(entry.dockerfile, member.read().decode(), names)

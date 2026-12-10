@@ -155,42 +155,30 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     ]
     assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "120"
     assert 'echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}"' in build_script
-    assert "semantic-launcher)" in build_script
     from k8s.images.native_image_catalog import load_native_image_catalog
 
     images = {(entry.family, entry.component): entry for entry in load_native_image_catalog()}
     assert images[("cvat", "yolo26")].name == "cvat-yolo26-shim"
     assert images[("cvat", "gateway")].name == "cvat-serverless-gateway"
-    assert 'cp -R "${root}/yolo/yolo26_shim"' in build_script
-    assert 'cp -R "${root}/yolo/serverless_gateway"' in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"'
-        in build_script
-    )
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/file_hashes.py"'
-        in build_script
-    )
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shi'
-        'm_support.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shi'
-        'm_contracts.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shi'
-        'm_routes.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shi'
-        'm_http.py"'
-    ) in build_script
-    assert (
-        'if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" '
-        '|| "${CVAT_COMPONENT}" == "gateway" ]]; then'
-    ) in build_script
+    assert ("cvat", "semantic-launcher") in images
+
+    def sources(component: str) -> set[str]:
+        source_list = images[("cvat", component)].sources_file
+        assert source_list is not None
+        return set(Path(source_list).read_text(encoding="utf-8").splitlines())
+
+    shim_modules = {
+        f"yolo/cvat/cvat_shim_{name}.py" for name in ("contracts", "http", "routes", "support")
+    }
+    assert {
+        "yolo/yolo26_shim/",
+        "common/config/__init__.py",
+        "common/io/file_hashes.py",
+        *shim_modules,
+    } <= sources("yolo26")
+    assert {"yolo/sam3_shim/", *shim_modules} <= sources("sam3")
+    # The gateway only routes requests, so it carries the route table and no shim runtime.
+    assert sources("gateway") == {"yolo/serverless_gateway/", "yolo/cvat/cvat_shim_routes.py"}
     assert (
         "COPY yolo/cvat/cvat_shim_routes.py /app/yolo/cvat/cvat_shim_routes.py"
         in gateway_dockerfile

@@ -13,6 +13,11 @@ set -euo pipefail
 #   CVAT_COMPONENT=gateway TAG=20260813-runtime bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
 #   CVAT_COMPONENT=semantic-frontend TAG=20260926 bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
 #   CVAT_COMPONENT=semantic-launcher TAG=20260926 bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
+#
+# Build inputs: the context holds the Dockerfile plus each file and folder that the component's
+# source list names. The sources column of k8s/images/native-image-catalog.tsv gives that list.
+# The semantic-frontend context also gets the pinned upstream CVAT source, which
+# yolo/cvat_ui/prepare_source.py downloads.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -40,7 +45,7 @@ component_spec="$(k8s_image_component_spec "${root}/k8s/images/native-image-cata
     echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}" >&2
     exit 2
 }
-IFS=$'\t' read -r dockerfile_relative_path image_name export_name _component_sources_file <<<"${component_spec}"
+IFS=$'\t' read -r dockerfile_relative_path image_name export_name component_sources_file <<<"${component_spec}"
 dockerfile_name="${dockerfile_relative_path##*/}"
 
 k8s_image_require_cmd kubectl
@@ -72,51 +77,17 @@ if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
     k8s_image_require_build_context_input
     archive_path="${BUILD_CONTEXT_INPUT}"
 else
+    [[ -f "${root}/${component_sources_file}" ]] || {
+        echo "Missing source list for ${CVAT_COMPONENT}: ${component_sources_file} (native-image-catalog.tsv)" >&2
+        exit 2
+    }
     mkdir -p "${tmpdir}/context/yolo/k8s"
     cp "${dockerfile_path}" "${tmpdir}/context/yolo/k8s/${dockerfile_name}"
 
-    case "${CVAT_COMPONENT}" in
-    server)
-        cp -R "${root}/yolo/cvat_server" "${tmpdir}/context/yolo/cvat_server"
-        ;;
-    sam3)
-        cp -R "${root}/yolo/sam3_shim" "${tmpdir}/context/yolo/sam3_shim"
-        ;;
-    yolo26)
-        cp -R "${root}/yolo/yolo26_shim" "${tmpdir}/context/yolo/yolo26_shim"
-        ;;
-    gateway)
-        cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"
-        ;;
-    semantic-frontend)
+    if [[ "${CVAT_COMPONENT}" == "semantic-frontend" ]]; then
         python3 "${root}/yolo/cvat_ui/prepare_source.py" "${tmpdir}/context/cvat-source"
-        mkdir -p "${tmpdir}/context/yolo/semantic_launcher"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/semantic_launcher/cvat-plugin.js"
-        ;;
-    semantic-launcher)
-        mkdir -p "${tmpdir}/context/storage"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/scripts/sam3_dense_semantic_i360_p.py"
-        cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
-        ;;
-    esac
-
-    # Both runtimes import the same file digest owner from the staged package.
-    if [[ "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "semantic-launcher" ]]; then
-        mkdir -p "${tmpdir}/context/common"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/file_hashes.py"
     fi
-
-    if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "gateway" ]]; then
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_routes.py"
-    fi
-    if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" ]]; then
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_support.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_contracts.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "yolo/cvat/cvat_shim_http.py"
-    fi
+    k8s_image_stage_source_list "${root}" "${tmpdir}/context" "${root}/${component_sources_file}"
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
     find "${tmpdir}/context" -type f -name '*.pyc' -delete
 

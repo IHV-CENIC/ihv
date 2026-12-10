@@ -8,6 +8,8 @@ import subprocess
 
 import pytest
 
+from k8s.images.native_image_catalog import load_native_image_catalog
+
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -133,25 +135,37 @@ def test_service_image_build_contexts_stage_every_shared_installer() -> None:
     assert "dev/install/install_rclone.sh" in sorter_sources
 
 
-@pytest.mark.parametrize(
-    "dockerfile",
-    [
-        "ingestion/dagster/k8s/Dockerfile.dagster",
+# Support images keep <name>-sources.list beside the Dockerfile, which is the name the support
+# builder derives. CVAT images name their list in the catalog sources column. The runtime
+# lists do not follow these rules yet: some are unsorted or stage under a prefix.
+SOURCE_LISTS = [
+    ("ingestion/dagster/k8s/Dockerfile.dagster", "ingestion/dagster/k8s/dagster-sources.list"),
+    (
         "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+        "ingestion/sorter/k8s/sort-unsorted-sources.list",
+    ),
+    (
         "k8s/images/Dockerfile.image-archive-publisher",
-    ],
-)
-def test_each_source_list_entry_reaches_its_image(dockerfile: str) -> None:
-    """Each listed path exists, and a directory COPY or its own COPY takes it into the image.
+        "k8s/images/image-archive-publisher-sources.list",
+    ),
+    *(
+        (entry.dockerfile, entry.sources_file)
+        for entry in load_native_image_catalog()
+        if entry.family == "cvat" and entry.sources_file is not None
+    ),
+]
 
-    The list sits beside its Dockerfile as ``<name>-sources.list``, which is the name the
-    support builder derives. Entries are sorted and unique. A staged path that no COPY
-    reaches would only bloat the context.
+
+@pytest.mark.parametrize(("dockerfile", "source_list"), SOURCE_LISTS)
+def test_each_source_list_entry_reaches_its_image(dockerfile: str, source_list: str) -> None:
+    """Each listed path exists, and a COPY takes it, or a file inside it, into the image.
+
+    Entries are sorted and unique. A path that ends in / is a staged folder, and it passes
+    when a COPY takes any file inside it. A staged path that no COPY reaches would only bloat
+    the context.
     """
     dockerfile_path = REPOSITORY_ROOT / dockerfile
-    name = dockerfile_path.name.removeprefix("Dockerfile.")
-    source_list = dockerfile_path.parent / f"{name}-sources.list"
-    entries = source_list.read_text(encoding="utf-8").splitlines()
+    entries = (REPOSITORY_ROOT / source_list).read_text(encoding="utf-8").splitlines()
     copied = [
         source
         for line in dockerfile_path.read_text(encoding="utf-8").splitlines()
@@ -167,9 +181,20 @@ def test_each_source_list_entry_reaches_its_image(dockerfile: str) -> None:
         entry
         for entry in entries
         if not any(
-            entry == source or (source.endswith("/") and entry.startswith(source))
+            entry == source
+            or (source.endswith("/") and entry.startswith(source))
+            or (entry.endswith("/") and source.startswith(entry))
             for source in copied
         )
+    ] == []
+
+
+def test_every_cvat_image_names_a_source_list() -> None:
+    """The CVAT builder stages only the catalog list, so a CVAT row without one is an error."""
+    assert [
+        entry.component
+        for entry in load_native_image_catalog()
+        if entry.family == "cvat" and entry.sources_file is None
     ] == []
 
 

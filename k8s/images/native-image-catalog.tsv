@@ -22,9 +22,9 @@ runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_PO
 runtime	map-postgis	map/k8s/Dockerfile.postgis-archive	ihv-map-postgis	MAP_POSTGIS_IMAGE	map/k8s/postgis-archive-sources.list	map-postgis
 runtime	cvat-postgres	yolo/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	yolo/k8s/postgres-replica-sources.list	cvat-postgres
 runtime	sensor-reconciliation	sensors/chirpstack/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	-	sensor-reconciliation
-cvat	server	yolo/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	-	cvat-server
-cvat	sam3	yolo/k8s/Dockerfile.sam3-shim	cvat-sam3-shim	CVAT_SAM3_IMAGE	-	cvat-sam3
-cvat	yolo26	yolo/k8s/Dockerfile.cvat-yolo26-shim	cvat-yolo26-shim	CVAT_YOLO26_IMAGE	-	cvat-yolo26
-cvat	gateway	yolo/k8s/Dockerfile.cvat-serverless-gateway	cvat-serverless-gateway	CVAT_GATEWAY_IMAGE	-	cvat-gateway
-cvat	semantic-frontend	yolo/k8s/Dockerfile.cvat-semantic-frontend	cvat-semantic-frontend	CVAT_SEMANTIC_FRONTEND_IMAGE	-	-
-cvat	semantic-launcher	yolo/k8s/Dockerfile.cvat-semantic-launcher	cvat-semantic-launcher	CVAT_SEMANTIC_LAUNCHER_IMAGE	-	cvat-semantic-launcher
+cvat	server	yolo/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	yolo/k8s/cvat-server-sources.list	cvat-server
+cvat	sam3	yolo/k8s/Dockerfile.sam3-shim	cvat-sam3-shim	CVAT_SAM3_IMAGE	yolo/k8s/sam3-shim-sources.list	cvat-sam3
+cvat	yolo26	yolo/k8s/Dockerfile.cvat-yolo26-shim	cvat-yolo26-shim	CVAT_YOLO26_IMAGE	yolo/k8s/cvat-yolo26-shim-sources.list	cvat-yolo26
+cvat	gateway	yolo/k8s/Dockerfile.cvat-serverless-gateway	cvat-serverless-gateway	CVAT_GATEWAY_IMAGE	yolo/k8s/cvat-serverless-gateway-sources.list	cvat-gateway
+cvat	semantic-frontend	yolo/k8s/Dockerfile.cvat-semantic-frontend	cvat-semantic-frontend	CVAT_SEMANTIC_FRONTEND_IMAGE	yolo/k8s/cvat-semantic-frontend-sources.list	-
+cvat	semantic-launcher	yolo/k8s/Dockerfile.cvat-semantic-launcher	cvat-semantic-launcher	CVAT_SEMANTIC_LAUNCHER_IMAGE	yolo/k8s/cvat-semantic-launcher-sources.list	cvat-semantic-launcher
