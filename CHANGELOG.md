@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10
+
+- Retry a failed East mirror writer or reader Pod up to 6 times within the 20-hour deadline. A
+  replacement writer loads the saved proofs and continues with the next unproven batch, so a
+  failure no longer waits up to 24 hours for the next run. The backoff of 10 seconds that
+  doubles to 6 minutes also waits out a CephFS session of a lost Pod that still holds the lock.
+  Guarded patches changed only `backoffLimit` on the live CronJob and on the running manual Job
+  at 01:47 UTC. [Retries](tmp/tasks/dev/backup-retries-1210/README.md)
+
 ## 2026-12-09
 
 - Removed code from the live `ihv-cenic` ConfigMaps of the semantic launcher and the July 24

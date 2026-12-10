@@ -48,10 +48,15 @@ comparison near 0.2 GiB, because each file adds about 2 KB. Set `--proof-batch-b
 `--proof-batch-files` to change a limit. A relay run checks each pass as one batch. After each
 batch, the worker adds the new proofs to `.ihv-mirror/proofs.jsonl`. A run that stops at its
 deadline keeps the proofs of its finished batches, and the next run checks only the other
-files. A damaged line ends the proof store, and the run checks the files of the later lines
-again. If the store header is invalid, the run uses no stored proofs and checks every file. The
-independent reader still reads every destination file against the receipt. To make the next run
-check one destination file again, change its modification time with `touch`.
+files. The East writer and reader Jobs start a replacement Pod after a failure, up to 6 times
+within the deadline. A replacement writer loads the saved proofs and continues with the next
+unproven batch. The backoff starts at 10 seconds and doubles to 6 minutes, so it also waits out
+the CephFS session of a lost Pod that still holds the destination lock. A Pod that node
+remediation evicts does not count as a failure. A damaged line ends the proof store, and the
+run checks the files of the later lines again. If the store header is invalid, the run uses no
+stored proofs and checks every file. The independent reader still reads every destination file
+against the receipt. To make the next run check one destination file again, change its
+modification time with `touch`.
 
 A run does not read an unchanged West file again after its proof exists. The proofs protect
 against changed files and media errors, but not against a person who writes to the East claim

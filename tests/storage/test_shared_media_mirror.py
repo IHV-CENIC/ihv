@@ -631,18 +631,23 @@ def test_deployed_copy_and_readback_keep_independent_mounts():
     assert claims == [{"claimName": "ihv-data-cephfs-east-v1", "readOnly": True}]
 
 
-def test_east_writer_and_reader_replace_a_pod_that_node_loss_evicts():
-    """A node that fails during the copy or readback gets a replacement Pod, not a failed run.
+def test_east_writer_and_reader_replace_a_failed_pod_within_the_deadline():
+    """A failed copy or readback Pod gets a replacement Pod, not a failed run.
 
     Node remediation taints a failed node out of service, and the taint manager marks the
-    evicted Pod DisruptionTarget=True. A command that exits nonzero still fails the Job.
+    evicted Pod DisruptionTarget=True. That Pod does not count as a failure. A command that
+    exits nonzero counts as one failure, and the Job starts a replacement Pod up to 6 times
+    within its deadline. A new writer loads the saved proofs and continues with the next
+    unproven batch. The backoff of 10 seconds that doubles to 6 minutes also covers a CephFS
+    session of a lost Pod that still holds the destination lock.
     """
     writer = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
     reader = yaml.safe_load(
         Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
     )
     for job in (writer["spec"], reader["spec"]):
-        assert job["backoffLimit"] == 0
+        assert job["backoffLimit"] == 6
+        assert job["activeDeadlineSeconds"] == 72000
         assert job["podFailurePolicy"] == {
             "rules": [
                 {

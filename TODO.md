@@ -8,15 +8,31 @@ done.
 
 ### Urgent
 
-<!-- working-on: Retry a failed backup run automatically until it completes -->
-
 - [/] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
   `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for the
   next schedule or a manual run. Give each backup that is safe to rerun a replacement Pod
   within its existing deadline. Keep a failed attempt from pruning older copies.
-  - [ ] Retry the East mirror writer and reader up to 6 times. A new writer Pod loads the saved
-        proofs and continues with the next unproven batch.
-  - [ ] Retry the other daily backups that are safe to rerun.
+  - [x] Retry the East mirror writer and reader up to 6 times. A new writer Pod loads the saved
+        proofs and continues with the next unproven batch. Live on the CronJob and the manual
+        Job from 01:47 UTC on December 10.
+        [Retries](tmp/tasks/dev/backup-retries-1210/README.md)
+  - [WAIT] Confirm the first replacement writer Pod after a failure. Check that it gets the
+    destination lock, loads the saved proofs, and continues with the next unproven batch.
+    Record the lock wait. Wait: the next failed East writer Pod.
+  - [ ] Remove the 45-minute East walk from the start of each writer attempt. On December 9 the
+        writer read all 1.02 million East files across the country from 15:47 to 16:32 UTC only
+        to learn which directories exist. The startup took 56 minutes, and each retry and daily
+        run repeats it. Use the existing bounded walk (`--parallel-destination-inventory`) with
+        the directory entry type instead of one stat for each file, and measure it.
+        [Startup times](tmp/tasks/dev/east-mirror-oom-1209/README.md#manual-run)
+  - [ ] Limit the work that a failure or a deadline loses. A batch of 512 GiB or 100,000 files
+        took up to 2 hours 54 minutes, and a failure loses all of it. Size batches to about 30
+        minutes from the measured rates. Save the source hashes as soon as they exist, so a
+        replacement Pod does not read the same West files again.
+  - [ ] Retry the other daily backups that are safe to rerun. Every prune runs only after the
+        new copy is verified. Give CVAT backend and Qdrant 1 to 2 retries, because a failure
+        after the prune adds a second copy for that day. Give the Dagster East copy about 6,
+        for its CephFS lock. Give the coordinated CVAT backup a deadline that holds a retry.
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
