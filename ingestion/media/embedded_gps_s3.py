@@ -9,25 +9,19 @@ from __future__ import annotations
 
 import hashlib
 from contextlib import closing
-from functools import lru_cache
 from collections.abc import Mapping, Sequence
 import os
 import shutil
 from pathlib import Path
 import tempfile
-from typing import Any, TYPE_CHECKING
-
-from storage.s3.s3_client import S3ClientRuntime as _S3ClientRuntime
-from storage.s3.s3_client import build_s3_client as _build_s3_client
-
-if TYPE_CHECKING:
-    from mypy_boto3_s3 import S3Client
+from typing import Any
 
 import ingestion.media.embedded_gps as _embedded_gps
 import ingestion.media.embedded_gps_local as _embedded_gps_local
 from ingestion.media.embedded_gps_insv_range import (
     load_insv_range_metadata as _load_insv_range_metadata,
 )
+from ingestion.storage.s3_clients import MEDIA_READ_PROFILE, s3_client
 import storage.s3.s3_cli as _s3_cli
 from storage.s3.s3_uri import s3_uri as _s3_uri
 
@@ -276,7 +270,7 @@ def _download_s3_image_header_range(
         return False
     from botocore.exceptions import BotoCoreError, ClientError
 
-    client = _configured_image_client(endpoint_url)
+    client = s3_client(MEDIA_READ_PROFILE, endpoint_url)
     try:
         response = client.get_object(
             Bucket=bucket, Key=key, Range=f"bytes=0-{range_bytes - 1}"
@@ -291,30 +285,6 @@ def _download_s3_image_header_range(
     return True
 
 
-@lru_cache(maxsize=8)
-def _image_client(endpoint_url: str | None, region_name: str) -> S3Client:
-    """Reuse image-read connections within one extraction process."""
-
-    return _build_s3_client(
-        _S3ClientRuntime(
-            endpoint_url=endpoint_url,
-            region_name=region_name,
-            connect_timeout=10,
-            read_timeout=120,
-            addressing_style="path",
-        )
-    )
-
-
-def _configured_image_client(endpoint_url: str | None) -> S3Client:
-    """Resolve image-read defaults before using the endpoint and region cache key."""
-
-    return _image_client(
-        endpoint_url or os.environ.get("S3_ENDPOINT_URL"),
-        os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-    )
-
-
 def _download_s3_object(
     bucket: str,
     key: str,
@@ -326,7 +296,7 @@ def _download_s3_object(
     if Path(key).suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS:
         from botocore.exceptions import BotoCoreError, ClientError
 
-        client = _configured_image_client(endpoint_url)
+        client = s3_client(MEDIA_READ_PROFILE, endpoint_url)
         try:
             response = client.get_object(Bucket=bucket, Key=key)
             with closing(response["Body"]) as body, local_path.open("wb") as staged:

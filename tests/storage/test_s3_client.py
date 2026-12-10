@@ -110,9 +110,10 @@ def test_map_s3_consumers_do_not_rebuild_boto3_clients() -> None:
     }
     for relative_path in (
         "map/field_capture/storage.py",
+        "ingestion/storage/s3_clients.py",
         "ingestion/media/embedded_gps_cache_s3.py",
-        "ingestion/review/review_action_s3_config.py",
-        "ingestion/review/review_action_s3_transport.py",
+        "ingestion/media/embedded_gps_s3.py",
+        "ingestion/media/embedded_gps_insv_range.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "boto3.client(" not in source

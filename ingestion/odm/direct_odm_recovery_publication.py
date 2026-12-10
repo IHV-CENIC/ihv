@@ -17,7 +17,7 @@ from common.io.json_helpers import load_json_object, write_json_object_atomicall
 from ingestion.odm.direct_odm_batch_context import ExecutionContext
 from ingestion.workflows.publication_readback import published_map_readback
 from ingestion.odm.direct_odm_batch_registration import register_publication as _register
-from ingestion.review.review_action_s3_transport import review_action_s3_client as _s3_client
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from storage.s3.s3_uri import parse_s3_uri
 from storage.s3.verified_s3_promotion import PromotionPending
 from storage.s3.verified_s3_promotion import promote_verified_object as _promote
@@ -154,7 +154,7 @@ def advance_recovery_publications(context: ExecutionContext) -> list[dict[str, s
                 transition = _Transition(entry, execution, plan, product, context)
                 execution["report_paths"]["plan"] = str(path.parent / item["plan_path"])
                 if execution.get("phase") not in {"promoted", "registered"}:
-                    client = _s3_client(None)
+                    client = s3_client(DEFAULT_PROFILE)
                     bucket, cog_key = parse_s3_uri(str(product["storage_uri"]))
                     prefix = str(product["ihv_storage_prefix"]).rstrip("/")
                     for name, target in [

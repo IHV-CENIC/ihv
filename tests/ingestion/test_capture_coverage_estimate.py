@@ -211,7 +211,7 @@ def test_reviewed_same_day_group_unions_only_shared_date_and_boundary(
             return {"Body": SimpleNamespace(read=lambda: b"scan")}
 
     monkeypatch.setattr(coverage_review, "LiveCatalogStore", SimpleNamespace(from_env=Store))
-    monkeypatch.setattr(coverage_review, "review_action_s3_client", lambda _config: S3())
+    monkeypatch.setattr(coverage_review, "s3_client", lambda _profile: S3())
     monkeypatch.setattr(
         coverage_review, "spatial_boundary_polygons_from_records", lambda _rows: None
     )
@@ -398,7 +398,7 @@ def test_reviewed_source_guards_before_area_estimation(
             closed.append(True)
 
     monkeypatch.setattr(coverage_review, "LiveCatalogStore", SimpleNamespace(from_env=Store))
-    monkeypatch.setattr(coverage_review, "review_action_s3_client", lambda _config: S3())
+    monkeypatch.setattr(coverage_review, "s3_client", lambda _profile: S3())
     manifest = {
         "schema_version": 1,
         "source_bucket": "bucket",

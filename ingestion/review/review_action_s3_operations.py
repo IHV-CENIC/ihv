@@ -1,8 +1,8 @@
 """Execute guarded review-action S3 mutations through boto3.
 
 Callers decide which objects are safe to change. This module owns verified copy, source-delete,
-lineage-marker, and rollback side effects; client construction and source inspection live in
-``review_action_s3_transport``.
+lineage-marker, and rollback side effects. ``ingestion.storage.s3_clients`` builds the client,
+and ``review_action_s3_transport`` inspects sources.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from ingestion.review.review_action_s3_destinations import (
     destination_matches_source,
     existing_destination_copy_state,
 )
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from storage.s3.s3_client import is_missing_object_error
 from storage.s3.s3_copy_receipt import listed_identity
 from storage.s3.s3_object_metadata import normalize_s3_etag
@@ -58,7 +59,7 @@ def execute_copy_operation(
 
     from botocore.exceptions import ClientError
 
-    client = s3_transport.review_action_s3_client(endpoint_url)
+    client = s3_client(DEFAULT_PROFILE, endpoint_url)
     source_payload = s3_transport.head_source_or_none(
         client,
         bucket,
@@ -192,7 +193,7 @@ def execute_source_delete(
         ``deleted`` when the source was removed, or ``already_absent`` for idempotent reruns.
     """
 
-    client = s3_transport.review_action_s3_client(endpoint_url)
+    client = s3_client(DEFAULT_PROFILE, endpoint_url)
     source_payload = s3_transport.head_source_or_none(
         client,
         bucket,
@@ -222,7 +223,7 @@ def execute_generated_text_object(
 
     from botocore.exceptions import ClientError
 
-    client = s3_transport.review_action_s3_client(endpoint_url)
+    client = s3_client(DEFAULT_PROFILE, endpoint_url)
     expected = content.encode("utf-8")
     try:
         client.head_object(Bucket=bucket, Key=destination_key)
@@ -279,7 +280,7 @@ def execute_rollback_operation(
     expected_etag = normalize_s3_etag(operation.get("source_etag"))
     if not bucket or not destination_key:
         raise ValueError("rollback operation is missing destination bucket or key")
-    client = s3_transport.review_action_s3_client(endpoint_url)
+    client = s3_client(DEFAULT_PROFILE, endpoint_url)
     source_payload = s3_transport.head_source_or_none(
         client,
         bucket,

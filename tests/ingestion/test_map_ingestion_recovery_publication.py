@@ -54,7 +54,7 @@ def admitted(tmp_path, monkeypatch):
     )
     calls = []
     monkeypatch.setattr(
-        "ingestion.odm.direct_odm_recovery_publication._s3_client", lambda _: object()
+        "ingestion.odm.direct_odm_recovery_publication.s3_client", lambda _: object()
     )
 
     def promote(client, source, target, progress, save):

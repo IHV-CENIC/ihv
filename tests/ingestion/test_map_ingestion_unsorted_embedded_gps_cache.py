@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from io import BytesIO
 import json
+import threading
 from typing import Any
 
 import boto3
@@ -12,6 +13,7 @@ from botocore.response import StreamingBody
 
 from ingestion.media import embedded_gps_cache_s3
 from ingestion.intake import unsorted_embedded_gps_cache
+from ingestion.storage import s3_clients
 from ingestion.intake.unsorted_embedded_gps_cache import (
     UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
 )
@@ -73,7 +75,7 @@ def test_unsorted_embedded_gps_cache_uses_direct_s3_get_and_put(monkeypatch) -> 
             "S3 embedded-GPS cache I/O should not use artifact AWS CLI helpers"
         )
 
-    monkeypatch.setattr(embedded_gps_cache_s3, "_s3_cache_client", FakeS3Client)
+    monkeypatch.setattr(embedded_gps_cache_s3, "s3_client", lambda _profile: FakeS3Client())
     monkeypatch.setattr(
         unsorted_embedded_gps_cache,
         "_read_json_report",
@@ -126,7 +128,7 @@ def test_unsorted_embedded_gps_direct_s3_cache_miss_is_best_effort(monkeypatch) 
                 "GetObject",
             )
 
-    monkeypatch.setattr(embedded_gps_cache_s3, "_s3_cache_client", MissingS3Client)
+    monkeypatch.setattr(embedded_gps_cache_s3, "s3_client", lambda _profile: MissingS3Client())
 
     assert (
         unsorted_embedded_gps_cache.cached_unsorted_embedded_gps_metadata(
@@ -154,7 +156,7 @@ def test_unsorted_embedded_gps_direct_s3_write_failure_is_best_effort(
                 "PutObject",
             )
 
-    monkeypatch.setattr(embedded_gps_cache_s3, "_s3_cache_client", FailingS3Client)
+    monkeypatch.setattr(embedded_gps_cache_s3, "s3_client", lambda _profile: FailingS3Client())
 
     unsorted_embedded_gps_cache.write_unsorted_embedded_gps_cache(
         "s3://ihv-cenic/cache/embedded-gps",
@@ -171,12 +173,17 @@ def test_unsorted_embedded_gps_direct_s3_client_is_bounded_and_reused(
 ) -> None:
     """The direct cache transport should cache one client with bounded request settings."""
     created: list[dict[str, Any]] = []
-    client = object()
+
+    class CacheClient:
+        """Return one stored cache payload for each read."""
+
+        def get_object(self, **_kwargs: Any) -> dict[str, Any]:
+            return {"Body": StreamingBody(BytesIO(b'{"parsed": true}'), 16)}
 
     def fake_boto3_client(service_name: str, **kwargs: Any) -> object:
         assert service_name == "s3"
         created.append(kwargs)
-        return client
+        return CacheClient()
 
     monkeypatch.setattr(boto3, "client", fake_boto3_client)
     monkeypatch.setenv("S3_ENDPOINT_URL", "http://rook-ceph-rgw-nautiluss3.rook")
@@ -186,13 +193,12 @@ def test_unsorted_embedded_gps_direct_s3_client_is_bounded_and_reused(
     monkeypatch.setenv("MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS", "4")
     monkeypatch.setenv("MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS", "9")
     monkeypatch.setenv("MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE", "standard")
-    embedded_gps_cache_s3._cached_s3_cache_client.cache_clear()
+    monkeypatch.setattr(s3_clients, "_THREAD_LOCAL", threading.local())
 
-    try:
-        assert embedded_gps_cache_s3._s3_cache_client() is client
-        assert embedded_gps_cache_s3._s3_cache_client() is client
-    finally:
-        embedded_gps_cache_s3._cached_s3_cache_client.cache_clear()
+    for _ in range(2):
+        assert embedded_gps_cache_s3.read_s3_cache_payload(
+            "s3://ihv-cenic/cache/one.json"
+        ) == {"parsed": True}
 
     assert len(created) == 1
     assert created[0]["endpoint_url"] == "http://rook-ceph-rgw-nautiluss3.rook"

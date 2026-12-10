@@ -8,7 +8,7 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
-from ingestion.review import review_action_s3_transport as s3_transport
+from ingestion.review import review_action_s3_operations as s3_operations
 from ingestion.review.review_action_copy_requests import run_copy_tagging_request
 from ingestion.review.review_action_rollback_requests import run_rollback_request
 
@@ -188,13 +188,13 @@ def _use_client(
 
     endpoints: list[str | None] = []
 
-    def client_factory(endpoint_url: str | None) -> _FakeManagedCopyClient:
+    def client_factory(_profile: object, endpoint_url: str | None) -> _FakeManagedCopyClient:
         """Record the endpoint sent to the client owner and return the test client."""
 
         endpoints.append(endpoint_url)
         return client
 
-    monkeypatch.setattr(s3_transport, "review_action_s3_client", client_factory)
+    monkeypatch.setattr(s3_operations, "s3_client", client_factory)
     return endpoints
 
 

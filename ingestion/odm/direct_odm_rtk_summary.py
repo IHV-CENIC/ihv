@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from ingestion.review.review_action_s3_transport import review_action_s3_client
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from storage.s3.s3_uri import parse_s3_uri
 
 RTK_SUMMARY_NAME = "odm-source-rtk-summary.json"
@@ -187,7 +187,7 @@ def _load_published_artifact(uri: str) -> bytes:
     bucket, key = parse_s3_uri(uri)
     limit = 16 * 1024 * 1024 if key.endswith(SOURCE_MANIFEST_NAME) else 512 * 1024
     try:
-        body = review_action_s3_client(None).get_object(Bucket=bucket, Key=key)["Body"]
+        body = s3_client(DEFAULT_PROFILE).get_object(Bucket=bucket, Key=key)["Body"]
         try:
             raw = body.read(limit + 1)
         finally:

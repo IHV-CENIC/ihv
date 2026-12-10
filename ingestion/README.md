@@ -355,12 +355,23 @@ domain-specific `MAP_INGESTION_STORE_ROOT` default. There is no map-wide, ingest
 Dagster-specific, or per-runtime environment facade. Dagster, Field Capture, sensor-ingestion,
 and sorter images stage `common.config.environment` directly.
 
-`storage.s3.s3_client` is the direct boto3 construction owner shared by Field Capture,
-embedded-GPS cache transport, and review actions. Each consumer retains its own environment,
-credential, timeout, and retry policy, then supplies one immutable resolved runtime to the
-shared builder. Both Field Capture images and the Dagster image stage this map-wide dependency
-explicitly. Consumer modules do not construct botocore configuration or boto3 clients
-themselves.
+`storage.s3.s3_client` is the direct boto3 construction owner shared by Field Capture and
+ingestion. Field Capture keeps its own environment, credential, timeout, and retry policy.
+`ingestion.storage.s3_clients` holds the policy of each kind of ingestion S3 traffic as a named
+profile:
+
+- `DEFAULT_PROFILE`: review actions, Dagster report and upload state, capture galleries,
+  direct-ODM reads, and survey sources. The report lock and survey sources derive tighter
+  profiles from it.
+- `MEDIA_READ_PROFILE`: image and INSV reads for embedded GPS extraction.
+- `GPS_CACHE_PROFILE`: embedded-GPS cache reads and writes, with the
+  `MAP_EMBEDDED_GPS_CACHE_S3_*` overrides.
+
+`s3_runtime` resolves the endpoint and region of a profile. `s3_client` also keeps one client
+per runtime in each thread. The report lock, survey sources, and INSV reader build their own
+client from `s3_runtime`, and the INSV reader closes its client after each object. Both Field
+Capture images and the Dagster image stage `storage.s3.s3_client` explicitly. Consumer modules
+do not construct botocore configuration or boto3 clients themselves.
 
 Dagster materialization previews also follow direct ownership. The sorted and unsorted media
 inventory assets share `dagster_media_report_previews.py`. Sorted catalog registration uses

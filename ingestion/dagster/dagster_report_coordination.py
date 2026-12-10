@@ -13,7 +13,7 @@ from ingestion.dagster.dagster_report_queue import (
     PROCESSING_SECONDS,
 )
 
-from ingestion.review.review_action_s3_transport import review_action_s3_client
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from storage.scripts.s3_operation_lock import (
     OperationLockSettings,
     acquire_operation_lock,
@@ -28,7 +28,7 @@ def acquire_report_operation_lock(context: Any, operation: str) -> str:
 
     settings = OperationLockSettings.from_environment()
     store = Boto3OperationLockStore(
-        review_action_s3_client(None),
+        s3_client(DEFAULT_PROFILE),
         bucket=settings.bucket,
         key=settings.key,
     )
@@ -72,7 +72,7 @@ def release_report_operation_lock(context: Any, token: str) -> None:
 
     settings = OperationLockSettings.from_environment()
     store = Boto3OperationLockStore(
-        review_action_s3_client(None),
+        s3_client(DEFAULT_PROFILE),
         bucket=settings.bucket,
         key=settings.key,
     )

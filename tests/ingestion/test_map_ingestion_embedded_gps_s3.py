@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 from io import BytesIO
+import threading
 from types import SimpleNamespace
 
 import pytest
 
 from ingestion.media import embedded_gps_s3
+from ingestion.storage import s3_clients
 from ingestion.media.altitude_samples import AltitudeSample
 from ingestion.media.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
@@ -28,8 +30,8 @@ def header_reads(monkeypatch):
 
     monkeypatch.setattr(
         embedded_gps_s3,
-        "_image_client",
-        lambda endpoint, region: SimpleNamespace(get_object=read),
+        "s3_client",
+        lambda profile, endpoint: SimpleNamespace(get_object=read),
     )
     return calls
 
@@ -219,24 +221,22 @@ def test_image_headers_reuse_client_and_close_bounded_bodies(monkeypatch, tmp_pa
         builds.append(runtime)
         return SimpleNamespace(get_object=read)
 
-    monkeypatch.setattr(embedded_gps_s3, "_build_s3_client", build)
+    monkeypatch.setattr(s3_clients, "build_s3_client", build)
+    monkeypatch.setattr(s3_clients, "_THREAD_LOCAL", threading.local())
     monkeypatch.setenv("MAP_EMBEDDED_GPS_IMAGE_RANGE_BYTES", "4")
-    embedded_gps_s3._image_client.cache_clear()
-    try:
-        for key in ["one.tif", "two.tif"]:
-            assert embedded_gps_s3._download_s3_image_header_range(
-                "bucket",
-                key,
-                "https://example.invalid",
-                tmp_path / key,
-            )
-            assert (tmp_path / key).read_bytes() == b"1234"
-        assert len(builds) == 1
-        assert builds[0].endpoint_url == "https://example.invalid"
-        assert all(body.closed for body in bodies)
-        assert [request["Range"] for request in requests] == ["bytes=0-3"] * 2
-    finally:
-        embedded_gps_s3._image_client.cache_clear()
+    for key in ["one.tif", "two.tif"]:
+        assert embedded_gps_s3._download_s3_image_header_range(
+            "bucket",
+            key,
+            "https://example.invalid",
+            tmp_path / key,
+        )
+        assert (tmp_path / key).read_bytes() == b"1234"
+    assert len(builds) == 1
+    assert builds[0].endpoint_url == "https://example.invalid"
+    assert (builds[0].connect_timeout, builds[0].read_timeout) == (10, 120)
+    assert all(body.closed for body in bodies)
+    assert [request["Range"] for request in requests] == ["bytes=0-3"] * 2
 
 
 @pytest.mark.parametrize("operation", ["header", "full"])
@@ -250,11 +250,12 @@ def test_image_reads_resolve_endpoint_and_region_once(
     def read(**kwargs):
         return {"Body": BytesIO(b"image"), "ContentLength": 5}
 
-    def client(endpoint, region):
-        calls.append((endpoint, region))
+    def build(runtime):
+        calls.append((runtime.endpoint_url, runtime.region_name))
         return SimpleNamespace(get_object=read)
 
-    monkeypatch.setattr(embedded_gps_s3, "_image_client", client)
+    monkeypatch.setattr(s3_clients, "build_s3_client", build)
+    monkeypatch.setattr(s3_clients, "_THREAD_LOCAL", threading.local())
     monkeypatch.setenv("S3_ENDPOINT_URL", "https://default.invalid")
     monkeypatch.delenv("AWS_DEFAULT_REGION", raising=False)
     path = tmp_path / "image.tif"
@@ -288,8 +289,8 @@ def test_image_range_failure_uses_full_download(monkeypatch, tmp_path, code) -> 
 
     monkeypatch.setattr(
         embedded_gps_s3,
-        "_image_client",
-        lambda endpoint, region: SimpleNamespace(get_object=read),
+        "s3_client",
+        lambda profile, endpoint: SimpleNamespace(get_object=read),
     )
     runner = RecordingTextCommandRunner()
     monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
@@ -313,8 +314,8 @@ def test_failed_header_read_closes_body(monkeypatch, tmp_path) -> None:
     body = FailingBody()
     monkeypatch.setattr(
         embedded_gps_s3,
-        "_image_client",
-        lambda endpoint, region: SimpleNamespace(get_object=lambda **kwargs: {"Body": body}),
+        "s3_client",
+        lambda profile, endpoint: SimpleNamespace(get_object=lambda **kwargs: {"Body": body}),
     )
     assert not embedded_gps_s3._download_s3_image_header_range(
         "bucket",
@@ -336,8 +337,8 @@ def test_full_image_failure_closes_body_and_fails(monkeypatch, tmp_path) -> None
     body = FailingBody()
     monkeypatch.setattr(
         embedded_gps_s3,
-        "_image_client",
-        lambda endpoint, region: SimpleNamespace(get_object=lambda **kwargs: {"Body": body}),
+        "s3_client",
+        lambda profile, endpoint: SimpleNamespace(get_object=lambda **kwargs: {"Body": body}),
     )
     with pytest.raises(RuntimeError, match="Full media download failed"):
         load_s3_embedded_gps_metadata("bucket", "image.tif", None, 10)
@@ -349,8 +350,8 @@ def test_truncated_image_header_requests_full_fallback(monkeypatch, tmp_path) ->
     body = BytesIO(b"short")
     monkeypatch.setattr(
         embedded_gps_s3,
-        "_image_client",
-        lambda endpoint, region: SimpleNamespace(
+        "s3_client",
+        lambda profile, endpoint: SimpleNamespace(
             get_object=lambda **kwargs: {"Body": body, "ContentLength": 100},
         ),
     )

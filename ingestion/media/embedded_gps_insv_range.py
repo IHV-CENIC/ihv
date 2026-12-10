@@ -7,7 +7,6 @@ validated against full-file extraction are returned; container metadata needs th
 from __future__ import annotations
 
 from contextlib import closing
-import os
 from pathlib import Path
 import struct
 from typing import Any
@@ -15,7 +14,8 @@ from typing import Any
 from botocore.exceptions import BotoCoreError, ClientError
 
 from ingestion.media.embedded_gps_local import extract_local_embedded_gps_metadata
-from storage.s3.s3_client import S3ClientRuntime, build_s3_client
+from ingestion.storage.s3_clients import MEDIA_READ_PROFILE, s3_runtime
+from storage.s3.s3_client import build_s3_client
 
 _FOOTER_BYTES = 78
 _MAGIC = b"8db42d694ccc418790edff439fe026bf"
@@ -50,12 +50,7 @@ def load_insv_range_metadata(
         RuntimeError: If transport, range completeness, or source identity checks fail.
         OSError: If local staging fails.
     """
-    runtime = S3ClientRuntime(
-        endpoint_url=endpoint_url or os.environ.get("S3_ENDPOINT_URL"),
-        region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-        connect_timeout=10,
-        read_timeout=120,
-    )
+    runtime = s3_runtime(MEDIA_READ_PROFILE, endpoint_url)
     try:
         with closing(build_s3_client(runtime)) as client:
             before = client.head_object(Bucket=bucket, Key=key)

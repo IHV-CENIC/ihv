@@ -32,7 +32,7 @@ from ingestion.odm.direct_odm_batch_entry import (
 from ingestion.workflows.publication_readback import published_map_readback
 from ingestion.workflows.pipeline import register_dataset
 from ingestion.spatial.postgis_reference import load_postgis_boundary_records
-from ingestion.review.review_action_s3_config import review_action_s3_runtime
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_runtime
 from ingestion.workflows.survey_area_discovery import discover_survey_area_candidates
 from ingestion.workflows.survey_review_records import (
     parse_launch_exclusions,
@@ -73,15 +73,9 @@ def _policy(root: Path) -> dict[str, Any] | None:
 
 def _runtime(context: DirectOdmBatchEntryContext) -> tuple[Any, Any, list[dict[str, Any]]]:
     """Use bounded source transport and the existing catalog composition root."""
-    runtime = replace(
-        review_action_s3_runtime(None),
-        connect_timeout=5,
-        read_timeout=20,
-        max_attempts=2,
-        retry_mode="standard",
-    )
+    profile = replace(DEFAULT_PROFILE, read_timeout=20, max_attempts=2, retry_mode="standard")
     return (
-        build_s3_client(runtime),
+        build_s3_client(s3_runtime(profile)),
         catalog_store_from_settings(
             store_kind=context.store_kind, store_root=context.store_root
         ),

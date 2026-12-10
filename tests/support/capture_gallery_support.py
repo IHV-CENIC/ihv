@@ -107,7 +107,7 @@ def gallery_publisher(monkeypatch: pytest.MonkeyPatch) -> GalleryStorage:
         return path.name
 
     monkeypatch.setenv("MAP_CAPTURE_GALLERY_URI", "s3://test/gallery")
-    monkeypatch.setattr(capture_gallery, "review_action_s3_client", lambda _: client)
+    monkeypatch.setattr(capture_gallery, "s3_client", lambda _: client)
     monkeypatch.setattr(capture_gallery.LiveCatalogStore, "from_env", lambda: store)
     monkeypatch.setattr(
         capture_gallery,

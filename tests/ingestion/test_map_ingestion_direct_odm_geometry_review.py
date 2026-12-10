@@ -109,8 +109,8 @@ def test_uploaded_geometry_report_screens_known_good_and_july27_metrics(monkeypa
     for average, ce90, status in cases:
         monkeypatch.setattr(
             geometry,
-            "review_action_s3_client",
-            lambda _endpoint, data=_stats(average, ce90): _S3Client(data),
+            "s3_client",
+            lambda _profile, data=_stats(average, ce90): _S3Client(data),
         )
         review = geometry.review_odm_geometry(_ENTRY)
         assert review["status"] == status
@@ -130,8 +130,8 @@ def test_bad_geometry_prevents_cog_job_and_catalog_registration(
 
     monkeypatch.setattr(
         geometry,
-        "review_action_s3_client",
-        lambda _endpoint: _S3Client(_stats(26.104, 44.871)),
+        "s3_client",
+        lambda _profile: _S3Client(_stats(26.104, 44.871)),
     )
     monkeypatch.setattr(
         publication._kubernetes,
@@ -173,8 +173,8 @@ def test_transport_error_waits_and_missing_report_fails(tmp_path: Path, monkeypa
     transition = _Transition(tmp_path)
     monkeypatch.setattr(
         geometry,
-        "review_action_s3_client",
-        lambda _endpoint: _S3Client(TimeoutError("temporary S3 fault")),
+        "s3_client",
+        lambda _profile: _S3Client(TimeoutError("temporary S3 fault")),
     )
     assert not geometry.gate_odm_geometry(transition.entry, transition.execution, tmp_path)
     assert transition.execution["state"] == "workspace_upload_submitted"
@@ -183,8 +183,8 @@ def test_transport_error_waits_and_missing_report_fails(tmp_path: Path, monkeypa
     missing = ClientError({"Error": {"Code": "NoSuchKey", "Message": "missing"}}, "GetObject")
     monkeypatch.setattr(
         geometry,
-        "review_action_s3_client",
-        lambda _endpoint: _S3Client(missing),
+        "s3_client",
+        lambda _profile: _S3Client(missing),
     )
     assert not geometry.gate_odm_geometry(transition.entry, transition.execution, tmp_path)
     assert transition.execution["state"] == "failed"
@@ -207,8 +207,8 @@ def test_reconstruction_completeness_screens_both_image_classes(
 
     monkeypatch.setattr(
         geometry,
-        "review_action_s3_client",
-        lambda _endpoint: _S3Client(
+        "s3_client",
+        lambda _profile: _S3Client(
             _stats(
                 0.4, 0.5, initial_shots=100, reconstructed_shots=shots, components=components
             )
@@ -228,8 +228,8 @@ def test_rgb_incomplete_reconstruction_blocks_cog_and_catalog(
 
     monkeypatch.setattr(
         geometry,
-        "review_action_s3_client",
-        lambda _endpoint: _S3Client(
+        "s3_client",
+        lambda _profile: _S3Client(
             _stats(0.4, 0.5, initial_shots=100, reconstructed_shots=89)
         ),
     )
@@ -282,8 +282,8 @@ def test_malformed_odm_statistics_fail_closed(monkeypatch, field: str, value: An
     owner[field] = value
     monkeypatch.setattr(
         geometry,
-        "review_action_s3_client",
-        lambda _endpoint: _S3Client(json.dumps(stats).encode()),
+        "s3_client",
+        lambda _profile: _S3Client(json.dumps(stats).encode()),
     )
     review = geometry.review_odm_geometry(_ENTRY)
     assert review["status"] == "failed"

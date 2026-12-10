@@ -18,9 +18,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from common.io.json_helpers import write_json_object_atomically
 from storage.s3.s3_client import is_missing_object_error
 from ingestion.media.media_storage_paths import published_set_prefix
-from ingestion.review.review_action_s3_transport import (
-    review_action_s3_client,
-)
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 
 _BUCKET = "ihv-cenic"
 _MAX_REPORT_BYTES = 1024 * 1024
@@ -57,7 +55,7 @@ def review_odm_geometry(entry: Mapping[str, Any]) -> dict[str, Any]:
         },
     }
     try:
-        body = review_action_s3_client(None).get_object(Bucket=_BUCKET, Key=key)["Body"]
+        body = s3_client(DEFAULT_PROFILE).get_object(Bucket=_BUCKET, Key=key)["Body"]
         try:
             raw = body.read(_MAX_REPORT_BYTES + 1)
         finally:

@@ -654,9 +654,9 @@ These focused owners implement the behavior in this document:
 - `review_action_copy_requests.py` - complete approved marker/copy/delete lifecycle, bounded
   source-group concurrency, selection-complete deletion, and stable report assembly.
 - `review_action_copy_report.py` - pure copy result payloads and summary counts.
-- `review_action_rollback_requests.py`, `review_action_s3_operations.py`,
-  `review_action_s3_transport.py`, and `review_action_s3_config.py` - rollback report
-  execution, guarded mutations, source/client transport, and bounded client configuration.
+- `review_action_rollback_requests.py`, `review_action_s3_operations.py`, and
+  `review_action_s3_transport.py` - rollback report execution, guarded mutations, and source
+  checks. `ingestion/storage/s3_clients.py` gives review actions their bounded client.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

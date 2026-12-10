@@ -136,7 +136,7 @@ def test_admitted_step_uses_ticket_without_waiting(monkeypatch):
         "_s3_last_modified": store.now.isoformat(),
     }
     monkeypatch.setattr(coordination, "Boto3OperationLockStore", lambda *a, **kw: store)
-    monkeypatch.setattr(coordination, "review_action_s3_client", lambda _: None)
+    monkeypatch.setattr(coordination, "s3_client", lambda _: None)
     monkeypatch.setattr(
         coordination, "acquire_operation_lock", Mock(side_effect=AssertionError("waited"))
     )
@@ -254,7 +254,7 @@ def test_delayed_worker_rejects_expired_slot_deadline(monkeypatch):
         "_s3_last_modified": store.now.isoformat(),
     }
     monkeypatch.setattr(coordination, "Boto3OperationLockStore", lambda *a, **kw: store)
-    monkeypatch.setattr(coordination, "review_action_s3_client", lambda _: None)
+    monkeypatch.setattr(coordination, "s3_client", lambda _: None)
     context = SimpleNamespace(
         run_id="run",
         dagster_run=SimpleNamespace(

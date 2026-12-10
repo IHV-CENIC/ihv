@@ -25,7 +25,7 @@ from ingestion.odm.direct_odm_batch_entry import (
 )
 from ingestion.odm.direct_odm_recovery_publication import advance_recovery_publications
 from ingestion.workflows.survey_area_pipeline import advance_survey_areas
-from ingestion.review.review_action_s3_transport import review_action_s3_client
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from common.io.json_helpers import load_json_object as _load_json_object
 from common.io.json_helpers import (
     write_json_object_atomically as _write_json_object_atomically,
@@ -168,7 +168,7 @@ def _load_native_header_evidence(uri: str) -> bytes:
     bucket, key = parse_s3_uri(uri)
     if not key:
         raise ValueError("Native-header evidence URI must name an S3 object")
-    body = review_action_s3_client(None).get_object(Bucket=bucket, Key=key)["Body"]
+    body = s3_client(DEFAULT_PROFILE).get_object(Bucket=bucket, Key=key)["Body"]
     try:
         raw = body.read(64 * 1024 * 1024 + 1)
     finally:

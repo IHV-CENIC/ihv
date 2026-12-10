@@ -18,7 +18,7 @@ from dagster._core.run_coordinator.queued_run_coordinator import (  # type: igno
     QueuedRunCoordinator,
 )
 
-from ingestion.review.review_action_s3_config import review_action_s3_runtime
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_runtime
 from storage.s3.s3_client import build_s3_client
 from storage.scripts.s3_operation_lock import (
     OperationLockSettings,
@@ -68,12 +68,10 @@ def report_lock_store() -> Boto3OperationLockStore:
     settings = OperationLockSettings.from_environment()
     return Boto3OperationLockStore(
         build_s3_client(
-            replace(
-                review_action_s3_runtime(None),
-                connect_timeout=5,
-                read_timeout=10,
-                max_attempts=1,
-                retry_mode="standard",
+            s3_runtime(
+                replace(
+                    DEFAULT_PROFILE, read_timeout=10, max_attempts=1, retry_mode="standard"
+                )
             )
         ),
         bucket=settings.bucket,

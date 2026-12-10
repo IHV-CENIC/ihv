@@ -2,6 +2,18 @@
 
 ## 2026-12-10
 
+- Give each kind of ingestion S3 traffic one named client profile in
+  `ingestion/storage/s3_clients.py`. `DEFAULT_PROFILE` holds the former review-action values (5
+  and 300 second timeouts, 5 adaptive attempts, 64 connections, path addressing). Review
+  actions and the ten modules that borrowed the review-action client now name it directly.
+  `MEDIA_READ_PROFILE` serves the image and INSV reads, and `GPS_CACHE_PROFILE` serves the
+  embedded-GPS cache with its `MAP_EMBEDDED_GPS_CACHE_S3_*` settings. The report lock and
+  survey sources derive tighter profiles. `ingestion/review/review_action_s3_config.py` is
+  gone. Three changes are deliberate. The `MAP_REVIEW_ACTION_S3_*` settings no longer apply,
+  because no manifest, document, or live workload sets them. The GPS cache and image-read
+  clients are now kept per thread, not per process. The INSV range reader now uses path
+  addressing like every other client of the bucket. The Dagster, sort-unsorted, and ChirpStack
+  reconciliation images hold this code.
 - Give the operator commands one kubectl runner, `common/io/kubectl.py`. It builds the command
   line with the context, request timeout, and namespace. It sends a JSON body or a manifest on
   standard input and decodes JSON replies. A failed command raises `KubectlError`, a

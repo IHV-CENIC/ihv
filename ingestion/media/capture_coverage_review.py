@@ -20,7 +20,7 @@ from ingestion.media.capture_coverage_estimate import measure_footprint_area
 from ingestion.media.capture_coverage_sources import ReviewedCaptureSource
 from ingestion.catalog.live_catalog import LiveCatalogStore
 from ingestion.spatial.postgis_reference import spatial_boundary_polygons_from_records
-from ingestion.review.review_action_s3_transport import review_action_s3_client
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from ingestion.spatial.spatial_boundary_source import (
     POSTGIS_BOUNDARY_SOURCE,
     _snapshot,
@@ -57,7 +57,7 @@ def estimate_reviewed_sets(
     policy = json.loads(_POLICY_PATH.read_text(encoding="utf-8"))
     individual_threshold = float(policy["individual_complete_at_or_above"])
     group_threshold = float(policy["group_complete_strictly_above"])
-    s3 = review_action_s3_client(None)
+    s3 = s3_client(DEFAULT_PROFILE)
     store = LiveCatalogStore.from_env()
     results: list[dict[str, Any]] = []
     seen_set_ids: set[str] = set()

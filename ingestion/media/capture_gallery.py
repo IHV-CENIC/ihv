@@ -27,7 +27,7 @@ from ingestion.media.report_sets import report_capture_source
 from ingestion.sorting.sorted_paths import parse_sorted_set_path
 from ingestion.catalog.live_catalog import LiveCatalogStore
 from storage.s3.s3_client import is_missing_object_error
-from ingestion.review.review_action_s3_transport import review_action_s3_client
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from ingestion.spatial.spatial_boundary_labels import block_alias, route_boundary_alias
 from ingestion.spatial.spatial_boundary_source import load_spatial_boundary_snapshot
 from storage.s3.s3_uri import parse_s3_uri
@@ -222,7 +222,7 @@ def publish_report_gallery(
 
     if complete and state == "unsorted":
         bucket, _ = parse_s3_uri(uri)
-        client = review_action_s3_client(None)
+        client = s3_client(DEFAULT_PROFILE)
         deferred_observed_at = datetime.now(timezone.utc).isoformat()
         objects = [
             item
@@ -254,7 +254,7 @@ def _publish_gallery_records(
     observed_at = observed_at or datetime.now(timezone.utc).isoformat()
     bucket, prefix = parse_s3_uri(uri)
     prefix = prefix.rstrip("/")
-    client = review_action_s3_client(None)
+    client = s3_client(DEFAULT_PROFILE)
     entries = []
     with tempfile.TemporaryDirectory(prefix="capture-gallery-") as directory:
         root = Path(directory)

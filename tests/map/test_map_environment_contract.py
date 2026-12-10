@@ -214,8 +214,7 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
         "ingestion/dagster/dagster_sorted_media_defaults.py",
         "ingestion/dagster/dagster_step_config.py",
         "ingestion/dagster/dagster_unsorted_media_defaults.py",
-        "ingestion/media/embedded_gps_cache_s3.py",
-        "ingestion/review/review_action_s3_config.py",
+        "ingestion/storage/s3_clients.py",
     )
     for relative_path in generic_reader_consumers:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
