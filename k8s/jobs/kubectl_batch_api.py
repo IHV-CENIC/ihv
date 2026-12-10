@@ -1,8 +1,8 @@
-"""Adapt captured kubectl Job commands to the minimal Batch read/create interface.
+"""Adapt kubectl Job reads and creates to the minimal Batch read/create interface.
 
-This owner decodes Job JSON and maps command failures to Kubernetes-style status codes.
-``kubectl_job_commands`` retains context, namespace, resource selection, and serialization.
-Both local ODM operator commands use this adapter without the Kubernetes Python package.
+This owner maps kubectl failures to Kubernetes-style status codes. ``common.io.kubectl`` runs
+the commands and decodes their JSON. Both local ODM operator commands use this adapter without
+the Kubernetes Python package.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from k8s.jobs.kubectl_job_commands import run_kubectl_job_create, run_kubectl_job_get
+from common.io import kubectl
 
 
 class KubectlApiError(RuntimeError):
@@ -46,10 +46,13 @@ class KubectlBatchApi:
             json.JSONDecodeError: If successful command output is not valid JSON.
         """
 
-        result = run_kubectl_job_get(namespace, name)
-        if result.returncode:
-            raise _kubectl_error(result.stderr)
-        return json.loads(result.stdout)
+        try:
+            job: dict[str, Any] = kubectl.run_json(
+                "get", "job", name, "-o", "json", namespace=namespace
+            )
+        except kubectl.KubectlError as error:
+            raise _kubectl_error(error) from error
+        return job
 
     def create_namespaced_job(self, *, namespace: str, body: dict[str, Any]) -> None:
         """Create one rendered Job through the configured ``kubectl`` context.
@@ -62,22 +65,23 @@ class KubectlBatchApi:
             KubectlApiError: If ``kubectl create`` exits nonzero.
         """
 
-        result = run_kubectl_job_create(namespace, body)
-        if result.returncode:
-            raise _kubectl_error(result.stderr)
+        try:
+            kubectl.run("create", "-f", "-", namespace=namespace, input_text=json.dumps(body))
+        except kubectl.KubectlError as error:
+            raise _kubectl_error(error) from error
 
 
-def _kubectl_error(stderr: str) -> KubectlApiError:
+def _kubectl_error(error: kubectl.KubectlError) -> KubectlApiError:
     """Normalize a ``kubectl`` failure to the retry owner's status protocol.
 
     Args:
-        stderr: Standard-error text returned by a failed ``kubectl`` command.
+        error: Failed ``kubectl`` command, with its standard-error text.
 
     Returns:
         Error with status 404 for NotFound, 409 for AlreadyExists, or 1 for other failures.
     """
 
-    message = stderr.strip() or "kubectl Batch API request failed"
+    message = (error.stderr or "").strip() or "kubectl Batch API request failed"
     lowered = message.lower()
     if "notfound" in lowered or "not found" in lowered:
         status = 404

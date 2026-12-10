@@ -192,10 +192,14 @@ body on standard input and decodes the reply. It returns `None` when kubectl wri
 for example after `--ignore-not-found`. `apply_manifest` applies a rendered manifest from
 standard input, so Secret data never goes into process arguments. A failed command raises
 `KubectlError`, a `subprocess.CalledProcessError` whose message ends with kubectl's last error
-line. The sensor migration commands, native build lifecycle, shared-media rounds, native node
-probe, and the PurpleAir, Weather.gov, Kafka, and transport-audit commands use this owner. Each
-caller keeps its own timeouts and failure policy. `k8s.jobs.kubectl_job_commands` stays
-separate because its callers read the exit status themselves.
+line. These callers use this owner:
+
+- the sensor migration commands, native build lifecycle, shared-media rounds, and native node
+  probe
+- the PurpleAir, Weather.gov, Kafka, and transport-audit commands
+- the Job retry command, the data-protection Job check, and the ODM Batch adapter
+
+Each caller keeps its own timeouts and failure policy.
 
 `secret_values` reads one Secret and decodes the named data keys. The values stay in memory.
 `decode_secret_values` decodes a Secret that the caller already read, for example after an

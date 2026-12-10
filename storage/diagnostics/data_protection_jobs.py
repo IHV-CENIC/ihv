@@ -17,9 +17,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from common.io.subprocess_helpers import run_text_command
+from common.io import kubectl
 from common.values.time_helpers import parse_aware_rfc3339_utc
-from k8s.jobs.kubectl_job_commands import run_kubectl_job_list
 
 
 LABEL = "app.kubernetes.io/part-of=ihv-data-protection"
@@ -96,41 +95,28 @@ def findings(
 
 def _save_logs(namespace: str, finding: dict[str, Any], log_dir: Path) -> list[str]:
     """Save the last log lines of each remaining Pod of one Job, and return the file paths."""
-    pods = json.loads(
-        run_text_command(
-            [
-                "kubectl",
-                "-n",
-                namespace,
-                "get",
-                "pods",
-                "-l",
-                f"batch.kubernetes.io/controller-uid={finding['uid']}",
-                "-o",
-                "json",
-            ],
-            check=True,
-        ).stdout
-    )["items"]
+    selector = f"batch.kubernetes.io/controller-uid={finding['uid']}"
+    pods = kubectl.run_json("get", "pods", "-l", selector, "-o", "json", namespace=namespace)[
+        "items"
+    ]
     saved = []
     for pod in pods:
         name = pod["metadata"]["name"]
-        output = run_text_command(
-            [
-                "kubectl",
-                "-n",
-                namespace,
+        try:
+            text = kubectl.run(
                 "logs",
                 name,
                 "--all-containers",
                 "--timestamps",
                 f"--tail={LOG_LINES}",
-            ],
-            check=False,
-        )
+                namespace=namespace,
+            )
+        except kubectl.KubectlError as error:
+            # Save whatever kubectl printed, even when the log read fails.
+            text = error.stdout or ""
         path = log_dir / finding["uid"] / f"{name}.log"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(output.stdout, encoding="utf-8")
+        path.write_text(text, encoding="utf-8")
         saved.append(str(path))
     return saved
 
@@ -150,9 +136,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True, help="JSON report path")
     parser.add_argument("--log-dir", type=Path, help="Save Pod log tails below this folder")
     args = parser.parse_args(argv)
-    jobs = json.loads(run_kubectl_job_list(args.namespace, selector=LABEL, check=True).stdout)[
-        "items"
-    ]
+    jobs = kubectl.run_json(
+        "get", "jobs", "-l", LABEL, "-o", "json", namespace=args.namespace
+    )["items"]
     now = _now()
     results = findings(jobs, now=now, near_deadline=args.near_deadline)
     if args.log_dir is not None:

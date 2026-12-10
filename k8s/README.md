@@ -94,12 +94,9 @@ outside this directory.
   `SOURCE_IMAGE_REFERENCE` when retagging an archive whose embedded source reference differs
   from `DESTINATION_IMAGE`.
 
-- `kubectl_job_commands.py`: owns captured Job reads and stdin-based JSON creates shared by
-  local retry workflows. Response and failure policy stay with each caller.
-
-- `kubectl_batch_api.py`: adapts those captured commands to the minimal Batch read/create
-  interface. It decodes Job JSON and maps NotFound, AlreadyExists, and other command failures
-  to status values. ODM retry and diagnostic commands import this shared adapter directly.
+- `kubectl_batch_api.py`: adapts `common.io.kubectl` Job reads and creates to the minimal Batch
+  read/create interface. It maps NotFound, AlreadyExists, and other command failures to status
+  values. ODM retry and diagnostic commands import this shared adapter directly.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.

@@ -17,7 +17,7 @@ import json
 import subprocess
 import sys
 
-from k8s.jobs.kubectl_job_commands import run_kubectl_job_create, run_kubectl_job_get
+from common.io import kubectl
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -58,10 +58,13 @@ def load_job(namespace: str, source_job: str) -> dict:
 
     Returns:
         The decoded Job manifest returned by ``kubectl``.
+
+    Raises:
+        kubectl.KubectlError: If ``kubectl get job`` exits with an error. ``main`` turns it
+            into the command's exit status.
     """
 
-    result = run_kubectl_job_get(namespace, source_job, check=True)
-    return json.loads(result.stdout)
+    return kubectl.run_json("get", "job", source_job, "-o", "json", namespace=namespace)
 
 
 def sanitize_job(job: dict, new_job: str, backoff_limit: int | None) -> dict:
@@ -120,9 +123,13 @@ def create_job(namespace: str, job: dict) -> None:
     Args:
         namespace: Namespace where the cloned Job should be created.
         job: Sanitized Job manifest to pipe into ``kubectl create``.
+
+    Raises:
+        kubectl.KubectlError: If ``kubectl create`` exits with an error. ``main`` turns it into
+            the command's exit status.
     """
 
-    run_kubectl_job_create(namespace, job, check=True)
+    kubectl.run("create", "-f", "-", namespace=namespace, input_text=json.dumps(job))
 
 
 def main(argv: Sequence[str] | None = None) -> int:

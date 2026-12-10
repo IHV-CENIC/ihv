@@ -12,6 +12,11 @@ import pytest
 import yaml
 
 from storage.diagnostics import data_protection_jobs as check
+from tests.support.subprocess_test_support import (
+    RecordingTextCommandRunner,
+    SequencedTextCommandRunner,
+    TextCommandResult,
+)
 
 
 NOW = datetime(2026, 12, 2, 8, 30, tzinfo=UTC)
@@ -144,21 +149,21 @@ def test_check_writes_the_report_saves_logs_and_exits_one(tmp_path, monkeypatch)
     ]
     calls: list[list[str]] = []
 
-    def fake_list(namespace: str, *, selector: str, check: bool) -> Any:
-        assert (namespace, selector, check) == ("ihv-cenic", check_label, True)
-        return subprocess.CompletedProcess([], 0, stdout=json.dumps({"items": jobs}))
-
-    def fake_run(args: list[str], *, check: bool) -> Any:
+    def fake_run(args: list[str], **_: Any) -> Any:
         calls.append(args)
+        if args[3:5] == ["get", "jobs"]:
+            assert args == [
+                *["kubectl", "-n", "ihv-cenic", "get", "jobs"],
+                *["-l", check.LABEL, "-o", "json"],
+            ]
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"items": jobs}))
         if args[3:5] == ["get", "pods"]:
             uid = args[6].split("=", 1)[1]
             items = [{"metadata": {"name": "pod-a"}}] if uid == "failed-with-pod-uid" else []
             return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"items": items}))
         return subprocess.CompletedProcess(args, 0, stdout="last line\n")
 
-    check_label = check.LABEL
-    monkeypatch.setattr(check, "run_kubectl_job_list", fake_list)
-    monkeypatch.setattr(check, "run_text_command", fake_run)
+    monkeypatch.setattr(check.kubectl, "run_text_command", fake_run)
     monkeypatch.setattr(check, "_now", lambda: NOW)
     report = tmp_path / "report.json"
     logs = tmp_path / "logs"
@@ -181,11 +186,28 @@ def test_check_writes_the_report_saves_logs_and_exits_one(tmp_path, monkeypatch)
     ] in calls
 
 
-def test_check_exits_zero_without_findings(tmp_path, monkeypatch) -> None:
-    def fake_list(namespace: str, *, selector: str, check: bool) -> Any:
-        return subprocess.CompletedProcess([], 0, stdout=json.dumps({"items": []}))
+def test_a_failed_log_read_keeps_the_text_kubectl_printed(tmp_path, monkeypatch) -> None:
+    """A log read that exits with an error still saves its output and keeps the finding."""
+    jobs = [_job("failed-with-pod", conditions=(("Failed", "BackoffLimitExceeded"),))]
+    pods = {"items": [{"metadata": {"name": "pod-a"}}]}
+    runner = SequencedTextCommandRunner(
+        results=[
+            TextCommandResult(stdout=json.dumps({"items": jobs})),
+            TextCommandResult(stdout=json.dumps(pods)),
+            TextCommandResult(returncode=1, stdout="partial\n", stderr="no container"),
+        ]
+    )
+    monkeypatch.setattr(check.kubectl, "run_text_command", runner)
+    monkeypatch.setattr(check, "_now", lambda: NOW)
+    logs = tmp_path / "logs"
+    assert check.main(["--output", str(tmp_path / "r.json"), "--log-dir", str(logs)]) == 1
+    assert (logs / "failed-with-pod-uid" / "pod-a.log").read_text() == "partial\n"
 
-    monkeypatch.setattr(check, "run_kubectl_job_list", fake_list)
+
+def test_check_exits_zero_without_findings(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        check.kubectl, "run_text_command", RecordingTextCommandRunner(stdout='{"items": []}')
+    )
     assert check.main(["--output", str(tmp_path / "report.json")]) == 0
     assert json.loads((tmp_path / "report.json").read_text())["findings"] == []
 

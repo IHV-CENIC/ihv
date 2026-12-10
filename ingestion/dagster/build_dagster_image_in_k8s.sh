@@ -191,7 +191,7 @@ else
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/influxdb/probe_depths.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/data/probe_depths.json"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_batch_api.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_job_commands.py"
+    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/kubectl.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/diagnostics/nextcloud_temp_files.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/numeric_values.py"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_cli.py"

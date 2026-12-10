@@ -89,37 +89,33 @@ def test_run_text_command_forwards_an_explicit_timeout(monkeypatch):
     }
 
 
-def test_retry_k8s_job_uses_shared_job_commands(monkeypatch):
-    """Route retry-job kubectl calls through the shared Job command owner."""
+def test_retry_k8s_job_uses_the_kubectl_owner(monkeypatch):
+    """Route retry-job kubectl calls through the shared kubectl owner."""
     retry_k8s_job = importlib.import_module("k8s.jobs.retry_k8s_job")
-    recorded: dict[str, object] = {}
-
-    def fake_get(
-        namespace: str,
-        name: str,
-        *,
-        check: bool,
-    ) -> subprocess.CompletedProcess[str]:
-        """Record the Job read while returning one minimal manifest."""
-        recorded["get"] = (namespace, name, check)
-        return subprocess.CompletedProcess([], 0, stdout='{"kind":"Job"}', stderr="")
-
-    def fake_create(namespace: str, job: dict, *, check: bool) -> None:
-        """Record the Job create request and strict failure policy."""
-        recorded["create"] = (namespace, job, check)
-
-    monkeypatch.setattr(retry_k8s_job, "run_kubectl_job_get", fake_get)
-    monkeypatch.setattr(retry_k8s_job, "run_kubectl_job_create", fake_create)
+    kubectl = importlib.import_module("common.io.kubectl")
+    runner = RecordingTextCommandRunner(stdout='{"kind":"Job"}')
+    monkeypatch.setattr(kubectl, "run_text_command", runner)
 
     job = retry_k8s_job.load_job("ns", "source-job")
     assert job == {"kind": "Job"}
 
     retry_k8s_job.create_job("ns", {"metadata": {"name": "new-job"}})
 
-    assert recorded == {
-        "get": ("ns", "source-job", True),
-        "create": ("ns", {"metadata": {"name": "new-job"}}, True),
-    }
+    assert [(call.args, call.kwargs.get("input_text")) for call in runner.calls] == [
+        (["kubectl", "-n", "ns", "get", "job", "source-job", "-o", "json"], None),
+        (["kubectl", "-n", "ns", "create", "-f", "-"], '{"metadata": {"name": "new-job"}}'),
+    ]
+
+
+def test_retry_k8s_job_main_returns_the_kubectl_exit_status(monkeypatch, capsys):
+    """A failed Job read prints kubectl's error and returns its exit status."""
+    retry_k8s_job = importlib.import_module("k8s.jobs.retry_k8s_job")
+    kubectl = importlib.import_module("common.io.kubectl")
+    runner = RecordingTextCommandRunner(returncode=3, stderr="Error from server (NotFound)\n")
+    monkeypatch.setattr(kubectl, "run_text_command", runner)
+
+    assert retry_k8s_job.main(["missing-job", "retry-job", "--namespace", "ns"]) == 3
+    assert capsys.readouterr().err == "Error from server (NotFound)\n"
 
 
 def test_retry_k8s_job_main_accepts_explicit_argv(monkeypatch):

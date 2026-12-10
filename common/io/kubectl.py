@@ -4,9 +4,6 @@ Operator commands in ``k8s``, ``dev``, ``storage``, and ``sensors`` share this o
 It builds the command line (context, request timeout, namespace), sends an optional body on
 standard input, and raises one error type that carries kubectl's own message. Each caller
 keeps its timeouts, resource checks, and failure policy.
-
-``k8s.jobs.kubectl_job_commands`` stays separate because its callers read the exit status
-themselves.
 """
 
 from __future__ import annotations

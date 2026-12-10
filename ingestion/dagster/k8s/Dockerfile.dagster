@@ -99,7 +99,7 @@ COPY k8s/runtime/incluster_runtime.py /workspace/k8s/runtime/incluster_runtime.p
 COPY sensors/influxdb/probe_depths.py /workspace/sensors/influxdb/probe_depths.py
 COPY sensors/data/probe_depths.json /workspace/sensors/data/probe_depths.json
 COPY k8s/jobs/kubectl_batch_api.py /workspace/k8s/jobs/kubectl_batch_api.py
-COPY k8s/jobs/kubectl_job_commands.py /workspace/k8s/jobs/kubectl_job_commands.py
+COPY common/io/kubectl.py /workspace/common/io/kubectl.py
 COPY storage/s3/verified_s3_promotion.py /workspace/storage/s3/verified_s3_promotion.py
 COPY storage/diagnostics/nextcloud_temp_files.py /workspace/storage/diagnostics/nextcloud_temp_files.py
 COPY storage/s3/s3_copy_receipt.py /workspace/storage/s3/s3_copy_receipt.py

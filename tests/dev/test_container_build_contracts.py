@@ -14,8 +14,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 def test_dagster_copies_the_operator_cli_batch_transport() -> None:
     """Keep context-only CLI imports consistent with the final image filesystem."""
     source = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text()
-    for name in ("kubectl_batch_api.py", "kubectl_job_commands.py"):
-        path = f"k8s/jobs/{name}"
+    for path in ("k8s/jobs/kubectl_batch_api.py", "common/io/kubectl.py"):
         assert f"COPY {path} /workspace/{path}" in source
 
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- Folded `k8s/jobs/kubectl_job_commands.py` into `common.io.kubectl`. The ODM Batch adapter,
+  the Job retry command, and the data-protection Job check now use the shared runner. They read
+  the exit status from `KubectlError`. Every kubectl command line stays the same. The Dagster
+  image copies `common/io/kubectl.py` in place of the removed module.
 - Replaced retired ConfigMap text in two guides. `notebooks/k8s/README.failure-logging.md` now
   shows the `ihv-failure-runtime` init container, the `/scripts` mount, and
   `PYTHONPATH=/scripts` for every wrapper option. Its troubleshooting steps check that runtime
