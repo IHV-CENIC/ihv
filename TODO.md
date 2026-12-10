@@ -70,6 +70,9 @@ done.
         [Hash reuse](tmp/tasks/dev/dagster-east-reads-1210/README.md#hash-reuse)
   - [WAIT] Record the run times of the full Dagster East run on December 11 and the first run
     that reuses hashes on December 12. Compare them with the 7 hours 42 minutes of December 9.
+    The December 10 run on the old script took 8 hours 6 minutes, and its two `--checksum`
+    copies took 6 hours 32 minutes of it.
+    [December 10 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-10-run-on-the-old-script)
     Wait: the runs at 04:13 UTC on December 11 and 12.
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
