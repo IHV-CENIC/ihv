@@ -9,26 +9,31 @@ import json
 import os
 import re
 from pathlib import Path
-import subprocess
 import time
 from typing import Any
 from uuid import uuid4
 
 import yaml
 
+from common.io import kubectl as kubectl_cli
 from k8s.migrations.sensor_migration_abort import MigrationRun, monitor_migration_run
 
 
 def kubectl(namespace: str, *args: str) -> Any:
-    """Run a bounded tenant operation, returning JSON when output exists."""
-    result = subprocess.run(
-        ["kubectl", "--request-timeout=15s", "-n", namespace, *args],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    )
-    return json.loads(result.stdout) if result.stdout.strip() else None
+    """Run a bounded tenant operation, returning JSON when output exists.
+
+    Args:
+        namespace: Tenant namespace of the operation.
+        *args: kubectl arguments, for example ``"get", "pod", name, "-o", "json"``.
+
+    Returns:
+        The decoded reply, or ``None`` when kubectl writes no output.
+
+    Raises:
+        common.io.kubectl.KubectlError: If kubectl exits with an error.
+        subprocess.TimeoutExpired: If kubectl runs longer than 30 seconds.
+    """
+    return kubectl_cli.run_json(*args, namespace=namespace, request_timeout=15, timeout=30)
 
 
 def record(directory: Path, name: str, value: Any) -> None:

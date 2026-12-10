@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 import json
-import subprocess
 import time
 from typing import Any
 
+from common.io import kubectl
 from ingestion.sensors.migration_sessions import migration_session_name
 
 
@@ -27,14 +27,7 @@ class MigrationRun:
 def _kubectl(namespace: str, *arguments: str) -> dict[str, Any] | None:
     """Run one bounded tenant API operation and decode its optional JSON response."""
 
-    result = subprocess.run(
-        ["kubectl", "--request-timeout=15s", "-n", namespace, *arguments],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=20,
-    )
-    return json.loads(result.stdout) if result.stdout.strip() else None
+    return kubectl.run_json(*arguments, namespace=namespace, request_timeout=15, timeout=20)
 
 
 def _job(run: MigrationRun) -> dict[str, Any]:

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from sensors.transport import kubectl_transport
+from common.io import kubectl
 from sensors.thingsboard import weather_gov_sync_deployment as sync_deployment
 
 
@@ -63,20 +63,25 @@ def test_deployment_binds_the_requested_namespace(
     calls: list[tuple[list[str], str | None]] = []
     applied: list[str] = []
 
-    def fake_run(args: list[str], *, input_text: str | None = None) -> str:
-        calls.append((args, input_text))
+    def fake_run(
+        *args: str, namespace: str | None = None, input_text: str | None = None
+    ) -> str:
+        calls.append(([f"--namespace={namespace}", *args], input_text))
         if "configmap" in args:
             return "configmap-manifest"
         if "secret" in args:
             return "secret-manifest"
         return ""
 
-    monkeypatch.setattr(kubectl_transport, "run", fake_run)
-    monkeypatch.setattr(kubectl_transport, "apply_rendered_manifest", applied.append)
+    monkeypatch.setattr(kubectl, "run", fake_run)
+    monkeypatch.setattr(kubectl, "apply_manifest", applied.append)
 
     sync_deployment.deploy_sync(token="device-token", namespace="test-namespace")
 
     assert all("configmap" not in args for args, _ in calls)
+    assert [args[:3] for args, _ in calls] == [
+        ["--namespace=test-namespace", "create", "secret"]
+    ]
     assert applied[0] == "secret-manifest" and len(applied) == 2
     cronjob = yaml.safe_load(applied[1])
     assert cronjob["metadata"]["namespace"] == "test-namespace"

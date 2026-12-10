@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 import stat
 
-from sensors.transport import kubectl_transport
+from common.io import kubectl
 from common.io.json_helpers import emit_json_report
 
 
@@ -67,23 +67,20 @@ def deploy(env_file: Path) -> None:
     """
 
     _environment_names(env_file)
-    secret = kubectl_transport.run(
-        [
-            "-n",
-            NAMESPACE,
-            "create",
-            "secret",
-            "generic",
-            SECRET_NAME,
-            f"--from-env-file={env_file}",
-            "--dry-run=client",
-            "-o",
-            "yaml",
-        ]
+    secret = kubectl.run(
+        "create",
+        "secret",
+        "generic",
+        SECRET_NAME,
+        f"--from-env-file={env_file}",
+        "--dry-run=client",
+        "-o",
+        "yaml",
+        namespace=NAMESPACE,
     )
-    kubectl_transport.apply_rendered_manifest(secret)
-    kubectl_transport.apply_rendered_manifest(MANIFEST_PATH.read_text())
-    kubectl_transport.apply_rendered_manifest(RESTART_MANIFEST_PATH.read_text())
+    kubectl.apply_manifest(secret)
+    kubectl.apply_manifest(MANIFEST_PATH.read_text())
+    kubectl.apply_manifest(RESTART_MANIFEST_PATH.read_text())
 
 
 def main() -> int:

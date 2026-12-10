@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from sensors.transport import kubectl_transport
+from common.io import kubectl
 from k8s.runtime.manifest_namespace import render_manifest_namespace
 
 
@@ -46,27 +46,24 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             temporary.write(token)
             temporary_path = temporary.name
         os.chmod(temporary_path, 0o600)
-        secret = kubectl_transport.run(
-            [
-                "-n",
-                namespace,
-                "create",
-                "secret",
-                "generic",
-                SECRET_NAME,
-                f"--from-file=thingsboard-device-token={temporary_path}",
-                "--dry-run=client",
-                "-o",
-                "yaml",
-            ]
+        secret = kubectl.run(
+            "create",
+            "secret",
+            "generic",
+            SECRET_NAME,
+            f"--from-file=thingsboard-device-token={temporary_path}",
+            "--dry-run=client",
+            "-o",
+            "yaml",
+            namespace=namespace,
         )
-        kubectl_transport.apply_rendered_manifest(secret)
+        kubectl.apply_manifest(secret)
     finally:
         if temporary_path is not None:
             Path(temporary_path).unlink(missing_ok=True)
 
     manifest = render_manifest_namespace(CRONJOB_MANIFEST_PATH.read_text(), namespace)
-    kubectl_transport.apply_rendered_manifest(manifest)
+    kubectl.apply_manifest(manifest)
 
 
 __all__ = ["CRONJOB_MANIFEST_PATH", "NAMESPACE", "SECRET_NAME", "deploy_sync"]

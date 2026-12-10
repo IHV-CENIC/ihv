@@ -13,7 +13,7 @@ import json
 import re
 from typing import Any
 
-from sensors.transport import kubectl_transport
+from common.io import kubectl
 from sensors.thingsboard import kafka_topic_durability_plan as durability_plan
 from sensors.thingsboard import kafka_topic_durability_state as durability_state
 
@@ -29,7 +29,7 @@ _TOPIC_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 def _run_kubectl(args: Sequence[str], *, input_text: str | None = None) -> str:
     """Run one kubectl command through the repository transport owner."""
 
-    return kubectl_transport.run(list(args), input_text=input_text)
+    return kubectl.run(*args, input_text=input_text)
 
 
 def _read_broker_properties(namespace: str, broker_pod: str) -> dict[str, int]:

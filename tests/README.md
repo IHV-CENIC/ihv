@@ -183,7 +183,6 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_dashboard_variable_inventory_command.py`            | shared JSON, summary, and Markdown inventory output                               |
 | `test_dashboard_thingsboard_inventory_reporting.py`       | redacted variable summaries and Markdown rendering                                |
 | `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners                                   |
-| `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary                                      |
 | `test_dashboard_http_transport.py`                        | shared GET/POST opening, decoding, and response evidence                          |
 | `test_numeric_values.py`                                  | finite/count/percentage values, limits, and direct owners                         |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                                       |
@@ -468,6 +467,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_emoji_scan.py`                                      | emoji scan policy and filesystem matching owner                                   |
 | `test_check_emojis.py`                                    | emoji package-command reporting boundary                                          |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                                                 |
+| `test_kubectl.py`                                         | shared kubectl command line, JSON body and reply, and failure text                |
 
 `conftest.py` adds the repo root to `sys.path` so repository tests can import package-owned
 helpers without requiring an editable install.

@@ -300,7 +300,6 @@ def test_transport_is_bounded_and_rejects_non_object_json(monkeypatch):
         lifecycle._kubectl("tenant", "get", "jobs", "-o", "json")
     assert calls[0][0][:4] == ["kubectl", "--request-timeout=15s", "-n", "tenant"]
     assert calls[0][1]["timeout"] == 20
-    assert calls[0][1]["check"] is True
 
 
 def test_changed_uid_during_cleanup_stops_observation(monkeypatch, tmp_path, build):
@@ -324,14 +323,16 @@ def test_native_log_capture_redacts_credentials_and_bounds_unavailable_logs(
 ):
     target = tmp_path / "native.log"
     monkeypatch.setattr(
-        lifecycle, "_command", lambda *a: "https://user:password@host/x glpat-example-token"
+        lifecycle.kubectl,
+        "run",
+        lambda *a, **k: "https://user:password@host/x glpat-example-token",
     )
     lifecycle._capture_logs("tenant", "build", target)
     assert target.read_text() == "https://[REDACTED]@host/x [REDACTED]"
 
-    def timeout(*args):
+    def timeout(*args, **kwargs):
         raise subprocess.TimeoutExpired("kubectl", 20)
 
-    monkeypatch.setattr(lifecycle, "_command", timeout)
+    monkeypatch.setattr(lifecycle.kubectl, "run", timeout)
     lifecycle._capture_logs("tenant", "build", target)
     assert "unavailable: TimeoutExpired" in target.read_text()

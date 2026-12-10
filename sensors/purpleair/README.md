@@ -254,10 +254,9 @@ failed-run reports after the original Pod expires.
 InfluxDB writes use the direct in-cluster service. The public hostname intentionally terminates
 at a read-only proxy whose write path returns HTTP 404.
 
-The deployment command builds these PurpleAir resources. The shared
-`sensors.transport.kubectl_transport` module captures kubectl execution and applies generated
-manifests only through stdin. The image contains the shared time package and ThingsBoard JSON
-transport.
+The deployment command builds these PurpleAir resources. The shared `common.io.kubectl` module
+captures kubectl execution and applies generated manifests only through stdin. The image
+contains the shared time package and ThingsBoard JSON transport.
 
 ```bash
 ./.venv/bin/python -m sensors.purpleair.deployment

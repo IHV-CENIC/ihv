@@ -377,6 +377,10 @@ done.
         putting a build-context archive into a ConfigMap. Archive and remove the four
         `buildctx-*` ConfigMaps that earlier uploads left in `ihv-cenic`.
 
+- [/] Run a second simplify/docs pass of up to 25 slices. Prefer refactors that give one
+  concept one owner across modules. Commit each slice after its focused tests pass. Run the
+  full suite at the end. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
+
 - [ ] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
       kept behavior, so the running images stay correct until then. The
       [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the

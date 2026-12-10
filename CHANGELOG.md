@@ -2,6 +2,17 @@
 
 ## 2026-12-10
 
+- Give the operator commands one kubectl runner, `common/io/kubectl.py`. It builds the command
+  line with the context, request timeout, and namespace. It sends a JSON body or a manifest on
+  standard input and decodes JSON replies. A failed command raises `KubectlError`, a
+  `CalledProcessError` whose message ends with the last error line of kubectl. The sensor
+  migration commands, the native build lifecycle, the shared-media rounds, and the native node
+  probe now use it in place of their own subprocess calls. The PurpleAir, Weather.gov, Kafka,
+  and transport-audit commands also use it, and `sensors/transport/kubectl_transport.py` is
+  gone. Each caller keeps its timeouts and checks. The standalone `cron_alerts` scripts and
+  `collector-proof.py` stay as they are because they run without the repository root on the
+  import path. The sensors README table now gives the `config/`, `inventory/`, and `transport/`
+  paths of its shared files.
 - Reuse the hashes of unchanged files in the Dagster East copy. A file keeps its hash from the
   last verified receipt while the size and time of its destination copy stay the same. A daily
   run reads only the journal, the files with a new size or time, and their destination copies.

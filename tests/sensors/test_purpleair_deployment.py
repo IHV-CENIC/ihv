@@ -8,8 +8,8 @@ from typing import Any
 
 import yaml
 
+from common.io import kubectl
 from k8s.failure_logging import run_with_python_failure_logging as failure_wrapper
-from sensors.transport import kubectl_transport
 from sensors.purpleair import deployment, service
 
 
@@ -273,21 +273,24 @@ def test_deploy_stages_secret_without_rendering_it_to_logs(
     )
     env_file.chmod(0o600)
     calls: list[tuple[list[str], str | None]] = []
+    namespaces: list[str | None] = []
 
-    def run(args: list[str], *, input_text: str | None = None) -> str:
-        calls.append((args, input_text))
+    def run(*args: str, namespace: str | None = None, input_text: str | None = None) -> str:
+        calls.append((list(args), input_text))
+        namespaces.append(namespace)
         if "configmap" in args:
             return "kind: ConfigMap\n"
         if "secret" in args:
             return "kind: Secret\n"
         return ""
 
-    monkeypatch.setattr(kubectl_transport, "run", run)
+    monkeypatch.setattr(kubectl, "run", run)
 
     deployment.deploy(env_file)
 
     assert len(calls) == 4
     assert f"--from-env-file={env_file}" in calls[0][0]
+    assert namespaces == [deployment.NAMESPACE, None, None, None]
     assert calls[1] == (["apply", "-f", "-"], "kind: Secret\n")
     assert calls[2] == (["apply", "-f", "-"], deployment.MANIFEST_PATH.read_text())
     assert calls[3] == (["apply", "-f", "-"], deployment.RESTART_MANIFEST_PATH.read_text())

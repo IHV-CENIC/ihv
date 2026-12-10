@@ -10,9 +10,9 @@ import socket
 import sys
 from typing import Any
 
-from sensors.transport import kubectl_transport
-from sensors.thingsboard import public_transport_contract
+from common.io import kubectl
 from common.io.json_helpers import run_json_report_command
+from sensors.thingsboard import public_transport_contract
 from common.values.time_helpers import utc_now_iso
 
 
@@ -28,7 +28,7 @@ POSTGRES_CONTAINER = "workspace-postgres-1"
 def _kubectl_json(namespace: str, *args: str) -> dict[str, Any]:
     """Run one namespaced kubectl read and require an object-shaped response."""
 
-    payload = json.loads(kubectl_transport.run(["-n", namespace, *args, "-o", "json"]))
+    payload = kubectl.run_json(*args, "-o", "json", namespace=namespace)
     if not isinstance(payload, dict):
         raise ValueError("kubectl response is not a JSON object")
     return payload
@@ -57,20 +57,17 @@ def _selected_pod(pods: dict[str, Any]) -> str:
 def _docker_exec(namespace: str, pod: str, container: str, *args: str) -> str:
     """Execute one read-only command in a nested production container."""
 
-    return kubectl_transport.run(
-        [
-            "-n",
-            namespace,
-            "exec",
-            pod,
-            "-c",
-            DOCKER_CONTAINER,
-            "--",
-            "docker",
-            "exec",
-            container,
-            *args,
-        ]
+    return kubectl.run(
+        "exec",
+        pod,
+        "-c",
+        DOCKER_CONTAINER,
+        "--",
+        "docker",
+        "exec",
+        container,
+        *args,
+        namespace=namespace,
     )
 
 
@@ -130,22 +127,19 @@ def collect_report(namespace: str) -> dict[str, Any]:
         "union all select 'device_credentials', credentials_type::text, count(*) "
         "from device_credentials group by credentials_type order by 1, 2;",
     )
-    log_matches_text = kubectl_transport.run(
-        [
-            "-n",
-            namespace,
-            "exec",
-            pod,
-            "-c",
-            DOCKER_CONTAINER,
-            "--",
-            "sh",
-            "-c",
-            "docker logs --since "
-            f"{public_transport_contract.LOG_WINDOW_HOURS}h "
-            f"{THINGSBOARD_CONTAINER} 2>&1 | "
-            "grep -Eic 'lwm2m|mqtt.*(ssl|tls)|(ssl|tls).*mqtt' || true",
-        ]
+    log_matches_text = kubectl.run(
+        "exec",
+        pod,
+        "-c",
+        DOCKER_CONTAINER,
+        "--",
+        "sh",
+        "-c",
+        "docker logs --since "
+        f"{public_transport_contract.LOG_WINDOW_HOURS}h "
+        f"{THINGSBOARD_CONTAINER} 2>&1 | "
+        "grep -Eic 'lwm2m|mqtt.*(ssl|tls)|(ssl|tls).*mqtt' || true",
+        namespace=namespace,
     ).strip()
     ingress = production_service.get("status", {}).get("loadBalancer", {}).get("ingress")
     if not isinstance(ingress, list) or len(ingress) != 1:

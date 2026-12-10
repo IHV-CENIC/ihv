@@ -11,32 +11,28 @@ import subprocess
 import time
 from typing import Any
 
-
-def _command(namespace: str, *arguments: str, timeout: float = 20) -> str:
-    result = subprocess.run(
-        ["kubectl", "--request-timeout=15s", "-n", namespace, *arguments],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
-    return result.stdout
+from common.io import kubectl
 
 
 def _kubectl(namespace: str, *arguments: str, timeout: float = 20) -> dict[str, Any] | None:
-    output = _command(namespace, *arguments, timeout=timeout)
-    if not output.strip():
-        return None
-    payload = json.loads(output)
-    if not isinstance(payload, dict):
+    payload = kubectl.run_json(
+        *arguments, namespace=namespace, request_timeout=15, timeout=timeout
+    )
+    if payload is not None and not isinstance(payload, dict):
         raise ValueError("Kubernetes response must be an object")
     return payload
 
 
 def _capture_logs(namespace: str, name: str, target: Path) -> None:
     try:
-        output = _command(
-            namespace, "logs", f"job/{name}", "--all-containers=true", "--tail=200"
+        output = kubectl.run(
+            "logs",
+            f"job/{name}",
+            "--all-containers=true",
+            "--tail=200",
+            namespace=namespace,
+            request_timeout=15,
+            timeout=20,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
         output = f"Native logs unavailable: {type(error).__name__}\n"

@@ -10,9 +10,10 @@ import json
 from math import floor
 from pathlib import Path
 import re
-from subprocess import CalledProcessError, TimeoutExpired, run
+from subprocess import CalledProcessError, TimeoutExpired
 from typing import Any
 
+from common.io import kubectl
 from storage.recovery import shared_media_verification as verification
 from storage.recovery.shared_media_schedule import _claim_uid
 
@@ -279,15 +280,9 @@ def plan_reader_jobs(
 def _kubectl(
     context: str, namespace: str, *args: str, body: dict | None = None
 ) -> dict | None:
-    result = run(
-        ["kubectl", "--context", context, "--request-timeout=10s", "-n", namespace, *args],
-        input=json.dumps(body) if body is not None else None,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=15,
+    return kubectl.run_json(
+        *args, namespace=namespace, context=context, request_timeout=10, timeout=15, body=body
     )
-    return json.loads(result.stdout) if result.stdout.strip() else None
 
 
 def _condition(job: dict, condition: str) -> bool:

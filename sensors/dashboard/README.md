@@ -302,8 +302,8 @@ credentials.
 - `sensors/thingsboard/weather_gov_reference_device.py`: the immutable KSTS reference-device
   profile and station/distance provenance-attribute owner
 
-- `sensors/transport/kubectl_transport.py`: checked, captured kubectl subprocess execution and
-  stdin-only rendered-manifest application shared by dashboard collector deployments
+- `common/io/kubectl.py`: checked, captured kubectl execution and stdin-only rendered-manifest
+  application, shared by the collector deployments and other operator commands
 
 - `sensors/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret, and
   hourly Kubernetes collector deployment composition owner

@@ -233,9 +233,9 @@ def test_live_collector_composes_direct_transport_contract(
         port_connectable,
     )
     monkeypatch.setattr(
-        audit_public_transport_contract.kubectl_transport,
+        audit_public_transport_contract.kubectl,
         "run",
-        lambda command: observations.append(("kubectl-log", *command)) or "0\n",
+        lambda *command, namespace: observations.append(("kubectl-log", *command)) or "0\n",
     )
 
     report = audit_public_transport_contract.collect_report("nrp-thingsboard")

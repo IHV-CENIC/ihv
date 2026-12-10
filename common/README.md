@@ -183,3 +183,16 @@ registry tools, development checks, and MCP video tools import this owner direct
 Dagster, sorter and MCP image contexts stage it under `common/`. Building COLMAP or Dagster
 requires no MCP source tree. MCP consumes this shared IHV dependency, as it does the existing
 common environment and time helpers.
+
+## `common.io.kubectl`
+
+It runs kubectl for operator commands. `run` builds the command line with an optional context,
+request timeout, and namespace, and returns standard output. `run_json` sends an optional JSON
+body on standard input and decodes the reply. It returns `None` when kubectl writes nothing,
+for example after `--ignore-not-found`. `apply_manifest` applies a rendered manifest from
+standard input, so Secret data never goes into process arguments. A failed command raises
+`KubectlError`, a `subprocess.CalledProcessError` whose message ends with kubectl's last error
+line. The sensor migration commands, native build lifecycle, shared-media rounds, native node
+probe, and the PurpleAir, Weather.gov, Kafka, and transport-audit commands use this owner. Each
+caller keeps its own timeouts and failure policy. `k8s.jobs.kubectl_job_commands` stays
+separate because its callers read the exit status themselves.

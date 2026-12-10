@@ -27,9 +27,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
 from pathlib import Path
-import subprocess
 import time
 from typing import Any
+
+from common.io import kubectl as kubectl_cli
 
 Kubectl = Callable[[Sequence[str], str | None], str]
 MAX_NAME = 63
@@ -44,13 +45,19 @@ QUIET_ENV = {
 
 
 def run_kubectl(args: Sequence[str], stdin: str | None = None) -> str:
-    """Run kubectl and return its output. Raise RuntimeError when kubectl fails."""
-    result = subprocess.run(
-        ["kubectl", *args], input=stdin, capture_output=True, text=True, check=False
-    )
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip() or f"kubectl {' '.join(args)} failed")
-    return result.stdout
+    """Run kubectl and return its output. This is the default ``Kubectl`` callable.
+
+    Args:
+        args: kubectl arguments, including ``-n`` when the command needs a namespace.
+        stdin: Optional text for standard input, for example a Job for ``create -f -``.
+
+    Returns:
+        Standard output of kubectl.
+
+    Raises:
+        common.io.kubectl.KubectlError: If kubectl exits with an error.
+    """
+    return kubectl_cli.run(*args, input_text=stdin)
 
 
 def pinned_job(
@@ -177,8 +184,8 @@ def _capture(kubectl: Kubectl, probe: Probe, name: str) -> dict[str, Any]:
                     ],
                     None,
                 )
-            except RuntimeError as error:
-                logs = f"logs unavailable: {error}\n"
+            except kubectl_cli.KubectlError as error:
+                logs = f"logs unavailable: {(error.stderr or '').strip() or error}\n"
             (probe.out / f"{pod_name}.log").write_text(logs)
     return job
 
