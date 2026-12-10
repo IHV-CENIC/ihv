@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 from typing import Any
@@ -12,6 +11,7 @@ from typing import Any
 import grpc
 
 from sensors.chirpstack.client import ChirpStackClient, load_settings
+from sensors.chirpstack.downlink_exchange import start_downlink_exchange
 from sensors.chirpstack.history_recovery import (
     DownlinkQuery,
     MilesightFamily,
@@ -39,18 +39,20 @@ def _probe_query(
 ) -> dict[str, Any]:
     """Enqueue one bounded query and capture correlated response evidence."""
 
-    queue_count = client.queue_count(dev_eui)
-    if queue_count:
-        raise ValueError(f"Device queue is not empty: {queue_count} item(s)")
-    events = client.stream_device_events(dev_eui, timeout=capture_timeout)
-    capture_started_at = datetime.now(timezone.utc)
-    queue_item_id = client.enqueue(dev_eui, query, confirmed=confirmed)
+    exchange = start_downlink_exchange(
+        client,
+        dev_eui,
+        query,
+        confirmed=confirmed,
+        capture_timeout=capture_timeout,
+        label="Device",
+    )
     report: dict[str, Any] = {
         "tenant": client.tenant_name(),
         "dev_eui": dev_eui,
         "family": family.value,
         **query_fields,
-        "queue_item_id": queue_item_id,
+        "queue_item_id": exchange.queue_item_id,
         "query_payload": query.payload.hex(),
         "confirmed": confirmed,
         "confirmed_acknowledged": None,
@@ -63,20 +65,12 @@ def _probe_query(
         family=family,
         response_type=response_type,
         expected_records=expected_records,
-        queue_item_id=queue_item_id,
-        capture_started_at=capture_started_at,
+        queue_item_id=exchange.queue_item_id,
+        capture_started_at=exchange.started_at,
         confirmed=confirmed,
         report=report,
     )
-    try:
-        for event in events:
-            if capture.consume(event):
-                break
-    except grpc.RpcError as error:
-        if report["stream_status"] != "history-received":
-            report["stream_status"] = error.code().name.lower()
-    finally:
-        events.cancel()
+    capture.consume_stream(exchange.events)
     report["queue_items_after_capture"] = client.queue_count(dev_eui)
     return report
 

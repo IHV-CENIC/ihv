@@ -1,8 +1,9 @@
 """Run the bounded ChirpStack stream lifecycle for EM500 status captures.
 
-New queries and retained-report resumes share this owner for event consumption, deadline
-handling, stream cleanup, state-machine finalization, and final queue evidence. Pure event
-correlation remains in :mod:`sensors.chirpstack.milesight_status_probe_capture`.
+New queries and retained-report resumes share this owner for deadline handling,
+state-machine finalization, and final queue evidence.
+:mod:`sensors.chirpstack.downlink_exchange` feeds the events and cancels the stream. Pure
+event correlation remains in :mod:`sensors.chirpstack.milesight_status_probe_capture`.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Any
 import grpc
 
 from sensors.chirpstack.client import ChirpStackClient, DeviceEventStream
+from sensors.chirpstack.downlink_exchange import consume_device_events
 from sensors.chirpstack.milesight_status_probe_capture import MilesightStatusProbeCapture
 from common.values.time_helpers import utc_now_iso
 
@@ -50,16 +52,11 @@ def capture_status_stream(
         response_f_port=STATUS_RESPONSE_F_PORT,
         report=report,
     )
-    try:
-        for event in events:
-            if capture.consume(event):
-                break
-    except grpc.RpcError as error:
+    error = consume_device_events(events, capture.consume)
+    if error is not None:
         if error.code() is not grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
+            raise error
         capture.mark_deadline_exceeded()
-    finally:
-        events.cancel()
     capture.finalize()
     report["queue_items_after_capture"] = client.queue_count(str(report["dev_eui"]))
     report["completed_at"] = utc_now_iso()

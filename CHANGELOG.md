@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Give Milesight downlink exchanges one owner in `sensors/chirpstack/downlink_exchange.py`. It
+  refuses a device with queued downlinks and opens the event stream before the enqueue. It
+  feeds the stream to a capture until the capture is done. Before, the EM500 status probe, the
+  history probe, and the reliability rollout each had a copy. A failed enqueue now cancels the
+  open stream. A test stops any other sensor module from enqueueing a downlink.
 - Give guarded ChirpStack profile changes one owner in
   `sensors/chirpstack/guarded_profile_sync.py`. It owns the manager Protocol, the assignment
   and queue guard, the snapshot writer, the rollback loop, and the command runner, which the

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Plan and execute guarded EM500-CO2 status queries across the active fleet.
 
-This command owns new downlink mutation, target selection, fleet concurrency, CLI validation,
-and report output. Shared stream lifecycle and retained-report resume behavior live in their
-direct owner modules.
+This command owns the status query, target selection, fleet concurrency, CLI validation,
+and report output. It starts each new query through
+:mod:`sensors.chirpstack.downlink_exchange`. Shared stream lifecycle and retained-report resume
+behavior live in their direct owner modules.
 """
 
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ from sensors.chirpstack import em500_status_resume as status_resume
 from sensors.chirpstack import em500_status_stream as status_stream
 from sensors.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from sensors.chirpstack.concurrent_targets import collect_target_results
+from sensors.chirpstack.downlink_exchange import start_downlink_exchange
 from sensors.chirpstack.history_recovery import DownlinkQuery
 from sensors.chirpstack.milesight_reliability_policy import (
     EM500_CO2_TARGETS,
@@ -58,17 +59,19 @@ def probe_device_status(
     """
 
     client = ChirpStackClient(settings)
-    queue_before = client.queue_count(target.dev_eui)
-    if queue_before:
-        raise ValueError(f"{target.name} queue is not empty: {queue_before}")
-    events = client.stream_device_events(target.dev_eui, timeout=capture_timeout)
-    started_at = datetime.now(timezone.utc)
-    queue_item_id = client.enqueue(target.dev_eui, STATUS_QUERY, confirmed=True)
+    exchange = start_downlink_exchange(
+        client,
+        target.dev_eui,
+        STATUS_QUERY,
+        confirmed=True,
+        capture_timeout=capture_timeout,
+        label=target.name,
+    )
     report: dict[str, Any] = {
         "name": target.name,
         "dev_eui": target.dev_eui,
-        "capture_started_at": format_aware_rfc3339(started_at),
-        "queue_item_id": queue_item_id,
+        "capture_started_at": format_aware_rfc3339(exchange.started_at),
+        "queue_item_id": exchange.queue_item_id,
         "f_port": STATUS_QUERY.f_port,
         "payload": STATUS_QUERY.payload.hex(),
         "confirmed": True,
@@ -79,9 +82,9 @@ def probe_device_status(
     }
     return status_stream.capture_status_stream(
         client=client,
-        events=events,
+        events=exchange.events,
         report=report,
-        capture_started_at=started_at,
+        capture_started_at=exchange.started_at,
     )
 
 

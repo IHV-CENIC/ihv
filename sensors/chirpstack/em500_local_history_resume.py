@@ -10,8 +10,6 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-import grpc
-
 from sensors.chirpstack import em500_local_history_comparison as history_comparison
 from sensors.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from sensors.chirpstack.concurrent_targets import collect_target_results
@@ -60,15 +58,7 @@ def resume_target_history(
         confirmed=True,
         report=probe,
     )
-    try:
-        for event in events:
-            if capture.consume(event):
-                break
-    except grpc.RpcError as error:
-        if probe["stream_status"] != "history-received":
-            probe["stream_status"] = error.code().name.lower()
-    finally:
-        events.cancel()
+    capture.consume_stream(events)
     probe["queue_items_after_capture"] = client.queue_count(resumed["dev_eui"])
     return history_comparison.finalize_history_result(resumed)
 

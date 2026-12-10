@@ -1,14 +1,15 @@
 """Apply and verify device-side reliability features for the Milesight fleet.
 
-This guarded mutation owner performs queue preflight, confirmed downlink delivery, correlated
-event capture, and concurrent fleet reporting. Fleet identity and command bytes belong to the
+This guarded mutation owner performs fleet queue preflight, confirmed downlink delivery,
+correlated event capture, and concurrent fleet reporting. Each device downlink goes through
+:mod:`sensors.chirpstack.downlink_exchange`. Fleet identity and command bytes belong to the
 pure :mod:`sensors.chirpstack.milesight_reliability_policy` owner.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import grpc
@@ -21,6 +22,7 @@ from sensors.chirpstack.client import (
 from sensors.chirpstack.concurrent_targets import collect_target_results
 from sensors.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
 from sensors.chirpstack.device_management import ChirpStackDeviceManager
+from sensors.chirpstack.downlink_exchange import consume_device_events, start_downlink_exchange
 from sensors.chirpstack.milesight_reliability_policy import (
     FEATURE_RESPONSES,
     TARGETS,
@@ -82,19 +84,20 @@ def apply_feature_to_device(
         grpc.RpcError: If ChirpStack fails outside the expected capture timeout.
     """
 
-    client = ChirpStackClient(settings)
-    queue_before = client.queue_count(target.dev_eui)
-    if queue_before:
-        raise ValueError(f"{target.name} queue is not empty: {queue_before}")
-    events = client.stream_device_events(target.dev_eui, timeout=capture_timeout)
-    started_at = datetime.now(timezone.utc)
     query = milesight_feature_downlink(feature)
-    queue_item_id = client.enqueue(target.dev_eui, query, confirmed=True)
+    exchange = start_downlink_exchange(
+        ChirpStackClient(settings),
+        target.dev_eui,
+        query,
+        confirmed=True,
+        capture_timeout=capture_timeout,
+        label=target.name,
+    )
     state, status = _capture_receipt(
-        events,
-        queue_item_id=queue_item_id,
+        exchange.events,
+        queue_item_id=exchange.queue_item_id,
         feature=feature,
-        started_at=started_at,
+        started_at=exchange.started_at,
     )
 
     return {
@@ -102,8 +105,8 @@ def apply_feature_to_device(
         "dev_eui": target.dev_eui,
         "family": target.family,
         "feature": feature,
-        "capture_started_at": format_aware_rfc3339(started_at),
-        "queue_item_id": queue_item_id,
+        "capture_started_at": format_aware_rfc3339(exchange.started_at),
+        "queue_item_id": exchange.queue_item_id,
         "f_port": query.f_port,
         "payload": query.payload.hex(),
         "confirmed": True,
@@ -144,26 +147,23 @@ def _capture_receipt(
     """
 
     state = _CaptureState()
-    status = "waiting"
-    try:
-        for event in events:
-            _record_event(
-                state,
-                _ParsedDeviceEvent.from_stream(event),
-                queue_item_id=queue_item_id,
-                feature=feature,
-                started_at=started_at,
-            )
-            if state.receipt_complete:
-                status = "enabled-and-acknowledged"
-                break
-    except grpc.RpcError as error:
+
+    def consume(event: Any) -> bool:
+        _record_event(
+            state,
+            _ParsedDeviceEvent.from_stream(event),
+            queue_item_id=queue_item_id,
+            feature=feature,
+            started_at=started_at,
+        )
+        return state.receipt_complete
+
+    error = consume_device_events(events, consume)
+    if error is not None:
         if error.code() is not grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
-        status = "deadline-exceeded"
-    finally:
-        events.cancel()
-    return state, status
+            raise error
+        return state, "deadline-exceeded"
+    return state, "enabled-and-acknowledged" if state.receipt_complete else "waiting"
 
 
 def _record_event(

@@ -992,21 +992,28 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `sensors/chirpstack/history_recovery.py` owns pure vendor query encoding, Dragino interval
   command encoding, Milesight and SE01 history decoding, Unix-second projection through the
   shared strict aware-UTC parser, and timestamp-idempotent ThingsBoard planning.
+- `sensors/chirpstack/downlink_exchange.py` owns the guarded downlink exchange. It refuses a
+  device with queued downlinks, opens the device event stream before the enqueue, and cancels
+  the stream when the enqueue fails. Its `consume_device_events` feeds a capture until the
+  capture is done, always cancels the stream, and returns any gRPC error from that loop. Each
+  caller keeps its own policy for that error. A test stops any other sensor module from
+  enqueueing a downlink.
 - `sensors/chirpstack/milesight_history_probe_capture.py` owns retained-uplink rejection,
-  history-response decoding, and terminal capture state on top of the shared event boundary.
-- `sensors/chirpstack/probe_milesight_history.py` owns the dry-run command plus guarded queue,
-  enqueue, stream-lifecycle, and report-output orchestration for one device.
+  history-response decoding, terminal capture state, and the history stream-error status on top
+  of the shared event boundary.
+- `sensors/chirpstack/probe_milesight_history.py` owns the dry-run command, query selection,
+  and report output for one device.
 - `sensors/chirpstack/reconcile_milesight_history.py` owns dry-run-first ThingsBoard replay and
   verification.
 - `sensors/chirpstack/milesight_status_probe_capture.py` owns the pure, resumable status
   event-to-report state machine and distinguishes measurement-only replies from actual
   calibration-configuration evidence.
-- `sensors/chirpstack/em500_status_stream.py` owns bounded event-stream consumption, deadline
-  handling, cleanup, state-machine finalization, and final queue evidence.
+- `sensors/chirpstack/em500_status_stream.py` owns the status deadline policy, state-machine
+  finalization, and final queue evidence over the shared stream consumer.
 - `sensors/chirpstack/em500_status_resume.py` owns completion policy, retained queue-item
   reconnection, pending-result selection, and fleet report finalization.
-- `sensors/chirpstack/probe_em500_status.py` owns guarded new queue mutation, target selection,
-  fleet concurrency, CLI validation, and report output for status readback.
+- `sensors/chirpstack/probe_em500_status.py` owns the status query, target selection, fleet
+  concurrency, CLI validation, and report output for status readback.
 - `sensors/chirpstack/em500_rf_window_analysis.py` owns safety-limited ThingsBoard RF window
   collection, frame-counter loss accounting, and radio summaries shared by both pilot audits.
 - `sensors/chirpstack/em500_rf_extension_audit.py` validates correlated unit-6/unit-8 DR2
@@ -1037,8 +1044,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `sensors/chirpstack/milesight_reliability_policy.py` owns the exact active fleet, canonical
   EM500-CO2 subset, and documented setting command and response bytes without ChirpStack
   transport dependencies.
-- `sensors/chirpstack/milesight_reliability_rollout.py` owns queue preflight, concurrent
-  confirmed delivery, queue-correlated evidence, and fleet result reporting.
+- `sensors/chirpstack/milesight_reliability_rollout.py` owns the fleet queue preflight,
+  concurrent confirmed delivery, queue-correlated evidence, and fleet result reporting.
 - `sensors/chirpstack/milesight_reliability.py` is the thin package command that selects
   targets and composes the direct manager, policy, and rollout owners.
 - `sensors/chirpstack/adr_plugins/default_dr2_cap.js` preserves ChirpStack v4.19 default ADR

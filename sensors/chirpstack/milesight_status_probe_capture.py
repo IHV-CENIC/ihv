@@ -1,7 +1,8 @@
 """Correlate one Milesight status query with delivery and response evidence.
 
-The live EM500 command owns queue preflight, enqueueing, stream cleanup, and fleet
-orchestration. This module owns the pure event-to-report transition shared by initial and
+The live EM500 command owns fleet orchestration, and
+:mod:`sensors.chirpstack.downlink_exchange` owns queue preflight, enqueueing, and stream
+cleanup. This module owns the pure event-to-report transition shared by initial and
 resumed captures so both paths enforce the same freshness and queue-correlation policy.
 """
 

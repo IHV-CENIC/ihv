@@ -1,7 +1,9 @@
 """Correlate ChirpStack delivery and uplink events for one Milesight history query.
 
-The guarded live probe owns queue mutation and stream cleanup. This module owns
-history-specific event-to-report transitions while
+The guarded live probe starts each query through
+:mod:`sensors.chirpstack.downlink_exchange`, which owns queue preflight, enqueueing, stream
+consumption, and cleanup. This module
+owns history-specific event-to-report transitions while
 :mod:`sensors.chirpstack.device_event_capture` provides the shared parsing, freshness,
 payload, and queue-correlation boundary.
 """
@@ -12,7 +14,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from sensors.chirpstack.client import DeviceEventStream
 from sensors.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
+from sensors.chirpstack.downlink_exchange import consume_device_events
 from sensors.chirpstack.history_recovery import MilesightFamily, decode_milesight_history
 
 
@@ -46,6 +50,21 @@ class MilesightHistoryProbeCapture:
         return self.terminal_response and (
             not self.confirmed or self.report["confirmed_acknowledged"] is True
         )
+
+    def consume_stream(self, events: DeviceEventStream) -> None:
+        """Consume a bounded stream until the probe finishes, and always cancel it.
+
+        A stream error before the history arrives sets ``stream_status`` to the lowercase
+        gRPC status name, such as ``deadline_exceeded``. After the history arrives, the
+        error changes nothing.
+
+        Args:
+            events: Open device event stream for the probed device.
+        """
+
+        error = consume_device_events(events, self.consume)
+        if error is not None and self.report["stream_status"] != "history-received":
+            self.report["stream_status"] = error.code().name.lower()
 
     def consume(self, event: object) -> bool:
         """Consume one stream event and report whether capture can stop.
