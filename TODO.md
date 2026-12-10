@@ -377,6 +377,8 @@ done.
         putting a build-context archive into a ConfigMap. Archive and remove the four
         `buildctx-*` ConfigMaps that earlier uploads left in `ihv-cenic`.
 
+<!-- working-on: Second simplify/docs pass of up to 25 slices (Maintenance), slice 2: ingestion S3 client profiles -->
+
 - [/] Run a second simplify/docs pass of up to 25 slices. Prefer refactors that give one
   concept one owner across modules. Commit each slice after its focused tests pass. Run the
   full suite at the end. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
