@@ -22,6 +22,14 @@ Build from a new directory on a Docker host with enough build memory:
 ./sensors/chirpstack/server-patches/build.sh /Users/ihv/chirpstack-build-new
 ```
 
+Each build gets a new image tag, `ihv/chirpstack:4.19.2-ihv.3-<suffix>`. The suffix holds the
+UTC start time, the first eight characters of a hash of the files in this directory, and six
+random hex characters, for example `20261210T053000Z-1a2b3c4d-9f8e7d`. Builds of the same files
+share the middle part. The script stops before the clone if that tag, the archive or the
+receipt already exists. It saves the image to `/Users/ihv/chirpstack-build-new.tar`. It writes
+`/Users/ihv/chirpstack-build-new.receipt` with the tag, image ID, platform, archive SHA-256,
+upstream commit and that hash.
+
 The script checks upstream commit `9cebc094436f6bb532656c515db15777b3ca8d23`, applies all three
 patches, and builds the UI and server. Base images and Rust dependencies are pinned. The UI
 uses the latest published generated API package, 4.19.0. The protobuf schemas do not change
@@ -37,11 +45,13 @@ during the release build. The candidate image was imported into the Studio with 
 archive hash check. Existing upstream dead-code warnings remain outside the patches and are
 retained in the build evidence.
 
-Before deployment, preserve the base Compose file and record the candidate image ID. Change
-only the ChirpStack image and restart only that service with its archive overlay. Verify the
-running image, native uplinks, and stored measurements. Keep the ADR plugin and other
-configuration intact. Preserve the old image and Compose file for rollback. Image rollback does
-not undo database contents.
+Before deployment, copy the receipt values into [Running image](#running-image) and preserve
+the base Compose file. On the Studio, load the archive only when its SHA-256 matches the
+receipt. Then check that the loaded image ID matches the receipt. Set the Compose image to the
+new tag. Change only the ChirpStack image and restart only that service with its archive
+overlay. Verify the running image, native uplinks, and stored measurements. Keep the ADR plugin
+and other configuration intact. Preserve the old image and Compose file for rollback. Image
+rollback does not undo database contents.
 
 The actual candidate retains its MQTT session through an isolated broker restart. All 25
 restored core table hashes match on PostgreSQL 18.6. PostgreSQL 18.6 qualification on a
@@ -55,6 +65,15 @@ the
 [MQTT qualification record](../../../tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md)
 and the
 [DevStatus incident](../../../tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md).
+
+## Running image
+
+On 2026-12-09 the Studio `chirpstack` service ran the tag `ihv/chirpstack:4.19.2-ihv.3`, with
+image ID `sha256:e98ba6491674bda47e18b401e7695f048f64d82c8562099cef44525e46fb5464` for
+`linux/arm64`. Docker created the image at 2026-11-17 19:30:22 UTC. The container started at
+19:58 UTC on the same day. The old build script gave every build the same tag, so use the image
+ID to identify this image. The Studio does not keep the import archive, so this record has no
+archive hash.
 
 ## Gateway receipt continuity
 

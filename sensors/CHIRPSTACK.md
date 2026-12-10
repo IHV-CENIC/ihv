@@ -23,11 +23,13 @@ repository does not impose extra lower bounds on its generated-stub runtime depe
 ## Server Deployment
 
 The live server runs ChirpStack Docker Compose on the Mac Studio under account `ihv`. The main
-image is `ihv/chirpstack:4.19.2-ihv.3`. It includes the signed-margin parser repair, persistent
-MQTT 5 sessions and ordered processing of queued gateway uplinks. Both enabled US915 regions
-use QoS 1, fixed client IDs and the persistent `ihv-local-gateway` shared group. The server
-excludes receptions explicitly marked BAD_CRC from application processing. The independent
-gateway archive can retain those receptions for diagnosis.
+image is `ihv/chirpstack:4.19.2-ihv.3`. The
+[running image record](chirpstack/server-patches/README.md#running-image) gives its image ID.
+It includes the signed-margin parser repair, persistent MQTT 5 sessions and ordered processing
+of queued gateway uplinks. Both enabled US915 regions use QoS 1, fixed client IDs and the
+persistent `ihv-local-gateway` shared group. The server excludes receptions explicitly marked
+BAD_CRC from application processing. The independent gateway archive can retain those
+receptions for diagnosis.
 
 See [build and rollback](chirpstack/server-patches/README.md) and the
 [activation evidence](../tmp/tasks/sensors/atmos-gap-fix-20261117/README.md). The main-service

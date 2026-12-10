@@ -58,6 +58,15 @@
 
 ## 2026-12-09
 
+- Each ChirpStack repair build now gets a new image tag. Before,
+  `sensors/chirpstack/server-patches/build.sh` gave every build the tag
+  `ihv/chirpstack:4.19.2-ihv.3`. So a rebuild moved the tag that the Studio Compose file uses.
+  The new tag adds the UTC start time, the first eight characters of a hash of the repair
+  files, and six random hex characters. The script stops before the clone if the tag, the
+  archive or the receipt already exists. It saves the image as an archive. The receipt holds
+  the tag, image ID, platform, archive SHA-256, upstream commit and input hash. The README now
+  records the running image ID,
+  `sha256:e98ba6491674bda47e18b401e7695f048f64d82c8562099cef44525e46fb5464`.
 - `make lint` passes again after the December 9 Homebrew upgrade of shellcheck and hadolint.
   Rule SC2337 found seven `cmd | grep -q` checks under `pipefail`. There, grep can exit at the
   first match, and the first command can then fail with SIGPIPE. So a passing check can fail.
