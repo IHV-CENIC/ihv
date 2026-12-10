@@ -4,6 +4,9 @@ runtime	stt	map/k8s/Dockerfile.field-capture-stt	ihv-map-field-capture-stt	MAP_F
 runtime	auth	map/k8s/Dockerfile.better-auth	ihv-map-better-auth	MAP_BETTER_AUTH_IMAGE	-	auth
 runtime	sensor	ingestion/sensors/k8s/Dockerfile.sensor-ingestion	ihv-map-sensor-ingestion	MAP_SENSOR_INGESTION_IMAGE	-	sensor
 runtime	sensor-notebook	notebooks/images/Dockerfile.sensor-jupyterhub	ihv-sensor-jupyterhub	SENSOR_NOTEBOOK_IMAGE	notebooks/images/sensor-image-sources.list	sensor-notebook
+runtime	yolo-notebook	notebooks/images/Dockerfile.yolo-jupyterhub	yolo-jupyterhub	YOLO_NOTEBOOK_IMAGE	notebooks/images/yolo-image-sources.list	-
+runtime	sam3-notebook	notebooks/images/Dockerfile.sam3-jupyterhub	sam3-jupyterhub	SAM3_NOTEBOOK_IMAGE	notebooks/images/sam3-image-sources.list	-
+runtime	nerfstudio-notebook	notebooks/images/Dockerfile.nerfstudio-jupyterhub	nerfstudio-jupyterhub	NERFSTUDIO_NOTEBOOK_IMAGE	notebooks/images/nerfstudio-image-sources.list	-
 runtime	collectors	sensors/k8s/Dockerfile.collectors	ihv-environmental-collectors	ENVIRONMENTAL_COLLECTORS_IMAGE	sensors/k8s/collector-sources.list	collectors
 runtime	operations	k8s/images/Dockerfile.operations	ihv-operations	IHV_OPERATIONS_IMAGE	k8s/images/operations-sources.list	operations
 runtime	alert-audit-backup	storage/recovery/Dockerfile.alert-audit-backup	ihv-alert-audit-backup	ALERT_AUDIT_BACKUP_IMAGE	storage/recovery/alert-audit-backup-sources.list	alert-audit-backup

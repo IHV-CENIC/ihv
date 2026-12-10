@@ -27,6 +27,15 @@
 
 ## 2026-12-09
 
+- Moved the YOLO, SAM3, and Nerfstudio notebook image builds onto the shared runtime builder as
+  `yolo-notebook`, `sam3-notebook`, and `nerfstudio-notebook`. Each image has a source list in
+  `notebooks/images/`, and the YOLO Dockerfile copies its notebooks by repository path. The
+  three build Jobs, `sync_image_build_context.sh`, and the `nerfstudio-build` node profile are
+  gone. The shared build template now reads `--use-new-run` from
+  `IMAGE_BUILD_KANIKO_USE_NEW_RUN`. The default is `true`, and the Nerfstudio build sets
+  `false`, so Kaniko still records the removed package metadata. The live SAM3 and Nerfstudio
+  build-context ConfigMaps are archived and removed. The review pipeline does not build these
+  images.
 - Moved the standalone Nerfstudio runner and its three helpers into the operations image under
   `/opt/ihv/nerfstudio-standalone/`. The Job copies them into its assets volume with an init
   container. `submit_nerfstudio_job.sh` no longer creates a run-scoped ConfigMap, and the

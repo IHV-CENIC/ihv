@@ -16,13 +16,6 @@ PUBLISH_TEMPLATES = (
         "30m",
     ),
     (Path("k8s/jobs/build-support-image.job.yaml"), "/image-tar/image.tar", "2h"),
-    (Path("notebooks/k8s/build-yolo-jupyterhub.job.yaml"), "/workspace/image.tar", "2h"),
-    (Path("notebooks/k8s/build-sam3-jupyterhub.job.yaml"), "/workspace/image.tar", "60m"),
-    (
-        Path("notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml"),
-        "/workspace/image.tar",
-        "30m",
-    ),
 )
 
 

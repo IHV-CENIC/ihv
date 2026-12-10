@@ -74,6 +74,20 @@ def test_runtime_context_excludes_changing_finder_metadata(
     )
 
 
+# GPU notebook images hold only their Dockerfile and the payload that it copies.
+NOTEBOOK_CONTEXTS = {
+    "yolo-notebook": (
+        "notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb",
+        "notebooks/workflows/yolo_training_inference_workflow.ipynb",
+        "notebooks/workflows/yolov8_custom_object_detection_workflow.ipynb",
+        "notebooks/workflows/yolo26_vineyard_semantic_workflow.ipynb",
+        "notebooks/generators/vineyard_semantic_dataset.py",
+    ),
+    "sam3-notebook": (),
+    "nerfstudio-notebook": (),
+}
+
+
 @pytest.mark.parametrize(
     "component,dockerfile,required",
     [
@@ -106,6 +120,21 @@ def test_runtime_context_excludes_changing_finder_metadata(
             "sensor-notebook",
             "notebooks/images/Dockerfile.sensor-jupyterhub",
             "notebooks/sensor-notebooks/influx-sensor-export.ipynb",
+        ),
+        (
+            "yolo-notebook",
+            "notebooks/images/Dockerfile.yolo-jupyterhub",
+            "notebooks/generators/vineyard_semantic_dataset.py",
+        ),
+        (
+            "sam3-notebook",
+            "notebooks/images/Dockerfile.sam3-jupyterhub",
+            "notebooks/images/Dockerfile.sam3-jupyterhub",
+        ),
+        (
+            "nerfstudio-notebook",
+            "notebooks/images/Dockerfile.nerfstudio-jupyterhub",
+            "notebooks/images/Dockerfile.nerfstudio-jupyterhub",
         ),
         (
             "failure-runtime",
@@ -247,6 +276,13 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             staged_hashes = bundle.extractfile("./common/io/file_hashes.py")
             assert staged_hashes is not None
             assert staged_hashes.read() == Path("common/io/file_hashes.py").read_bytes()
+        if component in NOTEBOOK_CONTEXTS:
+            files = {
+                member.name.removeprefix("./")
+                for member in bundle.getmembers()
+                if member.isfile()
+            }
+            assert files == {dockerfile, *NOTEBOOK_CONTEXTS[component]}
         if component == "operations":
             assert "ingestion/dagster/dagster_application_health.py" in names
             for path in (

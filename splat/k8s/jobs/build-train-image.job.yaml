@@ -180,7 +180,7 @@ spec:
             - --registry-mirror=__KANIKO_REGISTRY_MIRROR__
             - --image-download-retry=__KANIKO_IMAGE_DOWNLOAD_RETRY__
             - --snapshot-mode=redo
-            - --use-new-run
+            - --use-new-run=__IMAGE_BUILD_KANIKO_USE_NEW_RUN__
             - --reproducible
             - --verbosity=info
             # __KANIKO_BUILD_ARGS_BLOCK__

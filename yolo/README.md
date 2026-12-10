@@ -589,20 +589,16 @@ Turing GPU scheduling boundary.
 Build and publish the profile image:
 
 ```bash
-notebooks/scripts/sync_image_build_context.sh yolo
-kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
-kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
-kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
-  --for=condition=complete --timeout=45m
+FIELD_CAPTURE_COMPONENT=yolo-notebook TAG=<release-tag> \
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 Then spawn the `YOLO` profile and open
 [../notebooks/workflows/yolo_training_inference_workflow.ipynb](../notebooks/workflows/yolo_training_inference_workflow.ipynb).
 The image mounts the four tracked YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser. Copy a
-notebook into the writable home directory before editing. After a notebook update, rerun
-`notebooks/scripts/sync_image_build_context.sh yolo`, rebuild the image, and respawn the YOLO
-server.
+notebook into the writable home directory before editing. After a notebook update, rebuild the
+image, pin its new digest, and respawn the YOLO server.
 
 The CVAT backend claim, server keys, and recovery directories are excluded. Extract authorized
 YOLO exports into our writable notebook home, then select their `data.yaml` in the current
@@ -693,11 +689,8 @@ Hugging Face Hub through AutoModel/AutoProcessor when personal model files are a
 Build and publish the SAM3 profile image:
 
 ```bash
-notebooks/scripts/sync_image_build_context.sh sam3
-kubectl -n ihv-cenic delete job build-sam3-jupyterhub --ignore-not-found
-kubectl -n ihv-cenic apply -f notebooks/k8s/build-sam3-jupyterhub.job.yaml
-kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \
-  --for=condition=complete --timeout=45m
+FIELD_CAPTURE_COMPONENT=sam3-notebook TAG=<release-tag> \
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 The operator can validate the image, data mounts, and runtime mirror credential with this

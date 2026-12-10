@@ -1,24 +1,25 @@
-"""Pinned notebook image, build context, and env check Pod contracts."""
+"""Pinned notebook image, shared build recipe, and env check Pod contracts."""
 
 from __future__ import annotations
 
 import ast
-import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
-import sys
 from typing import Any
 
 import pytest
 
+from k8s.images.native_image_catalog import load_native_image_catalog
 from tests.support.jupyterhub_profile_test_support import (
     CUSTOM_PROFILE_IMAGES,
     REPO_ROOT,
     _load_yaml,
     _profile,
 )
+from tests.support.shell_script_test_support import write_executable
 
 YOLO_CONTEXT_FILES = (
     "ultralytics_yolov8_quickstart_workflow.ipynb",
@@ -27,14 +28,7 @@ YOLO_CONTEXT_FILES = (
     "yolo26_vineyard_semantic_workflow.ipynb",
     "vineyard_semantic_dataset.py",
 )
-# The files that each built profile copies into its build context, after its Dockerfile.
-BUILD_CONTEXT_FILES: dict[str, tuple[str, ...]] = {
-    "yolo": YOLO_CONTEXT_FILES,
-    "sam3": (),
-    "nerfstudio": (),
-}
-BUILT_PROFILES = tuple(BUILD_CONTEXT_FILES)
-SYNC_SCRIPT = REPO_ROOT / "notebooks/scripts/sync_image_build_context.sh"
+BUILT_PROFILES = ("yolo", "sam3", "nerfstudio")
 PIN_PATTERN = r"""["']([A-Za-z0-9][\w.-]*)==([^"'\s]+)["']"""
 
 
@@ -43,12 +37,6 @@ def _dockerfile(profile_name: str) -> str:
 
     path = REPO_ROOT / f"notebooks/images/Dockerfile.{profile_name}-jupyterhub"
     return path.read_text(encoding="utf-8")
-
-
-def _build_job_path(profile_name: str) -> Path:
-    """Return the path of the build Job manifest of one built notebook profile."""
-
-    return REPO_ROOT / f"notebooks/k8s/build-{profile_name}-jupyterhub.job.yaml"
 
 
 def _check_pod_path(profile_name: str) -> Path:
@@ -86,102 +74,21 @@ def _expected_versions(check_pod: dict[str, Any]) -> dict[str, str]:
     raise AssertionError("the env check Pod must assign expected_versions")
 
 
-def test_profile_build_jobs_copy_the_tracked_build_context() -> None:
-    """Build each image from its tracked Dockerfile, so that each Dockerfile has one copy."""
+def test_shared_builder_publishes_each_profile_image_repository() -> None:
+    """Build each profile image from its tracked Dockerfile into the repository it runs."""
 
-    for profile_name in BUILT_PROFILES:
-        manifest = _build_job_path(profile_name).read_text(encoding="utf-8")
-        spec = _load_yaml(_build_job_path(profile_name))["spec"]["template"]["spec"]
-        copier = next(
-            container
-            for container in spec["initContainers"]
-            if container["name"] == "copy-build-context"
+    entries = {entry.component: entry for entry in load_native_image_catalog()}
+    for display_name, image in CUSTOM_PROFILE_IMAGES.items():
+        entry = entries[f"{display_name.lower()}-notebook"]
+
+        assert entry.family == "runtime"
+        assert (
+            entry.dockerfile
+            == f"notebooks/images/Dockerfile.{display_name.lower()}-jupyterhub"
         )
-        volume = next(item for item in spec["volumes"] if item["name"] == "build-context")
-
-        assert copier["command"] == ["sh", "-c", "cp /build-context/* /workspace/"]
-        assert {
-            "name": "build-context",
-            "mountPath": "/build-context",
-            "readOnly": True,
-        } in copier["volumeMounts"]
-        assert volume["configMap"] == {"name": f"{profile_name}-jupyterhub-build-context"}
-        dockerfile = _dockerfile(profile_name)
-        base = dockerfile.splitlines()[0]
-        assert base.startswith("FROM ") and base not in manifest
-        copied_pins = [
-            f"{name}=={version}"
-            for name, version in re.findall(PIN_PATTERN, dockerfile)
-            if f"{name}=={version}" in manifest
-        ]
-        assert copied_pins == []
-
-
-@pytest.mark.parametrize(("profile_name", "context_files"), list(BUILD_CONTEXT_FILES.items()))
-def test_build_context_sync_copies_the_tracked_files(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    profile_name: str,
-    context_files: tuple[str, ...],
-) -> None:
-    """Run the real sync command with a local kubectl that records the ConfigMap."""
-
-    fake = tmp_path / "bin/kubectl"
-    fake.parent.mkdir()
-    capture = tmp_path / "configmap.json"
-    fake.write_text(
-        f"#!{sys.executable}\n"
-        + """import json, os, pathlib, sys
-if "create" in sys.argv:
-    name = sys.argv[sys.argv.index("configmap") + 1]
-    pairs = [
-        arg.removeprefix("--from-file=").split("=", 1)
-        for arg in sys.argv
-        if arg.startswith("--from-file=")
-    ]
-    pathlib.Path(os.environ["CONFIGMAP_CAPTURE"]).write_text(json.dumps([name, pairs]))
-    print("apiVersion: v1\\nkind: ConfigMap\\nmetadata: {name: fixture}")
-else:
-    assert "apply" in sys.argv and sys.stdin.read().startswith("apiVersion: v1")
-"""
-    )
-    fake.chmod(0o755)
-    monkeypatch.setenv("PATH", str(fake.parent) + os.pathsep + os.environ["PATH"])
-    monkeypatch.setenv("CONFIGMAP_CAPTURE", str(capture))
-
-    subprocess.run(
-        # The stock /bin/bash is version 3.2 on macOS, so the empty context arrays run there.
-        ["/bin/bash", str(SYNC_SCRIPT), profile_name],
-        cwd=tmp_path,
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
-
-    name, pairs = json.loads(capture.read_text())
-    sources = {key: Path(value) for key, value in pairs}
-    assert name == f"{profile_name}-jupyterhub-build-context"
-    assert len(pairs) == len(sources) == len(context_files) + 1
-    assert sources["Dockerfile"].read_text(encoding="utf-8") == _dockerfile(profile_name)
-    for key in context_files:
-        assert sources[key].name == key and sources[key].is_file()
-
-
-def test_build_context_sync_rejects_an_unknown_profile(tmp_path: Path) -> None:
-    """Stop before kubectl runs when the profile has no build context."""
-
-    result = subprocess.run(
-        ["/bin/bash", str(SYNC_SCRIPT), "sensor"],
-        cwd=tmp_path,
-        env={"PATH": "/usr/bin:/bin"},
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
-
-    assert result.returncode == 2
-    assert "usage: sync_image_build_context.sh <yolo|sam3|nerfstudio>" in result.stderr
+        assert image.startswith(
+            f"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/{entry.name}@"
+        )
 
 
 def test_env_checks_expect_every_dockerfile_pin() -> None:
@@ -226,9 +133,13 @@ def test_yolo_image_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
 
     dockerfile = _dockerfile("yolo")
 
-    assert "COPY *.ipynb vineyard_semantic_dataset.py /usr/local/share/ihv-notebooks/" in (
-        dockerfile
+    copied = re.search(
+        r"^COPY (.+?) /usr/local/share/ihv-notebooks/$",
+        dockerfile.replace("\\\n    ", ""),
+        re.MULTILINE,
     )
+    assert copied is not None
+    assert [Path(path).name for path in copied.group(1).split()] == list(YOLO_CONTEXT_FILES)
     assert "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks" in dockerfile
     # Pin the digest, so a rebuild uses the same base even if the tag moves.
     assert dockerfile.startswith(
@@ -247,17 +158,9 @@ def test_yolo_image_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
     assert "opencv-python-headless" not in dockerfile
 
 
-def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
-    """Keep the build/check manifests aligned with the JupyterHub profile image."""
-    build_job = _load_yaml(_build_job_path("yolo"))
+def test_yolo_check_manifest_uses_profile_image_and_mounts() -> None:
+    """Keep the check manifest aligned with the JupyterHub profile image."""
     check_pod = _load_yaml(_check_pod_path("yolo"))
-
-    init_args = [
-        arg
-        for container in build_job["spec"]["template"]["spec"]["initContainers"]
-        for arg in container.get("args", [])
-    ]
-    assert any("yolo-jupyterhub:latest" in arg for arg in init_args)
 
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"] == _profile("YOLO")["kubespawner_override"]["image_spec"]
@@ -278,17 +181,10 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
     assert claims["cvat-backend-data"] == "cvat-backend-data-west-v1"
 
 
-def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> None:
-    """Keep the SAM3 build/check manifests aligned with the JupyterHub profile image."""
-    build_job = _load_yaml(_build_job_path("sam3"))
+def test_sam3_check_manifest_uses_profile_image_mounts_and_token() -> None:
+    """Keep the SAM3 check manifest aligned with the JupyterHub profile image."""
     check_pod = _load_yaml(_check_pod_path("sam3"))
 
-    init_args = [
-        arg
-        for container in build_job["spec"]["template"]["spec"]["initContainers"]
-        for arg in container.get("args", [])
-    ]
-    assert any("sam3-jupyterhub:latest" in arg for arg in init_args)
     dockerfile = _dockerfile("sam3")
     for pin in (
         "transformers==5.26.0",
@@ -341,15 +237,62 @@ def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:
     assert "nerfstudio:latest" not in dockerfile
 
 
-def test_nerfstudio_builder_records_replaced_package_metadata_deletions() -> None:
-    """Keep stale base-image dist-info out of the published wrapper image."""
+@pytest.mark.parametrize(
+    ("component", "new_run"), [("nerfstudio-notebook", "false"), ("yolo-notebook", "true")]
+)
+def test_nerfstudio_builder_records_replaced_package_metadata_deletions(
+    tmp_path: Path, component: str, new_run: str
+) -> None:
+    """Keep stale base-image dist-info out of the published Nerfstudio wrapper image."""
 
-    build_job = _load_yaml(_build_job_path("nerfstudio"))
-    builder = next(
-        container
-        for container in build_job["spec"]["template"]["spec"]["initContainers"]
-        if container["name"] == "kaniko-build"
+    root = tmp_path / "checkout"
+    for relative in (
+        "k8s/images/build_runtime_image_in_k8s.sh",
+        "k8s/images/k8s_image_build_common.sh",
+        "k8s/images/k8s_image_build_resources.sh",
+        "k8s/images/k8s_runtime_images.sh",
+        "k8s/images/native-image-catalog.tsv",
+        "splat/scripts/manifest_rendering.sh",
+        "splat/k8s/jobs/build-train-image.job.yaml",
+        f"notebooks/images/Dockerfile.{component.removesuffix('-notebook')}-jupyterhub",
+    ):
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPO_ROOT / relative, root / relative)
+    for directory in (root / "k8s/jobs", tmp_path / "bin"):
+        directory.mkdir()
+    write_executable(root / "splat/scripts/upload_buildctx_from_archive.sh", "#!/bin/sh\n")
+    write_executable(root / "k8s/jobs/wait_job.sh", "#!/bin/sh\nexit 99\n")
+    write_executable(tmp_path / "bin/kubectl", '#!/bin/sh\ncat >"$MANIFEST"\n')
+    archive = tmp_path / "context.tgz"
+    archive.write_bytes(b"prepared context")
+    manifest = tmp_path / "job.yaml"
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("IHV_IMAGE_BUILD_", "IMAGE_BUILD_", "BUILD_CONTEXT_"))
+    }
+
+    result = subprocess.run(
+        ["bash", str(root / "k8s/images/build_runtime_image_in_k8s.sh")],
+        env={
+            **env,
+            "FIELD_CAPTURE_COMPONENT": component,
+            "BUILD_CONTEXT_INPUT": str(archive),
+            "MANIFEST": str(manifest),
+            "PATH": str(tmp_path / "bin") + os.pathsep + env["PATH"],
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
 
+    # The recorded wait stops the build after the Job is applied.
+    assert result.returncode == 99, result.stderr
+    spec = _load_yaml(manifest)["spec"]["template"]["spec"]
+    builder = next(
+        container
+        for container in spec["initContainers"]
+        if container["name"] == "kaniko-build"
+    )
     assert "--snapshot-mode=redo" in builder["args"]
-    assert "--use-new-run" not in builder["args"]
+    assert f"--use-new-run={new_run}" in builder["args"]

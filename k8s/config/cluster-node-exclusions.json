@@ -135,12 +135,6 @@
       "k8s-haosu-22.sdsc.optiputer.net",
       "k8s-chase-ci-01.calit2.optiputer.net"
     ],
-    "nerfstudio-build": [
-      "k8s-chase-ci-02.calit2.optiputer.net",
-      "k8s-haosu-18.sdsc.optiputer.net",
-      "k8s-haosu-17.sdsc.optiputer.net",
-      "k8s-haosu-23.sdsc.optiputer.net"
-    ],
     "ml-build": [
       "k8s-chase-ci-02.calit2.optiputer.net",
       "k8s-haosu-18.sdsc.optiputer.net",
@@ -393,9 +387,6 @@
     "k8s-chase-ci-02.calit2.optiputer.net": {
       "reason": "Retain after December 8 review. The node was not Ready, reported GPUFailed, and carried unreachable and self-node-remediation taints. No IHV workload can be scheduled there for a probe.",
       "evidence": [
-        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
-        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
-        "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -435,9 +426,6 @@
     "k8s-haosu-17.sdsc.optiputer.net": {
       "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
-        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
-        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
-        "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -455,9 +443,6 @@
     "k8s-haosu-18.sdsc.optiputer.net": {
       "reason": "Retain after December 8 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
-        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
-        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
-        "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -476,9 +461,6 @@
     "k8s-haosu-23.sdsc.optiputer.net": {
       "reason": "Retain after December 3 review. A build copy would push an image, and no notebook image build is queued. On November 17, Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
-        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
-        "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -744,8 +726,6 @@
     "ucsd-nrp.cern.ch": {
       "reason": "Retain after December 8 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
-        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
-        "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -1207,9 +1187,6 @@
     "ingestion/dagster/k8s/dagster.yaml",
     "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
     "ingestion/sensors/k8s/sensor-ingestion.yaml",
-    "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
-    "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
-    "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
     "storage/k8s/s3-to-cephfs-cronjob.yaml",
     "storage/k8s/west-shared-media-stage.job.yaml",
     "storage/k8s/west-shared-media-reconcile.job.yaml",

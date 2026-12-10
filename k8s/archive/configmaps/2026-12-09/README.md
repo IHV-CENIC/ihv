@@ -1,8 +1,12 @@
 # Code ConfigMaps archived on 2026-12-09
 
-This archive keeps the old versions of 55 live ConfigMaps that held code. ConfigMaps hold
+This archive keeps the old versions of 57 live ConfigMaps that held code. ConfigMaps hold
 parameters only. Code ships in images. On 2026-12-09 the live ConfigMaps lost their code keys.
 A ConfigMap that held only code was deleted.
+
+The survey found code by file extension. It missed the SAM3 and Nerfstudio notebook build
+contexts, because each held only a `Dockerfile` key. They were archived later on the same day,
+when the shared image builder replaced them.
 
 `index.tsv` lists each ConfigMap with its category, code keys, and parameter keys. The
 categories come from the workload survey on the same day:

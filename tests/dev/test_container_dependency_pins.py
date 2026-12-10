@@ -80,14 +80,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             ('CHART_VERSION="4.4.5"', '--version "${CHART_VERSION}"'),
         ),
         (
-            "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
-            (
-                "alpine:3.24",
-                "gcr.io/kaniko-project/executor:v1.24.0-slim",
-                "ihv-image-archive-publisher@sha256:b15d229a7f13056506a912adb6654e7be8b885b234c4d134efe3eb975121534a",
-            ),
-        ),
-        (
             "k8s/jobs/build-support-image.job.yaml",
             (
                 "public.ecr.aws/aws-cli/aws-cli:2.36.25",
@@ -226,7 +218,6 @@ def test_third_party_runtime_images_do_not_use_unreviewed_latest_tags() -> None:
 
     paths = (
         "notebooks/images/Dockerfile.nerfstudio-jupyterhub",
-        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
         "splat/scripts/submit_nerfstudio_job.sh",
         "splat/scripts/submit_nerfstudio_viewer_job.sh",
         "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",

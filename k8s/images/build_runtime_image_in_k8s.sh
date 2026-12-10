@@ -24,6 +24,10 @@ set -euo pipefail
 #   auth           map/k8s/Dockerfile.better-auth.
 #   sensor         ingestion/sensors/k8s/Dockerfile.sensor-ingestion.
 #   sensor-notebook notebooks/images/Dockerfile.sensor-jupyterhub.
+#   yolo-notebook  notebooks/images/Dockerfile.yolo-jupyterhub.
+#   sam3-notebook  notebooks/images/Dockerfile.sam3-jupyterhub.
+#   nerfstudio-notebook
+#                  notebooks/images/Dockerfile.nerfstudio-jupyterhub.
 #   collectors     sensors/k8s/Dockerfile.collectors.
 #   operations     k8s/images/Dockerfile.operations.
 #   alert-audit-backup storage/recovery/Dockerfile.alert-audit-backup.
@@ -212,6 +216,12 @@ fi
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
     exit 0
+fi
+
+# The newer Kaniko RUN snapshotter drops the removals that replace the base-image package
+# metadata of the Nerfstudio wrapper, so stale dist-info would reach its published image.
+if [[ "${FIELD_CAPTURE_COMPONENT}" == "nerfstudio-notebook" ]]; then
+    export IMAGE_BUILD_KANIKO_USE_NEW_RUN=false
 fi
 
 # CUDA images can spend more than the shared 20-minute default serializing and publishing their

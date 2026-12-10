@@ -164,9 +164,9 @@ images.
 
 The image mounts the four maintained YOLO notebooks and their shared semantic-dataset validator
 read-only at `/home/jovyan/ihv-notebooks`. They appear in the JupyterLab file browser
-immediately after a YOLO server starts. The image build synchronizes their repository sources
-through the `yolo-jupyterhub-build-context` ConfigMap, together with the tracked Dockerfile.
-Copy one into our home directory before making personal edits.
+immediately after a YOLO server starts. The shared image builder stages their repository
+sources from [yolo-image-sources.list](images/yolo-image-sources.list), together with the
+tracked Dockerfile. Copy one into our home directory before making personal edits.
 
 The tracked workflow notebook is
 [yolo_training_inference_workflow.ipynb](workflows/yolo_training_inference_workflow.ipynb).
@@ -204,11 +204,11 @@ Spawn the SAM3 profile before we open it. The kernel then has the Hugging Face
 AutoModel/AutoProcessor path and mounted data roots. Set `HF_TOKEN_FILE` only for a token in
 your private home if needed, or use the provider's personal authentication cache.
 
-Build and publish the rolling release tag of the wrapper image with the checked-in Kaniko Job.
-Then resolve that tag to a digest. Update [config.yaml](k8s/config.yaml) plus the matching
-check Pod before we enable the profile in production. Use the same path to recover from a
-registry-side blob corruption. That corruption shows as the `unexpected commit digest` or
-`ImagePullBackOff` error when K8s nodes cannot pull a partially-pushed layer.
+Build and publish each wrapper image through the shared cluster builder, which prints its
+immutable digest. Update [config.yaml](k8s/config.yaml) plus the matching check Pod before we
+enable the profile in production. Use the same path to recover from a registry-side blob
+corruption. That corruption shows as the `unexpected commit digest` or `ImagePullBackOff` error
+when K8s nodes cannot pull a partially-pushed layer.
 
 The wrapper pins the latest upstream Nerfstudio release, v1.1.5. Its published CUDA image
 currently owns the profile Python 3.10 runtime. On top of that upstream compatibility boundary,
@@ -218,32 +218,22 @@ the wrapper installs `pip 26.2.1`, `JupyterHub 5.5.1`, `Jupyter Server Terminals
 cannot reach a production profile merely because the notebook server starts.
 
 ```bash
-notebooks/scripts/sync_image_build_context.sh nerfstudio
-# Delete any previous attempt first to clear Job immutability
-kubectl -n ihv-cenic delete job build-nerfstudio-jupyterhub --ignore-not-found
-kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
-kubectl -n ihv-cenic wait job/build-nerfstudio-jupyterhub \
-  --for=condition=complete --timeout=60m
+FIELD_CAPTURE_COMPONENT=nerfstudio-notebook TAG=<release-tag> \
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
+
+The Nerfstudio build turns off the newer Kaniko RUN snapshotter. That snapshotter drops the
+removals that replace base-image package metadata, so stale `dist-info` would reach the image.
 
 The shared archive-publisher stage retries transient GitLab registry upload failures with
 bounded attempts and reusable digests. Brief EOF or 5xx errors should therefore self-heal
-without manual restarts.
+without manual restarts. The builder exits with an error when the Job or the push fails.
 
-Verify the push succeeded before spawning a new server:
-
-```bash
-kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c image-publish --tail=5
-```
-
-Build and publish the YOLO wrapper image with the matching checked-in Kaniko Job:
+Build and publish the YOLO wrapper image the same way:
 
 ```bash
-notebooks/scripts/sync_image_build_context.sh yolo
-kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
-kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
-kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
-  --for=condition=complete --timeout=45m
+FIELD_CAPTURE_COMPONENT=yolo-notebook TAG=<release-tag> \
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 Validate the published YOLO image and the mounted PVC paths with:
@@ -262,14 +252,11 @@ values before respawning a YOLO server. The new server shows `ihv-notebooks/` in
 root. Full authenticated startup and restart acceptance remain open until CVAT backend
 recovery.
 
-Build and publish the SAM3 wrapper image with the matching checked-in Kaniko Job:
+Build and publish the SAM3 wrapper image the same way:
 
 ```bash
-notebooks/scripts/sync_image_build_context.sh sam3
-kubectl -n ihv-cenic delete job build-sam3-jupyterhub --ignore-not-found
-kubectl -n ihv-cenic apply -f notebooks/k8s/build-sam3-jupyterhub.job.yaml
-kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \
-  --for=condition=complete --timeout=45m
+FIELD_CAPTURE_COMPONENT=sam3-notebook TAG=<release-tag> \
+  bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
 The operator can validate the published SAM3 image and private mirror paths with this isolated

@@ -1,0 +1,21 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-12-07T09:03:37Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 1699,
+      "field": "data",
+      "git_blob": "70a78f2d840b702ffb1e20889a2bfc2a2ff06856",
+      "git_path": "notebooks/images/Dockerfile.nerfstudio-jupyterhub",
+      "key": "Dockerfile",
+      "kind": "code",
+      "sha256": "87da49c67004dda3919639ccdb1008527648d22013a0b44d789df03edb856a02"
+    }
+  ],
+  "labels": {},
+  "name": "nerfstudio-jupyterhub-build-context",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}
