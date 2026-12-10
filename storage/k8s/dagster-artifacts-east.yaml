@@ -167,8 +167,11 @@ spec:
                   run_id="$(date -u +%Y%m%dT%H%M%SZ)-${HOSTNAME}"
                   receipt_tmp="${backup_root}/receipts/.incoming/${run_id}.md5"
                   receipt="${backup_root}/receipts/${run_id}.md5"
+                  # Size and modification time select the changed files, so the copies do not
+                  # read unchanged ones. The receipt reads each source file, and the final check
+                  # reads each destination file.
                   rclone copy "${source_root}" "${backup_root}/current" \
-                    --checksum --backup-dir "${backup_root}/versions/${run_id}" \
+                    --backup-dir "${backup_root}/versions/${run_id}" \
                     --files-from "${file_list}" \
                     --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
                     --stats-one-line --stats-log-level NOTICE
@@ -182,7 +185,7 @@ spec:
                   # it against the captured receipt before checking destination bytes.
                   # Keep both superseded versions in separate directories.
                   rclone copy "${source_root}" "${backup_root}/current" \
-                    --checksum --backup-dir "${backup_root}/versions/${run_id}-receipt-reconcile" \
+                    --backup-dir "${backup_root}/versions/${run_id}-receipt-reconcile" \
                     --files-from "${file_list}" \
                     --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
                     --stats-one-line --stats-log-level NOTICE
@@ -215,10 +218,41 @@ spec:
                     echo "Dagster receipt file count does not match the selected inventory." >&2
                     exit 1
                   }
-                  rclone md5sum "${backup_root}/current" \
+                  mismatches=/tmp/dagster-destination-mismatches
+                  if ! rclone md5sum "${backup_root}/current" \
                     --files-from "${file_list}" -C "${receipt_tmp}" \
                     --download --checkers 16 --stats 60s \
-                    --stats-one-line --stats-log-level NOTICE
+                    --stats-one-line --stats-log-level NOTICE |
+                    awk '$1 != "="' > "${mismatches}"; then
+                    # A damaged destination file can keep the size and time of its source, and
+                    # then the copies skip it. Copy the files that differ, are missing, or gave
+                    # a read error again. Only the staged copy of the journal goes to current.
+                    repairs=/tmp/dagster-destination-repairs
+                    awk -v journal="${survey_journal}" '
+                      ($1 == "*" || $1 == "+" || $1 == "!") && substr($0, 3) != journal {
+                        print substr($0, 3)
+                      }' "${mismatches}" > "${repairs}"
+                    [ -s "${repairs}" ] &&
+                      [ "$(wc -l < "${repairs}")" -eq "$(wc -l < "${mismatches}")" ] || {
+                      cat "${mismatches}" >&2
+                      echo "A second copy cannot repair the East Dagster check result." >&2
+                      exit 1
+                    }
+                    echo "The Job copies $(wc -l < "${repairs}" | tr -d ' ') files again."
+                    check_free_space
+                    rclone copy "${source_root}" "${backup_root}/current" \
+                      --ignore-times --backup-dir "${backup_root}/versions/${run_id}-repair" \
+                      --files-from "${repairs}" \
+                      --transfers 2 --checkers 4 --bwlimit 20M --stats 60s \
+                      --stats-one-line --stats-log-level NOTICE
+                    rclone md5sum "${backup_root}/current" \
+                      --files-from "${repairs}" -C "${receipt_tmp}" \
+                      --download --checkers 16 --stats 60s \
+                      --stats-one-line --stats-log-level NOTICE || {
+                      echo "A copied file does not match the receipt. Retry later." >&2
+                      exit 1
+                    }
+                  fi
                   check_free_space
                   mv -- "${receipt_tmp}" "${receipt}"
                   printf '%s\n' "${run_id}" > "${backup_root}/latest-success.new"

@@ -114,8 +114,11 @@ The [East Dagster file backup](k8s/dagster-artifacts-east.yaml) copies selected 
 West artifact claim and retains replaced destination files. It stages one version of the survey
 journal when the file exists. The copy and checksum use the same staged version. The one-hour
 age filter applies to other files. Those files use source checksums and a second copy to
-reconcile changes. The Job publishes `latest-success` only after it verifies every selected
-destination file. Each file reflects the time the Job read it.
+reconcile changes. The copies compare size and modification time, so they do not read unchanged
+files. The final check reads every selected destination file. If a file differs, the Job copies
+it again, keeps the replaced version, and checks it again. The Job publishes `latest-success`
+only after every selected destination file matches the receipt. Each file reflects the time the
+Job read it.
 
 Database recovery uses database-native paths for
 [Map PostGIS](map-postgis-regional-replication.md),

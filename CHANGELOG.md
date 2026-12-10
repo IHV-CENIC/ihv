@@ -2,6 +2,17 @@
 
 ## 2026-12-10
 
+- Read each file once on each side in the Dagster East copy, not three times. The two bulk
+  copies now compare size and modification time, not checksums. The December 9 run read 52 GiB
+  three times from West and three times from East in 7 hours 42 minutes. On December 10 the
+  first copy read 12.2 GB in 13 minutes and wrote nothing. The receipt still reads every source
+  file, and the final check still reads every destination file. If a destination file has other
+  bytes but the source size and time, or gives a read error, the run copies it again, keeps the
+  replaced file under `versions/<run>-repair`, and checks it again. The survey journal gets no
+  such copy, because only its staged version may go to the destination. The final check no
+  longer logs one row for each matching file. These rows filled the kubelet log, which kept
+  only the last 17 minutes of the December 9 run.
+  [Reads](tmp/tasks/dev/dagster-east-reads-1210/README.md)
 - Retry the other daily backups that are safe to run again. The Dagster East and regional S3
   copies retry a failed Pod 6 times, because they skip what already matches and delete nothing.
   Qdrant retries twice, because a failure after its prune can push out one older snapshot. The

@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from textwrap import dedent
 from time import time
 
 import pytest
@@ -31,136 +30,165 @@ def _east_copy_script() -> str:
     ][0]
 
 
-@pytest.mark.parametrize(
-    ("survey_journal", "change_after_receipt", "fresh_journal", "zero_filled_journal"),
-    [
-        (False, False, False, False),
-        (False, True, False, False),
-        (True, True, False, False),
-        (True, True, True, False),
-        pytest.param(True, False, True, True, id="zero-filled-journal"),
-    ],
-)
-def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
-    tmp_path: Path,
-    survey_journal: bool,
-    change_after_receipt: bool,
-    fresh_journal: bool,
-    zero_filled_journal: bool,
-) -> None:
-    """Check journal snapshots and keep the prior journal and receipt on rejection."""
+# The fake follows the rclone 1.75 rules for a local copy. Without `--checksum`, a
+# destination file with the size and modification time of its source is skipped unread. For a
+# file with only a new time, the fake compares the bytes. `md5sum -C` prints `=`, `*` (differ)
+# and `+` (missing) rows. The log of reads names the top folder that each read used.
+_FAKE_RCLONE = r"""
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import sys
+import time
 
-    source = tmp_path / "source"
-    backup = tmp_path / "backup"
-    scratch = tmp_path / "scratch"
-    scratch.mkdir()
-    required = (
-        "map-ingestion-west/reports",
-        "map-ingestion-west/dagster-storage",
-        "map-ingestion/reports",
-        "map-ingestion/cache",
-        "map-ingestion/compute-logs",
-    )
-    for directory in required:
-        (source / directory).mkdir(parents=True)
-    report_name = (
-        "map-ingestion-west/reports/survey-areas/state.json"
-        if survey_journal
-        else "map-ingestion-west/reports/reviewed-capture-coverage.json"
-    )
-    report = source / report_name
-    report.parent.mkdir(parents=True, exist_ok=True)
-    journal = '{"products": {}, "sources": {}}\n'
-    if zero_filled_journal:
-        report.write_bytes(bytes(4096))
+command, directory, *args = sys.argv[1:]
+source = Path(os.environ["TEST_SOURCE"])
+report = os.environ["TEST_REPORT"]
+receipt_marker = Path(os.environ["TEST_READS"] + ".receipt")
+root = Path(directory)
+
+
+def argument_path(flag):
+    return Path(args[args.index(flag) + 1])
+
+
+def read(relative, base=root):
+    with open(os.environ["TEST_READS"], "a") as log:
+        log.write(f"{command} {base.name} {relative}\n")
+    return (base / relative).read_bytes()
+
+
+if "--files-from" in args:
+    files = argument_path("--files-from").read_text().splitlines()
+else:
+    files = [str(path.relative_to(root)) for path in root.rglob("*") if path.is_file()]
+
+
+def digest(relative):
+    return hashlib.md5(read(relative)).hexdigest()
+
+
+def same(original, destination, relative):
+    if "--ignore-times" in args or not destination.exists():
+        return False
+    if "--checksum" in args:
+        return read(relative) == read(relative, Path(args[0]))
+    left, right = original.stat(), destination.stat()
+    if left.st_size != right.st_size:
+        return False
+    if left.st_mtime_ns == right.st_mtime_ns:
+        return True
+    if read(relative) == read(relative, Path(args[0])):
+        os.utime(destination, ns=(left.st_atime_ns, left.st_mtime_ns))
+        return True
+    return False
+
+
+if command == "lsf":
+    assert args[args.index("--min-age") + 1] == "1h"
+    cutoff = time.time() - 3600
+    files = [path for path in files if (root / path).stat().st_mtime < cutoff]
+    print(*files, sep="\n")
+elif command == "copy":
+    for relative in files:
+        original = root / relative
+        destination = Path(args[0]) / relative
+        if same(original, destination, relative):
+            continue
+        if destination.exists():
+            archive = argument_path("--backup-dir") / relative
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(destination, archive)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        read(relative)
+        shutil.copy2(original, destination)
+    damage = os.environ.get("TEST_DAMAGE", "")
+    if damage and root != source:
+        (Path(args[0]) / damage).write_text("damaged")
+    if report in files:
+        # After the receipt, a writer that changes the report again makes the source differ.
+        changed = root == source and receipt_marker.exists()
+        replacement = "new report" if root == source and not changed else "changed again"
+        (source / report).write_text(replacement)
+elif "-C" not in args:
+    hashes = "".join(f"{digest(path)}  {path}\n" for path in files)
+    if "--output-file" in args:
+        argument_path("--output-file").write_text(hashes)
     else:
-        report.write_text(journal if survey_journal else "old report")
+        sys.stdout.write(hashes)
+    if root == source and report in files and os.environ["CHANGE_AGAIN"] == "1":
+        (source / report).write_text("changed again")
+        receipt_marker.touch()
+else:
+    rows = argument_path("-C").read_text().splitlines()
+    expected = {row[34:]: row[:32] for row in rows}
+    differ = False
+    for path in files:
+        if not (root / path).exists():
+            print(f"+ {path}")
+            differ = True
+        elif digest(path) != expected[path]:
+            print(f"* {path}")
+            differ = True
+        else:
+            print(f"= {path}")
+    sys.exit(1 if differ else 0)
+"""
+
+_REQUIRED_SOURCE_DIRS = (
+    "map-ingestion-west/reports",
+    "map-ingestion-west/dagster-storage",
+    "map-ingestion/reports",
+    "map-ingestion/cache",
+    "map-ingestion/compute-logs",
+)
+
+
+def _source(tmp_path: Path) -> Path:
+    """Return a source with the directories that the copy requires."""
+    source = tmp_path / "source"
+    for directory in _REQUIRED_SOURCE_DIRS:
+        (source / directory).mkdir(parents=True)
+    return source
+
+
+def _old_file(path: Path, text: str) -> None:
+    """Write a file that is older than the one-hour age filter."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
     old_time = time() - 7200
-    if not fresh_journal:
-        os.utime(report, (old_time, old_time))
-    stable = source / "map-ingestion/cache/stable.txt"
-    stable.write_text("stable file")
-    os.utime(stable, (old_time, old_time))
-    (source / "map-ingestion/cache/fresh.txt").write_text("still changing")
-    prior = backup / "current" / report_name
-    prior.parent.mkdir(parents=True)
-    prior.write_text(journal if zero_filled_journal else "prior backup")
-    prior_run = "20261126T041313Z-prior"
-    prior_receipt = backup / "receipts" / f"{prior_run}.md5"
-    prior_row = f"{hashlib.md5(prior.read_bytes()).hexdigest()}  {report_name}\n"
-    if zero_filled_journal:
-        prior_receipt.parent.mkdir()
-        prior_receipt.write_text(prior_row)
-        (backup / "latest-success").write_text(f"{prior_run}\n")
+    os.utime(path, (old_time, old_time))
+
+
+def _run_east_copy(
+    tmp_path: Path,
+    source: Path,
+    backup: Path,
+    *,
+    report: str = "",
+    change_again: bool = False,
+    damage: str = "",
+) -> subprocess.CompletedProcess[str]:
+    """Run the CronJob script with fake rclone, flock and df commands.
+
+    Args:
+        tmp_path: The folder for scratch files, fake commands and the log of reads.
+        source: The source root.
+        backup: The East backup root.
+        report: A source file that a writer changes during each copy from the source.
+        change_again: Whether the writer changes the report again after the receipt.
+        damage: A file that each copy from a staged folder damages in the destination.
+
+    Returns:
+        The completed shell process.
+    """
+    scratch = tmp_path / "scratch"
+    scratch.mkdir(exist_ok=True)
     fake_bin = tmp_path / "bin"
-    fake_bin.mkdir()
+    fake_bin.mkdir(exist_ok=True)
     rclone = fake_bin / "rclone"
-    rclone.write_text(
-        f"#!{sys.executable}\n"
-        + dedent(
-            r"""
-            import hashlib
-            import os
-            from pathlib import Path
-            import shutil
-            import sys
-            import time
-
-            command, directory, *args = sys.argv[1:]
-            source = Path(os.environ["TEST_SOURCE"])
-            report = os.environ["TEST_REPORT"]
-            root = Path(directory)
-
-            def argument_path(flag):
-                return Path(args[args.index(flag) + 1])
-
-            if "--files-from" in args:
-                files = argument_path("--files-from").read_text().splitlines()
-            else:
-                files = [
-                    str(path.relative_to(root)) for path in root.rglob("*") if path.is_file()
-                ]
-
-            def digest(relative):
-                return hashlib.md5((root / relative).read_bytes()).hexdigest()
-
-            if command == "lsf":
-                assert args[args.index("--min-age") + 1] == "1h"
-                cutoff = time.time() - 3600
-                files = [path for path in files if (root / path).stat().st_mtime < cutoff]
-                print(*files, sep="\n")
-            elif command == "copy":
-                for relative in files:
-                    original = root / relative
-                    destination = Path(args[0]) / relative
-                    if (
-                        destination.exists()
-                        and destination.read_bytes() != original.read_bytes()
-                    ):
-                        archive = argument_path("--backup-dir") / relative
-                        archive.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(destination, archive)
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(original, destination)
-                if report in files:
-                    replacement = "new report" if root == source else "changed again"
-                    (source / report).write_text(replacement)
-            elif "-C" not in args:
-                hashes = "".join(f"{digest(path)}  {path}\n" for path in files)
-                if "--output-file" in args:
-                    argument_path("--output-file").write_text(hashes)
-                else:
-                    sys.stdout.write(hashes)
-                if root == source and report in files and os.environ["CHANGE_AGAIN"] == "1":
-                    (source / report).write_text("changed again")
-            else:
-                rows = argument_path("-C").read_text().splitlines()
-                expected = {row[34:]: row[:32] for row in rows}
-                actual = {path: digest(path) for path in files}
-                sys.exit(0 if expected == actual else 1)
-            """
-        )
-    )
+    rclone.write_text(f"#!{sys.executable}\n" + _FAKE_RCLONE)
     rclone.chmod(0o755)
     for name, text in {
         "flock": "#!/bin/sh\nexit 0\n",
@@ -184,10 +212,65 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
         "HOSTNAME": "fixture",
         "TEST_SOURCE": str(source),
-        "TEST_REPORT": report_name,
-        "CHANGE_AGAIN": "1" if change_after_receipt else "0",
+        "TEST_REPORT": report,
+        "TEST_READS": str(tmp_path / "reads.log"),
+        "CHANGE_AGAIN": "1" if change_again else "0",
+        "TEST_DAMAGE": damage,
     }
-    result = subprocess.run(["bash", "-euc", script], env=env, capture_output=True, text=True)
+    return subprocess.run(["bash", "-euc", script], env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize(
+    ("survey_journal", "change_after_receipt", "fresh_journal", "zero_filled_journal"),
+    [
+        (False, False, False, False),
+        (False, True, False, False),
+        (True, True, False, False),
+        (True, True, True, False),
+        pytest.param(True, False, True, True, id="zero-filled-journal"),
+    ],
+)
+def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
+    tmp_path: Path,
+    survey_journal: bool,
+    change_after_receipt: bool,
+    fresh_journal: bool,
+    zero_filled_journal: bool,
+) -> None:
+    """Check journal snapshots and keep the prior journal and receipt on rejection."""
+
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    report_name = (
+        "map-ingestion-west/reports/survey-areas/state.json"
+        if survey_journal
+        else "map-ingestion-west/reports/reviewed-capture-coverage.json"
+    )
+    report = source / report_name
+    report.parent.mkdir(parents=True, exist_ok=True)
+    journal = '{"products": {}, "sources": {}}\n'
+    if zero_filled_journal:
+        report.write_bytes(bytes(4096))
+    else:
+        report.write_text(journal if survey_journal else "old report")
+    old_time = time() - 7200
+    if not fresh_journal:
+        os.utime(report, (old_time, old_time))
+    _old_file(source / "map-ingestion/cache/stable.txt", "stable file")
+    (source / "map-ingestion/cache/fresh.txt").write_text("still changing")
+    prior = backup / "current" / report_name
+    prior.parent.mkdir(parents=True)
+    prior.write_text(journal if zero_filled_journal else "prior backup")
+    prior_run = "20261126T041313Z-prior"
+    prior_receipt = backup / "receipts" / f"{prior_run}.md5"
+    prior_row = f"{hashlib.md5(prior.read_bytes()).hexdigest()}  {report_name}\n"
+    if zero_filled_journal:
+        prior_receipt.parent.mkdir()
+        prior_receipt.write_text(prior_row)
+        (backup / "latest-success").write_text(f"{prior_run}\n")
+    result = _run_east_copy(
+        tmp_path, source, backup, report=report_name, change_again=change_after_receipt
+    )
     if zero_filled_journal:
         assert result.returncode != 0
         assert "The survey journal does not start with a JSON object." in result.stderr
@@ -216,6 +299,63 @@ def test_east_copy_reconciles_report_race_without_publishing_bad_receipt(
     if survey_journal:
         assert report.read_text() == "changed again"
         assert not list((backup / "receipts/.incoming").iterdir())
+
+
+def test_a_second_copy_reads_each_unchanged_file_once_on_each_side(tmp_path: Path) -> None:
+    """The copies skip unchanged files. Only the receipt and the final check read them."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    _old_file(source / "map-ingestion/cache/stable.txt", "stable file")
+    assert _run_east_copy(tmp_path, source, backup).returncode == 0
+    (tmp_path / "reads.log").unlink()
+
+    result = _run_east_copy(tmp_path, source, backup)
+
+    assert result.returncode == 0, result.stderr
+    reads = (tmp_path / "reads.log").read_text().splitlines()
+    assert sorted(reads) == [
+        "md5sum current map-ingestion/cache/stable.txt",
+        "md5sum source map-ingestion/cache/stable.txt",
+    ]
+
+
+def test_a_destination_file_with_the_source_size_and_time_but_other_bytes_is_copied_again(
+    tmp_path: Path,
+) -> None:
+    """The final check finds the bad copy, and the run replaces it and keeps the old one."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    relative = "map-ingestion/cache/stable.txt"
+    _old_file(source / relative, "stable file")
+    damaged = backup / "current" / relative
+    damaged.parent.mkdir(parents=True)
+    damaged.write_text("stable fil3")
+    stat = (source / relative).stat()
+    os.utime(damaged, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+
+    result = _run_east_copy(tmp_path, source, backup)
+
+    assert result.returncode == 0, result.stderr
+    assert damaged.read_text() == "stable file"
+    run = (backup / "latest-success").read_text().strip()
+    assert (backup / f"versions/{run}-repair" / relative).read_text() == "stable fil3"
+
+
+def test_a_damaged_journal_is_not_copied_from_the_live_source(tmp_path: Path) -> None:
+    """Only the staged journal goes to the destination, so the run stops without a receipt."""
+    source = _source(tmp_path)
+    backup = tmp_path / "backup"
+    journal = "map-ingestion-west/reports/survey-areas/state.json"
+    _old_file(source / journal, '{"products": {}}\n')
+    _old_file(source / "map-ingestion/cache/stable.txt", "stable file")
+
+    result = _run_east_copy(tmp_path, source, backup, damage=journal)
+
+    assert result.returncode == 1
+    assert "A second copy cannot repair the East Dagster check result." in result.stderr
+    assert (backup / "current" / journal).read_text() == "damaged"
+    assert not (backup / "latest-success").exists()
+    assert not list((backup / "receipts").glob("*.md5"))
 
 
 @pytest.mark.parametrize(
@@ -277,10 +417,10 @@ def test_east_copy_logs_rclone_progress_while_it_runs() -> None:
     commands = [
         line.strip()
         for line in _east_copy_script().replace("\\\n", " ").splitlines()
-        if line.strip().startswith("rclone ") and "--stats " in line
+        if line.strip().removeprefix("if ! ").startswith("rclone ") and "--stats " in line
     ]
 
-    assert len(commands) == 4
+    assert len(commands) == 6
     for command in commands:
         assert "--stats-log-level NOTICE" in command, command
         assert "--stats-one-line" in command, command

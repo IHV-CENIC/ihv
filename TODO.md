@@ -40,10 +40,17 @@ done.
   - [WAIT] Confirm the first retry of a daily backup other than the East mirror. Save the log
     of the failed Pod from the `retried` finding of the data-protection check. Wait: the first
     daily backup Pod that fails.
-  - [ ] Cut the repeated full reads in the Dagster East copy. Each run reads every file on both
-        sides with `--checksum`, and then reads them again for its receipt. The December 9 run
-        took 7 hours 42 minutes, and a retry repeats it. Check whether size and modification
-        time can select the changed files, so only those get hashed.
+  - [x] Cut the repeated full reads in the Dagster East copy. The bulk copies compare size and
+        modification time, so a run reads each file once on each side, not three times. A
+        destination file with other bytes but the source size and time gets a second copy.
+        [Reads](tmp/tasks/dev/dagster-east-reads-1210/README.md)
+  - [WAIT] Record the run time of the first Dagster East copy with one read on each side, and
+    compare it with the 7 hours 42 minutes of December 9. Wait: the run at 04:13 UTC on
+    December 11.
+  - [WAIT] Decide whether the Dagster East copy reuses the hashes of unchanged files from its
+    last receipt. That cuts the two full reads to the changed files, with one full read each
+    week. But then a daily receipt no longer proves every byte on both sides. Wait: the user's
+    choice.
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
