@@ -157,9 +157,11 @@ else
     archive_path="${tmpdir}/map-dagster-context.tgz"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" \
         "ingestion/dagster/k8s/Dockerfile.dagster"
-    # dagster-sources.list names every other build input: whole folders such as ingestion/, and
-    # the shared modules under common/, k8s/, sensors/, and storage/. The Dockerfile copies
-    # those four trees whole, so for them the list is the closure.
+    # dagster-sources.list names every other build input: each ingestion/ folder except
+    # ingestion/sensors/, which runs in its own image, and the shared modules under common/,
+    # k8s/, sensors/, and storage/. The Dockerfile copies those four trees whole, so for them
+    # the list is the closure. tests/dev/test_container_build_contracts.py checks that each
+    # staged Python file can import.
     k8s_image_stage_source_list "${root}" "${tmpdir}/context" \
         "${root}/ingestion/dagster/k8s/dagster-sources.list"
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +

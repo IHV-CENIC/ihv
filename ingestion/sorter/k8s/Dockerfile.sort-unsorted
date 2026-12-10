@@ -51,7 +51,6 @@ RUN sh /usr/local/src/install_rclone.sh \
 COPY common/ /work/repo/common/
 COPY k8s/ /work/repo/k8s/
 COPY storage/s3/ /work/repo/storage/s3/
-COPY storage/diagnostics/nextcloud_temp_files.py /work/repo/storage/diagnostics/nextcloud_temp_files.py
 COPY GIS/scripts/ /work/repo/GIS/scripts/
 COPY GIS/kmz/ /work/repo/GIS/kmz/
 COPY map/postgres/__init__.py /work/repo/map/postgres/__init__.py

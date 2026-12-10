@@ -104,8 +104,8 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "common/io/json_helpers.py" in asset_owner
     assert "k8s/failure_logging/send_k8s_failure_alert.py" in asset_owner
     assert "psycopg2-binary>=2.9.12,<3" in dockerfile
+    # test_container_build_contracts.py checks that the list names the import closure.
     assert {
-        "storage/s3/",
         "common/values/numeric_values.py",
         "common/values/text_values.py",
         "common/values/time_helpers.py",

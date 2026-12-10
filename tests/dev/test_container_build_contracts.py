@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
 import re
 import shlex
@@ -242,15 +243,33 @@ def _failure_logging_components() -> set[str]:
     return set(match.group(1).split())
 
 
+def _runtime_nodes(node: ast.AST) -> Iterator[ast.AST]:
+    """Yield each node below ``node``, except the bodies of ``if TYPE_CHECKING:`` blocks."""
+    for child in ast.iter_child_nodes(node):
+        yield child
+        if isinstance(child, ast.If) and "TYPE_CHECKING" in {
+            getattr(child.test, "id", None),
+            getattr(child.test, "attr", None),
+        }:
+            for other in child.orelse:
+                yield other
+                yield from _runtime_nodes(other)
+        else:
+            yield from _runtime_nodes(child)
+
+
 def _repository_imports(path: str) -> set[str]:
     """Return the repository files that one Python file imports, from a static walk.
 
     The walk also reads imports inside functions, so a list stages a module that only one
-    lazy path imports. A name that resolves to no repository file is a third-party module.
+    lazy path imports. It skips ``if TYPE_CHECKING:`` blocks, which never run. A name that
+    resolves to no repository file is a third-party module.
     """
     package = PurePosixPath(path).parent.parts
     modules: set[str] = set()
-    for node in ast.walk(ast.parse((REPOSITORY_ROOT / path).read_text(encoding="utf-8"))):
+    for node in _runtime_nodes(
+        ast.parse((REPOSITORY_ROOT / path).read_text(encoding="utf-8"))
+    ):
         if isinstance(node, ast.Import):
             modules.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -294,6 +313,64 @@ def _package_inits_with_code(path: str) -> set[str]:
     }
 
 
+def _direct_dependencies(path: str) -> set[str]:
+    """Return the repository files that one staged Python file needs at import time."""
+    return _repository_imports(path) | _package_inits_with_code(path)
+
+
+def _failure_logging_asset_paths() -> list[str]:
+    """Return the failure-logging asset paths that the builders add to some contexts."""
+    return subprocess.run(
+        [
+            "bash",
+            "-c",
+            "source k8s/failure_logging/failure_logging_asset_paths.sh"
+            " && failure_logging_asset_paths",
+        ],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+
+
+def _unstaged_imports(
+    entries: list[str], exempt: frozenset[str] = frozenset()
+) -> set[tuple[str, str]]:
+    """Return each staged Python file and repository module pair that the entries miss.
+
+    An entry that ends in ``/`` stages each Python file under that folder.
+    """
+    staged = {
+        path.relative_to(REPOSITORY_ROOT).as_posix()
+        for item in entries
+        for path in (
+            (REPOSITORY_ROOT / item).rglob("*.py")
+            if item.endswith("/")
+            else [REPOSITORY_ROOT / item]
+        )
+    }
+    return {
+        (source, module)
+        for source in staged - exempt
+        if source.endswith(".py")
+        for module in _direct_dependencies(source) - staged
+    }
+
+
+def _import_closure(paths: set[str]) -> set[str]:
+    """Return the given repository files and each file that they import, at any depth."""
+    closure: set[str] = set()
+    pending = list(paths)
+    while pending:
+        path = pending.pop()
+        if path not in closure:
+            closure.add(path)
+            if path.endswith(".py"):
+                pending.extend(_direct_dependencies(path))
+    return closure
+
+
 @pytest.mark.parametrize(
     "entry",
     [
@@ -306,39 +383,84 @@ def test_each_catalog_list_stages_the_modules_that_its_python_imports(entry) -> 
     """A staged Python file that imports an unstaged repository module fails in its image.
 
     A parent package ``__init__.py`` that runs code must ship too. The runtime builder adds the
-    failure-logging assets to some images, so they count as staged. The Dagster and sorter
-    support lists stage whole script folders, and some of those scripts never run in the image,
-    so this check reads catalog lists only.
+    failure-logging assets to some images, so they count as staged. The support lists have
+    their own check below.
     """
     entries = (REPOSITORY_ROOT / entry.sources_file).read_text(encoding="utf-8").split()
     if entry.component in _failure_logging_components():
-        entries += subprocess.run(
-            [
-                "bash",
-                "-c",
-                "source k8s/failure_logging/failure_logging_asset_paths.sh"
-                " && failure_logging_asset_paths",
-            ],
-            cwd=REPOSITORY_ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split()
-    staged = {
+        entries += _failure_logging_asset_paths()
+    exempt = UNIMPORTED_PAYLOADS.get(entry.component, frozenset())
+    assert _unstaged_imports(entries, exempt) == set()
+
+
+# The support builders stage <name>-sources.list beside each Dockerfile. Only the sorter
+# context also gets the failure-logging assets.
+SUPPORT_LISTS = {"dagster": (DAGSTER_SOURCES, False), "sorter": (SORTER_SOURCES, True)}
+
+
+@pytest.mark.parametrize("name", sorted(SUPPORT_LISTS))
+def test_each_support_list_stages_the_modules_that_its_python_imports(name: str) -> None:
+    """Each staged Python file in a support image can import, also under a folder entry.
+
+    A folder entry stages every file under it. So the Dagster list names the ``ingestion/``
+    folders one by one and leaves out ``ingestion/sensors/``, which runs in its own image.
+    """
+    sources, with_failure_logging = SUPPORT_LISTS[name]
+    entries = sources.read_text(encoding="utf-8").split()
+    if with_failure_logging:
+        entries += _failure_logging_asset_paths()
+    assert _unstaged_imports(entries) == set()
+
+
+def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> None:
+    """The Dagster image ships the ingestion tree and GIS scripts for commands in its Pods.
+
+    The list names each ``ingestion/`` folder and ``GIS/scripts/`` file one by one, so a new
+    one needs its own line. The list leaves one out only when that code imports a repository
+    module that the image does not stage, as ``ingestion/sensors/`` does.
+    """
+    entries = DAGSTER_SOURCES.read_text(encoding="utf-8").split()
+    candidates = {
+        f"ingestion/{path.name}/"
+        for path in (REPOSITORY_ROOT / "ingestion").iterdir()
+        if path.is_dir() and not path.name.startswith((".", "__"))
+    } | {
         path.relative_to(REPOSITORY_ROOT).as_posix()
-        for item in entries
-        for path in (
-            (REPOSITORY_ROOT / item).rglob("*.py")
-            if item.endswith("/")
-            else [REPOSITORY_ROOT / item]
-        )
+        for path in (REPOSITORY_ROOT / "GIS/scripts").glob("*.py")
     }
-    assert {
-        (source, module)
-        for source in staged - UNIMPORTED_PAYLOADS.get(entry.component, frozenset())
-        if source.endswith(".py")
-        for module in (_repository_imports(source) | _package_inits_with_code(source)) - staged
-    } == set()
+    omitted = sorted(candidates - set(entries))
+    assert "ingestion/sensors/" in omitted
+    assert [item for item in omitted if not _unstaged_imports([*entries, item])] == []
+
+
+def test_sorter_list_names_the_closure_of_its_entrypoint_and_build_checks() -> None:
+    """The sorter CronJob runs one module, so its list names only what that module needs.
+
+    The list also names each module that a Dockerfile build check imports or finds, and each
+    file that a Dockerfile ``COPY`` names. The builder adds the failure-logging modules.
+    """
+    dockerfile = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
+        encoding="utf-8"
+    )
+    checked = {
+        module.replace(".", "/") + ".py"
+        for command in re.findall(r'python -c "([^"]+)"', dockerfile)
+        for module in re.findall(r"import ([\w.]+)", command)
+    } | set(re.findall(r"test -f /work/repo/(\S+)", dockerfile))
+    # A standard-library or third-party import in a build check has no repository file.
+    entrypoints = {"ingestion/sorter/sort_unsorted_media_by_block.py"} | {
+        path
+        for path in checked
+        if (REPOSITORY_ROOT / path).is_file() and not path.startswith("k8s/failure_logging/")
+    }
+    copied = {
+        source
+        for source in re.findall(r"^COPY (\S+) ", dockerfile, re.MULTILINE)
+        if not source.endswith("/")
+    }
+    assert set(SORTER_SOURCES.read_text(encoding="utf-8").split()) == (
+        _import_closure(entrypoints) | copied
+    )
 
 
 def test_every_cvat_image_names_a_source_list() -> None:

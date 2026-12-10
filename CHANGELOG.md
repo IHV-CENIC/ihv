@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- The sorter image list now names only the import closure of its entrypoint and Dockerfile
+  checks. Its context drops from 603 to 131 files. The Dagster list leaves out
+  `ingestion/sensors/` and six ThingsBoard GIS scripts, which could not import there. Its
+  context drops from 589 to 557 files. `tests/dev/test_container_build_contracts.py` now checks
+  folder entries, and it requires the sorter list to equal its closure.
 - The East reader now reads the receipt in 32 shards. Probes on an East node read the claim at
   68 to 74 MB/s with 32 readers, so one read of the 8.9 TB receipt takes about 25 to 37 hours,
   more than the old 20-hour deadline. `shared_media_mirror.py verify --shard-count N` reads the

@@ -20,7 +20,7 @@ from k8s.images.native_image_catalog import load_native_image_catalog
     "image_key,copy_target,payload_relative",
     [
         ("auth", "better_auth", "./map/better_auth/notes.DS_Store.txt"),
-        ("dagster", "ingestion", "./ingestion/notes.DS_Store.txt"),
+        ("dagster", "dagster", "./ingestion/dagster/notes.DS_Store.txt"),
     ],
 )
 def test_runtime_context_excludes_changing_finder_metadata(

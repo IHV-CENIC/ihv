@@ -182,7 +182,8 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     assert "test -f /workspace/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_mutations.py" in dockerfile
     sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
-    assert {"ingestion/", "map/postgres/postgres_json.py"} <= set(sources)
+    assert {"ingestion/dagster/", "map/postgres/postgres_json.py"} <= set(sources)
+    assert "ingestion/sensors/" not in sources
     assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest
 
