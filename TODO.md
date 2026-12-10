@@ -511,6 +511,12 @@ done.
         `ihv-cluster-node-review` CronJob, live from 18:25 UTC on December 10.
   - [WAIT] Record the first node review run on `e6df87c7`. Wait: the 16:00 UTC run on
     December 14.
+  - [x] Qualify the failure runtime `322a63b4` from pipeline 97106. The rclone, Python, and
+        digest sender probes passed, and no message went out.
+        [Qualification](tmp/tasks/dev/failure-runtime-qualify-1210/README.md)
+  - [WAIT] Move every failure runtime consumer to `322a63b4` with
+    `k8s.images.update_failure_runtime_image` and guarded live patches. Wait: the CVAT backend
+    East run at 06:27 UTC on December 11, because the CVAT backend backups are mid-rollout.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check
