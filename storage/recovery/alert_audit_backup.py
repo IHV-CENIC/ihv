@@ -24,6 +24,7 @@ from psycopg2 import sql
 
 from storage.recovery.anonymous_denial import require_anonymous_denial
 from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
+from storage.recovery.s3_exact_version import require_private_version, verify_version
 
 PREFIX = "_backups/ihv_alert_audit/v1/"
 # Central answers HTTP 503 Slow Down for short periods under load.
@@ -208,32 +209,6 @@ def encrypt_dump(snapshot: str, recipient: Path, destination: Path) -> None:
             process.wait()
 
 
-def verify_object(
-    client: Any, key: str, expected: bytes | Path, *, version: str | None = None
-) -> None:
-    """Compare a complete remote readback with the intended bytes or encrypted file."""
-    digest = hashlib.sha256()
-    if isinstance(expected, Path):
-        with expected.open("rb") as stream:
-            expected_sha = hashlib.file_digest(stream, "sha256").hexdigest()
-        expected_size = expected.stat().st_size
-    else:
-        expected_sha, expected_size = hashlib.sha256(expected).hexdigest(), len(expected)
-    arguments = {"Bucket": BUCKET, "Key": key}
-    if version is not None:
-        arguments["VersionId"] = version
-    response = client.get_object(**arguments)
-    actual_size = 0
-    with closing(response["Body"]) as body:
-        if version is not None and response.get("VersionId") != version:
-            raise ValueError("Audit readback returned another object version")
-        for chunk in iter(lambda: body.read(1024 * 1024), b""):
-            actual_size += len(chunk)
-            digest.update(chunk)
-    if actual_size != expected_size or digest.hexdigest() != expected_sha:
-        raise ValueError("Regional backup readback differs from the encrypted source")
-
-
 def _put_verified_central_object(client: Any, key: str, expected: bytes | Path) -> None:
     """Create a fresh key and verify the exact version after a conditional repeat."""
     with ExitStack() as resources:
@@ -253,19 +228,8 @@ def _put_verified_central_object(client: Any, key: str, expected: bytes | Path) 
     version = result.get("VersionId")
     if not isinstance(version, str) or version in {"", "null"}:
         raise ValueError("Missing Central audit object version")
-    verify_object(client, key, expected, version=version)
-    acl = client.get_object_acl(Bucket=BUCKET, Key=key, VersionId=version)
-    owner, grants = acl.get("Owner", {}).get("ID"), acl.get("Grants", [])
-    if (
-        not owner
-        or not grants
-        or any(
-            grant["Grantee"].get("Type") != "CanonicalUser"
-            or grant["Grantee"].get("ID") != owner
-            for grant in grants
-        )
-    ):
-        raise ValueError("Central audit object ACL is not private")
+    verify_version(client, BUCKET, key, version, expected)
+    require_private_version(client, BUCKET, key, version)
 
 
 def publish(
@@ -280,7 +244,7 @@ def publish(
         _put_verified_central_object(client, key, archive)
     else:
         client.upload_file(str(archive), BUCKET, key, ExtraArgs={"ACL": "private"})
-        verify_object(client, key, archive)
+        verify_version(client, BUCKET, key, version=None, expected=archive)
     # Publication requires a private prefix, a private ACL, and anonymous rejection.
     require_anonymous_denial(f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}")
     result = {**receipt, "region": region, "key": key, "remoteVerified": True, "private": True}
@@ -290,7 +254,7 @@ def publish(
         _put_verified_central_object(client, receipt_key, encoded)
     else:
         client.put_object(Bucket=BUCKET, Key=receipt_key, Body=encoded, ACL="private")
-        verify_object(client, receipt_key, encoded)
+        verify_version(client, BUCKET, receipt_key, version=None, expected=encoded)
     removed = SERIES.prune(client, name, keep=RETAINED_BACKUPS, region=region)
     return {**result, "removedObjectVersions": removed}
 

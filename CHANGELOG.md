@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- One module, `storage/recovery/s3_exact_version.py`, now reads an exact S3 version and checks
+  a private ACL for four backup modules: the alert-audit backup, the CVAT backend publication,
+  the CVAT cloud copy, and the coordinated CVAT backup. Before, each module kept its own copy.
+  Each readback now requires the returned version, stops at the first chunk past its expected
+  size, and names no key in its error. The ACL rule accepts only one owner grant with
+  `FULL_CONTROL`. The conditional PUT flows stay apart, because their Central retries differ on
+  purpose. The alert-audit backup image list ships the new module.
 - Pinned the East mirror writer and reader on `ihv-s3-mirror@sha256:12e1e709…`, which reads
   East file identities with 32 workers. A smoke Job confirmed the setting in the image. A
   guarded patch set it on the suspended CronJob at 12:26 UTC, and the resume patch tests it.

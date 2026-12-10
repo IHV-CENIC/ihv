@@ -153,35 +153,6 @@ def test_retention_refuses_missing_current_pair_or_invalid_request(
         backup.SERIES.retention_plan([], current, keep)
 
 
-@pytest.mark.parametrize("actual", [b"truncated", b"incorrect content"])
-def test_corrupt_remote_readback_closes_stream_and_rejects_success(actual: bytes) -> None:
-    """A completed upload cannot qualify a backup when full remote bytes differ."""
-    body = io.BytesIO(actual)
-
-    class Client:
-        def get_object(self, **kwargs: Any) -> dict[str, Any]:
-            assert kwargs == {"Bucket": backup.BUCKET, "Key": "key"}
-            return {"Body": body}
-
-    with pytest.raises(ValueError, match="readback differs"):
-        backup.verify_object(Client(), "key", b"expected content")
-    assert body.closed
-
-
-def test_verified_readback_accepts_ciphertext_file(tmp_path: Path) -> None:
-    """Compare full file content and close the remote response after a matching download."""
-    archive = tmp_path / "ciphertext"
-    archive.write_bytes(b"age-encryption.org/v1\nexample")
-    body = io.BytesIO(archive.read_bytes())
-
-    class Client:
-        def get_object(self, **kwargs: Any) -> dict[str, Any]:
-            return {"Body": body}
-
-    backup.verify_object(Client(), "key", archive)
-    assert body.closed
-
-
 def test_failed_upload_readback_never_publishes_receipt_or_prunes(tmp_path: Path) -> None:
     """Preserve old backups and omit success metadata after corrupt readback."""
     archive = tmp_path / "alert-audit-20261003T000000Z-12345678.dump.age"

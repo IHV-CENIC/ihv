@@ -13,6 +13,7 @@ import pytest
 
 from storage.recovery import alert_audit_backup as backup
 from storage.recovery import archive_pair_retention
+from storage.recovery import s3_exact_version as exact
 
 
 SLOW_DOWN = (
@@ -99,7 +100,13 @@ def test_central_entrypoint_retries_verified_read_without_changing_sdk_budget(
     monkeypatch.setattr(backup.boto3, "client", create)
 
     def publish(client, archive, receipt, region):
-        backup.verify_object(client, backup.PREFIX + archive.name, b"ciphertext")
+        exact.verify_version(
+            client,
+            backup.BUCKET,
+            backup.PREFIX + archive.name,
+            version=None,
+            expected=b"ciphertext",
+        )
         return receipt
 
     monkeypatch.setattr(backup, "publish", publish)
@@ -140,7 +147,12 @@ def test_central_publish_reconciles_committed_delete_redirects(monkeypatch, tmp_
             assert kwargs["VersionId"] == "created-v1"
             return {
                 "Owner": {"ID": "owner"},
-                "Grants": [{"Grantee": {"Type": "CanonicalUser", "ID": "owner"}}],
+                "Grants": [
+                    {
+                        "Grantee": {"Type": "CanonicalUser", "ID": "owner"},
+                        "Permission": "FULL_CONTROL",
+                    }
+                ],
             }
 
         def put_object(self, **kwargs):
@@ -333,7 +345,7 @@ def test_central_publish_confirms_exact_version_after_committed_put(
     transport, requests, delays = sdk_client(monkeypatch, replies)
     try:
         if public:
-            with pytest.raises(ValueError, match="ACL is not private"):
+            with pytest.raises(ValueError, match="is not private"):
                 backup._put_verified_central_object(transport, "archive", archive)
         else:
             backup._put_verified_central_object(transport, "archive", archive)

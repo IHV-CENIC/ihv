@@ -358,6 +358,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_s3_uri.py`                                          | canonical S3 URI handling and ownership guards                                    |
 | `test_s3_client.py`                                       | shared typed boto3 client construction                                            |
 | `test_archive_pair_retention.py`                          | shared archive and receipt pair retention and Central exact-version deletes       |
+| `test_s3_exact_version.py`                                | shared exact-version readbacks and the owner-only ACL rule                        |
 | `test_storage_local_files.py`                             | shared storage-local filesystem mechanics                                         |
 | `test_windows_storage_mounts.py`                          | executable PowerShell mount behavior and failures                                 |
 | `test_map_ingestion_altitude_metadata.py`                 | shared file/set GPS and altitude summary ownership                                |

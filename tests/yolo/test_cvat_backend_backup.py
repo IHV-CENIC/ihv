@@ -152,7 +152,7 @@ class Client:
         content = self.objects[kwargs["Key"]]
         if self.corrupt and kwargs["Key"].endswith(self.corrupt):
             content = b"corrupt"
-        return {"Body": io.BytesIO(content)}
+        return {"Body": io.BytesIO(content), "VersionId": kwargs["VersionId"]}
 
     def get_paginator(self, name: str) -> Client:
         assert name == "list_object_versions"
@@ -206,7 +206,7 @@ def test_only_verified_private_versioned_pairs_can_trigger_retention(
     )
     archive.write_bytes(b"ciphertext")
     if corrupt:
-        with pytest.raises(ValueError, match="readback differs"):
+        with pytest.raises(ValueError, match=r"S3 readback has 7 of \d+ bytes"):
             publication.publish(client, archive, [], region)
         assert client.deleted == []
         if corrupt == ".age":

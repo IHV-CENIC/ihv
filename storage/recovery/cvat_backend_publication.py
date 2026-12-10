@@ -1,12 +1,12 @@
 """Encrypt captures and publish verified regional CVAT backend backup pairs.
 
 Archive construction and restoration retain their local owner. This module owns
-recipient checks, exact-version readback, private receipts and scoped retention.
+recipient checks, private receipts, and the publish order. Shared modules own the
+exact-version readback and the scoped retention.
 """
 
 from __future__ import annotations
 
-from contextlib import closing
 from datetime import UTC, datetime
 import hashlib
 import json
@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 from storage.recovery import cvat_backend_backup as backend_archive
 from storage.recovery.anonymous_denial import require_anonymous_denial
 from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
+from storage.recovery.s3_exact_version import verify_version
 
 
 BUCKET = "ihv-cenic"
@@ -109,25 +110,6 @@ def encrypt(archive: Path, recipient: Path, destination: Path) -> None:
         raise
 
 
-def verify_object(client: Any, key: str, version: str, expected: bytes | Path) -> None:
-    """Read one exact object version and require its complete size and SHA-256."""
-    expected_size = len(expected) if isinstance(expected, bytes) else expected.stat().st_size
-    expected_hash = (
-        hashlib.sha256(expected).hexdigest()
-        if isinstance(expected, bytes)
-        else backend_archive.digest(expected)
-    )
-    checksum, size = hashlib.sha256(), 0
-    with closing(client.get_object(Bucket=BUCKET, Key=key, VersionId=version)["Body"]) as body:
-        for chunk in iter(lambda: body.read(1024 * 1024), b""):
-            size += len(chunk)
-            if size > expected_size:
-                raise ValueError("Backend regional readback exceeds its size")
-            checksum.update(chunk)
-    if size != expected_size or checksum.hexdigest() != expected_hash:
-        raise ValueError("Backend regional readback differs")
-
-
 def publish(
     client: Any, archive: Path, rows: list[dict[str, Any]], region: str
 ) -> dict[str, Any]:
@@ -147,7 +129,7 @@ def publish(
     version = stored.get("VersionId")
     if not version or version == "null":
         raise ValueError("Backend archive has no version identity")
-    verify_object(client, key, version, archive)
+    verify_version(client, BUCKET, key, version, archive)
     require_anonymous_denial(f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}")
     receipt = {
         "schema": 1,
@@ -173,9 +155,9 @@ def publish(
     receipt_version = result.get("VersionId")
     if not receipt_version or receipt_version == "null":
         raise ValueError("Backend receipt has no version identity")
-    verify_object(client, key + RECEIPT_SUFFIX, receipt_version, encoded)
+    verify_version(client, BUCKET, key + RECEIPT_SUFFIX, receipt_version, encoded)
     SERIES.prune(client, archive.name, keep=RETAINED_BACKUPS, region=region)
     return receipt
 
 
-__all__ = ["SERIES", "encrypt", "publish", "verify_object"]
+__all__ = ["SERIES", "encrypt", "publish"]

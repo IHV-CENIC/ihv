@@ -25,6 +25,7 @@ from psycopg2 import sql
 from storage.recovery import cvat_backend_backup as backend
 from storage.recovery import cvat_backend_publication as publication
 from storage.recovery import cvat_cloud_copy as cloud
+from storage.recovery.s3_exact_version import read_version
 from common.protocols.redis_protocol import redis_scalar_command
 
 
@@ -240,24 +241,8 @@ def pin_versions(client: Any, keys: list[str]) -> list[dict[str, Any]]:
 
     def read(pinned: tuple[str, str, int]) -> dict[str, Any]:
         key, version, size = pinned
-        response = client.get_object(Bucket=cloud.BUCKET, Key=key, VersionId=version)
-        checksum, count = hashlib.sha256(), 0
-        with closing(response["Body"]) as body:
-            if response.get("VersionId") != version:
-                raise ValueError("CVAT source read returned another version")
-            for chunk in iter(lambda: body.read(1024 * 1024), b""):
-                count += len(chunk)
-                if count > size:
-                    raise ValueError("CVAT source read exceeds its byte count")
-                checksum.update(chunk)
-        if count != size:
-            raise ValueError("CVAT source read is incomplete")
-        return {
-            "key": key,
-            "versionId": version,
-            "bytes": size,
-            "sha256": checksum.hexdigest(),
-        }
+        checksum = read_version(client, cloud.BUCKET, key, version, size)
+        return {"key": key, "versionId": version, "bytes": size, "sha256": checksum}
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         pinned = list(pool.map(pin, keys))

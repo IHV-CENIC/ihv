@@ -19,6 +19,7 @@ import urllib.error
 from urllib.parse import quote, urlencode, urlsplit
 
 from storage.recovery.anonymous_denial import require_anonymous_denial
+from storage.recovery.s3_exact_version import read_version, require_private_version
 from storage.recovery.s3_version_copy import error_code, head_object
 
 
@@ -88,33 +89,13 @@ def read_verified(
     client: Any, key: str, version: str, size: int, checksum: str, output: Any = None
 ) -> None:
     """Read the complete exact version and optionally stage its verified bytes."""
-    response = client.get_object(Bucket=BUCKET, Key=key, VersionId=version)
-    count, digest = 0, hashlib.sha256()
-    with closing(response["Body"]) as body:
-        if response.get("VersionId") != version:
-            raise ValueError("Cloud read returned another version")
-        for chunk in iter(lambda: body.read(1024 * 1024), b""):
-            count += len(chunk)
-            if count > size:
-                raise ValueError("Cloud read exceeds its byte count")
-            digest.update(chunk)
-            if output is not None:
-                output.write(chunk)
-    if count != size or digest.hexdigest() != checksum:
+    if read_version(client, BUCKET, key, version, size, output) != checksum:
         raise ValueError("Cloud bytes differ from the inventory")
 
 
 def private_version(client: Any, key: str, version: str) -> None:
-    """Require only owner FULL_CONTROL grants on the exact recovery version."""
-    acl = client.get_object_acl(Bucket=BUCKET, Key=key, VersionId=version)
-    owner = acl["Owner"]["ID"]
-    if not acl.get("Grants") or any(
-        grant.get("Grantee", {}).get("Type") != "CanonicalUser"
-        or grant["Grantee"].get("ID") != owner
-        or grant.get("Permission") != "FULL_CONTROL"
-        for grant in acl["Grants"]
-    ):
-        raise ValueError("Cloud recovery version is not private")
+    """Require owner-only grants and anonymous denial on the exact recovery version."""
+    require_private_version(client, BUCKET, key, version)
     url = client.meta.endpoint_url.rstrip("/") + "/" + BUCKET + "/" + quote(key, safe="/")
     for target in (url, url + "?" + urlencode({"versionId": version})):
         require_anonymous_denial(target)
