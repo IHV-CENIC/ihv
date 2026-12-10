@@ -546,8 +546,9 @@ done.
         node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The
         `dagster-runs` profile now excludes `ry-gpu-08`, where four run Pods failed with
         `exec format error`. [Dagster](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster)
-  - [WAIT] Record the first Dagster run Job on `bd2a78ca`. Wait: the next upload or queue item,
-    because the sensors start runs only for new work.
+  - [x] Record the first Dagster run Job on `bd2a78ca`. The `map_direct_odm_batch_job` run
+        `03d0fcfb` ran on `exp-19-09` from 21:20 to 21:23 UTC on December 10 and passed.
+        [First run](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster)
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check

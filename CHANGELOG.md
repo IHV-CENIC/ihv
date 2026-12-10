@@ -37,7 +37,8 @@
   pipeline 97108. The first Pods landed on `k8s-haosu-09`, where the init image took 10 minutes
   to pull. The `dagster-services` node profile now excludes that node. The `dagster-runs`
   profile now excludes `ry-gpu-08`, where four run Pods failed with `exec format error` on
-  December 10. Dagster stopped from 19:06 to 19:17 UTC and from 19:21 to 19:26 UTC.
+  December 10. Dagster stopped from 19:06 to 19:17 UTC and from 19:21 to 19:26 UTC. The first
+  run Job on the new image passed at 21:23 UTC.
   [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster) and
   [run failures](tmp/tasks/dev/dagster-odm-batch-fail-1210/README.md)
 - The Central alert-audit Cluster manifest excludes the `core-services` nodes. Its primary ran
