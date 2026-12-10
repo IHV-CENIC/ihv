@@ -707,7 +707,11 @@ done.
       and 3 geometry collections.
       [Side tables](../tmp/tasks/map/capture-paths-1205/README.md#side-tables)
 
+<!-- markdownlint-disable MD036 -->
+
 **DON'T WORK ON TASKS PAST THIS POINT**
+
+<!-- markdownlint-enable MD036 -->
 
 ## Phase 2: Ingestion tooling
 

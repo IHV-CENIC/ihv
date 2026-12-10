@@ -37,6 +37,11 @@
 
 ## 2026-12-09
 
+- `make lint` passes again. Rule MD036 rejected the bold `DON'T WORK ON TASKS PAST THIS POINT`
+  line in `map/TODO.md` because the line looked like a heading. An MD036 `disable` comment
+  above the line and an `enable` comment below it now stop that check for this line only. The
+  words of the line did not change. Prettier puts a blank line after an HTML comment, so a
+  `disable-next-line` comment cannot reach the line.
 - The `k8s` mode of `splat/scripts/upload_buildctx_from_archive.sh` no longer puts the
   build-context archive into a ConfigMap. The uploader creates the upload Job with the SHA-256
   checksum of the archive. Then it sends the archive to the container on stdin through
