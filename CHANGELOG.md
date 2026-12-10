@@ -18,6 +18,11 @@
 
 ## 2026-12-09
 
+- Dropped the legacy `ihv-image-runner-gitlab-runner` ConfigMap from the runner post-renderer.
+  The runner takes its scripts from its image and its TOML from the `-settings` ConfigMap. The
+  post-renderer still checks the chart scripts against the image first. A Helm rollback to an
+  older revision restores the old ConfigMap from that revision. The live ConfigMap matched the
+  archive, so it was deleted at 18:07 PST. The runner Pod stayed ready.
 - The `hub` ConfigMap no longer holds `jupyterhub_config.py` and `z2jh.py`, which the hub takes
   from the pinned operations image. The deploy now removes the file glob from the chart's
   ConfigMap template and the key filter from the volume. The new checksum restarts the hub once

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give the GitLab runner an image-backed startup and retain Helm rollback."""
+"""Give the GitLab runner an image-backed startup and a settings-only ConfigMap."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def _resource(documents: list[dict[str, Any]], kind: str) -> dict[str, Any]:
 
 
 def render(documents: list[dict[str, Any]], image: str) -> list[dict[str, Any]]:
-    """Pin the manager image and mount the chart's TOML as separate files."""
+    """Pin the manager image, mount the chart's TOML, and drop the chart's script ConfigMap."""
     if not re.fullmatch(re.escape(IMAGE_REPOSITORY) + r"@sha256:[0-9a-f]{64}", image):
         raise ValueError("Use the GitLab runner image digest from its CI receipt.")
     legacy = _resource(documents, "ConfigMap")
@@ -88,7 +88,9 @@ def render(documents: list[dict[str, Any]], image: str) -> list[dict[str, Any]]:
         for key in CONFIG_KEYS
     ]
     manager["image"] = image
-    return [deployment if doc is original else doc for doc in documents] + [settings]
+    return [
+        deployment if doc is original else doc for doc in documents if doc is not legacy
+    ] + [settings]
 
 
 def main() -> None:

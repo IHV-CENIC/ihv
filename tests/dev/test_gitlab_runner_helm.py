@@ -60,12 +60,11 @@ def runner_resources() -> list[dict]:
     ]
 
 
-def test_renderer_keeps_the_legacy_map_and_mounts_only_settings(runner_resources) -> None:
-    """The new manager gets read-only TOML mounts while rollback keeps the old map."""
+def test_renderer_drops_the_script_map_and_mounts_only_settings(runner_resources) -> None:
+    """The new manager gets read-only TOML mounts, and no ConfigMap ships the scripts."""
     original = deepcopy(runner_resources)
-    deployment, legacy, settings = render.render(runner_resources, IMAGE)
+    deployment, settings = render.render(runner_resources, IMAGE)
     assert runner_resources == original
-    assert legacy == original[1]
     assert settings["metadata"]["name"] == RUNNER + "-settings"
     assert settings["data"] == {
         "config.toml": "concurrent = 2\n",

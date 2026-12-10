@@ -347,7 +347,7 @@ done.
         and remove the `CVAT_DATABASE_SCRIPTS_IMAGE` rollback.
   - [x] Stop the JupyterHub chart from rendering `jupyterhub_config.py` and `z2jh.py` into the
         `hub` ConfigMap.
-  - [ ] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap in the runner
+  - [x] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap in the runner
         post-renderer.
   - [ ] Build the code of the four repo sources into images: the Nerfstudio submit script, the
         regional S3 copy Job and its commands, the PostGIS writer guard, and the notebook build
@@ -408,11 +408,6 @@ done.
   credential in `nrp-thingsboard` and a grace of about 42 seconds, up from 30.
   [Audit](tmp/tasks/dev/unwrapped-cronjobs-1204/README.md) Wait: another started command that
   loses its log.
-
-- [WAIT] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap from the runner
-  post-renderer at the next runner maintenance. No workload has mounted it since December 2.
-  [Retired ReplicaSets](tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md#mcp-qualification-and-retired-replicasets)
-  Wait: the next runner maintenance.
 
 - [WAIT] Move the JupyterHub chart to its first stable 5.x release, so the hub and the user
   servers run the same major version. The December 7 notebook images run JupyterHub 6.2.0 in

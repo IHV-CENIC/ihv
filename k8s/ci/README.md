@@ -90,8 +90,9 @@ runners.
 
 The `gitlab-runner` catalog image packages the scripts from chart 0.94.4. The Helm 4
 post-renderer checks the chart scripts against the image sources. It gives the new Pod two
-read-only TOML mounts. The chart checksum triggers a new Pod when the TOML changes. Keep the
-old ConfigMap until the original Pod and retained rollback revisions release it.
+read-only TOML mounts from the `-settings` ConfigMap. The chart checksum triggers a new Pod
+when the TOML changes. The post-renderer drops the chart's ConfigMap with the scripts, so the
+release holds no code in a ConfigMap.
 
 Use the current image pin in the command below. For a new image, set `RUNNER_IMAGE` to the
 verified `immutable_image` from its GitLab CI receipt. Run the command from the repository root
