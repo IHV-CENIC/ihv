@@ -21,7 +21,7 @@ runtime	gitlab-runner	k8s/ci/Dockerfile.gitlab-runner	ihv-gitlab-runner	GITLAB_R
 runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_POSTGRES_TLS_IMAGE	map/k8s/postgres-tls-sources.list	postgres-tls
 runtime	map-postgis	map/k8s/Dockerfile.postgis-archive	ihv-map-postgis	MAP_POSTGIS_IMAGE	map/k8s/postgis-archive-sources.list	map-postgis
 runtime	cvat-postgres	yolo/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	-	cvat-postgres
-runtime	sensor-reconciliation	sensors/chirpstack/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	-	sensor-reconciliation
+runtime	sensor-reconciliation	sensors/chirpstack/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	sensors/chirpstack/reconciliation-sources.list	sensor-reconciliation
 cvat	server	yolo/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	yolo/k8s/cvat-server-sources.list	cvat-server
 cvat	sam3	yolo/k8s/Dockerfile.sam3-shim	cvat-sam3-shim	CVAT_SAM3_IMAGE	yolo/k8s/sam3-shim-sources.list	cvat-sam3
 cvat	yolo26	yolo/k8s/Dockerfile.cvat-yolo26-shim	cvat-yolo26-shim	CVAT_YOLO26_IMAGE	yolo/k8s/cvat-yolo26-shim-sources.list	cvat-yolo26

@@ -1318,9 +1318,12 @@ omits even those samples and is retained at
 Apply `sensors/chirpstack/k8s/reconciliation-rbac.yaml`, then run the bounded
 `sync-thingsboard-postgres-secret.job.yaml` credential copy before submitting the Job. Build
 the image with `FIELD_CAPTURE_COMPONENT=sensor-reconciliation` through
-`k8s/images/build_runtime_image_in_k8s.sh`. The Mac may package uncommitted source for
-submission, but Kaniko builds and publishes on a Kubernetes node. Do not restore the deleted
-local CLI, database port-forward, credential-copy helper, or persistent tunnel workflow.
+`k8s/images/build_runtime_image_in_k8s.sh`. The build stages only the files in
+[reconciliation-sources.list](../chirpstack/reconciliation-sources.list): the modules that the
+Job and `ingestion.sensors.backfill_influx` import, and the parity report. The Mac may package
+uncommitted source for submission, but Kaniko builds and publishes on a Kubernetes node. Do not
+restore the deleted local CLI, database port-forward, credential-copy helper, or persistent
+tunnel workflow.
 
 The 2026-08-22 dry run completed in `ihv-cenic` on immutable digest
 `sha256:4183afc1114b6f519fc492f3ac37e4d60b4c9300b1358130c64726d2a1b61f1c`. It evaluated 10

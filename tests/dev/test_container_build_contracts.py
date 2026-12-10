@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path, PurePosixPath
+import re
 import shlex
 import subprocess
 
@@ -218,6 +220,125 @@ def test_each_source_list_entry_reaches_its_image(
         for entry in entries
         if not any(_copy_reaches(context_prefix + entry, source) for source in copied)
     ] == []
+
+
+# Files that an image carries for another image to import. The operations image carries the
+# watcher scaling module for the Dagster pods. They copy it in from an init container and
+# import its state module from their own image.
+UNIMPORTED_PAYLOADS = {
+    "operations": frozenset({"ingestion/dagster/dagster_upload_watcher_scaling.py"}),
+}
+
+
+def _failure_logging_components() -> set[str]:
+    """Read the components that the runtime builder gives the failure-logging assets."""
+    builder = (REPOSITORY_ROOT / "k8s/images/build_runtime_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+    match = re.search(
+        r'if \[\[ " ([a-z0-9 -]+) " == \*" \$\{FIELD_CAPTURE_COMPONENT\} "\*', builder
+    )
+    assert match is not None
+    return set(match.group(1).split())
+
+
+def _repository_imports(path: str) -> set[str]:
+    """Return the repository files that one Python file imports, from a static walk.
+
+    The walk also reads imports inside functions, so a list stages a module that only one
+    lazy path imports. A name that resolves to no repository file is a third-party module.
+    """
+    package = PurePosixPath(path).parent.parts
+    modules: set[str] = set()
+    for node in ast.walk(ast.parse((REPOSITORY_ROOT / path).read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            modules.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = ".".join(package[: len(package) - node.level + 1]) if node.level else ""
+            module = ".".join(part for part in (base, node.module or "") if part)
+            modules.add(module)
+            modules.update(f"{module}.{alias.name}" for alias in node.names)
+    return {
+        candidate
+        for module in modules
+        for candidate in (
+            module.replace(".", "/") + ".py",
+            module.replace(".", "/") + "/__init__.py",
+        )
+        if (REPOSITORY_ROOT / candidate).is_file()
+    }
+
+
+def _package_inits_with_code(path: str) -> set[str]:
+    """Return each parent package ``__init__.py`` of one file that runs code on import.
+
+    A list can leave out an ``__init__.py`` with only a docstring. Its package then imports
+    as a namespace package, which acts the same while no installed package has that name.
+    One with code must ship, or its package changes in the image.
+    """
+    parts = PurePosixPath(path).parent.parts
+    inits = (
+        PurePosixPath(*parts[:depth], "__init__.py").as_posix()
+        for depth in range(1, len(parts) + 1)
+    )
+    return {
+        init
+        for init in inits
+        if (REPOSITORY_ROOT / init).is_file()
+        and any(
+            not isinstance(node, ast.Expr | ast.ImportFrom)
+            or (isinstance(node, ast.Expr) and not isinstance(node.value, ast.Constant))
+            or (isinstance(node, ast.ImportFrom) and node.module != "__future__")
+            for node in ast.parse((REPOSITORY_ROOT / init).read_text(encoding="utf-8")).body
+        )
+    }
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        pytest.param(entry, id=f"{entry.family}-{entry.component}")
+        for entry in load_native_image_catalog()
+        if entry.sources_file is not None
+    ],
+)
+def test_each_catalog_list_stages_the_modules_that_its_python_imports(entry) -> None:
+    """A staged Python file that imports an unstaged repository module fails in its image.
+
+    A parent package ``__init__.py`` that runs code must ship too. The runtime builder adds the
+    failure-logging assets to some images, so they count as staged. The Dagster and sorter
+    support lists stage whole script folders, and some of those scripts never run in the image,
+    so this check reads catalog lists only.
+    """
+    entries = (REPOSITORY_ROOT / entry.sources_file).read_text(encoding="utf-8").split()
+    if entry.component in _failure_logging_components():
+        entries += subprocess.run(
+            [
+                "bash",
+                "-c",
+                "source k8s/failure_logging/failure_logging_asset_paths.sh"
+                " && failure_logging_asset_paths",
+            ],
+            cwd=REPOSITORY_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+    staged = {
+        path.relative_to(REPOSITORY_ROOT).as_posix()
+        for item in entries
+        for path in (
+            (REPOSITORY_ROOT / item).rglob("*.py")
+            if item.endswith("/")
+            else [REPOSITORY_ROOT / item]
+        )
+    }
+    assert {
+        (source, module)
+        for source in staged - UNIMPORTED_PAYLOADS.get(entry.component, frozenset())
+        if source.endswith(".py")
+        for module in (_repository_imports(source) | _package_inits_with_code(source)) - staged
+    } == set()
 
 
 def test_every_cvat_image_names_a_source_list() -> None:

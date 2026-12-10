@@ -46,10 +46,9 @@ set -euo pipefail
 #
 # Build inputs: the context holds the Dockerfile plus each file and folder in the source list of
 # the component. The sources column of k8s/images/native-image-catalog.tsv gives that list.
-# A component without a list stages only its Dockerfile. The auth and sensor-reconciliation
-# components keep their own staging. The failure-runtime, alert-audit-backup, and s3-mirror
-# components also get the failure-logging assets that
-# k8s/failure_logging/failure_logging_asset_paths.sh lists.
+# A component without a list stages only its Dockerfile. The auth component keeps its own
+# staging. The failure-runtime, alert-audit-backup, and s3-mirror components also get the
+# failure-logging assets that k8s/failure_logging/failure_logging_asset_paths.sh lists.
 
 # Bash reads long-running scripts incrementally. Freeze this invocation before waiting on Jobs.
 if [[ "${IHV_IMAGE_BUILD_SNAPSHOT:-}" != "${BASH_SOURCE[0]}" ]]; then
@@ -137,25 +136,6 @@ else
         mkdir -p "${tmpdir}/context/map"
         cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
         rm -rf "${tmpdir}/context/map/better_auth/node_modules"
-    elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
-        mkdir -p "${tmpdir}/context/ingestion"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "ingestion/config/boundary_aliases.json"
-        for package in sensors map common k8s ingestion; do
-            while IFS= read -r source_relative_path; do
-                source_path="${root}/${source_relative_path}"
-                [[ -f "${source_path}" ]] || continue
-                k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_relative_path}"
-            done < <(
-                git -C "${root}" ls-files -co --exclude-standard -- \
-                    ":(glob)${package}/**/*.py"
-            )
-        done
-        mkdir -p "${tmpdir}/context/sensors/chirpstack/reconciliation"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/chirpstack/reconciliation/sensor-store-parity.json"
-        # Normalize the disposable build-context copy to a stable mode:
-        # Kaniko's tar snapshotter otherwise preserves the host UID/mode despite COPY --chown.
-        chmod 0644 \
-            "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
     else
         source_list="${tmpdir}/sources.txt"
         runtime_context="${tmpdir}/context"

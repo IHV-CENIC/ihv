@@ -89,8 +89,8 @@ NOTEBOOK_CONTEXTS = {
 }
 
 
-# The runtime builder keeps its own staging for these components instead of a catalog list.
-OWN_STAGING_COMPONENTS = frozenset({"auth", "sensor-reconciliation"})
+# The runtime builder keeps its own staging for each component here instead of a catalog list.
+OWN_STAGING_COMPONENTS = frozenset({"auth"})
 
 
 def _export_context(
@@ -286,26 +286,26 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             } <= names
             assert not any(name.startswith("mcp/") for name in names)
         if component == "sensor-reconciliation":
-            for package in ("sensors", "map", "common", "k8s", "ingestion"):
-                assert (
-                    "COPY --chown=reconciliation:reconciliation "
-                    f"{package}/ /workspace/{package}/" in source
-                )
-                assert any(name.startswith(package + "/") for name in names)
-            assert "common/io/file_hashes.py" in names
-            assert "ingestion/sensors/repository.py" in names
-            report = bundle.getmember(
-                "./sensors/chirpstack/reconciliation/sensor-store-parity.json"
-            )
-            assert report.mode == 0o644
-            report_file = bundle.extractfile(report)
+            files = {
+                member.name.removeprefix("./")
+                for member in bundle.getmembers()
+                if member.isfile()
+            }
+            (row,) = [
+                entry
+                for entry in load_native_image_catalog()
+                if entry.component == "sensor-reconciliation"
+            ]
+            assert row.sources_file is not None
+            listed = Path(row.sources_file).read_text(encoding="utf-8").split()
+            assert files == {dockerfile, *listed}
+            parity = "sensors/chirpstack/reconciliation/sensor-store-parity.json"
+            # The image makes the report readable for its non-root user, whatever mode the
+            # checkout copy has.
+            assert f"RUN chmod a+r /workspace/{parity}" in source
+            report_file = bundle.extractfile("./" + parity)
             assert report_file is not None
-            assert (
-                report_file.read()
-                == Path(
-                    "sensors/chirpstack/reconciliation/sensor-store-parity.json"
-                ).read_bytes()
-            )
+            assert report_file.read() == Path(parity).read_bytes()
         if component == "sensor":
             assert "ingestion/sensors/main.py" in names
             assert "ingestion/sensors/sensors/main.py" not in names
@@ -383,14 +383,17 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 sys.executable,
                 "-c",
                 "import "
-                + {
-                    "dagster": "ingestion.review.review_action_copy_requests",
-                    "sorter": "ingestion.sorter.sort_unsorted_media_by_block",
-                    "sensor-reconciliation": (
-                        "sensors.chirpstack.sensor_store_reconciliation_job"
-                    ),
-                    "sensor-notebook": "sensors.influxdb.sensor_csv_analysis_cache",
-                }[component],
+                + ", ".join(
+                    {
+                        "dagster": ("ingestion.review.review_action_copy_requests",),
+                        "sorter": ("ingestion.sorter.sort_unsorted_media_by_block",),
+                        "sensor-reconciliation": (
+                            "sensors.chirpstack.sensor_store_reconciliation_job",
+                            "ingestion.sensors.backfill_influx",
+                        ),
+                        "sensor-notebook": ("sensors.influxdb.sensor_csv_analysis_cache",),
+                    }[component]
+                ),
             ],
             cwd=payload,
             env={

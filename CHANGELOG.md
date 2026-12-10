@@ -2,6 +2,14 @@
 
 ## 2026-12-10
 
+- The sensor-reconciliation image now stages one catalog source list,
+  `sensors/chirpstack/reconciliation-sources.list`, in place of every Python file of five
+  packages. The list holds the modules that the reconciliation Job and the history backfill
+  import, and the parity report. The build context drops from 1,114 files to 67, and each kept
+  file is unchanged. A new contract test checks that each catalog source list stages every
+  repository module that its Python files import, and each parent package `__init__.py` that
+  runs code. That test replaces the narrower alert-audit check. The runtime builder keeps its
+  own staging only for `auth`.
 - One module, `storage/recovery/s3_exact_version.py`, now reads an exact S3 version and checks
   a private ACL for four backup modules: the alert-audit backup, the CVAT backend publication,
   the CVAT cloud copy, and the coordinated CVAT backup. Before, each module kept its own copy.
