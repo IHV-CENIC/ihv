@@ -40,9 +40,13 @@ done.
         same step, so the watcher can still unsuspend the CronJob. Then record the proof load
         time of the next run.
   - [WAIT] Record the startup time, the batch times, and the gaps between batches of
-    `ihv-data-mirror-east-manual-1210`. Expect the walk in about 4 minutes and batches of at
-    most about 30 minutes. A watcher unsuspends the CronJob with a guarded patch when the run
-    ends. Wait: the end of the run.
+    `ihv-data-mirror-east-manual-1210`. Its first 5 batches of about 20 GB took about 18
+    minutes each. The East reads limit the rate to about 23 MB each second, so the 1,280 GB
+    left need about 19 hours 30 minutes. The run can reach its deadline at 03:16 UTC on
+    December 11 with a few batches left, and the CronJob run at 10:13 UTC then ends the copy. A
+    watcher unsuspends the CronJob with a guarded patch when the run ends.
+    [First batches](tmp/tasks/dev/backup-retries-1210/README.md#first-batches-of-manual-1210)
+    Wait: the end of the run.
   - [x] Limit the work that a failure or a deadline loses. A batch now ends before its
         estimated read time passes 30 minutes: 10 milliseconds for each file plus 1 second for
         each 12 MB, from the measured batches. The source hashes of an unfinished batch are not
@@ -72,8 +76,8 @@ done.
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
-  which save file proofs in each batch. With 32 checkers one batch takes about 4 to 5 hours, so
-  the first receipt comes in the December 9 or 10 run.
+  which save file proofs in each batch. Batches now take about 18 minutes, and the first
+  receipt is expected from the run at 10:13 UTC on December 11.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
@@ -92,7 +96,7 @@ done.
     change under the writer lock. Namespace access cannot create VolumeSnapshots.
     [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
     [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
-    Wait: a full East run that publishes a receipt, about December 9 or 10.
+    Wait: a full East run that publishes a receipt, about December 11.
   - [WAIT] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4
     the live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
     `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin it.
@@ -128,11 +132,10 @@ done.
     241,363 files with 0 differences. Batch 4 held 518,661 small files, and the kernel stopped
     the writer for memory at 05:08 UTC on December 9.
     [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md) Wait: the first full East
-    receipt. Now 414,743 of 1,019,291 files have proofs, and 604,548 files remain in 2 batches.
-    The December 9 run failed at 15:40 UTC in the comparison of its batch of 520,452 files. For
-    two minutes at 14:54 UTC another process filled the node's file table, and `rclone` could
-    not open directories. The manual run `ihv-data-mirror-east-manual-1209` started at 15:43
-    UTC on image `38890a03`.
+    receipt. The December 9 run failed at 15:40 UTC in the comparison of its batch of 520,452
+    files. For two minutes at 14:54 UTC another process filled the node's file table, and
+    `rclone` could not open directories. The manual run `ihv-data-mirror-east-manual-1209`
+    started at 15:43 UTC on image `38890a03`.
     [Failure](tmp/tasks/dev/east-mirror-oom-1209/README.md#december-9-failure) The manual run
     saved proofs for 532,588 more files before the switch, so 947,331 of 1,021,082 files have
     proofs and 73,751 remain.
@@ -145,12 +148,12 @@ done.
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
-    the first full East receipt and its independent readback, about December 9 or 10.
+    the first full East receipt and its independent readback, about December 11.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
     natural East reader now pins `9841c3d2`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-    Wait: the first full East receipt and its independent readback, about December 9 or 10.
+    Wait: the first full East receipt and its independent readback, about December 11.
 
 ### Priority
 
