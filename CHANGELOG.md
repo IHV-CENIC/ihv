@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- Walk the East destination with 16 workers at each writer start, and read each entry type from
+  its directory listing. The writer used the sequential source scan for East, which read 42,281
+  directories one at a time from West and called `lstat` for 1.02 million files, only to learn
+  which directories exist. It took 45 minutes before each attempt. A read-only probe read the
+  whole East claim this way in 206 seconds. The `--parallel-destination-inventory` flag is
+  gone, because the bounded walk is now the only destination walk.
+  [Walk probe](tmp/tasks/dev/backup-retries-1210/README.md#east-startup-walk)
 - Retry a failed East mirror writer or reader Pod up to 6 times within the 20-hour deadline. A
   replacement writer loads the saved proofs and continues with the next unproven batch, so a
   failure no longer waits up to 24 hours for the next run. The backoff of 10 seconds that

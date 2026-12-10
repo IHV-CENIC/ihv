@@ -19,12 +19,13 @@ done.
   - [WAIT] Confirm the first replacement writer Pod after a failure. Check that it gets the
     destination lock, loads the saved proofs, and continues with the next unproven batch.
     Record the lock wait. Wait: the next failed East writer Pod.
-  - [ ] Remove the 45-minute East walk from the start of each writer attempt. On December 9 the
-        writer read all 1.02 million East files across the country from 15:47 to 16:32 UTC only
-        to learn which directories exist. The startup took 56 minutes, and each retry and daily
-        run repeats it. Use the existing bounded walk (`--parallel-destination-inventory`) with
-        the directory entry type instead of one stat for each file, and measure it.
-        [Startup times](tmp/tasks/dev/east-mirror-oom-1209/README.md#manual-run)
+  - [x] Remove the 45-minute East walk from the start of each writer attempt. The writer now
+        walks East with 16 workers and reads each entry type from its listing. A probe read the
+        whole East claim this way in 206 seconds.
+        [Walk probe](tmp/tasks/dev/backup-retries-1210/README.md#east-startup-walk)
+  - [WAIT] Pin the mirror image with the new walk on the East writer and reader, and record the
+    startup time of the first run. Wait: the end of the manual run
+    `ihv-data-mirror-east-manual-1209`, so the change does not touch a running writer.
   - [ ] Limit the work that a failure or a deadline loses. A batch of 512 GiB or 100,000 files
         took up to 2 hours 54 minutes, and a failure loses all of it. Size batches to about 30
         minutes from the measured rates. Save the source hashes as soon as they exist, so a
@@ -379,9 +380,6 @@ done.
   - Release reader reservations after each checksum report. Bind each relay to the exact writer
     UID and its remaining time budget.
     [Scheduled launcher check](tmp/tasks/dev/mirror-scheduled-1128-y7AsdxG9/README.md)
-  - Qualify bounded directory reads (`--parallel-destination-inventory`) on the full East
-    destination. Preserve path checks, writer ownership, and full validation before transfer.
-    [Destination worker](tmp/tasks/dev/east-destination-implementation-U5m8xy1E/README.md)
   - Measure the bounded East reader metadata scan. Preserve both fingerprint checks and sorted
     checksum proofs.
     [Reader validation](tmp/tasks/dev/east-metadata-rate-1236-20261126-KKsXk1/README.md)
