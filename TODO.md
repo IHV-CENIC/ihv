@@ -8,6 +8,8 @@ done.
 
 ### Urgent
 
+<!-- working-on: Retry a failed backup run automatically until it completes -->
+
 - [/] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
   `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for the
   next schedule or a manual run. Give each backup that is safe to rerun a replacement Pod
