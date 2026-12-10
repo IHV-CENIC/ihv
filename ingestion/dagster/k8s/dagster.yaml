@@ -79,7 +79,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9be7507a4b09ad9308978200d296307d912c64441e7274530c4863a2bb8f0d0b
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bd2a78ca736af05bcc198a0e38b2523b1c40a20b2abd4515f64d6be9deb30c60
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance-west-v2
@@ -163,6 +163,7 @@ data:
                             - gpu-17.nrp.mghpcc.org
                             - hcc-chase-shor-c4705.unl.edu
                             - ucm-fiona01.ucmerced.edu
+                            - ry-gpu-08.sdsc.optiputer.net
           container_config:
             resources:
               requests:
@@ -331,6 +332,7 @@ spec:
                     values: # node-exclusions: dagster-services
                       - ren-gp-argo-01.madren.org
                       - ry-gpu-15.sdsc.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
@@ -359,7 +361,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9be7507a4b09ad9308978200d296307d912c64441e7274530c4863a2bb8f0d0b
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bd2a78ca736af05bcc198a0e38b2523b1c40a20b2abd4515f64d6be9deb30c60
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -556,6 +558,7 @@ spec:
                     values: # node-exclusions: dagster-services
                       - ren-gp-argo-01.madren.org
                       - ry-gpu-15.sdsc.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
@@ -584,7 +587,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9be7507a4b09ad9308978200d296307d912c64441e7274530c4863a2bb8f0d0b
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bd2a78ca736af05bcc198a0e38b2523b1c40a20b2abd4515f64d6be9deb30c60
           imagePullPolicy: IfNotPresent
           env:
             - name: MAP_CAPTURE_GALLERY_URI

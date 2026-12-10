@@ -99,7 +99,8 @@
       "nrp-c11.nysernet.org",
       "gpu-17.nrp.mghpcc.org",
       "hcc-chase-shor-c4705.unl.edu",
-      "ucm-fiona01.ucmerced.edu"
+      "ucm-fiona01.ucmerced.edu",
+      "ry-gpu-08.sdsc.optiputer.net"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -113,7 +114,11 @@
       "hcc-prp-c5038.unl.edu",
       "hcc-chase-shor-c4709.unl.edu"
     ],
-    "dagster-services": ["ren-gp-argo-01.madren.org", "ry-gpu-15.sdsc.optiputer.net"],
+    "dagster-services": [
+      "ren-gp-argo-01.madren.org",
+      "ry-gpu-15.sdsc.optiputer.net",
+      "k8s-haosu-09.sdsc.optiputer.net"
+    ],
     "dagster-steps": [
       "k8s-a100-01.suncorridor.org",
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -1116,21 +1121,23 @@
       "review_due": "2026-12-11"
     },
     "ry-gpu-08.sdsc.optiputer.net": {
-      "reason": "Added December 4 for the core-services profile. The node booted 24 times in the seven days to 05:00 UTC on December 4. A single-replica service on it restarts with each boot.",
+      "reason": "Added December 4 for the core-services profile. The node booted 24 times in the seven days to 05:00 UTC on December 4. A single-replica service on it restarts with each boot. Added December 10 for the dagster-runs profile. Four Dagster run Pods there failed with exec format error at 08:40 and 09:10 UTC, and image locality put all three tries of one run on it.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
-        "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json"
+        "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
+        "tmp/tasks/dev/dagster-odm-batch-fail-1210/README.md"
       ],
-      "last_reviewed": "2026-12-04",
+      "last_reviewed": "2026-12-10",
       "review_due": "2026-12-11"
     },
     "k8s-haosu-09.sdsc.optiputer.net": {
-      "reason": "Added December 4 for the core-services profile. The node booted 9 times in the seven days to 05:00 UTC on December 4. A single-replica service on it restarts with each boot.",
+      "reason": "Added December 4 for the core-services profile. The node booted 9 times in the seven days to 05:00 UTC on December 4. A single-replica service on it restarts with each boot. Added December 10 for the dagster-services profile. A Dagster verify Pod failed there with context deadline exceeded and a taint eviction, and both new Dagster service Pods stayed in PodInitializing for 10 minutes.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
-        "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json"
+        "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
+        "tmp/tasks/dev/simplify-rebuild-1210/README.md"
       ],
-      "last_reviewed": "2026-12-04",
+      "last_reviewed": "2026-12-10",
       "review_due": "2026-12-11"
     },
     "suncave-14": {

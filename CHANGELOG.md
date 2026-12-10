@@ -33,6 +33,13 @@
   regional S3 and Nerfstudio scripts. Other consumers of this image keep their digests, because
   none of the files they copy changed. Thus no database or Dagster Pod restarted.
   [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#6-operations)
+- The Dagster webserver, daemon, and run Jobs use `ihv-map-dagster@sha256:bd2a78ca…`, built by
+  pipeline 97108. The first Pods landed on `k8s-haosu-09`, where the init image took 10 minutes
+  to pull. The `dagster-services` node profile now excludes that node. The `dagster-runs`
+  profile now excludes `ry-gpu-08`, where four run Pods failed with `exec format error` on
+  December 10. Dagster stopped from 19:06 to 19:17 UTC and from 19:21 to 19:26 UTC.
+  [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster) and
+  [run failures](tmp/tasks/dev/dagster-odm-batch-fail-1210/README.md)
 - The InfluxDB watchdog and the Central and West snapshot checks run
   `ihv-influx-runtime@sha256:29f39360…`, built by pipeline 97102 with the simplify-pass code. A
   smoke Job imported all 12 runtime modules. The bridge Deployment stays on its digest, because

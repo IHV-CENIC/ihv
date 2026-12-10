@@ -511,8 +511,8 @@ done.
   - [x] Pin the influx runtime image `29f39360` from pipeline 97102 on the three watchdog
         CronJobs in `nrp-thingsboard`. Live from 18:13 UTC on December 10. The bridge needs our
         approval.
-  - [WAIT] Record the first watchdog runs on `29f39360`. Wait: the 18:37 UTC runs on
-    December 10.
+  - [x] Record the first watchdog runs on `29f39360`. All three passed at 18:37 UTC on
+        December 10.
   - [x] Pin the operations image `e6df87c7` from pipeline 97104 on the consumers whose files
         changed: the three regional S3 report Jobs, the standalone Nerfstudio Job, and the
         `ihv-cluster-node-review` CronJob, live from 18:25 UTC on December 10.
@@ -524,6 +524,13 @@ done.
   - [WAIT] Move every failure runtime consumer to `322a63b4` with
     `k8s.images.update_failure_runtime_image` and guarded live patches. Wait: the CVAT backend
     East run at 06:27 UTC on December 11, because the CVAT backend backups are mid-rollout.
+  - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
+        the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable
+        node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The
+        `dagster-runs` profile now excludes `ry-gpu-08`, where four run Pods failed with
+        `exec format error`. [Dagster](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster)
+  - [WAIT] Record the first Dagster run Job on `bd2a78ca`. Wait: the next upload or queue item,
+    because the sensors start runs only for new work.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check
