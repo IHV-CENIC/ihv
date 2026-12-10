@@ -379,10 +379,16 @@ credentials.
   external-sink telemetry sentinel policy. It owns durable local receipt/replay ownership and
   current runtime audits. See the [ChirpStack runbook](../CHIRPSTACK.md)
 
+- `sensors/chirpstack/guarded_profile_sync.py`: guarded device-profile change shared by the
+  Dragino and Milesight synchronizers. It admits a profile only for its expected devices with
+  empty downlink queues. It records the original snapshot once and updates each changed target.
+  It reads every target back and restores the originals in reverse order on failure. It also
+  runs the dry-run-first command.
+
 - `sensors/chirpstack/dragino_codec_safety.py` and `sync_dragino_codec_safety.py`: idempotent
   SDI-12 FPort/battery and Dragino external-probe codec transforms plus fixed-sample
-  validation, exact profile/device admission, complete snapshots, verified readback, and
-  multi-profile rollback
+  validation, the four-profile snapshot shape, and the hardened-decoder read-back check over
+  the guarded profile change
 
 - `sensors/chirpstack/sensor_telemetry_safety.py`: value-preserving external-sink admission for
   invalid SDI-12 ports, Dragino probe state, TEROS-22 error codes, and Milesight EM500
@@ -508,9 +514,9 @@ credentials.
   isolated single-payload and labeled sample-set JavaScript execution shared by device
   validators
 
-- `sensors/chirpstack/milesight_profile_sync.py`: rollback-safe mutation, persisted readback,
-  evidence report, and dry-run-first CLI composition over the shared resource owner and exact
-  Milesight contract
+- `sensors/chirpstack/milesight_profile_sync.py`: the Milesight decoder and uplink-interval
+  target, its read-back checks, and the evidence report over the guarded profile change and the
+  exact Milesight contract
 
 - [em500-pp-profile-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json)
   and `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight

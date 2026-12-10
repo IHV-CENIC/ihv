@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 from types import ModuleType
 from typing import Any
 
@@ -185,9 +186,10 @@ def test_mutation_rejects_shared_profile_and_pending_downlink(
 
     manager = _FakeManager(contract)
     manager.queue_items = 1
+    pending = {contract.dev_eui: 1}
     with pytest.raises(
         ValueError,
-        match=f"{contract.device_label} downlink queue must be empty",
+        match=re.escape(f"{contract.profile_name} downlink queues must be empty: {pending}"),
     ):
         prepare_profile(manager, contract, validate_decoder=validator, apply=False)
 

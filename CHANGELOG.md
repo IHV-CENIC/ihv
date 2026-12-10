@@ -2,6 +2,14 @@
 
 ## 2026-12-10
 
+- Give guarded ChirpStack profile changes one owner in
+  `sensors/chirpstack/guarded_profile_sync.py`. It owns the manager Protocol, the assignment
+  and queue guard, the snapshot writer, the rollback loop, and the command runner, which the
+  Milesight and Dragino synchronizers each copied before. Each synchronizer keeps its target,
+  read-back check, snapshot shape, and report. Dragino now also restores a profile whose update
+  call failed, as Milesight did. A failed restore no longer stops the other restores, and the
+  error names each profile left unrestored. The Milesight refusal for a queued downlink now
+  uses the shared message.
 - Give ThingsBoard telemetry reads one owner in `sensors/thingsboard/ts_kv.py`. ThingsBoard
   stores each value in one typed column of `ts_kv`, and the decode depends on the column order.
   The module owns `value_columns(alias)` for the SELECT list, the matching

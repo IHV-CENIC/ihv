@@ -186,7 +186,7 @@ REPOSITORY_JSON_REPORT_COMMANDS = (
     "sensors/chirpstack/audit_em500_rf.py",
     "sensors/chirpstack/application_integration_command.py",
     "sensors/chirpstack/backfill_atmos41_influx.py",
-    "sensors/chirpstack/milesight_profile_sync.py",
+    "sensors/chirpstack/guarded_profile_sync.py",
     "sensors/chirpstack/milesight_reliability.py",
     "sensors/chirpstack/probe_em500_status.py",
     "sensors/chirpstack/probe_milesight_history.py",

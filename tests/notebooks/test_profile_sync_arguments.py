@@ -6,7 +6,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from sensors.chirpstack import milesight_profile_sync, sync_dragino_codec_safety
+from sensors.chirpstack import (
+    guarded_profile_sync,
+    milesight_profile_sync,
+    sync_dragino_codec_safety,
+)
 from sensors.chirpstack.profile_sync_arguments import parse_profile_sync_args
 
 
@@ -71,9 +75,8 @@ def test_apply_guard_precedes_settings_and_api_setup(
 ) -> None:
     """Both real entrypoints reject missing evidence before settings or manager creation."""
 
-    owner = sync_dragino_codec_safety if command == "dragino" else milesight_profile_sync
     settings = Mock(side_effect=AssertionError("settings must not load"))
-    monkeypatch.setattr(owner, "load_settings", settings)
+    monkeypatch.setattr(guarded_profile_sync, "load_settings", settings)
     with pytest.raises(SystemExit) as error:
         if command == "dragino":
             sync_dragino_codec_safety.main(["--apply", *extra])

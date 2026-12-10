@@ -13,6 +13,7 @@ import pytest
 from sensors.chirpstack import (
     client as chirpstack_client,
     device_management,
+    guarded_profile_sync,
     milesight_profile_contracts,
     milesight_profile_decoder,
     milesight_profile_sync,
@@ -49,8 +50,10 @@ def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
     }
     assert moved_names.isdisjoint(vars(milesight_profile_sync))
     source = Path(milesight_profile_sync.__file__).read_text(encoding="utf-8")
-    assert "_device_management.ChirpStackDeviceManager(" in source
+    assert "_guarded.run_profile_sync(" in source
     assert "_profile_decoder.load_pinned_decoder(" in source
+    runner = Path(guarded_profile_sync.__file__).read_text(encoding="utf-8")
+    assert "ChirpStackDeviceManager(load_settings(" in runner
     assert not (
         Path(__file__).parents[2] / "sensors/chirpstack/milesight_profile_client.py"
     ).exists()
@@ -247,9 +250,9 @@ def test_cli_writes_report_and_returns_operational_errors(
     contract = sync_em500_pp_profile.PROFILE_CONTRACT
     validator = sync_em500_pp_profile.validate_decoder
     manager = object()
-    monkeypatch.setattr(milesight_profile_sync, "load_settings", lambda _path: "settings")
+    monkeypatch.setattr(guarded_profile_sync, "load_settings", lambda _path: "settings")
     monkeypatch.setattr(
-        milesight_profile_sync._device_management,
+        guarded_profile_sync,
         "ChirpStackDeviceManager",
         lambda settings: manager,
     )

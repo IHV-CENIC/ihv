@@ -6,20 +6,15 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 import hashlib
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
-import grpc
 from chirpstack_api.api import device_profile_pb2
-from google.protobuf.json_format import MessageToDict
 
-from sensors.chirpstack.client import load_settings
-from sensors.chirpstack.profile_sync_arguments import parse_profile_sync_args
-from sensors.chirpstack.device_management import ChirpStackDeviceManager
+import sensors.chirpstack.guarded_profile_sync as _guarded
 from sensors.chirpstack.dragino_codec_safety import harden_dragino_codec
 from sensors.chirpstack.dragino_history_codec import add_dragino_history_codec
 from sensors.chirpstack.history_recovery import decode_se01_history
 from sensors.chirpstack.milesight_profile_decoder import execute_decoder
-from common.io.json_helpers import run_json_report_command, write_json
 from common.values.time_helpers import utc_now_iso
 
 
@@ -51,27 +46,6 @@ _SDI_HISTORY = bytes.fromhex("6a96186c100d4401f10b092d3632332e392032362e")
 _SE01_SENTINEL = bytes.fromhex("0d620ccc006408fc006400")
 _SE01_HISTORY = bytes.fromhex("05a708600022806abb58f4")
 _SE0X_SENTINEL = bytes.fromhex("0d620ccc00000000000000000000000000")
-
-
-class _ProfileManager(Protocol):
-    """Describe the shared live profile operations used by this transaction."""
-
-    def profile_response(
-        self, profile_name: str
-    ) -> device_profile_pb2.GetDeviceProfileResponse:
-        """Read one device profile and its timestamps by name."""
-
-    def tenant_identity(self) -> dict[str, str]:
-        """Return the tenant identity recorded in the report."""
-
-    def assigned_devices(self, profile_id: str) -> list[dict[str, str]]:
-        """List every device currently using one device profile."""
-
-    def queue_count(self, dev_eui: str) -> int:
-        """Count the downlinks still queued for one device."""
-
-    def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None:
-        """Replace one device profile, used for both the update and the rollback."""
 
 
 def expected_assignment(profile_name: str) -> list[dict[str, str]]:
@@ -161,12 +135,27 @@ def validate_hardened_codec(profile_name: str, script: str) -> dict[str, Any]:
 
 
 def prepare_profiles(
-    manager: _ProfileManager,
+    manager: _guarded.ProfileManager,
     *,
     apply: bool,
     snapshot: Path | None = None,
 ) -> dict[str, Any]:
-    """Validate and optionally update all guarded Dragino profiles atomically."""
+    """Validate and optionally update all guarded Dragino profiles atomically.
+
+    Args:
+        manager: Live profile transport.
+        apply: Whether to update the drifted profiles after every guard passes.
+        snapshot: New path that receives the original profiles before any update.
+
+    Returns:
+        The report, with each profile's outcome after an apply.
+
+    Raises:
+        ValueError: If a guard, the decoder validation, the snapshot, the read-back, or a
+            restore fails.
+        grpc.RpcError: If ChirpStack rejects a read or an update.
+        OSError: If the snapshot cannot be written.
+    """
 
     originals: dict[str, device_profile_pb2.DeviceProfile] = {}
     hardened: dict[str, str] = {}
@@ -190,20 +179,37 @@ def prepare_profiles(
     if not apply or not pending:
         return report
 
-    _write_original_snapshot(snapshot, originals, recorded_at=recorded_at)
-    _apply_hardened_profiles(manager, profiles, originals=originals, hardened=hardened)
+    _guarded.write_profile_snapshot(
+        snapshot,
+        recorded_at=recorded_at,
+        content={
+            "device_profiles": {
+                name: _guarded.profile_json(profile) for name, profile in originals.items()
+            }
+        },
+    )
+    targets = {name: _hardened_profile(originals[name], hardened[name]) for name in originals}
+
+    def verify(
+        target: device_profile_pb2.DeviceProfile, persisted: device_profile_pb2.DeviceProfile
+    ) -> None:
+        if persisted.payload_codec_script != target.payload_codec_script:
+            raise ValueError(f"Hardened {target.name} decoder did not persist exactly")
+
+    responses = _guarded.replace_profiles(manager, originals, targets, verify=verify)
+    for profile in profiles:
+        profile["updated"] = not profile["already_current"]
+        profile["updated_at_after"] = responses[profile["name"]].updated_at.ToJsonString()
     return report
 
 
 def _plan_profile(
-    manager: _ProfileManager,
+    manager: _guarded.ProfileManager,
     profile_name: str,
 ) -> tuple[device_profile_pb2.DeviceProfile, str, dict[str, Any]]:
     """Check one profile's preconditions and plan its hardened decoder.
 
-    Both preconditions guard the mutation. An unexpected device on the profile means
-    the change would reach a device nobody approved, and a pending downlink means a
-    device would receive a command built by the decoder being replaced.
+    The shared guard admits the profile only for its expected devices with empty queues.
 
     Args:
         manager: Live profile transport.
@@ -218,19 +224,10 @@ def _plan_profile(
         grpc.RpcError: If ChirpStack rejects a read.
     """
 
-    response = manager.profile_response(profile_name)
+    response, assigned = _guarded.admit_profile(
+        manager, profile_name, expected_assignment(profile_name)
+    )
     original = response.device_profile
-    assigned = manager.assigned_devices(original.id)
-    expected = expected_assignment(profile_name)
-    if assigned != expected:
-        raise ValueError(f"Unexpected devices use {profile_name}: {assigned}")
-    nonempty_queues = {
-        item["dev_eui"]: count
-        for item in assigned
-        if (count := manager.queue_count(item["dev_eui"])) != 0
-    }
-    if nonempty_queues:
-        raise ValueError(f"{profile_name} downlink queues must be empty: {nonempty_queues}")
     guarded, changes = harden_dragino_codec(profile_name, original.payload_codec_script)
     patched, history_added = add_dragino_history_codec(profile_name, guarded)
     sample_outputs = validate_hardened_codec(profile_name, patched)
@@ -251,92 +248,23 @@ def _plan_profile(
     return original, patched, record
 
 
-def _write_original_snapshot(
-    snapshot: Path | None,
-    originals: Mapping[str, device_profile_pb2.DeviceProfile],
-    *,
-    recorded_at: str,
-) -> None:
-    """Record every original profile before the first live update.
-
-    The snapshot is the only copy of the replaced decoders that survives the process,
-    so it is written before any mutation and never over an existing file.
+def _hardened_profile(
+    original: device_profile_pb2.DeviceProfile, script: str
+) -> device_profile_pb2.DeviceProfile:
+    """Return a copy of the original profile that runs the hardened decoder.
 
     Args:
-        snapshot: Destination path, required once a mutation will run.
-        originals: Original profiles keyed by profile name.
-        recorded_at: Run timestamp shared with the report.
+        original: Original profile.
+        script: Hardened decoder script.
 
-    Raises:
-        ValueError: If no path was given, or the path already exists.
+    Returns:
+        The original profile with only its decoder replaced.
     """
 
-    if snapshot is None:
-        raise ValueError("A snapshot path is required for live profile mutation")
-    if snapshot.exists():
-        raise ValueError(f"Refusing to overwrite existing snapshot: {snapshot}")
-    write_json(
-        snapshot,
-        {
-            "schema_version": 1,
-            "recorded_at": recorded_at,
-            "device_profiles": {
-                name: MessageToDict(profile, preserving_proto_field_name=True)
-                for name, profile in originals.items()
-            },
-        },
-        create_parents=True,
-        sort_keys=True,
-    )
-
-
-def _apply_hardened_profiles(
-    manager: _ProfileManager,
-    profiles: Sequence[dict[str, Any]],
-    *,
-    originals: Mapping[str, device_profile_pb2.DeviceProfile],
-    hardened: Mapping[str, str],
-) -> None:
-    """Update every pending profile, prove each one persisted, and roll back on failure.
-
-    The updates run first and the read-back proof runs second, so a decoder that did
-    not persist exactly is caught while every update is still reversible. Any failure
-    restores the originals in reverse order, which leaves the fleet on the decoders it
-    started with.
-
-    Args:
-        manager: Live profile transport.
-        profiles: Report records, updated in place with each profile's outcome.
-        originals: Original profiles keyed by profile name.
-        hardened: Hardened decoders keyed by profile name.
-
-    Raises:
-        ValueError: If a hardened decoder did not persist exactly.
-        grpc.RpcError: If ChirpStack rejects an update or a read.
-    """
-
-    updated_names: list[str] = []
-    try:
-        for profile in profiles:
-            name = profile["name"]
-            if profile["already_current"]:
-                continue
-            updated = device_profile_pb2.DeviceProfile()
-            updated.CopyFrom(originals[name])
-            updated.payload_codec_script = hardened[name]
-            manager.update_profile(updated)
-            updated_names.append(name)
-        for profile in profiles:
-            name = profile["name"]
-            persisted = manager.profile_response(name)
-            if persisted.device_profile.payload_codec_script != hardened[name]:
-                raise ValueError(f"Hardened {name} decoder did not persist exactly")
-            profile["updated"] = name in updated_names
-            profile["updated_at_after"] = persisted.updated_at.ToJsonString()
-    except (grpc.RpcError, ValueError):
-        for name in reversed(updated_names):
-            manager.update_profile(originals[name])
-        raise
+    updated = device_profile_pb2.DeviceProfile()
+    updated.CopyFrom(original)
+    updated.payload_codec_script = script
+    return updated
 
 
 def _sha256(value: str) -> str:
@@ -348,16 +276,11 @@ def _sha256(value: str) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the dry-run-first guarded Dragino codec synchronization command."""
 
-    args = parse_profile_sync_args(argv, description=__doc__)
-    return run_json_report_command(
-        lambda: prepare_profiles(
-            ChirpStackDeviceManager(load_settings(args.env_file)),
-            apply=args.apply,
-            snapshot=args.snapshot,
-        ),
-        output_path=args.report,
+    return _guarded.run_profile_sync(
+        argv,
+        prepare_profiles,
         failure_prefix="Dragino codec safety synchronization failed",
-        handled_errors=(grpc.RpcError, OSError, ValueError),
+        description=__doc__,
     )
 
 

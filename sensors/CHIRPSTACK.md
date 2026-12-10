@@ -195,10 +195,14 @@ Apply or audit the complete four-profile transaction from the repository root:
 
 The synchronizer validates fixed live-derived samples before mutation. It requires the exact 14
 device assignments and empty downlink queues. It snapshots complete protobuf profiles and
-rereads every updated script. If any step fails, it rolls back all prior writes. The 2026-09-03
-rollout updated all four profiles. Its subsequent 86-event boundary contained no FPort 6 event,
-`BatV == 7.2`, or `temp_DS18B20 == 327.6` value and did contain 23 explicit unavailable-probe
-flags.
+rereads every profile script. If any step fails, it restores every profile that it tried to
+update, in reverse order. The restore includes a profile whose update call failed, because
+ChirpStack can apply an update and still fail the call. A failed restore does not stop the
+others, and the error names each profile that it did not restore. The Milesight profile
+synchronizer uses the same transaction from `sensors/chirpstack/guarded_profile_sync.py`. The
+2026-09-03 rollout updated all four profiles. Its subsequent 86-event boundary contained no
+FPort 6 event, `BatV == 7.2`, or `temp_DS18B20 == 327.6` value and did contain 23 explicit
+unavailable-probe flags.
 
 `sensors.chirpstack.sensor_telemetry_safety` applies the broader documented sentinel policy at
 the archive replay boundary before ThingsBoard, InfluxDB, and Postgres HTTP rendering. It also
