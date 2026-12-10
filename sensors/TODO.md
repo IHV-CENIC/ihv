@@ -21,11 +21,19 @@ in a fresh checkout.
       passed at 09:36 UTC, and `chirpstack-archive-backup-east` verified the December 9 Redis
       and Mosquitto files at 09:43 UTC. The cause of the December 8 failure stays on the Mac.
       [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1208/README.md#recovery-on-december-9)
+- [SKIP] Clear the Mac archive delivery backlog. From 09:22:59 UTC on December 10, each
+  `chirpstack-archive` heartbeat fails `delivery-backlog`, and the cluster dead-man fails each
+  minute. The sensor API, InfluxDB, and ThingsBoard still get current data from all 25 devices,
+  so the cluster loses no reading. The heartbeat holds only the check name. A `blocked` row or
+  a stuck replay worker can cause it, and only the Mac log shows which.
+  [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1210/README.md) Blocker: a person on the
+  Mac must read `~/Library/Logs/ihv/chirpstack-archive-watchdog.log`, or we must approve SSH to
+  the Mac Studio.
 - [WAIT] Send the summary and exit code of each failed check in the Mac watchdog heartbeat, so
   the cluster keeps the reason for a Mac backup failure. On December 8 the heartbeat named only
-  `service-state-backup`, and the reason stayed on the Mac. The change touches the watchdog,
-  the heartbeat contract of the sensor API, and the deadman. Wait: our approval to deploy to
-  the Mac Studio over SSH.
+  `service-state-backup`, and on December 10 only `delivery-backlog`. Both times the reason
+  stayed on the Mac. The change touches the watchdog, the heartbeat contract of the sensor API,
+  and the deadman. Wait: our approval to deploy to the Mac Studio over SSH.
 
 - [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
       send `0.0 9.5\rv6` below 10 °C, and the parser rejected that shape. The public API,

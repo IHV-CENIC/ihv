@@ -554,8 +554,10 @@ done.
   late Job in its task, with the saved logs. The check sends no message. The December 10 check
   at 09:20 UTC found 6 failed Jobs and no late Job. Their tasks or records hold each one. Two
   WAL receipt check runs reached their deadline without a log, and a task now limits the run.
-  [Check](tmp/tasks/dev/data-protection-check-1210/README.md) Wait: the December 11 run, after
-  the Mac Studio backup at 09:20 UTC.
+  [Check](tmp/tasks/dev/data-protection-check-1210/README.md) A Job list at 21:30 UTC found 11
+  more failed Jobs. Each has a cause and a later success, except the Mac archive dead-man.
+  [Afternoon failures](tmp/tasks/dev/failed-jobs-1210-pm/README.md) Wait: the December 11 run,
+  after the Mac Studio backup at 09:20 UTC.
 
 ## Deferred
 
