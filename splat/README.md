@@ -472,10 +472,10 @@ transfer timing.
 
 Both COLMAP build-context paths copy the shared runtime, the four direct COLMAP owners, and the
 current `scripts/extract_video_frames.py` source. They stage no aggregate input helper. The
-trainer image stages all five direct Nerfstudio owners. The standalone ConfigMap stages only
-the command and output owners. Its runner owns the standalone image/video dataset, training,
-and export flow directly. The local archive keeps `splat/` at its root, so the same in-cluster
-staging step consumes either source mode.
+trainer image stages all five direct Nerfstudio owners. The operations image ships the
+standalone runner with only the command and output owners. Its runner owns the standalone
+image/video dataset, training, and export flow directly. The local archive keeps `splat/` at
+its root, so the same in-cluster staging step consumes either source mode.
 
 For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/`.
 The Dockerfile path then resolves from the repo root. In S3 build-context mode, make the

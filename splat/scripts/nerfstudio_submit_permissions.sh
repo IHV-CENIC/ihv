@@ -38,10 +38,6 @@ ensure_nerfstudio_submit_permissions() {
 	local check verb resource check_namespace
 
 	for check in \
-		"get configmaps ${namespace}" \
-		"create configmaps ${namespace}" \
-		"patch configmaps ${namespace}" \
-		"update configmaps ${namespace}" \
 		"create jobs ${namespace}" \
 		"delete jobs ${namespace}" \
 		"get pods ${namespace}" \

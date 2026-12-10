@@ -27,6 +27,12 @@
 
 ## 2026-12-09
 
+- Moved the standalone Nerfstudio runner and its three helpers into the operations image under
+  `/opt/ihv/nerfstudio-standalone/`. The Job copies them into its assets volume with an init
+  container. `submit_nerfstudio_job.sh` no longer creates a run-scoped ConfigMap, and the
+  permission check no longer asks for ConfigMap access. The Job still runs the upstream
+  Nerfstudio 1.1.5 image. Pin a rebuilt operations digest in the template before the next
+  standalone run.
 - Moved the regional S3 report copy, resume, and batch scripts into the operations image under
   `/opt/ihv/regional-s3/`. The three `storage/k8s/regional-s3-report-*.job.yaml` manifests now
   fill scratch volumes from an init container instead of mounting script ConfigMaps. The

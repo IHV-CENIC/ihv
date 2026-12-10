@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
+import yaml
 
 ROOT = Path(__file__).parents[2]
 TRAINER_ROOT = ROOT / "splat/images/splat-trainer"
@@ -99,7 +101,7 @@ def test_nerfstudio_execution_contexts_stage_only_their_direct_owners() -> None:
         "standalone": ROOT.joinpath("splat/scripts/run_nerfstudio_standalone.sh").read_text(
             encoding="utf-8"
         ),
-        "configmap": ROOT.joinpath("splat/scripts/submit_nerfstudio_job.sh").read_text(
+        "operations": ROOT.joinpath("k8s/images/Dockerfile.operations").read_text(
             encoding="utf-8"
         ),
     }
@@ -110,7 +112,7 @@ def test_nerfstudio_execution_contexts_stage_only_their_direct_owners() -> None:
         assert "nerfstudio_dataset_helpers.sh" in sources[context]
         assert "nerfstudio_training_helpers.sh" in sources[context]
         assert "nerfstudio_export_helpers.sh" in sources[context]
-    for context in ("standalone", "configmap"):
+    for context in ("standalone", "operations"):
         assert "nerfstudio_dataset_helpers.sh" not in sources[context]
         assert "nerfstudio_training_helpers.sh" not in sources[context]
         assert "nerfstudio_export_helpers.sh" not in sources[context]
@@ -139,3 +141,36 @@ def test_trainer_root_delegates_training_and_export_mechanics() -> None:
     assert "ns_export " not in runner
     assert "ns_render " not in runner
     assert "TORCHDYNAMO_DISABLE" not in runner
+
+
+def test_standalone_job_copies_its_runner_from_the_operations_image() -> None:
+    """The Job takes the runner and its sibling helpers from the image, not a ConfigMap."""
+
+    template = yaml.safe_load(
+        ROOT.joinpath("splat/k8s/jobs/nerfstudio-standalone.job.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    pod = template["spec"]["template"]["spec"]
+    installer = pod["initContainers"][0]
+    assert installer["name"] == "install-runner"
+    assert "/ihv-operations@sha256:" in installer["image"]
+    assert installer["command"] == [
+        "sh",
+        "-ec",
+        "cp /opt/ihv/nerfstudio-standalone/*.sh /opt/ihv/bin/",
+    ]
+    assets = next(volume for volume in pod["volumes"] if volume["name"] == "assets")
+    assert assets == {"name": "assets", "emptyDir": {"sizeLimit": "1Mi"}}
+    assert all("configMap" not in volume for volume in pod["volumes"])
+
+    dockerfile = ROOT.joinpath("k8s/images/Dockerfile.operations").read_text(encoding="utf-8")
+    (copy,) = [
+        line for line in dockerfile.splitlines() if "/opt/ihv/nerfstudio-standalone/" in line
+    ]
+    copied = {Path(source).name for source in copy.split()[1:-1]}
+    runner = ROOT.joinpath("splat/scripts/run_nerfstudio_standalone.sh").read_text(
+        encoding="utf-8"
+    )
+    sourced = set(re.findall(r'script_dir\}/([a-z_]+\.sh)"', runner))
+    assert copied == {"run_nerfstudio_standalone.sh"} | sourced

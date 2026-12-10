@@ -260,6 +260,8 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "storage/scripts/copy_regional_s3_reports.sh",
                 "storage/scripts/resume_regional_s3_report_copy.sh",
                 "storage/scripts/copy_regional_s3_report_batch.sh",
+                "splat/scripts/run_nerfstudio_standalone.sh",
+                "splat/images/splat-trainer/nerfstudio_command_helpers.sh",
                 "yolo/cvat/database_scripts/clickhouse/setup",
                 "yolo/cvat/database_scripts/redis-start/start-master",
                 "yolo/cvat/database_scripts/redis-health/ping_readiness_local",

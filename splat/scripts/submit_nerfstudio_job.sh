@@ -5,10 +5,10 @@ set -euo pipefail
 # Usage: Set S3_BUCKET, S3_PREFIX_IN, and S3_PREFIX_OUT, then execute this operator wrapper.
 # Environment: K8S_NAMESPACE, RUN_ID, S3_SECRET_NAME, SECRET_SOURCE_NAMESPACE, NERFSTUDIO_IMAGE,
 #   AWS_CLI_IMAGE, NS_*, S3_SYNC_INCLUDE, NERFSTUDIO_*, and WAIT_MODE configure submission.
-# Inputs/outputs: Reads the checked-in Job template and direct runtime assets, creates a ConfigMap
-#   and Job, and prints the submitted names plus the kubectl log command.
+# Inputs/outputs: Reads the checked-in Job template, creates the Job, and prints its name plus the
+#   kubectl log command. The Job copies its runner and helpers from the pinned operations image.
 # Side effects: May install kubectl, synchronize the S3 Secret, validate RBAC, replace a prior Job,
-#   apply a run-scoped assets ConfigMap, and optionally wait for Job completion.
+#   and optionally wait for Job completion.
 # Exit behavior: Fails on missing storage settings, bootstrap/RBAC/render/apply errors, or the
 #   configured required wait; successful submission exits zero after printing tracking guidance.
 
@@ -54,29 +54,14 @@ ensure_nerfstudio_submit_permissions "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPA
 s3_prefix_out_rendered="${S3_PREFIX_OUT//\$\{RUN_ID\}/${run_id}}"
 run_token="$(compact_k8s_token "${run_id}" 28)"
 job_name="nerfstudio-standalone-${run_token}"
-assets_configmap="nerfstudio-standalone-assets-${run_token}"
 template_path="${root}/k8s/jobs/nerfstudio-standalone.job.yaml"
-runner_script="${root}/scripts/run_nerfstudio_standalone.sh"
-pipeline_common_script="${root}/images/splat-trainer/pipeline_common.sh"
-nerfstudio_command_helpers_script="${root}/images/splat-trainer/nerfstudio_command_helpers.sh"
-nerfstudio_output_helpers_script="${root}/images/splat-trainer/nerfstudio_output_helpers.sh"
-
-# Package the exact runner/helper scripts into a ConfigMap so the in-cluster Job executes the same
-# checked-in shell logic the operator reviewed locally, not whatever might already be baked into an image.
-apply_file_configmap \
-	"${K8S_NAMESPACE}" \
-	"${assets_configmap}" \
-	--from-file=run_nerfstudio_standalone.sh="${runner_script}" \
-	--from-file=pipeline_common.sh="${pipeline_common_script}" \
-	--from-file=nerfstudio_command_helpers.sh="${nerfstudio_command_helpers_script}" \
-	--from-file=nerfstudio_output_helpers.sh="${nerfstudio_output_helpers_script}"
 
 # Delete any prior Job with the same deterministic name before apply so a rerun refreshes the
-# pod spec and reuses the same correlated Job/ConfigMap naming without an immutable-field error.
+# pod spec and reuses the same correlated Job naming without an immutable-field error.
 delete_k8s_job_if_present "${K8S_NAMESPACE}" "${job_name}"
 
 # The rendered Job consumes the run token both for the object-storage prefixes and the Kubernetes
-# object names, keeping bucket outputs, ConfigMaps, and Job logs correlated.
+# object names, keeping bucket outputs and Job logs correlated.
 run_rendered_k8s_job \
 	"${template_path}" \
 	"nerfstudio-standalone.job.yaml" \
@@ -84,7 +69,6 @@ run_rendered_k8s_job \
 	"${job_name}" \
 	"${WAIT_MODE}" \
 	JOB_NAME "${job_name}" \
-	ASSET_CONFIGMAP "${assets_configmap}" \
 	NERFSTUDIO_IMAGE "${NERFSTUDIO_IMAGE}" \
 	AWS_CLI_IMAGE "${AWS_CLI_IMAGE}" \
 	RUN_ID "${run_id}" \
@@ -107,5 +91,4 @@ run_rendered_k8s_job \
 	NERFSTUDIO_SHM_SIZE "${NERFSTUDIO_SHM_SIZE}"
 
 echo "Submitted: ${job_name}" >&2
-echo "Assets ConfigMap: ${assets_configmap}" >&2
 echo "Logs: kubectl -n ${K8S_NAMESPACE} logs -f job/${job_name} --all-containers" >&2

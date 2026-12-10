@@ -51,10 +51,10 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 ## Imagery and Nerfstudio
 
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
-- `submit_nerfstudio_job.sh`: submit the standalone S3-staged Nerfstudio Job and package its
-  direct command/output owners into a run-scoped ConfigMap
-- `run_nerfstudio_standalone.sh`: run standalone image/video preprocessing and training from
-  the ConfigMap-mounted command/output owners
+- `submit_nerfstudio_job.sh`: submit the standalone S3-staged Nerfstudio Job. The Job copies
+  its runner and the command/output owners from the pinned operations image
+- `run_nerfstudio_standalone.sh`: run standalone image/video preprocessing and training with
+  the command/output owners that the operations image ships beside it
 - `submit_nerfstudio_viewer_job.sh`: submit a standalone viewer Job that stages a saved
   Nerfstudio run tree from S3 and starts `ns-viewer` against the staged config
 - `expose_nerfstudio_viewer.sh`: expose a running viewer Job through a local port-forward and a

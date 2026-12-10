@@ -9,6 +9,25 @@ spec:
     spec:
       restartPolicy: Never
       initContainers:
+        # Pin an operations image that holds /opt/ihv/nerfstudio-standalone/ before submitting.
+        - name: install-runner
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78810d20af04edb9ddf7c00a83523b5f57eacaa01018bcdd43ec3ec4c44afe3a
+          imagePullPolicy: IfNotPresent
+          command: [sh, -ec, "cp /opt/ihv/nerfstudio-standalone/*.sh /opt/ihv/bin/"]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: assets
+              mountPath: /opt/ihv/bin
         - name: stage-input
           image: __AWS_CLI_IMAGE__
           imagePullPolicy: IfNotPresent
@@ -187,9 +206,8 @@ spec:
         - name: status
           emptyDir: {}
         - name: assets
-          configMap:
-            name: __ASSET_CONFIGMAP__
-            defaultMode: 0755
+          emptyDir:
+            sizeLimit: 1Mi
         - name: dshm
           emptyDir:
             medium: Memory

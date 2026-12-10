@@ -264,7 +264,8 @@ def test_kubernetes_environment_rejects_missing_nerfstudio_permissions(tmp_path:
 
     assert proc.returncode == 1
     assert "Nerfstudio notebook permissions are missing" in proc.stderr
-    assert "kubectl auth can-i get configmaps -n ihv-cenic" in proc.stderr
+    assert "kubectl auth can-i create jobs -n ihv-cenic" in proc.stderr
+    assert "configmaps" not in proc.stderr
 
 
 def test_scene_identity_normalizes_s3_prefixes() -> None:
