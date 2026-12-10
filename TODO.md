@@ -484,6 +484,8 @@ done.
   - [x] Pin the CVAT semantic launcher `e16af528` from pipeline 97094, and remove its
         `SEMANTIC_WORKER_SOURCE` setting. Live from 17:25 UTC on December 10, and `/healthz`
         answers 200.
+  - [x] Pin the sensor-store reconciliation image `687352cf` from pipeline 97098 in
+        `sensors/config/runtime-images.env`. Its two Job templates run only on demand.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check
