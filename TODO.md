@@ -429,11 +429,35 @@ done.
         putting a build-context archive into a ConfigMap. Archive and remove the four
         `buildctx-*` ConfigMaps that earlier uploads left in `ihv-cenic`.
 
-<!-- working-on: Second simplify/docs pass of up to 25 slices (Maintenance), slice 2: ingestion S3 client profiles -->
+- [x] Run a second simplify/docs pass of up to 25 slices. Prefer refactors that give one
+      concept one owner across modules. Commit each slice after its focused tests pass. Run the
+      full suite at the end. All 25 slices are pushed, and the full gate passed at `281bfea8`.
+      [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
 
-- [/] Run a second simplify/docs pass of up to 25 slices. Prefer refactors that give one
-  concept one owner across modules. Commit each slice after its focused tests pass. Run the
-  full suite at the end. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
+- [WAIT] Decide where the older changelog history lives. The tracked `CHANGELOG.md.bak` (913
+  KB) holds the entries from 2026-01-06 to 2026-09-05. `CHANGELOG.md` starts at 2026-09-06, so
+  the backup holds the only copy of that history. `tests/dev/test_container_dependency_pins.py`
+  excludes it by name. Wait: the user decides to keep it, rename it as an archive, or merge it
+  into `CHANGELOG.md`.
+
+- [WAIT] Decide whether to retire two groups of manual tools that the second simplify pass
+  found. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md) Wait: the user decides for each
+  group.
+  - The manual sorted-alignment command (about 600 lines). Confirm that the live S3 inventory
+    planning and the plan-here, run-elsewhere scripts are unused.
+  - The one-off `k8s/diagnostics` incident scripts (about 2,200 lines). The folder README keeps
+    them on purpose.
+
+- [WAIT] Give `storage/recovery/regional_s3_artifact_repair.py` the shared stored-version and
+  owner-only ACL checks from `storage/recovery/s3_exact_version.py`. The repair keeps its own
+  copies, because it runs standalone by path in the s3-mirror image. Stage the shared module in
+  that image and run the repair as a module. Wait: the other session ends its East mirror work
+  on that file and image.
+
+- [ ] Narrow the Dagster and sorter image support lists. They stage `GIS/scripts/` and
+      `ingestion/` whole, and some of those scripts import modules that the images do not
+      stage, for example the ThingsBoard dashboard generators. Extend the import-closure
+      contract in `tests/dev/test_container_build_contracts.py` to folder entries.
 
 - [WAIT] Rebuild and pin the images that hold code from the December 9 simplify pass. Each
   slice kept behavior, so the running images stay correct until then. The

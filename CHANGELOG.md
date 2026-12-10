@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- The second simplify/docs pass ended after 25 slices. The full gate passed at `281bfea8`.
+  `make lint` passed with mypy on 1,365 files. `make test` gave 8,271 passed and 9 skipped,
+  then 175 Dagster tests passed. `make test-dagster` gave 175 passed. `TODO.md` records four
+  follow-ups, three of them waiting on a user decision or on other work.
 - `tests/k8s/test_failure_log_upload.py` was 805 lines with four owners. Its capture tests
   moved to `tests/k8s/test_k8s_failure_capture.py`, and its bundle-artifact tests moved to
   `tests/k8s/test_k8s_failure_bundle_artifacts.py`. The upload module keeps transport,
