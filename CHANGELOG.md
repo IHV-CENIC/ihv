@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- The retry-Job and registry access tests moved out of
+  `tests/common/test_subprocess_helpers.py` into `tests/k8s/test_retry_k8s_job.py` and
+  `tests/k8s/test_check_registry_access.py`. The helper test module now tests only the shared
+  subprocess helper. The nine test names and bodies are the same, except for top-level imports
+  in place of `importlib` calls.
 - `is_stored_version` in `storage/recovery/s3_exact_version.py` now owns one S3 rule. A stored
   version ID is a non-empty string other than `"null"`. Eight storage/recovery modules used
   their own copies of this check in four shapes. They now call the shared check. Each call site

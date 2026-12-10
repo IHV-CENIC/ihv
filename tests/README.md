@@ -468,6 +468,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_check_emojis.py`                                    | emoji package-command reporting boundary                                          |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                                                 |
 | `test_kubectl.py`                                         | shared kubectl command line, JSON body and reply, and failure text                |
+| `test_retry_k8s_job.py`                                   | retry-Job kubectl calls, exit status, and explicit arguments                      |
+| `test_check_registry_access.py`                           | registry push-Secret read and GitLab API access probe                             |
 
 `conftest.py` adds the repo root to `sys.path` so repository tests can import package-owned
 helpers without requiring an editable install.
