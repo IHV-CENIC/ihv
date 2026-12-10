@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Give Python reads of Kubernetes Secret values one owner in `common/io/kubectl.py`.
+  `secret_values` reads one Secret and decodes the named keys, and `decode_secret_values`
+  decodes a Secret that the caller already read. The external alert environment, the InfluxDB
+  public API provisioner, the CVAT seed-task creator, and the GitLab registry checks use them.
+  A missing key now raises one `ValueError` that names the Secret.
 - Give Bash reads of Kubernetes Secret values one owner in `k8s/runtime/k8s_secret_values.sh`.
   kubectl decodes each value with its go-template `base64decode` function, so no host needs a
   local `base64` tool. The failure-log credential loader, the Splat storage environment, the

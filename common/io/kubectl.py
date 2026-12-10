@@ -11,6 +11,8 @@ themselves.
 
 from __future__ import annotations
 
+import base64
+from collections.abc import Mapping, Sequence
 import json
 import subprocess
 from typing import Any
@@ -131,4 +133,57 @@ def apply_manifest(manifest: str) -> str:
     return run("apply", "-f", "-", input_text=manifest)
 
 
-__all__ = ["KubectlError", "apply_manifest", "run", "run_json"]
+def decode_secret_values(
+    secret: Mapping[str, Any], keys: Sequence[str], *, reference: str
+) -> dict[str, str]:
+    """Decode the named data keys of one Secret object that kubectl returned.
+
+    Args:
+        secret: The Secret as decoded JSON from ``kubectl get secret -o json``.
+        keys: The data keys that the Secret must contain.
+        reference: The Secret as ``namespace/name``, for the error message.
+
+    Returns:
+        The decoded value of each key, in the order of ``keys``.
+
+    Raises:
+        ValueError: If a key is missing, or a value is not base64-encoded UTF-8 text.
+    """
+
+    data = secret.get("data") or {}
+    missing = [key for key in keys if key not in data]
+    if missing:
+        raise ValueError(f"Secret {reference} is missing required keys: {', '.join(missing)}")
+    return {key: base64.b64decode(data[key], validate=True).decode("utf-8") for key in keys}
+
+
+def secret_values(name: str, keys: Sequence[str], *, namespace: str) -> dict[str, str]:
+    """Read and decode the named data keys of one Kubernetes Secret.
+
+    The values stay in memory. They never appear in process arguments or in output.
+
+    Args:
+        name: Secret name.
+        keys: The data keys that the Secret must contain.
+        namespace: Namespace that holds the Secret.
+
+    Returns:
+        The decoded value of each key, in the order of ``keys``.
+
+    Raises:
+        ValueError: If a key is missing, or a value is not base64-encoded UTF-8 text.
+        KubectlError: If kubectl cannot read the Secret.
+    """
+
+    secret = run_json("get", "secret", name, "-o", "json", namespace=namespace)
+    return decode_secret_values(secret or {}, keys, reference=f"{namespace}/{name}")
+
+
+__all__ = [
+    "KubectlError",
+    "apply_manifest",
+    "decode_secret_values",
+    "run",
+    "run_json",
+    "secret_values",
+]

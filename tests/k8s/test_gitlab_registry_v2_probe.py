@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import json
 from typing import Any
 import subprocess
 
@@ -115,25 +113,17 @@ def test_build_parser_uses_registry_probe_defaults() -> None:
 def test_extract_registry_credentials_accepts_https_prefixed_auth_keys() -> None:
     """Verify credential extraction falls back to ``https://host`` auth entries."""
 
-    secret = {
-        "data": {
-            ".dockerconfigjson": base64.b64encode(
-                json.dumps(
-                    {
-                        "auths": {
-                            "https://gitlab-registry.nrp-nautilus.io": {
-                                "username": "gitlab-user",
-                                "password": "gitlab-token",
-                            }
-                        }
-                    }
-                ).encode("utf-8")
-            ).decode("utf-8")
+    dockerconfig = {
+        "auths": {
+            "https://gitlab-registry.nrp-nautilus.io": {
+                "username": "gitlab-user",
+                "password": "gitlab-token",
+            }
         }
     }
 
     username, password = extract_registry_credentials(
-        secret,
+        dockerconfig,
         "gitlab-registry.nrp-nautilus.io",
     )
 
@@ -214,7 +204,7 @@ def test_complete_registry_probe_renders_acquired_evidence(
         calls.append("blob")
         return [f"trace-{index}" for index in range(9)]
 
-    monkeypatch.setattr(probe, "load_secret", lambda *args: {})
+    monkeypatch.setattr(probe, "load_dockerconfig", lambda *args: {})
     monkeypatch.setattr(
         probe,
         "extract_registry_credentials",
@@ -245,7 +235,7 @@ def test_complete_probe_failure_prints_no_partial_report(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], failed_digest: str
 ) -> None:
     """Retain subprocess status and error without printing incomplete acquisition results."""
-    monkeypatch.setattr(probe, "load_secret", lambda *args: {})
+    monkeypatch.setattr(probe, "load_dockerconfig", lambda *args: {})
     monkeypatch.setattr(
         probe,
         "extract_registry_credentials",
@@ -273,3 +263,18 @@ def test_complete_probe_failure_prints_no_partial_report(
     assert probe.main(["--registry-repo", "ihv/image", "--tag", "fixture"]) == 7
     captured = capsys.readouterr()
     assert captured.out == "" and captured.err == "fixture denied"
+
+
+def test_secret_without_docker_config_exits_with_the_secret_name(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Report a Secret without ``.dockerconfigjson`` as a clean failure, not a traceback."""
+
+    from common.io import kubectl
+
+    monkeypatch.setattr(kubectl, "run_json", lambda *args, **kwargs: {"data": {}})
+
+    assert probe.main(["--registry-repo", "ihv/image", "--tag", "fixture"]) == 1
+    assert capsys.readouterr().err == (
+        "Secret ihv-cenic/gitlab-registry-push is missing required keys: .dockerconfigjson\n"
+    )

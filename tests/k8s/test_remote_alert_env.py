@@ -98,7 +98,7 @@ def test_secret_reference_needs_namespace_and_name(reference: str) -> None:
     """Refuse a Secret reference that would read from the current kubectl namespace."""
 
     with pytest.raises(ValueError, match="namespace/name"):
-        remote_alert_env.secret_values(reference, ("SMTP_HOST",))
+        remote_alert_env.referenced_secret_values(reference, ("SMTP_HOST",))
 
 
 def test_kubectl_failure_becomes_the_exit_message(monkeypatch: pytest.MonkeyPatch) -> None:

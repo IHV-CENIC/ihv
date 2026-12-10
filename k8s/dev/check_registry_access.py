@@ -15,10 +15,9 @@ import json
 import urllib.error
 import urllib.request
 
-from common.io.subprocess_helpers import run_text_command
 from k8s.dev.registry_secret_helpers import (
     extract_registry_credentials,
-    load_secret,
+    load_dockerconfig,
 )
 
 
@@ -61,13 +60,14 @@ def main() -> int:
 
     Raises:
         KeyError: If the Secret does not contain credentials for the expected registry host.
+        ValueError: If the Secret has no ``.dockerconfigjson`` key.
         json.JSONDecodeError: If the Secret, project response, or repository response is not
             valid JSON on a successful HTTP status.
         subprocess.CalledProcessError: If ``kubectl get secret`` fails.
     """
 
-    secret = load_secret(run_text_command, "ihv-cenic", "gitlab-registry-push")
-    _, token = extract_registry_credentials(secret, "gitlab-registry.nrp-nautilus.io")
+    dockerconfig = load_dockerconfig("ihv-cenic", "gitlab-registry-push")
+    _, token = extract_registry_credentials(dockerconfig, "gitlab-registry.nrp-nautilus.io")
 
     base = "https://gitlab.nrp-nautilus.io/api/v4"
     project_status, project_body = fetch(f"{base}/projects/ihv-cenic%2Fihv", token)

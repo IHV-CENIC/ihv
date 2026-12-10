@@ -17,7 +17,6 @@ Run it from the repository root on the operator machine::
 from __future__ import annotations
 
 import argparse
-import base64
 from collections.abc import Mapping, Sequence
 import re
 import shlex
@@ -48,11 +47,12 @@ AUDIT_SETTINGS = {
 }
 
 
-def secret_values(reference: str, keys: Sequence[str]) -> dict[str, str]:
-    """Read and decode the named keys of one Kubernetes Secret.
+def referenced_secret_values(reference: str, keys: Sequence[str]) -> dict[str, str]:
+    """Read and decode the named keys of the Secret that ``reference`` names.
 
     Args:
-        reference: The Secret as ``namespace/name``.
+        reference: The Secret as ``namespace/name``. The namespace is required, so a read
+            never falls back to the current kubectl namespace.
         keys: The data keys that the Secret must contain.
 
     Returns:
@@ -67,12 +67,7 @@ def secret_values(reference: str, keys: Sequence[str]) -> dict[str, str]:
     namespace, _, name = reference.partition("/")
     if not namespace or not name:
         raise ValueError(f"Secret reference must be namespace/name: {reference!r}")
-    document = kubectl.run_json("get", "secret", name, "-o", "json", namespace=namespace)
-    data = (document or {}).get("data") or {}
-    missing = [key for key in keys if key not in data]
-    if missing:
-        raise ValueError(f"Secret {reference} is missing required keys: {', '.join(missing)}")
-    return {key: base64.b64decode(data[key], validate=True).decode("utf-8") for key in keys}
+    return kubectl.secret_values(name, keys, namespace=namespace)
 
 
 def alert_environment(
@@ -103,8 +98,8 @@ def alert_environment(
         common.io.kubectl.KubectlError: If kubectl cannot read a Secret.
     """
 
-    environment = secret_values(smtp_secret, SMTP_KEYS)
-    token = secret_values(token_secret, (TOKEN_KEY,))[TOKEN_KEY]
+    environment = referenced_secret_values(smtp_secret, SMTP_KEYS)
+    token = referenced_secret_values(token_secret, (TOKEN_KEY,))[TOKEN_KEY]
     environment.update(AUDIT_SETTINGS)
     environment["FAILURE_ALERT_AUDIT_URL"] = audit_url
     environment["FAILURE_ALERT_AUDIT_TOKEN"] = token

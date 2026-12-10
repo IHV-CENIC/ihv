@@ -245,9 +245,10 @@ def test_kmz_source_uses_shared_listing_and_extracts_placemarks(
     assert not (output_dir / "Invalid_Token_Polygon.kml").exists()
 
 
-def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
-    """Use the shared runner when the registry access helper reads Kubernetes secrets."""
+def test_check_registry_access_reads_the_secret_through_the_kubectl_owner(monkeypatch, capsys):
+    """Read the registry Secret through the shared kubectl owner and its text runner."""
     check_registry_access = importlib.import_module("k8s.dev.check_registry_access")
+    kubectl = importlib.import_module("common.io.kubectl")
     secret_payload = {
         "data": {
             ".dockerconfigjson": base64.b64encode(
@@ -266,7 +267,7 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
     }
     fetch_calls: list[tuple[str, str]] = []
     runner = RecordingTextCommandRunner(stdout=json.dumps(secret_payload))
-    monkeypatch.setattr(check_registry_access, "run_text_command", runner)
+    monkeypatch.setattr(kubectl, "run_text_command", runner)
 
     def fake_fetch(url: str, token: str) -> tuple[int, str]:
         """Record GitLab API requests and return deterministic probe responses."""
@@ -298,7 +299,6 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
         "-o",
         "json",
     ]
-    assert runner.calls[0].kwargs == {"check": True}
 
     assert exit_code == 0
     assert [token for _, token in fetch_calls] == ["token-value", "token-value"]

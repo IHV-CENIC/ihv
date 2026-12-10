@@ -13,14 +13,12 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import base64
-import json
 import os
-import subprocess
 from pathlib import Path
 
 import boto3
 
+from common.io import kubectl
 from yolo.scripts import cvat_seed_task_client as _cvat
 
 
@@ -31,21 +29,6 @@ DEFAULT_FLIGHTS = (
     "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/DJI_202603031411_002",
     "IHV/SORTED/BLOCKS/F/2026-07-15/m3m/DJI_202607151133_004",
 )
-
-
-def command_output(command: list[str]) -> str:
-    """Run an operator command and return its text output.
-
-    Args:
-        command: Executable and arguments to run without a shell.
-
-    Returns:
-        Standard output produced by the command.
-
-    Raises:
-        subprocess.CalledProcessError: If the command exits unsuccessfully.
-    """
-    return subprocess.run(command, check=True, text=True, capture_output=True).stdout
 
 
 def select_evenly(items: list[str], limit: int) -> list[str]:
@@ -73,15 +56,9 @@ def select_evenly(items: list[str], limit: int) -> list[str]:
 
 def s3_client(namespace: str, secret_name: str, endpoint_url: str):
     """Read the namespace S3 Secret and return a client for listing source images."""
-    encoded = json.loads(
-        command_output(
-            ["kubectl", "-n", namespace, "get", "secret", secret_name, "-o", "json"]
-        )
-    )["data"]
-    credentials = {
-        name: base64.b64decode(encoded[name]).decode()
-        for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
-    }
+    credentials = kubectl.secret_values(
+        secret_name, ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"), namespace=namespace
+    )
     return boto3.client(
         "s3",
         endpoint_url=endpoint_url,

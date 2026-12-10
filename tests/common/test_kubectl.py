@@ -127,3 +127,37 @@ def test_apply_manifest_sends_the_manifest_on_standard_input(monkeypatch) -> Non
 
     assert kubectl.apply_manifest("kind: Secret\n") == "secret/x configured\n"
     assert fake.calls == [(["kubectl", "apply", "-f", "-"], "kind: Secret\n", None)]
+
+
+def test_secret_values_reads_the_secret_once_and_decodes_the_named_keys(monkeypatch) -> None:
+    """Decode only the requested keys, in request order, from one namespaced read."""
+
+    fake = FakeTextCommand(
+        stdout='{"data": {"B": "Yg==", "A": "YQ==", "UNUSED": "eA=="}}',
+    )
+    monkeypatch.setattr(kubectl, "run_text_command", fake)
+
+    values = kubectl.secret_values("demo", ("A", "B"), namespace="ns")
+
+    assert list(values.items()) == [("A", "a"), ("B", "b")]
+    assert fake.calls == [
+        (["kubectl", "-n", "ns", "get", "secret", "demo", "-o", "json"], None, None)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("secret", "message"),
+    [
+        ({"data": {"A": "YQ=="}}, "Secret ns/demo is missing required keys: B, C"),
+        ({}, "Secret ns/demo is missing required keys: A, B, C"),
+        ({"data": {"A": "not base64!", "B": "Yg==", "C": "Yw=="}}, "base64"),
+        ({"data": {"A": "/w==", "B": "Yg==", "C": "Yw=="}}, "utf-8"),
+    ],
+)
+def test_decode_secret_values_rejects_missing_keys_and_bad_values(
+    secret: dict[str, object], message: str
+) -> None:
+    """Name the Secret and every missing key, and refuse values that are not UTF-8 text."""
+
+    with pytest.raises(ValueError, match=message):
+        kubectl.decode_secret_values(secret, ("A", "B", "C"), reference="ns/demo")

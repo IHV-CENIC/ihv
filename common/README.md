@@ -196,3 +196,9 @@ line. The sensor migration commands, native build lifecycle, shared-media rounds
 probe, and the PurpleAir, Weather.gov, Kafka, and transport-audit commands use this owner. Each
 caller keeps its own timeouts and failure policy. `k8s.jobs.kubectl_job_commands` stays
 separate because its callers read the exit status themselves.
+
+`secret_values` reads one Secret and decodes the named data keys. The values stay in memory.
+`decode_secret_values` decodes a Secret that the caller already read, for example after an
+`--ignore-not-found` read. Both name the Secret and every missing key in one `ValueError`. The
+external alert environment, the InfluxDB public API provisioner, the CVAT seed-task creator,
+and the GitLab registry checks use them.

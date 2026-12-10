@@ -35,7 +35,7 @@ from k8s.dev.gitlab_registry_v2_probe_helpers import (
 )
 from k8s.dev.registry_secret_helpers import (
     extract_registry_credentials,
-    load_secret,
+    load_dockerconfig,
 )
 
 
@@ -221,8 +221,8 @@ def _acquire_registry_probe_report(
         Private evidence with bound rendering, after complete authenticated acquisition.
     """
 
-    secret = load_secret(run_text_command, args.secret_namespace, args.secret_name)
-    username, password = extract_registry_credentials(secret, args.registry_host)
+    dockerconfig = load_dockerconfig(args.secret_namespace, args.secret_name)
+    username, password = extract_registry_credentials(dockerconfig, args.registry_host)
     token, challenge_header = fetch_registry_token(manifest_url, username, password)
     manifest, headers, calculated_digest = fetch_manifest(manifest_url, token)
     blob_traces = tuple(
@@ -267,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     except FileNotFoundError as exc:
         sys.stderr.write(f"{exc}\n")
         return 1
-    except (KeyError, RuntimeError, urllib.error.URLError, json.JSONDecodeError) as exc:
+    except (KeyError, RuntimeError, ValueError, urllib.error.URLError) as exc:
         sys.stderr.write(f"{exc}\n")
         return 1
     except subprocess.CalledProcessError as exc:

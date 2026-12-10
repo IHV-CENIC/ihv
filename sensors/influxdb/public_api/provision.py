@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import base64
 import json
 import secrets
-import subprocess
 from urllib.request import Request, urlopen
 
+from common.io import kubectl
 from sensors.influxdb.bucket_authorization import BucketAuthorization
 
 NAMESPACE = "nrp-thingsboard"
@@ -18,21 +17,35 @@ PUBLIC_READ_AUTHORIZATION = BucketAuthorization(
 )
 
 
+def _existing_alias_key() -> str | None:
+    """Return the sensor alias key of the current public API Secret, if that Secret exists.
+
+    Keeping the key keeps every public sensor alias stable across a token rotation.
+
+    Returns:
+        The decoded ``SENSOR_ALIAS_KEY``, or ``None`` when the Secret does not exist.
+
+    Raises:
+        ValueError: If the Secret exists without ``SENSOR_ALIAS_KEY``, or the value is not
+            base64-encoded UTF-8 text.
+        common.io.kubectl.KubectlError: If kubectl cannot read the Secret.
+    """
+
+    secret = kubectl.run_json(
+        "get", "secret", SECRET, "--ignore-not-found", "-o", "json", namespace=NAMESPACE
+    )
+    if secret is None:
+        return None
+    return kubectl.decode_secret_values(
+        secret, ("SENSOR_ALIAS_KEY",), reference=f"{NAMESPACE}/{SECRET}"
+    )["SENSOR_ALIAS_KEY"]
+
+
 def provision(host: str = "http://127.0.0.1:18086") -> None:
     """Keep credentials in memory and apply only one exact bucket-read permission."""
-    raw = subprocess.check_output(
-        [
-            "kubectl",
-            "-n",
-            NAMESPACE,
-            "get",
-            "secret",
-            "nrp-thingsboard-influxdb-influxdb2-auth",
-            "-o",
-            "json",
-        ]
-    )
-    admin = base64.b64decode(json.loads(raw)["data"]["admin-token"]).decode()
+    admin = kubectl.secret_values(
+        "nrp-thingsboard-influxdb-influxdb2-auth", ("admin-token",), namespace=NAMESPACE
+    )["admin-token"]
 
     def api(path: str, body: object = None) -> dict:
         """Call the forwarded standby admin API without logging credentials."""
@@ -68,27 +81,9 @@ def provision(host: str = "http://127.0.0.1:18086") -> None:
             ),
         )
         PUBLIC_READ_AUTHORIZATION.require_created_scope(auth, bucket_id=bucket["id"])
-    old = subprocess.run(
-        [
-            "kubectl",
-            "-n",
-            NAMESPACE,
-            "get",
-            "secret",
-            SECRET,
-            "--ignore-not-found",
-            "-o",
-            "json",
-        ],
-        capture_output=True,
-        check=True,
-        text=True,
-    ).stdout
-    alias = (
-        base64.b64decode(json.loads(old)["data"]["SENSOR_ALIAS_KEY"]).decode()
-        if old.strip()
-        else secrets.token_hex(32)
-    )
+    alias = _existing_alias_key()
+    if alias is None:
+        alias = secrets.token_hex(32)
     manifest = {
         "apiVersion": "v1",
         "kind": "Secret",
@@ -96,13 +91,7 @@ def provision(host: str = "http://127.0.0.1:18086") -> None:
         "type": "Opaque",
         "stringData": {"INFLUX_PUBLIC_TOKEN": auth["token"], "SENSOR_ALIAS_KEY": alias},
     }
-    subprocess.run(
-        ["kubectl", "apply", "-f", "-"],
-        input=json.dumps(manifest),
-        text=True,
-        check=True,
-        stdout=subprocess.DEVNULL,
-    )
+    kubectl.apply_manifest(json.dumps(manifest))
     print(
         "Standby authorization verified: one read permission for ihv. "
         "Public API Secret applied."

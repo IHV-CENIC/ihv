@@ -402,7 +402,7 @@ def _registry_calls(monkeypatch, token_errors, manifest_errors):
     from k8s.dev import gitlab_registry_v2_probe as probe
     from k8s.dev import registry_secret_helpers as secrets
 
-    monkeypatch.setattr(secrets, "load_secret", lambda *args: {})
+    monkeypatch.setattr(secrets, "load_dockerconfig", lambda *args: {})
     monkeypatch.setattr(secrets, "extract_registry_credentials", lambda *args: ("u", "p"))
     calls = {"token": 0, "manifest": 0, "sleep": []}
 

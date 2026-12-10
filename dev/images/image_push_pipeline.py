@@ -245,19 +245,17 @@ def builder_environment(image: Image) -> dict[str, str]:
 
 def registry_digest(reference: str) -> str | None:
     """Return an authenticated digest. Only a manifest 404 means an absent image."""
-    from common.io.subprocess_helpers import run_text_command
     from k8s.dev.gitlab_registry_v2_probe import fetch_manifest, fetch_registry_token
     from k8s.dev.gitlab_registry_v2_probe_helpers import build_manifest_url
-    from k8s.dev.registry_secret_helpers import extract_registry_credentials, load_secret
+    from k8s.dev.registry_secret_helpers import extract_registry_credentials, load_dockerconfig
 
     repository, tag = reference.rsplit(":", 1)
     host, path = repository.split("/", 1)
-    secret = load_secret(
-        run_text_command,
+    dockerconfig = load_dockerconfig(
         os.environ.get("K8S_NAMESPACE", "ihv-cenic"),
         os.environ.get("REGISTRY_SECRET_NAME", "gitlab-registry-push"),
     )
-    username, password = extract_registry_credentials(secret, host)
+    username, password = extract_registry_credentials(dockerconfig, host)
     url = build_manifest_url(host, path, tag)
     waits = iter(_REGISTRY_RETRY_SECONDS)
     while True:
