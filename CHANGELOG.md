@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- The regional S3 repair now uses the shared stored-version and owner-only ACL checks from
+  `storage/recovery/s3_exact_version.py`. The s3-mirror image stages both modules under
+  `/opt/ihv/storage/recovery/`, and the copy script runs the repair as a module. Four new tests
+  pin the version and ACL rejections.
 - The East writer and reader pin `ihv-s3-mirror@sha256:c0086a56…`, built by pipeline 97091 from
   `302199b8`. A smoke Job in the image copied 40 files and read them in 4 shards. A guarded
   patch pinned it on the suspended `ihv-data-mirror-east` CronJob at 17:13 UTC. A watcher

@@ -45,7 +45,8 @@ for entry in \
     --files-from "${file_list}" --transfers 8 --checkers 16 \
     --retries 3 --low-level-retries 5 2>&1 | tee "${copy_log}" >&2; then
     [ "${DEST_REGION}" = central ] && [ "${prefix}" = "${compute_logs}" ] || exit 1
-    python3 -B /opt/ihv/regional_s3_artifact_repair.py "${file_list}" "${copy_log}"
+    PYTHONPATH=/opt/ihv python3 -B -P -m storage.recovery.regional_s3_artifact_repair \
+      "${file_list}" "${copy_log}"
   fi
   rclone check "${source}" "${destination}" \
     --files-from "${file_list}" --download --one-way --checkers 16

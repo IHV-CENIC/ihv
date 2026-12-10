@@ -15,6 +15,8 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError, ConnectionClosedError, ReadTimeoutError
 
+from storage.recovery.s3_exact_version import is_stored_version, require_private_version
+
 BUCKET = "ihv-cenic"
 PREFIX = "IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs/"
 WEST = "https://s3-west.nrp-nautilus.io"
@@ -102,8 +104,13 @@ def _state(client: Any, key: str) -> dict[str, Any] | None:
 
 
 def _read(client: Any, key: str, head: dict[str, Any]) -> bytes:
+    """Return the whole body of the object that ``head`` describes.
+
+    The shared ``read_version`` cannot replace this read. It has no ``IfMatch`` ETag check, and
+    it returns a digest, but the conditional PUT needs the bytes.
+    """
     version = head.get("VersionId")
-    pinned = {"VersionId": version} if version not in {None, "", "null"} else {}
+    pinned = {"VersionId": version} if is_stored_version(version) else {}
     response = client.get_object(Bucket=BUCKET, Key=key, IfMatch=head["ETag"], **pinned)
     with closing(response["Body"]) as body:
         if response.get("ETag") != head["ETag"] or any(
@@ -136,7 +143,7 @@ def _create(central: Any, key: str, source: dict[str, Any], data: bytes) -> str 
     except (ConnectionClosedError, ReadTimeoutError):
         return None
     version = result.get("VersionId")
-    if version in {None, "", "null"}:
+    if not is_stored_version(version):
         raise ValueError("Central PUT did not return a version.")
     return version
 
@@ -165,17 +172,9 @@ def repair_key(west: Any, central: Any, key: str) -> str:
         raise ValueError("Central object differs from the expected copy.")
     if write_attempted:
         version = target.get("VersionId")
-        if version in {None, "", "null"}:
+        if not is_stored_version(version):
             raise ValueError("Central object has no version.")
-        acl = central.get_object_acl(Bucket=BUCKET, Key=key, VersionId=version)
-        owner = {"Type": "CanonicalUser", "ID": acl["Owner"]["ID"]}
-        grants = acl.get("Grants", [])
-        if not grants or any(
-            grant["Permission"] != "FULL_CONTROL"
-            or any(grant["Grantee"].get(field) != value for field, value in owner.items())
-            for grant in grants
-        ):
-            raise ValueError("Central object version is not private.")
+        require_private_version(central, BUCKET, key, version)
     if _state(west, key) != source or _state(central, key) != target:
         raise ValueError("S3 object changed during repair.")
     if written:

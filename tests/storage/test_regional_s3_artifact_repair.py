@@ -98,6 +98,58 @@ def test_conditional_conflict_verifies_the_winner():
     )
 
 
+PUBLIC = {
+    **PRIVATE,
+    "Grants": [
+        *PRIVATE["Grants"],
+        {
+            "Grantee": {
+                "Type": "Group",
+                "URI": "http://acs.amazonaws.com/groups/global/AllUsers",
+            },
+            "Permission": "READ",
+        },
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("put", "target", "acl", "message"),
+    [
+        ({"VersionId": "null"}, TARGET, PRIVATE, "did not return a version"),
+        (error(412), {**TARGET, "VersionId": "null"}, PRIVATE, "has no version"),
+        ({"VersionId": TARGET["VersionId"]}, TARGET, PUBLIC, "not private"),
+    ],
+    ids=["unversioned-put", "unversioned-conflict-winner", "public-acl"],
+)
+def test_new_central_object_needs_a_stored_private_version(put, target, acl, message):
+    """A write attempt passes only with a stored, owner-only Central version."""
+    west = Mock()
+    west.head_object.return_value = META
+    west.get_object.return_value = {**META, "Body": BytesIO(b"abc")}
+    central = Mock()
+    central.head_object.side_effect = [error(404), target, target]
+    central.put_object.side_effect = [put]
+    central.get_object.return_value = {**target, "Body": BytesIO(b"abc")}
+    central.get_object_acl.return_value = acl
+    with pytest.raises(ValueError, match=message):
+        repair.repair_key(west, central, KEY)
+
+
+def test_unversioned_west_object_is_read_without_a_version_pin():
+    """A West object with version ``"null"`` is read by its ETag, with no version pin."""
+    source = {**META, "VersionId": "null"}
+    west = Mock()
+    west.head_object.return_value = source
+    west.get_object.return_value = {**source, "Body": BytesIO(b"abc")}
+    central = Mock()
+    central.head_object.return_value = TARGET
+    central.get_object.return_value = {**TARGET, "Body": BytesIO(b"abc")}
+
+    assert repair.repair_key(west, central, KEY) == "matched"
+    assert "VersionId" not in west.get_object.call_args.kwargs
+
+
 def test_central_redirect_keeps_the_request_on_the_exact_url():
     url = "https://s3-central.nrp-nautilus.io/ihv-cenic/" + KEY
     args = {"url": url, "method": "PUT", "headers": {"If-None-Match": "*"}}

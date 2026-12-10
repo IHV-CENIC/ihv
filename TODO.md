@@ -460,11 +460,13 @@ done.
   - The one-off `k8s/diagnostics` incident scripts (about 2,200 lines). The folder README keeps
     them on purpose.
 
-- [WAIT] Give `storage/recovery/regional_s3_artifact_repair.py` the shared stored-version and
-  owner-only ACL checks from `storage/recovery/s3_exact_version.py`. The repair keeps its own
-  copies, because it runs standalone by path in the s3-mirror image. Stage the shared module in
-  that image and run the repair as a module. Wait: the other session ends its East mirror work
-  on that file and image. The user approved the move on December 10.
+- [WAIT] Pin a rebuilt s3-mirror image on the Central regional copy Job, the only Job that runs
+  the repair. `storage/recovery/regional_s3_artifact_repair.py` now uses the shared
+  stored-version and owner-only ACL checks from `storage/recovery/s3_exact_version.py`. The
+  image stages both modules under `/opt/ihv/storage/recovery/`, and the copy script runs the
+  repair as a module. The user approved the move on December 10. Do not pin this build on the
+  East mirror writer, reader, or CronJob before the sharded East reader passes. Wait: a slot in
+  the image rebuild queue below.
 
 - [x] Narrow the Dagster and sorter image support lists. The user approved this on December 10.
       The sorter list names the import closure of its entrypoint and Dockerfile checks (603 to
