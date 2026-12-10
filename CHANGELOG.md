@@ -2,6 +2,10 @@
 
 ## 2026-12-09
 
+- Made `WATCHDOG_MODE` required for the InfluxDB watchdog and removed the combined `all` mode.
+  Every CronJob already sets `service` or `snapshots`, in the repo and in the live namespace.
+  No caller used the `all` default. A missing or unknown mode now fails before any check
+  starts. Rebuild the InfluxDB runtime image to deploy this change.
 - Closed the simplify and docs pass after all 25 slices. The final gate passed `make test`:
   8087 tests passed and 9 skipped, the Dagster suite passed 175, and the Better Auth suite
   passed 11. Every lint step passed except the known MD036 failure at `map/TODO.md:710`. Slice

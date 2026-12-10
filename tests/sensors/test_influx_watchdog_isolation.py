@@ -26,7 +26,8 @@ CHECKS = ("health", "bolt", "replication", "ingest", "bridge", "snapshots")
     [
         ("service", "token", [], set(CHECKS) - {"snapshots"}, False),
         ("snapshots", "", ["/snapshot/meta"], {"snapshots"}, False),
-        ("all", "token", ["/snapshot/meta"], set(CHECKS), False),
+        ("", "token", ["/snapshot/meta"], set(), True),
+        ("all", "token", ["/snapshot/meta"], set(), True),
         ("typo", "token", ["/snapshot/meta"], set(), True),
         ("service", "", [], set(), True),
         ("snapshots", "", [], set(), True),
@@ -98,6 +99,14 @@ def test_snapshot_mode_import_needs_no_secret(monkeypatch):
     prepend_image_source_dirs(monkeypatch)
     namespace = runpy.run_path(str(RUNTIME / "watchdog.py"), run_name="snapshot_test")
     assert namespace["TOKEN"] == ""
+
+
+def test_mode_has_no_default(monkeypatch):
+    """A caller that sets no mode gets no checks, so every Job must name its mode."""
+    monkeypatch.delenv("WATCHDOG_MODE", raising=False)
+    prepend_image_source_dirs(monkeypatch)
+    namespace = runpy.run_path(str(RUNTIME / "watchdog.py"), run_name="mode_default_test")
+    assert namespace["MODE"] == ""
 
 
 @pytest.mark.parametrize("region", ["west", "central"])

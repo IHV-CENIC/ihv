@@ -327,7 +327,7 @@ Ceph CSI operation. This exclusion applies only to the snapshot-check CronJob; t
 [September 29 incident](../../../k8s/monitoring/incidents/2026-09-29-influx-snapshot-mount.md)
 sets its recheck condition.
 
-`WATCHDOG_MODE=all` preserves the old combined check mode for direct callers. Unknown modes,
+Each Job must set `WATCHDOG_MODE` to `service` or `snapshots`. A missing or unknown mode,
 missing service credentials, and empty snapshot selections fail before checks start. Each new
 CronJob has independent failed-run and stale-success alerts. Snapshot checks have a three-hour
 stale-success window. Restore drills have an eight-day window.
