@@ -22,132 +22,39 @@ audit_url=${IHV_EXTERNAL_MONITOR_AUDIT_URL:-https://map-ihv-cenic.nrp-nautilus.i
 remote_bundle=/Users/ihv/.local/share/ihv/external-cluster-monitor/repo
 remote_env=/Users/ihv/.config/ihv/external-cluster-monitor.env
 remote_runner=/Users/ihv/Library/Scripts/ihv/run-external-cluster-monitor.sh
-remote_plist=/Users/ihv/Library/LaunchAgents/com.ihv.external-cluster-monitor.plist
-ssh_options=(
-  -i "$identity"
-  -o BatchMode=yes
-  -o ConnectTimeout=10
-  -o StrictHostKeyChecking=accept-new
-)
-rsync_ssh="ssh -i '$identity' -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new"
-if [[ -n "$bind_address" ]]; then
-  ssh_options+=(-o "BindAddress=$bind_address")
-  printf -v rsync_ssh '%s -o BindAddress=%q' "$rsync_ssh" "$bind_address"
-fi
-
-temporary_directory=$(mktemp -d "${TMPDIR:-/tmp}/ihv-external-monitor.XXXXXX")
-trap 'rm -rf "$temporary_directory"' EXIT
 
 cd "$repo_root"
-# shellcheck disable=SC1091
-source k8s/failure_logging/failure_logging_asset_paths.sh
+# shellcheck source=../failure_logging/remote_mac_launchagent.sh
+source k8s/failure_logging/remote_mac_launchagent.sh
+remote_mac_init "$remote_user@$remote_host" "$identity" "$bind_address" "$remote_bundle"
 
-secret_json="$temporary_directory/smtp-secret.json"
-audit_secret_json="$temporary_directory/audit-secret.json"
-monitor_env="$temporary_directory/external-cluster-monitor.env"
-umask 077
-kubectl -n "$smtp_namespace" get secret "$smtp_secret" -o json >"$secret_json"
-kubectl -n "$audit_namespace" get secret "$audit_secret" -o json >"$audit_secret_json"
-python3 - "$secret_json" "$audit_secret_json" "$monitor_env" "$audit_url" <<'PY'
-import base64
-import json
-import shlex
-import sys
-
-source_path, audit_source_path, target_path, audit_url = sys.argv[1:]
-data = json.load(open(source_path, encoding="utf-8")).get("data", {})
-audit_data = json.load(open(audit_source_path, encoding="utf-8")).get("data", {})
-keys = (
-    "SMTP_HOST",
-    "SMTP_PORT",
-    "SMTP_SECURITY",
-    "SMTP_USERNAME",
-    "SMTP_PASSWORD",
-    "SMTP_FROM",
-    "ALERT_EMAIL_TO",
+# Build the environment before any remote change so that a bad Secret stops the deploy.
+monitor_env=$(
+  python3 -m k8s.failure_logging.remote_alert_env \
+    --smtp-secret "$smtp_namespace/$smtp_secret" \
+    --token-secret "$audit_namespace/$audit_secret" \
+    --audit-url "$audit_url" \
+    FAILURE_ALERT_NOTIFICATIONS_ENABLED=1 \
+    SEND_RECOVERY_ALERTS=1 \
+    IHV_EXTERNAL_MONITOR_TIMEOUT_SECONDS=10 \
+    IHV_EXTERNAL_RULE_EVALUATION_MAX_AGE_SECONDS=120 \
+    IHV_EXTERNAL_EMAIL_BRIDGE_MAX_AGE_SECONDS=420 \
+    IHV_EXTERNAL_FAILURE_CONFIRMATIONS=2 \
+    IHV_EXTERNAL_RECOVERY_CONFIRMATIONS=3
 )
-missing = [key for key in keys if key not in data]
-if missing:
-    raise SystemExit("SMTP Secret is missing required keys: " + ", ".join(missing))
-if "SENSOR_INGESTION_TOKEN" not in audit_data:
-    raise SystemExit("Alert audit Secret is missing SENSOR_INGESTION_TOKEN")
-values = {
-    key: base64.b64decode(data[key], validate=True).decode("utf-8") for key in keys
-}
-values.update(
-    {
-        "FAILURE_ALERT_AUDIT_REQUIRED": "1",
-        "FAILURE_ALERT_AUDIT_URL": audit_url,
-        "FAILURE_ALERT_AUDIT_TOKEN": base64.b64decode(
-            audit_data["SENSOR_INGESTION_TOKEN"], validate=True
-        ).decode("utf-8"),
-        "FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS": "5",
-        "FAILURE_ALERT_AUDIT_ATTEMPTS": "2",
-        "FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS": "1",
-        "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1",
-        "SEND_RECOVERY_ALERTS": "1",
-        "SMTP_TIMEOUT_SECONDS": "30",
-        "IHV_EXTERNAL_MONITOR_TIMEOUT_SECONDS": "10",
-        "IHV_EXTERNAL_RULE_EVALUATION_MAX_AGE_SECONDS": "120",
-        "IHV_EXTERNAL_EMAIL_BRIDGE_MAX_AGE_SECONDS": "420",
-        "IHV_EXTERNAL_FAILURE_CONFIRMATIONS": "2",
-        "IHV_EXTERNAL_RECOVERY_CONFIRMATIONS": "3",
-    }
-)
-with open(target_path, "w", encoding="utf-8") as handle:
-    for key, value in values.items():
-        handle.write(f"{key}={shlex.quote(value)}\n")
-PY
 
-alert_assets=()
-while IFS= read -r relative_path; do
-  alert_assets+=("$relative_path")
-done < <(failure_alert_asset_paths)
-
-printf -v remote_prepare \
-  'mkdir -p %q %q %q %q %q' \
-  "$remote_bundle/scripts" \
-  "$remote_bundle/k8s/monitoring" \
-  "/Users/ihv/.config/ihv" \
-  "/Users/ihv/Library/Scripts/ihv" \
-  "/Users/ihv/Library/Logs/ihv"
-# shellcheck disable=SC2029
-ssh "${ssh_options[@]}" "$remote_user@$remote_host" "$remote_prepare"
-rsync -aR \
-  --exclude __pycache__ \
-  --exclude '*.pyc' \
-  -e "$rsync_ssh" \
+remote_mac_sync \
   k8s/monitoring/external_cluster_monitor.py \
   k8s/monitoring/run_external_cluster_monitor.sh \
-  k8s/monitoring/com.ihv.external-cluster-monitor.plist \
-  "${alert_assets[@]}" \
-  "$remote_user@$remote_host:$remote_bundle/"
-scp "${ssh_options[@]}" "$monitor_env" "$remote_user@$remote_host:$remote_env.new"
-
-# The single-quoted format intentionally leaves the remote uid expansion for the Mac.
-# shellcheck disable=SC2016
-printf -v remote_install \
-  'set -e; chmod 700 %q; chmod 600 %q; mv %q %q; install -m 0755 %q %q; install -m 0644 %q %q; uid=$(id -u); launchctl bootout "gui/$uid/%s" >/dev/null 2>&1 || true; launchctl bootstrap "gui/$uid" %q; launchctl enable "gui/$uid/%s"; launchctl kickstart -k "gui/$uid/%s"; sleep 2; launchctl print "gui/$uid/%s"' \
-  "/Users/ihv/.config/ihv" \
-  "$remote_env.new" \
-  "$remote_env.new" \
+  k8s/monitoring/com.ihv.external-cluster-monitor.plist
+printf '%s\n' "$monitor_env" | remote_mac_install_launchagent \
   "$remote_env" \
-  "$remote_bundle/k8s/monitoring/run_external_cluster_monitor.sh" \
+  k8s/monitoring/run_external_cluster_monitor.sh \
   "$remote_runner" \
-  "$remote_bundle/k8s/monitoring/com.ihv.external-cluster-monitor.plist" \
-  "$remote_plist" \
-  "com.ihv.external-cluster-monitor" \
-  "$remote_plist" \
-  "com.ihv.external-cluster-monitor" \
-  "com.ihv.external-cluster-monitor" \
-  "com.ihv.external-cluster-monitor"
-# shellcheck disable=SC2029
-ssh "${ssh_options[@]}" "$remote_user@$remote_host" "$remote_install"
+  k8s/monitoring/com.ihv.external-cluster-monitor.plist
 
 if [[ ${IHV_EXTERNAL_MONITOR_VALIDATE_EMAIL:-false} == true ]]; then
-  printf -v remote_validate '%q --validate-alert-delivery' "$remote_runner"
-  # shellcheck disable=SC2029
-  ssh "${ssh_options[@]}" "$remote_user@$remote_host" "$remote_validate"
+  remote_mac_run "$remote_runner" --validate-alert-delivery
 fi
 
 echo "External Prometheus and Alertmanager monitor deployed on the Mac Studio."

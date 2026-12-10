@@ -50,6 +50,23 @@ outside this directory.
   ChirpStack hosts. `tests/k8s/test_failure_runtime_inventory.py` requires each list to hold
   every module that its files import, name, or run.
 
+- `remote_mac_launchagent.sh`: the sourced library for the Mac Studio deployers. It sets the
+  SSH and rsync options. It copies the named paths into the remote bundle, together with the
+  `failure_alert_asset_paths` package and `install_launchagent.sh`. It then runs that installer
+  on the Mac and sends the environment file on SSH standard input.
+  `deploy_external_cluster_monitor.sh`, `deploy_local_archive_watchdog.sh`, and
+  `deploy_local_archive.sh` use it.
+
+- `install_launchagent.sh`: runs on the Mac from the synced bundle. It writes the environment
+  file with mode 0600 in a 0700 directory and installs the runner and plist. It can run the
+  runner once as a preflight. It then reloads the LaunchAgent with `launchctl`. Empty
+  environment text or an unknown option stops it before the environment file changes.
+
+- `remote_alert_env.py`: builds the alert-delivery environment for those external jobs. It
+  reads the SMTP Secret and the sensor-ingestion token Secret with kubectl and adds the shared
+  audit settings. It then adds the settings of each job and prints shell-quoted lines. A
+  missing key stops the deploy before any remote change.
+
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
   manifests on the shared `alpine/k8s` runtime and recreates the controlled restart validation
   Job.

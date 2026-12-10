@@ -23,6 +23,7 @@ from sensors.chirpstack.local_archive.cutover import (
 )
 from sensors.chirpstack.local_archive.installation_config import InstallationPaths
 from tests.support.chirpstack_local_archive_support import REPO_ROOT
+from tests.support.remote_mac_deploy_support import remote_argv, run_deployer, synced_paths
 
 
 class _CutoverDeliveryRepository:
@@ -158,26 +159,63 @@ def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
         parse_cutoff("2026-08-21T05:48:57")
 
 
-def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> None:
+@pytest.mark.parametrize(
+    ("replay", "replay_option"), [("false", ""), ("true", "--enable-replay")]
+)
+def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path(
+    tmp_path: Path, replay: str, replay_option: str
+) -> None:
     """Deploy over the known SSH alias with an explicit remote path and staged assets."""
 
-    deployer = (REPO_ROOT / "sensors/chirpstack/deploy_local_archive.sh").read_text()
+    result, calls = run_deployer(
+        "sensors/chirpstack/deploy_local_archive.sh",
+        tmp_path,
+        "tmp/rollout-under-test.json",
+        environment={
+            "IHV_ARCHIVE_REPLAY_ENABLED": replay,
+            "IHV_CHIRPSTACK_SSH_BIND_ADDRESS": "192.0.2.6",
+        },
+    )
 
-    assert "IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}" in deployer
-    assert "IHV_CHIRPSTACK_SSH_BIND_ADDRESS" in deployer
-    assert "remote_path=/opt/homebrew/bin:/usr/local/bin:" in deployer
-    assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
-    assert "sensors/chirpstack/local_archive" in deployer
-    assert "source k8s/failure_logging/failure_logging_asset_paths.sh" in deployer
-    assert "done < <(failure_alert_asset_paths)" in deployer
-    assert '"${alert_assets[@]}"' in deployer
-    for dependency in (
+    assert result.returncode == 0, result.stderr
+    assert [call.tool for call in calls] == ["ssh", "rsync", "ssh", "scp"]
+    _, rsync, install, fetch = calls
+    assert install.argv[-2] == "ihv@ihv-mac-studio"
+    assert "BindAddress=192.0.2.6" in install.argv
+    assert "BindAddress=192.0.2.6" in fetch.argv
+    assert synced_paths(rsync)[:7] == [
         "sensors/transport/http_transport.py",
+        "sensors/chirpstack/__init__.py",
         "sensors/chirpstack/dragino_history_codec.py",
         "sensors/chirpstack/sensor_telemetry_safety.py",
+        "sensors/chirpstack/local_archive",
+        "sensors/influxdb/line_protocol.py",
         "common/values/numeric_values.py",
-    ):
-        assert dependency in deployer
+    ]
+    assert "k8s/failure_logging/send_k8s_failure_alert.py" in synced_paths(rsync)
+    remote_path, bundle, remote_report, option = remote_argv(install)[4:]
+    assert remote_path.startswith("/opt/homebrew/bin:/usr/local/bin:")
+    assert bundle == "/Users/ihv/chirpstack-docker/local-archive/repo"
+    assert remote_report == "/Users/ihv/chirpstack-docker/local-archive/rollout.json"
+    assert option == replay_option
+    assert fetch.argv[-2:] == [
+        f"ihv@ihv-mac-studio:{remote_report}",
+        f"{REPO_ROOT}/tmp/rollout-under-test.json",
+    ]
+
+
+def test_deployer_rejects_an_unknown_replay_setting(tmp_path: Path) -> None:
+    """Stop with exit 2 before any remote change when replay is neither true nor false."""
+
+    result, calls = run_deployer(
+        "sensors/chirpstack/deploy_local_archive.sh",
+        tmp_path,
+        environment={"IHV_ARCHIVE_REPLAY_ENABLED": "yes"},
+    )
+
+    assert result.returncode == 2
+    assert "IHV_ARCHIVE_REPLAY_ENABLED must be true or false" in result.stderr
+    assert calls == []
 
 
 def test_installer_orders_runtime_cutover_around_a_receipt_baseline(

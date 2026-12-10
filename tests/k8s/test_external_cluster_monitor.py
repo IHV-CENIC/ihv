@@ -18,6 +18,15 @@ from k8s.failure_logging.k8s_failure_alert_state import (
     write_state,
 )
 from k8s.monitoring import external_cluster_monitor as monitor
+from tests.support.remote_mac_deploy_support import (
+    TOKEN,
+    environment_lines,
+    remote_argv,
+    run_deployer,
+    synced_paths,
+    write_alert_secrets,
+    write_secret,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -302,8 +311,8 @@ def test_transition_confirmation_resets_when_observation_reappears(tmp_path: Pat
     assert monitor._confirmed_transition_checks(config, [failing]) == []
 
 
-def test_launchagent_and_deployer_use_minute_level_external_owner() -> None:
-    """Run the monitor every minute from the external host with its own audit token."""
+def test_launchagent_and_runner_use_minute_level_external_owner() -> None:
+    """Run the monitor every minute from the external host through a Makefile target."""
 
     plist = (ROOT / "k8s/monitoring/com.ihv.external-cluster-monitor.plist").read_text(
         encoding="utf-8"
@@ -311,26 +320,92 @@ def test_launchagent_and_deployer_use_minute_level_external_owner() -> None:
     runner = (ROOT / "k8s/monitoring/run_external_cluster_monitor.sh").read_text(
         encoding="utf-8"
     )
-    deployer = (ROOT / "k8s/monitoring/deploy_external_cluster_monitor.sh").read_text(
-        encoding="utf-8"
-    )
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
 
     assert "com.ihv.external-cluster-monitor" in plist
     assert "<integer>60</integer>" in plist
     assert "k8s.monitoring.external_cluster_monitor" in runner
-    assert "IHV_EXTERNAL_MONITOR_SSH_HOST:-ihv-mac-studio}" in deployer
-    assert "ihv-mac-studio.local" not in deployer
-    assert "ihv-prometheus-email-smtp" in deployer
-    assert "ihv-chirpstack-archive-deadman-token" in deployer
-    assert '"FAILURE_ALERT_AUDIT_REQUIRED": "1"' in deployer
-    assert '"FAILURE_ALERT_AUDIT_TOKEN"' in deployer
-    assert (
-        "https://map-ihv-cenic.nrp-nautilus.io/alert-delivery-audit?event=alert_delivery"
-        in deployer
-    )
-    assert '"FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1"' in deployer
-    assert '"IHV_EXTERNAL_FAILURE_CONFIRMATIONS": "2"' in deployer
-    assert '"IHV_EXTERNAL_RECOVERY_CONFIRMATIONS": "3"' in deployer
-    assert '"IHV_EXTERNAL_EMAIL_BRIDGE_MAX_AGE_SECONDS": "420"' in deployer
     assert "ihv-external-cluster-monitor-deploy:" in makefile
+
+
+def test_deployer_installs_monitor_with_its_own_audit_token(tmp_path: Path) -> None:
+    """Send the monitor env with recovery mail on, install the agent, then validate mail."""
+
+    write_alert_secrets(
+        tmp_path,
+        "nrp-thingsboard/ihv-prometheus-email-smtp",
+        "nrp-thingsboard/ihv-chirpstack-archive-deadman-token",
+    )
+
+    result, calls = run_deployer(
+        "k8s/monitoring/deploy_external_cluster_monitor.sh",
+        tmp_path,
+        environment={
+            "IHV_EXTERNAL_MONITOR_VALIDATE_EMAIL": "true",
+            "IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS": "192.0.2.7",
+        },
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.endswith("monitor deployed on the Mac Studio.\n")
+    assert [call.tool for call in calls] == [
+        "kubectl",
+        "kubectl",
+        "ssh",
+        "rsync",
+        "ssh",
+        "ssh",
+    ]
+    _, _, _, rsync, install, validate = calls
+    assert install.argv[-2] == validate.argv[-2] == "ihv@ihv-mac-studio"
+    assert "BindAddress=192.0.2.7" in install.argv
+    assert "'BindAddress=192.0.2.7'" in rsync.argv[rsync.argv.index("-e") + 1]
+    assert synced_paths(rsync)[:3] == [
+        "k8s/monitoring/external_cluster_monitor.py",
+        "k8s/monitoring/run_external_cluster_monitor.sh",
+        "k8s/monitoring/com.ihv.external-cluster-monitor.plist",
+    ]
+    bundle = "/Users/ihv/.local/share/ihv/external-cluster-monitor/repo"
+    assert remote_argv(install) == [
+        "/bin/sh",
+        f"{bundle}/k8s/failure_logging/install_launchagent.sh",
+        "/Users/ihv/.config/ihv/external-cluster-monitor.env",
+        f"{bundle}/k8s/monitoring/run_external_cluster_monitor.sh",
+        "/Users/ihv/Library/Scripts/ihv/run-external-cluster-monitor.sh",
+        f"{bundle}/k8s/monitoring/com.ihv.external-cluster-monitor.plist",
+    ]
+    assert remote_argv(validate) == [
+        "/Users/ihv/Library/Scripts/ihv/run-external-cluster-monitor.sh",
+        "--validate-alert-delivery",
+    ]
+    environment = environment_lines(install.stdin)
+    assert environment["SMTP_HOST"] == "smtp_host-value"
+    assert environment["FAILURE_ALERT_AUDIT_TOKEN"] == TOKEN
+    assert environment["FAILURE_ALERT_AUDIT_REQUIRED"] == "1"
+    assert environment["FAILURE_ALERT_AUDIT_URL"] == (
+        "https://map-ihv-cenic.nrp-nautilus.io/alert-delivery-audit?event=alert_delivery"
+    )
+    assert environment["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] == "1"
+    assert environment["SEND_RECOVERY_ALERTS"] == "1"
+    assert environment["IHV_EXTERNAL_FAILURE_CONFIRMATIONS"] == "2"
+    assert environment["IHV_EXTERNAL_RECOVERY_CONFIRMATIONS"] == "3"
+    assert environment["IHV_EXTERNAL_EMAIL_BRIDGE_MAX_AGE_SECONDS"] == "420"
+
+
+def test_deployer_stops_before_remote_changes_when_a_secret_is_incomplete(
+    tmp_path: Path,
+) -> None:
+    """Leave the Mac untouched when the SMTP Secret lacks a required key."""
+
+    write_alert_secrets(
+        tmp_path,
+        "nrp-thingsboard/ihv-prometheus-email-smtp",
+        "nrp-thingsboard/ihv-chirpstack-archive-deadman-token",
+    )
+    write_secret(tmp_path, "nrp-thingsboard/ihv-prometheus-email-smtp", {"SMTP_HOST": "h"})
+
+    result, calls = run_deployer("k8s/monitoring/deploy_external_cluster_monitor.sh", tmp_path)
+
+    assert result.returncode != 0
+    assert "ihv-prometheus-email-smtp is missing required keys: SMTP_PORT" in result.stderr
+    assert {call.tool for call in calls} == {"kubectl"}

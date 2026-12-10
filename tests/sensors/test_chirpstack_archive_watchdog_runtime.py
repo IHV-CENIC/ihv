@@ -6,7 +6,6 @@ from collections import namedtuple
 from collections.abc import Sequence
 import json
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -24,8 +23,39 @@ from sensors.chirpstack.local_archive import (
     watchdog_state_checks,
 )
 from tests.support.chirpstack_watchdog_test_support import watchdog_config
+from tests.support.remote_mac_deploy_support import (
+    TOKEN,
+    ToolCall,
+    environment_lines,
+    remote_argv,
+    run_deployer,
+    synced_paths,
+    write_alert_secrets,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
+WATCHDOG_DEPLOYER = "sensors/chirpstack/deploy_local_archive_watchdog.sh"
+
+
+def _deploy_watchdog(tmp_path: Path) -> list[ToolCall]:
+    """Run the watchdog deployer against stand-ins and return its tool calls."""
+
+    write_alert_secrets(
+        tmp_path,
+        "nrp-thingsboard/ihv-prometheus-email-smtp",
+        "ihv-cenic/map-sensor-ingestion-runtime",
+    )
+    result, calls = run_deployer(
+        WATCHDOG_DEPLOYER,
+        tmp_path,
+        environment={
+            "IHV_ARCHIVE_QOS_CUTOFF": "2026-10-20T00:00:00Z",
+            "IHV_CHIRPSTACK_SSH_BIND_ADDRESS": "192.0.2.8",
+        },
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.endswith("without restarting ChirpStack or either broker.\n")
+    return calls
 
 
 def test_watchdog_config_retains_its_timezone_diagnostic(
@@ -240,8 +270,6 @@ def test_launchagent_and_deployer_contract() -> None:
     plist = (
         ROOT / "sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist"
     ).read_text(encoding="utf-8")
-    deployer_path = ROOT / "sensors/chirpstack/deploy_local_archive_watchdog.sh"
-    deployer = deployer_path.read_text(encoding="utf-8")
     runner = (ROOT / "sensors/chirpstack/local_archive/run_watchdog.sh").read_text(
         encoding="utf-8"
     )
@@ -251,29 +279,9 @@ def test_launchagent_and_deployer_contract() -> None:
 
     assert "<integer>60</integer>" in plist
     assert "RunAtLoad" in plist
-    assert deployer_path.stat().st_mode & 0o111
-    assert "IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}" in deployer
-    assert "IHV_CHIRPSTACK_SSH_BIND_ADDRESS" in deployer
-    assert "ihv-prometheus-email-smtp" in deployer
-    assert "map-sensor-ingestion-runtime" in deployer
-    assert "IHV_ARCHIVE_HEARTBEAT_TOKEN" in deployer
-    assert '"IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS": "900"' in deployer
-    assert '"IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS": "21600"' in deployer
-    assert '"IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS": "86400"' in deployer
-    assert "sensors/chirpstack/local_archive/watchdog_checks.py" in deployer
-    assert "sensors/chirpstack/local_archive/watchdog_state_checks.py" in deployer
-    assert "sensors/chirpstack/local_archive/watchdog_compose_checks.py" in deployer
-    assert "sensors/chirpstack/local_archive/watchdog_contracts.py" in deployer
-    assert "sensors/chirpstack/local_archive/compose_commands.py" in deployer
-    assert "sensors/chirpstack/local_archive/nextcloud_temp_audit.py" in deployer
-    assert "storage/diagnostics/nextcloud_temp_files.py" in deployer
-    assert "common/values/time_helpers.py" in deployer
-    assert "chmod 600" in deployer
-    assert "%q || true; uid=$(id -u)" in deployer
-    assert "failure_alert_asset_paths" in deployer
+    assert (ROOT / WATCHDOG_DEPLOYER).stat().st_mode & 0o111
     assert "common/config/environment.py" in asset_owner
     assert "common/io/json_helpers.py" in asset_owner
-    assert "docker compose" not in deployer
     assert "PYTHONPATH" in runner
     assert 'source "$watchdog_env"' in runner
     assert not hasattr(watchdog, "_positive_float")
@@ -292,60 +300,44 @@ def test_launchagent_and_deployer_contract() -> None:
 def test_deployer_pairs_private_archive_settings_without_enabling_notifications(
     tmp_path: Path,
 ) -> None:
-    """Generate the real environment with the existing token and keep routine mail disabled."""
-    import base64
-    import shlex
-    import subprocess
-    import sys
+    """Send the real environment with the existing token and keep routine mail disabled."""
 
-    deployer = (ROOT / "sensors/chirpstack/deploy_local_archive_watchdog.sh").read_text()
-    program = deployer.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
-    keys = (
-        "SMTP_HOST",
-        "SMTP_PORT",
-        "SMTP_SECURITY",
-        "SMTP_USERNAME",
-        "SMTP_PASSWORD",
-        "SMTP_FROM",
-        "ALERT_EMAIL_TO",
-    )
-    smtp = tmp_path / "smtp.json"
-    heartbeat = tmp_path / "heartbeat.json"
-    output = tmp_path / "watchdog.env"
-    smtp.write_text(
-        json.dumps({"data": {key: base64.b64encode(key.encode()).decode() for key in keys}})
-    )
-    heartbeat.write_text(
-        json.dumps(
-            {
-                "data": {
-                    "SENSOR_INGESTION_TOKEN": base64.b64encode(
-                        b"private-fixture-token"
-                    ).decode()
-                }
-            }
-        )
-    )
-    result = subprocess.run(
-        [sys.executable, "-", str(smtp), str(heartbeat), str(output), "2026-10-20T00:00:00Z"],
-        input=program,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert result.stdout == result.stderr == ""
-    environment = dict(line.split("=", 1) for line in output.read_text().splitlines())
-    environment = {key: shlex.split(value)[0] for key, value in environment.items()}
-    assert (
-        environment["FAILURE_ALERT_AUDIT_TOKEN"]
-        == environment["IHV_ARCHIVE_HEARTBEAT_TOKEN"]
-        == "private-fixture-token"
-    )
+    calls = _deploy_watchdog(tmp_path)
+
+    assert [call.tool for call in calls] == ["kubectl", "kubectl", "ssh", "rsync", "ssh"]
+    kubectl_reads = [call.argv for call in calls[:2]]
+    assert kubectl_reads == [
+        ["-n", "nrp-thingsboard", "get", "secret", "ihv-prometheus-email-smtp", "-o", "json"],
+        ["-n", "ihv-cenic", "get", "secret", "map-sensor-ingestion-runtime", "-o", "json"],
+    ]
+    install = calls[-1]
+    assert install.argv[-2] == "ihv@ihv-mac-studio"
+    assert "BindAddress=192.0.2.8" in install.argv
+    bundle = "/Users/ihv/chirpstack-docker/local-archive/repo"
+    assert remote_argv(install) == [
+        "/bin/sh",
+        f"{bundle}/k8s/failure_logging/install_launchagent.sh",
+        "/Users/ihv/.config/ihv/chirpstack-watchdog.env",
+        f"{bundle}/sensors/chirpstack/local_archive/run_watchdog.sh",
+        "/Users/ihv/Library/Scripts/ihv/run-chirpstack-archive-watchdog.sh",
+        f"{bundle}/sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist",
+        "--run-first",
+    ]
+    environment = environment_lines(install.stdin)
+    assert environment["FAILURE_ALERT_AUDIT_TOKEN"] == TOKEN
+    assert environment["IHV_ARCHIVE_HEARTBEAT_TOKEN"] == TOKEN
     assert environment["FAILURE_ALERT_AUDIT_URL"] == (
         "https://map-ihv-cenic.nrp-nautilus.io/alert-delivery-audit?event=alert_delivery"
     )
     assert environment["FAILURE_ALERT_AUDIT_REQUIRED"] == "1"
     assert environment["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] == "0"
+    assert environment["IHV_ARCHIVE_QOS_CUTOFF"] == "2026-10-20T00:00:00Z"
+    assert environment["IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS"] == "900"
+    assert environment["IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS"] == "21600"
+    assert environment["IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS"] == "86400"
+    assert environment["IHV_ARCHIVE_HEARTBEAT_URL"] == (
+        "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"
+    )
 
 
 def test_state_checks_have_one_direct_owner() -> None:
@@ -448,13 +440,20 @@ def test_collector_preserves_order_and_private_restart_observations(
 def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path: Path) -> None:
     """Import the shipped watchdog closure without a full checkout on the module path."""
 
-    deployer = (ROOT / "sensors/chirpstack/deploy_local_archive_watchdog.sh").read_text(
-        encoding="utf-8"
-    )
-    assets = re.findall(r"^  ((?:sensors|common|storage)/\S+) \\$", deployer, re.MULTILINE)
-    alert_assets = asset_inventory("failure_alert_asset_paths")
+    rsync = next(call for call in _deploy_watchdog(tmp_path) if call.tool == "rsync")
+    assets = synced_paths(rsync)
+    assert set(asset_inventory("failure_alert_asset_paths")) <= set(assets)
+    for module in (
+        "watchdog_checks",
+        "watchdog_state_checks",
+        "watchdog_compose_checks",
+        "watchdog_contracts",
+        "compose_commands",
+        "nextcloud_temp_audit",
+    ):
+        assert f"sensors/chirpstack/local_archive/{module}.py" in assets
     bundle = tmp_path / "bundle"
-    for relative_path in set(assets + alert_assets):
+    for relative_path in set(assets):
         destination = bundle / relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative_path, destination)

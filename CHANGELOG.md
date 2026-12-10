@@ -2,6 +2,22 @@
 
 ## 2026-12-10
 
+- Give the Mac Studio LaunchAgent deploy one owner. The sourced library
+  `k8s/failure_logging/remote_mac_launchagent.sh` sets the SSH and rsync options and copies a
+  bundle with the failure-alert package. It then runs
+  `k8s/failure_logging/install_launchagent.sh` from that bundle on the Mac. That script writes
+  the environment file with mode 0600, installs the runner and plist, and reloads the
+  LaunchAgent. The module `k8s/failure_logging/remote_alert_env.py` reads the SMTP and token
+  Secrets with the shared kubectl runner and builds the alert-delivery environment. The
+  external cluster monitor, archive watchdog, and local archive deployers now use them. Their
+  Python heredocs, copied SSH setup, and one-line install commands are gone. The tests now run
+  each deployer against recording stand-ins for ssh, rsync, scp, and kubectl, and a loopback
+  test runs the installer in a temporary home. Five changes are deliberate. The environment
+  goes to the Mac on SSH standard input, not through a local temporary file and scp. The
+  installer creates `~/Library/LaunchAgents` when it is absent. Empty environment text, an
+  unknown installer option, or a setting name that is not a shell name stops the deploy before
+  any change. The local archive deployer checks `IHV_ARCHIVE_REPLAY_ENABLED` before it copies
+  anything. Each bundle now holds the installer script.
 - Give each kind of ingestion S3 traffic one named client profile in
   `ingestion/storage/s3_clients.py`. `DEFAULT_PROFILE` holds the former review-action values (5
   and 300 second timeouts, 5 adaptive attempts, 64 connections, path addressing). Review
