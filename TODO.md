@@ -428,11 +428,13 @@ done.
   concept one owner across modules. Commit each slice after its focused tests pass. Run the
   full suite at the end. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
 
-- [ ] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
-      kept behavior, so the running images stay correct until then. The
-      [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the
-      three Mac installations, and the slices that changed them. Rebuild
-      `ihv-alert-audit-backup` only after the rollout of build `2e09ce4c` ends.
+- [WAIT] Rebuild and pin the images that hold code from the December 9 simplify pass. Each
+  slice kept behavior, so the running images stay correct until then. The
+  [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the three
+  Mac installations, and the slices that changed them. Rebuild `ihv-alert-audit-backup` only
+  after the rollout of build `2e09ce4c` ends. Wait: the end of the second simplify pass, whose
+  open slices still change image contexts. The session that runs that pass sends a message when
+  it ends.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check
