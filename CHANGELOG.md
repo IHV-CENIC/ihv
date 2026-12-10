@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- `regional-s3-artifacts-central` now runs the s3-mirror build from `398ca247`, so its repair
+  uses the shared exact-version checks. The live CronJob took the same pin on December 10.
 - The CVAT semantic launcher runs `cvat-semantic-launcher@sha256:e16af528…`, built by pipeline
   97094 with the simplify-pass code. The manifest no longer sets `SEMANTIC_WORKER_SOURCE`,
   because this image takes its GPU worker only from itself. The Pod was replaced at 17:25 UTC,

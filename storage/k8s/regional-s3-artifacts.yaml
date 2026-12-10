@@ -90,7 +90,7 @@ spec:
                   mountPath: /runtime
           containers:
             - name: copy
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:777120ca90f57f894753d67fc980764d9e8672684be64027278cfe32da0a8c45
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:0524be90a9afe7a7e13794ec8ccb58022d7796e7f8510c3b285514fdfe0e319d
               imagePullPolicy: IfNotPresent
               command:
                 - /scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh
