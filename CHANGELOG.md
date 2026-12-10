@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- `k8s/diagnostics` keeps only `cron_alerts/`, `probe_timeline.py`, and the Prometheus tools.
+  The other one-off scripts each made a finished change or check in September. Their incident
+  records describe each script.
+  `k8s/monitoring/incidents/2026-12-10-retired-diagnostic-scripts.md` covers the scripts that
+  no other record describes. `k8s/diagnostics/prometheus_memory_audit.sh` now takes a namespace
+  and Pod names instead of six fixed Pods.
 - `k8s/diagnostics/prometheus_query.py` runs named query sets from
   `k8s/diagnostics/query_sets/`, with `--param` values, `--since` ranges, and runs of samples
   at or above a threshold. `k8s/diagnostics/prometheus_rule_health.py` reports the health of

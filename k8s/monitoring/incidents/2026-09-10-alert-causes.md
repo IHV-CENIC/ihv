@@ -216,3 +216,19 @@ schema.measurements(bucket: "ihv", start: 2026-01-22T00:00:00Z)
 The bounded reverse repair in
 [the InfluxDB runtime](../../../sensors/influxdb/runtime/README.md#bounded-reverse-repair) now
 compares bucket row counts on each pass.
+
+The `k8s/diagnostics/alerts/` scripts made the final checks in the Validation section. Commit
+`4c176d03` holds them.
+
+- `verify-cluster.py` compared the live affinity with the manifest for the PurpleAir Deployment
+  and three CronJobs: `thingsboard-native-postgres-backup`, `map-dagster-run-pod-health`, and
+  `cvat-import-worker-autoscaler`. Use `kubectl diff -f` with each manifest:
+  `sensors/purpleair/k8s/purpleair-sync.yaml`, `sensors/thingsboard/k8s/native/07-backup.yaml`,
+  `ingestion/dagster/k8s/dagster.yaml`, and `yolo/k8s/cvat-import-worker-autoscaler.yaml`. The
+  script also confirmed three ready PostgreSQL instances with a CPU request and limit of
+  `1000m`. It also confirmed that Job `nodeodm-a5789c77` was suspended, and it read the firing
+  IHV alerts with the `ALERTS` query above.
+- `mac-watchdog-evidence.py` read `/Users/ihv/Library/Logs/ihv/chirpstack-archive-watchdog.log`
+  on the Mac Studio, over the SSH route in the Archive watchdog section. Each log line is one
+  JSON observation with `observed_at`, `healthy`, and `checks`. The script printed the failed
+  checks from 15:20 to 15:59 UTC and the last three observations, with each URL removed.

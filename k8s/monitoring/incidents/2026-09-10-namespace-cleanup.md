@@ -81,3 +81,21 @@ Validation passed:
 `INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all`, with
 3,157 main tests and 122 Dagster tests. The two new viewer lifecycle cases also passed in the
 focused 17-test run. The new audit record passed Markdown checks.
+
+## Diagnostic commands
+
+The `k8s/diagnostics/namespace_cleanup/` scripts made this cleanup. Commit `4c176d03` holds
+them and their tests:
+
+- `resource_selection.py` chose each resource from its owners, active Pods, replicas, and
+  volume-retention rules. It also selected the `nodeodm-service` repair that this record
+  describes.
+- `cleanup_journal.py` saved a private snapshot of each resource. Then it requested deletion
+  with the observed UID and resource version, and it recorded success only after the request
+  returned.
+- `cleanup.py` and `cleanup-remaining.py` ran the two passes.
+- `check.py`, `verify.py`, `summarize.py`, `job-details.py`, and `other-namespaces.py` read the
+  state before and after. `refresh-auth.py` renewed the cached cluster login.
+
+The scripts named their resources directly. A later cleanup needs its own review of each
+object.

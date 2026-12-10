@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
-# Sample the cgroup memory pressure behind the IHV Prometheus memory alerts.
+# Purpose: Sample the cgroup memory behind Prometheus memory alerts for named Pods.
+# Usage: k8s/diagnostics/prometheus_memory_audit.sh NAMESPACE POD [POD...]
+# Environment: SAMPLE_COUNT (default 4) sets the number of rounds. SAMPLE_INTERVAL_SECONDS
+#   (default 15) sets the wait between rounds.
+# Output: One tab-separated header, then one row for each Pod in each round. The working set is
+#   memory.current minus inactive_file, as cAdvisor reports it.
+# Notes: Read-only. The script reads the default container of each Pod. That container must
+#   have a memory limit, sh, cat, sed, and a cgroup v2 file system.
 set -euo pipefail
 
-namespace=nrp-thingsboard
+if (($# < 2)); then
+  echo "Usage: $0 NAMESPACE POD [POD...]" >&2
+  exit 2
+fi
+namespace=$1
+shift
+pods=("$@")
 sample_count=${SAMPLE_COUNT:-4}
 sample_interval_seconds=${SAMPLE_INTERVAL_SECONDS:-15}
-pods=(
-  thingsboard-native-postgres-1
-  thingsboard-native-postgres-2
-  thingsboard-native-postgres-3
-  thingsboard-native-kafka-0
-  thingsboard-native-kafka-1
-  thingsboard-native-kafka-2
-)
 
 printf 'observed_at\tpod\tmemory_current_bytes\tmemory_max_bytes\tinactive_file_bytes\tworking_set_bytes\tworking_set_basis_points\tmax_events\toom_events\toom_kill_events\n'
 for ((sample = 1; sample <= sample_count; sample++)); do

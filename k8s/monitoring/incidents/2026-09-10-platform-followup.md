@@ -195,3 +195,23 @@ The
 supersedes the open probe-cost wording. Current workers use a 60-second limit, and a bounded
 annotation-worker probe passes. Preserve the historical trace and reopen for new probe timeouts
 or related restart increases. No limit changes in this closeout.
+
+## Diagnostic commands
+
+The `k8s/diagnostics/platform/` scripts ran this pass. Commit `4c176d03` holds them. They read
+and wrote the `tmp/platform-20260910/` evidence:
+
+- `probes.py`, `probe-variants.py`, `create-dns-path.py`, and
+  `deeper/create-transfer-comparison.py` created the disposable probe Jobs. `dns-path-probe.py`
+  and `deeper/image-transfer.py` were programs that those Jobs ran.
+- `collect-probes.py`, `summarize.py`, and `deeper/watch-schedule.py` collected the probe Pods,
+  warning events, node state, and dead-man scheduling.
+- `mitigate.py` added four node exclusions to `k8s/config/cluster-node-exclusions.json`. It
+  added those nodes to the `monitoring` profile, and three of them to the `cvat-autoscaler` and
+  `dagster-health` profiles. It also created a `weather-gov` profile and added a node exclusion
+  to `sensors/thingsboard/k8s/weather-gov-observation-sync.yaml`.
+- `deploy.py` applied the node affinity from the manifest of each of five CronJobs, and
+  `verify-live.py` compared them with their manifests.
+
+For a new Ceph and DNS probe, use `k8s/diagnostics/cron_alerts/probe.py`. Change node
+exclusions with `k8s/nodes/cluster_node_exclusions.py`.

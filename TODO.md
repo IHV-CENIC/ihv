@@ -457,14 +457,15 @@ done.
   plan-here, run-elsewhere scripts are unused.
   [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md) Wait: the user decides.
 
-- [/] Replace the one-off `k8s/diagnostics` incident scripts. The user approved the plan on
-  December 10. The read-only Prometheus audits now run as query sets through
-  `prometheus_query.py`, and `prometheus_rule_health.py` checks rule groups. Next: add each
-  script that changes live resources to its incident record, then remove it. Keep
-  `cron_alerts/` and `probe_timeline.py`.
-  - [ ] Decide whether `probe_timeline.py` should read its named PromQL from a query set. Its
-        `queries()` function is a second way to define named queries. The join of the saved
-        results stays in the script.
+- [x] Replace the one-off `k8s/diagnostics` incident scripts. The read-only Prometheus audits
+      run as query sets through `prometheus_query.py`, and `prometheus_rule_health.py` checks
+      rule groups. The incident records name each removed script, with the command or query
+      that repeats each read-only check. `cron_alerts/`, `probe_timeline.py`, and
+      `prometheus_memory_audit.sh` stay.
+
+- [ ] Decide whether `k8s/diagnostics/probe_timeline.py` should read its named PromQL from a
+      query set. Its `queries()` function is a second way to define named queries. The join of
+      the saved results stays in the script.
 
 - [x] Pin a rebuilt s3-mirror image on the Central regional copy Job, the only Job that runs
       the repair. `storage/recovery/regional_s3_artifact_repair.py` now uses the shared

@@ -59,16 +59,29 @@ python -m k8s.diagnostics.prometheus_rule_health \
 
 The command exits 1 when a named group is missing, or when one of its rules reports an error.
 
-The [incident records](../monitoring/incidents/) name each retired incident script and the
-command or query that repeats its check.
+The [incident records](../monitoring/incidents/) name each retired incident script. For each
+read-only check, they also give the command or query that repeats it.
 
-## Other scripts
+## Memory audit
 
-Other retained scripts preserve specialized incident procedures. Some contain fixed inputs or
-change live resources. Review the script and its inputs before running it.
+`prometheus_memory_audit.sh` samples the cgroup memory of named Pods with `kubectl exec`. Use
+it to compare a Prometheus memory alert with the values in the Pod. Each row gives the current
+memory, the limit, the inactive file cache, the working set, and the memory events. Each Pod
+must have a memory limit. The script reads the default container of each Pod. This example
+repeats the first audit, of the ThingsBoard PostgreSQL and Kafka Pods. Labels select the Pods,
+because PostgreSQL instance names change:
 
-The `cron_alerts/` commands accept explicit job names and report paths. Run each command with
-`--help` to list its required inputs. Store reports under `tmp/`.
+```sh
+SAMPLE_COUNT=4 SAMPLE_INTERVAL_SECONDS=15 k8s/diagnostics/prometheus_memory_audit.sh nrp-thingsboard \
+  $(kubectl -n nrp-thingsboard get pods -o name -l cnpg.io/cluster=thingsboard-native-postgres) \
+  $(kubectl -n nrp-thingsboard get pods -o name -l app=thingsboard-native-kafka) \
+  > tmp/memory-audit.tsv
+```
+
+## CronJob alert commands
+
+The `cron_alerts/` commands accept explicit job names and report paths. Some of them create
+Jobs. Run each command with `--help` to list its required inputs. Store reports under `tmp/`.
 
 - `probe.py` renders a Ceph and DNS probe from a CronJob JSON snapshot.
 - `runtime-smoke.py` renders a runtime smoke job from that fresh probe JSON.
@@ -86,19 +99,3 @@ Use `k8s/jobs/check_job.sh JOB NAMESPACE --wait` for status polling and log tail
 On Linux, use `cron_alerts/read-transfer-files.sh PID [path-prefix]` to inspect open data
 files. The default prefix is `/data/`. This command reads descriptor metadata, not file
 contents.
-
-The retained `namespace_cleanup/` scripts use `CleanupJournal` for resource snapshots and
-ordered action reports. Resource selection checks ownership, active pods, replicas, and
-volume-retention rules. The journal saves a snapshot and sets mode `0600` before it requests
-deletion with the observed UID and resource version. It records success only after the request
-returns. Failed requests retain the snapshot without adding a success event.
-
-The journal uses the existing output directory and JSON format. The remaining-cleanup script
-loads prior actions before it creates the journal; the initial-cleanup script starts an empty
-list. Service-patch actions share the same ordered log.
-
-Both cleanup scripts call `resource_selection.cleanup_remaining_resources` for orphaned viewer
-services, the NodeODM service repair, and retired ThingsBoard resources. The initial script
-first handles its fixed pod and suspended-job list. The resumed script rereads each selected
-viewer service before checking its guards. The shared function retains that choice and the
-original sequence of reads, guards, snapshots, changes, and log entries.
