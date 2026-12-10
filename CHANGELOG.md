@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- Normalized the runtime image source lists and widened the closure test to every catalog list.
+  The lists are sorted and never name their own Dockerfile, and three lists that held only a
+  Dockerfile are gone. The influx restore image has its own list, so neither influx context
+  carries files its Dockerfile never copies. No image filesystem changes.
 - Moved the sensor, field-capture, and failure-runtime staging of the runtime image builder
   onto catalog source lists. A component without a list now stages only its Dockerfile. Before
   this change, the alert-audit Postgres context received 39 field-capture files that its

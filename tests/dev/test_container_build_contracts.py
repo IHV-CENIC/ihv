@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shlex
 import subprocess
 
@@ -136,56 +136,87 @@ def test_service_image_build_contexts_stage_every_shared_installer() -> None:
 
 
 # Support images keep <name>-sources.list beside the Dockerfile, which is the name the support
-# builder derives. CVAT images name their list in the catalog sources column. The runtime
-# lists do not follow these rules yet: some are unsorted or stage under a prefix.
+# builder derives. Catalog images name their list in the sources column. The runtime builder
+# stages the alert-audit-backup list under runtime/, and that Dockerfile copies runtime/. Rows
+# can share a list, as api and stt do, because each row is checked against its own Dockerfile.
+CONTEXT_PREFIXES = {"alert-audit-backup": "runtime/"}
 SOURCE_LISTS = [
-    ("ingestion/dagster/k8s/Dockerfile.dagster", "ingestion/dagster/k8s/dagster-sources.list"),
-    (
+    pytest.param(
+        "ingestion/dagster/k8s/Dockerfile.dagster",
+        "ingestion/dagster/k8s/dagster-sources.list",
+        "",
+        id="dagster",
+    ),
+    pytest.param(
         "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
         "ingestion/sorter/k8s/sort-unsorted-sources.list",
+        "",
+        id="sorter",
     ),
-    (
+    pytest.param(
         "k8s/images/Dockerfile.image-archive-publisher",
         "k8s/images/image-archive-publisher-sources.list",
+        "",
+        id="publisher",
     ),
     *(
-        (entry.dockerfile, entry.sources_file)
+        pytest.param(
+            entry.dockerfile,
+            entry.sources_file,
+            CONTEXT_PREFIXES.get(entry.component, ""),
+            id=f"{entry.family}-{entry.component}",
+        )
         for entry in load_native_image_catalog()
-        if entry.family == "cvat" and entry.sources_file is not None
+        if entry.sources_file is not None
     ),
 ]
 
 
-@pytest.mark.parametrize(("dockerfile", "source_list"), SOURCE_LISTS)
-def test_each_source_list_entry_reaches_its_image(dockerfile: str, source_list: str) -> None:
+def _copy_reaches(staged: str, source: str) -> bool:
+    """Return whether one COPY source takes a staged path, or a file inside a staged folder.
+
+    A source can name a file, a folder with or without a trailing slash, or a glob. A ``**``
+    glob is refused, because Docker matches it within one folder and ``full_match`` does not.
+    """
+    assert "**" not in source, source
+    base = source.removeprefix("./").rstrip("/")
+    return (
+        PurePosixPath(staged.rstrip("/")).full_match(base, case_sensitive=True)
+        or staged.startswith(base + "/")
+        or (staged.endswith("/") and base.startswith(staged))
+    )
+
+
+@pytest.mark.parametrize(("dockerfile", "source_list", "context_prefix"), SOURCE_LISTS)
+def test_each_source_list_entry_reaches_its_image(
+    dockerfile: str, source_list: str, context_prefix: str
+) -> None:
     """Each listed path exists, and a COPY takes it, or a file inside it, into the image.
 
-    Entries are sorted and unique. A path that ends in / is a staged folder, and it passes
-    when a COPY takes any file inside it. A staged path that no COPY reaches would only bloat
-    the context.
+    Entries are sorted and unique, and a list never names its own Dockerfile, which every
+    builder stages anyway. A path that ends in / is a staged folder, and it passes when a COPY
+    takes any file inside it. A staged path that no COPY reaches would only bloat the context.
     """
     dockerfile_path = REPOSITORY_ROOT / dockerfile
     entries = (REPOSITORY_ROOT / source_list).read_text(encoding="utf-8").splitlines()
     copied = [
         source
-        for line in dockerfile_path.read_text(encoding="utf-8").splitlines()
+        for line in dockerfile_path.read_text(encoding="utf-8")
+        .replace("\\\n", " ")
+        .splitlines()
         if line.startswith("COPY ") and "--from=" not in line
         for source in [t for t in shlex.split(line)[1:-1] if not t.startswith("--")]
     ]
 
     assert entries == sorted(set(entries))
+    assert dockerfile not in entries
     for entry in entries:
         path = REPOSITORY_ROOT / entry
         assert path.is_dir() if entry.endswith("/") else path.is_file(), entry
     assert [
         entry
         for entry in entries
-        if not any(
-            entry == source
-            or (source.endswith("/") and entry.startswith(source))
-            or (entry.endswith("/") and source.startswith(entry))
-            for source in copied
-        )
+        if not any(_copy_reaches(context_prefix + entry, source) for source in copied)
     ] == []
 
 

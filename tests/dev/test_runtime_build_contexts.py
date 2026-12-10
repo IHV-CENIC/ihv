@@ -89,6 +89,10 @@ NOTEBOOK_CONTEXTS = {
 }
 
 
+# The runtime builder keeps its own staging for these components instead of a catalog list.
+OWN_STAGING_COMPONENTS = frozenset({"auth", "sensor-reconciliation"})
+
+
 def _export_context(
     tmp_path: Path, builder: str, **settings: str
 ) -> tuple[Path, dict[str, str]]:
@@ -443,18 +447,23 @@ def test_cvat_context_stages_every_copy_source(tmp_path, entry):
         _assert_copy_sources_staged(entry.dockerfile, member.read().decode(), names)
 
 
-def test_a_component_without_a_source_list_stages_only_its_dockerfile(tmp_path):
-    """The alert-audit Postgres image copies no checkout file, so its context has none."""
-    entry = next(
+@pytest.mark.parametrize(
+    "entry",
+    [
         entry
         for entry in load_native_image_catalog()
-        if (entry.family, entry.component) == ("runtime", "alert-audit-postgres")
-    )
-    assert entry.sources_file is None
+        if entry.family == "runtime"
+        and entry.sources_file is None
+        and entry.component not in OWN_STAGING_COMPONENTS
+    ],
+    ids=lambda entry: entry.component,
+)
+def test_a_component_without_a_source_list_stages_only_its_dockerfile(tmp_path, entry):
+    """A runtime row without a list stages only its Dockerfile."""
     archive, _ = _export_context(
         tmp_path,
         "k8s/images/build_runtime_image_in_k8s.sh",
-        FIELD_CAPTURE_COMPONENT="alert-audit-postgres",
+        FIELD_CAPTURE_COMPONENT=entry.component,
     )
     with tarfile.open(archive) as bundle:
         files = {

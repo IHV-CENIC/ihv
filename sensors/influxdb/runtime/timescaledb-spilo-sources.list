@@ -1,2 +1,2 @@
-sensors/influxdb/runtime/timescaledb-patroni-run.sh
 sensors/influxdb/runtime/licenses/spilo/LICENSE
+sensors/influxdb/runtime/timescaledb-patroni-run.sh

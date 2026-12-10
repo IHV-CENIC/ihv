@@ -17,9 +17,10 @@ regional checks and add restore cleanup.
 watchdog programs. It uses the repository-approved Python base and pins the observed
 application dependencies. `Dockerfile.restore` contains the restore drill and pins InfluxDB
 2.9.1 for hashed-token metadata compatibility. Its CLI retains the qualified 2.8.0 binary.
-`image-sources.list` supplies the shared cluster builder with the required files. It leaves out
-`historical_forward.py`, which operators stream into the bridge container through standard
-input.
+`image-sources.list` supplies the shared cluster builder with the files for
+`Dockerfile.python`. It leaves out `historical_forward.py`, which operators stream into the
+bridge container through standard input. `restore-sources.list` names the restore drill for
+`Dockerfile.restore`.
 
 ## Build
 

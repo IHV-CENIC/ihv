@@ -1,6 +1,6 @@
+k8s/ci/runner_postrenderer/LICENSE
+k8s/ci/runner_postrenderer/NOTICE
 k8s/ci/runner_postrenderer/scripts/check-live
 k8s/ci/runner_postrenderer/scripts/entrypoint
 k8s/ci/runner_postrenderer/scripts/pre-entrypoint-script
 k8s/ci/runner_postrenderer/scripts/register-the-runner
-k8s/ci/runner_postrenderer/LICENSE
-k8s/ci/runner_postrenderer/NOTICE

@@ -1,5 +1,5 @@
+notebooks/generators/vineyard_semantic_dataset.py
 notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb
+notebooks/workflows/yolo26_vineyard_semantic_workflow.ipynb
 notebooks/workflows/yolo_training_inference_workflow.ipynb
 notebooks/workflows/yolov8_custom_object_detection_workflow.ipynb
-notebooks/workflows/yolo26_vineyard_semantic_workflow.ipynb
-notebooks/generators/vineyard_semantic_dataset.py
