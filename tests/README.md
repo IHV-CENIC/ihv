@@ -424,7 +424,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_k8s_image_build_common.py`                          | image context, manifest, and sequencing owners                                    |
 | `test_image_registry_digest.py`                           | registry probe arguments, digests, and failure behavior                           |
 | `test_yolo_cvat_seed_task_client.py`                      | typed CVAT seed lifecycle and lazy source owner                                   |
-| `test_failure_log_upload.py`                              | shared service-account API and failure-log owners                                 |
+| `test_failure_log_upload.py`                              | upload transport, settings, and failure-log owner boundaries                      |
+| `test_k8s_failure_capture.py`                             | workload and Job capture of resources, dependents, and Pods                       |
+| `test_k8s_failure_bundle_artifacts.py`                    | log text, Pod logs, and init-container logs in the bundle                         |
 | `test_job_failure_logging_common.py`                      | bounded target lookup and shared shell helpers                                    |
 | `test_check_job_failure_logging.py`                       | S3 failure bundles from job inspection                                            |
 | `test_gitlab_registry_diagnose.py`                        | direct challenge, API v4, and CLI owner boundaries                                |

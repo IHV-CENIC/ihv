@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- `tests/k8s/test_failure_log_upload.py` was 805 lines with four owners. Its capture tests
+  moved to `tests/k8s/test_k8s_failure_capture.py`, and its bundle-artifact tests moved to
+  `tests/k8s/test_k8s_failure_bundle_artifacts.py`. The upload module keeps transport,
+  settings, retry, and owner-boundary tests in 410 lines. All 24 functions and 32 cases are
+  unchanged and pass.
 - The retry-Job and registry access tests moved out of
   `tests/common/test_subprocess_helpers.py` into `tests/k8s/test_retry_k8s_job.py` and
   `tests/k8s/test_check_registry_access.py`. The helper test module now tests only the shared
