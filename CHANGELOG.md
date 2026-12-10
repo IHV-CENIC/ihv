@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Pinned the East mirror writer and reader on `ihv-s3-mirror@sha256:12e1e709…`, which reads
+  East file identities with 32 workers. A smoke Job confirmed the setting in the image. A
+  guarded patch set it on the suspended CronJob at 12:26 UTC, and the resume patch tests it.
+  [Image](tmp/tasks/dev/backup-retries-1210/README.md#image-with-32-identity-workers)
+
 - Declared the whole Dagster build context in `dagster-sources.list`. The list now also names
   `ingestion/`, the GIS packages, the fixtures, and `requirements-dagster.txt`, so the builder
   stages its Dockerfile plus one list. The exported context holds the same entries as before.

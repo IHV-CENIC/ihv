@@ -35,10 +35,14 @@ done.
         before the first batch of each writer attempt. A probe read 120 East identities each
         second with 8 workers and 390 to 510 with 32.
         [Identity reads](tmp/tasks/dev/backup-retries-1210/README.md#east-identity-reads)
-  - [ ] Build the mirror image with the 32 identity workers and pin it on the East writer and
-        reader with a guarded CronJob patch. Change the image test in `resume-cron.json` in the
-        same step, so the watcher can still unsuspend the CronJob. Then record the proof load
-        time of the next run.
+  - [x] Build the mirror image with the 32 identity workers and pin it on the East writer and
+        reader. Pipeline 97064 built `ihv-s3-mirror@sha256:12e1e709…` from `7834b68b`. A smoke
+        Job read 32 workers in the image. At 12:26 UTC on December 10 a guarded patch pinned it
+        on the suspended CronJob, and `resume-cron.json` now tests the new image.
+        [Image](tmp/tasks/dev/backup-retries-1210/README.md#image-with-32-identity-workers)
+  - [WAIT] Record the proof load time of the first run on `12e1e709`. Expect about 7 to 9
+    minutes, against 26.8 minutes with 8 workers. Wait: the CronJob run at 10:13 UTC on
+    December 11.
   - [WAIT] Record the startup time, the batch times, and the gaps between batches of
     `ihv-data-mirror-east-manual-1210`. Its first 5 batches of about 20 GB took about 18
     minutes each. The East reads limit the rate to about 23 MB each second, so the 1,280 GB
@@ -154,7 +158,7 @@ done.
     the first full East receipt and its independent readback, about December 11.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
-    natural East reader now pins `9841c3d2`, which is built from later code with this change.
+    natural East reader now pins `12e1e709`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
     Wait: the first full East receipt and its independent readback, about December 11.
 
