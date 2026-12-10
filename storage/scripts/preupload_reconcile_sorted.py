@@ -1,8 +1,8 @@
 """Apply report-driven local sorted-prefix reconciliation before backup upload.
 
 This module owns applied mismatch-report interpretation and local prefix-plan execution. It
-uses the direct inventory, planning, report, and runtime helpers shared with the one-time
-sorted-alignment workflow.
+uses the inventory, planning, and report helpers in the ``align_local_sorted_to_s3_*``
+modules.
 """
 
 from __future__ import annotations

@@ -452,10 +452,17 @@ done.
       it in the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to
       2026-09-05, and `CHANGELOG.md` starts at 2026-09-06.
 
-- [WAIT] Decide whether to retire the manual sorted-alignment command (about 600 lines) that
-  the second simplify pass found. Confirm that the live S3 inventory planning and the
-  plan-here, run-elsewhere scripts are unused.
-  [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md) Wait: the user decides.
+- [x] Retire the manual sorted-alignment command `storage/scripts/align_local_sorted_to_s3.py`
+      and the code that only it uses. The user approved this on December 10. The Mac nightly
+      pre-upload reconciler keeps the shared contracts, inventory, matching, planning, and
+      report modules. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
+
+- [ ] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names that
+      match their only user, the Mac nightly pre-upload reconciler, or move them into
+      `preupload_reconcile_sorted.py`. This changes the file list in
+      `storage/macos/install_macos_support.sh`, so the Mac must run the installer again. That
+      run also leaves the old copy of `align_local_sorted_to_s3_folder_structure.py` in place,
+      because the installer does not remove old files. Nothing imports that copy.
 
 - [x] Replace the one-off `k8s/diagnostics` incident scripts. The read-only Prometheus audits
       run as query sets through `prometheus_query.py`, and `prometheus_rule_health.py` checks
@@ -463,9 +470,9 @@ done.
       that repeats each read-only check. `cron_alerts/`, `probe_timeline.py`, and
       `prometheus_memory_audit.sh` stay.
 
-- [ ] Decide whether `k8s/diagnostics/probe_timeline.py` should read its named PromQL from a
-      query set. Its `queries()` function is a second way to define named queries. The join of
-      the saved results stays in the script.
+- [x] Decide whether `k8s/diagnostics/probe_timeline.py` should read its named PromQL from a
+      query set. The user decided on December 10 to keep it as it is. It is the runbook tool
+      for one recurring alert, and it keeps the other results when one query fails.
 
 - [x] Pin a rebuilt s3-mirror image on the Central regional copy Job, the only Job that runs
       the repair. `storage/recovery/regional_s3_artifact_repair.py` now uses the shared

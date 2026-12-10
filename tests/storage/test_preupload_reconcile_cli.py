@@ -37,28 +37,21 @@ def test_relative_key_under_prefix_and_rclone_env_defaults() -> None:
     )
 
 
-def test_storage_reconcile_entrypoints_are_package_only() -> None:
-    """Run both storage CLIs through their direct package module paths."""
+def test_storage_reconcile_entrypoint_is_package_only() -> None:
+    """Run the storage reconcile CLI through its direct package module path."""
 
     repo_root = Path(__file__).resolve().parents[2]
-    for module_name, source_name in (
-        (
-            "storage.scripts.reconcile_backup_before_upload",
-            "reconcile_backup_before_upload.py",
-        ),
-        ("storage.scripts.align_local_sorted_to_s3", "align_local_sorted_to_s3.py"),
-    ):
-        source = (repo_root / "storage" / "scripts" / source_name).read_text(encoding="utf-8")
-        proc = subprocess.run(
-            [sys.executable, "-m", module_name, "--help"],
-            check=False,
-            capture_output=True,
-            text=True,
-            cwd=repo_root,
-        )
+    source_path = repo_root / "storage/scripts/reconcile_backup_before_upload.py"
+    proc = subprocess.run(
+        [sys.executable, "-m", "storage.scripts.reconcile_backup_before_upload", "--help"],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=repo_root,
+    )
 
-        assert "sys.path.insert" not in source
-        assert proc.returncode == 0, proc.stderr
+    assert "sys.path.insert" not in source_path.read_text(encoding="utf-8")
+    assert proc.returncode == 0, proc.stderr
 
 
 def test_sorted_alignment_requirement_is_independent_of_copy_requirement(monkeypatch) -> None:

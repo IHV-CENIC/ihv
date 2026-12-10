@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- The Mac nightly pre-upload step and the review-action move scripts replace the manual
+  sorted-alignment command `storage/scripts/align_local_sorted_to_s3.py`. This change removes
+  that command and the code that only it used. The nightly reconciler keeps its five shared
+  modules. It no longer reads the size of each local file.
 - `k8s/diagnostics` keeps only `cron_alerts/`, `probe_timeline.py`, and the Prometheus tools.
   The other one-off scripts each made a finished change or check in September. Their incident
   records describe each script.

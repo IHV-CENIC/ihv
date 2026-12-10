@@ -7,7 +7,6 @@ from pathlib import Path
 from storage.scripts import local_files
 from storage.scripts.local_files import (
     prune_empty_directories,
-    same_existing_file,
     same_file_contents,
     unique_path,
 )
@@ -18,22 +17,11 @@ def test_local_files_exposes_only_generic_filesystem_mechanics() -> None:
 
     assert local_files.__all__ == [
         "prune_empty_directories",
-        "same_existing_file",
         "same_file_contents",
         "unique_path",
     ]
-    for name in ("MoveResult", "apply_plans", "move_file", "move_local_path"):
+    for name in ("MoveResult", "move_local_path"):
         assert name not in local_files.__dict__
-
-
-def test_same_existing_file_requires_two_existing_aliases(tmp_path: Path) -> None:
-    """Identity checks fail closed for missing paths and accept the same existing file."""
-
-    path = tmp_path / "image.jpg"
-    path.write_bytes(b"image")
-
-    assert same_existing_file(path, path)
-    assert not same_existing_file(path, tmp_path / "missing.jpg")
 
 
 def test_same_file_contents_requires_matching_regular_file_bytes(tmp_path: Path) -> None:

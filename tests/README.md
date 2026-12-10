@@ -332,11 +332,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_unsorted_intake_paths.py`             | source identity and set-listing path contracts                                    |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                                                  |
 | `test_map_upload_watcher.py`                              | watcher settings, shared text, state, and scaling                                 |
-| `test_align_local_sorted_to_s3_planning.py`               | plan contract and target-planning ownership                                       |
-| `test_align_local_sorted_to_s3_inventory.py`              | local inventory and shared S3 listing adaptation                                  |
+| `test_align_local_sorted_to_s3_planning.py`               | plan contract and prefix-move planning ownership                                  |
+| `test_align_local_sorted_to_s3_inventory.py`              | local sorted inventory                                                            |
 | `test_align_local_sorted_to_s3_report.py`                 | shared URI input and plan-audit output ownership                                  |
-| `test_align_local_sorted_to_s3_execution.py`              | local plan execution ownership                                                    |
-| `test_align_local_sorted_to_s3_shell.py`                  | standalone alignment-script rendering                                             |
 | `test_preupload_reconcile_reports.py`                     | report retrieval, URI normalization, and owners                                   |
 | `test_preupload_reconcile_unsorted.py`                    | processed-unsorted typed planning and execution                                   |
 | `test_preupload_reconcile_sorted.py`                      | sorted-prefix local reconciliation                                                |

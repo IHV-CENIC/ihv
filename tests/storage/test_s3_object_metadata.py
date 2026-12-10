@@ -90,7 +90,6 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         "ingestion/intake/unsorted_intake_sets.py",
         "storage/s3/s3_cli.py",
         "ingestion/sorter/runtime_s3.py",
-        "storage/scripts/align_local_sorted_to_s3_folder_structure.py",
         "storage/scripts/align_local_sorted_to_s3_inventory.py",
     )
     for relative_path in ignored_path_callers:

@@ -26,7 +26,6 @@ def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
     }
     assert set(local_files.__all__) == {
         "prune_empty_directories",
-        "same_existing_file",
         "same_file_contents",
         "unique_path",
     }

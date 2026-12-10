@@ -228,7 +228,6 @@ macos_install_nightly_payload() {
         scripts/preupload_reconcile_rclone.py \
         scripts/align_local_sorted_to_s3_contracts.py \
         scripts/align_local_sorted_to_s3_inventory.py \
-        scripts/align_local_sorted_to_s3_folder_structure.py \
         scripts/align_local_sorted_to_s3_matching.py \
         scripts/align_local_sorted_to_s3_planning.py \
         scripts/align_local_sorted_to_s3_report.py

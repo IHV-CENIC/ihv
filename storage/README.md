@@ -621,10 +621,13 @@ maintenance window with the upload and bisync agents stopped.
 
 ### Align local sorted folders before upload
 
-A direct S3 reorganization of `SORTED` needs a matching local alignment. Align the local
-machine copy before the nightly upload, so old local paths do not upload again as duplicates.
-Copy the generated move script to the machine that owns the local files. Run it from inside the
-local `IHV/SORTED/` folder of that machine:
+A direct S3 reorganization of `SORTED` needs a matching local alignment, so old local paths do
+not upload again as duplicates. After a sorted-prefix correction, the nightly pre-upload step
+does this alignment. It reads the correction report and moves the local files before the
+upload, as [Field data backup](#field-data-backup-local-volume-to-s3) describes.
+
+A review-action run also writes a move script for the machine that owns the local files. Copy
+the script to that machine. Run it from inside the local `IHV/SORTED/` folder of that machine:
 
 ```bash
 cd /path/to/IHV/SORTED
@@ -637,44 +640,16 @@ The shell script is a dry run by default. Apply the moves with:
 DRY_RUN=0 bash /path/to/align_local_sorted_to_s3_moves-20260624T153000Z-001.sh
 ```
 
-The generated script contains one concrete `move_path` call per file from
-`folder_structure.txt`. Each such file still lived under a sorted prefix that the successful S3
-correction report moved. It removes byte-identical duplicate sources, logs conflicts to
+The script removes byte-identical duplicate sources, logs conflicts to
 `local-sorted-move-conflicts.txt`, and exits nonzero if any conflicts remain. Review-action
-runs write matched plan/script artifacts with UTC timestamps and numeric collision guards, for
-example `align_local_sorted_to_s3_plan-20260624T153000Z-001.json` and
+runs write matched plan and script artifacts with UTC timestamps and numeric collision guards,
+for example `align_local_sorted_to_s3_plan-20260624T153000Z-001.json` and
 `align_local_sorted_to_s3_moves-20260624T153000Z-001.sh`.
 
-To regenerate the shell script after a new `folder_structure.txt` snapshot or a new sorted
-correction report:
-
-```bash
-stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-python3 -m storage.scripts.align_local_sorted_to_s3 \
-  --local-root /path/to/IHV/SORTED \
-  --folder-structure folder_structure.txt \
-  --sync-report /Users/josephording/mnt/map-dagster-reports/sorted-media-mismatch-apply-report-20260623T032046Z.json \
-  --emit-shell-script "storage/scripts/align_local_sorted_to_s3_moves-${stamp}.sh" \
-  --plan-csv storage/scripts/align_local_sorted_to_s3_moves.csv
-```
-
-Run the Python planner from the repository root so its package imports stay explicit. Pass
-`--local-root /path/to/IHV/SORTED` when generating a plan from the current S3 inventory. The
-planner accepts the legacy `.../SORTED/BLOCKS` path and resolves it to the `SORTED` parent.
-Sibling `OFFICE` and `CREEK` destinations therefore remain inside the guarded root. For another
-machine, copy the complete `storage/` and `scripts/` package hierarchies without flattening
-them, then run
-`PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`. Direct
-execution or copying of loose sibling Python files is not a supported runtime.
-
-The alignment package keeps its immutable `MovePlan` in the contracts module. Planning owns
-only S3/local target selection, while repository-wide `storage.s3.s3_cli` owns AWS command
-construction, checked JSON decoding, and paginated raw-object listing. The inventory module
-adapts those raw objects into sorted-root entries. The report module owns correction-report
-policy plus CSV/count audit output while repository-wide `common.io.json_helpers` owns its
-object-shaped file boundary. Execution owns local filesystem identity and mutation, and the
-shell module owns standalone script rendering. The CLI and pre-upload reconciler compose those
-direct owners, with the composed audit persisted through the repository JSON artifact writer.
+The pre-upload reconciler uses the `align_local_sorted_to_s3_*` modules. The contracts module
+keeps the immutable `MovePlan`. The inventory module lists the local files. The matching module
+finds the applied prefix move for each file, and the planning module plans its move. The report
+module reads the correction report and writes the CSV and count audit output.
 
 ### Manual S3 → CephFS trigger
 
