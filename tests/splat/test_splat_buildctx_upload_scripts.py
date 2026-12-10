@@ -12,7 +12,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.support.shell_script_test_support import copy_executable, write_executable
+from tests.support.shell_script_test_support import (
+    copy_executable,
+    write_executable,
+    write_kubectl_secret_fake,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -35,13 +39,14 @@ def test_upload_splat_buildctx_facade_stays_absent() -> None:
 
 
 @pytest.mark.parametrize("custom_profile", [False, True])
-@pytest.mark.parametrize("busybox_flags", [False, True])
 def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     tmp_path: Path,
-    busybox_flags: bool,
     custom_profile: bool,
 ) -> None:
-    """Bypass the upload job and rewrite in-cluster RGW URLs."""
+    """Bypass the upload job and rewrite in-cluster RGW URLs.
+
+    kubectl decodes the Secret values, so the failing ``base64`` stub is never called.
+    """
     temp_repo = tmp_path / "repo"
     scripts_dir = temp_repo / "splat" / "scripts"
     scripts_dir.mkdir(parents=True)
@@ -61,6 +66,10 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     copy_executable(
         REPO_ROOT / "splat/scripts/load_yaml_env.sh", scripts_dir / "load_yaml_env.sh"
     )
+    copy_executable(
+        REPO_ROOT / "k8s/runtime/k8s_secret_values.sh",
+        temp_repo / "k8s/runtime/k8s_secret_values.sh",
+    )
     config_dir = temp_repo / "splat/configs"
     config_dir.mkdir()
     for filename in ("build_context.yaml", "build_context_archive.yaml"):
@@ -76,26 +85,18 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     aws_log = tmp_path / "aws.log"
     kubectl_log = tmp_path / "kubectl.log"
 
-    if busybox_flags:
-        write_executable(
-            bin_dir / "base64",
-            f"#!{sys.executable}\n"
-            "import base64, sys\n"
-            "if sys.argv[1:] != ['-d']:\n"
-            "    raise SystemExit(2)\n"
-            "sys.stdout.buffer.write(base64.b64decode(sys.stdin.buffer.read()))\n",
-        )
+    write_executable(bin_dir / "base64", "#!/bin/sh\nexit 2\n")
 
-    write_executable(
+    write_kubectl_secret_fake(
         bin_dir / "kubectl",
-        "#!/bin/bash\n"
-        "set -euo pipefail\n"
-        'printf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n'
-        'case "$*" in\n'
-        "  *AWS_ACCESS_KEY_ID*) printf 'QUtJQQ==' ;;\n"
-        "  *AWS_SECRET_ACCESS_KEY*) printf 'U0VDUkVU' ;;\n"
-        "  *S3_ENDPOINT_URL*) printf 'aHR0cDovL3Jvb2stY2VwaC1yZ3ctbmF1dGlsdXNzMy5yb29r' ;;\n"
-        "esac\n",
+        {
+            "ihv-cenic/s3-credentials": {
+                "AWS_ACCESS_KEY_ID": "AKIA",
+                "AWS_SECRET_ACCESS_KEY": "SECRET",
+                "S3_ENDPOINT_URL": "http://rook-ceph-rgw-nautiluss3.rook",
+            }
+        },
+        log=kubectl_log,
     )
 
     write_executable(
@@ -195,6 +196,10 @@ def test_upload_buildctx_job_uses_isolated_configuration(
         "load_yaml_env.sh",
     ):
         copy_executable(REPO_ROOT / "splat/scripts" / name, scripts_dir / name)
+    copy_executable(
+        REPO_ROOT / "k8s/runtime/k8s_secret_values.sh",
+        temp_repo / "k8s/runtime/k8s_secret_values.sh",
+    )
     for name in (
         "configs/build_context.yaml",
         "configs/build_context_archive.yaml",

@@ -19,6 +19,14 @@ outside this directory.
   exports. The MCP support builder keeps its own Job template. All six builders share the
   package-based probe, digest validation, and failure handling.
 
+- `runtime/k8s_secret_values.sh`: the sourced Bash reader of Kubernetes Secret values.
+  `k8s_secret_value` prints one value. kubectl decodes it, so the host needs no `base64` tool.
+  `k8s_secret_fill_unset_env` exports each unset variable from the Secret and keeps the values
+  that are already set. The failure-log credential loader, the Splat storage environment, the
+  build-context upload, and the two CVAT scripts use it. A test stops other tracked shell
+  scripts from reading Secret data with a `jsonpath={.data...}` template or calling
+  `base64decode`.
+
 - `k8s_image_build_resources.sh`: owns CPU and memory defaults for the shared COLMAP and
   trainer build templates. The manifest renderer loads the defaults locally when a selected
   template uses resource variables. Existing exports and Splat profile values take precedence.

@@ -47,6 +47,7 @@ failure_logging_asset_paths() {
 common/io/json_helpers.py
 k8s/failure_logging/failure_logging_path_common.sh
 k8s/failure_logging/k8s_failure_log_capture.sh
+k8s/runtime/k8s_secret_values.sh
 k8s/failure_logging/failure_log_k8s_credentials.sh
 k8s/failure_logging/failure_log_aws_upload.sh
 k8s/failure_logging/persist_k8s_failure_logs.sh

@@ -17,13 +17,8 @@ ORGANIZATION="${CVAT_ORGANIZATION:-IHVCENIC}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 CVAT_CLI_BIN="${CVAT_CLI_BIN:-${REPO_ROOT}/.venv/bin/cvat-cli}"
-
-secret_value() {
-  local key="$1"
-  kubectl -n "${NAMESPACE}" get secret "${SECRET_NAME}" \
-    -o "jsonpath={.data.${key}}" |
-    python3 -c 'import base64, sys; print(base64.b64decode(sys.stdin.read()).decode(), end="")'
-}
+# shellcheck source=k8s/runtime/k8s_secret_values.sh
+source "${REPO_ROOT}/k8s/runtime/k8s_secret_values.sh"
 
 if [[ ! -x "${CVAT_CLI_BIN}" ]]; then
   echo "CVAT CLI is not installed at ${CVAT_CLI_BIN}" >&2
@@ -31,9 +26,9 @@ if [[ ! -x "${CVAT_CLI_BIN}" ]]; then
   exit 1
 fi
 
-CVAT_ACCESS_TOKEN="$(secret_value access-token)"
+CVAT_ACCESS_TOKEN="$(k8s_secret_value "${NAMESPACE}" "${SECRET_NAME}" access-token)"
 if [[ -z "${SERVER_HOST}" ]]; then
-  SERVER_HOST="https://$(secret_value server-host)"
+  SERVER_HOST="https://$(k8s_secret_value "${NAMESPACE}" "${SECRET_NAME}" server-host)"
 fi
 if [[ -z "${CVAT_ACCESS_TOKEN}" || -z "${SERVER_HOST}" ]]; then
   echo "CVAT CLI Secret ${SECRET_NAME} is missing required values" >&2

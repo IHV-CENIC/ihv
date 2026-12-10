@@ -20,35 +20,6 @@ load_yaml_env "${STORAGE_CONFIG_PATH}" "${STORAGE_CONFIG_OVERRIDE}"
 
 STORAGE_LOAD_K8S_SECRET="${STORAGE_LOAD_K8S_SECRET:-0}"
 
-# _decode_b64 normalizes GNU and BSD/macOS base64 decode behavior for secret values.
-# Args:
-#   $1: base64-encoded string or an empty string.
-# Prints:
-#   The decoded value when input is non-empty.
-_decode_b64() {
-	local value="$1"
-	if [[ -z "${value}" ]]; then
-		return 0
-	fi
-	# GNU coreutils and macOS use different base64 decode flags, so try the GNU form first and
-	# fall back to the BSD/macOS variant.
-	if base64 --decode >/dev/null 2>&1 <<<"${value}"; then
-		base64 --decode <<<"${value}"
-	else
-		base64 -D <<<"${value}"
-	fi
-}
-
-# _get_k8s_secret_field fetches one base64-encoded key from the configured S3 Secret.
-# Args:
-#   $1: secret data key to read via kubectl jsonpath.
-# Prints:
-#   The raw base64 secret value, or nothing when the field is absent.
-_get_k8s_secret_field() {
-	local key="$1"
-	kubectl -n "${K8S_NAMESPACE}" get secret "${S3_SECRET_NAME}" -o "jsonpath={.data.${key}}" 2>/dev/null || true
-}
-
 # _load_k8s_secret_creds fills missing S3 credential env vars from the namespace Secret.
 # Existing shell exports win so callers can override individual values for one run without
 # mutating the shared Secret.
@@ -61,21 +32,11 @@ _load_k8s_secret_creds() {
 		echo "WARN: K8S_NAMESPACE or S3_SECRET_NAME not set; skipping k8s secret load." >&2
 		return 0
 	fi
-
-	if [[ -z "${AWS_ACCESS_KEY_ID:-}" ]]; then
-		# Only fill unset values so shell callers can still override individual credentials or the
-		# endpoint explicitly for one run.
-		AWS_ACCESS_KEY_ID="$(_decode_b64 "$(_get_k8s_secret_field AWS_ACCESS_KEY_ID)")"
-		export AWS_ACCESS_KEY_ID
-	fi
-	if [[ -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
-		AWS_SECRET_ACCESS_KEY="$(_decode_b64 "$(_get_k8s_secret_field AWS_SECRET_ACCESS_KEY)")"
-		export AWS_SECRET_ACCESS_KEY
-	fi
-	if [[ -z "${S3_ENDPOINT_URL:-}" ]]; then
-		S3_ENDPOINT_URL="$(_decode_b64 "$(_get_k8s_secret_field S3_ENDPOINT_URL)")"
-		export S3_ENDPOINT_URL
-	fi
+	# Source the shared reader only on this opt-in path, so the default path needs no k8s/ files.
+	# shellcheck source=k8s/runtime/k8s_secret_values.sh
+	source "${root}/../k8s/runtime/k8s_secret_values.sh"
+	k8s_secret_fill_unset_env "${K8S_NAMESPACE}" "${S3_SECRET_NAME}" \
+		AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY S3_ENDPOINT_URL
 }
 
 if [[ "${STORAGE_LOAD_K8S_SECRET}" == "1" ]]; then

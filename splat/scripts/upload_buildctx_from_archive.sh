@@ -63,6 +63,8 @@ source "${repo_root}/splat/scripts/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
 # shellcheck source=./load_yaml_env.sh
 source "${repo_root}/splat/scripts/load_yaml_env.sh"
+# shellcheck source=k8s/runtime/k8s_secret_values.sh
+source "${repo_root}/k8s/runtime/k8s_secret_values.sh"
 if [[ -n "${BUILD_CONTEXT_CONFIG_PATH:-}" ]]; then
 	load_yaml_env "$BUILD_CONTEXT_CONFIG_PATH"
 fi
@@ -77,41 +79,14 @@ archive_path="${ARCHIVE_PATH:?set ARCHIVE_PATH}"
 job_name="${JOB_NAME:-${BUILD_CONTEXT_JOB_NAME:?set BUILD_CONTEXT_JOB_NAME}}"
 upload_mode="${BUILD_CONTEXT_UPLOAD_MODE:?set BUILD_CONTEXT_UPLOAD_MODE}"
 
-decode_b64() {
-	local value="$1"
-	if [[ -z "${value}" ]]; then
-		return 0
-	fi
-	base64 -d <<<"${value}"
-}
-
-get_s3_secret_field() {
-	local key="$1"
-	kubectl -n "$namespace" get secret "$s3_secret_name" -o "jsonpath={.data.${key}}" 2>/dev/null || true
-}
-
-load_s3_secret_for_local_upload() {
-	if [[ -z "${AWS_ACCESS_KEY_ID:-}" ]]; then
-		AWS_ACCESS_KEY_ID="$(decode_b64 "$(get_s3_secret_field AWS_ACCESS_KEY_ID)")"
-		export AWS_ACCESS_KEY_ID
-	fi
-	if [[ -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
-		AWS_SECRET_ACCESS_KEY="$(decode_b64 "$(get_s3_secret_field AWS_SECRET_ACCESS_KEY)")"
-		export AWS_SECRET_ACCESS_KEY
-	fi
-	if [[ -z "${S3_ENDPOINT_URL:-}" ]]; then
-		S3_ENDPOINT_URL="$(decode_b64 "$(get_s3_secret_field S3_ENDPOINT_URL)")"
-		export S3_ENDPOINT_URL
-	fi
-}
-
 upload_buildctx_with_local_aws() {
 	if ! command -v aws >/dev/null 2>&1; then
 		echo "Local build-context upload skipped: aws CLI is not available." >&2
 		return 127
 	fi
 
-	load_s3_secret_for_local_upload
+	k8s_secret_fill_unset_env "$namespace" "$s3_secret_name" \
+		AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY S3_ENDPOINT_URL
 	case "${S3_ENDPOINT_URL:-}" in
 		""|http://rook-*|https://rook-*|*.rook|*.rook/*)
 			S3_ENDPOINT_URL="${LOCAL_S3_ENDPOINT_URL:?set LOCAL_S3_ENDPOINT_URL}"

@@ -20,12 +20,8 @@ CVAT_STORAGE_OWNER="${CVAT_STORAGE_OWNER:-ordingj}"
 CVAT_STORAGE_ORG="${CVAT_STORAGE_ORG:-IHVCENIC}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-secret_value() {
-  local key="$1"
-  kubectl -n "${NAMESPACE}" get secret "${SECRET_NAME}" -o "jsonpath={.data.${key}}" |
-    python3 -c 'import base64, sys; print(base64.b64decode(sys.stdin.read()).decode(), end="")'
-}
+# shellcheck source=k8s/runtime/k8s_secret_values.sh
+source "${SCRIPT_DIR}/../../k8s/runtime/k8s_secret_values.sh"
 
 BACKEND_POD="$(
   kubectl -n "${NAMESPACE}" get pod \
@@ -38,10 +34,10 @@ if [[ -z "${BACKEND_POD}" ]]; then
   exit 1
 fi
 
-AWS_ACCESS_KEY_ID="$(secret_value AWS_ACCESS_KEY_ID)"
-AWS_SECRET_ACCESS_KEY="$(secret_value AWS_SECRET_ACCESS_KEY)"
+AWS_ACCESS_KEY_ID="$(k8s_secret_value "${NAMESPACE}" "${SECRET_NAME}" AWS_ACCESS_KEY_ID)"
+AWS_SECRET_ACCESS_KEY="$(k8s_secret_value "${NAMESPACE}" "${SECRET_NAME}" AWS_SECRET_ACCESS_KEY)"
 if [[ -z "${CVAT_S3_ENDPOINT_URL:-}" ]]; then
-  CVAT_S3_ENDPOINT_URL="$(secret_value S3_ENDPOINT_URL)"
+  CVAT_S3_ENDPOINT_URL="$(k8s_secret_value "${NAMESPACE}" "${SECRET_NAME}" S3_ENDPOINT_URL)"
 fi
 
 kubectl -n "${NAMESPACE}" exec -i "${BACKEND_POD}" -c cvat-backend -- env \

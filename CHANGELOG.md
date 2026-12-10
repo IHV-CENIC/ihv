@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Give Bash reads of Kubernetes Secret values one owner in `k8s/runtime/k8s_secret_values.sh`.
+  kubectl decodes each value with its go-template `base64decode` function, so no host needs a
+  local `base64` tool. The failure-log credential loader, the Splat storage environment, the
+  build-context upload, and the two CVAT scripts use it. Each script keeps its own switches and
+  failure policy. A test stops other shell scripts from decoding Secret values.
 - Read East file identities with 32 workers, not 8. The West writer waits one round trip across
   the country for each uncached East identity, so its proof load took 26.8 of the 48 minutes
   before the first batch. A read-only probe read 120 identities each second with 8 workers and

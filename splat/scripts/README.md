@@ -74,7 +74,8 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 - `load_yaml_env.sh`: import one YAML mapping into the current shell environment
 - `scene_env.sh`: source scene defaults from `configs/scene.yaml` or `SCENE_CONFIG_PATH`
 - `storage_env.sh`: source storage defaults from `configs/storage.yaml`, and load Ceph S3
-  credentials from Kubernetes only when the caller opts in
+  credentials through the shared `k8s/runtime/k8s_secret_values.sh` reader only when the caller
+  opts in
 - `scene_identity.sh`: config loading, bounded K8s naming, and required-environment validation
 
 ## Cluster runtime owners

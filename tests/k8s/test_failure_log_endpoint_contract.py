@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import re
 import subprocess
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 import yaml
 
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import (
+    write_executable,
+    write_kubectl_secret_fake,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -62,12 +64,11 @@ def test_external_diagnostics_select_public_peer_only_for_known_secret_endpoint(
     tmp_path, endpoint, incluster, override, expected
 ):
     """Retain explicit endpoints and in-cluster routing while repairing local uploads."""
-    import base64
-
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
-    encoded = base64.b64encode(endpoint.encode()).decode()
-    write_executable(fake_bin / "kubectl", f"#!/bin/sh\nprintf '%s' '{encoded}'\n")
+    write_kubectl_secret_fake(
+        fake_bin / "kubectl", {"demo-ns/s3-credentials": {"S3_ENDPOINT_URL": endpoint}}
+    )
     env = {
         "PATH": f"{fake_bin}:/usr/bin:/bin",
         "AWS_ACCESS_KEY_ID": "synthetic",
@@ -168,33 +169,27 @@ def test_manual_failure_log_inspection_reuses_the_shared_credential_owner() -> N
     assert "_b64dec()" not in source
 
 
-@pytest.mark.parametrize("busybox_flags", [False, True])
 def test_shared_credential_owner_maps_the_secret_endpoint_to_the_log_setting(
     tmp_path: Path,
-    busybox_flags: bool,
 ) -> None:
-    """Load the Secret endpoint into the failure-log namespace, not the generic one."""
+    """Load the Secret endpoint into the failure-log namespace, not the generic one.
+
+    kubectl decodes the values, so a host without a working ``base64`` tool still loads them.
+    """
 
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
-    write_executable(
+    write_kubectl_secret_fake(
         fake_bin / "kubectl",
-        "#!/usr/bin/env bash\n"
-        'case "$*" in\n'
-        "  *AWS_ACCESS_KEY_ID*) printf 'ZGVtby1hY2Nlc3M=' ;;\n"
-        "  *AWS_SECRET_ACCESS_KEY*) printf 'ZGVtby1zZWNyZXQ=' ;;\n"
-        "  *S3_ENDPOINT_URL*) printf 'aHR0cHM6Ly9sb2dzLmV4YW1wbGUudGVzdA==' ;;\n"
-        "esac\n",
+        {
+            "demo-ns/s3-credentials": {
+                "AWS_ACCESS_KEY_ID": "demo-access",
+                "AWS_SECRET_ACCESS_KEY": "demo-secret",
+                "S3_ENDPOINT_URL": "https://logs.example.test",
+            }
+        },
     )
-    if busybox_flags:
-        write_executable(
-            fake_bin / "base64",
-            f"#!{sys.executable}\n"
-            "import base64, sys\n"
-            "if sys.argv[1:] != ['-d']:\n"
-            "    raise SystemExit(2)\n"
-            "sys.stdout.buffer.write(base64.b64decode(sys.stdin.buffer.read()))\n",
-        )
+    write_executable(fake_bin / "base64", "#!/bin/sh\nexit 2\n")
     credentials = REPO_ROOT / "k8s/failure_logging/failure_log_k8s_credentials.sh"
     env = {"PATH": f"{fake_bin}:/usr/bin:/bin"}
 

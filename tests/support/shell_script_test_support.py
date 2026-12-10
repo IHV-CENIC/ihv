@@ -2,8 +2,41 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
+import sys
+from collections.abc import Mapping
 from pathlib import Path
+
+
+_KUBECTL_SECRET_FAKE = r"""
+import json
+import re
+import sys
+from pathlib import Path
+
+config = json.loads(Path(sys.argv[0] + ".json").read_text(encoding="utf-8"))
+args = sys.argv[1:]
+if config["log"]:
+    with open(config["log"], "a", encoding="utf-8") as log:
+        log.write(" ".join(args) + "\n")
+shape_ok = (
+    len(args) == 7 and args[0] == "-n" and args[2:4] == ["get", "secret"] and args[5] == "-o"
+)
+template = re.fullmatch(
+    r'go-template=\{\{with \.data\}\}\{\{with index \. "([^"]+)"\}\}'
+    r"\{\{base64decode \.\}\}\{\{end\}\}\{\{end\}\}",
+    args[-1] if args else "",
+)
+if not shape_ok or template is None:
+    print("unexpected kubectl call: " + " ".join(args), file=sys.stderr)
+    raise SystemExit(2)
+secret = config["secrets"].get(args[1] + "/" + args[4])
+if secret is None:
+    print('Error from server (NotFound): secrets "' + args[4] + '" not found', file=sys.stderr)
+    raise SystemExit(1)
+sys.stdout.write(secret.get(template.group(1), ""))
+"""
 
 
 def write_executable(path: Path, content: str) -> None:
@@ -74,3 +107,25 @@ def run_shell(
         text=True,
         env=env,
     )
+
+
+def write_kubectl_secret_fake(
+    path: Path,
+    secrets: Mapping[str, Mapping[str, str]],
+    *,
+    log: Path | None = None,
+) -> None:
+    """Write a kubectl double for the shared Secret value reader.
+
+    The double accepts only the ``get secret`` call with the go-template that
+    ``k8s/runtime/k8s_secret_values.sh`` sends. Like kubectl, it prints the decoded value,
+    prints nothing for a missing key, and exits 1 for a missing Secret. Any other call exits 2.
+
+    Args:
+        path: Destination executable path.
+        secrets: Plain data values for each Secret, keyed by ``namespace/name``.
+        log: Optional file that receives one line with the arguments of each call.
+    """
+    config = {"secrets": secrets, "log": None if log is None else str(log)}
+    Path(f"{path}.json").write_text(json.dumps(config), encoding="utf-8")
+    write_executable(path, f"#!{sys.executable}{_KUBECTL_SECRET_FAKE}")

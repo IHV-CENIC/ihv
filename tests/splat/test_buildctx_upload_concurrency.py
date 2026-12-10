@@ -27,6 +27,10 @@ def uploader(tmp_path: Path) -> tuple[list[str], dict[str, str], Path]:
         "load_yaml_env.sh",
     ):
         copy_executable(ROOT / "splat/scripts" / name, tmp_path / "splat/scripts" / name)
+    copy_executable(
+        ROOT / "k8s/runtime/k8s_secret_values.sh",
+        tmp_path / "k8s/runtime/k8s_secret_values.sh",
+    )
     for name in (
         "configs/build_context.yaml",
         "configs/build_context_archive.yaml",

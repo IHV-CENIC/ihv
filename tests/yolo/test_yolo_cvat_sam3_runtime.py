@@ -418,7 +418,10 @@ def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> N
     readme = (REPO_ROOT / "yolo" / "README.md").read_text()
 
     assert 'SECRET_NAME="${CVAT_CLI_SECRET:-cvat-cli-access}"' in script
-    assert 'CVAT_ACCESS_TOKEN="$(secret_value access-token)"' in script
+    assert (
+        'CVAT_ACCESS_TOKEN="$(k8s_secret_value "${NAMESPACE}" "${SECRET_NAME}" access-token)"'
+        in script
+    )
     assert 'server-host "${SERVER_HOST}"' in script
     assert 'organization_args=(--organization "${ORGANIZATION}")' in script
     assert "# Purpose: Run a CVAT CLI command" in script

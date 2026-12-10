@@ -57,6 +57,8 @@ Contains the scripts needed for failure log capture:
 - `k8s_failure_log_capture.sh` - Bash kubectl capture helpers for jobs, pods, and controllers
 - `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret lookup for missing S3
   credentials
+- `k8s/runtime/k8s_secret_values.sh` - Shared Bash reader that the credential lookup uses for
+  each Secret value
 - `failure_log_aws_upload.sh` - AWS CLI uploader for one captured bundle
 - `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
 - `k8s.failure_logging.failure_log_upload_settings` - Python-native S3 environment, credential,
