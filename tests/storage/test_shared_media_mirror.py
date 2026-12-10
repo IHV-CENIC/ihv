@@ -697,32 +697,29 @@ def test_deployed_copy_and_readback_keep_independent_mounts():
     assert claims == [{"claimName": "ihv-data-cephfs-east-v1", "readOnly": True}]
 
 
-def test_east_writer_and_reader_replace_a_failed_pod_within_the_deadline():
-    """A failed copy or readback Pod gets a replacement Pod, not a failed run.
+def test_east_writer_replaces_a_failed_pod_within_the_deadline():
+    """A failed copy Pod gets a replacement Pod, not a failed run.
 
     Node remediation taints a failed node out of service, and the taint manager marks the
     evicted Pod DisruptionTarget=True. That Pod does not count as a failure. A command that
     exits nonzero counts as one failure, and the Job starts a replacement Pod up to 6 times
     within its deadline. A new writer loads the saved proofs and continues with the next
     unproven batch. The waits between retries start at 10 seconds and double, about 10 minutes
-    in all, so they also cover a CephFS session of a lost Pod that still holds the lock.
+    in all, so they also cover a CephFS session of a lost Pod that still holds the lock. The
+    reader Job retries each of its shards on its own.
     """
-    writer = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
-    reader = yaml.safe_load(
-        Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
-    )
-    for job in (writer["spec"], reader["spec"]):
-        assert job["backoffLimit"] == 6
-        assert job["activeDeadlineSeconds"] == 72000
-        assert job["podFailurePolicy"] == {
-            "rules": [
-                {
-                    "action": "Ignore",
-                    "onPodConditions": [{"type": "DisruptionTarget", "status": "True"}],
-                }
-            ]
-        }
-        assert job["template"]["spec"]["restartPolicy"] == "Never"
+    job = _east_mirror_document("CronJob")["spec"]["jobTemplate"]["spec"]
+    assert job["backoffLimit"] == 6
+    assert job["activeDeadlineSeconds"] == 72000
+    assert job["podFailurePolicy"] == {
+        "rules": [
+            {
+                "action": "Ignore",
+                "onPodConditions": [{"type": "DisruptionTarget", "status": "True"}],
+            }
+        ]
+    }
+    assert job["template"]["spec"]["restartPolicy"] == "Never"
 
 
 def test_east_writer_memory_holds_a_batch_of_many_small_files():

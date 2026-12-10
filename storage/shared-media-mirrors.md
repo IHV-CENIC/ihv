@@ -53,16 +53,15 @@ one large file. The file limit keeps the memory of the comparison near 0.2 GiB, 
 file adds about 2 KB. Set `--proof-batch-seconds` or `--proof-batch-files` to change a limit. A
 relay run checks each pass as one batch. After each batch, the worker adds the new proofs to
 `.ihv-mirror/proofs.jsonl`. A run that stops at its deadline keeps the proofs of its finished
-batches, and the next run checks only the other files. The East writer and reader Jobs start a
-replacement Pod after a failure, up to 6 times within the deadline. A replacement writer loads
-the saved proofs and continues with the next unproven batch. The waits between retries start at
-10 seconds and double, about 10 minutes in all, so a replacement also waits out the CephFS
-session of a lost Pod that still holds the destination lock. A Pod that node remediation evicts
-does not count as a failure. A damaged line ends the proof store, and the run checks the files
-of the later lines again. If the store header is invalid, the run uses no stored proofs and
-checks every file. The independent reader still reads every destination file against the
-receipt. To make the next run check one destination file again, change its modification time
-with `touch`.
+batches, and the next run checks only the other files. The East writer Job starts a replacement
+Pod after a failure, up to 6 times within the deadline. A replacement writer loads the saved
+proofs and continues with the next unproven batch. The waits between retries start at 10
+seconds and double, about 10 minutes in all, so a replacement also waits out the CephFS session
+of a lost Pod that still holds the destination lock. A Pod that node remediation evicts does
+not count as a failure. A damaged line ends the proof store, and the run checks the files of
+the later lines again. If the store header is invalid, the run uses no stored proofs and checks
+every file. The independent reader still reads every destination file against the receipt. To
+make the next run check one destination file again, change its modification time with `touch`.
 
 A run does not read an unchanged West file again after its proof exists. The proofs protect
 against changed files and media errors, but not against a person who writes to the East claim
@@ -199,6 +198,15 @@ The reader mounts only its destination, read-only. It has no West mount, storage
 API token. It verifies the pinned receipt, every selected file's size and complete SHA-256
 checksum, and the recorded directories. A successful copy command or matching file count is
 insufficient for this gate.
+
+The East reader is an Indexed Job of 32 Pods. With `--shard-count`, each Pod reads only the
+receipt paths whose SHA-256 gives its `JOB_COMPLETION_INDEX`, so the 32 Pods read each path
+once. Each Pod still checks the format of the whole receipt. A failed Pod repeats only its
+share, up to 3 times. Four Pods run at a time with 8 checkers each. On December 10, probes on
+an East node read the claim at 68 to 74 MB/s with 32 readers. A full read of 8.9 TB thus takes
+about 25 to 37 hours, so the Job deadline is 48 hours. The reader Pods hold the shared lock,
+and the writer takes the lock without a wait. Keep the writer schedule suspended until the
+reader Job ends. The gate passes only when every index completes for the same receipt digest.
 
 After the independent reader passes, verify the original CronJob identity and complete
 specification. Change only its suspended state. Preserve the 10:13 UTC schedule, limits, source

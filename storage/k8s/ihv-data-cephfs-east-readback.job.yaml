@@ -7,8 +7,13 @@ metadata:
     app.kubernetes.io/name: ihv-data-mirror-east-readback
     app.kubernetes.io/part-of: ihv-data-protection
 spec:
-  # The reader only reads, so a failed Pod gets a replacement that reads again.
-  backoffLimit: 6
+  # The East pool reads about 70 MB/s with 32 readers, so one read of the 8.9 TB receipt takes
+  # about 25 to 37 hours. Each of the 32 Pods reads the receipt paths of its completion index.
+  # Four Pods with 8 checkers each give 32 readers. A failed Pod repeats only its share.
+  completionMode: Indexed
+  completions: 32
+  parallelism: 4
+  backoffLimitPerIndex: 3
   # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
   podFailurePolicy:
     rules:
@@ -16,7 +21,7 @@ spec:
         onPodConditions:
           - type: DisruptionTarget
             status: "True"
-  activeDeadlineSeconds: 72000
+  activeDeadlineSeconds: 172800
   ttlSecondsAfterFinished: 604800
   template:
     spec:
@@ -34,14 +39,14 @@ spec:
         - name: readback
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:12e1e7096463f6c8bd11ae7abb7012c2f0e7872e170cb8e8995e8e81cc7a60e8
           imagePullPolicy: IfNotPresent
-          command: [python3, -B, /opt/ihv/shared_media_mirror.py, verify]
+          command: [python3, -B, /opt/ihv/shared_media_mirror.py, verify, --shard-count, "32"]
           resources:
             requests:
-              cpu: "2"
+              cpu: 500m
               memory: 2Gi
               ephemeral-storage: 1Gi
             limits:
-              cpu: "2"
+              cpu: 500m
               memory: 2Gi
               ephemeral-storage: 1Gi
           securityContext:

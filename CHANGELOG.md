@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- The East reader now reads the receipt in 32 shards. Probes on an East node read the claim at
+  68 to 74 MB/s with 32 readers, so one read of the 8.9 TB receipt takes about 25 to 37 hours,
+  more than the old 20-hour deadline. `shared_media_mirror.py verify --shard-count N` reads the
+  receipt paths whose SHA-256 gives the Pod's `JOB_COMPLETION_INDEX`. The reader manifest is an
+  Indexed Job of 32 completions, 4 at a time, with 3 retries for each index and a 48-hour
+  deadline.
+  [Read rate](tmp/tasks/dev/backup-retries-1210/README.md#east-read-rate-for-the-readback)
 - The second simplify/docs pass ended after 25 slices. The full gate passed at `281bfea8`.
   `make lint` passed with mypy on 1,365 files. `make test` gave 8,271 passed and 9 skipped,
   then 175 Dagster tests passed. `make test-dagster` gave 175 passed. `TODO.md` records four

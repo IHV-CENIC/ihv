@@ -86,13 +86,18 @@ done.
   which save file proofs in each batch. The manual run can publish the first receipt at about
   22:00 UTC on December 10 to 00:15 UTC on December 11.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
-  - [WAIT] Choose how the independent reader checks the East receipt. Probes on an East node
-    read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer also read
-    East. A full read of the 8.9 TB receipt needs about 25 to 67 hours. The reader Job has a
-    20-hour deadline, and its shared lock stops the daily writer, so a full readback cannot
-    pass as it is.
+  - [/] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
+    schedule suspended until the reader Job ends, as the user chose on December 10. Probes on
+    an East node read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer
+    also read East. One read of the 8.9 TB receipt thus takes about 25 to 37 hours.
     [Read rate](tmp/tasks/dev/backup-retries-1210/README.md#east-read-rate-for-the-readback)
-    Wait: the user's decision.
+    - [x] Add `--shard-count` to the reader. Each Pod reads the receipt paths of its completion
+          index, and a failed Pod repeats only its share, up to 3 times. Four Pods run at a
+          time with 8 checkers each, and the Job deadline is 48 hours.
+          [Shards](tmp/tasks/dev/east-readback-shards-1210/README.md)
+    - [ ] Build the s3-mirror image with the shards and pin it on the East writer and reader.
+    - [ ] Start the reader when the manual run publishes its receipt. Unsuspend the writer
+          schedule only after the reader Job completes.
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
