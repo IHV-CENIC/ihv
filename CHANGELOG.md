@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Staged the sorter and image-archive publisher contexts from source lists. A list entry that
+  ends in `/` now stages a whole folder. Each Dockerfile has a `<name>-sources.list` beside it,
+  and a test checks that a `COPY` line reaches each entry. The contexts no longer carry the
+  unused `requirements.txt`, and the publisher no longer carries five unused `common/` modules.
+  Image contents do not change.
 - Stopped the WAL receipt check before its Job deadline. On December 9 two runs reached the
   300-second deadline, and Kubernetes deleted their Pods with the logs. The check now stops
   after 240 seconds with a result line and exits 1. Each S3 request has 2 attempts of at most

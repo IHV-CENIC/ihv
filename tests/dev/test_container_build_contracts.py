@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shlex
 import subprocess
 
 import pytest
@@ -12,6 +13,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
 DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/dagster/k8s/dagster-sources.list"
+SORTER_SOURCES = REPOSITORY_ROOT / "ingestion/sorter/k8s/sort-unsorted-sources.list"
 
 
 def test_dagster_copies_the_operator_cli_batch_transport() -> None:
@@ -123,20 +125,52 @@ def test_service_image_build_contexts_stage_every_shared_installer() -> None:
     """Keep the canonical in-cluster contexts aligned with Dockerfile COPY inputs."""
 
     dagster_sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
-    sorter_builder = (REPOSITORY_ROOT / "k8s/images/build_support_image_in_k8s.sh").read_text(
-        encoding="utf-8"
-    )
+    sorter_sources = SORTER_SOURCES.read_text(encoding="utf-8").splitlines()
 
     for installer_name in ("install_aws_cli.sh", "install_exiftool.sh"):
         assert f"dev/install/{installer_name}" in dagster_sources
-        assert (
-            'k8s_image_stage_source_file "${root}" "${tmpdir}/context" '
-            f'"dev/install/{installer_name}"' in sorter_builder
+        assert f"dev/install/{installer_name}" in sorter_sources
+    assert "dev/install/install_rclone.sh" in sorter_sources
+
+
+@pytest.mark.parametrize(
+    "dockerfile",
+    [
+        "ingestion/dagster/k8s/Dockerfile.dagster",
+        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+        "k8s/images/Dockerfile.image-archive-publisher",
+    ],
+)
+def test_each_source_list_entry_reaches_its_image(dockerfile: str) -> None:
+    """Each listed path exists, and a directory COPY or its own COPY takes it into the image.
+
+    The list sits beside its Dockerfile as ``<name>-sources.list``, which is the name the
+    support builder derives. Entries are sorted and unique. A staged path that no COPY
+    reaches would only bloat the context.
+    """
+    dockerfile_path = REPOSITORY_ROOT / dockerfile
+    name = dockerfile_path.name.removeprefix("Dockerfile.")
+    source_list = dockerfile_path.parent / f"{name}-sources.list"
+    entries = source_list.read_text(encoding="utf-8").splitlines()
+    copied = [
+        source
+        for line in dockerfile_path.read_text(encoding="utf-8").splitlines()
+        if line.startswith("COPY ") and "--from=" not in line
+        for source in [t for t in shlex.split(line)[1:-1] if not t.startswith("--")]
+    ]
+
+    assert entries == sorted(set(entries))
+    for entry in entries:
+        path = REPOSITORY_ROOT / entry
+        assert path.is_dir() if entry.endswith("/") else path.is_file(), entry
+    assert [
+        entry
+        for entry in entries
+        if not any(
+            entry == source or (source.endswith("/") and entry.startswith(source))
+            for source in copied
         )
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/instal'
-        'l_rclone.sh"'
-    ) in sorter_builder
+    ] == []
 
 
 def test_dagster_uses_rasterio_wheels_without_gdal_build_headers() -> None:

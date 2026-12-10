@@ -85,6 +85,11 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     asset_owner = (repo_root / "k8s/failure_logging/failure_logging_asset_paths.sh").read_text(
         encoding="utf-8"
     )
+    sorter_sources = set(
+        (repo_root / "ingestion/sorter/k8s/sort-unsorted-sources.list")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
 
     assert "COPY common/ /work/repo/common/" in dockerfile
     assert "COPY k8s/ /work/repo/k8s/" in dockerfile
@@ -99,22 +104,13 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "common/io/json_helpers.py" in asset_owner
     assert "k8s/failure_logging/send_k8s_failure_alert.py" in asset_owner
     assert "psycopg2-binary>=2.9.12,<3" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_cli.py"'
-        in build_script
-    )
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/nume'
-        'ric_values.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/text'
-        '_values.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/time'
-        '_helpers.py"'
-    ) in build_script
+    assert {
+        "storage/s3/",
+        "common/values/numeric_values.py",
+        "common/values/text_values.py",
+        "common/values/time_helpers.py",
+        "map/postgres/postgres_json.py",
+    } <= sorter_sources
     assert "test -f /work/repo/common/io/subprocess_helpers.py" in dockerfile
     assert "COPY mcp/src/ihv/" not in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
@@ -125,10 +121,6 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         in dockerfile
     )
     assert "COPY ingestion/ /work/repo/ingestion/" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postg'
-        'res_json.py"'
-    ) in build_script
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "ingestion" / "sorter" / "k8s" / template_name).read_text(
             encoding="utf-8"

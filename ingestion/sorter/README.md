@@ -196,6 +196,12 @@ boundary query. It packages the sorter plus its shared common, GIS, and map-inge
 The `PYTHONPATH=/work/repo` value selects those image-owned packages. The Job mounts no source
 ConfigMap.
 
+[sort-unsorted-sources.list](k8s/sort-unsorted-sources.list) names the files and folders that
+the build context holds. A path that ends in `/` names a whole folder. To add a shared module
+to the image, add its path to that list. A `COPY` line in `Dockerfile.sort-unsorted` must also
+copy that path into the image. The builder also adds the failure-logging Python modules that
+`k8s/failure_logging/failure_logging_asset_paths.sh` lists.
+
 ## Routing Inputs
 
 - Unsorted media root: `CEPHFS_SOURCE_PATH`, defaulting to `IHV_UPLOAD/_unsorted`

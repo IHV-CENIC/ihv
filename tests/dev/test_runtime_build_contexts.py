@@ -182,6 +182,17 @@ NOTEBOOK_CONTEXTS = {
             "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
             "ingestion/sorter/scan_discovery_policy.py",
         ),
+        pytest.param(
+            "sorter",
+            "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+            "k8s/failure_logging/send_k8s_failure_alert.py",
+            id="sorter-failure-logging",
+        ),
+        (
+            "publisher",
+            "k8s/images/Dockerfile.image-archive-publisher",
+            "k8s/images/publish_image_archive.sh",
+        ),
     ],
 )
 def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, required):
@@ -202,7 +213,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         "ingestion/dagster/build_dagster_image_in_k8s.sh"
         if component == "dagster"
         else "k8s/images/build_support_image_in_k8s.sh"
-        if component in {"sorter"}
+        if component in {"sorter", "publisher"}
         else "k8s/images/build_runtime_image_in_k8s.sh"
     )
     env["DOCKERFILE"] = dockerfile

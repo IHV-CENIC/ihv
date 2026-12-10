@@ -15,12 +15,19 @@ set -euo pipefail
 #
 # Set BUILD_CONTEXT_OUTPUT to a new path to export the context without upload or publication.
 #
+# Build inputs: the context holds the Dockerfile plus each file and folder that its source
+# list names. The list sits beside the Dockerfile as <name>-sources.list. For example, the
+# builder stages sort-unsorted-sources.list for Dockerfile.sort-unsorted. The sorter context
+# also gets the failure-logging Python modules that
+# k8s/failure_logging/failure_logging_asset_paths.sh lists.
+#
 # Optional environment:
 #   K8S_NAMESPACE            Namespace for upload/build Jobs (default: ihv-cenic)
 #   REGISTRY_REPO            Destination registry repo prefix
 #   IMAGE_NAME               Destination image name (default: ihv-sort-unsorted)
 #   TAG                      Published image tag (default: yyyymmdd-hhmmss)
 #   DOCKERFILE               Dockerfile path in the build context (default: ingestion/sorter/k8s/Dockerfile.sort-unsorted)
+#                            Its source list must exist unless BUILD_CONTEXT_INPUT is set.
 #   S3_SECRET_NAME           Secret used for S3 build-context upload
 #   S3_CONTEXT_BUCKET        Bucket for the temporary build-context tarball
 #   S3_CONTEXT_KEY_PREFIX    S3 key prefix for the uploaded build-context tarball
@@ -57,13 +64,15 @@ k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
 k8s_image_require_cmd tar
 
+dockerfile_name="${DOCKERFILE##*/}"
+source_list="${DOCKERFILE%/*}/${dockerfile_name#Dockerfile.}-sources.list"
 if [[ -z "${BUILD_CONTEXT_INPUT:-}" ]]; then
     [[ -f "${root}/${DOCKERFILE}" ]] || {
         echo "Missing Dockerfile: ${root}/${DOCKERFILE}" >&2
         exit 2
     }
-    [[ -f "${root}/requirements.txt" ]] || {
-        echo "Missing requirements.txt" >&2
+    [[ -f "${root}/${source_list}" ]] || {
+        echo "Missing source list: ${root}/${source_list} (Dockerfile.<name> reads <name>-sources.list beside it)" >&2
         exit 2
     }
 fi
@@ -95,53 +104,15 @@ if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
     archive_path="${BUILD_CONTEXT_INPUT}"
 else
     archive_path="${tmpdir}/support-context.tgz"
-    mkdir -p "${tmpdir}/context"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "requirements.txt"
-    mkdir -p "${tmpdir}/context/$(dirname "${DOCKERFILE}")"
     k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${DOCKERFILE}"
-    mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/storage" "${tmpdir}/context/dev"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/environment.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/numeric_values.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/time_helpers.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/subprocess_helpers.py"
-    if [[ "${DOCKERFILE}" == "k8s/images/Dockerfile.image-archive-publisher" ]]; then
-        mkdir -p "${tmpdir}/context/k8s/images"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/images/publish_image_archive.sh"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/images/publish_image_directory_chunks.sh"
-    fi
+    k8s_image_stage_source_list "${root}" "${tmpdir}/context" "${root}/${source_list}"
     if [[ "${DOCKERFILE}" == "ingestion/sorter/k8s/Dockerfile.sort-unsorted" ]]; then
-        # shellcheck source=./failure_logging_asset_paths.sh
+        # The sorter also carries the failure-logging Python modules. Their owner lists them.
+        # shellcheck source=../failure_logging/failure_logging_asset_paths.sh
         source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
-        mkdir -p \
-            "${tmpdir}/context/GIS" \
-            "${tmpdir}/context/map"
-        cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
-        cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postgres_json.py"
-        cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_aws_cli.sh"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_exiftool.sh"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_rclone.sh"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/numeric_values.py"
-        cp -R "${root}/storage/s3/." "${tmpdir}/context/storage/s3/"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/diagnostics/nextcloud_temp_files.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_cli.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_object_metadata.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_uri.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/text_values.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/geographic_distance.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/summary_values.py"
-        mkdir -p "${tmpdir}/context/k8s"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/incluster_runtime.py"
-            while IFS= read -r relative_path; do
-            case "${relative_path}" in
-            *.py)
-                k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${relative_path}"
-                ;;
-            esac
-        done < <(failure_logging_asset_paths)
+        failure_logging_asset_paths | grep '\.py$' >"${tmpdir}/failure-logging-python.list"
+        k8s_image_stage_source_list "${root}" "${tmpdir}/context" \
+            "${tmpdir}/failure-logging-python.list"
     fi
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
     find "${tmpdir}/context" -type f -name '*.pyc' -delete

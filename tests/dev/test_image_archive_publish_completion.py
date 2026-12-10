@@ -76,7 +76,9 @@ def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     publisher_dockerfile = Path("k8s/images/Dockerfile.image-archive-publisher").read_text(
         encoding="utf-8"
     )
-    mcp_builder = Path("k8s/images/build_support_image_in_k8s.sh").read_text(encoding="utf-8")
+    publisher_sources = Path("k8s/images/image-archive-publisher-sources.list").read_text(
+        encoding="utf-8"
+    )
 
     assert 'IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${' in chunked_publisher
     assert 'IMAGE_PUBLISH_REQUEST_TIMEOUT="${IMAGE_PUBLISH_REQUEST_TIMEOUT:-600}"' in (
@@ -97,7 +99,7 @@ def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     assert "jq -r '.config.digest, .layers[].digest'" in chunked_publisher
     assert "publish-image-directory-chunks" in publisher_dockerfile
     assert "dnf install --assumeyes jq-1.8.1-3.fc43" in publisher_dockerfile
-    assert "publish_image_directory_chunks.sh" in mcp_builder
+    assert "k8s/images/publish_image_directory_chunks.sh" in publisher_sources.splitlines()
 
 
 def _render_build_template(path: Path) -> str:

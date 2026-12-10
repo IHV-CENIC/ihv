@@ -140,14 +140,21 @@ k8s_image_stage_source_file() {
     cp "${root}/${relative_path}" "${context}/${relative_path}"
 }
 
-# Stage every file that one source list names, so the list is the image's shared-file closure.
+# Stage every path that one source list names, so the list declares the image's build inputs.
 # Args: $1 is the checkout root, $2 the context root, and $3 a list with one relative path per line.
-# Notes: The first file that cannot be staged stops the loop and returns its status. A last
-#   line without a newline still counts, so no named file is silently left out.
+# Notes: A path that ends in / names a folder. The helper copies that folder whole, with its
+#   current contents. The first path that cannot be staged stops the loop and returns its
+#   status. A last line without a newline still counts, so no named path is silently left out.
 k8s_image_stage_source_list() {
     local root="$1" context="$2" list="$3" relative_path
     while IFS= read -r relative_path || [[ -n "${relative_path}" ]]; do
-        k8s_image_stage_source_file "${root}" "${context}" "${relative_path}" || return $?
+        case "${relative_path}" in
+            */)
+                mkdir -p "${context}/${relative_path}" || return $?
+                cp -R "${root}/${relative_path}." "${context}/${relative_path}" || return $?
+                ;;
+            *) k8s_image_stage_source_file "${root}" "${context}" "${relative_path}" || return $? ;;
+        esac
     done <"${list}"
 }
 
