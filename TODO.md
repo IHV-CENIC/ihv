@@ -500,6 +500,11 @@ done.
         install it on `ihv-sort-unsorted-nightly` at 17:59 UTC on December 10.
   - [WAIT] Record the first nightly sorter run on `0310908c`. Wait: the 09:00 UTC run on
     December 11.
+  - [x] Pin the influx runtime image `29f39360` from pipeline 97102 on the three watchdog
+        CronJobs in `nrp-thingsboard`. Live from 18:13 UTC on December 10. The bridge needs the
+        user's approval.
+  - [WAIT] Record the first watchdog runs on `29f39360`. Wait: the 18:37 UTC runs on
+    December 10.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check

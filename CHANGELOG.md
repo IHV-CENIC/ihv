@@ -10,6 +10,11 @@
   repeats its check.
 - `regional-s3-artifacts-central` now runs the s3-mirror build from `398ca247`, so its repair
   uses the shared exact-version checks. The live CronJob took the same pin on December 10.
+- The InfluxDB watchdog and the Central and West snapshot checks run
+  `ihv-influx-runtime@sha256:29f39360…`, built by pipeline 97102 with the simplify-pass code. A
+  smoke Job imported all 12 runtime modules. The bridge Deployment stays on its digest, because
+  a restart interrupts a production writer.
+  [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#5-influx-runtime)
 - The nightly sorter runs `ihv-sort-unsorted@sha256:0310908c…`, built by pipeline 97100 with
   the simplify-pass code. The `SORTER_IMAGE` default holds the new digest, and the installer
   changed only the image on `ihv-sort-unsorted-nightly`. A smoke Job ran the sorter help and
