@@ -17,7 +17,9 @@ regional checks and add restore cleanup.
 watchdog programs. It uses the repository-approved Python base and pins the observed
 application dependencies. `Dockerfile.restore` contains the restore drill and pins InfluxDB
 2.9.1 for hashed-token metadata compatibility. Its CLI retains the qualified 2.8.0 binary.
-`image-sources.list` supplies the shared cluster builder with the required files.
+`image-sources.list` supplies the shared cluster builder with the required files. It leaves out
+`historical_forward.py`, which operators stream into the bridge container through standard
+input.
 
 ## Build
 
@@ -39,10 +41,10 @@ Regional checks have separate mounts and schedules. The bridge uses `Recreate` t
 writers from running during a rollout. This causes a short bridge pause. The stored watermark
 lets the new Pod resume its work.
 
-Save the current workload manifests before deployment. Verify each new image before deleting
-its source ConfigMap. Run the restore drill against read-only backup mounts and temporary local
-database files. Run the standby reconciler with `DRY_RUN=true` for its first check. Call
-watchdog checks without its reporting functions when testing without sending alerts.
+Save the current workload manifests and verify each new image before deployment. Run the
+restore drill against read-only backup mounts and temporary local database files. Run the
+standby reconciler with `DRY_RUN=true` for its first check. Call watchdog checks without its
+reporting functions when testing without sending alerts.
 
 The bridge and standby-reconciliation job prefer West compute. The standby database retains its
 independent regional placement. The read proxy has a separate scheduling patch that preserves

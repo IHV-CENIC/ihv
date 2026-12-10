@@ -305,8 +305,10 @@ playback, and source-boundary workflows.
 `map.postgres.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field
 Capture and live-catalog writers.
 
-`storage.s3.s3_client` likewise owns typed botocore configuration and boto3 client
-construction. Field Capture retains explicit credential and presigning policy.
+`storage.s3.s3_client` likewise owns typed botocore configuration and boto3 client construction
+for Map services, Field Capture, and ingestion. Field Capture retains explicit credential and
+presigning policy. Some standalone operator scripts still build their own clients. Examples are
+the recovery, YOLO, and upload tools and the Field Capture CORS setup script.
 
 `ingestion.sensors` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
 event/uplink writes, and bounded Influx history reconstruction.

@@ -1078,7 +1078,7 @@ command reads canonical field coordinates and altitude directly from PostGIS.
 Recommended workflow:
 
 Run dashboard command modules from the repository root with canonical package entrypoints:
-`python3 -m dashboard.<module>` for coordinate tools and
+`python3 -m sensors.inventory.<module>` for coordinate tools and
 `python3 -m sensors.thingsboard.<module>` for ThingsBoard tools. Direct file execution is not
 supported.
 

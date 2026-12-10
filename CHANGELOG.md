@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Corrected three stale claims in the guides. The dashboard guide now gives
+  `sensors.inventory.<module>` for coordinate tools. The InfluxDB runtime guide says why
+  `image-sources.list` leaves out `historical_forward.py` and drops a retired ConfigMap step.
+  The Map guide limits the `storage.s3.s3_client` ownership claim to Map services, Field
+  Capture, and ingestion.
 - Folded `k8s/jobs/kubectl_job_commands.py` into `common.io.kubectl`. The ODM Batch adapter,
   the Job retry command, and the data-protection Job check now use the shared runner. They read
   the exit status from `KubectlError`. Every kubectl command line stays the same. The Dagster
