@@ -8,7 +8,7 @@ RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.84.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
 CVAT_PUBLIC_HOST="${CVAT_PUBLIC_HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
-CVAT_DATABASE_SCRIPTS_IMAGE="${CVAT_DATABASE_SCRIPTS_IMAGE-gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4b4f458f4e3519746b2c7703150e28e491202a3d58012876819f4cc03dcb9ce5}"
+CVAT_DATABASE_SCRIPTS_IMAGE="${CVAT_DATABASE_SCRIPTS_IMAGE:-gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4b4f458f4e3519746b2c7703150e28e491202a3d58012876819f4cc03dcb9ce5}"
 # The direct gateway combines SAM3 interactive annotation with parked YOLO26
 # detector services. Native function building is intentionally unsupported;
 # repository-owned images use the shared in-cluster archive publisher.
@@ -86,12 +86,10 @@ helm pull "${CHART_REF}" \
   --untardir "${CHART_WORKDIR}"
 
 python3 "${YOLO_DIR}/cvat/cvat_backend_storage.py" "${CHART_WORKDIR}/cvat"
-if [[ -n "${CVAT_DATABASE_SCRIPTS_IMAGE:-}" ]]; then
-  script_values="${CHART_WORKDIR}/database-scripts.json"
-  python3 "${YOLO_DIR}/cvat/cvat_database_scripts.py" "${CHART_WORKDIR}/cvat" \
-    "${CVAT_DATABASE_SCRIPTS_IMAGE}" > "${script_values}"
-  values_args+=(-f "${script_values}")
-fi
+script_values="${CHART_WORKDIR}/database-scripts.json"
+python3 "${YOLO_DIR}/cvat/cvat_database_scripts.py" "${CHART_WORKDIR}/cvat" \
+  "${CVAT_DATABASE_SCRIPTS_IMAGE}" > "${script_values}"
+values_args+=(-f "${script_values}")
 
 # The upstream chart always joins the backend image and tag with a colon. This deployment pins
 # the complete custom backend reference by digest, so remove that join from every backend

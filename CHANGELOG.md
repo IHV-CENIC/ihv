@@ -18,6 +18,13 @@
 
 ## 2026-12-09
 
+- Stopped the CVAT chart from creating its three script ConfigMaps. The deploy now turns
+  `cvat-redis-scripts`, `cvat-redis-health`, and `cvat-clickhouse-scripts` into Helm partials.
+  The script guard and the checksum annotations still read them. Thus Redis and ClickHouse do
+  not restart for this change. A render of the pinned 2.84.0 chart differs only by the three
+  ConfigMaps. The empty `CVAT_DATABASE_SCRIPTS_IMAGE` rollback to those ConfigMaps is gone. The
+  live keys matched the archive, so the three ConfigMaps were deleted at 18:02 PST. Redis and
+  ClickHouse stayed ready.
 - Archived the 55 live code ConfigMaps from the December 9 survey in
   [k8s/archive/configmaps/2026-12-09/](k8s/archive/configmaps/2026-12-09/README.md). Each
   ConfigMap has a record of its metadata and the checksum and Git blob ID of each key. The

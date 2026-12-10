@@ -18,6 +18,11 @@ REDIS_HEALTH = (
     "ping_readiness_local_and_master",
     "ping_readiness_master",
 )
+REDIS_GROUPS = (
+    ("start-scripts", "scripts", "redis-start", ("start-master",)),
+    ("health", "health", "redis-health", REDIS_HEALTH),
+)
+CLICKHOUSE_GROUPS = (("scripts", "scripts", "clickhouse", ("setup",)),)
 
 
 def _install_scripts(
@@ -42,7 +47,7 @@ def _install_scripts(
             raise ValueError(f"Unexpected chart volume in {template}: {volume}")
         guard = [
             "{{- $scriptData := (include (print $.Template.BasePath "
-            f'"/{suffix}-configmap.yaml") '
+            f'"/_{suffix}-configmap.yaml") '
             f"{context} | fromYaml).data }}}}\n"
         ]
         mount_path = f"/bootstrap/{volume}"
@@ -88,6 +93,28 @@ def _install_scripts(
     }
 
 
+def _hide_script_configmaps(templates: Path, suffixes: tuple[str, ...]) -> None:
+    """Turn the chart's script ConfigMaps into partials that only `include` renders.
+
+    Helm leaves a template whose name starts with an underscore out of the release. The script
+    guard and the chart's checksum annotations still include it, so their values stay the same,
+    but the release no longer creates a ConfigMap that holds code.
+    """
+    for path in templates.rglob("*.yaml"):
+        text = path.read_text()
+        changed = text
+        for suffix in suffixes:
+            changed = changed.replace(
+                f'"/{suffix}-configmap.yaml"', f'"/_{suffix}-configmap.yaml"'
+            )
+        if changed != text:
+            path.write_text(changed)
+    for suffix in suffixes:
+        (templates / f"{suffix}-configmap.yaml").rename(
+            templates / f"_{suffix}-configmap.yaml"
+        )
+
+
 def prepare_database_scripts(chart: Path, image: str) -> dict:
     """Patch only the temporary chart and return its init-container values."""
     if not re.fullmatch(
@@ -97,20 +124,22 @@ def prepare_database_scripts(chart: Path, image: str) -> dict:
         raise ValueError("Use a digest-pinned operations image for CVAT database scripts")
     redis = chart / "charts/redis/templates/master/application.yaml"
     clickhouse = chart / "charts/clickhouse/templates/statefulset.yaml"
-    redis_text, redis_install = _install_scripts(
-        redis,
-        image,
-        ".",
-        (
-            ("start-scripts", "scripts", "redis-start", ("start-master",)),
-            ("health", "health", "redis-health", REDIS_HEALTH),
-        ),
-    )
+    redis_text, redis_install = _install_scripts(redis, image, ".", REDIS_GROUPS)
     clickhouse_text, clickhouse_install = _install_scripts(
-        clickhouse, image, "$", (("scripts", "scripts", "clickhouse", ("setup",)),)
+        clickhouse, image, "$", CLICKHOUSE_GROUPS
     )
+    hidden = (
+        (redis.parents[1], tuple(group[1] for group in REDIS_GROUPS)),
+        (clickhouse.parent, tuple(group[1] for group in CLICKHOUSE_GROUPS)),
+    )
+    for templates, suffixes in hidden:
+        for suffix in suffixes:
+            if not (templates / f"{suffix}-configmap.yaml").is_file():
+                raise ValueError(f"Missing chart script ConfigMap in {templates}: {suffix}")
     redis.write_text(redis_text)
     clickhouse.write_text(clickhouse_text)
+    for templates, suffixes in hidden:
+        _hide_script_configmaps(templates, suffixes)
     return {
         "redis": {"master": {"initContainers": [redis_install]}},
         "clickhouse": {"initContainers": [clickhouse_install]},

@@ -551,8 +551,9 @@ select a different published digest.
 
 The CVAT deploy uses the pinned operations image for Redis startup and health scripts and
 ClickHouse setup. The deploy checks the rendered chart scripts against the package. The init
-containers verify the files before they copy them. Set `CVAT_DATABASE_SCRIPTS_IMAGE` to an
-empty value to use the retained script ConfigMaps during rollback.
+containers verify the files before they copy them. The chart's script ConfigMaps become Helm
+partials, so the release keeps their checksums but creates no ConfigMap that holds code.
+`CVAT_DATABASE_SCRIPTS_IMAGE` can select a different published digest.
 
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1
 CPU and 2 GiB. The server backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself
