@@ -16,6 +16,7 @@ CONFIG_VOLUME = """        - name: config
           configMap:
             name: {{ include "jupyterhub.hub.fullname" . }}
 """
+CHART_FILES = '  {{- (.Files.Glob "files/hub/*").AsConfig | nindent 2 }}\n'
 INIT_CONTAINERS = """      {{- with .Values.hub.initContainers }}
       initContainers:
         {{- . | toYaml | nindent 8 }}
@@ -24,7 +25,7 @@ INIT_CONTAINERS = """      {{- with .Values.hub.initContainers }}
 
 
 def prepare_chart(chart: Path, image: str) -> None:
-    """Move the chart's two Python files to a dedicated image-backed volume."""
+    """Move the chart's two Python files out of the hub ConfigMap and into an image volume."""
     if not re.fullmatch(
         r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-operations@sha256:[a-f0-9]{64}",
         image,
@@ -67,17 +68,7 @@ def prepare_chart(chart: Path, image: str) -> None:
     }
     changes = {
         CONFIG_VOLUME: CONFIG_VOLUME
-        + "            items:\n"
-        + "              {{- $hubConfig := "
-        + '(include (print .Template.BasePath "/hub/configmap.yaml") '
-        + """. | fromYaml).data }}
-              {{- range $key, $_ := $hubConfig }}
-              {{- if not (has $key (list "jupyterhub_config.py" "z2jh.py")) }}
-              - key: {{ $key | quote }}
-                path: {{ $key | quote }}
-              {{- end }}
-              {{- end }}
-        - name: chart-scripts
+        + """        - name: chart-scripts
           emptyDir:
             sizeLimit: 1Mi
 """,
@@ -96,14 +87,18 @@ def prepare_chart(chart: Path, image: str) -> None:
         )
 
     deployment = chart / "templates/hub/deployment.yaml"
+    configmap = chart / "templates/hub/configmap.yaml"
     text = deployment.read_text()
-    for old, new in changes.items():
-        if text.count(old) != 1:
+    config_text = configmap.read_text()
+    for template, old in [(text, old) for old in changes] + [(config_text, CHART_FILES)]:
+        if template.count(old) != 1:
             raise ValueError(
                 f"Unexpected JupyterHub chart template near {old.splitlines()[0]}"
             )
+    for old, new in changes.items():
         text = text.replace(old, new)
     deployment.write_text(text)
+    configmap.write_text(config_text.replace(CHART_FILES, ""))
 
 
 if __name__ == "__main__":

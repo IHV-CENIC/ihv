@@ -308,8 +308,9 @@ notebooks/scripts/deploy_jupyterhub.sh
 ```
 
 The deploy loads the chart's two Python files from the pinned operations image. It checks the
-files against the pinned chart before the upgrade. Set `JUPYTERHUB_SCRIPTS_IMAGE` to an empty
-value to use the retained source ConfigMap during rollback.
+files against the pinned chart before the upgrade. The `hub` ConfigMap holds only settings,
+because the deploy removes the two files from the chart's ConfigMap template.
+`JUPYTERHUB_SCRIPTS_IMAGE` can select a different published digest.
 
 After an upgrade, confirm the hub rollout with:
 

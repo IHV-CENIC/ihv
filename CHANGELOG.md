@@ -18,6 +18,11 @@
 
 ## 2026-12-09
 
+- The `hub` ConfigMap no longer holds `jupyterhub_config.py` and `z2jh.py`, which the hub takes
+  from the pinned operations image. The deploy now removes the file glob from the chart's
+  ConfigMap template and the key filter from the volume. The new checksum restarts the hub once
+  at the next deploy. The empty `JUPYTERHUB_SCRIPTS_IMAGE` rollback is gone. At 18:04 PST the
+  live keys matched the archive and left the ConfigMap. The running hub stayed healthy.
 - Stopped the CVAT chart from creating its three script ConfigMaps. The deploy now turns
   `cvat-redis-scripts`, `cvat-redis-health`, and `cvat-clickhouse-scripts` into Helm partials.
   The script guard and the checksum annotations still read them. Thus Redis and ClickHouse do

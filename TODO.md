@@ -345,7 +345,7 @@ done.
   [Inventory](tmp/tasks/dev/configmap-code-inventory-1209/README.md)
   - [x] Stop the CVAT chart from rendering its three Redis and ClickHouse script ConfigMaps,
         and remove the `CVAT_DATABASE_SCRIPTS_IMAGE` rollback.
-  - [ ] Stop the JupyterHub chart from rendering `jupyterhub_config.py` and `z2jh.py` into the
+  - [x] Stop the JupyterHub chart from rendering `jupyterhub_config.py` and `z2jh.py` into the
         `hub` ConfigMap.
   - [ ] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap in the runner
         post-renderer.

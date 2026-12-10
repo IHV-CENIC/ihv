@@ -29,6 +29,11 @@ DEPLOYMENT = """      volumes:
             - mountPath: /usr/local/etc/jupyterhub/config/
               name: config
 """
+CONFIGMAP = """data:
+  {{- include "jupyterhub.name-templates" . | nindent 2 }}
+  {{- (.Files.Glob "files/hub/*").AsConfig | nindent 2 }}
+  checksum_hook-image-puller: {{ include "checksum" . | quote }}
+"""
 
 
 @pytest.fixture
@@ -37,6 +42,7 @@ def chart(tmp_path: Path) -> Path:
     deployment = tmp_path / "templates/hub/deployment.yaml"
     deployment.parent.mkdir(parents=True)
     deployment.write_text(DEPLOYMENT)
+    (tmp_path / "templates/hub/configmap.yaml").write_text(CONFIGMAP)
     source = tmp_path / "files/hub"
     source.mkdir(parents=True)
     for script in ("jupyterhub_config", "z2jh"):
@@ -53,11 +59,32 @@ def test_moves_only_the_code_mounts(chart: Path) -> None:
         "mountPath: /usr/local/etc/jupyterhub/config/\n              name: config"
         in deployment
     )
-    assert 'has $key (list "jupyterhub_config.py" "z2jh.py")' in deployment
+    assert (
+        'configMap:\n            name: {{ include "jupyterhub.hub.fullname" . }}\n'
+        "        - name: chart-scripts\n" in deployment
+    )
     assert "with .Values.hub.initContainers" in deployment
     assert IMAGE in deployment
     for script in ("jupyterhub_config", "z2jh"):
         assert hashlib.sha256((SCRIPTS / script).read_bytes()).hexdigest() in deployment
+
+
+def test_hub_configmap_keeps_only_settings(chart: Path) -> None:
+    """Leave the chart's Python files out of the hub ConfigMap."""
+    prepare_chart(chart, IMAGE)
+    configmap = (chart / "templates/hub/configmap.yaml").read_text()
+    assert "files/hub" not in configmap
+    assert "jupyterhub.name-templates" in configmap
+    assert "checksum_hook-image-puller" in configmap
+
+
+def test_refuses_changed_configmap_template_before_any_change(chart: Path) -> None:
+    """Reject a moved file glob before editing either template."""
+    configmap = chart / "templates/hub/configmap.yaml"
+    configmap.write_text(CONFIGMAP.replace("files/hub/*", "files/hub/*.py"))
+    with pytest.raises(ValueError, match="Unexpected JupyterHub chart template"):
+        prepare_chart(chart, IMAGE)
+    assert (chart / "templates/hub/deployment.yaml").read_text() == DEPLOYMENT
 
 
 def test_refuses_moved_mount_or_changed_script(chart: Path) -> None:
