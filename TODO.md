@@ -51,6 +51,10 @@ done.
     CronJob only after the reader Job completes. If the run fails, it unsuspends at once.
     [First batches](tmp/tasks/dev/backup-retries-1210/README.md#first-batches-of-manual-1210)
     and [batches to 15:38 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-1538-utc)
+    By 22:03 UTC it checked 1,123.9 GB. The large files after 19:27 UTC read at about 9 MB each
+    second, so the run can end near 02:55 UTC, close to the deadline. A deadline loses only the
+    batch in progress, and the 10:13 UTC CronJob run continues from the saved proofs.
+    [Batches to 22:03 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-2203-utc)
     Wait: the end of the run.
   - [x] Limit the work that a failure or a deadline loses. A batch now ends before its
         estimated read time passes 30 minutes: 10 milliseconds for each file plus 1 second for
