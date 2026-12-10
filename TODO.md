@@ -8,6 +8,16 @@ done.
 
 ### Urgent
 
+<!-- working-on: Retry a failed backup run automatically until it completes -->
+
+- [/] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
+  `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for the
+  next schedule or a manual run. Give each backup that is safe to rerun a replacement Pod
+  within its existing deadline. Keep a failed attempt from pruning older copies.
+  - [ ] Retry the East mirror writer and reader up to 6 times. A new writer Pod loads the saved
+        proofs and continues with the next unproven batch.
+  - [ ] Retry the other daily backups that are safe to rerun.
+
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
@@ -309,6 +319,13 @@ done.
     namespace access cannot do. Wait: the user's decision.
 
 ### Maintenance
+
+- [ ] Move code out of the remaining live ConfigMaps. ConfigMaps carry only parameters, as the
+      Kubernetes ConfigMap guidance describes. The December 9 survey found 55 code ConfigMaps:
+      one live CronJob mount, five Helm chart ConfigMaps, four finished-Job mounts, and 45
+      unmounted ones. Four repo sources still create code ConfigMaps. Back up each ConfigMap
+      and keep code that git lacks as an exact record before deletion.
+      [Inventory](tmp/tasks/dev/configmap-code-inventory-1209/README.md)
 
 - [ ] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
       kept behavior, so the running images stay correct until then. The
