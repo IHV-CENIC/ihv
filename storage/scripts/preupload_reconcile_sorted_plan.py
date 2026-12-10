@@ -1,16 +1,22 @@
-"""Load sorted-prefix corrections and write local alignment audit reports."""
+"""Plan local sorted-prefix moves for the pre-upload reconciler.
+
+This module reads the applied sorted-prefix corrections from a mismatch report, lists the local
+sorted files, plans one move for each file under a moved prefix, and writes the plan audit.
+``preupload_reconcile_sorted`` runs the plan.
+"""
 
 from __future__ import annotations
 
 import csv
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from common.io.json_helpers import load_json_object
+from storage.s3.s3_object_metadata import (
+    is_ignored_s3_object_path as _is_ignored_s3_object_path,
+)
 from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
-
-from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
 
 
 @dataclass(frozen=True)
@@ -19,6 +25,33 @@ class PrefixMove:
 
     source_prefix: str
     destination_prefix: str
+
+
+@dataclass(frozen=True)
+class ObjectEntry:
+    """One local file entry relative to the canonical SORTED root."""
+
+    relative_path: str
+
+
+PLAN_ACTION = "move"
+
+
+@dataclass(frozen=True)
+class MovePlan:
+    """Describe one planned move of a local sorted-media file.
+
+    Attributes:
+        source: Local source path for the current file.
+        destination: Local destination path under the moved prefix.
+        reason: Human-readable explanation written to audit outputs.
+        s3_relative_path: Canonical S3-relative path of the destination.
+    """
+
+    source: Path
+    destination: Path
+    reason: str
+    s3_relative_path: str
 
 
 def load_prefix_moves_from_report(
@@ -127,7 +160,92 @@ def s3_uri_to_relative_prefix(uri: str, *, bucket: str, root_prefix: str) -> str
     return key[len(root_prefix) :].strip("/")
 
 
-def write_plan_csv(path: Path, plans: Sequence[_MovePlan]) -> None:
+def list_local_entries(root: Path) -> list[ObjectEntry]:
+    """Scan the local sorted tree into relative file entries.
+
+    Args:
+        root: Local ``SORTED`` folder to scan.
+
+    Returns:
+        One entry for each file that the S3 inventory does not ignore.
+    """
+
+    entries: list[ObjectEntry] = []
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root).as_posix()
+        if _is_ignored_s3_object_path(relative):
+            continue
+        entries.append(ObjectEntry(relative))
+    return entries
+
+
+def matching_prefix_move(
+    relative_path: str,
+    prefix_moves: Sequence[PrefixMove],
+) -> PrefixMove | None:
+    """Return the deepest matching prefix move for a relative local path.
+
+    Args:
+        relative_path: Local file path relative to the sorted root.
+        prefix_moves: Candidate prefix moves. The deepest source prefix wins.
+
+    Returns:
+        The first source prefix that contains `relative_path`, or `None` when no move applies.
+    """
+
+    ordered_moves = sorted(
+        prefix_moves,
+        key=lambda item: len(PurePosixPath(item.source_prefix).parts),
+        reverse=True,
+    )
+    for prefix_move in ordered_moves:
+        source = prefix_move.source_prefix
+        if relative_path == source or relative_path.startswith(source + "/"):
+            return prefix_move
+    return None
+
+
+def plan_prefix_alignment(
+    local_root: Path,
+    local_entries: Sequence[ObjectEntry],
+    prefix_moves: Sequence[PrefixMove],
+) -> list[MovePlan]:
+    """Plan local moves from applied S3 sorted-prefix corrections.
+
+    Args:
+        local_root: Local `SORTED` folder used to resolve source and destination paths.
+        local_entries: Local file entries relative to `local_root`.
+        prefix_moves: Applied sorted-prefix moves loaded from a correction report.
+
+    Returns:
+        Move plans for local files whose relative paths still live under a moved source prefix.
+    """
+
+    plans: list[MovePlan] = []
+    for local in local_entries:
+        prefix_move = matching_prefix_move(local.relative_path, prefix_moves)
+        if prefix_move is None:
+            continue
+        suffix = local.relative_path[len(prefix_move.source_prefix) :].lstrip("/")
+        destination_relative = "/".join(
+            part for part in [prefix_move.destination_prefix, suffix] if part
+        )
+        if destination_relative == local.relative_path:
+            continue
+        plans.append(
+            MovePlan(
+                local_root / local.relative_path,
+                local_root / destination_relative,
+                "matched by applied S3 sorted-prefix correction",
+                destination_relative,
+            )
+        )
+    return plans
+
+
+def write_plan_csv(path: Path, plans: Sequence[MovePlan]) -> None:
     """Write alignment plans to a CSV audit file.
 
     Args:
@@ -145,35 +263,38 @@ def write_plan_csv(path: Path, plans: Sequence[_MovePlan]) -> None:
         for plan in plans:
             writer.writerow(
                 {
-                    "action": plan.action,
+                    "action": PLAN_ACTION,
                     "source": str(plan.source),
-                    "destination": str(plan.destination or ""),
+                    "destination": str(plan.destination),
                     "reason": plan.reason,
-                    "s3_relative_path": plan.s3_relative_path or "",
+                    "s3_relative_path": plan.s3_relative_path,
                 }
             )
 
 
-def action_counts(plans: Iterable[_MovePlan]) -> dict[str, int]:
-    """Count planned actions by action name.
+def action_counts(plans: Sequence[MovePlan]) -> dict[str, int]:
+    """Count the planned moves for the reconcile report.
 
     Args:
         plans: Alignment plans to summarize.
 
     Returns:
-        Counts keyed by each plan's action name in first-seen order.
+        The move count keyed by the plan action, or an empty mapping for no plans.
     """
 
-    counts: dict[str, int] = {}
-    for plan in plans:
-        counts[plan.action] = counts.get(plan.action, 0) + 1
-    return counts
+    return {PLAN_ACTION: len(plans)} if plans else {}
 
 
 __all__ = [
+    "PLAN_ACTION",
+    "MovePlan",
+    "ObjectEntry",
     "PrefixMove",
     "action_counts",
+    "list_local_entries",
     "load_prefix_moves_from_report",
+    "matching_prefix_move",
+    "plan_prefix_alignment",
     "prefix_move_from_report_sync",
     "s3_uri_to_relative_prefix",
     "write_plan_csv",

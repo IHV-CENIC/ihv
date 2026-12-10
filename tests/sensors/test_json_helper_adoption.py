@@ -106,7 +106,7 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
     "ingestion/sensors/merge_backfill_reports.py",
     "ingestion/sorter/scan_inventory_reports.py",
-    "storage/scripts/align_local_sorted_to_s3_report.py",
+    "storage/scripts/preupload_reconcile_sorted_plan.py",
     "storage/scripts/preupload_reconcile_unsorted_report.py",
 )
 

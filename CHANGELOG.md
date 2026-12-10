@@ -40,6 +40,12 @@
   December 10. Dagster stopped from 19:06 to 19:17 UTC and from 19:21 to 19:26 UTC.
   [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster) and
   [run failures](tmp/tasks/dev/dagster-odm-batch-fail-1210/README.md)
+- The Mac nightly pre-upload reconciler plans its sorted-prefix moves in one module,
+  `storage/scripts/preupload_reconcile_sorted_plan.py`. It replaces the five
+  `align_local_sorted_to_s3_*` modules. A plan is always a move, so `MovePlan` lost the other
+  action names and optional fields of the retired manual command. The plan CSV and the plan
+  counts stay the same. The installer copies the new file, so the Mac needs one more installer
+  run. Review actions still write their `align_local_sorted_to_s3_plan-*` and `_moves-*` files.
 - The InfluxDB watchdog and the Central and West snapshot checks run
   `ihv-influx-runtime@sha256:29f39360…`, built by pipeline 97102 with the simplify-pass code. A
   smoke Job imported all 12 runtime modules. The bridge Deployment stays on its digest, because

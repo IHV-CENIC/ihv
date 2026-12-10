@@ -1,8 +1,7 @@
 """Apply report-driven local sorted-prefix reconciliation before backup upload.
 
-This module owns applied mismatch-report interpretation and local prefix-plan execution. It
-uses the inventory, planning, and report helpers in the ``align_local_sorted_to_s3_*``
-modules.
+This module runs the local prefix plan. ``preupload_reconcile_sorted_plan`` reads the applied
+mismatch report and plans the moves.
 """
 
 from __future__ import annotations
@@ -10,12 +9,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
-from .align_local_sorted_to_s3_inventory import list_local_entries as _list_local_entries
-from .align_local_sorted_to_s3_planning import plan_prefix_alignment as _plan_prefix_alignment
-from .align_local_sorted_to_s3_report import (
+from .preupload_reconcile_sorted_plan import (
+    MovePlan as _MovePlan,
     action_counts as _action_counts,
+    list_local_entries as _list_local_entries,
     load_prefix_moves_from_report as _load_prefix_moves_from_report,
+    plan_prefix_alignment as _plan_prefix_alignment,
     write_plan_csv as _write_plan_csv,
 )
 from .local_files import prune_empty_directories as _prune_empty_directories
@@ -112,8 +111,6 @@ def apply_sorted_move_plans_with_rclone(
     command_runner = runner or _run_command
     rows: list[_MoveResult] = []
     for plan in plans:
-        if plan.action != "move" or plan.destination is None:
-            continue
         destination = plan.destination
         if destination.exists():
             relative = plan.source.relative_to(sorted_root)

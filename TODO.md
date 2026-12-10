@@ -457,12 +457,20 @@ done.
       pre-upload reconciler keeps the shared contracts, inventory, matching, planning, and
       report modules. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
 
-- [ ] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names that
-      match their only user, the Mac nightly pre-upload reconciler, or move them into
-      `preupload_reconcile_sorted.py`. This changes the file list in
-      `storage/macos/install_macos_support.sh`, so the Mac must run the installer again. That
-      run also leaves the old copy of `align_local_sorted_to_s3_folder_structure.py` in place,
-      because the installer does not remove old files. Nothing imports that copy.
+- [WAIT] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names
+  that match their only user, the Mac nightly pre-upload reconciler. Wait: the Mac installer
+  run in the subtask.
+  - [x] Merge the five modules into `storage/scripts/preupload_reconcile_sorted_plan.py`.
+        `preupload_reconcile_sorted.py` runs the plan, and the installer copies the new file. A
+        plan is always a move, so `MovePlan` lost the other action names, the optional fields,
+        and the skip branch of the retired manual command. The plan CSV and the plan counts
+        stay the same. The review-action plan and moves files keep their
+        `align_local_sorted_to_s3_` names.
+  - [WAIT] Run `storage/macos/install_macos_support.sh` on the Mac again, so the nightly upload
+    gets `preupload_reconcile_sorted_plan.py`. Until then the Mac runs its installed copies,
+    which stay consistent with each other. The installer does not remove old files, so the five
+    old modules and `align_local_sorted_to_s3_folder_structure.py` stay there. Nothing imports
+    them. Wait: our installer run on the Mac.
 
 - [x] Replace the one-off `k8s/diagnostics` incident scripts. The read-only Prometheus audits
       run as query sets through `prometheus_query.py`, and `prometheus_rule_health.py` checks

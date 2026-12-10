@@ -65,7 +65,7 @@ def test_operational_modules_do_not_restore_local_s3_uri_parsers() -> None:
     for relative_path in (
         "ingestion/sorter/runtime_s3.py",
         "GIS/scripts/ugcs_route_sources.py",
-        "storage/scripts/align_local_sorted_to_s3_inventory.py",
+        "storage/scripts/preupload_reconcile_sorted_plan.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "def parse_s3_uri" not in source

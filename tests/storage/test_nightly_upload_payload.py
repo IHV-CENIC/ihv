@@ -59,7 +59,7 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "preupload_reconcile_sorted.py",
         "preupload_reconcile_local.py",
         "preupload_reconcile_rclone.py",
-        "align_local_sorted_to_s3_contracts.py",
+        "preupload_reconcile_sorted_plan.py",
         "nightly_upload_state.py",
         "upload_baseline_plan.py",
         "local_operation_lock.py",

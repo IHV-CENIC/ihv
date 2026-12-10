@@ -1,4 +1,4 @@
-"""Tests for sorted-mismatch report prefix move loading."""
+"""Tests for the sorted-prefix plan of the pre-upload reconciler."""
 
 from __future__ import annotations
 
@@ -8,50 +8,114 @@ from pathlib import Path
 
 import pytest
 
-from storage.scripts import align_local_sorted_to_s3_report as report_owner
-from storage.scripts.align_local_sorted_to_s3_contracts import MovePlan
-from storage.scripts.align_local_sorted_to_s3_report import (
+from storage.scripts import preupload_reconcile_sorted_plan as plan_owner
+from storage.scripts.preupload_reconcile_sorted_plan import (
+    MovePlan,
+    ObjectEntry,
     PrefixMove,
     action_counts,
+    list_local_entries,
     load_prefix_moves_from_report,
+    matching_prefix_move,
+    plan_prefix_alignment,
     prefix_move_from_report_sync,
     s3_uri_to_relative_prefix,
     write_plan_csv,
 )
 
 
-REPORT_PARSER = (
-    Path(__file__).parents[2] / "storage/scripts/align_local_sorted_to_s3_report.py"
-)
+REPO_ROOT = Path(__file__).parents[2]
+REPORT_PARSER = REPO_ROOT / "storage/scripts/preupload_reconcile_sorted_plan.py"
 
 
-def test_report_owner_exposes_prefix_input_and_plan_output_operations() -> None:
-    """The report owner publishes its complete direct input and audit-output surface."""
+def test_plan_owner_exposes_the_complete_plan_surface() -> None:
+    """One module owns the report input, inventory, planning, and plan audit output."""
 
-    assert report_owner.__all__ == [
+    assert plan_owner.__all__ == [
+        "PLAN_ACTION",
+        "MovePlan",
+        "ObjectEntry",
         "PrefixMove",
         "action_counts",
+        "list_local_entries",
         "load_prefix_moves_from_report",
+        "matching_prefix_move",
+        "plan_prefix_alignment",
         "prefix_move_from_report_sync",
         "s3_uri_to_relative_prefix",
         "write_plan_csv",
     ]
-    assert "MovePlan" not in report_owner.__dict__
+    assert MovePlan.__module__ == plan_owner.__name__
+
+
+def test_retired_alignment_modules_stay_removed() -> None:
+    """The manual alignment command and its per-concern modules do not come back."""
+
+    scripts = REPO_ROOT / "storage/scripts"
+    assert sorted(path.name for path in scripts.glob("align_local_sorted_to_s3*.py")) == []
+
+
+def test_local_inventory_includes_block_and_non_block_sorted_folders(tmp_path: Path) -> None:
+    """CREEK and OFFICE are peers of BLOCKS, and ignored system files stay out."""
+
+    sorted_root = tmp_path / "IHV/SORTED"
+    for relative_path in (
+        "BLOCKS/H4/set/image.jpg",
+        "BLOCKS/H4/set/.DS_Store",
+        "CREEK/set/creek.jpg",
+        "OFFICE/set/office.jpg",
+    ):
+        path = sorted_root / relative_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"image")
+
+    assert sorted(list_local_entries(sorted_root), key=lambda entry: entry.relative_path) == [
+        ObjectEntry("BLOCKS/H4/set/image.jpg"),
+        ObjectEntry("CREEK/set/creek.jpg"),
+        ObjectEntry("OFFICE/set/office.jpg"),
+    ]
+
+
+def test_matching_prefix_move_respects_path_boundaries() -> None:
+    """Prefix moves should match full path segments, not same-prefix siblings."""
+
+    prefix_moves = [PrefixMove("Cd/2025-12-15/mini/images", "Ce/2025-12-15/mini/images")]
+
+    assert matching_prefix_move("Cd/2025-12-15/mini/images/DJI_0001.JPG", prefix_moves)
+    assert (
+        matching_prefix_move(
+            "Cd/2025-12-15/mini/images-extra/DJI_0001.JPG",
+            prefix_moves,
+        )
+        is None
+    )
+
+
+def test_prefix_move_planning_rewrites_paths_under_a_moved_prefix() -> None:
+    """Rewrite each entry under a renamed prefix and keep the rest of its path."""
+
+    entries = [ObjectEntry("Cd/2025-12-15/mini/images/DJI_0001.JPG")]
+    prefix_moves = [PrefixMove("Cd/2025-12-15/mini/images", "Ce/2025-12-15/mini/images")]
+
+    [plan] = plan_prefix_alignment(Path("."), entries, prefix_moves)
+
+    assert plan.source.as_posix() == "Cd/2025-12-15/mini/images/DJI_0001.JPG"
+    assert plan.destination.as_posix() == "Ce/2025-12-15/mini/images/DJI_0001.JPG"
 
 
 def test_plan_csv_and_action_counts_preserve_audit_contract(tmp_path: Path) -> None:
-    """Moved audit helpers retain stable counts, columns, and empty-value rendering."""
+    """The plan audit keeps its CSV columns and its move count for the reconcile report."""
 
     plans = [
-        MovePlan("move", Path("old.jpg"), Path("new.jpg"), "matched", "new.jpg"),
-        MovePlan("unmatched", Path("other.jpg"), None, "no unique S3 target"),
-        MovePlan("move", Path("third.jpg"), Path("final.jpg"), "matched", "final.jpg"),
+        MovePlan(Path("old.jpg"), Path("new.jpg"), "matched", "new.jpg"),
+        MovePlan(Path("third.jpg"), Path("final.jpg"), "matched", "final.jpg"),
     ]
     output = tmp_path / "reports" / "plan.csv"
 
     write_plan_csv(output, plans)
 
-    assert action_counts(plans) == {"move": 2, "unmatched": 1}
+    assert action_counts(plans) == {"move": 2}
+    assert action_counts([]) == {}
     with output.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert rows == [
@@ -61,13 +125,6 @@ def test_plan_csv_and_action_counts_preserve_audit_contract(tmp_path: Path) -> N
             "destination": "new.jpg",
             "reason": "matched",
             "s3_relative_path": "new.jpg",
-        },
-        {
-            "action": "unmatched",
-            "source": "other.jpg",
-            "destination": "",
-            "reason": "no unique S3 target",
-            "s3_relative_path": "",
         },
         {
             "action": "move",

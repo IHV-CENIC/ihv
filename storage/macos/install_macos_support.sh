@@ -226,11 +226,7 @@ macos_install_nightly_payload() {
         scripts/preupload_reconcile_unsorted_report.py \
         scripts/preupload_reconcile_local.py \
         scripts/preupload_reconcile_rclone.py \
-        scripts/align_local_sorted_to_s3_contracts.py \
-        scripts/align_local_sorted_to_s3_inventory.py \
-        scripts/align_local_sorted_to_s3_matching.py \
-        scripts/align_local_sorted_to_s3_planning.py \
-        scripts/align_local_sorted_to_s3_report.py
+        scripts/preupload_reconcile_sorted_plan.py
     do
         cp "${MACOS_INSTALL_REPO_ROOT}/storage/${package_file}" \
             "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"
@@ -242,7 +238,7 @@ macos_install_nightly_payload() {
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock_stores.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/align_local_sorted_to_s3_contracts.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload_reconcile_sorted_plan.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3/s3_cli.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3/s3_object_metadata.py" || \

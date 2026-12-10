@@ -646,10 +646,11 @@ runs write matched plan and script artifacts with UTC timestamps and numeric col
 for example `align_local_sorted_to_s3_plan-20260624T153000Z-001.json` and
 `align_local_sorted_to_s3_moves-20260624T153000Z-001.sh`.
 
-The pre-upload reconciler uses the `align_local_sorted_to_s3_*` modules. The contracts module
-keeps the immutable `MovePlan`. The inventory module lists the local files. The matching module
-finds the applied prefix move for each file, and the planning module plans its move. The report
-module reads the correction report and writes the CSV and count audit output.
+The pre-upload reconciler plans sorted-prefix moves in `preupload_reconcile_sorted_plan.py`. It
+reads the applied prefix moves from the correction report and lists the local files. Then it
+plans one move for each file under a moved prefix and writes the CSV and count audit output.
+`preupload_reconcile_sorted.py` runs the plan with `rclone`. The plan and moves file names
+above keep their `align_local_sorted_to_s3_` start, because review actions write those files.
 
 ### Manual S3 → CephFS trigger
 
