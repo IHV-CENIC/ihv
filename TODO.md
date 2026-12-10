@@ -202,7 +202,9 @@ done.
   03:00 UTC every second day and loses its log, so read the log before the next restart, at
   03:00 UTC on December 11. The restart on December 9 lost a log from a time with no user
   server.
-  [Check](tmp/tasks/dev/waits-check-1209/README.md#hub-culler-log-at-the-december-9-restart)
+  [Check](tmp/tasks/dev/waits-check-1209/README.md#hub-culler-log-at-the-december-9-restart) At
+  15:39 UTC on December 10 the log had no user server since 03:05 UTC on December 9.
+  [Log check](tmp/tasks/dev/waits-check-1210/README.md#hub-log-before-the-december-11-restart)
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
@@ -311,7 +313,10 @@ done.
     reported 14 alerts. Replica 0 held the `thingsboard-timescaledb-0` memory alert as pending,
     because a 75-second gap in its memory samples at 09:01 UTC started the timer again. The
     other two sources held it as firing. At 00:46 UTC on December 9, all three reported the
-    same 14 alerts. [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
+    same 14 alerts. At 15:40 UTC on December 10, replica 0 held the CPU underuse alert of the
+    East writer as pending, and the other two sources as firing. The two replicas saw the ratio
+    pass 0.20 in different minutes.
+    [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
