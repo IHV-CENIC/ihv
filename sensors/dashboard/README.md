@@ -1428,7 +1428,7 @@ ATMOS 41, and Apogee UV in
 [influxdb-live-recovery.json](../../tmp/tasks/sensors/chirpstack/evidence/influxdb-live-recovery.json).
 This result excludes EM300-DI, which has no IHV deployment. In August 2026 its active uplinks
 bypassed the configured application. The project accepted that route split and plans no
-reconciliation. Removal of its live registration and integrations needs the user's approval.
+reconciliation. Removal of its live registration and integrations needs our approval.
 
 The earlier authorized least-privilege token-creation attempt failed safely: the operator
 session can resolve the `ihv` bucket and list the authorization surface, but creation returns

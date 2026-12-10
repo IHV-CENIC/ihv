@@ -51,10 +51,10 @@ done.
         and restore local tool settings. All four passed on December 7, and task `13` kept its
         saved annotations. [Browser checks](TRIALS.md#sam3-text-prompts-december-7)
 
-- [WAIT] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 the
-  user chose the newest stable versions. Upgrade in this order, so each step has one cause for
-  a regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image. All
-  version steps are done. Wait: the user's approval to delete CVAT task `42`.
+- [WAIT] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 we
+  chose the newest stable versions. Upgrade in this order, so each step has one cause for a
+  regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image. All version
+  steps are done. Wait: our approval to delete CVAT task `42`.
   - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
         Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
         Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On
@@ -84,7 +84,7 @@ done.
         tasks `13` and `41` kept their annotation digests.
         [Rollout and acceptance evidence](../tmp/tasks/yolo/cvat-284-1207/README.md)
   - [WAIT] Delete CVAT task `42`, which the import acceptance made. It holds one test frame and
-    one test polygon. Wait: the user's approval to delete the task.
+    one test polygon. Wait: our approval to delete the task.
   - [x] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
         Dockerfiles use only a version tag. Both now pin the digest that the 2.84.0 builds
         used. [Digest evidence](../tmp/tasks/yolo/cvat-284-1207/base-digests.md)
@@ -175,12 +175,12 @@ done.
         the upgrade. Helm revision 42 applied it, and the server moved from `fiona8-1` to
         `k8s-haosu-07`.
 
-- [x] Move the CVAT semantic worker to the December 7 SAM3 image, because the user chose the
-      newest stable versions. `GPU_IMAGE` now pins `sam3-jupyterhub@sha256:28c38cc1` (CUDA 13,
-      Python 3.14), the SAM3 profile image. The runtime archive `sam3-runtime-2345a4ad` needs
-      no rebuild, but it imports `pkg_resources`, which Setuptools 82.0.0 removed. The worker
-      now installs `setuptools==81.0.0`. On one segment the new image matched the old image
-      with a mean IoU of 0.9967 over 11 labels. The launcher `99871c17` runs since 14:11 UTC on
+- [x] Move the CVAT semantic worker to the December 7 SAM3 image, because we chose the newest
+      stable versions. `GPU_IMAGE` now pins `sam3-jupyterhub@sha256:28c38cc1` (CUDA 13, Python
+      3.14), the SAM3 profile image. The runtime archive `sam3-runtime-2345a4ad` needs no
+      rebuild, but it imports `pkg_resources`, which Setuptools 82.0.0 removed. The worker now
+      installs `setuptools==81.0.0`. On one segment the new image matched the old image with a
+      mean IoU of 0.9967 over 11 labels. The launcher `99871c17` runs since 14:11 UTC on
       December 7. [Evidence](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md)
 
 - [WAIT] Remove the `setuptools==81.0.0` pin from the semantic GPU worker in
@@ -191,7 +191,7 @@ done.
   still imports it in `sam3/model_builder.py`.
 
 - [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
-  annotation workflow. Wait: the user's decision to deploy a new service.
+  annotation workflow. Wait: our decision to deploy a new service.
   - [WAIT] Select and pin stable application and Helm chart versions. Configure persistent
     storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore. Connect
     the required S3 source paths with read-only access. Wait: the decision above.

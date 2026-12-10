@@ -17,10 +17,10 @@ LoRaWAN frame and passes it to the LA66 for transmission without added bytes. Ko
 ordinary LoRaWAN traffic and keeps its current forwarding path. The initial live ATMOS test
 passes; continuous deployment and broader limits are tracked below.
 
-Downlinks are deferred under the user's October 21 direction. OTAA completion, network
-acknowledgments and relayed downlinks are not acceptance gates for this phase. Use an already
-joined sensor with unconfirmed uplinks for the first bench test. Existing direct downlinks may
-continue, but this work does not depend on them.
+Downlinks are deferred under our October 21 direction. OTAA completion, network acknowledgments
+and relayed downlinks are not acceptance gates for this phase. Use an already joined sensor
+with unconfirmed uplinks for the first bench test. Existing direct downlinks may continue, but
+this work does not depend on them.
 
 The vendor wrapped relay remains reference code. Its matching receiver processing is not a
 requirement imposed by transparent uplink forwarding. Stock P2P v1.2.4 group zero now provides

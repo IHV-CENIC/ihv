@@ -20,10 +20,10 @@ from a canonical path or positive GPS sample counts inside a field boundary. Tho
 include transit footage. Disjoint GPS extents remain visible for review. Route names, GPS
 extents and field membership do not prove visual overlap.
 
-The user reports sensor-area flights since about May, at about 5–10 meters and a camera angle
-of about 30 degrees. Most tracks follow rows. Some use cross-grid or perpendicular tracks.
-Insta360 captures cover the sensor rows and two or three rows on either side. These are capture
-context, not verified measurements for each file.
+We report sensor-area flights since about May, at about 5–10 meters and a camera angle of about
+30 degrees. Most tracks follow rows. Some use cross-grid or perpendicular tracks. Insta360
+captures cover the sensor rows and two or three rows on either side. These are capture context,
+not verified measurements for each file.
 
 The initial altitude screen uses a maximum takeoff-relative height below 50 meters. Relative
 height is not terrain clearance. Negative relative heights can occur below takeoff. Missing
@@ -56,12 +56,12 @@ recording link. Defaults allow a gap of at most two seconds and an endpoint dist
 ten meters. Direction and takeoff-relative height can change within the flight. The evidence
 retains native telemetry hashes and explicit frame selections.
 
-P on July 24 groups recordings 0006–0008 as one cross-grid flight, following the user's
-correction and full native telemetry. The recording gaps are 0.033 and 0.032 seconds; endpoint
-distances are zero and 0.534 meters. All three have 3840 by 2160 RGB frames at 30000/1001 FPS
-and a constant -35-degree gimbal pitch. The 0008 selection ends at 183 seconds, before its
-return climb. The requests retain one complete-flight baseline, one ground baseline and one
-joint reconstruction. Unknown flight relationships remain separate until reviewed.
+P on July 24 groups recordings 0006–0008 as one cross-grid flight, following our correction and
+full native telemetry. The recording gaps are 0.033 and 0.032 seconds; endpoint distances are
+zero and 0.534 meters. All three have 3840 by 2160 RGB frames at 30000/1001 FPS and a constant
+-35-degree gimbal pitch. The 0008 selection ends at 183 seconds, before its return climb. The
+requests retain one complete-flight baseline, one ground baseline and one joint reconstruction.
+Unknown flight relationships remain separate until reviewed.
 
 An optional `drone_grouping_report_path` on `map_splat_02_reconstruction` supplies assessed
 complementary-flight evidence. The JSON report contains `groups` and optional `policy`. Each

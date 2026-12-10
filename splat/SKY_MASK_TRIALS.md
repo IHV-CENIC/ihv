@@ -33,13 +33,13 @@ fewer false sky labels in training and preserves more foliage than the raw mask.
 reduces held-out canopy coverage substantially for a 0.36 percentage-point improvement in
 sky-edge opacity. Keep the earlier verified sky mask as the compact i360 recipe.
 
-In the viewer, the raw 0.50 run was the user's preferred result in this comparison. They saw
-less blue sky and fewer floating ground artifacts, with thinner canopy. The opacity measures
-quantify the canopy change along the skyline. The follow-up checked intermediate cutoffs on
-training views. The 0.90 cutoff retained 97.41% of the earlier sky mask and labeled 14.50% of
-the protected training band as sky. It recovered 29.65 percentage points of protected held-out
-skyline coverage relative to 0.50. Sky-edge opacity rose to 4.08% and remained below the 7.78%
-of the earlier mask. Compare 0.90 with 0.50 from the same viewpoint.
+In the viewer, the raw 0.50 run was our preferred result in this comparison. We saw less blue
+sky and fewer floating ground artifacts, with thinner canopy. The opacity measures quantify the
+canopy change along the skyline. The follow-up checked intermediate cutoffs on training views.
+The 0.90 cutoff retained 97.41% of the earlier sky mask and labeled 14.50% of the protected
+training band as sky. It recovered 29.65 percentage points of protected held-out skyline
+coverage relative to 0.50. Sky-edge opacity rose to 4.08% and remained below the 7.78% of the
+earlier mask. Compare 0.90 with 0.50 from the same viewpoint.
 
 [Earlier verified mask](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360compactskysil2k)
 · [Raw DA3](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360da3sky2k) ·

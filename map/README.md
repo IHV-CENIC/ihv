@@ -2649,8 +2649,8 @@ route IDs and approved boundary associations, including combined labels for mosa
 boundaries. Proposed associations do not change these labels.
 
 When a capture date already has a product for each Big, do not build a separate combined
-product of those Bigs. The user set this rule on December 7, 2026. One product can still span
-several Bigs when one capture or one approved same-day group covers them in a single ODM run.
+product of those Bigs. We set this rule on December 7, 2026. One product can still span several
+Bigs when one capture or one approved same-day group covers them in a single ODM run.
 
 For `root_native_only` downloads, an approval can list exact `excluded_native_image_names`. The
 download stage removes these files from its scratch copy before checking the selected image

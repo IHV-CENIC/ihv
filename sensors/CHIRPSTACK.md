@@ -143,13 +143,13 @@ Jenkins build 10 publishes Sage candidate 0.2.7 from reviewed source `ecbb0d2`. 
 Production and Tracker stay on 0.2.5 pending a passing live canary and verified cutover. See
 the [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
-The user accepts the clean 3,019-second live 0.2.7 run despite its one-event coverage. The
-original two-event result remains unmet. Job 5792 is suspended, and native checks prove goal
-withdrawal and old-writer absence before new job 5871 starts. The published 0.2.7 image is the
-sole API and runtime writer. Fresh destination readback verifies 112 records from 12 events
-across nine devices, with complete identity, expected units and no invalid sentinels. Tracker
-retains its original 0.2.5 container at that forwarder cutover. Preserve the stable MQTT
-session and suspended rollback. The local loader remains paused at that cutover. See the
+We accept the clean 3,019-second live 0.2.7 run despite its one-event coverage. The original
+two-event result remains unmet. Job 5792 is suspended, and native checks prove goal withdrawal
+and old-writer absence before new job 5871 starts. The published 0.2.7 image is the sole API
+and runtime writer. Fresh destination readback verifies 112 records from 12 events across nine
+devices, with complete identity, expected units and no invalid sentinels. Tracker retains its
+original 0.2.5 container at that forwarder cutover. Preserve the stable MQTT session and
+suspended rollback. The local loader remains paused at that cutover. See the
 [activation record](../tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 Tracker also runs 0.2.7 after separate native qualification on November 13. The old Tracker
@@ -387,13 +387,12 @@ restore direct integrations while replay is running.
 
 ## Live Fleet
 
-On November 12, 2026, the user confirms no current or future EM300-DI deployment at IHV. The
-IHV fleet does not include EM300-DI. Exclude it from IHV deployment health gaps, missing-device
-findings and outage findings. The [historical EM300-DI record](#historical-em300-di-record)
-keeps its dated evidence. The Seismic Sensor exists but is dormant and low priority. Exclude
-its silence from active-fleet health gaps and defer activation work until the user creates an
-activation task. These classifications supersede deployment expectations in the historical
-inventory below.
+On November 12, 2026, we confirm no current or future EM300-DI deployment at IHV. The IHV fleet
+does not include EM300-DI. Exclude it from IHV deployment health gaps, missing-device findings
+and outage findings. The [historical EM300-DI record](#historical-em300-di-record) keeps its
+dated evidence. The Seismic Sensor exists but is dormant and low priority. Exclude its silence
+from active-fleet health gaps and defer activation work until we create an activation task.
+These classifications supersede deployment expectations in the historical inventory below.
 
 The tenant contained 27 registered devices on 2026-08-03. One of them was the EM300-DI
 registration. Of the 26 project-scope registrations, 25 were actively uplinking and the
@@ -457,9 +456,9 @@ decision are in
 
 ## Historical EM300-DI Record
 
-This section is historical. On November 12, 2026, the user confirmed no current or future
-EM300-DI deployment at IHV. Do not schedule recovery, profile synchronization, source-routing
-or reconciliation work for it. The shared sensor-inventory policy excludes its name and DevEUI
+This section is historical. On November 12, 2026, we confirmed no current or future EM300-DI
+deployment at IHV. Do not schedule recovery, profile synchronization, source-routing or
+reconciliation work for it. The shared sensor-inventory policy excludes its name and DevEUI
 `24e124136f206762` from GIS, dashboard and ThingsBoard sync outputs. The public export and the
 active-field watchdog also exclude it. The checked-in device map, GIS sheet and device-health
 dashboard still list it until their next regeneration. The ThingsBoard telemetry-key snapshot
@@ -467,8 +466,8 @@ lists it while the live device exists.
 
 On December 4, 2026, the repository removed the EM300-DI audit and profile tooling, its pinned
 decoder and their test fixtures. Git history keeps them. The live ChirpStack and ThingsBoard
-registrations and their integrations still exist. Their removal is a live change that needs the
-user's approval.
+registrations and their integrations still exist. Their removal is a live change that needs our
+approval.
 
 The observations below date from August 2026. The audit result is in
 [em300-di-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/6cc63578e342d56874e582eacf3ddef120337f04/tests/fixtures/operational_evidence/sensors/chirpstack/evidence/em300-di-audit.json).

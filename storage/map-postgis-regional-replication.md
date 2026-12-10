@@ -110,7 +110,7 @@ The West writer archives WAL and base backups to
 `s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002` on the East S3
 endpoint. A ready standby takes each base backup. If no standby is ready, the primary takes it.
 The `backup` section has no `retentionPolicy`, because each deletion of an archived object
-needs the user's approval.
+needs our approval.
 
 On December 7 a drill cluster in East recovered from the first base backup, `20261207T185512`.
 Its rows matched West in each compared table. The only difference was skipped Dagster sensor

@@ -66,7 +66,7 @@ def test_primary_archives_wal_to_east_without_deleting_archived_objects():
     """Archive WAL and base backups to the East bucket, and delete no archived object.
 
     A ``retentionPolicy`` would let CloudNativePG delete archived objects, and each deletion
-    needs the user's approval.
+    needs our approval.
     """
     backup = yaml.safe_load((NATIVE / "00-postgres.yaml").read_text())["spec"]["backup"]
     assert backup["target"] == "prefer-standby"

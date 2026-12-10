@@ -133,10 +133,10 @@ application files match the reviewed source. The manifest-list digest is
 and `0.2.6` digests remain unchanged. Live canary and cutover stay required. See the
 [publication record](../tmp/tasks/dev/sage-publication-2026-11-13/README.md).
 
-The user explicitly accepts the clean 3,019-second 0.2.7 live run and directs cutover. Its 266
-uplinks and 1,963 measurements have zero warnings, errors, invalid sentinels or restarts. It
-sees one source-correlated empty SDI-12 FPort 6 event. Preserve the original unmet two-event
-result. The acceptance applies to this exact run and does not change other runtime gates.
+We explicitly accept the clean 3,019-second 0.2.7 live run and direct cutover. Its 266 uplinks
+and 1,963 measurements have zero warnings, errors, invalid sentinels or restarts. It sees one
+source-correlated empty SDI-12 FPort 6 event. Preserve the original unmet two-event result. The
+acceptance applies to this exact run and does not change other runtime gates.
 
 Job 5792 is suspended. Native acknowledgement, goal withdrawal and old-writer absence are
 verified across 149 seconds and again before submission. New job 5871 is the sole API and

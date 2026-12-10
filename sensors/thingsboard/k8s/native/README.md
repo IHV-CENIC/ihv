@@ -107,7 +107,7 @@ The West cluster archives WAL and base backups to
 recovery reads them with the server name `thingsboard-native-postgres`. The manifest uses the
 in-tree `barmanObjectStore` settings. A ready standby takes each base backup. If no standby is
 ready, the primary takes it. The manifest sets no `retentionPolicy`, so CloudNativePG deletes
-no archived object. Each deletion needs the user's approval.
+no archived object. Each deletion needs our approval.
 
 In-tree archiving ends in CloudNativePG 1.31.0. Its replacement, the Barman Cloud plugin, needs
 a cluster-wide install, and namespace access cannot do that install. If CloudNativePG stops

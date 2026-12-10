@@ -583,7 +583,7 @@ existing `reviewed_approved` provenance check.
 
 ## Side-on video comparison, November 19, 2026
 
-The user identified a possible trunk false positive over a ground shadow in the CPU pilot. They
+We identified a possible trunk false positive over a ground shadow in the CPU pilot. We
 requested another existing video with the camera facing across the row. Use the recorded camera
 view without a new projection or FOV change.
 
@@ -1250,7 +1250,7 @@ model is `iam.User`. Tasks `13` and `41` kept their annotation digests.
   Undo removed both. The local tool settings went back to their defaults.
 
 No check saved annotations. All shims went back to zero replicas, and the CVAT check passed.
-Task `42` stays until the user approves its deletion. The detailed local evidence is in
+Task `42` stays until we approve its deletion. The detailed local evidence is in
 [the rollout record](../tmp/tasks/yolo/cvat-284-1207/README.md).
 
 ## Ultralytics 8.4.228 YOLO26 shim, December 7

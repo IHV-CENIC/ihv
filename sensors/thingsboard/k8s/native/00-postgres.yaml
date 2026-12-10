@@ -71,7 +71,7 @@ spec:
   # WAL and base backups go to the East bucket, so East can recover the database without a
   # streaming replica.
   # There is no retentionPolicy, so CloudNativePG deletes no archived object. Each deletion
-  # needs the user's approval. sync_wal_archive_secret.sh creates the credential.
+  # needs our approval. sync_wal_archive_secret.sh creates the credential.
   backup:
     target: prefer-standby
     barmanObjectStore:

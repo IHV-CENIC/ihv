@@ -24,8 +24,8 @@ in a fresh checkout.
 - [WAIT] Send the summary and exit code of each failed check in the Mac watchdog heartbeat, so
   the cluster keeps the reason for a Mac backup failure. On December 8 the heartbeat named only
   `service-state-backup`, and the reason stayed on the Mac. The change touches the watchdog,
-  the heartbeat contract of the sensor API, and the deadman. Wait: the user's approval to
-  deploy to the Mac Studio over SSH.
+  the heartbeat contract of the sensor API, and the deadman. Wait: our approval to deploy to
+  the Mac Studio over SSH.
 
 - [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
       send `0.0 9.5\rv6` below 10 °C, and the parser rejected that shape. The public API,
@@ -75,7 +75,7 @@ in a fresh checkout.
   [H5901 hardware test](https://github.com/lasswellt/govee-homeassistant/issues/135). Run a
   short watering cycle from the app. Compare valve open and close timestamps and any reported
   water volume with the app history. Publish verified fields on a dedicated IHV MQTT topic.
-  Wait: the user's Govee API key and a short watering cycle run from the Govee app.
+  Wait: our Govee API key and a short watering cycle run from the Govee app.
 
 - [x] Add soil probe depth history to the
       [PostGIS sensor catalog](../map/SCHEMA.md#sensor-record). Key depth by DevEUI and probe
@@ -126,7 +126,7 @@ in a fresh checkout.
     identity. Preserve historical measurements, firmware records and credentials by DevEUI. See
     the
     [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
-    Wait: the user's choice of which device keeps the name. The deployed Apogee UV device
+    Wait: our choice of which device keeps the name. The deployed Apogee UV device
     (`a8404117585fd05d`) and the bench SDI-12 sensor (DevEUI ending `B1F0`) share it. A rename
     changes live ChirpStack and ThingsBoard records, and past InfluxDB readings keep the old
     name.
@@ -182,10 +182,10 @@ bench checks. Component implementation work stays in the component repository's 
 
 - [WAIT] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
   mount, the kubelet fsGroup pass writes mode `2770`. Spilo startup repairs it to `2700` on all
-  three Pods. The October 16 outage needs a second change after startup. Wait: the user's
-  choice of a prevention and approval of a writer restart. The operator CRD has no
-  `fsGroupChangePolicy`, so each tenant prevention changes the writer image. Preserve PVC
-  contents, ownership, SQL readiness, and role guards. See the
+  three Pods. The October 16 outage needs a second change after startup. Wait: our choice of a
+  prevention and approval of a writer restart. The operator CRD has no `fsGroupChangePolicy`,
+  so each tenant prevention changes the writer image. Preserve PVC contents, ownership, SQL
+  readiness, and role guards. See the
   [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md).
 
 - [WAIT] Stop the memory underuse warning on the West TimescaleDB writer, or resize the writer.
@@ -194,7 +194,7 @@ bench checks. Component implementation work stays in the component repository's 
   restart. On September 9 the 16 GiB size was kept for the database cache. The alert already
   skips the 12 GiB standbys. Choices: let the alert skip the writer too, or resize it at its
   next approved restart. At 12 GiB the alert can still fire.
-  [Evidence](../tmp/tasks/sensors/timescale-memory-1208/README.md) Wait: the user's choice.
+  [Evidence](../tmp/tasks/sensors/timescale-memory-1208/README.md) Wait: our choice.
 
 - [x] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
@@ -239,7 +239,7 @@ bench checks. Component implementation work stays in the component repository's 
 ## Legacy devices and shared cleanup
 
 - [x] Review and clean EM300-DI references in project documentation, inventory and health
-      audits. The user confirms no current or future deployment at IHV. Remove active-fleet
+      audits. We confirm no current or future deployment at IHV. Remove active-fleet
       expectations from maintained guides and exclude it from IHV missing-device or outage
       findings. Review `CHIRPSTACK.md`, `dashboard/README.md`, audit tooling and related
       inventory entries. Keep dated historical evidence clearly labeled. Retire unused
@@ -252,10 +252,10 @@ bench checks. Component implementation work stays in the component repository's 
 - [WAIT] Regenerate `data/device_block_map.json`, `../GIS/data/IHV Sensors.csv`, and
   `dashboard/thingsboard/device_health.json` from live reads, so the EM300-DI entry leaves
   them. Review every unrelated change in each diff before the commit. The public sensor list
-  drops the EM300-DI name with the next API image after that. Wait: the user's ThingsBoard
-  credential file at `_private/credentials/thingsboard-credentials.secret.yaml`. The generators
-  read it, and this checkout has none.
+  drops the EM300-DI name with the next API image after that. Wait: our ThingsBoard credential
+  file at `_private/credentials/thingsboard-credentials.secret.yaml`. The generators read it,
+  and this checkout has none.
 
 - [WAIT] Delete the EM300-DI ChirpStack device and application, and its ThingsBoard device and
-  integrations. The repository no longer uses them. Wait: the user's explicit approval for each
-  live object.
+  integrations. The repository no longer uses them. Wait: our explicit approval for each live
+  object.

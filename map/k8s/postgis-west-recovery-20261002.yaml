@@ -133,7 +133,7 @@ spec:
     storageClass: rook-ceph-block
     size: 10Gi
   # WAL and base backups go to the East bucket. There is no retentionPolicy, so CloudNativePG
-  # deletes no archived object. Each deletion needs the user's approval.
+  # deletes no archived object. Each deletion needs our approval.
   backup:
     target: prefer-standby
     barmanObjectStore:

@@ -1,9 +1,9 @@
 # Legacy recovery retention
 
-The legacy cleanup and recovery effort is closed at the user's request on October 20, 2026. The
-user accepts closure with incomplete verification. Full archive parity, 13 original file
-contents, and original Humboldt Map shutdown and history remain unverified. Closure records
-this disposition. It does not certify complete recovery or loss of the unknown data.
+The legacy cleanup and recovery effort is closed at our request on October 20, 2026. We accept
+closure with incomplete verification. Full archive parity, 13 original file contents, and
+original Humboldt Map shutdown and history remain unverified. Closure records this disposition.
+It does not certify complete recovery or loss of the unknown data.
 
 The accepted result keeps current West services and readable recovery candidates. Retained
 proofs cover 762 matching source pairs and West readability for all 13 held originals through

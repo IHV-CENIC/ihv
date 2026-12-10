@@ -26,8 +26,8 @@ done.
         whole East claim this way in 206 seconds.
         [Walk probe](tmp/tasks/dev/backup-retries-1210/README.md#east-startup-walk)
   - [x] Pin the mirror image `9841c3d2` with the new walk and the 30-minute batches on the East
-        writer and reader. As the user chose, the switch at 07:15 UTC on December 10 suspended
-        the manual run after batch 6 saved its proofs, and held the CronJob schedule. The new
+        writer and reader. As we chose, the switch at 07:15 UTC on December 10 suspended the
+        manual run after batch 6 saved its proofs, and held the CronJob schedule. The new
         manual run `ihv-data-mirror-east-manual-1210` started at 07:16 UTC.
         [Switch](tmp/tasks/dev/backup-retries-1210/README.md#east-switch)
   - [x] Read East file identities with 32 workers, not 8, in the proof load, the proof record
@@ -70,8 +70,8 @@ done.
         destination file with other bytes but the source size and time gets a second copy.
         [Reads](tmp/tasks/dev/dagster-east-reads-1210/README.md)
   - [x] Reuse the hashes of unchanged files from the last verified receipt in the Dagster East
-        copy, as the user chose on December 10. A daily run reads only the files whose
-        destination size or time changed. Every seventh run reads every file on both sides.
+        copy, as we chose on December 10. A daily run reads only the files whose destination
+        size or time changed. Every seventh run reads every file on both sides.
         [Hash reuse](tmp/tasks/dev/dagster-east-reads-1210/README.md#hash-reuse)
   - [WAIT] Record the run times of the full Dagster East run on December 11 and the first run
     that reuses hashes on December 12. Compare them with the 7 hours 42 minutes of December 9.
@@ -88,9 +88,9 @@ done.
   22:00 UTC on December 10 to 00:15 UTC on December 11.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [/] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
-    schedule suspended until the reader Job ends, as the user chose on December 10. Probes on
-    an East node read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer
-    also read East. One read of the 8.9 TB receipt thus takes about 25 to 37 hours.
+    schedule suspended until the reader Job ends, as we chose on December 10. Probes on an East
+    node read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer also
+    read East. One read of the 8.9 TB receipt thus takes about 25 to 37 hours.
     [Read rate](tmp/tasks/dev/backup-retries-1210/README.md#east-read-rate-for-the-readback)
     - [x] Add `--shard-count` to the reader. Each Pod reads the receipt paths of its completion
           index, and a failed Pod repeats only its share, up to 3 times. Four Pods run at a
@@ -198,7 +198,7 @@ done.
     06:27 UTC on December 11.
 
 - [x] Repair the markdownlint failure at `map/TODO.md:710`. Rule MD036 rejected the bold line
-      `**DON'T WORK ON TASKS PAST THIS POINT**`, so `make lint` stopped there. The user chose a
+      `**DON'T WORK ON TASKS PAST THIS POINT**`, so `make lint` stopped there. We chose a
       disable comment. Prettier puts a blank line after an HTML comment, so a
       `disable-next-line` comment does not reach the bold line. An MD036 `disable` comment
       above the line and an `enable` comment below it keep the words unchanged.
@@ -233,12 +233,12 @@ done.
   alerts. The stall then ended without a change, and every Central Job from 14:30 UTC passed.
   Two West CephFS volumes stalled on other nodes near 05:30 UTC. Central Ceph still reports
   slow operations. Namespace access cannot read the CSI node plugin or Ceph logs. The note for
-  the admins now has the end time. Wait for the user to report their answer. If the stall
-  returns, add its window to the note.
+  the admins now has the end time. Wait for us to report the answer from the admins. If the
+  stall returns, add its window to the note.
   [Stall record](tmp/tasks/dev/influx-central-mount-1203/README.md#end-of-the-stall) and
   [note for the admins](tmp/tasks/dev/influx-central-mount-1203/nrp-admin-note.md) Blocker:
-  only the NRP admins can read the CSI node plugin and Ceph logs. The user must report their
-  answer.
+  only the NRP admins can read the CSI node plugin and Ceph logs. We must report the answer
+  from the admins.
 
 - [WAIT] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers.
   Recheck storage and replication before changing requests and limits. Keep the current copy
@@ -349,8 +349,8 @@ done.
 
 - [WAIT] Delete the old InfluxDB standby claim `influxdb-standby-data` on
   `rook-ceph-block-south-east`. The standby now uses the West claim
-  `influxdb-standby-west-data`. On December 5 the user answered "not yet". Wait: the user's
-  approval of that deletion.
+  `influxdb-standby-west-data`. On December 5 we answered "not yet". Wait: our approval of that
+  deletion.
 
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
@@ -358,7 +358,7 @@ done.
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
   PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
   on December 3 proposes WAL archiving to regional buckets and recovery drills, with a first
-  trial on the alert-audit database that needs the user's approval.
+  trial on the alert-audit database that needs our approval.
   [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) On
   December 4 the preparation found that the alert-audit image has no `barman-cloud` tools, so
   the trial first changes it to `ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie`. Both
@@ -366,10 +366,10 @@ done.
   ends in CloudNativePG 1.31.0, and its plugin needs a cluster-wide install. The archive patch
   and a drill cluster passed server dry runs.
   [Trial preparation](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md)
-  The user approved the trial on December 5. It used in-tree archiving, because namespace
-  access cannot install the plugin. At 07:40 UTC the cluster archived WAL, but the
-  CloudNativePG image has no account for UID 70, which owns the data. Peer authentication
-  failed, so the cluster went back to the Alpine image at 07:57 UTC with the same claims.
+  We approved the trial on December 5. It used in-tree archiving, because namespace access
+  cannot install the plugin. At 07:40 UTC the cluster archived WAL, but the CloudNativePG image
+  has no account for UID 70, which owns the data. Peer authentication failed, so the cluster
+  went back to the Alpine image at 07:57 UTC with the same claims.
   [Trial](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#trial-on-december-5-rolled-back)
   Image `ihv-alert-audit-postgres` adds that account and passed a local build and a peer
   authentication check.
@@ -380,19 +380,19 @@ done.
   and matched the West rows at 08:47 UTC. The failure alert now fires only while the newest
   archive attempt failed, so a short S3 outage does not page.
   [Repeat](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#repeat-on-december-5-with-the-uid-70-image)
-  Each further database restarts a production writer, so it needs the user's decision. Six Pods
-  read West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on
-  December 3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the
-  hub. [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At
-  03:58 UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
+  Each further database restarts a production writer, so it needs our decision. Six Pods read
+  West claims from nodes outside West. The CVAT and JupyterHub deploys at 02:17 UTC on December
+  3 moved five of them to West nodes: two CVAT workers, ClickHouse, kvrocks, and the hub.
+  [Deploys](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/deploy-1203/README.md) At 03:58
+  UTC the WebDAV server moved to `k8s-u200-00.calit2.optiputer.net` in West. Its West
   preference comes from commit `c63ce276`, and it answered HTTP 200. All six Pods now run in
   West. [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
-  resource without the user's approval for that object, because an operator can delete its
-  claim. [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) On December 7
-  the user chose ThingsBoard PostgreSQL and Map PostGIS for WAL archiving next. The user set no
-  restart window, so restart outside Dagster writer runs and use a switchover. Wait: the
-  subtasks below.
+  resource without our approval for that object, because an operator can delete its claim.
+  [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) On December 7 we
+  chose ThingsBoard PostgreSQL and Map PostGIS for WAL archiving next. We set no restart
+  window, so restart outside Dagster writer runs and use a switchover. Wait: the subtasks
+  below.
   - [WAIT] Move the Map PostGIS regional recovery clusters to `ihv-map-postgis:18.6-ihv.1` at
     their next coordinated restart, as the alert-audit East mirror did. Their base image has no
     archive tools, so the promotion steps change the image if this move has not happened. The
@@ -400,26 +400,26 @@ done.
     restart of each regional recovery cluster.
   - [WAIT] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
     claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal` (5
-    GiB) on `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Wait: the
-    user's approval for each object.
+    GiB) on `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Wait: our
+    approval for each object.
   - [WAIT] Delete the drill cluster `map-postgis-wal-drill-east` in `ihv-cenic` and its claims
     `map-postgis-wal-drill-east-1` (30 GiB) and `map-postgis-wal-drill-east-1-wal` (5 GiB) on
     `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Deleting the
-    cluster also deletes both claims. Wait: the user's approval for each object.
+    cluster also deletes both claims. Wait: our approval for each object.
   - [WAIT] Keep or delete the ThingsBoard base backup 1 objects under
     `thingsboard-native-postgres/base/20261207T173712/` in the archive path. That backup began
-    in a segment that the archive does not have, so it cannot start a restore. Wait: the user's
+    in a segment that the archive does not have, so it cannot start a restore. Wait: our
     decision.
-  - [WAIT] Ask the user how often to take a base backup of each archived database, and if any
+  - [WAIT] Decide how often to take a base backup of each archived database, and if any
     archived object can expire. The alert-audit and Map PostGIS archives each have one base
     backup, and the ThingsBoard archive has one usable base backup. None has a
     `retentionPolicy`. A recovery replays all WAL after its base backup. ThingsBoard wrote
     about 11 GB of WAL a day on December 7, before compression. A schedule adds storage, and
-    each deletion needs the user's approval. Wait: the user's decision.
+    each deletion needs our approval. Wait: our decision.
   - [WAIT] Choose the WAL archive path before NRP installs CloudNativePG 1.31.0, which ends
     in-tree `barmanObjectStore` archiving. On December 7 the operator image was
     `cloudnative-pg:1.29.2`. The Barman Cloud plugin needs a cluster-wide install, which
-    namespace access cannot do. Wait: the user's decision.
+    namespace access cannot do. Wait: our decision.
 
 ### Maintenance
 
@@ -448,12 +448,12 @@ done.
       full suite at the end. All 25 slices are pushed, and the full gate passed at `281bfea8`.
       [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
 
-- [x] Decide where the older changelog history lives. The user decided on December 10 to keep
-      it in the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to
+- [x] Decide where the older changelog history lives. We decided on December 10 to keep it in
+      the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to
       2026-09-05, and `CHANGELOG.md` starts at 2026-09-06.
 
 - [x] Retire the manual sorted-alignment command `storage/scripts/align_local_sorted_to_s3.py`
-      and the code that only it uses. The user approved this on December 10. The Mac nightly
+      and the code that only it uses. We approved this on December 10. The Mac nightly
       pre-upload reconciler keeps the shared contracts, inventory, matching, planning, and
       report modules. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
 
@@ -471,20 +471,20 @@ done.
       `prometheus_memory_audit.sh` stay.
 
 - [x] Decide whether `k8s/diagnostics/probe_timeline.py` should read its named PromQL from a
-      query set. The user decided on December 10 to keep it as it is. It is the runbook tool
-      for one recurring alert, and it keeps the other results when one query fails.
+      query set. We decided on December 10 to keep it as it is. It is the runbook tool for one
+      recurring alert, and it keeps the other results when one query fails.
 
 - [x] Pin a rebuilt s3-mirror image on the Central regional copy Job, the only Job that runs
       the repair. `storage/recovery/regional_s3_artifact_repair.py` now uses the shared
-      stored-version and owner-only ACL checks from `storage/recovery/s3_exact_version.py`. The
-      user approved the move on December 10. Build `398ca247` (`sha256:0524be90`) runs on
+      stored-version and owner-only ACL checks from `storage/recovery/s3_exact_version.py`. We
+      approved the move on December 10. Build `398ca247` (`sha256:0524be90`) runs on
       `regional-s3-artifacts-central` from 09:31 PST on December 10. The East mirror writer,
       reader, and CronJob keep their pins until the sharded East reader passes.
 
-- [x] Narrow the Dagster and sorter image support lists. The user approved this on December 10.
-      The sorter list names the import closure of its entrypoint and Dockerfile checks (603 to
-      131 staged files). The Dagster list leaves out `ingestion/sensors/` and six ThingsBoard
-      GIS scripts, which cannot import there (589 to 557).
+- [x] Narrow the Dagster and sorter image support lists. We approved this on December 10. The
+      sorter list names the import closure of its entrypoint and Dockerfile checks (603 to 131
+      staged files). The Dagster list leaves out `ingestion/sensors/` and six ThingsBoard GIS
+      scripts, which cannot import there (589 to 557).
       `tests/dev/test_container_build_contracts.py` checks folder entries too.
 
 - [/] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
@@ -509,8 +509,8 @@ done.
   - [WAIT] Record the first nightly sorter run on `0310908c`. Wait: the 09:00 UTC run on
     December 11.
   - [x] Pin the influx runtime image `29f39360` from pipeline 97102 on the three watchdog
-        CronJobs in `nrp-thingsboard`. Live from 18:13 UTC on December 10. The bridge needs the
-        user's approval.
+        CronJobs in `nrp-thingsboard`. Live from 18:13 UTC on December 10. The bridge needs our
+        approval.
   - [WAIT] Record the first watchdog runs on `29f39360`. Wait: the 18:37 UTC runs on
     December 10.
   - [x] Pin the operations image `e6df87c7` from pipeline 97104 on the consumers whose files

@@ -104,11 +104,11 @@ done.
       three-processor cap. The local activation record was not kept. On December 5 all 57
       journal products were complete and public.
   - [x] Verify the approved June 8 Big 2 processor and its products. On December 5 metadata Job
-        `555e749d` (UID `8e6218a4`) read all 3,728 images, and the user approved the retry.
-        Processor `map-odm-retry-drone-multispectral-20260608-mission-big-d70c2349` (UID
-        `333da5e1`) ran ODM from 09:04 to 12:39 UTC and uploaded 299 GiB by 14:14 UTC. The COG
-        Job ended at 14:41 UTC, and the product completed at 14:54 UTC. The public tile gave
-        the recorded PNG bytes, and public STAC listed the product once with its COG.
+        `555e749d` (UID `8e6218a4`) read all 3,728 images, and we approved the retry. Processor
+        `map-odm-retry-drone-multispectral-20260608-mission-big-d70c2349` (UID `333da5e1`) ran
+        ODM from 09:04 to 12:39 UTC and uploaded 299 GiB by 14:14 UTC. The COG Job ended at
+        14:41 UTC, and the product completed at 14:54 UTC. The public tile gave the recorded
+        PNG bytes, and public STAC listed the product once with its COG.
         [Retry](../tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
   - [x] Verify the other full metadata results, processor handoffs, public products, and map
         views. On December 5 the journal had 56 completed products and one submitted product,
@@ -143,8 +143,8 @@ done.
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
   coverage, 1 with no physical copy, and 7 that need a selection. Qualify complete image
   families, scan selections, and attempt boundaries for each candidate. Admitting a product and
-  removing a duplicate copy each need the user's approval. The October 27 record of the three
-  Big route values was not kept. Wait: the subtasks below.
+  removing a duplicate copy each need our approval. The October 27 record of the three Big
+  route values was not kept. Wait: the subtasks below.
   [Journal snapshot](../tmp/tasks/map/product-availability-1205/README.md)
   [Selections](../tmp/tasks/map/source-selection-1205/README.md)
   - [x] July 13 Big 2 and Big 3: `DJI_202607131059_002` and `DJI_202607131134_003` overlap 98%
@@ -157,8 +157,8 @@ done.
         not a candidate for that date. Each capture is one whole attempt of one Big 3 + Big 4
         route. `1402_002` has a blur run, so `1335_001` is the better attempt. Neither has RTK.
   - [x] Admit the July 13 Big 2 and Big 3 selections, and a combined March 26 Big 3 + Big 4
-        field product from `1335_001`. The user approved all three on December 7. By 19:55 UTC
-        on December 8 all three products passed map readback, and public STAC lists them.
+        field product from `1335_001`. We approved all three on December 7. By 19:55 UTC on
+        December 8 all three products passed map readback, and public STAC lists them.
         [Selections](../tmp/tasks/map/source-selection-1205/README.md#reviewed-selection-record-on-december-7)
     - [x] Build a reviewed source-selection record that discovery reads, because launch
           exclusions cannot drop a whole area visit. Discovery now reads `source_selections`
@@ -186,7 +186,7 @@ done.
   - [WAIT] Decide what to do with the public raster `derived-odm-202603261402-002`. It comes
     from `1402_002`, the March 26 attempt with a blur run. Since December 8 public STAC also
     lists the Big 3 + Big 4 product `b22371747acc526d` from the better attempt `1335_001`.
-    Wait: the user's decision.
+    Wait: our decision.
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping
@@ -195,8 +195,8 @@ done.
         `ihv-map-dagster@sha256:7c7efc1637c8…`.
         [Comparison](../tmp/tasks/map/june26-copies-1205/README.md)
   - [WAIT] Each June 26 sorted copy is missing one `F` video. The unsorted copy holds only a 1
-    GiB partial chunk of that video. Wait: the user's re-upload of the two videos and approval
-    to delete each partial chunk.
+    GiB partial chunk of that video. Wait: our re-upload of the two videos and approval to
+    delete each partial chunk.
 
 - [WAIT] Qualify same-day survey-area recovery for new sources. Preserve the published
   September 25 Big 1–4 products and their recorded visual acceptance limits.
@@ -414,9 +414,9 @@ done.
   details before they expire. Preserve the original Jobs, shared logs, source-position hold,
   and final quality gates.
   [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
-  Wait: the user's approval of an isolated full-source RGB trial. On December 4 no October 15
-  Pod remained, and the namespace cannot read host logs. Only a new trial with failure capture
-  can supply evidence.
+  Wait: our approval of an isolated full-source RGB trial. On December 4 no October 15 Pod
+  remained, and the namespace cannot read host logs. Only a new trial with failure capture can
+  supply evidence.
 
 - [WAIT] Resolve June 22 Big 2 shot loss and raster variation before another full spectral
   trial. Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row
@@ -425,7 +425,7 @@ done.
   the June 22 Big 2 operator hold. The next step is a full grouped trial with 32 CPUs, 320 GiB,
   and up to 48 hours.
   [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
-  Wait: the user's approval of the full grouped trial.
+  Wait: our approval of the full grouped trial.
 
 - [WAIT] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
   only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
@@ -433,14 +433,14 @@ done.
   `DJI_202607031154_002`.
   [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
   [fixed-crop comparison](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
-  Wait: a user request to resume this work.
+  Wait: our request to resume this work.
   - [WAIT] Resolve surface-model support and source admission before a full-scene trial. Test a
     3D surface from the retained normal-bearing points. Verify visible upper-face labels and UV
     mapping on the retained grid. Exclude hidden faces from visible smear and reject uncovered
     upper faces. Keep photographic controls and verify correspondence over changed areas.
     Missing or untextured areas fail repair. Maintain the source-position and publication
-    holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16) Wait: a user request
-    to resume the July 3 B-North RGB work.
+    holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16) Wait: our request to
+    resume the July 3 B-North RGB work.
 
 - [WAIT] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
   Preserve the failed processor and checkpoint. Qualify an isolated full-source repair. Keep
@@ -450,8 +450,8 @@ done.
   (largest 103 of 291 shots), and no traced point became extreme. 36 of the 72 tracks entered
   at ground level with ray angles near 15°. So the extreme points come from the original shot
   poses, and a point filter cannot repair them.
-  [Bundle trace](../tmp/tasks/map/aug7-bundle-trace-1205/README.md) Wait: the user's approval
-  of an isolated full-source repair trial (32 CPU, 320 GiB, up to 48 hours).
+  [Bundle trace](../tmp/tasks/map/aug7-bundle-trace-1205/README.md) Wait: our approval of an
+  isolated full-source repair trial (32 CPU, 320 GiB, up to 48 hours).
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
@@ -508,9 +508,9 @@ done.
           [Audit](../tmp/tasks/map/derived-raster-audit-1205/README.md)
     - [x] Label each of the 42 public rasters that fail the 99% gate and have no hold with its
           coverage percent. Then check whether same-day sets next to each raster hold its
-          missing coverage and could join it in a reviewed group. The user chose this on
-          December 7. On December 8 audited writes gave the 39 measured records and STAC items
-          the field `boundary_coverage`, and the public map shows it in each name, such as
+          missing coverage and could join it in a reviewed group. We chose this on December 7.
+          On December 8 audited writes gave the 39 measured records and STAC items the field
+          `boundary_coverage`, and the public map shows it in each name, such as
           `H5 (72% coverage)`. Same-day rasters together reach the 99% gate for E on December
           13, 2025, and for Ce and H4 on December 16, 2025. The five December 17, 2025 Cd
           flights reach 92.42%. [Labels](../tmp/tasks/map/raster-coverage-label-1208/README.md)
@@ -523,7 +523,7 @@ done.
     - [WAIT] Measure and label H4 `DJI_202512161333_007`. Its four float32 bands have no
       validity mask: no alpha band, no nodata value, and no internal mask. At overview level 6,
       50.2% of its pixels are 0 and 45.9% are 2^32. The deferred task "Reconcile the December
-      16, 2025 H4 full-resolution COG" below owns its valid-pixel rule. Wait: the user resumes
+      16, 2025 H4 full-resolution COG" below owns its valid-pixel rule. Wait: we resume
       pre-2026 work.
       [H4](../tmp/tasks/map/raster-coverage-label-1208/README.md#h4-dji_202512161333_007)
     - [x] Deploy a Dagster image that includes commit `286546d9`. On December 8 at 02:23 UTC,
@@ -531,8 +531,7 @@ done.
           first run on it passed. [Deploy](../tmp/tasks/map/dagster-deploy-1208/README.md)
     - [WAIT] Build a combined product for E, Ce, H4, or Cd from the same-day sets that the
       union analysis names. Each needs new ODM runs. A block group also needs a reviewed path,
-      because survey discovery groups only the Big route areas. Wait: the user's choice of
-      groups.
+      because survey discovery groups only the Big route areas. Wait: our choice of groups.
     - [SKIP] Check the March 3 repair and N-only positions against independent control. Revisit
       their visual scopes and the two retired standalone G COG objects after the position
       audit. Do not claim precise ground position from the current raster comparisons. Blocker:
@@ -549,8 +548,8 @@ done.
     - [SKIP] Fix May 29 Cb's SW3 path. Check the video camera settings and independent ground
       control, then estimate the roof-pair geometry again and test the full path. Keep the Cb
       raster held. Blocker: independent ground control needs a survey at the site.
-  - [x] Close the July 27 Big 1–4 combined mosaic work. On December 7 the user decided that a
-        date with a product for each Big needs no separate combined product. The four July 27
+  - [x] Close the July 27 Big 1–4 combined mosaic work. On December 7 we decided that a date
+        with a product for each Big needs no separate combined product. The four July 27
         products, one for each Big (`784d6a64`, `f0b377f5`, `7ec7c7bd`, `ac93e0b0`), are
         complete and public. The combined raster asset stays held, and no replacement is built.
         [JULY27_COMBINED_GEOMETRY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md)
@@ -587,8 +586,8 @@ done.
           eligible fields pass the 99% native valid-pixel gate, and the item is public with
           `coverage: partial` (route union 92.1%).
           [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
-  - [x] Close the held July 27 combined product and its boundary views. Under the user's
-        December 7 rule it is not needed, because each July 27 Big has its own public product.
+  - [x] Close the held July 27 combined product and its boundary views. Under our December 7
+        rule it is not needed, because each July 27 Big has its own public product.
   - [WAIT] Check source overlap and capture settings before admitting another same-day group.
     For each accepted product, keep one full `All` mosaic, attach typed clips to that item,
     measure native valid pixels, and verify public tiles and saved map views. See
@@ -607,7 +606,7 @@ done.
 
 - [WAIT] Reconcile the December 16, 2025 H4 full-resolution COG and recovery record.
   **Deferred, low priority.** Keep pre-2026 work parked and preserve the current public object
-  and unqualified recovery state. Wait: the user resumes pre-2026 work.
+  and unqualified recovery state. Wait: we resume pre-2026 work.
   [Recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/DEC16_H4_COG_RECONCILIATION.md)
   - [WAIT] Define and verify valid-pixel semantics for the four-band float32 orthophoto.
     Produce a native-grid masked COG without repeating the full ODM render. Wait: the deferral
@@ -640,7 +639,7 @@ done.
     Jobs have no retained checkpoint objects at their configured paths. Persist processor logs
     and verify raster quality and live catalog items before completion. May 25 Big 1 is done:
     survey-area product `83ac45a2` replaced it and is public. The August 7 B North hold has its
-    own task above. [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: the user's
+    own task above. [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: our
     approval of a July 24 Ca–Cc retry that registers the omitted shots or adds a source over
     the gap belt.
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
@@ -679,7 +678,7 @@ done.
     [MediaSDK reference](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)
     and
     [changelog](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/changelog)
-    Wait: the user's download of the Linux MediaSDK 3.1.5 or later archive.
+    Wait: our download of the Linux MediaSDK 3.1.5 or later archive.
 
 - [SKIP] Complete CILogon sign-in for the field workspace. Blocker: the callback registration
   below.
@@ -694,13 +693,13 @@ done.
 ## Phase 1: Foundation follow-up
 
 - [x] Populate approved capture paths and footprints. Verify live PostGIS and STAC geometry
-      before using it on the map. On December 5 the user approved paths on the 57 Big products
-      and in public STAC. Commit `0199d286` makes each ODM product keep its source path, and a
-      derived raster shows it as `ihv:capture_path`. A Job added the 57 paths, and the replica
-      and public STAC readback passed. Dagster runs image `da3cd9d9`. Product footprints are
-      the raster outlines in `geom`. Every future ODM product, Big or not, carries its source
-      path. [Record](../tmp/tasks/map/capture-paths-1205/README.md)
-- [x] Keep source-set flight paths on `/sources/` only. On December 7 the user pointed to the
+      before using it on the map. On December 5 we approved paths on the 57 Big products and in
+      public STAC. Commit `0199d286` makes each ODM product keep its source path, and a derived
+      raster shows it as `ihv:capture_path`. A Job added the 57 paths, and the replica and
+      public STAC readback passed. Dagster runs image `da3cd9d9`. Product footprints are the
+      raster outlines in `geom`. Every future ODM product, Big or not, carries its source path.
+      [Record](../tmp/tasks/map/capture-paths-1205/README.md)
+- [x] Keep source-set flight paths on `/sources/` only. On December 7 we pointed to the
       `/sources/` gallery, which shows the GPS track of each capture set. Public STAC gets no
       path property for source sets, and the five items with a path geometry keep it. The 131
       public source-set items already use four geometry types: 92 polygons, 31 points, 5 lines,

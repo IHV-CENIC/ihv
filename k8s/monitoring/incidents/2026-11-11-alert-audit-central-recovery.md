@@ -92,9 +92,9 @@ the
 
 ## Tenant scope and support escalation
 
-The user confirms that node administration is outside project scope. Remove the runtime
-qualification follow-up from our queue. Keep the Central-only node exclusion and continue
-project work. No node diagnostics or repair are required from the tenant team.
+We confirm that node administration is outside project scope. Remove the runtime qualification
+follow-up from our queue. Keep the Central-only node exclusion and continue project work. No
+node diagnostics or repair are required from the tenant team.
 
 The 22:54 UTC tenant check confirms the exclusion, the natural 22:21:22 success, no active
 backup and no Central stale alert. The only Pod found on this node in the checked `ihv-cenic`
@@ -102,5 +102,5 @@ and `nrp-thingsboard` namespaces is the retained, ownerless terminating backup P
 block the current Central schedule. No Urgent support task is needed for this incident.
 
 If a node fault still blocks project work after a safe workload exclusion, add a concise task
-under `### Urgent` for the user to report to support. Include the affected workload, node,
-observed failure and current impact. Otherwise keep the scoped exclusion and move on.
+under `### Urgent` for us to report to support. Include the affected workload, node, observed
+failure and current impact. Otherwise keep the scoped exclusion and move on.

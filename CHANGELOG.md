@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- TODO entries, changelog bullets, incident records, and guides now say "we", "us", and "our"
+  where they said "the user". Mentions of other people and system accounts keep the word: map
+  web app users, the JupyterHub user server, macOS user agents, CVAT accounts, and the Django
+  user model.
 - The Mac nightly pre-upload step and the review-action move scripts replace the manual
   sorted-alignment command `storage/scripts/align_local_sorted_to_s3.py`. This change removes
   that command and the code that only it used. The nightly reconciler keeps its five shared
@@ -76,7 +80,7 @@
 - The second simplify/docs pass ended after 25 slices. The full gate passed at `281bfea8`.
   `make lint` passed with mypy on 1,365 files. `make test` gave 8,271 passed and 9 skipped,
   then 175 Dagster tests passed. `make test-dagster` gave 175 passed. `TODO.md` records four
-  follow-ups, three of them waiting on a user decision or on other work.
+  follow-ups, three of them waiting on our decision or on other work.
 - `tests/k8s/test_failure_log_upload.py` was 805 lines with four owners. Its capture tests
   moved to `tests/k8s/test_k8s_failure_capture.py`, and its bundle-artifact tests moved to
   `tests/k8s/test_k8s_failure_bundle_artifacts.py`. The upload module keeps transport,
@@ -219,12 +223,12 @@
   The server diff changed only the two images. All daily CVAT and alert-audit backups now use
   `2e09ce4c`.
   [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c)
-- Switch the East writer to image `9841c3d2`, as the user chose. At 07:15 UTC guarded JSON
-  patches suspended the manual run `ihv-data-mirror-east-manual-1209` after batch 6 saved its
-  proofs, moved the CronJob `ihv-data-mirror-east` to the new image, and held its schedule. The
-  new manual run `ihv-data-mirror-east-manual-1210` started at 07:16 UTC from the saved proofs.
-  The old run matched 6 batches of 532,588 files with 0 differences, so 947,331 of 1,021,082
-  files have proofs. Its peak RSS was 1.31 GiB.
+- Switch the East writer to image `9841c3d2`, as we chose. At 07:15 UTC guarded JSON patches
+  suspended the manual run `ihv-data-mirror-east-manual-1209` after batch 6 saved its proofs,
+  moved the CronJob `ihv-data-mirror-east` to the new image, and held its schedule. The new
+  manual run `ihv-data-mirror-east-manual-1210` started at 07:16 UTC from the saved proofs. The
+  old run matched 6 batches of 532,588 files with 0 differences, so 947,331 of 1,021,082 files
+  have proofs. Its peak RSS was 1.31 GiB.
   [Switch](tmp/tasks/dev/backup-retries-1210/README.md#east-switch) and
   [run end](tmp/tasks/dev/east-mirror-oom-1209/README.md#manual-run-end)
 - Give the Mac Studio LaunchAgent deploy one owner. The sourced library
@@ -548,9 +552,8 @@
   `ingestion/README.md` and `map/EXTRACTION.md` no longer name the helper.
 - Ran the full gate after slice 10 of the simplify pass. `make test` passes with 8,062 general
   tests, the same 9 skips as after slice 5, and 175 Dagster tests. Markdownlint still fails
-  only on the stop line at `map/TODO.md:710`, which waits for the user's choice. Prettier,
-  ruff, and the other lint steps pass.
-  [Lint record](tmp/tasks/dev/map-todo-md036-1209/README.md)
+  only on the stop line at `map/TODO.md:710`, which waits for our choice. Prettier, ruff, and
+  the other lint steps pass. [Lint record](tmp/tasks/dev/map-todo-md036-1209/README.md)
 - Gave the two CVAT-to-YOLO converters one export-to-dataset driver. In
   `yolo/scripts/cvat_image_export.py`, `convert_trial_export` copies each checked image and its
   target into a split. `parse_trial_arguments` reads the shared options, and
@@ -595,7 +598,7 @@
 - Ran the full gate after slice 5 of the simplify pass. `make test` passes with 8,037 general
   tests and 175 Dagster tests. Prettier failed on three `splat` documents, and commit
   `bac6dc51` reflowed them without a word change. Markdownlint still fails on the stop line at
-  `map/TODO.md:710`, which waits for the user's choice, and the other lint steps pass.
+  `map/TODO.md:710`, which waits for our choice, and the other lint steps pass.
   [Lint record](tmp/tasks/dev/map-todo-md036-1209/README.md)
 - Split the 723-line `prometheus_failure_capture` module at its process boundary.
   `prometheus_failure_targets` selects the owned Splat batch failures and reads the
@@ -911,8 +914,8 @@
   qualified captures for that area, and the survey-group gate still applies. If the captures of
   that date change, discovery holds that date and area. The new `survey_review_records` module
   validates these choices and the reviewed launch exclusions. On the July 13 reports, a dry run
-  admits the two choices that the user approved: Big 2 from `1007_001` and `1059_002`, and Big
-  3 from `1134_003`. No policy entry is live yet.
+  admits the two choices that we approved: Big 2 from `1007_001` and `1059_002`, and Big 3 from
+  `1134_003`. No policy entry is live yet.
   [Evidence](tmp/tasks/map/source-selection-1205/README.md#reviewed-selection-record-on-december-7)
 - Move the East CVAT coordinated backup CronJob to the alert-audit backup build `d60ea71c`,
   which adds s3transfer 0.17.1. No other image source changed since its last build. The deploy
@@ -941,14 +944,13 @@
   [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md)
 - Keep source-set flight paths on the public `/sources/` gallery only. Public STAC source-set
   items get no path property, and their geometries stay as they are.
-- Close the July 27 Big 1–4 combined mosaic work. On December 7 the user decided that a date
-  with a product for each Big needs no separate combined product. The four July 27 single-Big
-  products stay public, and the combined raster asset stays held. `map/README.md` records the
-  rule.
+- Close the July 27 Big 1–4 combined mosaic work. On December 7 we decided that a date with a
+  product for each Big needs no separate combined product. The four July 27 single-Big products
+  stay public, and the combined raster asset stays held. `map/README.md` records the rule.
 - Delete the WAL drill cluster `ihv-alert-audit-wal-drill-east` and its two claims (10 GiB and
-  5 GiB on `rook-ceph-block-east`), with the user's approval. The drill proved on December 5
-  that a restore from the archive works. The production cluster, its East mirror, and the
-  archive bucket stay.
+  5 GiB on `rook-ceph-block-east`), with our approval. The drill proved on December 5 that a
+  restore from the archive works. The production cluster, its East mirror, and the archive
+  bucket stay.
   [Evidence](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/drill-delete-1207/README.md)
 - Move the CVAT semantic worker to the December 7 SAM3 image `28c38cc1` (CUDA 13, Python 3.14).
   The SAM3 runtime imports `pkg_resources`, which Setuptools 82.0.0 removed, so the worker
@@ -1125,8 +1127,7 @@
   The migrations left 0 unapplied, and the API server now avoids the `core-services` hosts.
   Tasks `13` and `41` kept their annotation digests. Export, import, YOLO26 inference, SAM3
   click and text prompts, and native polygon review all passed. Acceptance task `42` stays
-  until the user approves its deletion.
-  [Acceptance](yolo/TRIALS.md#cvat-2840-acceptance-december-7)
+  until we approve its deletion. [Acceptance](yolo/TRIALS.md#cvat-2840-acceptance-december-7)
 
 - Raise the CVAT coordinated backup's cloud byte limit from 2 GiB to 8 GiB and its Job deadline
   from 20 minutes to one hour. CVAT task `41` added 178 raw fisheye PNGs (3.31 GB) to the 1.27
@@ -1165,8 +1166,8 @@
   credentials. A script patches the live writer between the December 6 and December 7 runs.
   [Wrapper in the writer](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md)
 
-- Restart `cvat-backend-server` with the user's approval. The rollout took 1 minute 40 seconds,
-  and the new server reads and writes its data folder. CVAT task `41` now holds the 178 i360
+- Restart `cvat-backend-server` with our approval. The rollout took 1 minute 40 seconds, and
+  the new server reads and writes its data folder. CVAT task `41` now holds the 178 i360
   raw-fisheye seed frames in 3 jobs, ready for labels.
   [Restart](tmp/tasks/yolo/cvat-node-mount-1205/README.md#restart-on-december-7)
 
@@ -1176,10 +1177,10 @@
   when its node went NotReady. 15 RBD placement groups stay degraded.
   [Due waits](tmp/tasks/dev/waits-check-1206/README.md)
 
-- Bake the failure-logging wrapper into the `s3-mirror` image, as the user chose on December 6.
-  The build packs a wrapper-only `failure-logging.pyz` into `/opt/ihv` and runs it once. The
-  East writer can then save a failed log with no init container, so the round launcher guard
-  stays as it is. The context test checks that the archive holds only wrapper modules.
+- Bake the failure-logging wrapper into the `s3-mirror` image, as we chose on December 6. The
+  build packs a wrapper-only `failure-logging.pyz` into `/opt/ihv` and runs it once. The East
+  writer can then save a failed log with no init container, so the round launcher guard stays
+  as it is. The context test checks that the archive holds only wrapper modules.
 
 - Match the native build idle-check test to the filtered reads from `8bf1929d`. Its fake
   `kubectl` now accepts the Job read that skips succeeded Jobs and the Pod read that returns
@@ -1243,8 +1244,8 @@
 
 - Recheck the CVAT, YOLO, and SAM stable releases for the planned upgrade. The proposed targets
   are CVAT 2.84.0, Ultralytics 8.4.227, and torch 2.15.0 with transformers 5.26.0 for the SAM3
-  shim. SAM 3.1 stays a separate video trial. The upgrade waits for the user's choice of
-  versions. [Version research](tmp/tasks/yolo/stack-versions-1205/README.md)
+  shim. SAM 3.1 stays a separate video trial. The upgrade waits for our choice of versions.
+  [Version research](tmp/tasks/yolo/stack-versions-1205/README.md)
 
 - Add a CVAT instance-mask exporter for YOLO segmentation training. Each accepted CVAT mask
   becomes one polygon under a versioned label profile. A mask with separate parts, no pixels,
@@ -1309,10 +1310,10 @@
   [East mirror](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md#east-mirror-on-the-archive-image)
 
 - Admit the approved June 8 Big 2 processor. Metadata Job `555e749d` read all 3,728 images, and
-  the user approved the retry. The deployed code queued it after a server dry run of the
-  processor. A guarded write between scheduled ticks added the queued entry to the survey
-  journal. The 08:50 UTC tick created processor `…-big-d70c2349` (UID `333da5e1`) at 08:53 UTC
-  on a West node, and the journal shows `local_odm_submitted`.
+  we approved the retry. The deployed code queued it after a server dry run of the processor. A
+  guarded write between scheduled ticks added the queued entry to the survey journal. The 08:50
+  UTC tick created processor `…-big-d70c2349` (UID `333da5e1`) at 08:53 UTC on a West node, and
+  the journal shows `local_odm_submitted`.
   [Retry](tmp/tasks/dev/june8-big2-retry-20261205/README.md)
 
 - Archive WAL from the West alert-audit database, and prove a restore from the archive. CI
@@ -1331,7 +1332,7 @@
   keeps the standby patch off `core-services` hosts. The public API and the read proxy use the
   standby again, and the stop window has the same 1,101 typed rows on the primary and the
   standby. The one-hour compare to 09:24 UTC was also exact, with 4,954 rows on both sides. The
-  old south-east claim stays until the user approves its deletion.
+  old south-east claim stays until we approve its deletion.
   [Move](tmp/tasks/dev/influx-standby-west-1202-Mf6tRw2d/prep/README.md#move-on-december-5)
 
 - Watch WAL archiving on the West alert-audit database, and add an archive image for it. The
@@ -1359,7 +1360,7 @@
 
 - Finish the alert digest deploy. The bridge and the digest run on runtime `9e6df983`, with the
   Slack retry and the first-window fix. The 07:00 UTC digest covered 92 warning series, emailed
-  the user's three addresses, and moved its window to 07:00 UTC.
+  our three addresses, and moved its window to 07:00 UTC.
   [Later runs](tmp/tasks/dev/runtime-batch-qualify-1204/move/README.md#later-runs)
 
 - Add interval summaries to the public sensor API at `/anonymous/v1/summaries`. For each alias
@@ -1552,14 +1553,14 @@
   same colors show it on the loaded window's times, and a second table summarizes it. A failed
   earlier load keeps the loaded chart. [Map guide](map/WEBAPP.md#sensor-history)
 
-- Retire the EM300-DI from repository tooling and maintained guides. The user confirms no
-  current or future deployment at IHV. Remove its audit, profile synchronizer, pinned decoder
-  and their tests and fixtures. Remove its forced full-history window from the fleet backfill.
-  The shared sensor-inventory policy now excludes its name and DevEUI from GIS, map catalog,
-  device-map, ThingsBoard sync and device-health dashboard generation. The fleet guides no
-  longer list it as a fleet device. They label its August 2026 evidence historical. The
-  checked-in device map, GIS sheet and device-health dashboard still list it until their next
-  live regeneration. Live registrations are unchanged.
+- Retire the EM300-DI from repository tooling and maintained guides. We confirm no current or
+  future deployment at IHV. Remove its audit, profile synchronizer, pinned decoder and their
+  tests and fixtures. Remove its forced full-history window from the fleet backfill. The shared
+  sensor-inventory policy now excludes its name and DevEUI from GIS, map catalog, device-map,
+  ThingsBoard sync and device-health dashboard generation. The fleet guides no longer list it
+  as a fleet device. They label its August 2026 evidence historical. The checked-in device map,
+  GIS sheet and device-health dashboard still list it until their next live regeneration. Live
+  registrations are unchanged.
   [Historical record](sensors/CHIRPSTACK.md#historical-em300-di-record)
 
 - Add `/anonymous/v1/sensors` to the public sensor API. It lists each inventory alias once with
@@ -1689,16 +1690,16 @@
   ([record](tmp/tasks/dev/regional-copy-nodes-1204/README.md))
 - Run the CVAT TLS check and the CVAT PostgreSQL `tls-reload` sidecar on the PostGIS TLS image
   `b1629f33`, with the `map.postgres` module paths. A node now downloads one TLS image for both
-  databases. The user approved the restart. Helm revision 41 restarted `cvat-postgresql-0` at
-  07:01 UTC. The database was ready again after about 30 seconds, and the East and Pacific
-  replicas streamed again at 07:03 UTC. The full deploy script was not used, because it would
-  move the import autoscaler and the TLS check to runtime `e445cdde` before the batch move. A
-  test now requires one image for the CVAT and PostGIS checks and real module files.
+  databases. We approved the restart. Helm revision 41 restarted `cvat-postgresql-0` at 07:01
+  UTC. The database was ready again after about 30 seconds, and the East and Pacific replicas
+  streamed again at 07:03 UTC. The full deploy script was not used, because it would move the
+  import autoscaler and the TLS check to runtime `e445cdde` before the batch move. A test now
+  requires one image for the CVAT and PostGIS checks and real module files.
   ([record](tmp/tasks/dev/cvat-tls-image-1204/README.md))
 - The first warning digest ran at 23:00 PST. It covered 9 warning series, and SMTP accepted the
-  email to the user's three addresses. The Slack post printed no warning.
-- Finish the ConfigMap reduction with the user's approval. At 06:30 UTC the 20 suspended
-  video-splat and ODM metadata Jobs from November 15 to 19 and their 8 maps were deleted. The
+  email to our three addresses. The Slack post printed no warning.
+- Finish the ConfigMap reduction with our approval. At 06:30 UTC the 20 suspended video-splat
+  and ODM metadata Jobs from November 15 to 19 and their 8 maps were deleted. The
   `thingsboard-ts-handoff-916-west` and `thingsboard-ts-handoff-930-west-return` clusters were
   deleted with their claims, Certificates, and TLS Secrets. The production TimescaleDB clusters
   kept their Pods. The bootstrap manifests `timescaledb-handoff-east.yaml` and
@@ -1737,13 +1738,13 @@
   records without recovery messages and kept the one critical record. The first digest runs at
   23:00 PST. ([qualification and deploy](tmp/tasks/dev/alert-digest-qualify-1204/README.md))
 
-- Move six services off unstable West nodes, with the user's approval. The new `core-services`
-  node profile lists the eight West nodes that booted six or more times in seven days, among
-  them `ucm-fiona01.ucmerced.edu` (21 boots) and `fiona8-1.calit2.uci.edu` (6). Sensor
-  ingestion, the ThingsBoard rule engine, Valkey, and CVAT ClickHouse use it here. Qdrant uses
-  it in the MCP repository, and MCP follows Qdrant to its host. Each live move patched only the
-  required node affinity. The two-replica services had no outage, and Valkey, ClickHouse,
-  Qdrant, and MCP each stopped for 32 seconds to 6 minutes.
+- Move six services off unstable West nodes, with our approval. The new `core-services` node
+  profile lists the eight West nodes that booted six or more times in seven days, among them
+  `ucm-fiona01.ucmerced.edu` (21 boots) and `fiona8-1.calit2.uci.edu` (6). Sensor ingestion,
+  the ThingsBoard rule engine, Valkey, and CVAT ClickHouse use it here. Qdrant uses it in the
+  MCP repository, and MCP follows Qdrant to its host. Each live move patched only the required
+  node affinity. The two-replica services had no outage, and Valkey, ClickHouse, Qdrant, and
+  MCP each stopped for 32 seconds to 6 minutes.
   ([moves](tmp/tasks/dev/unstable-node-move-1204/README.md))
 
 - Keep the `starlightdtn108.scidmz.northwestern.edu` hold one more week. On December 4 a native
@@ -1763,7 +1764,7 @@
   ([evidence](tmp/tasks/dev/memory-alerts-1204/README.md)). `IHVBatchJobFailed` now stops 6
   hours after a failure, even if the failed Job stays. It and `IHVBatchJobDisappeared` are now
   warnings. Four Splat Jobs that failed on November 27 kept the critical alert firing for six
-  days. They are archived to S3 and deleted with the user's approval
+  days. They are archived to S3 and deleted with our approval
   ([record](tmp/tasks/dev/splat-job-archive-1204/)).
 
 - Keep node-review probe copies from sending alerts. Three of the probed health templates load
@@ -2085,9 +2086,9 @@
   port 1883 on `thingsboard.nrp-nautilus.io`.
   [Repoint](tmp/tasks/dev/mqtt-ingress-repoint-1202-Tq8wLm3v/README.md)
 
-- Record that the `ihv-failure-slack` webhook posts to a dedicated IHV Slack. The user
-  confirmed on December 2 that alert posts there are acceptable, so new bridge alert rules need
-  no separate channel check.
+- Record that the `ihv-failure-slack` webhook posts to a dedicated IHV Slack. We confirmed on
+  December 2 that alert posts there are acceptable, so new bridge alert rules need no separate
+  channel check.
 
 - Close the InfluxDB standby timeout diagnosis. Stalled writes on the standby RBD image in
   `rook-south-east` cause the timeouts. In both December 2 stall windows, the standby held the
@@ -2098,14 +2099,14 @@
   `IHVDataProtectionJobFailed` matches failed readback, `regional-s3-report-*`, and
   `ihv-*-seed-*` Jobs that no CronJob owns, because kube-state-metrics exports no Job labels.
   The bridge sends an email and a Slack post when the alert fires and when it clears, and it
-  saves no failure bundle. At rollout it reported the three known failed seed Jobs to the
-  user's three email addresses and to the existing `ihv-failure-slack` webhook.
+  saves no failure bundle. At rollout it reported the three known failed seed Jobs to our three
+  email addresses and to the existing `ihv-failure-slack` webhook.
   [Alert checks](tmp/tasks/dev/data-protection-alert-1202-Hk3vT9pW/README.md)
 
 - Match both December 2 InfluxDB standby timeout bursts, 42 timeouts in all, to stalled writes
   on the standby RBD image in `rook-south-east`. The writer stacks waited in WAL writes.
   Rewrite the tasks that needed a storage, monitoring, or platform owner around namespace
-  access, and leave the legacy MQTT Ingress choice to the user.
+  access, and leave the legacy MQTT Ingress choice to us.
   [Correlation](tmp/tasks/dev/influx-observer-rearm-1202-dyWesmFy/README.md#correlation-on-december-2)
 
 - Qualify the CPU-first reference coordinator with CPU image `43cfee30` from MCP
@@ -5895,15 +5896,15 @@
 - Complete the first accepted two-section Splat composition. Train a distinct neighboring
   section with 50% overlap, then compose both corrected 4k exports in their shared frame.
   Preserve Gaussian shape, SH3 color and both sources. The 75,390-Gaussian result loads in the
-  existing viewer and the user accepts it. Twenty focused controls, complete Mypy and both
-  reviews pass. Keep full-capture execution in progress. See
+  existing viewer and we accept it. Twenty focused controls, complete Mypy and both reviews
+  pass. Keep full-capture execution in progress. See
   [the adjacent-patch result](splat/BASELINE.md#first-adjacent-patch-composition-november-18).
 
 - Add native Splat input admission with explicit XY context, independent training support,
-  triangulation checks and aligned loss masks. Deliver corrected 0.80 at 4k and 8k; the user
-  accepts both and keeps 4k as the efficient default. Deliver the corrected 0.75 comparison.
-  Preserve checkpoints and source exports. Scope the lost-GPU node fault to Splat GPU work.
-  Nine input-admission controls, both reviews and the full repository gate pass. Adjacent-patch
+  triangulation checks and aligned loss masks. Deliver corrected 0.80 at 4k and 8k; we accept
+  both and keep 4k as the efficient default. Deliver the corrected 0.75 comparison. Preserve
+  checkpoints and source exports. Scope the lost-GPU node fault to Splat GPU work. Nine
+  input-admission controls, both reviews and the full repository gate pass. Adjacent-patch
   stitching and complete-capture Dagster execution remain in progress. See
   [the corrected baseline](splat/BASELINE.md#corrected-local-geometry-november-18).
 
@@ -5960,9 +5961,9 @@
 
 - Fix the local Splat reviewer so the camera path starts hidden and clears when selecting
   Trained splat. Maintain the existing overlay modules in `splat/review/` and verify the
-  controls in the user's existing Chrome tab. Record the accepted fast-test appearance, the
-  remaining central defects and the completed geometry audits in
-  [the Splat baseline](splat/BASELINE.md#user-review-and-clean-overlay-controls-november-18).
+  controls in our existing Chrome tab. Record the accepted fast-test appearance, the remaining
+  central defects and the completed geometry audits in
+  [the Splat baseline](splat/BASELINE.md#our-review-and-clean-overlay-controls-november-18).
 
 - Recover a saved epoch-20 public trunk-training checkpoint and preserve failed-run evidence.
   Add dedicated shared memory after leaf/cluster data-loader allocation errors. Exclude the
@@ -6774,13 +6775,13 @@
   immutable 0.2.5 manifest for rollback. See the
   [rollout record](tmp/tasks/dev/sage-tracker-027-2026-11-13/README.md).
 
-- Activate Sage 0.2.7 as H02A job 5871 after the user accepts the clean 3,019-second canary
-  despite its one-event coverage. Preserve the original failed two-event result. Suspend job
-  5792 and verify native goal withdrawal and old-writer absence before submission. The exact
-  published image is the sole writer, with zero restarts, warnings or errors. Fresh readback
-  verifies 112 records from 12 events across nine devices, including identity, units and
-  sentinel controls. Keep Tracker on 0.2.5 and preserve the suspended rollback and stable MQTT
-  session. Local loader recovery remains open. See the
+- Activate Sage 0.2.7 as H02A job 5871 after we accept the clean 3,019-second canary despite
+  its one-event coverage. Preserve the original failed two-event result. Suspend job 5792 and
+  verify native goal withdrawal and old-writer absence before submission. The exact published
+  image is the sole writer, with zero restarts, warnings or errors. Fresh readback verifies 112
+  records from 12 events across nine devices, including identity, units and sentinel controls.
+  Keep Tracker on 0.2.5 and preserve the suspended rollback and stable MQTT session. Local
+  loader recovery remains open. See the
   [activation record](tmp/tasks/dev/sage-027-live-2026-11-13/README.md).
 
 - Close the bounded Sage 0.2.7 canary observation without activation. The second window runs
@@ -6872,14 +6873,14 @@
   activation occurs. See the
   [publication record](tmp/tasks/dev/sage-publication-2026-11-12/authenticated-resume/README.md).
 
-- Register Sage candidate 0.2.6 after the user completes sign-in. Jenkins build 9 starts from
-  exact source commit `df193ac`. The app retains public visibility. Independent registry reads
+- Register Sage candidate 0.2.6 after we complete sign-in. Jenkins build 9 starts from exact
+  source commit `df193ac`. The app retains public visibility. Independent registry reads
   confirm accepted version 0.2.5 is unchanged. Keep publication open for successful build and
   AMD64/ARM64 manifest proof. Preserve running workloads. See the
   [submission record](tmp/tasks/dev/sage-publication-2026-11-12/authenticated-resume/README.md).
 
-- Verify hosted Sage pipeline 92751 succeeds for candidate commit `df193ac`. The user will
-  complete Sage sign-in. Keep ECR publication open until authenticated access is available.
+- Verify hosted Sage pipeline 92751 succeeds for candidate commit `df193ac`. We will complete
+  Sage sign-in. Keep ECR publication open until authenticated access is available.
 
 - Prepare Sage candidate 0.2.6 in canonical commit `df193ac` and synchronize both remote main
   branches. Correct the remaining GitLab CI Python 3.12 image to the pinned Python 3.14.7 base.
@@ -6927,12 +6928,12 @@
   pass. Ruff and mypy pass. Resume the historical rainfall read without source edits, sensor
   commands or Google report changes.
 
-- Record the user's sensor-scope clarification. The user confirms no current or future EM300-DI
-  deployment at IHV. Expand its existing cleanup task to cover documentation, inventory and
-  health-audit references.
+- Record our sensor-scope clarification. We confirm no current or future EM300-DI deployment at
+  IHV. Expand its existing cleanup task to cover documentation, inventory and health-audit
+  references.
 
-  The Seismic Sensor exists but is dormant and low priority. Ignore its silence until the user
-  creates an activation task. Correct the fleet guide and local audit classification. Preserve
+  The Seismic Sensor exists but is dormant and low priority. Ignore its silence until we create
+  an activation task. Correct the fleet guide and local audit classification. Preserve
   historical observations, live registrations and Google reports.
 
 - Audit the October 31 rain-onset window across the full observed sensor fleet. Check 57 public
@@ -6948,19 +6949,18 @@
   pass. Preserve source values, physical uncertainty and Google reports. See the
   [audit](tmp/tasks/sensors/fleet-event-audit-2026-11-12/README.md).
 
-- Record soil-sensor site history from the user. The user reports no installation changes, no
-  irrigation and no sensor calibration since installation. Remove the wait for activity
-  records.
+- Record our soil-sensor site history. We report no installation changes, no irrigation and no
+  sensor calibration since installation. Remove the wait for activity records.
 
   Exact packet and public value comparisons support no numerical correction. Keep rain
   coincidence separate from an unproven physical mechanism. The remaining attribution requires
   independent evidence from the event. Preserve source values and Google reports. See the
   [clarification](tmp/tasks/sensors/soil-site-history-2026-11-12/README.md).
 
-- Close the old terminating ThingsBoard gateway follow-up at the user's request. The dated
-  inspection found two Ready replacements. Keep the old process shutdown state unconfirmed and
-  preserve the Pod and evidence. Node-owner verification remains outside the tenant task. No
-  force deletion, node operation or workload change occurs.
+- Close the old terminating ThingsBoard gateway follow-up at our request. The dated inspection
+  found two Ready replacements. Keep the old process shutdown state unconfirmed and preserve
+  the Pod and evidence. Node-owner verification remains outside the tenant task. No force
+  deletion, node operation or workload change occurs.
 
 - Resolve the low KaTeX advisory through a scoped exact 0.18.2 override under the math
   extension. Test both the patched floor and the requested open range, which selects 0.19.1.
@@ -6978,15 +6978,15 @@
   Remove that condition as a permanent blocker. Keep canonical dependency and release
   qualification pending, and leave the external checkout unchanged during this clarification.
 
-- Close the local process-stall diagnosis by disposition at the user's request. Unchanged
-  bounded checks pass, and no causal evidence supports a repair. Retain the conditional
-  observer, failed evidence and original deadlines. A concrete recurrence can open a new
-  diagnosis. The evidence establishes no repair or stack capture. Host settings stay unchanged.
+- Close the local process-stall diagnosis by disposition at our request. Unchanged bounded
+  checks pass, and no causal evidence supports a repair. Retain the conditional observer,
+  failed evidence and original deadlines. A concrete recurrence can open a new diagnosis. The
+  evidence establishes no repair or stack capture. Host settings stay unchanged.
 
-- Close the overdue node-path review by tenant scope disposition at the user's request.
-  Preserve all 52 exclusions, original review dates and native failure evidence. Keep node
-  qualification with cluster support. Open an Urgent support item only for a specific current
-  tenant blocker. No node, workload or policy change occurs.
+- Close the overdue node-path review by tenant scope disposition at our request. Preserve all
+  52 exclusions, original review dates and native failure evidence. Keep node qualification
+  with cluster support. Open an Urgent support item only for a specific current tenant blocker.
+  No node, workload or policy change occurs.
 
 - Label all sixteen open root tasks in progress. Start ten tasks with `WAIT:` and six with
   `SKIP:`, each followed by its reason. Separate user actions and scheduled completion from
@@ -7201,9 +7201,9 @@
 
 - Confirm the deployed ATMOS API repair across all 16 weather fields and close the API task.
   Each field matches all 120,025 retained raw observations, with all 44,998 framing omissions
-  restored and original values unchanged. Per the user's scope correction, do not edit the
-  Google Doc reports. No Google Doc or Sheet write occurs during this refresh attempt. Local
-  corrected analysis is retained without claiming report completion. See the
+  restored and original values unchanged. Per our scope correction, do not edit the Google Doc
+  reports. No Google Doc or Sheet write occurs during this refresh attempt. Local corrected
+  analysis is retained without claiming report completion. See the
   [API verification](tmp/tasks/sensors/atmos-framing-2026-11-11/README.md).
 
 - Repair empty text metadata in warning-strict sensor report analysis. Normalize device, block
@@ -7411,9 +7411,8 @@
 
 ## 2026-11-06
 
-- Restore both maintained references after the user supplied the local Studio access guide.
-  Close the missing-guidance follow-up. The guide stays outside Git. Preserve connection
-  safeguards.
+- Restore both maintained references after we supplied the local Studio access guide. Close the
+  missing-guidance follow-up. The guide stays outside Git. Preserve connection safeguards.
 
 - Replace dangling Studio guide links with the verified checkout gap and the required approved
   guidance prerequisite. Track restoration without inventing VPN instructions. Preserve source
@@ -7499,7 +7498,7 @@
   hashes, CronJob objects and deployment policy. All 56 focused checks pass, and both reviews
   have no findings. The full gate passes 6,328 main Python tests and 152 Dagster tests, with
   nine expected Python skips. The run has no inconclusive results and keeps all 3,360 tracked
-  inputs unchanged. Pause after ten slices at user request.
+  inputs unchanged. Pause after ten slices at our request.
 
 - Separate CVAT encryption, regional readback, receipts and retention from local archive
   capture and restore. Share the publication owner between the daily CLI and coordinated
@@ -7811,10 +7810,10 @@
   [assessment](sensors/SOLAR_TEMPERATURE.md) and
   [local evidence](tmp/tasks/sensors/solar-temperature-2026-11-04/verification.json).
 
-- Qualify the recovered ATMOS 41 timestamp with the user's accepted estimate policy. Save
-  November 1, 06:33:09 UTC as a labeled estimate of first radio reception, based on eleven
-  neighboring controls. Preserve the unknown exact measurement time, source hashes and original
-  exports. Keep the capture time separate. No canonical import or live change runs. See the
+- Qualify the recovered ATMOS 41 timestamp with our accepted estimate policy. Save November 1,
+  06:33:09 UTC as a labeled estimate of first radio reception, based on eleven neighboring
+  controls. Preserve the unknown exact measurement time, source hashes and original exports.
+  Keep the capture time separate. No canonical import or live change runs. See the
   [timestamp record](tmp/tasks/sensors/recovered-timestamp-2026-11-04/REPORT.md).
 
 - Scan 703,488 retained gateway archive rows from August 21 through November 4. Verify nine
@@ -8291,9 +8290,9 @@
   versions and physical lineage. Automatic discovery and backfill activation remain in
   progress.
 
-- Record user acceptance of the September 25 Big 2 output, including its observed canopy
-  texture and blending artifacts. Retain the original visual observations and published raster.
-  See the [acceptance record](tmp/tasks/map/big-2-acceptance-2026-10-29/README.md).
+- Record our acceptance of the September 25 Big 2 output, including its observed canopy texture
+  and blending artifacts. Retain the original visual observations and published raster. See the
+  [acceptance record](tmp/tasks/map/big-2-acceptance-2026-10-29/README.md).
 
 - Verify all four September 25 Big areas as separate public map layers. The automatic recovery
   handoff completed publication and catalog registration from the existing COGs. Native
@@ -8483,10 +8482,10 @@
 
 ## 2026-10-25
 
-- Cancel the approved revised H4 strip trial after the user deferred its December 2025 source
-  as low priority. Retain bounded logs and verify exact Job and Pod removal. Defer historical
-  H4 conversion and dependent recovery activation. Preserve the original approval, archive,
-  strict restore verifier and all qualification holds. Keep separate 2026 work in scope.
+- Cancel the approved revised H4 strip trial after we deferred its December 2025 source as low
+  priority. Retain bounded logs and verify exact Job and Pod removal. Defer historical H4
+  conversion and dependent recovery activation. Preserve the original approval, archive, strict
+  restore verifier and all qualification holds. Keep separate 2026 work in scope.
 
 - Compare a bounded live approval projection with the original 45-candidate approval. Match the
   complete body hash, all IDs, 44 completed states and one failed H4 state. Pass seven
@@ -8619,7 +8618,7 @@
   metadata migration is qualified.
 
 - Reject an ordinary S3-timestamp replacement for scoped upload approvals after five policy
-  mismatches in eight synthetic controls. The user accepted retention of the current rules.
+  mismatches in eight synthetic controls. We accepted retention of the current rules.
 
 ## 2026-10-23
 
@@ -8630,13 +8629,13 @@
 - Declare OpenCV for development checks. Keep Kubernetes below 37 until its generated-model
   callers are qualified.
 
-- Deploy the qualified replay-only Studio image after the user's authorization. Verify real
-  storage in all three sinks and preserve all nine other production containers. Retain complete
-  logs, rollback files, and the old image. Record all 11 recovered ThingsBoard failures for
-  separate investigation.
+- Deploy the qualified replay-only Studio image after our authorization. Verify real storage in
+  all three sinks and preserve all nine other production containers. Retain complete logs,
+  rollback files, and the old image. Record all 11 recovered ThingsBoard failures for separate
+  investigation.
 
-- Build and qualify the replay-only candidate on Studio with the user's authorization. Pass
-  seven isolated controls, including SIGTERM during an outstanding request. Preserve all ten
+- Build and qualify the replay-only candidate on Studio with our authorization. Pass seven
+  isolated controls, including SIGTERM during an outstanding request. Preserve all ten
   production containers, their configuration, and the running replay image.
 
 - Qualify isolated replay upgrade, retry, lease preservation, graceful stop, and rollback.
@@ -9111,7 +9110,7 @@
   External unplug and reconnect leave the gateway inventory unchanged. The same adapter
   enumerates on the Mac. Keep gateway-port diagnosis and radio qualification open.
 
-- Close legacy Map and Pacific recovery per the October 20 user request. Accept incomplete
+- Close legacy Map and Pacific recovery per our October 20 request. Accept incomplete
   verification and preserve originals and existing guards. Remove deferred follow-ups. Record
   retained uncertainty and future-change restrictions in the
   [storage retention guidance](storage/recovery/legacy-retention.md). No runtime or data
@@ -9204,7 +9203,7 @@
   CVAT application-restore blocker. Keep full content parity, mirror repair, and safe resume
   open.
 
-- Accept the user-directed stopped assumption for the absent legacy ThingsBoard database and
+- As we directed, accept the stopped assumption for the absent legacy ThingsBoard database and
   gateway. Remove six historical Dagster JSON reports from continued-service recovery gates.
   Verify their archived counterparts and preserve original claims, fences, and current
   services.

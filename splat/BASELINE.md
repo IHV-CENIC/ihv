@@ -2,13 +2,12 @@
 
 [Current drone and i360 reproduction recipes](RECIPES.md) summarize the reference settings.
 
-Current local reference, November 19: the user accepts corrected ratio 0.80 at both 4k and 8k,
-with little visible difference. Keep 4k as the efficient default and 8k as an optional
-continuation. Use supported views, repaired geometry and native loss masks. The user also
-accepts the first stitched pair of distinct sections and requests the complete capture. The
-full capture now completes 100 native patches and CPU composition. Full-set visual review and
-automatic Dagster execution remain open. See the corrected geometry, adjacent-patch and
-complete-capture sections below.
+Current local reference, November 19: we accept corrected ratio 0.80 at both 4k and 8k, with
+little visible difference. Keep 4k as the efficient default and 8k as an optional continuation.
+Use supported views, repaired geometry and native loss masks. We also accept the first stitched
+pair of distinct sections and requests the complete capture. The full capture now completes 100
+native patches and CPU composition. Full-set visual review and automatic Dagster execution
+remain open. See the corrected geometry, adjacent-patch and complete-capture sections below.
 
 The central defect in the full composition traces to patch view selection. Continuous source
 imagery and valid parent geometry exist there. Feature-count thresholds and camera spacing
@@ -212,7 +211,7 @@ imagery and separate drone mission variants remain excluded from the RGB flight.
 | Camera coverage       | Existing 85% source and split coverage gate                                   | Required, not relaxed                                     |
 | Global adjustment     | Prefer the qualified GPU solver with verified raw-coordinate restoration      | Isolated cycle passes, active comparisons still use CPU   |
 | Training              | Splatfacto, 20,000 steps, `SO3xR3` camera optimization                        | Comparison training not started                           |
-| Opacity culling       | `0.005`                                                                       | User prefers this full-flight reference visually          |
+| Opacity culling       | `0.005`                                                                       | We prefer this full-flight reference visually             |
 | Densification         | `reset_alpha_every=200`, `stop_split_at=18000`                                | Same values for all four pending trainers                 |
 | GPU idle budget       | 300 seconds soft, 900 seconds hard                                            | User policy, not a five-second staging requirement        |
 | Storage               | Node-local scratch for hot I/O, durable checkpoint publication between phases | Preserve existing shared storage and placement rules      |
@@ -227,7 +226,7 @@ resources alone does not invalidate completed extraction or matching.
 | Experiment                      | Controlled change                                          | Current evidence                                                | Decision                                   |
 | ------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------ |
 | Full-flight 20k reference       | Original settings                                          | Trained and exported, poor image quality                        | Retain as reference                        |
-| Full-flight lower culling 20k   | Opacity threshold only                                     | User's preferred visible result, poor measured quality remains  | Candidate culling setting                  |
+| Full-flight lower culling 20k   | Opacity threshold only                                     | Our preferred visible result, poor measured quality remains     | Candidate culling setting                  |
 | Full-flight fixed poses 5k      | Camera optimizer disabled, shorter diagnostic budget       | Trained and exported                                            | Diagnostic only                            |
 | ODM parallel                    | Native ODM selection, parallel direction                   | Original worker absent, checkpoints retained                    | Pending                                    |
 | Adaptive parallel               | Adaptive selection, parallel direction                     | Original worker absent, checkpoints retained                    | Pending                                    |
@@ -366,7 +365,7 @@ receipts. Keep visual review, equal-iteration comparison and ingestion integrati
 
 ## Central-blob review and next controlled test
 
-User review on November 18 finds similar central blobs in both completed direction splats. The
+Our review on November 18 finds similar central blobs in both completed direction splats. The
 tests inherit the suspect SfM geometry, so they do not isolate point correspondences from
 training behavior. Do not accept these outputs as a geometry repair.
 
@@ -450,11 +449,11 @@ Their output audits remain required before repaired-geometry training.
 See the [fast-test record](../tmp/tasks/splat/fast-iteration-20261118/) for exact selection,
 parameters, profiles, native results, artifact hashes, viewer links and repeat instructions.
 
-## User review and clean overlay controls, November 18
+## Our review and clean overlay controls, November 18
 
-The user finds all four fast patch trials good and sees little difference between them. Use
-fixed cameras without scale regularization as the simpler, faster control for further tests.
-This accepts the fast profile for iteration. It does not accept the full-flight geometry.
+We find all four fast patch trials good and see little difference between them. Use fixed
+cameras without scale regularization as the simpler, faster control for further tests. This
+accepts the fast profile for iteration. It does not accept the full-flight geometry.
 
 The fast cohort differs from the larger direction cohorts in several ways. It mixes both flight
 directions in 36 selected views and starts with 20,969 supported points. The direction cohorts
@@ -463,13 +462,13 @@ shorter refinement schedule and half-resolution training from the start. All fou
 inherit the original SfM model. They do not yet isolate view selection, point support, mixed
 angles or training schedule as the reason for their appearance. No height filtering is used.
 
-The user describes parallel 3k as mostly a point cloud with many stray points. Perpendicular 2k
-is low fidelity. These intermediate exports remain diagnostics. Parallel 23k looks good on the
-end past the road, but its center remains bad. Perpendicular 20k looks acceptable on the
-downslope, but remains bad near the flight path. Preserve this spatial pattern as the target
-for the next geometry comparison.
+We describe parallel 3k as mostly a point cloud with many stray points. Perpendicular 2k is low
+fidelity. These intermediate exports remain diagnostics. Parallel 23k looks good on the end
+past the road, but its center remains bad. Perpendicular 20k looks acceptable on the downslope,
+but remains bad near the flight path. Preserve this spatial pattern as the target for the next
+geometry comparison.
 
-The user also finds the camera path visible in Trained splat mode. The overlay started enabled
+We also find the camera path visible in Trained splat mode. The overlay started enabled
 independently of the reference selector. The maintained [review modules](review/README.md) now
 hide it initially and clear it when selecting Trained splat, including the reference-error
 fallback. The checkbox can still enable it explicitly. The generated reviewer links to these
@@ -533,12 +532,12 @@ The common training pixels, held-out pixels and intrinsics match exactly. The na
 normalizes each selected extent separately; verified transforms restore the shared reference
 frame for review. Scope, seed support and normalization remain coupled. This is a practical
 scaling result, not proof of one isolated cause. Central image scores show no obvious collapse
-at twice the area. The user subsequently accepts this local preview; larger captures and
-remaining full-flight blobs stay outside that acceptance.
+at twice the area. We subsequently accept this local preview; larger captures and remaining
+full-flight blobs stay outside that acceptance.
 
-The user accepts the expanded preview and asks to improve quality at the same extent. Pause
-further area growth and neighboring-patch tests. Retain the overlap plan for later: use shared
-poses and explicit overlap, measure seam agreement and duplicate opacity, then review separate
+We accept the expanded preview and ask to improve quality at the same extent. Pause further
+area growth and neighboring-patch tests. Retain the overlap plan for later: use shared poses
+and explicit overlap, measure seam agreement and duplicate opacity, then review separate
 aligned layers before choosing trimming, blending or joint overlap refinement.
 
 The next experiment retains all 68 views, source geometry and the 4,000-step schedule. Change
@@ -556,9 +555,9 @@ profile, common-pixel proof, runtime measurements, artifact hashes and viewer UR
 
 ## Fixed-area quality trials, November 18
 
-The user asks for better quality on the accepted twice-area patch. Keep its 64 training views,
-four held-out views, 38,465 original seed points, fixed cameras and reference frame. No area
-growth or height filtering is applied. The
+We ask for better quality on the accepted twice-area patch. Keep its 64 training views, four
+held-out views, 38,465 original seed points, fixed cameras and reference frame. No area growth
+or height filtering is applied. The
 [accepted local quality profile](configs/training/fast-patch-quality.yaml) uses the existing
 YAML environment loader and native phase owners.
 
@@ -609,9 +608,9 @@ production Dagster adoption or new ingestion orchestrator is included.
 
 ## Visual acceptance of the quality trials, November 18
 
-The user reviews both full-resolution outputs and says both look great. Accept the 4k output
-for faster review and the continued 8k output as the quality reference for this local patch. No
-further density or quality sweep is required to establish this accepted reference.
+We review both full-resolution outputs and say both look great. Accept the 4k output for faster
+review and the continued 8k output as the quality reference for this local patch. No further
+density or quality sweep is required to establish this accepted reference.
 
 Keep the exact 68-view selection, original geometry, fixed cameras and full-resolution cache.
 The 8k reference continues the accepted 4k checkpoint and optimizer state. Its total worker
@@ -619,8 +618,8 @@ time is 1,118 seconds across both stages, compared with 568 seconds for the 4k o
 Preserve both outputs, both checkpoints and the half-resolution control.
 
 This acceptance covers the tested local patch. It does not qualify larger captures, other view
-selections, drone/i360 alignment, Gaussian fusion or production Dagster adoption. The user now
-requests complete captures through overlapping patches and stitched outputs. Keep the accepted
+selections, drone/i360 alignment, Gaussian fusion or production Dagster adoption. We now
+request complete captures through overlapping patches and stitched outputs. Keep the accepted
 training extent and recipe while qualifying those separate gates through the existing ingestion
 and native phase owners.
 
@@ -650,11 +649,11 @@ limit explicit when comparing the central patch. See the
 
 ## Corrected local geometry, November 18
 
-The user accepts the corrected ratio 0.80 full-resolution 4k and continued 8k outputs, with
-little visible difference. Keep 4k as the efficient default. The corrected cohort removes
-forced diagnostic cameras. Both repaired point models preserve the source poses and reject the
-eight traced bad feature tracks. Normal co-visibility support selects 64 training and four
-held-out views. Native admission replaces two weak fringe views, retaining 30 parallel and 34
+We accept the corrected ratio 0.80 full-resolution 4k and continued 8k outputs, with little
+visible difference. Keep 4k as the efficient default. The corrected cohort removes forced
+diagnostic cameras. Both repaired point models preserve the source poses and reject the eight
+traced bad feature tracks. Normal co-visibility support selects 64 training and four held-out
+views. Native admission replaces two weak fringe views, retaining 30 parallel and 34
 perpendicular training views. Held-out views comprise one parallel and three perpendicular
 views.
 
@@ -683,8 +682,8 @@ Original accepted exports have the same convention.
 
 The 8k continuation exports 133,560 Gaussians. On the same four held-out masks, mean PSNR
 changes from 15.376 to 15.444 dB, a gain of 0.068 dB. This small measured change agrees with
-the user's visual assessment. Preserve both checkpoints. The native worker peaks near 4 GiB of
-host memory with zero OOM events; the smaller cache estimate alone is not its RAM budget. The
+our visual assessment. Preserve both checkpoints. The native worker peaks near 4 GiB of host
+memory with zero OOM events; the smaller cache estimate alone is not its RAM budget. The
 corrected 0.75 4k export also completes and is available for review as `corrected0754k`.
 
 The viewer can use each trial's actual scoped seed file through `seedFile`. Other models keep
@@ -721,10 +720,10 @@ No height filter is applied.
 
 This pilot owns a 33.94 by 12.73 m interior domain, about 432 square metres. Training context
 extends beyond that domain. It is not complete block coverage. Native viewer inspection shows
-aligned rows without an obvious break at the join in the overview. The user accepts the
-stitched pair and requests the full capture. Matched held-out seam evaluation remains open.
-Independent controls check SH3 radiance, anisotropic covariance, source preservation, ownership
-and concurrent publication. Keep complete-set execution and production Dagster integration
+aligned rows without an obvious break at the join in the overview. We accept the stitched pair
+and request the full capture. Matched held-out seam evaluation remains open. Independent
+controls check SH3 radiance, anisotropic covariance, source preservation, ownership and
+concurrent publication. Keep complete-set execution and production Dagster integration
 separate. See the [pilot evidence](../tmp/tasks/splat/stitch-pilot-20261118/) and
 [tool contract](tools/README.md).
 
