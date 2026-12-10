@@ -44,12 +44,12 @@ done.
     minutes, against 26.8 minutes with 8 workers. Wait: the CronJob run at 10:13 UTC on
     December 11.
   - [WAIT] Record the startup time, the batch times, and the gaps between batches of
-    `ihv-data-mirror-east-manual-1210`. Its first 5 batches of about 20 GB took about 18
-    minutes each. The East reads limit the rate to about 23 MB each second, so the 1,280 GB
-    left need about 19 hours 30 minutes. The run can reach its deadline at 03:16 UTC on
-    December 11 with a few batches left, and the CronJob run at 10:13 UTC then ends the copy. A
-    watcher unsuspends the CronJob with a guarded patch when the run ends.
+    `ihv-data-mirror-east-manual-1210`. By 15:38 UTC on December 10 it checked 29 batches of
+    about 21 GB, at 22 MB each second on average. The East reads set the rate. The 679 GB left
+    can end at about 22:00 UTC on December 10 to 00:15 UTC on December 11, before the deadline
+    at 03:16 UTC. A watcher unsuspends the CronJob with a guarded patch when the run ends.
     [First batches](tmp/tasks/dev/backup-retries-1210/README.md#first-batches-of-manual-1210)
+    and [batches to 15:38 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-1538-utc)
     Wait: the end of the run.
   - [x] Limit the work that a failure or a deadline loses. A batch now ends before its
         estimated read time passes 30 minutes: 10 milliseconds for each file plus 1 second for
@@ -83,9 +83,16 @@ done.
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
-  which save file proofs in each batch. Batches now take about 18 minutes, and the first
-  receipt is expected from the run at 10:13 UTC on December 11.
+  which save file proofs in each batch. The manual run can publish the first receipt at about
+  22:00 UTC on December 10 to 00:15 UTC on December 11.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
+  - [WAIT] Choose how the independent reader checks the East receipt. Probes on an East node
+    read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer also read
+    East. A full read of the 8.9 TB receipt needs about 25 to 67 hours. The reader Job has a
+    20-hour deadline, and its shared lock stops the daily writer, so a full readback cannot
+    pass as it is.
+    [Read rate](tmp/tasks/dev/backup-retries-1210/README.md#east-read-rate-for-the-readback)
+    Wait: the user's decision.
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
@@ -155,12 +162,12 @@ done.
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
     [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
-    the first full East receipt and its independent readback, about December 11.
+    the first independent readback of a full East receipt, after the reader decision.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
     natural East reader now pins `12e1e709`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-    Wait: the first full East receipt and its independent readback, about December 11.
+    Wait: the first independent readback of a full East receipt, after the reader decision.
 
 ### Priority
 
