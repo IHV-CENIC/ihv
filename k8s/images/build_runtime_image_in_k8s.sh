@@ -146,9 +146,7 @@ else
         if [[ "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
             runtime_context="${runtime_context}/runtime"
         fi
-        while IFS= read -r source_relative_path; do
-            k8s_image_stage_source_file "${root}" "${runtime_context}" "${source_relative_path}"
-        done <"${source_list}"
+        k8s_image_stage_source_list "${root}" "${runtime_context}" "${source_list}"
         if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
             k8s_image_stage_source_file "${root}" "${runtime_context}" \
                 "sensors/chirpstack/chirpstack_archive_deadman.py"

@@ -11,11 +11,16 @@ import pytest
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
+DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/dagster/k8s/dagster-sources.list"
+
+
 def test_dagster_copies_the_operator_cli_batch_transport() -> None:
     """Keep context-only CLI imports consistent with the final image filesystem."""
     source = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text()
-    for path in ("k8s/jobs/kubectl_batch_api.py", "common/io/kubectl.py"):
-        assert f"COPY {path} /workspace/{path}" in source
+    staged = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
+    assert {"k8s/jobs/kubectl_batch_api.py", "common/io/kubectl.py"} <= set(staged)
+    for directory in ("common", "k8s"):
+        assert f"COPY {directory}/ /workspace/{directory}/" in source
 
 
 def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
@@ -88,17 +93,11 @@ def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     sorter = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
         encoding="utf-8"
     )
-    build_script = (
-        REPOSITORY_ROOT / "ingestion/dagster/build_dagster_image_in_k8s.sh"
-    ).read_text(encoding="utf-8")
 
     assert "sha256sum --check --strict" in installer
     assert dagster.count("dev/install/install_exiftool.sh") == 1
     assert sorter.count("dev/install/install_exiftool.sh") == 1
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/instal'
-        'l_exiftool.sh"'
-    ) in build_script
+    assert "dev/install/install_exiftool.sh" in DAGSTER_SOURCES.read_text(encoding="utf-8")
     assert "cpanm" not in sorter
 
 
@@ -123,18 +122,13 @@ def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
 def test_service_image_build_contexts_stage_every_shared_installer() -> None:
     """Keep the canonical in-cluster contexts aligned with Dockerfile COPY inputs."""
 
-    dagster_builder = (
-        REPOSITORY_ROOT / "ingestion/dagster/build_dagster_image_in_k8s.sh"
-    ).read_text(encoding="utf-8")
+    dagster_sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
     sorter_builder = (REPOSITORY_ROOT / "k8s/images/build_support_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
     for installer_name in ("install_aws_cli.sh", "install_exiftool.sh"):
-        assert (
-            'k8s_image_stage_source_file "${root}" "${tmpdir}/context" '
-            f'"dev/install/{installer_name}"' in dagster_builder
-        )
+        assert f"dev/install/{installer_name}" in dagster_sources
         assert (
             'k8s_image_stage_source_file "${root}" "${tmpdir}/context" '
             f'"dev/install/{installer_name}"' in sorter_builder

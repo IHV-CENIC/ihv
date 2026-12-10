@@ -140,6 +140,17 @@ k8s_image_stage_source_file() {
     cp "${root}/${relative_path}" "${context}/${relative_path}"
 }
 
+# Stage every file that one source list names, so the list is the image's shared-file closure.
+# Args: $1 is the checkout root, $2 the context root, and $3 a list with one relative path per line.
+# Notes: The first file that cannot be staged stops the loop and returns its status. A last
+#   line without a newline still counts, so no named file is silently left out.
+k8s_image_stage_source_list() {
+    local root="$1" context="$2" list="$3" relative_path
+    while IFS= read -r relative_path || [[ -n "${relative_path}" ]]; do
+        k8s_image_stage_source_file "${root}" "${context}" "${relative_path}" || return $?
+    done <"${list}"
+}
+
 # Remove only this invocation's disposable mktemp context. Retry once after a late write.
 # Args: $1 is the owned context directory. Persistent removal errors remain failures.
 k8s_image_cleanup_context() {

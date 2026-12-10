@@ -162,50 +162,17 @@ else
     archive_path="${tmpdir}/map-dagster-context.tgz"
     mkdir -p \
         "${tmpdir}/context/GIS" \
-        "${tmpdir}/context/map/k8s" \
         "${tmpdir}/context/map/fixtures" \
-        "${tmpdir}/context/map" \
-        "${tmpdir}/context/common" \
-        "${tmpdir}/context/dev" \
-        "${tmpdir}/context/k8s" \
-        "${tmpdir}/context/ingestion/dagster/k8s" \
-        "${tmpdir}/context/storage/scripts"
+        "${tmpdir}/context/ingestion/dagster/k8s"
     cp "${dockerfile_path}" "${tmpdir}/context/ingestion/dagster/k8s/Dockerfile.dagster"
     cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postgres_json.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"
+    # dagster-sources.list names every shared Python module and install script. The Dockerfile
+    # copies the staged common/, k8s/, sensors/, and storage/ trees whole, so for those four
+    # folders the list is the closure. Each other listed file has its own COPY line.
+    k8s_image_stage_source_list "${root}" "${tmpdir}/context" \
+        "${root}/ingestion/dagster/k8s/dagster-sources.list"
     cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"
     cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/subprocess_helpers.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/environment.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/file_hashes.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/geographic_distance.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_aws_cli.sh"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "dev/install/install_exiftool.sh"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/json_helpers.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/nodes/cluster_node_exclusions.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/config/cluster-node-exclusions.json"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/k8s_service_account.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/incluster_runtime.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/influxdb/probe_depths.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/data/probe_depths.json"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/jobs/kubectl_batch_api.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/kubectl.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/diagnostics/nextcloud_temp_files.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/numeric_values.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_cli.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_object_metadata.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_copy_receipt.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_uri.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/verified_s3_promotion.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/summary_values.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/text_values.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/time_helpers.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/__init__.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/__init__.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/s3_operation_lock.py"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/s3_operation_lock_stores.py"
     cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
     cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +

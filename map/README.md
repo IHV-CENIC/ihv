@@ -2230,8 +2230,11 @@ image build and rollout. It does not mutate the currently deployed immutable dig
 
 The build script performs these steps:
 
-1. Creates `map-dagster-context.tgz` with the Dockerfile and all required runtime packages and
-   fixtures.
+1. Creates `map-dagster-context.tgz` with the Dockerfile, the complete `ingestion` tree, GIS
+   packages, and fixtures. It adds the shared files that
+   [dagster-sources.list](../ingestion/dagster/k8s/dagster-sources.list) names. To add a module
+   from `common/`, `k8s/`, `sensors/`, or `storage/` to the image, add its path to that list. A
+   file from another folder also needs its own `COPY` line in `Dockerfile.dagster`.
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)

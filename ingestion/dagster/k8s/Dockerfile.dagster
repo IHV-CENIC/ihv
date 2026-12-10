@@ -80,35 +80,13 @@ PY
 # one runtime artifact prevents the webserver, daemon, and K8sRunLauncher Pods from combining
 # a pinned image with independently updated ConfigMap source trees.
 COPY ingestion/ /workspace/ingestion/
+# Under common/, k8s/, sensors/, and storage/, the build context holds only the files that
+# dagster-sources.list names, so each of these directory copies carries exactly that closure.
+COPY common/ /workspace/common/
+COPY k8s/ /workspace/k8s/
+COPY sensors/ /workspace/sensors/
+COPY storage/ /workspace/storage/
 COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py
-COPY storage/s3/s3_client.py /workspace/storage/s3/s3_client.py
-COPY common/config/__init__.py /workspace/common/config/__init__.py
-COPY common/config/environment.py /workspace/common/config/environment.py
-COPY common/io/file_hashes.py /workspace/common/io/file_hashes.py
-COPY common/values/geographic_distance.py /workspace/common/values/geographic_distance.py
-COPY common/io/json_helpers.py /workspace/common/io/json_helpers.py
-COPY common/values/numeric_values.py /workspace/common/values/numeric_values.py
-COPY common/io/subprocess_helpers.py /workspace/common/io/subprocess_helpers.py
-COPY common/values/summary_values.py /workspace/common/values/summary_values.py
-COPY common/values/text_values.py /workspace/common/values/text_values.py
-COPY common/values/time_helpers.py /workspace/common/values/time_helpers.py
-COPY k8s/nodes/cluster_node_exclusions.py /workspace/k8s/nodes/cluster_node_exclusions.py
-COPY k8s/config/cluster-node-exclusions.json /workspace/k8s/config/cluster-node-exclusions.json
-COPY k8s/runtime/k8s_service_account.py /workspace/k8s/runtime/k8s_service_account.py
-COPY k8s/runtime/incluster_runtime.py /workspace/k8s/runtime/incluster_runtime.py
-COPY sensors/influxdb/probe_depths.py /workspace/sensors/influxdb/probe_depths.py
-COPY sensors/data/probe_depths.json /workspace/sensors/data/probe_depths.json
-COPY k8s/jobs/kubectl_batch_api.py /workspace/k8s/jobs/kubectl_batch_api.py
-COPY common/io/kubectl.py /workspace/common/io/kubectl.py
-COPY storage/s3/verified_s3_promotion.py /workspace/storage/s3/verified_s3_promotion.py
-COPY storage/diagnostics/nextcloud_temp_files.py /workspace/storage/diagnostics/nextcloud_temp_files.py
-COPY storage/s3/s3_copy_receipt.py /workspace/storage/s3/s3_copy_receipt.py
-COPY storage/s3/s3_cli.py /workspace/storage/s3/s3_cli.py
-COPY storage/s3/s3_object_metadata.py /workspace/storage/s3/s3_object_metadata.py
-COPY storage/s3/s3_uri.py /workspace/storage/s3/s3_uri.py
-COPY ingestion/sorter/ /workspace/ingestion/sorter/
-COPY storage/s3/__init__.py /workspace/storage/s3/__init__.py
-COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py storage/scripts/s3_operation_lock_stores.py /workspace/storage/scripts/
 COPY GIS/scripts/ /workspace/GIS/scripts/
 COPY GIS/kmz/ /workspace/GIS/kmz/
 COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/

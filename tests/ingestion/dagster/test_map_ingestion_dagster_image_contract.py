@@ -11,6 +11,8 @@ from tests.support.map_ingestion_dagster_test_support import (
     dagster_manifest_resources,
 )
 
+DAGSTER_SOURCES = Path("ingestion/dagster/k8s/dagster-sources.list")
+
 
 def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> None:
     """Local definitions and the runtime image must resolve the same Dagster stack."""
@@ -117,12 +119,11 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
 
     expected_copies = (
         "COPY ingestion/ /workspace/ingestion/",
+        "COPY common/ /workspace/common/",
+        "COPY k8s/ /workspace/k8s/",
+        "COPY sensors/ /workspace/sensors/",
+        "COPY storage/ /workspace/storage/",
         "COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py",
-        "COPY storage/s3/s3_client.py /workspace/storage/s3/s3_client.py",
-        "COPY storage/s3/__init__.py /workspace/storage/s3/__init__.py",
-        "COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py "
-        "storage/scripts/s3_operation_lock_stores.py /workspace/storage/scripts/",
-        "COPY ingestion/sorter/ /workspace/ingestion/sorter/",
         "COPY GIS/scripts/ /workspace/GIS/scripts/",
         "COPY GIS/kmz/ /workspace/GIS/kmz/",
         "COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/",
@@ -130,63 +131,37 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     for copy_instruction in expected_copies:
         assert copy_instruction in dockerfile
     assert "ENV PYTHONPATH=/workspace" in dockerfile
-    assert "storage/s3/s3_cli.py" in dockerfile
-    assert "storage/diagnostics/nextcloud_temp_files.py" in dockerfile
-    assert "common/io/file_hashes.py" in dockerfile
-    assert "common/values/geographic_distance.py" in dockerfile
-    assert "COPY k8s/runtime/k8s_service_account.py" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_cli.py"'
-        in build_script
-    )
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/diagnostic'
-        's/nextcloud_temp_files.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/file_hashes.py"'
-        in build_script
-    )
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/geog'
-        'raphic_distance.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/s3'
-        '_operation_lock.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/scripts/s3'
-        '_operation_lock_stores.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/k8s_se'
-        'rvice_account.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_uri.py"'
-        in build_script
-    )
-    assert "common/values/time_helpers.py" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/time'
-        '_helpers.py"'
-    ) in build_script
-    assert "common/values/numeric_values.py" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/nume'
-        'ric_values.py"'
-    ) in build_script
-    assert "common/values/summary_values.py" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/summ'
-        'ary_values.py"'
-    ) in build_script
-    assert "common/values/text_values.py" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/text'
-        '_values.py"'
-    ) in build_script
+    sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
+    assert all(Path(path).is_file() for path in sources)
+    # A staged file reaches the image only through a directory COPY or its own COPY.
+    copied = re.findall(r"^COPY (\S+) ", dockerfile, flags=re.MULTILINE)
+    assert [
+        path
+        for path in sources
+        if not any(
+            path == source or (source.endswith("/") and path.startswith(source))
+            for source in copied
+        )
+    ] == []
+    assert {
+        "common/config/environment.py",
+        "common/io/file_hashes.py",
+        "common/io/subprocess_helpers.py",
+        "common/values/geographic_distance.py",
+        "common/values/numeric_values.py",
+        "common/values/summary_values.py",
+        "common/values/text_values.py",
+        "common/values/time_helpers.py",
+        "k8s/runtime/k8s_service_account.py",
+        "map/postgres/postgres_json.py",
+        "storage/diagnostics/nextcloud_temp_files.py",
+        "storage/s3/s3_cli.py",
+        "storage/s3/s3_client.py",
+        "storage/s3/s3_uri.py",
+        "storage/scripts/s3_operation_lock.py",
+        "storage/scripts/s3_operation_lock_stores.py",
+    } <= set(sources)
+    assert '"${root}/ingestion/dagster/k8s/dagster-sources.list"' in build_script
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
     assert "import GIS.scripts.xml_namespaces" in dockerfile
     assert (
@@ -197,25 +172,9 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert "import common.values.numeric_values" in dockerfile
     assert "import common.values.summary_values" in dockerfile
     assert "import common.values.text_values" in dockerfile
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/envi'
-        'ronment.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postg'
-        'res_json.py"'
-    ) in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"'
-        in build_script
-    )
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/subproce'
-        'ss_helpers.py"'
-    ) in build_script
-    assert "common/io/subprocess_helpers.py" in dockerfile
     assert "mcp/src/ihv" not in dockerfile
     assert "mcp/src/ihv" not in build_script
+    assert not any(path.startswith("mcp/") for path in sources)
 
 
 def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:
@@ -236,10 +195,7 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     assert "test -f /workspace/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_mutations.py" in dockerfile
     assert 'cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"' in build_script
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postg'
-        'res_json.py"'
-    ) in build_script
+    assert "map/postgres/postgres_json.py" in DAGSTER_SOURCES.read_text(encoding="utf-8")
     assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest
 

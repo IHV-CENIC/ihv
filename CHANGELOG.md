@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Gave the Dagster image one list of shared files. `ingestion/dagster/k8s/dagster-sources.list`
+  names them, and the new `k8s_image_stage_source_list` helper stages them.
+  `Dockerfile.dagster` copies the staged trees whole in place of 30 per-file `COPY` lines. A
+  test fails when a listed file has no `COPY` that reaches the image. The staged file set did
+  not change.
 - Corrected three stale claims in the guides. The dashboard guide now gives
   `sensors.inventory.<module>` for coordinate tools. The InfluxDB runtime guide says why
   `image-sources.list` leaves out `historical_forward.py` and drops a retired ConfigMap step.

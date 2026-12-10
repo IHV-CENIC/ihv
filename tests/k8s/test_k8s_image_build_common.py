@@ -322,3 +322,40 @@ def test_stage_source_file_propagates_missing_source_and_parent_failures(tmp_pat
         assert proc.returncode != 0
         assert "unexpected-success" not in proc.stdout
     assert blocked.read_bytes() == b"retained"
+
+
+def test_stage_source_list_stages_each_named_file_and_stops_at_the_first_failure(tmp_path):
+    """A source list is the closure: every named file is staged, and a missing one fails.
+
+    A last line without a newline still counts, because a dropped entry would build an image
+    that fails only at import time.
+    """
+    root, context = tmp_path / "repository", tmp_path / "context"
+    (root / "pkg").mkdir(parents=True)
+    (root / "pkg" / "one.py").write_bytes(b"one")
+    (root / "two name.json").write_bytes(b"two")
+    (root / "unlisted.py").write_bytes(b"not staged")
+    listing = tmp_path / "sources.list"
+    # The last line has no newline. It must still be staged.
+    listing.write_text("pkg/one.py\ntwo name.json", encoding="utf-8")
+    proc = run_shell(
+        f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
+        f"k8s_image_stage_source_list {shlex.quote(str(root))} "
+        f"{shlex.quote(str(context))} {shlex.quote(str(listing))}\n"
+    )
+    assert proc.returncode == 0, proc.stderr
+    staged = sorted(
+        path.relative_to(context).as_posix() for path in context.rglob("*") if path.is_file()
+    )
+    assert staged == ["pkg/one.py", "two name.json"]
+
+    listing.write_text("missing.py\npkg/one.py\n", encoding="utf-8")
+    failed_context = tmp_path / "failed context"
+    proc = run_shell(
+        f"set -uo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
+        f"k8s_image_stage_source_list {shlex.quote(str(root))} "
+        f"{shlex.quote(str(failed_context))} {shlex.quote(str(listing))}\n"
+        'printf "status=%s" "$?"\n'
+    )
+    assert proc.stdout.endswith("status=1")
+    assert not (failed_context / "pkg" / "one.py").exists()
