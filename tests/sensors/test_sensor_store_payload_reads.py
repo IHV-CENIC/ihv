@@ -29,6 +29,9 @@ class _Cursor:
     def __iter__(self) -> Iterator[tuple[Any, ...]]:
         return iter(self.rows)
 
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return list(self.rows)
+
 
 class _Connection:
     """Hand out one cursor holding the staged result sets."""
@@ -140,7 +143,7 @@ def test_payload_digest_reads_project_store_results() -> None:
 
     thingsboard = _Connection(
         [
-            [(1,), (2,)],
+            [(1, "data_temp"), (2, "data_sum")],
             [("data_temp", 2, "tb-digest")],
         ]
     )

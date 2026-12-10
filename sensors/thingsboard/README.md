@@ -29,3 +29,17 @@ selected CLI with `--help` through the failure harness, without application cred
 service-account token. Update the fixture, image digest and module together. Preserve the
 existing arguments, schedule, source access and notification policy. Import and CLI startup
 proof does not establish telemetry delivery or production activation for a new image.
+
+## Telemetry storage reads
+
+`ts_kv.py` owns the two storage contracts that direct SQL reads of ThingsBoard telemetry use.
+Each caller keeps its own query. ThingsBoard stores each value in one typed column of `ts_kv`:
+`dbl_v`, `long_v`, `str_v`, or `bool_v`. A query selects `value_columns(alias)`, and
+`source_value_from_columns` decodes those columns in the same order. A row with no populated
+column, or with more than one, has no value. ThingsBoard names each key by an ID from
+`key_dictionary`. `key_ids` and `key_id` read named keys, and `frame_counter_key_id` reads the
+`f_cnt` key that packet reads join on. `payload_key_ids` reads the decoded `data_*` keys, and
+`packet_key_ids` adds `f_cnt` and `f_port` to them. The ChirpStack reconcilers, the InfluxDB
+backfills, and the sensor diagnostics use this module. Tests stop any other sensor module from
+writing the column list or selecting from `key_dictionary`. A query can still join
+`key_dictionary` to name its keys.

@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from sensors.influxdb.fleet_backfill_packets import (
     ChirpStackTarget as _ChirpStackTarget,
     SourcePacket as _SourcePacket,
-    SourceValue as _SourceValue,
 )
+from sensors.thingsboard.ts_kv import SourceValue as _SourceValue
 
 
 FRAME_MATCH_TOLERANCE_MS = 5 * 60 * 1000

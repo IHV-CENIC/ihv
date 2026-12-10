@@ -1,14 +1,15 @@
-"""Project typed ThingsBoard rows into canonical fleet source packets."""
+"""Project typed ThingsBoard rows into canonical fleet source packets.
+
+:mod:`sensors.thingsboard.ts_kv` owns the typed value decode that these packets carry.
+"""
 
 from __future__ import annotations
 
-from typing import Any, cast
-
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from common.values.numeric_values import exact_int as _exact_int
+from sensors.thingsboard.ts_kv import SourceValue, integer_value, source_value_from_columns
 
 
 @dataclass(frozen=True)
@@ -24,19 +25,6 @@ class ChirpStackTarget:
     application_name: str
     device_name: str
     dev_eui: str
-
-
-@dataclass(frozen=True)
-class SourceValue:
-    """Preserve a typed ThingsBoard database value for line protocol.
-
-    Attributes:
-        value: Value retained in the populated ThingsBoard telemetry column.
-        kind: Storage column kind: ``float``, ``integer``, ``string``, or ``boolean``.
-    """
-
-    value: object
-    kind: str
 
 
 @dataclass(frozen=True)
@@ -56,47 +44,6 @@ class SourcePacket:
     frame_counter: int
     f_port: str
     fields: Mapping[str, SourceValue]
-
-
-def source_value_from_columns(columns: Sequence[object]) -> SourceValue | None:
-    """Return the single populated ThingsBoard value column and its storage type.
-
-    Args:
-        columns: Values ordered as float, integer, string, and boolean storage columns.
-
-    Returns:
-        The typed value, or ``None`` unless exactly one storage column is populated.
-    """
-
-    populated = [
-        (kind, value)
-        for kind, value in zip(("float", "integer", "string", "boolean"), columns)
-        if value is not None
-    ]
-    if len(populated) != 1:
-        return None
-    kind, value = populated[0]
-    return SourceValue(value=value, kind=kind)
-
-
-def integer_value(value: SourceValue) -> int:
-    """Convert a numeric ThingsBoard value to an exact integer.
-
-    Args:
-        value: Typed ThingsBoard value expected to represent an integer.
-
-    Returns:
-        Exact integer value.
-
-    Raises:
-        ValueError: If the value is non-finite or has a fractional component.
-    """
-
-    number = float(cast(Any, value.value))
-    integer = _exact_int(number)
-    if integer is None:
-        raise ValueError(f"expected integer telemetry, found {value.value!r}")
-    return integer
 
 
 def port_value(value: SourceValue) -> str:
@@ -137,8 +84,8 @@ def build_packets(
 
     grouped: dict[int, dict[str, SourceValue]] = defaultdict(dict)
     stats: dict[str, int] = defaultdict(int)
-    for key, timestamp_ms, dbl_v, long_v, str_v, bool_v in rows:
-        value = source_value_from_columns((dbl_v, long_v, str_v, bool_v))
+    for key, timestamp_ms, *columns in rows:
+        value = source_value_from_columns(columns)
         if value is None:
             stats["malformed_source_rows"] += 1
             continue
@@ -184,9 +131,6 @@ def build_packets(
 __all__ = [
     "ChirpStackTarget",
     "SourcePacket",
-    "SourceValue",
     "build_packets",
-    "integer_value",
     "port_value",
-    "source_value_from_columns",
 ]

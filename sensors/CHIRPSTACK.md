@@ -1090,15 +1090,17 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   streaming unannotated CSV decoding over the canonical dashboard request executor for fleet
   reconciliation and primary-replica replay. Each caller retains its query, timeout, row
   interpretation, and recovery policy.
-- `sensors/influxdb/fleet_backfill_packets.py` owns typed ThingsBoard column adaptation,
-  packet-correlation field validation, and complete source-packet projection while reusing
-  `common.values.numeric_values` for finite exact-integer normalization.
+- `sensors/thingsboard/ts_kv.py` owns the typed ThingsBoard value columns, their row decode,
+  and the telemetry key-ID lookups, including `packet_key_ids` for the fleet backfill. Its
+  `integer_value` uses `common.values.numeric_values` for finite exact-integer normalization.
+  `sensors/influxdb/fleet_backfill_packets.py` owns packet-correlation field validation and
+  complete source-packet projection over that decode.
 - `sensors/influxdb/fleet_backfill_planning.py` owns safe frame-counter timestamp correlation
   and missing-point selection. `fleet_backfill_serialization.py` owns canonical field typing,
   tags, and Influx line rendering over the same exact-integer primitive. All three remain free
   of live service dependencies.
 - `sensors/influxdb/fleet_backfill_sources.py` owns ChirpStack target discovery, ThingsBoard
-  identity matching, telemetry-key selection, and bounded typed source reads.
+  identity matching, and bounded typed source reads.
 - `sensors/influxdb/fleet_backfill_influx.py` owns canonical frame/payload presence queries,
   counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults.
 - `sensors/influxdb/fleet_backfill_contracts.py` owns immutable execution settings plus

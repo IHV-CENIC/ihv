@@ -18,7 +18,7 @@ KEY_IDS = {"data_temperature": 11, "data_humidity": 12}
 
 
 class _Cursor:
-    """Answer the two key-dictionary queries the reconciler issues."""
+    """Answer the key-dictionary lookups the reconciler issues."""
 
     def __init__(self, *, frame_counter_key: int | None) -> None:
         self.frame_counter_key = frame_counter_key
@@ -31,17 +31,16 @@ class _Cursor:
         return None
 
     def execute(self, query: str, params: tuple[Any, ...] | None = None) -> None:
-        """Record the rows the reconciler expects for one of its two queries."""
-        if "key = 'f_cnt'" in query:
-            self.rows = [] if self.frame_counter_key is None else [(self.frame_counter_key,)]
-        elif params is not None:
-            self.rows = [(KEY_IDS[key], key) for key in params[0] if key in KEY_IDS]
-        else:
-            self.rows = []
+        """Answer a key-dictionary lookup from KEY_IDS and the configured f_cnt key."""
+        assert "FROM key_dictionary WHERE key = ANY(%s)" in query
+        known = dict(KEY_IDS)
+        if self.frame_counter_key is not None:
+            known["f_cnt"] = self.frame_counter_key
+        self.rows = [] if params is None else [(known[k], k) for k in params[0] if k in known]
 
-    def fetchone(self) -> tuple[Any, ...] | None:
-        """Return the first recorded row, or None."""
-        return self.rows[0] if self.rows else None
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        """Return the recorded rows."""
+        return list(self.rows)
 
     def __iter__(self):  # type: ignore[no-untyped-def]
         return iter(self.rows)

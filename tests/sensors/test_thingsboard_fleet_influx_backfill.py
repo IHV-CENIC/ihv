@@ -137,7 +137,7 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
         "match_sources",
         lambda current_targets, devices: ({TARGET: "tb-1", second: "tb-2"}, []),
     )
-    monkeypatch.setattr(fleet_backfill_execution, "telemetry_key_ids", lambda current: [1, 2])
+    monkeypatch.setattr(fleet_backfill_execution, "packet_key_ids", lambda current: [1, 2])
     monkeypatch.setattr(
         fleet_backfill_reconciliation,
         "frame_times",

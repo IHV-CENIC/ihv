@@ -11,23 +11,20 @@ from typing import Any
 
 from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.influxdb.fleet_backfill_influx import write_points
-from sensors.influxdb.fleet_backfill_packets import (
-    ChirpStackTarget,
-    SourcePacket,
-    SourceValue,
-    integer_value,
-    port_value,
-    source_value_from_columns,
-)
+from sensors.influxdb.fleet_backfill_packets import ChirpStackTarget, SourcePacket, port_value
 from sensors.influxdb.fleet_backfill_planning import plan_missing_points
-from sensors.influxdb.fleet_backfill_sources import (
-    telemetry_key_ids,
-)
 from ingestion.sensors.contracts import (
     SensorUplink,
     historical_deduplication_id,
 )
 from ingestion.sensors.repository import SensorRepository
+from sensors.thingsboard.ts_kv import (
+    SourceValue,
+    integer_value,
+    packet_key_ids,
+    source_value_from_columns,
+    value_columns,
+)
 from common.values.time_helpers import utc_now_iso
 
 
@@ -156,7 +153,7 @@ def reconcile_thingsboard_only_frames(
     devices = parity_report.get("devices")
     if not isinstance(devices, list):
         raise ValueError("parity report has no device list")
-    key_ids = telemetry_key_ids(thingsboard_connection)
+    key_ids = packet_key_ids(thingsboard_connection)
 
     device_reports: list[dict[str, Any]] = []
     selected_devices: set[str] = set()
@@ -320,8 +317,8 @@ def _device_frame_rows(
         requested = set(day_timestamps)
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT kd.key, t.ts, t.dbl_v, t.long_v, t.str_v, t.bool_v
+                f"""
+                SELECT kd.key, t.ts, {value_columns("t")}
                 FROM ts_kv t
                 JOIN key_dictionary kd ON kd.key_id = t.key
                 WHERE t.entity_id = %s AND t.key = ANY(%s)

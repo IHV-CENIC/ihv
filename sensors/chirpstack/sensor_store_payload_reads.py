@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from sensors.chirpstack import sensor_store_payload_queries as queries
+from sensors.thingsboard import ts_kv
 
 
 FrameValueKey = tuple[int, int]
@@ -46,11 +47,10 @@ def read_thingsboard_payload_digests(
 ) -> dict[str, dict[str, Any]]:
     """Read per-key ThingsBoard payload multiset digests for one device window."""
 
+    payload_key_ids = list(ts_kv.payload_key_ids(connection).values())
+    if not payload_key_ids:
+        return {}
     with connection.cursor() as cursor:
-        cursor.execute("SELECT key_id FROM key_dictionary WHERE key LIKE 'data_%%'")
-        payload_key_ids = [int(row[0]) for row in cursor]
-        if not payload_key_ids:
-            return {}
         cursor.execute(
             queries.THINGSBOARD_PAYLOAD_DIGESTS,
             (
@@ -114,10 +114,10 @@ def read_thingsboard_payload_values(
         matching telemetry key is absent.
     """
 
+    key_ids = _selected_payload_key_ids(connection, canonical_keys)
+    if not key_ids:
+        return {}
     with connection.cursor() as cursor:
-        key_ids = _selected_payload_key_ids(cursor, canonical_keys)
-        if not key_ids:
-            return {}
         cursor.execute(
             queries.THINGSBOARD_PAYLOAD_VALUES,
             (frame_counter_key, device_id, start_ms, end_ms, key_ids),
@@ -129,25 +129,24 @@ def read_thingsboard_payload_values(
         )
 
 
-def _selected_payload_key_ids(cursor: Any, canonical_keys: set[str]) -> list[int]:
+def _selected_payload_key_ids(connection: Any, canonical_keys: set[str]) -> list[int]:
     """Resolve the telemetry key IDs behind the requested canonical report keys.
 
     ThingsBoard stores several raw key names under one canonical report key, so the
     dictionary is read first and every raw name that maps onto a requested key is kept.
 
     Args:
-        cursor: Open cursor.
+        connection: ThingsBoard database connection.
         canonical_keys: Canonical report keys to read.
 
     Returns:
         The telemetry key IDs to select, which is empty when none match.
     """
 
-    cursor.execute("SELECT key_id, key FROM key_dictionary WHERE key LIKE 'data_%%'")
     return [
-        int(key_id)
-        for key_id, key in cursor
-        if canonical_thingsboard_payload_key(str(key)) in canonical_keys
+        key_id
+        for key, key_id in ts_kv.payload_key_ids(connection).items()
+        if canonical_thingsboard_payload_key(key) in canonical_keys
     ]
 
 

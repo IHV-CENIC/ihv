@@ -20,11 +20,8 @@ from typing import Any, Protocol
 
 from sensors.influxdb.dragino_numeric_planning import plan_numeric_packet
 from sensors.influxdb.dragino_numeric_sources import stream_numeric_rows
-from sensors.influxdb.fleet_backfill_packets import (
-    ChirpStackTarget,
-    SourceValue,
-    source_value_from_columns,
-)
+from sensors.influxdb.fleet_backfill_packets import ChirpStackTarget
+from sensors.thingsboard.ts_kv import SourceValue, source_value_from_columns
 
 
 ConnectionFactory = Callable[[], Any]
@@ -174,12 +171,12 @@ def _timestamp_packets(
 
     current_ts: int | None = None
     values: dict[str, SourceValue] = {}
-    for key, timestamp_ms, dbl_v, long_v, str_v, bool_v in rows:
+    for key, timestamp_ms, *columns in rows:
         if current_ts is not None and timestamp_ms != current_ts:
             yield current_ts, values
             values = {}
         current_ts = timestamp_ms
-        source = source_value_from_columns((dbl_v, long_v, str_v, bool_v))
+        source = source_value_from_columns(columns)
         if source is None:
             raise ValueError(f"malformed ThingsBoard {key} at {timestamp_ms}")
         values[key] = source

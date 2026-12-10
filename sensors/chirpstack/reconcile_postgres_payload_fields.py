@@ -15,10 +15,8 @@ from sensors.chirpstack.sensor_store_frame_identity import (
     match_frame_identities,
 )
 from sensors.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
-from sensors.chirpstack.sensor_store_sources import (
-    ThingsBoardSourceIndex,
-    frame_counter_key_id,
-)
+from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.thingsboard import ts_kv
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_writes import write_planned_device_telemetry
 from common.values.time_helpers import rfc3339_timestamp_ms, utc_now_iso
@@ -104,7 +102,7 @@ def reconcile_postgres_payload_fields(
     start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
     end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
     sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)
-    frame_counter_key = frame_counter_key_id(thingsboard_connection)
+    frame_counter_key = ts_kv.frame_counter_key_id(thingsboard_connection)
 
     device_reports: list[dict[str, Any]] = []
     writes: dict[str, list[dict[str, Any]]] = {}
@@ -202,7 +200,7 @@ def _plan_device(
 
     """
 
-    key_ids = _telemetry_key_ids(thingsboard_connection, keys)
+    key_ids = ts_kv.key_ids(thingsboard_connection, keys)
     records_by_timestamp: dict[int, dict[str, Any]] = defaultdict(dict)
     repairable_keys: list[str] = []
     skipped_non_scalar_keys: list[str] = []
@@ -291,17 +289,6 @@ def _key_records(
         postgres_values=postgres_values,
         key=key,
     )
-
-
-def _telemetry_key_ids(connection: Any, keys: Sequence[str]) -> dict[str, int]:
-    """Read the telemetry key IDs for the keys this device repairs."""
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT key_id, key FROM key_dictionary WHERE key = ANY(%s)",
-            (keys,),
-        )
-        return {str(key): int(key_id) for key_id, key in cursor}
 
 
 def _plan_report(

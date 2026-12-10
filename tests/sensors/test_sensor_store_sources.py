@@ -1,17 +1,13 @@
-"""Shared ThingsBoard source-index and frame-counter-key regressions."""
+"""Shared ThingsBoard source-index regressions."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from sensors.chirpstack import sensor_store_sources
-from sensors.chirpstack.sensor_store_sources import (
-    ThingsBoardSourceIndex,
-    frame_counter_key_id,
-)
+from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -24,39 +20,6 @@ RECONCILERS = (
     "sensors/chirpstack/reconcile_thingsboard_only_frames.py",
     "sensors/chirpstack/reconcile_thingsboard_payload_fields.py",
 )
-
-
-class _Cursor:
-    """Answer the frame-counter key query with a configured row."""
-
-    def __init__(self, row: tuple[Any, ...] | None) -> None:
-        self.row = row
-        self.query = ""
-
-    def __enter__(self) -> "_Cursor":
-        return self
-
-    def __exit__(self, *_args: object) -> None:
-        return None
-
-    def execute(self, query: str) -> None:
-        """Record the executed query."""
-        self.query = query
-
-    def fetchone(self) -> tuple[Any, ...] | None:
-        """Return the configured row."""
-        return self.row
-
-
-class _Connection:
-    """Provide one recording cursor."""
-
-    def __init__(self, row: tuple[Any, ...] | None) -> None:
-        self.cursor_instance = _Cursor(row)
-
-    def cursor(self) -> _Cursor:
-        """Return the shared recording cursor."""
-        return self.cursor_instance
 
 
 def _index(monkeypatch: pytest.MonkeyPatch, devices: list[dict[str, str]]):
@@ -94,20 +57,6 @@ def test_source_index_names_the_device_it_cannot_match(monkeypatch) -> None:
 
     with pytest.raises(ValueError, match="ThingsBoard source is missing for dev-0"):
         index.match(dev_eui="aa01", device_name="dev-0")
-
-
-def test_frame_counter_key_id_reads_the_f_cnt_key() -> None:
-    """Read the numeric key ID the frame reads join telemetry on."""
-    connection = _Connection((42,))
-
-    assert frame_counter_key_id(connection) == 42
-    assert "key = 'f_cnt'" in connection.cursor_instance.query
-
-
-def test_frame_counter_key_id_refuses_a_missing_key() -> None:
-    """Stop when ThingsBoard has no frame-counter key to match on."""
-    with pytest.raises(ValueError, match="no f_cnt telemetry key"):
-        frame_counter_key_id(_Connection(None))
 
 
 def test_source_index_reports_a_miss_without_failing(monkeypatch) -> None:

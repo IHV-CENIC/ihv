@@ -6,10 +6,8 @@ from sensors.chirpstack.sensor_store_reconciliation_job import (
     _connect_postgres,
     _connect_thingsboard,
 )
-from sensors.chirpstack.sensor_store_sources import (
-    ThingsBoardSourceIndex,
-    frame_counter_key_id,
-)
+from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.thingsboard.ts_kv import frame_counter_key_id
 
 register_uuid()
 tb = _connect_thingsboard()

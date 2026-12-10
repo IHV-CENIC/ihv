@@ -90,28 +90,4 @@ class ThingsBoardSourceIndex:
         return source
 
 
-def frame_counter_key_id(connection: Any) -> int:
-    """Read the telemetry key ID that stores the LoRaWAN frame counter.
-
-    The frame reads join telemetry on this numeric key ID rather than the key name,
-    so it is resolved once per run.
-
-    Args:
-        connection: Open ThingsBoard database connection.
-
-    Returns:
-        The ``f_cnt`` telemetry key ID.
-
-    Raises:
-        ValueError: If ThingsBoard has no ``f_cnt`` telemetry key.
-    """
-
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT key_id FROM key_dictionary WHERE key = 'f_cnt'")
-        row = cursor.fetchone()
-    if row is None:
-        raise ValueError("ThingsBoard has no f_cnt telemetry key")
-    return int(row[0])
-
-
-__all__ = ["ThingsBoardSourceIndex", "frame_counter_key_id"]
+__all__ = ["ThingsBoardSourceIndex"]

@@ -10,6 +10,7 @@ import pytest
 
 from sensors.chirpstack import sensor_store_frame_reads, sensor_store_reconciliation_job
 from sensors.chirpstack import sensor_store_sources
+from sensors.thingsboard import ts_kv
 from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
@@ -104,7 +105,7 @@ def _run_diagnostic(monkeypatch, name, defect):
     monkeypatch.setattr(
         sensor_store_sources.ThingsBoardSourceIndex, "from_connection", source_index
     )
-    monkeypatch.setattr(sensor_store_sources, "frame_counter_key_id", frame_key)
+    monkeypatch.setattr(ts_kv, "frame_counter_key_id", frame_key)
     monkeypatch.setattr("time.time", now)
     monkeypatch.setattr(
         sensor_store_frame_reads,

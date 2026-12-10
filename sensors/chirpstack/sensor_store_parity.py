@@ -12,10 +12,8 @@ from typing import Any
 from sensors.chirpstack import sensor_store_frame_identity as frame_identity
 from sensors.chirpstack import sensor_store_frame_reads as frame_reads
 from sensors.chirpstack import sensor_store_payload_reads as payload_reads
-from sensors.chirpstack.sensor_store_sources import (
-    ThingsBoardSourceIndex,
-    frame_counter_key_id,
-)
+from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.thingsboard.ts_kv import frame_counter_key_id
 from common.values.time_helpers import format_unix_timestamp_ms, utc_now_iso
 
 

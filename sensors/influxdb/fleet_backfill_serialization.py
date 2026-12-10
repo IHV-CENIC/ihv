@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, cast
 
 from sensors.influxdb.dragino_numeric_schema import NUMERIC_KEYS
-from sensors.influxdb.fleet_backfill_packets import SourceValue as _SourceValue
+from sensors.thingsboard.ts_kv import SourceValue as _SourceValue
 from sensors.influxdb.fleet_backfill_planning import PlannedPoint
 from sensors.influxdb.line_protocol import (
     escape_measurement,

@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from sensors.influxdb.fleet_backfill_packets import ChirpStackTarget
+from sensors.thingsboard.ts_kv import value_columns
 
 if TYPE_CHECKING:
     from sensors.chirpstack.client import ChirpStackSettings
@@ -116,8 +117,8 @@ def read_telemetry_rows(
         Rows ordered by timestamp and telemetry key.
     """
 
-    query = """
-        SELECT kd.key, t.ts, t.dbl_v, t.long_v, t.str_v, t.bool_v
+    query = f"""
+        SELECT kd.key, t.ts, {value_columns("t")}
         FROM ts_kv t
         JOIN key_dictionary kd ON kd.key_id = t.key
         WHERE t.entity_id = %s
@@ -128,24 +129,3 @@ def read_telemetry_rows(
     with connection.cursor() as cursor:
         cursor.execute(query, (device_id, start_ms, end_ms, list(key_ids)))
         return list(cursor)
-
-
-def telemetry_key_ids(connection: Any) -> list[int]:
-    """Resolve payload and correlation key IDs for bounded source reads.
-
-    Args:
-        connection: Open psycopg-compatible ThingsBoard database connection.
-
-    Returns:
-        ThingsBoard key IDs for ``data_*``, ``f_cnt``, and ``f_port`` telemetry.
-    """
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT key_id
-            FROM key_dictionary
-            WHERE key LIKE 'data_%%' OR key IN ('f_cnt', 'f_port')
-            """
-        )
-        return [row[0] for row in cursor]

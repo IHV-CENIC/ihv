@@ -19,6 +19,7 @@ from sensors.chirpstack.sensor_store_reconciliation_job import (
     _connect_thingsboard,
 )
 from sensors.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from sensors.thingsboard.ts_kv import frame_counter_key_id
 
 
 def _timestamp(value_ms: int) -> str:
@@ -78,12 +79,7 @@ def main() -> int:
             str(item["dev_eui"]).lower(): item for item in sources if item.get("dev_eui")
         }
         by_name = {str(item["name"]): item for item in sources}
-        with thingsboard.cursor() as cursor:
-            cursor.execute("SELECT key_id FROM key_dictionary WHERE key = 'f_cnt'")
-            frame_counter_row = cursor.fetchone()
-        if frame_counter_row is None:
-            raise RuntimeError("ThingsBoard has no f_cnt telemetry key")
-        frame_counter_key = int(frame_counter_row[0])
+        frame_counter_key = frame_counter_key_id(thingsboard)
         with archive.cursor() as cursor:
             cursor.execute(
                 """

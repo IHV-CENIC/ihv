@@ -12,7 +12,7 @@ from typing import Any
 from sensors.chirpstack.payload_scalars import ScalarValue, is_scalar_value
 from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
 from sensors.chirpstack import thingsboard_payload_repair_plan as repair_plan
-from sensors.influxdb.fleet_backfill_packets import source_value_from_columns
+from sensors.thingsboard import ts_kv
 
 
 def _validated_scalar(value: object, *, key: str, timestamp_ms: int) -> ScalarValue:
@@ -51,16 +51,12 @@ def read_thingsboard_scalar_values(
 ) -> dict[FrameIdentity, ScalarValue]:
     """Read one typed ThingsBoard scalar keyed by its exact packet identity."""
 
+    value_key = ts_kv.key_id(connection, key)
     with connection.cursor() as cursor:
-        cursor.execute("SELECT key_id FROM key_dictionary WHERE key = %s", (key,))
-        row = cursor.fetchone()
-        if row is None:
-            raise ValueError(f"ThingsBoard has no telemetry key {key}")
-        value_key = int(row[0])
         cursor.execute(
-            """
+            f"""
             SELECT value.ts, COALESCE(counter.long_v, counter.dbl_v::bigint),
-                   value.dbl_v, value.long_v, value.str_v, value.bool_v
+                   {ts_kv.value_columns("value")}
             FROM ts_kv value
             JOIN ts_kv counter
               ON counter.entity_id = value.entity_id
@@ -76,7 +72,7 @@ def read_thingsboard_scalar_values(
 
     values: dict[FrameIdentity, ScalarValue] = {}
     for timestamp_ms, frame_counter, *columns in rows:
-        source_value = source_value_from_columns(columns)
+        source_value = ts_kv.source_value_from_columns(columns)
         if source_value is None:
             raise ValueError(f"malformed ThingsBoard value for {key} at {timestamp_ms}")
         identity = FrameIdentity(int(timestamp_ms), int(frame_counter))

@@ -10,13 +10,8 @@ import math
 from typing import Literal
 
 from sensors.influxdb.dragino_numeric_schema import NUMERIC_KEYS
-from sensors.influxdb.fleet_backfill_packets import (
-    ChirpStackTarget,
-    SourcePacket,
-    SourceValue,
-    integer_value,
-    port_value,
-)
+from sensors.influxdb.fleet_backfill_packets import ChirpStackTarget, SourcePacket, port_value
+from sensors.thingsboard.ts_kv import SourceValue, integer_value
 from sensors.influxdb.fleet_backfill_planning import nearest_frame_timestamp
 from sensors.influxdb.line_protocol import escape_measurement, render_tags
 

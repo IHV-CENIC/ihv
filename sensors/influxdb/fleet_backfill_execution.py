@@ -20,8 +20,8 @@ from sensors.influxdb.fleet_backfill_sources import (
     match_sources,
     read_thingsboard_devices,
     read_telemetry_rows,
-    telemetry_key_ids,
 )
+from sensors.thingsboard.ts_kv import packet_key_ids
 from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 from common.values.time_helpers import format_unix_timestamp_ms, utc_now_iso
 
@@ -120,7 +120,7 @@ def _plan_backfill(
     source_matches, missing_sources = match_sources(
         targets, read_thingsboard_devices(connection)
     )
-    telemetry_keys = telemetry_key_ids(connection)
+    telemetry_keys = packet_key_ids(connection)
     frames = _fleet_reconciliation.read_fleet_frame_times(
         settings, token, start_ms=start_ms, end_ms=end_ms
     )

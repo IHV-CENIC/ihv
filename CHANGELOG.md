@@ -2,6 +2,18 @@
 
 ## 2026-12-10
 
+- Give ThingsBoard telemetry reads one owner in `sensors/thingsboard/ts_kv.py`. ThingsBoard
+  stores each value in one typed column of `ts_kv`, and the decode depends on the column order.
+  The module owns `value_columns(alias)` for the SELECT list, the matching
+  `source_value_from_columns` decode, `integer_value`, and the telemetry key-ID lookups
+  `key_ids`, `key_id`, `frame_counter_key_id`, `payload_key_ids`, and `packet_key_ids`. The
+  ChirpStack reconcilers, the InfluxDB backfills, the empty-uplink and packet-gap audits, and
+  four fleet diagnostics now use it. The decoder left
+  `sensors/influxdb/fleet_backfill_packets.py`, and the standalone key lookups in seven modules
+  are gone. Two tests stop any other sensor module from writing the column list or selecting
+  from `key_dictionary`. A missing repair key now reads "ThingsBoard has no KEY telemetry key",
+  which matches the frame-counter message. The ChirpStack reconciliation, collector, and
+  failure-runtime images hold this code.
 - Move the live Central and East CVAT backend backups to build `2e09ce4c` at 07:20 UTC, after
   the West backend run passed at 06:07 UTC and the coordinated run at 06:59 UTC on this build.
   The server diff changed only the two images. All daily CVAT and alert-audit backups now use

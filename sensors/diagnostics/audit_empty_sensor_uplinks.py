@@ -10,7 +10,7 @@ import os
 
 import psycopg2
 
-from sensors.influxdb.fleet_backfill_packets import source_value_from_columns
+from sensors.thingsboard.ts_kv import source_value_from_columns, value_columns
 from sensors.influxdb.fleet_backfill_sources import read_thingsboard_devices
 
 
@@ -85,8 +85,8 @@ def main() -> None:
             observed_ms = int(observed_at.astimezone(timezone.utc).timestamp() * 1_000)
             with tb_connection.cursor() as cursor:
                 cursor.execute(
-                    """
-                    SELECT kd.key, t.ts, t.dbl_v, t.long_v, t.str_v, t.bool_v
+                    f"""
+                    SELECT kd.key, t.ts, {value_columns("t")}
                     FROM ts_kv t
                     JOIN key_dictionary kd ON kd.key_id = t.key
                     WHERE t.entity_id = %s

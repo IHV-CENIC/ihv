@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from sensors.chirpstack import sensor_store_frame_identity as frame_identity
-from sensors.influxdb.fleet_backfill_packets import integer_value, source_value_from_columns
+from sensors.thingsboard.ts_kv import integer_value, source_value_from_columns, value_columns
 
 
 def read_thingsboard_frames(
@@ -22,8 +22,8 @@ def read_thingsboard_frames(
     with connection.cursor() as cursor:
         if missing_value_key is None:
             cursor.execute(
-                """
-                SELECT ts, dbl_v, long_v, str_v, bool_v
+                f"""
+                SELECT ts, {value_columns()}
                 FROM ts_kv
                 WHERE entity_id = %s AND key = %s AND ts >= %s AND ts < %s
                 ORDER BY ts
@@ -32,8 +32,8 @@ def read_thingsboard_frames(
             )
         else:
             cursor.execute(
-                """
-                SELECT frame.ts, frame.dbl_v, frame.long_v, frame.str_v, frame.bool_v
+                f"""
+                SELECT frame.ts, {value_columns("frame")}
                 FROM ts_kv frame
                 WHERE frame.entity_id = %s AND frame.key = %s
                   AND frame.ts >= %s AND frame.ts < %s

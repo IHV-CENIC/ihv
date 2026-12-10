@@ -11,25 +11,36 @@ from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 class _Cursor:
-    """Supply selected rows and retain query and cursor-lifetime evidence."""
+    """Supply selected rows and retain query and cursor-lifetime evidence.
 
-    def __init__(self, rows: list[tuple[Any, ...]], key_row: tuple[int] | None = (7,)) -> None:
+    The fake is also its own connection. It counts each cursor it opens and closes, so
+    ``closed`` holds only when every opened cursor has closed.
+    """
+
+    def __init__(self, rows: list[tuple[Any, ...]]) -> None:
         self.rows = rows
-        self.key_row = key_row
         self.executions: list[tuple[str, object]] = []
-        self.closed = False
+        self.opened = 0
+        self.open = 0
+
+    @property
+    def closed(self) -> bool:
+        return self.opened > 0 and self.open == 0
 
     def __enter__(self) -> _Cursor:
+        self.opened += 1
+        self.open += 1
         return self
 
     def __exit__(self, *_args: object) -> None:
-        self.closed = True
+        self.open -= 1
 
     def execute(self, sql: str, parameters: object) -> None:
         self.executions.append((sql, parameters))
 
-    def fetchone(self) -> tuple[int] | None:
-        return self.key_row
+    def fetchall(self) -> list[tuple[int, str]]:
+        _sql, (keys,) = self.executions[-1]
+        return [(7, keys[0])]
 
     def __iter__(self):
         return iter(self.rows)
@@ -50,9 +61,10 @@ def test_thingsboard_read_preserves_scalar_types_and_exact_packet_identity() -> 
         start_ms=900,
         end_ms=1100,
     ) == {FrameIdentity(1000, 42): True, FrameIdentity(1001, 43): 2.5}
+    assert cursor.opened == 2
     assert cursor.closed
     assert [args for _sql, args in cursor.executions] == [
-        ("data_temp",),
+        (["data_temp"],),
         (8, "device", 7, 900, 1100),
     ]
 

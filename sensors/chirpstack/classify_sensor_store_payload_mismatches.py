@@ -16,10 +16,8 @@ from sensors.chirpstack.sensor_store_frame_reads import (
     read_postgres_frames,
     read_thingsboard_frames,
 )
-from sensors.chirpstack.sensor_store_sources import (
-    ThingsBoardSourceIndex,
-    frame_counter_key_id,
-)
+from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.thingsboard.ts_kv import frame_counter_key_id
 from common.values.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 

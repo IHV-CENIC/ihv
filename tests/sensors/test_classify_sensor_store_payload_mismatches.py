@@ -227,11 +227,12 @@ class _KeyCursor:
         return None
 
     def execute(self, query: str, params: tuple[object, ...] | None = None) -> None:
-        """Accept the frame-counter key query."""
+        """Accept only the frame-counter key lookup."""
+        assert params == (["f_cnt"],)
 
-    def fetchone(self) -> tuple[object, ...] | None:
-        """Return the configured row."""
-        return self.row
+    def fetchall(self) -> list[tuple[object, ...]]:
+        """Return the configured key ID as a key-dictionary row."""
+        return [] if self.row is None else [(self.row[0], "f_cnt")]
 
 
 class _KeyConnection:

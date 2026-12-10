@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from sensors.influxdb.dragino_numeric_schema import NUMERIC_KEYS
+from sensors.thingsboard import ts_kv
 
 
 NumericSourceRow = tuple[str, int, object, object, object, object]
@@ -22,13 +23,8 @@ def numeric_source_key_ids(connection: Any) -> dict[int, str]:
         Database key IDs mapped to their canonical telemetry names.
     """
 
-    requested = sorted(NUMERIC_KEYS | {"f_cnt", "f_port"})
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT key_id, key FROM key_dictionary WHERE key = ANY(%s)",
-            (requested,),
-        )
-        return dict(cursor.fetchall())
+    requested = NUMERIC_KEYS | {ts_kv.FRAME_COUNTER_KEY, ts_kv.FRAME_PORT_KEY}
+    return {key_id: key for key, key_id in ts_kv.key_ids(connection, requested).items()}
 
 
 def stream_numeric_rows(
@@ -59,8 +55,8 @@ def stream_numeric_rows(
             cursor = connection.cursor(name=f"numeric_{device_id.replace('-', '')}_{key_id}")
             cursor.itersize = 20_000
             cursor.execute(
-                """
-                SELECT %s, t.ts, t.dbl_v, t.long_v, t.str_v, t.bool_v
+                f"""
+                SELECT %s, t.ts, {ts_kv.value_columns("t")}
                 FROM ts_kv t
                 WHERE t.entity_id = %s AND t.key = %s
                   AND t.ts >= %s AND t.ts <= %s
