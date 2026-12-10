@@ -191,8 +191,6 @@ def render_schedule(
         "--east-readers",
         str(len(mirror_nodes)),
     ]
-    if destination_claim == "ihv-data-cephfs-east-v1":
-        worker["args"].append("--parallel-destination-inventory")
     return {"apiVersion": "v1", "kind": "List", "items": [writer, *readers]}
 
 

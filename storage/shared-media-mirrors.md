@@ -22,9 +22,10 @@ checksum format cannot represent. It requires the `IHV` and `IHV_UPLOAD` directo
 production source must contain at least seven TiB of regular files. An incomplete or unreadable
 inventory fails the run before transfer.
 
-The generated East writer uses four workers to check destination directories under the
-exclusive lock before transfer. It checks retained paths outside the current source inventory.
-An unreadable directory or unsupported entry stops the copy.
+Before transfer, the writer checks every destination directory under the exclusive lock with 16
+workers. Each directory listing gives the type of its entries, so a file needs no separate stat
+call. This check also covers retained paths outside the current source inventory. An unreadable
+directory, an unsafe path, a link, or a special file stops the copy.
 
 The worker first copies new or changed files. It then captures the complete current source
 inventory. It reuses each stored proof whose source file and destination file keep the same

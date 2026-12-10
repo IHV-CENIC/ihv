@@ -299,10 +299,7 @@ def test_failed_load_leaves_no_temporary_file(source, tmp_path):
     assert not list(store.parent.glob("*.incoming"))
 
 
-@pytest.mark.parametrize("parallel", [False, True])
-def test_batches_create_only_missing_destination_directories(
-    source, tmp_path, monkeypatch, parallel
-):
+def test_batches_create_only_missing_destination_directories(source, tmp_path, monkeypatch):
     """A cold East directory lookup costs one metadata round trip, so skip known ones."""
     destination = tmp_path / "east"
     copy(source, destination)
@@ -320,23 +317,18 @@ def test_batches_create_only_missing_destination_directories(
 
     monkeypatch.setattr(Path, "mkdir", record)
     calls = record_reads(monkeypatch)
-    result = copy(
-        source, destination, proof_batch_bytes=1, parallel_destination_inventory=parallel
-    )
+    result = copy(source, destination, proof_batch_bytes=1)
     assert sum(kind == "hashsum" for kind, _ in calls) > 1
     assert created == ["IHV_UPLOAD/new", "IHV_UPLOAD/new/empty"]
     assert (destination / "IHV_UPLOAD/new/empty").is_dir()
     assert verified_files(destination, result) == 5
 
 
-@pytest.mark.parametrize("parallel", [False, True])
-def test_a_destination_file_where_the_source_has_a_directory_still_fails(
-    source, tmp_path, parallel
-):
+def test_a_destination_file_where_the_source_has_a_directory_still_fails(source, tmp_path):
     destination = tmp_path / "east"
     copy(source, destination)
     (destination / "IHV/SORTED/empty").rmdir()
     (destination / "IHV/SORTED/empty").write_bytes(b"file")
     with pytest.raises(FileExistsError):
-        copy(source, destination, parallel_destination_inventory=parallel)
+        copy(source, destination)
     assert not (destination / "IHV/SORTED/empty").is_dir()

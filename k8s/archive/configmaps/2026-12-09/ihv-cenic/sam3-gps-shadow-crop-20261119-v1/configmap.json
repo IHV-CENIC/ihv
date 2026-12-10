@@ -1,0 +1,39 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-19T23:21:27Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 6206,
+      "field": "data",
+      "file": "files/label.py",
+      "git_blob": "aad58868dbf0beb25d0feb7768771d7a65969a51",
+      "key": "label.py",
+      "kind": "code",
+      "sha256": "91a1e6bb456f241fd6e44f2e1df9a108a677e46d0295cf21df2a134408cbd956"
+    },
+    {
+      "bytes": 1935,
+      "field": "data",
+      "file": "files/model-inventory.json",
+      "git_blob": "08aa478cefb56c63d66be107e509caf8fe728517",
+      "key": "model-inventory.json",
+      "kind": "parameter",
+      "sha256": "6248aae032177626bba56d0483a39c5b7b59b31ef607ea4d7be16e32653893ed"
+    },
+    {
+      "bytes": 26254,
+      "field": "data",
+      "file": "files/plan.json",
+      "git_blob": "90548c4aaae0797f3f4a788547642ce1be9295c3",
+      "key": "plan.json",
+      "kind": "parameter",
+      "sha256": "1ab3fc128a6aa65805583a5c6ce3396bd36ddbb2a9c7a807df7a72a1c67cb22d"
+    }
+  ],
+  "labels": {},
+  "name": "sam3-gps-shadow-crop-20261119-v1",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

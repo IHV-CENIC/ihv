@@ -1,0 +1,39 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-19T01:27:37Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 11182,
+      "field": "data",
+      "file": "files/compare.py",
+      "git_blob": "9306795f87f4da106248e88e593b01c7fa5dc4d2",
+      "key": "compare.py",
+      "kind": "code",
+      "sha256": "aeb735587e9305d8d7364328ead147863d455c9fa1ab1dc51ce7e6adbb28bf5a"
+    },
+    {
+      "bytes": 1935,
+      "field": "data",
+      "file": "files/model-inventory.json",
+      "git_blob": "08aa478cefb56c63d66be107e509caf8fe728517",
+      "key": "model-inventory.json",
+      "kind": "parameter",
+      "sha256": "6248aae032177626bba56d0483a39c5b7b59b31ef607ea4d7be16e32653893ed"
+    },
+    {
+      "bytes": 15452,
+      "field": "data",
+      "file": "files/plan.json",
+      "git_blob": "b80f44ea1e91734fc42cdc8f4f5c71e706a815cb",
+      "key": "plan.json",
+      "kind": "parameter",
+      "sha256": "afff6551adbfd3aabc02763d5967ad5d7755da408d7db9a241786e0981872b7a"
+    }
+  ],
+  "labels": {},
+  "name": "sam3-yolo-public-compare-20261118-v1",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

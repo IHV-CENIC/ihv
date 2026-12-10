@@ -34,7 +34,9 @@ RUN_ID = verification.RUN_ID
 SHA256 = verification.SHA256
 CONTROL = verification.CONTROL
 safe_path = verification.safe_path
-_DESTINATION_INVENTORY_WORKERS = 4
+# The West writer reads East across the country, one round trip for each directory. On
+# December 10 a probe with 16 workers read every East directory in 206 seconds.
+_DESTINATION_INVENTORY_WORKERS = 16
 # At the measured 133 MB/s, each side of a 512 GiB batch reads in about 70 minutes.
 PROOF_BATCH_BYTES = 512 * 1024**3
 # The comparison adds about 2 KB of memory for each file in the batch. On December 9 a batch of
@@ -55,9 +57,7 @@ def _stage(stage: str, **fields: Any) -> None:
     print(json.dumps({"stage": stage, **fields}), flush=True)
 
 
-def scan_source(
-    root: Path, *, ignore_control: bool = False
-) -> tuple[dict[str, dict[str, int]], list[str]]:
+def scan_source(root: Path) -> tuple[dict[str, dict[str, int]], list[str]]:
     """Read every regular file and empty directory without following links."""
     if root.is_symlink() or not root.is_dir():
         raise ValueError("The source must be an existing directory.")
@@ -67,9 +67,6 @@ def scan_source(
         raise error
 
     for base, dirs, names in os.walk(root, followlinks=False, onerror=fail):
-        if ignore_control and Path(base) == root:
-            dirs[:] = [name for name in dirs if name != CONTROL]
-            names = [name for name in names if name != CONTROL]
         for name in sorted(dirs + names):
             path = Path(base) / name
             relative = safe_path(path.relative_to(root).as_posix())
@@ -119,11 +116,17 @@ def _read_destination_directory(root: Path, directory: Path) -> tuple[list[Path]
                 if directory == root and entry.name == CONTROL:
                     continue
                 path = directory / entry.name
-                safe_path(path.relative_to(root).as_posix())
-                if _inventory_directory(entry.stat(follow_symlinks=False).st_mode):
+                relative = safe_path(path.relative_to(root).as_posix())
+                # The listing gives each entry type. Python calls stat only for an entry
+                # whose type the file system does not give.
+                if entry.is_dir(follow_symlinks=False):
                     directories.append(path)
-                else:
+                elif entry.is_file(follow_symlinks=False):
                     files += 1
+                else:
+                    raise ValueError(
+                        f"The destination contains a link or special file: {relative}"
+                    )
     finally:
         os.close(fd)
     return directories, files
@@ -416,7 +419,6 @@ def copy_media(
     reserve_bytes: int,
     bwlimit: str,
     verification_relay: verification.RelayConfig | None = None,
-    parallel_destination_inventory: bool = False,
     proof_batch_bytes: int = PROOF_BATCH_BYTES,
     proof_batch_files: int = PROOF_BATCH_FILES,
 ) -> dict[str, Any]:
@@ -457,10 +459,7 @@ def copy_media(
             path.mkdir(exist_ok=True)
         current = destination
         # List the destination directories once. Only this writer changes them under the lock.
-        if parallel_destination_inventory:
-            destination_directories = _validate_destination_inventory(current)
-        else:
-            destination_directories = set(scan_source(current, ignore_control=True)[1])
+        destination_directories = _validate_destination_inventory(current)
         _space(destination, reserve_bytes)
         with tempfile.TemporaryDirectory(prefix="ihv-media-mirror-") as temporary:
             workspace = Path(temporary)
@@ -711,7 +710,6 @@ def main() -> None:
     parser.add_argument("--minimum-bytes", type=int, default=7 * 1024**4)
     parser.add_argument("--reserve-bytes", type=int, default=256 * 1024**3)
     parser.add_argument("--bwlimit", default="200M")
-    parser.add_argument("--parallel-destination-inventory", action="store_true")
     parser.add_argument("--proof-batch-bytes", type=int, default=PROOF_BATCH_BYTES)
     parser.add_argument("--proof-batch-files", type=int, default=PROOF_BATCH_FILES)
     parser.add_argument("--expected-receipt-sha256")
@@ -730,8 +728,6 @@ def main() -> None:
     parser.add_argument("--reader-slot", type=int)
     parser.add_argument("--claim-uid")
     args = parser.parse_args()
-    if args.parallel_destination_inventory and args.action != "copy":
-        parser.error("--parallel-destination-inventory requires copy.")
     if args.proof_round is not None and (args.action != "read-shards" or args.proof_round < 1):
         parser.error("--proof-round requires read-shards and a positive round number.")
     timeout = args.verification_timeout
@@ -801,7 +797,6 @@ def main() -> None:
             reserve_bytes=args.reserve_bytes,
             bwlimit=args.bwlimit,
             verification_relay=config,
-            parallel_destination_inventory=args.parallel_destination_inventory,
             proof_batch_bytes=args.proof_batch_bytes,
             proof_batch_files=args.proof_batch_files,
         )

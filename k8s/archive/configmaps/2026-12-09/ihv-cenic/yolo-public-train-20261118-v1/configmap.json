@@ -1,0 +1,21 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-18T18:37:46Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 7776,
+      "field": "data",
+      "file": "files/train.py",
+      "git_blob": "5e3750518b21c748ea4fe3cf221391f04bb28192",
+      "key": "train.py",
+      "kind": "code",
+      "sha256": "bd9d92cb2f384444c1cf12ae932c287caee50c47e2bc3fa9ecf507c435168f7f"
+    }
+  ],
+  "labels": {},
+  "name": "yolo-public-train-20261118-v1",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

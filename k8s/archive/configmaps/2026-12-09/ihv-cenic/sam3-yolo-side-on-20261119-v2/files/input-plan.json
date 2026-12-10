@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "role": "unreviewed_model_comparison",
+  "frames": [
+    {
+      "key": "_cvat/semantic/i360-p-20260724-161356-001/review/stream0/frames/raw-fisheye-000025.png",
+      "sha256": "42f9c1e69675e9dd80ca17d0ec3ec055e095a7c00edab3da169eaec2cb21b744",
+      "source_member": "block-P-20260724-stream0-sample25",
+      "source_video": {
+        "key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "etag": "\"344f0e1338580e878ed13d29f101f911-2649\"",
+        "bytes": 22215315814
+      },
+      "source_stream": 0,
+      "sampling": "existing samples 25,49,73 per stream, chosen before predictions"
+    },
+    {
+      "key": "_cvat/semantic/i360-p-20260724-161356-001/review/stream0/frames/raw-fisheye-000049.png",
+      "sha256": "008cba426f3b66258d8a66347639efa39176326dfa8b6e2d4846680eb204ba8f",
+      "source_member": "block-P-20260724-stream0-sample49",
+      "source_video": {
+        "key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "etag": "\"344f0e1338580e878ed13d29f101f911-2649\"",
+        "bytes": 22215315814
+      },
+      "source_stream": 0,
+      "sampling": "existing samples 25,49,73 per stream, chosen before predictions"
+    },
+    {
+      "key": "_cvat/semantic/i360-p-20260724-161356-001/review/stream0/frames/raw-fisheye-000073.png",
+      "sha256": "6cbb4f3d397cba54f924e4d772094eee9357ddad473ab1fbee0bd6acd2ed5ca0",
+      "source_member": "block-P-20260724-stream0-sample73",
+      "source_video": {
+        "key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "etag": "\"344f0e1338580e878ed13d29f101f911-2649\"",
+        "bytes": 22215315814
+      },
+      "source_stream": 0,
+      "sampling": "existing samples 25,49,73 per stream, chosen before predictions"
+    },
+    {
+      "key": "_cvat/semantic/i360-p-20260724-161356-001/review/stream1/frames/raw-fisheye-000025.png",
+      "sha256": "a818c9bb684dc3a1b64f87959e12daa09bd9949bd3cfb1c35d77d781d271a08d",
+      "source_member": "block-P-20260724-stream1-sample25",
+      "source_video": {
+        "key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "etag": "\"344f0e1338580e878ed13d29f101f911-2649\"",
+        "bytes": 22215315814
+      },
+      "source_stream": 1,
+      "sampling": "existing samples 25,49,73 per stream, chosen before predictions"
+    },
+    {
+      "key": "_cvat/semantic/i360-p-20260724-161356-001/review/stream1/frames/raw-fisheye-000049.png",
+      "sha256": "58051210e38c8f1c68a5a3b44767b29b3165ae819ef956a35d818d8751df3b25",
+      "source_member": "block-P-20260724-stream1-sample49",
+      "source_video": {
+        "key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "etag": "\"344f0e1338580e878ed13d29f101f911-2649\"",
+        "bytes": 22215315814
+      },
+      "source_stream": 1,
+      "sampling": "existing samples 25,49,73 per stream, chosen before predictions"
+    },
+    {
+      "key": "_cvat/semantic/i360-p-20260724-161356-001/review/stream1/frames/raw-fisheye-000073.png",
+      "sha256": "d0e9c011dd83b32fced0f3ef29f62332ae80004aa247544268a394c5e41a3c56",
+      "source_member": "block-P-20260724-stream1-sample73",
+      "source_video": {
+        "key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "etag": "\"344f0e1338580e878ed13d29f101f911-2649\"",
+        "bytes": 22215315814
+      },
+      "source_stream": 1,
+      "sampling": "existing samples 25,49,73 per stream, chosen before predictions"
+    }
+  ],
+  "prompts": {
+    "trunk": "grapevine trunk",
+    "bunch": "grape cluster"
+  },
+  "sam3_threshold": 0.5,
+  "sam3_sensitivity_thresholds": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "sam3_raw_threshold": 0.05,
+  "mask_threshold": 0.5,
+  "matching_iou": 0.5,
+  "yolo_confidence": 0.25,
+  "yolo_image_size": 960,
+  "yolo_models": {
+    "trunk": {
+      "checkpoint_sha256": "db6a959b7b48cbeab4a92de6b36bc9a4d80684a0a3439beb71ce3231a67f0cb2",
+      "source_only": true
+    },
+    "bunch": {
+      "checkpoint_sha256": "f38e31a1676e71d6165e89982a3886e8a3d88b44f1846e0a33385faca0ea526d",
+      "source_only": true
+    }
+  },
+  "mask_box_rule": "Tight XYXY box of each nonempty binary SAM3 instance mask; compare common image coordinates.",
+  "matching_rule": "Deterministic maximum-cardinality one-to-one matching at IoU>=0.5. Agreement is not accuracy; both-empty object agreement is undefined.",
+  "leaf_scope": "SAM3 leaf boundaries and disease-crop classification are different tasks; no leaf disease comparison in this trial.",
+  "input_manifest_sha256": "db0b48cfc977eb33c9c94fc7e2a8023741f0dd9a74be96c3e71ddbaa8b9d5003",
+  "input_manifest_file": "july24-inputs.json",
+  "capture_scope": "Six repeated views from July 24 block P, two streams of a different side-on capture. Different scene and lighting confound a causal orientation comparison.",
+  "checkpoint_hashes": {
+    "trunk": "db6a959b7b48cbeab4a92de6b36bc9a4d80684a0a3439beb71ce3231a67f0cb2",
+    "bunch": "f38e31a1676e71d6165e89982a3886e8a3d88b44f1846e0a33385faca0ea526d"
+  }
+}

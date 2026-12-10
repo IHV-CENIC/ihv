@@ -1,0 +1,39 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-20T04:56:51Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 1935,
+      "field": "data",
+      "file": "files/model-inventory.json",
+      "git_blob": "08aa478cefb56c63d66be107e509caf8fe728517",
+      "key": "model-inventory.json",
+      "kind": "parameter",
+      "sha256": "6248aae032177626bba56d0483a39c5b7b59b31ef607ea4d7be16e32653893ed"
+    },
+    {
+      "bytes": 9368,
+      "field": "data",
+      "file": "files/seed-plan.json",
+      "git_blob": "1ea288c79e842a4908b9a706f2c6957207aad1c2",
+      "key": "seed-plan.json",
+      "kind": "parameter",
+      "sha256": "0bda4e38b33ec991c07818d80bb0edc3d2f69536547033e6902ac5d44342f203"
+    },
+    {
+      "bytes": 6723,
+      "field": "data",
+      "file": "files/seed_sam3.py",
+      "git_blob": "40febe14946f6bd322dc669c98759e7691e35428",
+      "key": "seed_sam3.py",
+      "kind": "code",
+      "sha256": "e71bc761bf2dcc43d9edaef6ebbf033f6fc11add7b5d2b3c33601f68ef0fab1d"
+    }
+  ],
+  "labels": {},
+  "name": "sam3-gps-test-carried-20261119-v1",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

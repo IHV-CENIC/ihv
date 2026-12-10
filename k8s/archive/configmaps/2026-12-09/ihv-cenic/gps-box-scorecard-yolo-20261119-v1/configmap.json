@@ -1,0 +1,30 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-20T06:38:53Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 8136,
+      "field": "data",
+      "file": "files/plan.json",
+      "git_blob": "c5ffb4eb36563ff7af5bb87959fa82e04d44acae",
+      "key": "plan.json",
+      "kind": "parameter",
+      "sha256": "21d60b1c6c726b3c377599db73c0260aa294ab6c27af5c42f666ee053c7006db"
+    },
+    {
+      "bytes": 2224,
+      "field": "data",
+      "file": "files/yolo_boxes.py",
+      "git_blob": "8b110aedb95ce0fec92d9c6335746c70faffbf62",
+      "key": "yolo_boxes.py",
+      "kind": "code",
+      "sha256": "87ce1fb18ca80714a7b0846384f7e29a8d123f6238c774bf271b5c01753eb5bb"
+    }
+  ],
+  "labels": {},
+  "name": "gps-box-scorecard-yolo-20261119-v1",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

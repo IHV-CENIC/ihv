@@ -48,6 +48,7 @@ exclude = [
   "sensors/dragino-gateway/source",
   "yolo/cvat/database_scripts",
   "yolo/trials",
+  "k8s/archive/configmaps",
 ]
 
 [tool.ruff.lint]

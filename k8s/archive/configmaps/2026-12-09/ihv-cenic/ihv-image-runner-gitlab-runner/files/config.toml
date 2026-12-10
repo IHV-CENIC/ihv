@@ -1,0 +1,4 @@
+shutdown_timeout = 60
+concurrent = 2
+check_interval = 5
+log_level = "info"

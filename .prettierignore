@@ -32,6 +32,7 @@ metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/
 metadata/sdk_demo_1.9.11/
 k8s/ci/runner_postrenderer/scripts/
 notebooks/hub_chart_scripts/
+k8s/archive/configmaps/*/*/
 sensors/influxdb/influxdb-oss-v2-api.yml
 yolo/cvat/database_scripts/
 

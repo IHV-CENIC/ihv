@@ -1,0 +1,201 @@
+{
+  "reference_sha256": "c1467f37fe2b6280f849b7319c74eacacf3e6e8ef9b6ad067820e2da53f33436",
+  "output_prefix": "_cvat/yolo/trials/ihv-gps-box-scorecard-20261119-v1/",
+  "frames": [
+    {
+      "frame": 0,
+      "id": "candidate-136",
+      "visit": "F/2026-08-04",
+      "image_sha256": "2a3a6b449cbbd69d36ffd8d08ddf6469dc8223126b417efbbf4decf3e98e5107",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-136-2a3a6b449cbb.png",
+      "reference_map_sha256": "94f40fc3ddb90dbcb3fb8b0a607912bf7b1f870575c9069f1f65d737d5f7ff06",
+      "shard": 0
+    },
+    {
+      "frame": 1,
+      "id": "candidate-138",
+      "visit": "F/2026-08-04",
+      "image_sha256": "a42b5ddb6d3583a8d931595dfd41a9d5bafe7ee08c4a63096b6276b495f238b6",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-138-a42b5ddb6d35.png",
+      "reference_map_sha256": "1c5e39518d387406b67587bf695c916994047869e62eacd0dcee1c3a4a145b03",
+      "shard": 1
+    },
+    {
+      "frame": 2,
+      "id": "candidate-140",
+      "visit": "F/2026-08-04",
+      "image_sha256": "fc78590c1d59781bc62e8f9db88ca0859eb057f37f2f70f128ea7419f147ed97",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-140-fc78590c1d59.png",
+      "reference_map_sha256": "84886d5a32e790fd5e3779193212366a5292f213dfa06a0e45ce24ff3e2185bb",
+      "shard": 2
+    },
+    {
+      "frame": 3,
+      "id": "candidate-141",
+      "visit": "F/2026-08-04",
+      "image_sha256": "752f27f4bedb57a8ad933b1bcd093eba2f88e0523611eb87d8b7c7ea3d27f652",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-141-752f27f4bedb.png",
+      "reference_map_sha256": "81135cabd678537e9ca8e352c9f1f60781f947e6c312e2225205a4288d33e010",
+      "shard": 3
+    },
+    {
+      "frame": 4,
+      "id": "candidate-039",
+      "visit": "P/2026-08-04",
+      "image_sha256": "5aec09c08ead0b820183b9c79f219c023e43f47d231eba94f20b1a328b2c6993",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-039-5aec09c08ead.png",
+      "reference_map_sha256": "7b3f0d6cd57eedf8d04e59f030b44b14a2e900fff3b456bfd4a19860a7e9daa8",
+      "shard": 0
+    },
+    {
+      "frame": 5,
+      "id": "candidate-040",
+      "visit": "P/2026-08-04",
+      "image_sha256": "5a193fcdc9fa5c33bb0dc0a3c8261e3bca9d293b65d80f2a2cf81fe80fef6379",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-040-5a193fcdc9fa.png",
+      "reference_map_sha256": "6e72324e366ced6b40ea9dbbf9b420c5bbdad37b19678505d72f77ad2f77d707",
+      "shard": 1
+    },
+    {
+      "frame": 6,
+      "id": "candidate-042",
+      "visit": "P/2026-08-04",
+      "image_sha256": "491d73f1bf23cb690f6a48d501a5004bf439f98d46b2620476de4d964dd68860",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-042-491d73f1bf23.png",
+      "reference_map_sha256": "1f48868115c7f4a2d879a0cef78b68f62fc8667e15da41af9d86a380ef25401e",
+      "shard": 2
+    },
+    {
+      "frame": 7,
+      "id": "candidate-044",
+      "visit": "P/2026-08-04",
+      "image_sha256": "9ab9e22c0aeabe873f08b79589e8e1e222e879ab03e92ad9f9a59a407e141ca9",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-044-9ab9e22c0aea.png",
+      "reference_map_sha256": "a16f6ac48773c546b923d05f3fc44f1d332689ed7e0eba7ed5985e9838d8c990",
+      "shard": 3
+    },
+    {
+      "frame": 8,
+      "id": "candidate-203",
+      "visit": "Ca/2026-09-06",
+      "image_sha256": "c1a4326bcdcd1906757cdcb7d58331e3bd2a625883ff7c9eda475ff2429d4663",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-203-c1a4326bcdcd.png",
+      "reference_map_sha256": "8a4d0833fe4139fb5c0a46ad64a2df47f8a1722225255d1437b7ac1139317707",
+      "shard": 0
+    },
+    {
+      "frame": 9,
+      "id": "candidate-205",
+      "visit": "Ca/2026-09-06",
+      "image_sha256": "905333189ff24aaf13cce40d1adeb97c80c0abe56d4a5f7dfaaf9214a05652e0",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-205-905333189ff2.png",
+      "reference_map_sha256": "4a738f1abcbe4d4b7dc8dc745b4d36723acf3696e62785520e1e0009f60517f1",
+      "shard": 1
+    },
+    {
+      "frame": 10,
+      "id": "candidate-208",
+      "visit": "Ca/2026-09-06",
+      "image_sha256": "a05fa6e948c76e4cb3a4c6ab7a205bd805296cea26c0885bb7c6a87439e4d20d",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-208-a05fa6e948c7.png",
+      "reference_map_sha256": "b4dce4b8172c255d8c21ebfb4a3c94e4c079e7cb2683d435142170911757f372",
+      "shard": 2
+    },
+    {
+      "frame": 11,
+      "id": "candidate-088",
+      "visit": "Cc/2026-09-06",
+      "image_sha256": "71351a8ff44bb741e8eaaeaee024b2c0194a35f234032d0c32629e3aecd1b28b",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-088-71351a8ff44b.png",
+      "reference_map_sha256": "0200ed2b9bfe2e8ff265ac9e61bb1ec05946e7f519f01cf03bda12460609a9ae",
+      "shard": 3
+    },
+    {
+      "frame": 12,
+      "id": "candidate-093",
+      "visit": "Cc/2026-09-06",
+      "image_sha256": "ee99e82db9cf6a780eb830988e8c1dbd08671e437ba260ac0a14adb6b0266639",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-093-ee99e82db9cf.png",
+      "reference_map_sha256": "7eedcb810ae2a4e93813a1eb1d92bcd86ee7a2e30add4b0baf0e747b5e3c65ae",
+      "shard": 0
+    },
+    {
+      "frame": 15,
+      "id": "candidate-159",
+      "visit": "F/2026-09-06",
+      "image_sha256": "c88e25d374f3513420feb26c12e859ff5c718478b297cad695e04a7ad8987a6c",
+      "image_key": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/images/candidate-159-c88e25d374f3.png",
+      "reference_map_sha256": "cfe2902ddfc61f6b7996fd9feaaebd5e340e905a6e90eed42005beeb6d8acb5b",
+      "shard": 1
+    }
+  ],
+  "yolo": {
+    "score": 0.25,
+    "imgsz": 960,
+    "nms_iou": 0.7,
+    "checkpoints": {
+      "trunk": {
+        "sha256": "db6a959b7b48cbeab4a92de6b36bc9a4d80684a0a3439beb71ce3231a67f0cb2",
+        "key": "_cvat/yolo/trials/public-transfer-20261118-v1/trunk/attempt-v3/selected.pt"
+      },
+      "cluster": {
+        "sha256": "f38e31a1676e71d6165e89982a3886e8a3d88b44f1846e0a33385faca0ea526d",
+        "key": "_cvat/yolo/trials/public-transfer-20261118-v1/bunch/attempt-v3/selected.pt"
+      }
+    }
+  },
+  "sam3": {
+    "prompts": {
+      "trunk": "grapevine trunk",
+      "cluster": "grape cluster"
+    },
+    "retained_score": 0.3,
+    "primary_score": 0.3,
+    "additional_score": 0.5,
+    "mask_score": 0.5
+  },
+  "sam3_model_files": [
+    {
+      "name": ".sam3-mirror.json",
+      "sha256": "94d0bf4a71eb30836256a65fa8ecea3440f938aa2c19e0a027c8087e56bdd0e2"
+    },
+    {
+      "name": "config.json",
+      "sha256": "4616385e4b21f2e5e22c875b65679185cbccfa95de42542b9166f7dc3d57160f"
+    },
+    {
+      "name": "processor_config.json",
+      "sha256": "6420cf2671fa9309ea95bc0144a8b9861666d1c5f43c8db09e410dacda974fce"
+    },
+    {
+      "name": "merges.txt",
+      "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+    },
+    {
+      "name": "vocab.json",
+      "sha256": "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"
+    },
+    {
+      "name": "tokenizer.json",
+      "sha256": "6d9109cc838977f3ca94a379eec36aecc7c807e1785cd729660ca2fc0171fb35"
+    },
+    {
+      "name": "tokenizer_config.json",
+      "sha256": "39670ad98457fe8f14ca59f6bb74591e9fc850974380a63993e5b8ffc865baa2"
+    },
+    {
+      "name": "special_tokens_map.json",
+      "sha256": "2cdb3b8331a60c92fc1e55a13e9fd61fd2293c5a51275fdcccd62b780052530e"
+    },
+    {
+      "name": "model.safetensors",
+      "sha256": "6d06f0a5f84e435071fe6603e61d0b4cc7b40e0d39d487cfd4d67d8cc11cc14a"
+    }
+  ],
+  "matching": {
+    "primary_box_iou": 0.5,
+    "diagnostic_box_iou": 0.25,
+    "ignore_unmatched_min_fraction_exclusive": 0.5,
+    "rule": "Maximum-cardinality one-to-one by class and frame using visible reference boxes. Ignore unmatched predictions with more than half their area in the frozen uncertain label. Count zero-prediction precision as undefined."
+  }
+}

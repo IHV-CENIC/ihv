@@ -1,0 +1,30 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-12T10:16:00Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 3937,
+      "field": "data",
+      "file": "files/restore-native.py",
+      "git_blob": "a5e6cdf2cb4947795d4a6d81729c06ccdac7851c",
+      "key": "restore-native.py",
+      "kind": "code",
+      "sha256": "2dc205e93efc24f1e2c90fc2b0e600c906ba6a9db727d0972364ae2d3d66ca19"
+    },
+    {
+      "bytes": 29030,
+      "field": "data",
+      "file": "files/unit-plan.json",
+      "git_blob": "88dddcf3fa90f38b04b14fb1db54c19a43cf8f0e",
+      "key": "unit-plan.json",
+      "kind": "parameter",
+      "sha256": "ec8dfa5aa382d29dcf03b1bb489b3a6ffb9893d5c6011e9f74ef4f293cf52fa9"
+    }
+  ],
+  "labels": {},
+  "name": "purpleair-uptime-95e033a28a5b2f96",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

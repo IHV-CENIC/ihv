@@ -1,0 +1,24 @@
+{
+  "preflight": false,
+  "output_prefix": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/rig-probe/",
+  "score": 0.3,
+  "class_ids": {
+    "selfie_stick": 0,
+    "camera_handle": 1,
+    "camera_boom": 2
+  },
+  "prompts": {
+    "selfie_stick": "selfie stick",
+    "camera_handle": "camera grip handle",
+    "camera_boom": "black camera boom pole"
+  },
+  "frames": [
+    {
+      "id": "frame-000",
+      "key": "_cvat/yolo/trials/ihv-gps-cohort-20261119-v1/images/VID_20260717_152208_00_001_s0_01.png",
+      "sha256": "d52929968b1cbadf0e46a78ea7b027b1630b1ba407832d3b245bc804e545e071",
+      "seed_shard": 0
+    }
+  ],
+  "cohort_manifest_sha256": null
+}

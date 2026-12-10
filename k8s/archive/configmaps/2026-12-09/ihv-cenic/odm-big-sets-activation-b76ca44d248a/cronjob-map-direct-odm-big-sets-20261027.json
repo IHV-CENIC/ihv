@@ -1,0 +1,103 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "CronJob",
+  "metadata": {
+    "creationTimestamp": "2026-10-27T08:56:05Z",
+    "labels": {
+      "ihv-task": "big-sets-20261027"
+    },
+    "name": "map-direct-odm-big-sets-20261027",
+    "namespace": "ihv-cenic"
+  },
+  "spec": {
+    "concurrencyPolicy": "Forbid",
+    "failedJobsHistoryLimit": 3,
+    "jobTemplate": {
+      "metadata": {},
+      "spec": {
+        "activeDeadlineSeconds": 120,
+        "backoffLimit": 0,
+        "template": {
+          "metadata": {
+            "labels": {
+              "ihv-task": "big-sets-20261027"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "command": [
+                  "python",
+                  "-B",
+                  "/task/tick.py"
+                ],
+                "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:1d57a5f9bd68bcdf1b604c3fa606e1a916ae4b4a1ef205697f3d83dafe5e2f94",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "tick",
+                "resources": {
+                  "limits": {
+                    "cpu": "1",
+                    "ephemeral-storage": "1Gi",
+                    "memory": "512Mi"
+                  },
+                  "requests": {
+                    "cpu": "100m",
+                    "ephemeral-storage": "256Mi",
+                    "memory": "256Mi"
+                  }
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/task",
+                    "name": "task",
+                    "readOnly": true
+                  },
+                  {
+                    "mountPath": "/var/lib/map-ingestion",
+                    "name": "dagster-data",
+                    "readOnly": true,
+                    "subPath": "map-ingestion-west"
+                  }
+                ]
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "nodeSelector": {
+              "kubernetes.io/os": "linux",
+              "topology.kubernetes.io/region": "us-west"
+            },
+            "restartPolicy": "Never",
+            "schedulerName": "default-scheduler",
+            "securityContext": {},
+            "serviceAccount": "map-dagster",
+            "serviceAccountName": "map-dagster",
+            "terminationGracePeriodSeconds": 30,
+            "volumes": [
+              {
+                "configMap": {
+                  "defaultMode": 420,
+                  "name": "odm-big-sets-activation-b76ca44d248a"
+                },
+                "name": "task"
+              },
+              {
+                "name": "dagster-data",
+                "persistentVolumeClaim": {
+                  "claimName": "map-dagster-data-west-v1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "schedule": "2,12,22,32,42,52 * * * *",
+    "startingDeadlineSeconds": 120,
+    "successfulJobsHistoryLimit": 3,
+    "suspend": true,
+    "timeZone": "Etc/UTC"
+  }
+}

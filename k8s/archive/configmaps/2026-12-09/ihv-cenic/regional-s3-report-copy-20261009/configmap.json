@@ -1,0 +1,21 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-10-09T23:32:59Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 3665,
+      "field": "data",
+      "file": "files/copy.sh",
+      "git_blob": "4dd5518960be9021b35c5be3014079fece88428d",
+      "key": "copy.sh",
+      "kind": "code",
+      "sha256": "bf535f8c4e3bdbe86fb0e7a8907df7cf6bdf0ed6e1398078459ee21330d9adff"
+    }
+  ],
+  "labels": {},
+  "name": "regional-s3-report-copy-20261009",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

@@ -1,0 +1,32 @@
+{
+  "annotations": {},
+  "category": "job-only",
+  "created": "2026-12-08T00:23:19Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 30587,
+      "field": "data",
+      "file": "files/groups.json",
+      "git_blob": "c98dec5303ee0f488490cdcd48fa407e91e5bcb0",
+      "key": "groups.json",
+      "kind": "parameter",
+      "sha256": "9c0552d209c36374086f29fc96ea9cc370388f1e77365c1115883d5f6ac86433"
+    },
+    {
+      "bytes": 5805,
+      "field": "data",
+      "file": "files/union.py",
+      "git_blob": "99be8b78979314ae0b15e0419c64ae5c98d15f61",
+      "key": "union.py",
+      "kind": "code",
+      "sha256": "c3f0a2477a416900b6837720ddab4bc2fdf5bac01d5c4b9b916bcf8ad3d18e19"
+    }
+  ],
+  "labels": {},
+  "name": "raster-coverage-union-20261207",
+  "namespace": "ihv-cenic",
+  "users_at_archive": [
+    "Job/raster-coverage-union-20261207"
+  ]
+}

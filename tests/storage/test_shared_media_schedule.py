@@ -309,7 +309,6 @@ def test_render_preserves_writer_and_scopes_indexed_reader_mounts(
     writer_budget = {"cpu": "2", "memory": "4Gi", "ephemeral-storage": "2Gi"}
     assert writer_worker["resources"] == {"limits": writer_budget, "requests": writer_budget}
     assert writer_worker["args"][:2] == original_worker["args"]
-    assert ("--parallel-destination-inventory" in writer_worker["args"]) == (region == "east")
     for cron, count, claim in ((west, 2, "source"), (destination_reader, 3, "mirror")):
         job = cron["spec"]["jobTemplate"]["spec"]
         assert job["completions"] == job["parallelism"] == count
@@ -324,7 +323,6 @@ def test_render_preserves_writer_and_scopes_indexed_reader_mounts(
         (worker,) = job["template"]["spec"]["containers"]
         reader_budget = {"cpu": "1", "memory": "2Gi", "ephemeral-storage": "2Gi"}
         assert worker["resources"] == {"limits": reader_budget, "requests": reader_budget}
-        assert "--parallel-destination-inventory" not in worker["args"]
         mounts = {mount["mountPath"]: mount for mount in worker["volumeMounts"]}
         assert mounts["/source"] == {"name": claim, "mountPath": "/source", "readOnly": True}
         assert mounts["/verification"] == {

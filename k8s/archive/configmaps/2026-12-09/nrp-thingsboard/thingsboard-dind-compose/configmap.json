@@ -1,0 +1,30 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2025-10-22T00:39:05Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 1859,
+      "field": "data",
+      "file": "files/docker-compose.yml",
+      "git_blob": "e5fcb7ae84a07c6a756667011b7250ccb777d834",
+      "key": "docker-compose.yml",
+      "kind": "parameter",
+      "sha256": "6e37e77a834c32b9d5468813746fa1e594ab646edd2260d986d0c251d84a1523"
+    },
+    {
+      "bytes": 1738,
+      "field": "data",
+      "file": "files/startup.sh",
+      "git_blob": "2f6e71a8646f3ce876b0421110b3982d2db6e1b7",
+      "key": "startup.sh",
+      "kind": "code",
+      "sha256": "fd82a9a2b62548882f97982d770bc34e888fbc1d2c033c038fb4de85804e84b4"
+    }
+  ],
+  "labels": {},
+  "name": "thingsboard-dind-compose",
+  "namespace": "nrp-thingsboard",
+  "users_at_archive": []
+}

@@ -1,0 +1,23 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-10-10T10:14:05Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 3017,
+      "field": "data",
+      "git_blob": "77285f8931d66c6eceed572569bb38fa34e23f1f",
+      "git_path": "storage/scripts/resume_regional_s3_report_copy.sh",
+      "key": "resume.sh",
+      "kind": "code",
+      "sha256": "3743c534e05c18f376d5de9a94d6b94541a29ea77be6d399afd6d52c63a37698"
+    }
+  ],
+  "labels": {
+    "ihv-dagster-report-copy": "20261010-resume"
+  },
+  "name": "regional-s3-report-resume-20261010",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

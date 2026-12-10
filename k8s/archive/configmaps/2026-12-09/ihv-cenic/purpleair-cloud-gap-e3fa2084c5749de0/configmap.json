@@ -1,0 +1,30 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-12T08:26:44Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 12882,
+      "field": "data",
+      "file": "files/records.json",
+      "git_blob": "56b1945268af36e682a20d53e170473ee69e01e9",
+      "key": "records.json",
+      "kind": "parameter",
+      "sha256": "4373401398a43fc435b4a7d287ab171b24b72217d166fa470f8a9440a6f123f5"
+    },
+    {
+      "bytes": 3044,
+      "field": "data",
+      "file": "files/restore-native.py",
+      "git_blob": "251cd77368fa1a5be9be2ea430dd9fbecb272d42",
+      "key": "restore-native.py",
+      "kind": "code",
+      "sha256": "aa32b8a9c63839c586fe82bb28dafff3b927ffb6b8ff977dd12d054cded15ef8"
+    }
+  ],
+  "labels": {},
+  "name": "purpleair-cloud-gap-e3fa2084c5749de0",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

@@ -1,0 +1,21 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-11-19T04:22:34Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 585,
+      "field": "data",
+      "file": "files/probe.py",
+      "git_blob": "3d080f91ce9cd6063737a75959e974232a8b8eee",
+      "key": "probe.py",
+      "kind": "code",
+      "sha256": "9364c6daeca0d93bdc5e77c5500d51c215f94695c513f589464fe07bc9063b7f"
+    }
+  ],
+  "labels": {},
+  "name": "sam3-yolo-preflight-20261118-v3",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

@@ -351,9 +351,7 @@ def test_unsupported_entries_fail_before_destination_writes(source, tmp_path, ki
 
 
 @pytest.mark.parametrize("kind", ["file link", "directory link", "newline", "fifo"])
-def test_parallel_destination_inventory_rejects_unsafe_paths(
-    source, tmp_path, monkeypatch, kind
-):
+def test_the_destination_walk_rejects_unsafe_paths(source, tmp_path, monkeypatch, kind):
     """Reject unsupported entries in retained directories before starting a transfer."""
     destination = tmp_path / "east"
     retained = destination / "retained" / mirror.CONTROL
@@ -380,12 +378,81 @@ def test_parallel_destination_inventory_rejects_unsafe_paths(
             minimum_bytes=1,
             reserve_bytes=0,
             bwlimit="off",
-            parallel_destination_inventory=True,
         )
     assert not (destination / mirror.CONTROL / "latest-success.json").exists()
 
 
-def test_parallel_destination_inventory_reads_under_writer_lock(source, tmp_path, monkeypatch):
+class _NoStatEntry:
+    """A directory entry that gives its type from the listing and refuses a stat call."""
+
+    def __init__(self, entry: os.DirEntry) -> None:
+        self._entry = entry
+        self.name, self.path = entry.name, entry.path
+
+    def is_dir(self, *, follow_symlinks: bool = True) -> bool:
+        return self._entry.is_dir(follow_symlinks=follow_symlinks)
+
+    def is_file(self, *, follow_symlinks: bool = True) -> bool:
+        return self._entry.is_file(follow_symlinks=follow_symlinks)
+
+    def is_symlink(self) -> bool:
+        return self._entry.is_symlink()
+
+    def stat(self, *, follow_symlinks: bool = True) -> os.stat_result:
+        pytest.fail("The destination walk must read each entry type from its listing.")
+
+
+class _NoStatListing:
+    """A directory listing that gives entries which refuse a stat call."""
+
+    def __init__(self, listing) -> None:
+        self._listing = listing
+
+    def __enter__(self) -> _NoStatListing:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self._listing.close()
+
+    def __iter__(self) -> _NoStatListing:
+        return self
+
+    def __next__(self) -> _NoStatEntry:
+        return _NoStatEntry(next(self._listing))
+
+    def close(self) -> None:
+        self._listing.close()
+
+
+def test_the_destination_walk_reads_entry_types_without_a_stat_for_each_entry(
+    source, tmp_path, monkeypatch
+):
+    """Read each destination entry type from its directory listing, not with one stat each.
+
+    The sequential scan read the East directories one at a time from the West writer. It also
+    called stat for each of 1.02 million files. On December 9 it took 45 minutes before the
+    attempt started.
+    """
+    destination = tmp_path.resolve() / "east"
+    copy(source, destination)
+    real_scandir, real_scan = os.scandir, mirror.scan_source
+
+    def scan_source(root: Path) -> tuple[dict, list[str]]:
+        assert root != destination, "The destination must not use the sequential scan."
+        return real_scan(root)
+
+    monkeypatch.setattr(mirror, "scan_source", scan_source)
+    monkeypatch.setattr(os, "scandir", lambda *args: _NoStatListing(real_scandir(*args)))
+    receipt = copy(source, destination)
+    assert (
+        mirror.verify_media(destination, expected_receipt_sha256=receipt["receipt_sha256"])[
+            "verified_files"
+        ]
+        == 5
+    )
+
+
+def test_the_destination_walk_reads_under_writer_lock(source, tmp_path, monkeypatch):
     """Read four destination directories concurrently while excluding other writers."""
     destination = tmp_path.resolve() / "east"
     for index in range(4):
@@ -415,7 +482,6 @@ def test_parallel_destination_inventory_reads_under_writer_lock(source, tmp_path
         minimum_bytes=1,
         reserve_bytes=0,
         bwlimit="off",
-        parallel_destination_inventory=True,
     )
     assert (
         mirror.verify_media(destination, expected_receipt_sha256=receipt["receipt_sha256"])[

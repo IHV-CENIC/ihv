@@ -1,0 +1,27 @@
+{
+  "preflight": true,
+  "output_prefix": "_cvat/yolo/trials/ihv-gps-expansion-20261119-v1/seed-preflight/",
+  "score": 0.3,
+  "class_ids": {
+    "vine_trunk": 0,
+    "grape_cluster": 1,
+    "trellis_post": 2,
+    "irrigation_line": 3,
+    "sprinkler_head": 4,
+    "shadow": 5,
+    "camera_rig": 6
+  },
+  "prompts": {
+    "vine_trunk": "grapevine trunk",
+    "camera_rig": "handheld camera pole with handle"
+  },
+  "frames": [
+    {
+      "id": "frame-000",
+      "key": "_cvat/yolo/trials/ihv-gps-cohort-20261119-v1/images/VID_20260717_152208_00_001_s0_01.png",
+      "sha256": "d52929968b1cbadf0e46a78ea7b027b1630b1ba407832d3b245bc804e545e071",
+      "seed_shard": 0
+    }
+  ],
+  "cohort_manifest_sha256": null
+}

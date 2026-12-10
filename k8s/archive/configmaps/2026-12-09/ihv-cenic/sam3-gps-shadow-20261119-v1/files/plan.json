@@ -1,0 +1,679 @@
+{
+  "version": 1,
+  "prefix": "_cvat/yolo/trials/ihv-gps-semantic-20261119-v1/",
+  "role": "unreviewed_semantic_shadow_trial",
+  "representation": "1536x1536 single-lens raw fisheye, original orientation, Lanczos resize",
+  "gps_method": "Nearest timestamped embedded fix in matching camera LRV, using video creation timestamp plus FFmpeg seek time as the estimated frame time. This is camera location.",
+  "max_gps_delta_seconds": 2,
+  "split_policy": "Whole video and block/date visit groups. Previously reviewed comparison footage is excluded from test.",
+  "prompts": {
+    "shadow": "cast shadow on the ground"
+  },
+  "score_threshold": 0.3,
+  "mask_threshold": 0.5,
+  "max_instances_per_class": 32,
+  "frames": [
+    {
+      "file": "VID_20260717_152208_00_001_s0_01.png",
+      "sha256": "d52929968b1cbadf0e46a78ea7b027b1630b1ba407832d3b245bc804e545e071",
+      "capture": "VID_20260717_152208_00_001",
+      "block": "P",
+      "capture_date": "2026-07-17",
+      "split": "train",
+      "reason": "close vine and support posts with a person",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/VID_20260717_152208_00_001.insv",
+        "Size": 2190135652,
+        "ETag": "\"c6d7dc911b9d3ffb8abdd28cce903ada-262\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 16.577,
+      "estimated_frame_time_utc": "2026-07-17T22:22:24.577000+00:00",
+      "gps": {
+        "time_utc": "2026-07-17T22:22:24.600000+00:00",
+        "latitude": 38.46141,
+        "longitude": -122.898508333333,
+        "delta_seconds": 0.023,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/LRV_20260717_152208_01_001.lrv",
+          "Size": 111333724,
+          "ETag": "\"0e9834ce568ef53d991a549363068e4f-14\""
+        }
+      },
+      "shard": 0,
+      "id": "frame-000"
+    },
+    {
+      "file": "VID_20260717_152208_00_001_s0_02.png",
+      "sha256": "1a351c5535466664879e60bc91257e52ed41a8cb02eba210d5ec7b858aa0bfc5",
+      "capture": "VID_20260717_152208_00_001",
+      "block": "P",
+      "capture_date": "2026-07-17",
+      "split": "train",
+      "reason": "dense canopy and exposed hardware",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/VID_20260717_152208_00_001.insv",
+        "Size": 2190135652,
+        "ETag": "\"c6d7dc911b9d3ffb8abdd28cce903ada-262\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 33.153,
+      "estimated_frame_time_utc": "2026-07-17T22:22:41.153000+00:00",
+      "gps": {
+        "time_utc": "2026-07-17T22:22:41.200000+00:00",
+        "latitude": 38.46155,
+        "longitude": -122.898518333333,
+        "delta_seconds": 0.047,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/LRV_20260717_152208_01_001.lrv",
+          "Size": 111333724,
+          "ETag": "\"0e9834ce568ef53d991a549363068e4f-14\""
+        }
+      },
+      "shard": 1,
+      "id": "frame-001"
+    },
+    {
+      "file": "VID_20260717_152208_00_001_s1_03.png",
+      "sha256": "bed8539f27d723272277a267bfcde50d68047dedc7261ebfc818516d4e48aea8",
+      "capture": "VID_20260717_152208_00_001",
+      "block": "P",
+      "capture_date": "2026-07-17",
+      "split": "train",
+      "reason": "sun glare and sloped row",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/VID_20260717_152208_00_001.insv",
+        "Size": 2190135652,
+        "ETag": "\"c6d7dc911b9d3ffb8abdd28cce903ada-262\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 56.176,
+      "estimated_frame_time_utc": "2026-07-17T22:23:04.176000+00:00",
+      "gps": {
+        "time_utc": "2026-07-17T22:23:04.200000+00:00",
+        "latitude": 38.4617516666667,
+        "longitude": -122.898533333333,
+        "delta_seconds": 0.024,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/LRV_20260717_152208_01_001.lrv",
+          "Size": 111333724,
+          "ETag": "\"0e9834ce568ef53d991a549363068e4f-14\""
+        }
+      },
+      "shard": 2,
+      "id": "frame-002"
+    },
+    {
+      "file": "VID_20260717_152208_00_001_s1_04.png",
+      "sha256": "f4604e7f92014a3df3db4c5050bcf9fbbc0f220a483bd4f434c8dab2bec06e97",
+      "capture": "VID_20260717_152208_00_001",
+      "block": "P",
+      "capture_date": "2026-07-17",
+      "split": "train",
+      "reason": "opposite side of row later in the video",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/VID_20260717_152208_00_001.insv",
+        "Size": 2190135652,
+        "ETag": "\"c6d7dc911b9d3ffb8abdd28cce903ada-262\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 74.595,
+      "estimated_frame_time_utc": "2026-07-17T22:23:22.595000+00:00",
+      "gps": {
+        "time_utc": "2026-07-17T22:23:22.600000+00:00",
+        "latitude": 38.4618966666667,
+        "longitude": -122.898543333333,
+        "delta_seconds": 0.005,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/LRV_20260717_152208_01_001.lrv",
+          "Size": 111333724,
+          "ETag": "\"0e9834ce568ef53d991a549363068e4f-14\""
+        }
+      },
+      "shard": 3,
+      "id": "frame-003"
+    },
+    {
+      "file": "VID_20260724_161356_00_001_s1_01.png",
+      "sha256": "313ca16465c7a4855608c139e53082e5fa02697d77cc8fdafeb4ca189de0b784",
+      "capture": "VID_20260724_161356_00_001",
+      "block": "P",
+      "capture_date": "2026-07-24",
+      "split": "train",
+      "reason": "opposite side view with person and shadow",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "Size": 22215315814,
+        "ETag": "\"344f0e1338580e878ed13d29f101f911-2649\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 169.123,
+      "estimated_frame_time_utc": "2026-07-24T23:16:45.123000+00:00",
+      "gps": {
+        "time_utc": "2026-07-24T23:16:45.100000+00:00",
+        "latitude": 38.4629316666667,
+        "longitude": -122.89858,
+        "delta_seconds": 0.023,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/LRV_20260724_161356_01_001.lrv",
+          "Size": 1006555487,
+          "ETag": "\"0edf4d012cfc3e684e5c5ad264d1d6c2-120\""
+        }
+      },
+      "shard": 4,
+      "id": "frame-004"
+    },
+    {
+      "file": "VID_20260724_161356_00_001_s0_02.png",
+      "sha256": "8342fdef4b026d5817213847c8b22c49f65f6e55f1ebaaa4ff5b28466d98a7df",
+      "capture": "VID_20260724_161356_00_001",
+      "block": "P",
+      "capture_date": "2026-07-24",
+      "split": "train",
+      "reason": "vine row under strong directional light",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv",
+        "Size": 22215315814,
+        "ETag": "\"344f0e1338580e878ed13d29f101f911-2649\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 338.246,
+      "estimated_frame_time_utc": "2026-07-24T23:19:34.246000+00:00",
+      "gps": {
+        "time_utc": "2026-07-24T23:19:34.200000+00:00",
+        "latitude": 38.4615583333333,
+        "longitude": -122.898473333333,
+        "delta_seconds": 0.046,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/LRV_20260724_161356_01_001.lrv",
+          "Size": 1006555487,
+          "ETag": "\"0edf4d012cfc3e684e5c5ad264d1d6c2-120\""
+        }
+      },
+      "shard": 0,
+      "id": "frame-005"
+    },
+    {
+      "file": "VID_20260724_163413_00_002_s1_01.png",
+      "sha256": "6f15ecaa880aec07b136acce322abc5dcd525119a9198bbbec5c985cda4c90f3",
+      "capture": "VID_20260724_163413_00_002",
+      "block": "F",
+      "capture_date": "2026-07-24",
+      "split": "train",
+      "reason": "low vegetation with trunks and tube visible",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/VID_20260724_163413_00_002.insv",
+        "Size": 14207603049,
+        "ETag": "\"0d0d5e72870a3fa43141b275e294bf2b-1694\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 108.114,
+      "estimated_frame_time_utc": "2026-07-24T23:36:01.114000+00:00",
+      "gps": {
+        "time_utc": "2026-07-24T23:36:01.100000+00:00",
+        "latitude": 38.4601516666667,
+        "longitude": -122.898845,
+        "delta_seconds": 0.014,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/LRV_20260724_163413_01_002.lrv",
+          "Size": 648728930,
+          "ETag": "\"dd3dae53378f669b24154eeb27e24ab5-78\""
+        }
+      },
+      "shard": 1,
+      "id": "frame-006"
+    },
+    {
+      "file": "VID_20260724_163413_00_002_s0_02.png",
+      "sha256": "8b72038dd5b467d3d452d9757784f8f87cabda984c5134d1cce8012b4520dfb2",
+      "capture": "VID_20260724_163413_00_002",
+      "block": "F",
+      "capture_date": "2026-07-24",
+      "split": "train",
+      "reason": "close row with foreground shadows",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/VID_20260724_163413_00_002.insv",
+        "Size": 14207603049,
+        "ETag": "\"0d0d5e72870a3fa43141b275e294bf2b-1694\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 216.228,
+      "estimated_frame_time_utc": "2026-07-24T23:37:49.228000+00:00",
+      "gps": {
+        "time_utc": "2026-07-24T23:37:49.200000+00:00",
+        "latitude": 38.4593333333333,
+        "longitude": -122.898545,
+        "delta_seconds": 0.028,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/LRV_20260724_163413_01_002.lrv",
+          "Size": 648728930,
+          "ETag": "\"dd3dae53378f669b24154eeb27e24ab5-78\""
+        }
+      },
+      "shard": 2,
+      "id": "frame-007"
+    },
+    {
+      "file": "VID_20260724_163413_00_002_s1_03.png",
+      "sha256": "2a6b4fe60f35088d314d87159e2819305f2850e8a0fab8a078680d0e9233cf58",
+      "capture": "VID_20260724_163413_00_002",
+      "block": "F",
+      "capture_date": "2026-07-24",
+      "split": "train",
+      "reason": "similar posts and trunks with hard shadows",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/VID_20260724_163413_00_002.insv",
+        "Size": 14207603049,
+        "ETag": "\"0d0d5e72870a3fa43141b275e294bf2b-1694\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 366.386,
+      "estimated_frame_time_utc": "2026-07-24T23:40:19.386000+00:00",
+      "gps": {
+        "time_utc": "2026-07-24T23:40:19.400000+00:00",
+        "latitude": 38.4596283333333,
+        "longitude": -122.898595,
+        "delta_seconds": 0.014,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/LRV_20260724_163413_01_002.lrv",
+          "Size": 648728930,
+          "ETag": "\"dd3dae53378f669b24154eeb27e24ab5-78\""
+        }
+      },
+      "shard": 3,
+      "id": "frame-008"
+    },
+    {
+      "file": "VID_20260724_163413_00_002_s0_04.png",
+      "sha256": "879d949addb3e55c2302c8ff3ce885a9aafb528ca8ff439e23b880f94172aa6a",
+      "capture": "VID_20260724_163413_00_002",
+      "block": "F",
+      "capture_date": "2026-07-24",
+      "split": "train",
+      "reason": "dense canopy and occluded vine bases",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/VID_20260724_163413_00_002.insv",
+        "Size": 14207603049,
+        "ETag": "\"0d0d5e72870a3fa43141b275e294bf2b-1694\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 486.513,
+      "estimated_frame_time_utc": "2026-07-24T23:42:19.513000+00:00",
+      "gps": {
+        "time_utc": "2026-07-24T23:42:19.500000+00:00",
+        "latitude": 38.4601216666667,
+        "longitude": -122.898705,
+        "delta_seconds": 0.013,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-07-24/i360/20260724_163413_002/LRV_20260724_163413_01_002.lrv",
+          "Size": 648728930,
+          "ETag": "\"dd3dae53378f669b24154eeb27e24ab5-78\""
+        }
+      },
+      "shard": 4,
+      "id": "frame-009"
+    },
+    {
+      "file": "VID_20260821_091236_00_002_s0_01.png",
+      "sha256": "aad762fad79b8088738ec5846ff14b33072a6b96e09bd418622b331ce29286a1",
+      "capture": "VID_20260821_091236_00_002",
+      "block": "F",
+      "capture_date": "2026-08-21",
+      "split": "train",
+      "reason": "row-end view and person as background",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-08-21/i360/20260821_091236_002/VID_20260821_091236_00_002.insv",
+        "Size": 9470398824,
+        "ETag": "\"006248a4d7d2fb2bc2ec52483f97a2ab-1129\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 107.928,
+      "estimated_frame_time_utc": "2026-08-21T16:14:23.928000+00:00",
+      "gps": {
+        "time_utc": "2026-08-21T16:14:23.900000+00:00",
+        "latitude": 38.4602783333333,
+        "longitude": -122.8989,
+        "delta_seconds": 0.028,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-08-21/i360/20260821_091236_002/LRV_20260821_091236_01_002.lrv",
+          "Size": 647680354,
+          "ETag": "\"ec4a74af896e4fd706929ff9eb512268-78\""
+        }
+      },
+      "shard": 0,
+      "id": "frame-010"
+    },
+    {
+      "file": "VID_20260821_091236_00_002_s0_02.png",
+      "sha256": "c89630706211aed348382e1490057d01db8874e041a918f2e8433469c21460db",
+      "capture": "VID_20260821_091236_00_002",
+      "block": "F",
+      "capture_date": "2026-08-21",
+      "split": "train",
+      "reason": "overcast view with exposed stems",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-08-21/i360/20260821_091236_002/VID_20260821_091236_00_002.insv",
+        "Size": 9470398824,
+        "ETag": "\"006248a4d7d2fb2bc2ec52483f97a2ab-1129\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 215.856,
+      "estimated_frame_time_utc": "2026-08-21T16:16:11.856000+00:00",
+      "gps": {
+        "time_utc": "2026-08-21T16:16:11.900000+00:00",
+        "latitude": 38.4593116666667,
+        "longitude": -122.898526666667,
+        "delta_seconds": 0.044,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-08-21/i360/20260821_091236_002/LRV_20260821_091236_01_002.lrv",
+          "Size": 647680354,
+          "ETag": "\"ec4a74af896e4fd706929ff9eb512268-78\""
+        }
+      },
+      "shard": 1,
+      "id": "frame-011"
+    },
+    {
+      "file": "VID_20260821_091236_00_002_s1_02.png",
+      "sha256": "f03bf379c03f6c712e0d0d9d5a7edc8ed75f550ee872954c9ab22b86f5d2d965",
+      "capture": "VID_20260821_091236_00_002",
+      "block": "F",
+      "capture_date": "2026-08-21",
+      "split": "train",
+      "reason": "overcast opposite row without person in center",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-08-21/i360/20260821_091236_002/VID_20260821_091236_00_002.insv",
+        "Size": 9470398824,
+        "ETag": "\"006248a4d7d2fb2bc2ec52483f97a2ab-1129\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 215.856,
+      "estimated_frame_time_utc": "2026-08-21T16:16:11.856000+00:00",
+      "gps": {
+        "time_utc": "2026-08-21T16:16:11.900000+00:00",
+        "latitude": 38.4593116666667,
+        "longitude": -122.898526666667,
+        "delta_seconds": 0.044,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-08-21/i360/20260821_091236_002/LRV_20260821_091236_01_002.lrv",
+          "Size": 647680354,
+          "ETag": "\"ec4a74af896e4fd706929ff9eb512268-78\""
+        }
+      },
+      "shard": 2,
+      "id": "frame-012"
+    },
+    {
+      "file": "VID_20260805_124844_00_003_s0_01.png",
+      "sha256": "c2c3f397723f2901e8943ef4dc2547ddf96dd1e7f6b9c13859e28b9ff130173d",
+      "capture": "VID_20260805_124844_00_003",
+      "block": "Cb",
+      "capture_date": "2026-08-05",
+      "split": "validation",
+      "reason": "foreground vines and person",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/Cb/2026-08-05/i360/20260805_124844_003/VID_20260805_124844_00_003.insv",
+        "Size": 523161959,
+        "ETag": "\"2e5c4ac547ee49344806a11d30a0b89f-63\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 3.88,
+      "estimated_frame_time_utc": "2026-08-05T20:18:47.880000+00:00",
+      "gps": {
+        "time_utc": "2026-08-05T20:18:47.900000+00:00",
+        "latitude": 38.4580066666667,
+        "longitude": -122.893051666667,
+        "delta_seconds": 0.02,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/Cb/2026-08-05/i360/20260805_124844_003/LRV_20260805_124844_01_003.lrv",
+          "Size": 36884831,
+          "ETag": "\"b0e6055029cbf8dd12c472aa85467072-5\""
+        }
+      },
+      "shard": 3,
+      "id": "frame-013"
+    },
+    {
+      "file": "VID_20260805_124844_00_003_s1_01.png",
+      "sha256": "ee85e45bc8451f1cf4a20b59f40f64985a442800dc86ae60719aa5206ae9d00c",
+      "capture": "VID_20260805_124844_00_003",
+      "block": "Cb",
+      "capture_date": "2026-08-05",
+      "split": "validation",
+      "reason": "oblique row and shadows",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/Cb/2026-08-05/i360/20260805_124844_003/VID_20260805_124844_00_003.insv",
+        "Size": 523161959,
+        "ETag": "\"2e5c4ac547ee49344806a11d30a0b89f-63\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 3.88,
+      "estimated_frame_time_utc": "2026-08-05T20:18:47.880000+00:00",
+      "gps": {
+        "time_utc": "2026-08-05T20:18:47.900000+00:00",
+        "latitude": 38.4580066666667,
+        "longitude": -122.893051666667,
+        "delta_seconds": 0.02,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/Cb/2026-08-05/i360/20260805_124844_003/LRV_20260805_124844_01_003.lrv",
+          "Size": 36884831,
+          "ETag": "\"b0e6055029cbf8dd12c472aa85467072-5\""
+        }
+      },
+      "shard": 4,
+      "id": "frame-014"
+    },
+    {
+      "file": "VID_20260805_124844_00_003_s1_02.png",
+      "sha256": "d96fd2b8454a35da885d116b1c248ceec035f75a19e57ce7b9e27e0f82506434",
+      "capture": "VID_20260805_124844_00_003",
+      "block": "Cb",
+      "capture_date": "2026-08-05",
+      "split": "validation",
+      "reason": "side-on foliage, woody stems and irrigation line",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/Cb/2026-08-05/i360/20260805_124844_003/VID_20260805_124844_00_003.insv",
+        "Size": 523161959,
+        "ETag": "\"2e5c4ac547ee49344806a11d30a0b89f-63\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 7.76,
+      "estimated_frame_time_utc": "2026-08-05T20:18:51.760000+00:00",
+      "gps": {
+        "time_utc": "2026-08-05T20:18:51.800000+00:00",
+        "latitude": 38.457975,
+        "longitude": -122.893073333333,
+        "delta_seconds": 0.04,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/Cb/2026-08-05/i360/20260805_124844_003/LRV_20260805_124844_01_003.lrv",
+          "Size": 36884831,
+          "ETag": "\"b0e6055029cbf8dd12c472aa85467072-5\""
+        }
+      },
+      "shard": 0,
+      "id": "frame-015"
+    },
+    {
+      "file": "VID_20260906_095007_00_001_s1_01.png",
+      "sha256": "ef05e49c7339e5114e4872d9836f2c9b20b62f1125cd5f875105484c6fc3eca4",
+      "capture": "VID_20260906_095007_00_001",
+      "block": "P",
+      "capture_date": "2026-09-06",
+      "split": "test",
+      "reason": "side-on view with late-season canopy",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/VID_20260906_095007_00_001.insv",
+        "Size": 22282948966,
+        "ETag": "\"5a50bed8ad2620a6ecec39041d7a6b6f-2657\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 169.633,
+      "estimated_frame_time_utc": "2026-09-06T16:52:56.633000+00:00",
+      "gps": {
+        "time_utc": "2026-09-06T16:52:56.600000+00:00",
+        "latitude": 38.4628783333333,
+        "longitude": -122.898571666667,
+        "delta_seconds": 0.033,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/LRV_20260906_095007_01_001.lrv",
+          "Size": 1011011935,
+          "ETag": "\"98c338e58557be6d6b4dc029095f73d6-121\""
+        }
+      },
+      "shard": 1,
+      "id": "frame-016"
+    },
+    {
+      "file": "VID_20260906_095007_00_001_s1_02.png",
+      "sha256": "61b10721cbbe4d74705486295e60382c1acf9a5b00da71abde76007bd9a25334",
+      "capture": "VID_20260906_095007_00_001",
+      "block": "P",
+      "capture_date": "2026-09-06",
+      "split": "test",
+      "reason": "backlit leaves and hardware",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/VID_20260906_095007_00_001.insv",
+        "Size": 22282948966,
+        "ETag": "\"5a50bed8ad2620a6ecec39041d7a6b6f-2657\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 339.267,
+      "estimated_frame_time_utc": "2026-09-06T16:55:46.267000+00:00",
+      "gps": {
+        "time_utc": "2026-09-06T16:55:46.300000+00:00",
+        "latitude": 38.4613566666667,
+        "longitude": -122.898478333333,
+        "delta_seconds": 0.033,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/LRV_20260906_095007_01_001.lrv",
+          "Size": 1011011935,
+          "ETag": "\"98c338e58557be6d6b4dc029095f73d6-121\""
+        }
+      },
+      "shard": 2,
+      "id": "frame-017"
+    },
+    {
+      "file": "VID_20260906_095007_00_001_s0_03.png",
+      "sha256": "7280ad32c88cdada891d560ced1fa696493876c7c2ab0b1ea37c12f859a3a938",
+      "capture": "VID_20260906_095007_00_001",
+      "block": "P",
+      "capture_date": "2026-09-06",
+      "split": "test",
+      "reason": "support and possible irrigation hardware",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/VID_20260906_095007_00_001.insv",
+        "Size": 22282948966,
+        "ETag": "\"5a50bed8ad2620a6ecec39041d7a6b6f-2657\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 574.869,
+      "estimated_frame_time_utc": "2026-09-06T16:59:41.869000+00:00",
+      "gps": {
+        "time_utc": "2026-09-06T16:59:41.900000+00:00",
+        "latitude": 38.4619316666667,
+        "longitude": -122.898468333333,
+        "delta_seconds": 0.031,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/LRV_20260906_095007_01_001.lrv",
+          "Size": 1011011935,
+          "ETag": "\"98c338e58557be6d6b4dc029095f73d6-121\""
+        }
+      },
+      "shard": 3,
+      "id": "frame-018"
+    },
+    {
+      "file": "VID_20260906_095007_00_001_s1_03.png",
+      "sha256": "30eda4c2ab68ebbfaad365cadc41407cc99b608492b7e95cb3b74931f64afccf",
+      "capture": "VID_20260906_095007_00_001",
+      "block": "P",
+      "capture_date": "2026-09-06",
+      "split": "test",
+      "reason": "occluded trunks and foreground shadows",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/VID_20260906_095007_00_001.insv",
+        "Size": 22282948966,
+        "ETag": "\"5a50bed8ad2620a6ecec39041d7a6b6f-2657\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 574.869,
+      "estimated_frame_time_utc": "2026-09-06T16:59:41.869000+00:00",
+      "gps": {
+        "time_utc": "2026-09-06T16:59:41.900000+00:00",
+        "latitude": 38.4619316666667,
+        "longitude": -122.898468333333,
+        "delta_seconds": 0.031,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/P/2026-09-06/i360/20260906_095007_001/LRV_20260906_095007_01_001.lrv",
+          "Size": 1011011935,
+          "ETag": "\"98c338e58557be6d6b4dc029095f73d6-121\""
+        }
+      },
+      "shard": 4,
+      "id": "frame-019"
+    },
+    {
+      "file": "VID_20260906_101111_00_002_s0_01.png",
+      "sha256": "b236436b5e7e5e4e05c616aaf77cb958f7b45911f5afb92db869ec698f440d3a",
+      "capture": "VID_20260906_101111_00_002",
+      "block": "F",
+      "capture_date": "2026-09-06",
+      "split": "test",
+      "reason": "glare and person as hard negatives",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-09-06/i360/20260906_101111_002/VID_20260906_101111_00_002.insv",
+        "Size": 15759757673,
+        "ETag": "\"2e2fc709d6abcd0abca4932d93cebe07-1879\""
+      },
+      "source_stream": 0,
+      "seek_seconds": 119.946,
+      "estimated_frame_time_utc": "2026-09-06T17:13:10.946000+00:00",
+      "gps": {
+        "time_utc": "2026-09-06T17:13:10.900000+00:00",
+        "latitude": 38.4599016666667,
+        "longitude": -122.898803333333,
+        "delta_seconds": 0.046,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-09-06/i360/20260906_101111_002/LRV_20260906_101111_01_002.lrv",
+          "Size": 719507810,
+          "ETag": "\"9dd690abf86979eb71b05d91a097993e-86\""
+        }
+      },
+      "shard": 0,
+      "id": "frame-020"
+    },
+    {
+      "file": "VID_20260906_101111_00_002_s1_01.png",
+      "sha256": "f9a88cb48d413da2aed4d37b532827e5301dd9ab72fbd0ba20e077dcc5ca83e1",
+      "capture": "VID_20260906_101111_00_002",
+      "block": "F",
+      "capture_date": "2026-09-06",
+      "split": "test",
+      "reason": "fruit zone below canopy and coiled line",
+      "source_video": {
+        "Key": "IHV/SORTED/BLOCKS/F/2026-09-06/i360/20260906_101111_002/VID_20260906_101111_00_002.insv",
+        "Size": 15759757673,
+        "ETag": "\"2e2fc709d6abcd0abca4932d93cebe07-1879\""
+      },
+      "source_stream": 1,
+      "seek_seconds": 119.946,
+      "estimated_frame_time_utc": "2026-09-06T17:13:10.946000+00:00",
+      "gps": {
+        "time_utc": "2026-09-06T17:13:10.900000+00:00",
+        "latitude": 38.4599016666667,
+        "longitude": -122.898803333333,
+        "delta_seconds": 0.046,
+        "source": {
+          "Key": "IHV/SORTED/BLOCKS/F/2026-09-06/i360/20260906_101111_002/LRV_20260906_101111_01_002.lrv",
+          "Size": 719507810,
+          "ETag": "\"9dd690abf86979eb71b05d91a097993e-86\""
+        }
+      },
+      "shard": 1,
+      "id": "frame-021"
+    }
+  ],
+  "image_prefix": "_cvat/yolo/trials/ihv-gps-cohort-20261119-v1/",
+  "instance_plan_sha256": "c6ef57502b8c60e703ce11302d183f1577dd06ff7bd8cf76c86a0f4e1b904f8e"
+}

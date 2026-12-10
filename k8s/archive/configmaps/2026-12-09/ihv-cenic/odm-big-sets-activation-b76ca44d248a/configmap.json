@@ -1,0 +1,52 @@
+{
+  "annotations": {},
+  "category": "live",
+  "created": "2026-10-27T08:56:04Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 8986,
+      "field": "data",
+      "file": "files/activate.py",
+      "git_blob": "ac947e022c7aecdcdb780cb6fb17acf82b526ad8",
+      "key": "activate.py",
+      "kind": "code",
+      "sha256": "0b0781e9c3c1680b6726317c6db9f0b8409d919f436ec37bd0ee3a0df82d4874"
+    },
+    {
+      "bytes": 99711,
+      "field": "binaryData",
+      "file": "files/bundle.json.gz",
+      "git_blob": "4f6a8634171b4623c204082e1f9fda53dff4d2ae",
+      "key": "bundle.json.gz",
+      "kind": "parameter",
+      "sha256": "1e67aab21fec5b87a0d646ca75142f060775d6884634697403b2ddec65988906"
+    },
+    {
+      "bytes": 2964,
+      "field": "data",
+      "file": "files/tick.py",
+      "git_blob": "20d475e13b7420f4aec79e3564cf4a49a0e666d2",
+      "key": "tick.py",
+      "kind": "code",
+      "sha256": "770f8b8035f5e403561791f7a32b29e15d9bdff28f1dce2b414766b6c5fd5137"
+    },
+    {
+      "bytes": 5343,
+      "field": "data",
+      "file": "files/verify_preflight.py",
+      "git_blob": "ef3e6eb786f043ad4283734ae9fd19acf4222bd5",
+      "key": "verify_preflight.py",
+      "kind": "code",
+      "sha256": "3e513348c987dad4e500e1e3b42b5a777fd7a126eaa208ca6c51c3055bebbaba"
+    }
+  ],
+  "labels": {
+    "ihv-task": "big-sets-20261027"
+  },
+  "name": "odm-big-sets-activation-b76ca44d248a",
+  "namespace": "ihv-cenic",
+  "users_at_archive": [
+    "CronJob/map-direct-odm-big-sets-20261027"
+  ]
+}

@@ -1,0 +1,1224 @@
+{
+  "sensor_index": 286076,
+  "source_sha256": "7a527ebd239bde42dd4eadb4963c8761be96fb277b703ac2a03713b5fa9f21e9",
+  "history_cases": [
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794207600,
+        "rssi": -73,
+        "uptime": 394169,
+        "humidity": 56,
+        "temperature": 66,
+        "pressure": 1012.96,
+        "pm1.0_cf_1_a": 0.2,
+        "pm1.0_cf_1_b": 2.0,
+        "pm1.0_atm_a": 0.2,
+        "pm1.0_atm_b": 2.0,
+        "pm2.5_atm_a": 0.5,
+        "pm2.5_atm_b": 3.5,
+        "pm2.5_cf_1_a": 0.5,
+        "pm2.5_cf_1_b": 3.5,
+        "pm10.0_atm_a": 1.1,
+        "pm10.0_atm_b": 5.1,
+        "pm10.0_cf_1_a": 1.1,
+        "pm10.0_cf_1_b": 5.1
+      },
+      "expected_uptime_seconds": 394169
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794208200,
+        "rssi": -73,
+        "uptime": 394769,
+        "humidity": 56,
+        "temperature": 65,
+        "pressure": 1013.06,
+        "pm1.0_cf_1_a": 0.8,
+        "pm1.0_cf_1_b": 3.2,
+        "pm1.0_atm_a": 0.8,
+        "pm1.0_atm_b": 3.2,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 5.1,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 5.1,
+        "pm10.0_atm_a": 2.6,
+        "pm10.0_atm_b": 8.0,
+        "pm10.0_cf_1_a": 2.6,
+        "pm10.0_cf_1_b": 8.0
+      },
+      "expected_uptime_seconds": 394769
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794208800,
+        "rssi": -71,
+        "uptime": 395369,
+        "humidity": 56,
+        "temperature": 65,
+        "pressure": 1013.05,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 4.1,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 4.1,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.4,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.4,
+        "pm10.0_atm_a": 2.3,
+        "pm10.0_atm_b": 9.4,
+        "pm10.0_cf_1_a": 2.3,
+        "pm10.0_cf_1_b": 9.4
+      },
+      "expected_uptime_seconds": 395369
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794209400,
+        "rssi": -73,
+        "uptime": 395969,
+        "humidity": 56,
+        "temperature": 65,
+        "pressure": 1013.09,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 4.0,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 4.0,
+        "pm2.5_atm_a": 1.3,
+        "pm2.5_atm_b": 5.8,
+        "pm2.5_cf_1_a": 1.3,
+        "pm2.5_cf_1_b": 5.8,
+        "pm10.0_atm_a": 2.1,
+        "pm10.0_atm_b": 9.1,
+        "pm10.0_cf_1_a": 2.1,
+        "pm10.0_cf_1_b": 9.1
+      },
+      "expected_uptime_seconds": 395969
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794210000,
+        "rssi": -73,
+        "uptime": 396570,
+        "humidity": 57,
+        "temperature": 64,
+        "pressure": 1013.2,
+        "pm1.0_cf_1_a": 0.5,
+        "pm1.0_cf_1_b": 3.7,
+        "pm1.0_atm_a": 0.5,
+        "pm1.0_atm_b": 3.7,
+        "pm2.5_atm_a": 1.3,
+        "pm2.5_atm_b": 5.5,
+        "pm2.5_cf_1_a": 1.3,
+        "pm2.5_cf_1_b": 5.5,
+        "pm10.0_atm_a": 2.1,
+        "pm10.0_atm_b": 8.3,
+        "pm10.0_cf_1_a": 2.1,
+        "pm10.0_cf_1_b": 8.3
+      },
+      "expected_uptime_seconds": 396570
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794210600,
+        "rssi": -74,
+        "uptime": 397170,
+        "humidity": 58,
+        "temperature": 64,
+        "pressure": 1013.28,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 4.0,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 4.0,
+        "pm2.5_atm_a": 1.5,
+        "pm2.5_atm_b": 6.1,
+        "pm2.5_cf_1_a": 1.5,
+        "pm2.5_cf_1_b": 6.1,
+        "pm10.0_atm_a": 2.3,
+        "pm10.0_atm_b": 8.9,
+        "pm10.0_cf_1_a": 2.3,
+        "pm10.0_cf_1_b": 8.9
+      },
+      "expected_uptime_seconds": 397170
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794211200,
+        "rssi": -74,
+        "uptime": 397770,
+        "humidity": 57,
+        "temperature": 64,
+        "pressure": 1013.29,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 4.2,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 4.2,
+        "pm2.5_atm_a": 1.5,
+        "pm2.5_atm_b": 6.2,
+        "pm2.5_cf_1_a": 1.5,
+        "pm2.5_cf_1_b": 6.2,
+        "pm10.0_atm_a": 3.1,
+        "pm10.0_atm_b": 9.4,
+        "pm10.0_cf_1_a": 3.1,
+        "pm10.0_cf_1_b": 9.4
+      },
+      "expected_uptime_seconds": 397770
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794211800,
+        "rssi": -74,
+        "uptime": 398370,
+        "humidity": 55,
+        "temperature": 64,
+        "pressure": 1013.38,
+        "pm1.0_cf_1_a": 0.6,
+        "pm1.0_cf_1_b": 3.9,
+        "pm1.0_atm_a": 0.6,
+        "pm1.0_atm_b": 3.9,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.4,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.4,
+        "pm10.0_atm_a": 2.3,
+        "pm10.0_atm_b": 9.4,
+        "pm10.0_cf_1_a": 2.3,
+        "pm10.0_cf_1_b": 9.4
+      },
+      "expected_uptime_seconds": 398370
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794212400,
+        "rssi": -73,
+        "uptime": 398970,
+        "humidity": 55,
+        "temperature": 64,
+        "pressure": 1013.36,
+        "pm1.0_cf_1_a": 0.4,
+        "pm1.0_cf_1_b": 3.1,
+        "pm1.0_atm_a": 0.4,
+        "pm1.0_atm_b": 3.1,
+        "pm2.5_atm_a": 1.1,
+        "pm2.5_atm_b": 4.8,
+        "pm2.5_cf_1_a": 1.1,
+        "pm2.5_cf_1_b": 4.8,
+        "pm10.0_atm_a": 1.6,
+        "pm10.0_atm_b": 7.6,
+        "pm10.0_cf_1_a": 1.6,
+        "pm10.0_cf_1_b": 7.6
+      },
+      "expected_uptime_seconds": 398970
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794213000,
+        "rssi": -75,
+        "uptime": 399570,
+        "humidity": 55,
+        "temperature": 64,
+        "pressure": 1013.37,
+        "pm1.0_cf_1_a": 0.3,
+        "pm1.0_cf_1_b": 2.3,
+        "pm1.0_atm_a": 0.3,
+        "pm1.0_atm_b": 2.3,
+        "pm2.5_atm_a": 0.8,
+        "pm2.5_atm_b": 3.6,
+        "pm2.5_cf_1_a": 0.8,
+        "pm2.5_cf_1_b": 3.6,
+        "pm10.0_atm_a": 1.7,
+        "pm10.0_atm_b": 5.8,
+        "pm10.0_cf_1_a": 1.7,
+        "pm10.0_cf_1_b": 5.8
+      },
+      "expected_uptime_seconds": 399570
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794213600,
+        "rssi": -74,
+        "uptime": 400170,
+        "humidity": 57,
+        "temperature": 64,
+        "pressure": 1013.4,
+        "pm1.0_cf_1_a": 0.3,
+        "pm1.0_cf_1_b": 2.4,
+        "pm1.0_atm_a": 0.3,
+        "pm1.0_atm_b": 2.4,
+        "pm2.5_atm_a": 0.9,
+        "pm2.5_atm_b": 4.2,
+        "pm2.5_cf_1_a": 0.9,
+        "pm2.5_cf_1_b": 4.2,
+        "pm10.0_atm_a": 1.8,
+        "pm10.0_atm_b": 8.1,
+        "pm10.0_cf_1_a": 1.8,
+        "pm10.0_cf_1_b": 8.1
+      },
+      "expected_uptime_seconds": 400170
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794214200,
+        "rssi": -72,
+        "uptime": 400770,
+        "humidity": 58,
+        "temperature": 64,
+        "pressure": 1013.47,
+        "pm1.0_cf_1_a": 0.8,
+        "pm1.0_cf_1_b": 4.3,
+        "pm1.0_atm_a": 0.8,
+        "pm1.0_atm_b": 4.3,
+        "pm2.5_atm_a": 1.7,
+        "pm2.5_atm_b": 7.3,
+        "pm2.5_cf_1_a": 1.7,
+        "pm2.5_cf_1_b": 7.3,
+        "pm10.0_atm_a": 2.6,
+        "pm10.0_atm_b": 12.2,
+        "pm10.0_cf_1_a": 2.6,
+        "pm10.0_cf_1_b": 12.2
+      },
+      "expected_uptime_seconds": 400770
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794214800,
+        "rssi": -71,
+        "uptime": 401370,
+        "humidity": 58,
+        "temperature": 64,
+        "pressure": 1013.38,
+        "pm1.0_cf_1_a": 0.8,
+        "pm1.0_cf_1_b": 4.1,
+        "pm1.0_atm_a": 0.8,
+        "pm1.0_atm_b": 4.1,
+        "pm2.5_atm_a": 1.7,
+        "pm2.5_atm_b": 7.2,
+        "pm2.5_cf_1_a": 1.7,
+        "pm2.5_cf_1_b": 7.2,
+        "pm10.0_atm_a": 3.0,
+        "pm10.0_atm_b": 13.3,
+        "pm10.0_cf_1_a": 3.0,
+        "pm10.0_cf_1_b": 13.3
+      },
+      "expected_uptime_seconds": 401370
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794215400,
+        "rssi": -74,
+        "uptime": 401970,
+        "humidity": 58,
+        "temperature": 64,
+        "pressure": 1013.39,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 4.1,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 4.1,
+        "pm2.5_atm_a": 1.8,
+        "pm2.5_atm_b": 7.4,
+        "pm2.5_cf_1_a": 1.8,
+        "pm2.5_cf_1_b": 7.4,
+        "pm10.0_atm_a": 3.4,
+        "pm10.0_atm_b": 11.9,
+        "pm10.0_cf_1_a": 3.4,
+        "pm10.0_cf_1_b": 11.9
+      },
+      "expected_uptime_seconds": 401970
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794216000,
+        "rssi": -73,
+        "uptime": 402570,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.31,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 3.5,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 3.5,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.0,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.0,
+        "pm10.0_atm_a": 2.3,
+        "pm10.0_atm_b": 10.3,
+        "pm10.0_cf_1_a": 2.3,
+        "pm10.0_cf_1_b": 10.3
+      },
+      "expected_uptime_seconds": 402570
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794216600,
+        "rssi": -73,
+        "uptime": 403170,
+        "humidity": 59,
+        "temperature": 64,
+        "pressure": 1013.21,
+        "pm1.0_cf_1_a": 0.4,
+        "pm1.0_cf_1_b": 3.4,
+        "pm1.0_atm_a": 0.4,
+        "pm1.0_atm_b": 3.4,
+        "pm2.5_atm_a": 0.9,
+        "pm2.5_atm_b": 5.7,
+        "pm2.5_cf_1_a": 0.9,
+        "pm2.5_cf_1_b": 5.7,
+        "pm10.0_atm_a": 2.2,
+        "pm10.0_atm_b": 9.6,
+        "pm10.0_cf_1_a": 2.2,
+        "pm10.0_cf_1_b": 9.6
+      },
+      "expected_uptime_seconds": 403170
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794217200,
+        "rssi": -73,
+        "uptime": 403771,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.21,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 4.0,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 4.0,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.7,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.7,
+        "pm10.0_atm_a": 2.8,
+        "pm10.0_atm_b": 12.4,
+        "pm10.0_cf_1_a": 2.8,
+        "pm10.0_cf_1_b": 12.4
+      },
+      "expected_uptime_seconds": 403771
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794217800,
+        "rssi": -74,
+        "uptime": 404371,
+        "humidity": 59,
+        "temperature": 64,
+        "pressure": 1013.2,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 4.3,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 4.3,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 7.4,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 7.4,
+        "pm10.0_atm_a": 2.5,
+        "pm10.0_atm_b": 12.8,
+        "pm10.0_cf_1_a": 2.5,
+        "pm10.0_cf_1_b": 12.8
+      },
+      "expected_uptime_seconds": 404371
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794218400,
+        "rssi": -73,
+        "uptime": 404971,
+        "humidity": 58,
+        "temperature": 64,
+        "pressure": 1013.16,
+        "pm1.0_cf_1_a": 0.4,
+        "pm1.0_cf_1_b": 4.0,
+        "pm1.0_atm_a": 0.4,
+        "pm1.0_atm_b": 4.0,
+        "pm2.5_atm_a": 1.2,
+        "pm2.5_atm_b": 6.7,
+        "pm2.5_cf_1_a": 1.2,
+        "pm2.5_cf_1_b": 6.7,
+        "pm10.0_atm_a": 2.5,
+        "pm10.0_atm_b": 11.4,
+        "pm10.0_cf_1_a": 2.5,
+        "pm10.0_cf_1_b": 11.4
+      },
+      "expected_uptime_seconds": 404971
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794219000,
+        "rssi": -75,
+        "uptime": 405571,
+        "humidity": 58,
+        "temperature": 64,
+        "pressure": 1013.13,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 3.7,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 3.7,
+        "pm2.5_atm_a": 1.5,
+        "pm2.5_atm_b": 6.5,
+        "pm2.5_cf_1_a": 1.5,
+        "pm2.5_cf_1_b": 6.5,
+        "pm10.0_atm_a": 2.4,
+        "pm10.0_atm_b": 11.4,
+        "pm10.0_cf_1_a": 2.4,
+        "pm10.0_cf_1_b": 11.4
+      },
+      "expected_uptime_seconds": 405571
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794219600,
+        "rssi": -73,
+        "uptime": 406171,
+        "humidity": 58,
+        "temperature": 63,
+        "pressure": 1013.22,
+        "pm1.0_cf_1_a": 0.5,
+        "pm1.0_cf_1_b": 3.8,
+        "pm1.0_atm_a": 0.5,
+        "pm1.0_atm_b": 3.8,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.7,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.7,
+        "pm10.0_atm_a": 2.8,
+        "pm10.0_atm_b": 12.5,
+        "pm10.0_cf_1_a": 2.8,
+        "pm10.0_cf_1_b": 12.5
+      },
+      "expected_uptime_seconds": 406171
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794220200,
+        "rssi": -74,
+        "uptime": 406771,
+        "humidity": 58,
+        "temperature": 63,
+        "pressure": 1013.18,
+        "pm1.0_cf_1_a": 0.6,
+        "pm1.0_cf_1_b": 3.8,
+        "pm1.0_atm_a": 0.6,
+        "pm1.0_atm_b": 3.8,
+        "pm2.5_atm_a": 1.2,
+        "pm2.5_atm_b": 6.6,
+        "pm2.5_cf_1_a": 1.2,
+        "pm2.5_cf_1_b": 6.6,
+        "pm10.0_atm_a": 2.1,
+        "pm10.0_atm_b": 11.0,
+        "pm10.0_cf_1_a": 2.1,
+        "pm10.0_cf_1_b": 11.0
+      },
+      "expected_uptime_seconds": 406771
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794220800,
+        "rssi": -75,
+        "uptime": 407371,
+        "humidity": 58,
+        "temperature": 63,
+        "pressure": 1013.18,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 4.0,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 4.0,
+        "pm2.5_atm_a": 1.6,
+        "pm2.5_atm_b": 6.4,
+        "pm2.5_cf_1_a": 1.6,
+        "pm2.5_cf_1_b": 6.4,
+        "pm10.0_atm_a": 2.8,
+        "pm10.0_atm_b": 11.2,
+        "pm10.0_cf_1_a": 2.8,
+        "pm10.0_cf_1_b": 11.2
+      },
+      "expected_uptime_seconds": 407371
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794221400,
+        "rssi": -74,
+        "uptime": 407971,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.24,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 3.9,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 3.9,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.3,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.3,
+        "pm10.0_atm_a": 2.5,
+        "pm10.0_atm_b": 9.6,
+        "pm10.0_cf_1_a": 2.5,
+        "pm10.0_cf_1_b": 9.6
+      },
+      "expected_uptime_seconds": 407971
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794222000,
+        "rssi": -71,
+        "uptime": 408571,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.16,
+        "pm1.0_cf_1_a": 0.4,
+        "pm1.0_cf_1_b": 3.2,
+        "pm1.0_atm_a": 0.4,
+        "pm1.0_atm_b": 3.2,
+        "pm2.5_atm_a": 1.0,
+        "pm2.5_atm_b": 5.2,
+        "pm2.5_cf_1_a": 1.0,
+        "pm2.5_cf_1_b": 5.2,
+        "pm10.0_atm_a": 2.2,
+        "pm10.0_atm_b": 8.9,
+        "pm10.0_cf_1_a": 2.2,
+        "pm10.0_cf_1_b": 8.9
+      },
+      "expected_uptime_seconds": 408571
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794222600,
+        "rssi": -72,
+        "uptime": 409171,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.11,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 3.8,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 3.8,
+        "pm2.5_atm_a": 1.3,
+        "pm2.5_atm_b": 6.3,
+        "pm2.5_cf_1_a": 1.3,
+        "pm2.5_cf_1_b": 6.3,
+        "pm10.0_atm_a": 2.5,
+        "pm10.0_atm_b": 11.0,
+        "pm10.0_cf_1_a": 2.5,
+        "pm10.0_cf_1_b": 11.0
+      },
+      "expected_uptime_seconds": 409171
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794223200,
+        "rssi": -74,
+        "uptime": 409771,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.08,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 4.1,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 4.1,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 7.2,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 7.2,
+        "pm10.0_atm_a": 2.9,
+        "pm10.0_atm_b": 10.7,
+        "pm10.0_cf_1_a": 2.9,
+        "pm10.0_cf_1_b": 10.7
+      },
+      "expected_uptime_seconds": 409771
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794223800,
+        "rssi": -73,
+        "uptime": 410372,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.08,
+        "pm1.0_cf_1_a": 0.8,
+        "pm1.0_cf_1_b": 3.8,
+        "pm1.0_atm_a": 0.8,
+        "pm1.0_atm_b": 3.8,
+        "pm2.5_atm_a": 1.6,
+        "pm2.5_atm_b": 6.4,
+        "pm2.5_cf_1_a": 1.6,
+        "pm2.5_cf_1_b": 6.4,
+        "pm10.0_atm_a": 2.5,
+        "pm10.0_atm_b": 9.3,
+        "pm10.0_cf_1_a": 2.5,
+        "pm10.0_cf_1_b": 9.3
+      },
+      "expected_uptime_seconds": 410372
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794224400,
+        "rssi": -74,
+        "uptime": 410972,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.09,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 3.9,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 3.9,
+        "pm2.5_atm_a": 1.6,
+        "pm2.5_atm_b": 6.3,
+        "pm2.5_cf_1_a": 1.6,
+        "pm2.5_cf_1_b": 6.3,
+        "pm10.0_atm_a": 2.8,
+        "pm10.0_atm_b": 9.5,
+        "pm10.0_cf_1_a": 2.8,
+        "pm10.0_cf_1_b": 9.5
+      },
+      "expected_uptime_seconds": 410972
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794225000,
+        "rssi": -73,
+        "uptime": 411572,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.1,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 4.3,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 4.3,
+        "pm2.5_atm_a": 1.7,
+        "pm2.5_atm_b": 7.1,
+        "pm2.5_cf_1_a": 1.7,
+        "pm2.5_cf_1_b": 7.1,
+        "pm10.0_atm_a": 2.8,
+        "pm10.0_atm_b": 10.3,
+        "pm10.0_cf_1_a": 2.8,
+        "pm10.0_cf_1_b": 10.3
+      },
+      "expected_uptime_seconds": 411572
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794225600,
+        "rssi": -70,
+        "uptime": 412172,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.12,
+        "pm1.0_cf_1_a": 0.8,
+        "pm1.0_cf_1_b": 4.0,
+        "pm1.0_atm_a": 0.8,
+        "pm1.0_atm_b": 4.0,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.3,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.3,
+        "pm10.0_atm_a": 1.9,
+        "pm10.0_atm_b": 9.7,
+        "pm10.0_cf_1_a": 1.9,
+        "pm10.0_cf_1_b": 9.7
+      },
+      "expected_uptime_seconds": 412172
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794226200,
+        "rssi": -72,
+        "uptime": 412772,
+        "humidity": 60,
+        "temperature": 63,
+        "pressure": 1013.12,
+        "pm1.0_cf_1_a": 0.8,
+        "pm1.0_cf_1_b": 3.9,
+        "pm1.0_atm_a": 0.8,
+        "pm1.0_atm_b": 3.9,
+        "pm2.5_atm_a": 1.6,
+        "pm2.5_atm_b": 6.7,
+        "pm2.5_cf_1_a": 1.6,
+        "pm2.5_cf_1_b": 6.7,
+        "pm10.0_atm_a": 2.8,
+        "pm10.0_atm_b": 9.4,
+        "pm10.0_cf_1_a": 2.8,
+        "pm10.0_cf_1_b": 9.4
+      },
+      "expected_uptime_seconds": 412772
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794226800,
+        "rssi": -71,
+        "uptime": 413372,
+        "humidity": 60,
+        "temperature": 63,
+        "pressure": 1013.13,
+        "pm1.0_cf_1_a": 0.7,
+        "pm1.0_cf_1_b": 4.1,
+        "pm1.0_atm_a": 0.7,
+        "pm1.0_atm_b": 4.1,
+        "pm2.5_atm_a": 1.4,
+        "pm2.5_atm_b": 6.6,
+        "pm2.5_cf_1_a": 1.4,
+        "pm2.5_cf_1_b": 6.6,
+        "pm10.0_atm_a": 2.3,
+        "pm10.0_atm_b": 10.2,
+        "pm10.0_cf_1_a": 2.3,
+        "pm10.0_cf_1_b": 10.2
+      },
+      "expected_uptime_seconds": 413372
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794227400,
+        "rssi": -71,
+        "uptime": 413972,
+        "humidity": 60,
+        "temperature": 63,
+        "pressure": 1013.21,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 3.9,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 3.9,
+        "pm2.5_atm_a": 1.8,
+        "pm2.5_atm_b": 6.4,
+        "pm2.5_cf_1_a": 1.8,
+        "pm2.5_cf_1_b": 6.4,
+        "pm10.0_atm_a": 3.1,
+        "pm10.0_atm_b": 9.9,
+        "pm10.0_cf_1_a": 3.1,
+        "pm10.0_cf_1_b": 9.9
+      },
+      "expected_uptime_seconds": 413972
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794228000,
+        "rssi": -73,
+        "uptime": 414573,
+        "humidity": 60,
+        "temperature": 63,
+        "pressure": 1013.14,
+        "pm1.0_cf_1_a": 0.9,
+        "pm1.0_cf_1_b": 3.9,
+        "pm1.0_atm_a": 0.9,
+        "pm1.0_atm_b": 3.9,
+        "pm2.5_atm_a": 1.6,
+        "pm2.5_atm_b": 6.3,
+        "pm2.5_cf_1_a": 1.6,
+        "pm2.5_cf_1_b": 6.3,
+        "pm10.0_atm_a": 2.4,
+        "pm10.0_atm_b": 10.0,
+        "pm10.0_cf_1_a": 2.4,
+        "pm10.0_cf_1_b": 10.0
+      },
+      "expected_uptime_seconds": 414573
+    },
+    {
+      "average_minutes": 10,
+      "row": {
+        "time_stamp": 1794228600,
+        "rssi": -71,
+        "uptime": 415173,
+        "humidity": 59,
+        "temperature": 63,
+        "pressure": 1013.17,
+        "pm1.0_cf_1_a": 0.6,
+        "pm1.0_cf_1_b": 4.0,
+        "pm1.0_atm_a": 0.6,
+        "pm1.0_atm_b": 4.0,
+        "pm2.5_atm_a": 1.3,
+        "pm2.5_atm_b": 6.4,
+        "pm2.5_cf_1_a": 1.3,
+        "pm2.5_cf_1_b": 6.4,
+        "pm10.0_atm_a": 2.0,
+        "pm10.0_atm_b": 9.1,
+        "pm10.0_cf_1_a": 2.0,
+        "pm10.0_cf_1_b": 9.1
+      },
+      "expected_uptime_seconds": 415173
+    },
+    {
+      "average_minutes": 1440,
+      "row": {
+        "time_stamp": 1794009600,
+        "uptime": 239165
+      },
+      "expected_uptime_seconds": 239165
+    },
+    {
+      "average_minutes": 1440,
+      "row": {
+        "time_stamp": 1794096000,
+        "uptime": 325500
+      },
+      "expected_uptime_seconds": 325500
+    },
+    {
+      "average_minutes": 1440,
+      "row": {
+        "time_stamp": 1794182400,
+        "uptime": 411872
+      },
+      "expected_uptime_seconds": 411872
+    },
+    {
+      "average_minutes": 60,
+      "row": {
+        "time_stamp": 1794312000,
+        "uptime": 500086
+      },
+      "expected_uptime_seconds": 500086
+    },
+    {
+      "average_minutes": 60,
+      "row": {
+        "time_stamp": 1794315600,
+        "uptime": 503686
+      },
+      "expected_uptime_seconds": 503686
+    },
+    {
+      "average_minutes": 60,
+      "row": {
+        "time_stamp": 1794319200,
+        "uptime": 507287
+      },
+      "expected_uptime_seconds": 507287
+    }
+  ],
+  "live_case": {
+    "row": {
+      "last_seen": 1794477654,
+      "uptime": 11066,
+      "firmware_version": "7.04",
+      "sensor_index": 286076
+    },
+    "expected_uptime_seconds": 663960
+  },
+  "restore_timestamps_ms": [
+    1794207600000,
+    1794208200000,
+    1794208800000,
+    1794209400000,
+    1794210000000,
+    1794210600000,
+    1794211200000,
+    1794211800000,
+    1794212400000,
+    1794213000000,
+    1794213600000,
+    1794214200000,
+    1794214800000,
+    1794215400000,
+    1794216000000,
+    1794216600000,
+    1794217200000,
+    1794217800000,
+    1794218400000,
+    1794219000000,
+    1794219600000,
+    1794220200000,
+    1794220800000,
+    1794221400000,
+    1794222000000,
+    1794222600000,
+    1794223200000,
+    1794223800000,
+    1794224400000,
+    1794225000000,
+    1794225600000,
+    1794226200000,
+    1794226800000,
+    1794227400000,
+    1794228000000,
+    1794228600000
+  ],
+  "restore_records": [
+    {
+      "ts": 1794207600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 394169
+      }
+    },
+    {
+      "ts": 1794208200000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 394769
+      }
+    },
+    {
+      "ts": 1794208800000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 395369
+      }
+    },
+    {
+      "ts": 1794209400000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 395969
+      }
+    },
+    {
+      "ts": 1794210000000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 396570
+      }
+    },
+    {
+      "ts": 1794210600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 397170
+      }
+    },
+    {
+      "ts": 1794211200000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 397770
+      }
+    },
+    {
+      "ts": 1794211800000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 398370
+      }
+    },
+    {
+      "ts": 1794212400000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 398970
+      }
+    },
+    {
+      "ts": 1794213000000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 399570
+      }
+    },
+    {
+      "ts": 1794213600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 400170
+      }
+    },
+    {
+      "ts": 1794214200000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 400770
+      }
+    },
+    {
+      "ts": 1794214800000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 401370
+      }
+    },
+    {
+      "ts": 1794215400000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 401970
+      }
+    },
+    {
+      "ts": 1794216000000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 402570
+      }
+    },
+    {
+      "ts": 1794216600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 403170
+      }
+    },
+    {
+      "ts": 1794217200000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 403771
+      }
+    },
+    {
+      "ts": 1794217800000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 404371
+      }
+    },
+    {
+      "ts": 1794218400000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 404971
+      }
+    },
+    {
+      "ts": 1794219000000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 405571
+      }
+    },
+    {
+      "ts": 1794219600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 406171
+      }
+    },
+    {
+      "ts": 1794220200000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 406771
+      }
+    },
+    {
+      "ts": 1794220800000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 407371
+      }
+    },
+    {
+      "ts": 1794221400000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 407971
+      }
+    },
+    {
+      "ts": 1794222000000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 408571
+      }
+    },
+    {
+      "ts": 1794222600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 409171
+      }
+    },
+    {
+      "ts": 1794223200000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 409771
+      }
+    },
+    {
+      "ts": 1794223800000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 410372
+      }
+    },
+    {
+      "ts": 1794224400000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 410972
+      }
+    },
+    {
+      "ts": 1794225000000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 411572
+      }
+    },
+    {
+      "ts": 1794225600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 412172
+      }
+    },
+    {
+      "ts": 1794226200000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 412772
+      }
+    },
+    {
+      "ts": 1794226800000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 413372
+      }
+    },
+    {
+      "ts": 1794227400000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 413972
+      }
+    },
+    {
+      "ts": 1794228000000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 414573
+      }
+    },
+    {
+      "ts": 1794228600000,
+      "values": {
+        "sensorIndex": "286076",
+        "uptimeSeconds": 415173
+      }
+    }
+  ],
+  "write_fields": [
+    "uptimeSeconds"
+  ],
+  "other_fields_preserved": true,
+  "existing_records_sha256": "4373401398a43fc435b4a7d287ab171b24b72217d166fa470f8a9440a6f123f5"
+}

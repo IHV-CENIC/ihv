@@ -1,0 +1,30 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-10-11T07:33:08Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 3464,
+      "field": "data",
+      "file": "files/build_delta.py",
+      "git_blob": "9a6db6300b1cfd295571052aff141200132233de",
+      "key": "build_delta.py",
+      "kind": "code",
+      "sha256": "4ef468cc639c355080e2388fd1c9add937ed2b162a47590f03cc2388142222aa"
+    },
+    {
+      "bytes": 6353,
+      "field": "data",
+      "git_blob": "e2134cbbb5c2068d93921c5c4117f49b526f377c",
+      "git_path": "mcp/src/ihv/pdf_extract.py",
+      "key": "pdf_extract.py",
+      "kind": "code",
+      "sha256": "a8753e1a99cb94dbe8ddcd0f4289f35decbd7c1863239f234573b77554b9f688"
+    }
+  ],
+  "labels": {},
+  "name": "mcp-reference-delta-control-20261011",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

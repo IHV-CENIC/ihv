@@ -336,12 +336,21 @@ done.
 
 ### Maintenance
 
-- [ ] Move code out of the remaining live ConfigMaps. ConfigMaps carry only parameters, as the
-      Kubernetes ConfigMap guidance describes. The December 9 survey found 55 code ConfigMaps:
-      one live CronJob mount, five Helm chart ConfigMaps, four finished-Job mounts, and 45
-      unmounted ones. Four repo sources still create code ConfigMaps. Back up each ConfigMap
-      and keep code that git lacks as an exact record before deletion.
-      [Inventory](tmp/tasks/dev/configmap-code-inventory-1209/README.md)
+- [/] Move code out of the remaining live ConfigMaps. ConfigMaps carry only parameters, as the
+  Kubernetes ConfigMap guidance describes. The December 9 survey found 55 code ConfigMaps. All
+  55 are archived in
+  [k8s/archive/configmaps/2026-12-09/](k8s/archive/configmaps/2026-12-09/README.md). The 50
+  ConfigMaps outside Helm now hold only parameters or are gone.
+  [Inventory](tmp/tasks/dev/configmap-code-inventory-1209/README.md)
+  - [ ] Stop the CVAT chart from rendering its three Redis and ClickHouse script ConfigMaps,
+        and remove the `CVAT_DATABASE_SCRIPTS_IMAGE` rollback.
+  - [ ] Stop the JupyterHub chart from rendering `jupyterhub_config.py` and `z2jh.py` into the
+        `hub` ConfigMap.
+  - [ ] Remove the legacy `ihv-image-runner-gitlab-runner` ConfigMap in the runner
+        post-renderer.
+  - [ ] Build the code of the four repo sources into images: the Nerfstudio submit script, the
+        regional S3 copy Job and its commands, the PostGIS writer guard, and the notebook build
+        context sync.
 
 - [ ] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
       kept behavior, so the running images stay correct until then. The
@@ -423,9 +432,3 @@ done.
   for the login and the hub database for the admin flag and role.
   [Login path](tmp/tasks/dev/jupyterhub-admin-users-1207/README.md#finding) Wait: the owner's
   next sign-in to the hub.
-
-- [WAIT] Delete the unused ConfigMap `yolo-profile-notebooks`. The YOLO build Job now uses
-  `yolo-jupyterhub-build-context`. The Step 6 build Job's 24-hour TTL ended at 08:24 UTC on
-  December 8. At 08:56 UTC no Job, CronJob, Deployment, StatefulSet, or Pod referred to the old
-  ConfigMap. [Evidence](tmp/tasks/dev/notebook-build-context-1207/README.md#old-configmap)
-  Wait: the user's approval to delete it.

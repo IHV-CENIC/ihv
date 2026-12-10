@@ -1,0 +1,39 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-04-24T15:59:10Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 11072,
+      "field": "data",
+      "git_blob": "3a58dbee0f2cae79519120fff944c3fe5e29d37e",
+      "git_path": "splat/images/splat-trainer/nerfstudio_helpers.sh",
+      "key": "nerfstudio_helpers.sh",
+      "kind": "code",
+      "sha256": "eb880150823b056070474fc52bce6113911527dd3a8b09b7b345aa483e6794a4"
+    },
+    {
+      "bytes": 3649,
+      "field": "data",
+      "git_blob": "5e3a5b9fa4186797196c14965a8138d37d7a69a1",
+      "git_path": "splat/images/splat-trainer/pipeline_common.sh",
+      "key": "pipeline_common.sh",
+      "kind": "code",
+      "sha256": "ec07f42fe4d5df78913c77c3bfd76895a2502f39203f4e9a479becfcdc7e3c6d"
+    },
+    {
+      "bytes": 4897,
+      "field": "data",
+      "git_blob": "b086196a24fdd8a18c97c2945d5e9a56e12ccb7a",
+      "git_path": "splat/scripts/run_nerfstudio_standalone.sh",
+      "key": "run_nerfstudio_standalone.sh",
+      "kind": "code",
+      "sha256": "6b1a0fdb7b12614e5e8600f99fab5ec2d04852cf6848ba938d0e3f7efc129503"
+    }
+  ],
+  "labels": {},
+  "name": "nerfstudio-standalone-assets-note-test",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

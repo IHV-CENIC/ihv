@@ -1,0 +1,21 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-09-16T18:18:59Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 1148,
+      "field": "data",
+      "git_blob": "70bbb3eeca104afaeedcfc5b91a67c26064ee0d3",
+      "git_path": "sensors/influxdb/runtime/timescaledb-patroni-run.sh",
+      "key": "run",
+      "kind": "code",
+      "sha256": "7450fc3c34a014712e6a108ad7c625033599b81af80af34fce3aa54e5b212d93"
+    }
+  ],
+  "labels": {},
+  "name": "timescaledb-patroni-tls-startup",
+  "namespace": "nrp-thingsboard",
+  "users_at_archive": []
+}

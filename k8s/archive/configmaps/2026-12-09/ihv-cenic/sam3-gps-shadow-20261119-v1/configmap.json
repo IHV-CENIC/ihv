@@ -1,0 +1,41 @@
+{
+  "annotations": {},
+  "category": "job-only",
+  "created": "2026-11-19T22:50:30Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 5961,
+      "field": "data",
+      "file": "files/label.py",
+      "git_blob": "23b4e38cd4c9e1df249454c9b64910354d380064",
+      "key": "label.py",
+      "kind": "code",
+      "sha256": "67586afd7b138c743b0d96a69c9fc917b863e50d64042a1d26bc96227fe8f1ec"
+    },
+    {
+      "bytes": 1935,
+      "field": "data",
+      "file": "files/model-inventory.json",
+      "git_blob": "08aa478cefb56c63d66be107e509caf8fe728517",
+      "key": "model-inventory.json",
+      "kind": "parameter",
+      "sha256": "6248aae032177626bba56d0483a39c5b7b59b31ef607ea4d7be16e32653893ed"
+    },
+    {
+      "bytes": 26033,
+      "field": "data",
+      "file": "files/plan.json",
+      "git_blob": "fac2a7ebce35dc41b1243e71d522f8f0b4a773be",
+      "key": "plan.json",
+      "kind": "parameter",
+      "sha256": "e55b67256f0ca54382a193d81ffa5db336dee6d428ad80b639cec35b7582d628"
+    }
+  ],
+  "labels": {},
+  "name": "sam3-gps-shadow-20261119-v1",
+  "namespace": "ihv-cenic",
+  "users_at_archive": [
+    "Job/sam3-gps-shadow-20261119-v1"
+  ]
+}
