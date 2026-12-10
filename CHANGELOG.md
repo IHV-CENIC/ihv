@@ -4,6 +4,11 @@
 
 - `regional-s3-artifacts-central` now runs the s3-mirror build from `398ca247`, so its repair
   uses the shared exact-version checks. The live CronJob took the same pin on December 10.
+- The nightly sorter runs `ihv-sort-unsorted@sha256:0310908c…`, built by pipeline 97100 with
+  the simplify-pass code. The `SORTER_IMAGE` default holds the new digest, and the installer
+  changed only the image on `ihv-sort-unsorted-nightly`. A smoke Job ran the sorter help and
+  its AWS CLI, ExifTool, and rclone tools.
+  [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#4-sorter)
 - The PurpleAir Deployment and the weather.gov CronJob run
   `ihv-environmental-collectors@sha256:e9980625…`, built by pipeline 97099 with the
   simplify-pass code. A smoke Job qualified both collector modules through the failure harness.

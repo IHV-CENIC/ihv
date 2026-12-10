@@ -490,6 +490,10 @@ done.
         the weather.gov CronJob. Live from 17:50 UTC on December 10.
   - [WAIT] Record the first weather.gov run on `e9980625`. Wait: the 18:15 UTC run on
     December 10.
+  - [x] Pin the sorter image `0310908c` from pipeline 97100 as the `SORTER_IMAGE` default, and
+        install it on `ihv-sort-unsorted-nightly` at 17:59 UTC on December 10.
+  - [WAIT] Record the first nightly sorter run on `0310908c`. Wait: the 09:00 UTC run on
+    December 11.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check

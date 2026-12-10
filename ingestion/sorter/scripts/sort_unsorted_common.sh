@@ -34,7 +34,7 @@ sort_unsorted_load_common_env_defaults() {
 	: "${SAMPLE_DENSITY:=10}"
 	: "${FOLDER_DENSITY:=10}"
 	: "${NO_EXIFTOOL:=0}"
-	: "${SORTER_IMAGE:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:57b7daf2d82a7fffd1a58b320fa7ba71b6895dc72dbd8be450ebc1aa7d560bac}"
+	: "${SORTER_IMAGE:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:0310908ce4c25d41337fe50e49e2efd39f40898d72e519d869f5752b6d7eff16}"
 	: "${POSTGRES_HOST:=map-postgis}"
 	: "${POSTGRES_PORT:=5432}"
 	: "${POSTGIS_SCHEMA:=gis}"
