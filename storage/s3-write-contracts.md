@@ -60,7 +60,9 @@ activation. Keep recovery read-only when ownership is unproven. Preserve source 
 retained versions, and current claims while qualifying a replacement.
 
 For backup acceptance, identify the stored object, compare complete bytes, and verify privacy.
-When a receipt promises an exact version, require a non-null version ID and read that version.
+When a receipt promises an exact version, require a stored version ID and read that version. A
+stored version ID is a non-empty string other than `"null"`.
+[`s3_exact_version.py`](recovery/s3_exact_version.py) owns this rule and the exact readback.
 Keep restore proof separate from upload success. Retain all required archive and receipt pairs
 before deleting aged versions.
 

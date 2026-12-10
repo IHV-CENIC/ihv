@@ -24,7 +24,11 @@ from psycopg2 import sql
 
 from storage.recovery.anonymous_denial import require_anonymous_denial
 from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
-from storage.recovery.s3_exact_version import require_private_version, verify_version
+from storage.recovery.s3_exact_version import (
+    is_stored_version,
+    require_private_version,
+    verify_version,
+)
 
 PREFIX = "_backups/ihv_alert_audit/v1/"
 # Central answers HTTP 503 Slow Down for short periods under load.
@@ -226,7 +230,7 @@ def _put_verified_central_object(client: Any, key: str, expected: bytes | Path) 
                 raise
             result = client.head_object(Bucket=BUCKET, Key=key)
     version = result.get("VersionId")
-    if not isinstance(version, str) or version in {"", "null"}:
+    if not is_stored_version(version):
         raise ValueError("Missing Central audit object version")
     verify_version(client, BUCKET, key, version, expected)
     require_private_version(client, BUCKET, key, version)

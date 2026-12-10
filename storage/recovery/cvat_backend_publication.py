@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from storage.recovery import cvat_backend_backup as backend_archive
 from storage.recovery.anonymous_denial import require_anonymous_denial
 from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
-from storage.recovery.s3_exact_version import verify_version
+from storage.recovery.s3_exact_version import is_stored_version, verify_version
 
 
 BUCKET = "ihv-cenic"
@@ -127,7 +127,7 @@ def publish(
             Bucket=BUCKET, Key=key, Body=body, ACL="private", IfNoneMatch="*"
         )
     version = stored.get("VersionId")
-    if not version or version == "null":
+    if not is_stored_version(version):
         raise ValueError("Backend archive has no version identity")
     verify_version(client, BUCKET, key, version, archive)
     require_anonymous_denial(f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}")
@@ -153,7 +153,7 @@ def publish(
         Bucket=BUCKET, Key=key + RECEIPT_SUFFIX, Body=encoded, ACL="private", IfNoneMatch="*"
     )
     receipt_version = result.get("VersionId")
-    if not receipt_version or receipt_version == "null":
+    if not is_stored_version(receipt_version):
         raise ValueError("Backend receipt has no version identity")
     verify_version(client, BUCKET, key + RECEIPT_SUFFIX, receipt_version, encoded)
     SERIES.prune(client, archive.name, keep=RETAINED_BACKUPS, region=region)

@@ -19,7 +19,11 @@ import urllib.error
 from urllib.parse import quote, urlencode, urlsplit
 
 from storage.recovery.anonymous_denial import require_anonymous_denial
-from storage.recovery.s3_exact_version import read_version, require_private_version
+from storage.recovery.s3_exact_version import (
+    is_stored_version,
+    read_version,
+    require_private_version,
+)
 from storage.recovery.s3_version_copy import error_code, head_object
 
 
@@ -75,8 +79,7 @@ def validate_inventory(rows: list[dict[str, Any]]) -> None:
             or key in keys
             or not isinstance(row["bytes"], int)
             or not 0 < row["bytes"] <= MAX_OBJECT_BYTES
-            or not isinstance(row["versionId"], str)
-            or row["versionId"] in {"", "null"}
+            or not is_stored_version(row["versionId"])
             or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
         ):
             raise ValueError("Invalid cloud object identity")
@@ -144,7 +147,7 @@ def _publish_private(client: Any, key: str, body: Any, size: int, checksum: str)
                 if attempt < 2:
                     time.sleep(0.25 * (attempt + 1))
                 continue
-        if not isinstance(version, str) or version in {"", "null"}:
+        if not is_stored_version(version):
             raise ValueError("Cloud publication has no version identity")
         read_verified(client, key, version, size, checksum)
         private_version(client, key, version)

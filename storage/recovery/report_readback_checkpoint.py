@@ -9,6 +9,7 @@ import re
 
 
 from storage.recovery import report_readback_core as _core
+from storage.recovery.s3_exact_version import is_stored_version
 
 CHECKPOINT_PREFIX = f"_backups/dagster-report-readback/v2/{_core.PARENT_SHA256}/"
 MAX_PROOF_BYTES = 16 * 1024 * 1024
@@ -48,8 +49,7 @@ class ReadbackCheckpoint:
             "Proof key differs",
         )
         _core.demand(
-            isinstance(reference["versionId"], str)
-            and reference["versionId"] not in {"", "null"},
+            is_stored_version(reference["versionId"]),
             "Proof version is invalid",
         )
         _core.demand(
@@ -148,8 +148,7 @@ class ReadbackCheckpoint:
         for name, row in current.items():
             _core.demand(
                 row["name"] == name
-                and isinstance(row["versionId"], str)
-                and row["versionId"] not in {"", "null"}
+                and is_stored_version(row["versionId"])
                 and type(row["bytes"]) is int
                 and row["bytes"] >= 0
                 and isinstance(row["etag"], str)

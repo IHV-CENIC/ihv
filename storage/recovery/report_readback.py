@@ -13,6 +13,7 @@ import re
 from storage.recovery import report_readback_core as _core
 from storage.recovery.report_readback_budget import ReadbackBudget
 from storage.recovery import report_readback_checkpoint as _checkpoint
+from storage.recovery.s3_exact_version import is_stored_version
 
 
 def resumable_main():
@@ -278,7 +279,7 @@ def main():
                         Bucket=_core.BUCKET, Key=evidence + filename, Body=data, ACL="private"
                     )
                     version = response.get("VersionId")
-                    _core.demand(version not in {None, "", "null"}, "Proof version is missing")
+                    _core.demand(is_stored_version(version), "Proof version is missing")
                     response = reader.get_object(
                         Bucket=_core.BUCKET, Key=evidence + filename, VersionId=version
                     )

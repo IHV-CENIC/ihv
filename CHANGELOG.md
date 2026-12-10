@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- `is_stored_version` in `storage/recovery/s3_exact_version.py` now owns one S3 rule. A stored
+  version ID is a non-empty string other than `"null"`. Eight storage/recovery modules used
+  their own copies of this check in four shapes. They now call the shared check. Each call site
+  keeps its error message. `regional_s3_artifact_repair.py` keeps its copy. It runs standalone
+  by path in the s3-mirror image. `storage/s3-write-contracts.md` states the exact rule.
 - `open_downlink_exchange` in `sensors/chirpstack/downlink_exchange.py` is now a context
   manager that cancels the device event stream when its block ends. Before, the stream stayed
   open to its deadline when a caller failed after the enqueue and before the capture, for

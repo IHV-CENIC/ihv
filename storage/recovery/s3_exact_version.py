@@ -1,10 +1,12 @@
-"""Read one S3 object version in full and check that the version is private.
+"""Identify, read in full, and check the privacy of one S3 object version.
 
-The backup modules check each object that they read or publish. A readback names the exact
-version when one is known and rejects a response for another version. It streams the body in
-1 MiB chunks and stops as soon as the body passes its expected size. The private check accepts
-only owner grants with ``FULL_CONTROL``. Error messages name no key or version, because the
-coordinated backup copies the text of each ``ValueError`` into its failure record.
+The backup modules check each object that they read or publish. A stored version ID is a
+non-empty string other than ``"null"``. S3 gives ``"null"`` to an object written while
+versioning was off. A readback names the exact version when one is known and rejects a response
+for another version. It streams the body in 1 MiB chunks and stops as soon as the body passes
+its expected size. The private check accepts only owner grants with ``FULL_CONTROL``. Error
+messages name no key or version, because the coordinated backup copies the text of each
+``ValueError`` into its failure record.
 """
 
 from __future__ import annotations
@@ -12,10 +14,24 @@ from __future__ import annotations
 from contextlib import closing
 import hashlib
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, TypeIs
 
 
 _CHUNK_BYTES = 1024 * 1024
+
+
+def is_stored_version(version: object) -> TypeIs[str]:
+    """Return whether a version ID names one stored S3 object version.
+
+    Args:
+        version: ``VersionId`` from an S3 response, or ``versionId`` from a receipt or
+            inventory row. S3 can leave it out, leave it empty, or give ``"null"``.
+
+    Returns:
+        ``True`` for a non-empty string other than ``"null"``.
+    """
+
+    return isinstance(version, str) and version not in {"", "null"}
 
 
 def read_version(
@@ -119,4 +135,4 @@ def require_private_version(client: Any, bucket: str, key: str, version: str) ->
         raise ValueError("S3 object version is not private")
 
 
-__all__ = ["read_version", "require_private_version", "verify_version"]
+__all__ = ["is_stored_version", "read_version", "require_private_version", "verify_version"]

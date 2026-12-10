@@ -20,6 +20,8 @@ from botocore.exceptions import (
     ResponseStreamingError,
 )
 
+from storage.recovery.s3_exact_version import is_stored_version
+
 
 BUCKET = "ihv-cenic"
 HOST = "s3-east.nrp-nautilus.io"
@@ -111,7 +113,7 @@ def inventory(client, names, check_deadline):
             name = item["Key"][len(REPORT_PREFIX) :]
             if name not in selected:
                 continue
-            demand(item["VersionId"] not in {None, "", "null"}, "Version ID is missing")
+            demand(is_stored_version(item["VersionId"]), "Version ID is missing")
             row = {
                 "name": name,
                 "versionId": item["VersionId"],

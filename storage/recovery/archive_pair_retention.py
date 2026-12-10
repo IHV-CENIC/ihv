@@ -16,11 +16,12 @@ import re
 import time
 from typing import Any
 
+from storage.recovery.s3_exact_version import is_stored_version
+
 
 RECEIPT_SUFFIX = ".receipt.json"
 CENTRAL_DELETE_ATTEMPTS = 3
 _ABSENT_CODES = frozenset({"404", "NoSuchKey", "NoSuchVersion", "NotFound"})
-_UNVERSIONED = frozenset({"", "null"})
 _REGIONS = frozenset({"west", "central", "east"})
 
 
@@ -86,7 +87,7 @@ class ArchivePairSeries:
         latest: dict[str, set[str]] = {}
         for version in versions:
             key, identity = version["Key"], version.get("VersionId")
-            if not key.startswith(self.prefix) or not identity or identity in _UNVERSIONED:
+            if not key.startswith(self.prefix) or not is_stored_version(identity):
                 continue
             name = key.removeprefix(self.prefix)
             archive = name.removesuffix(RECEIPT_SUFFIX)
@@ -162,8 +163,7 @@ class ArchivePairSeries:
             or not self.archive_name.fullmatch(
                 key.removeprefix(self.prefix).removesuffix(RECEIPT_SUFFIX)
             )
-            or not isinstance(identity, str)
-            or identity in _UNVERSIONED
+            or not is_stored_version(identity)
         ):
             raise ValueError(f"Invalid {self.label} retention version")
         name = self.label.capitalize()

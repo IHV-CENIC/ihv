@@ -25,7 +25,7 @@ from psycopg2 import sql
 from storage.recovery import cvat_backend_backup as backend
 from storage.recovery import cvat_backend_publication as publication
 from storage.recovery import cvat_cloud_copy as cloud
-from storage.recovery.s3_exact_version import read_version
+from storage.recovery.s3_exact_version import is_stored_version, read_version
 from common.protocols.redis_protocol import redis_scalar_command
 
 
@@ -233,7 +233,7 @@ def pin_versions(client: Any, keys: list[str]) -> list[dict[str, Any]]:
     def pin(key: str) -> tuple[str, str, int]:
         head = client.head_object(Bucket=cloud.BUCKET, Key=key)
         version, size = head.get("VersionId"), head["ContentLength"]
-        if not isinstance(version, str) or version in {"", "null"}:
+        if not is_stored_version(version):
             raise ValueError("CVAT source object is unversioned")
         if not 0 < size <= cloud.MAX_OBJECT_BYTES:
             raise ValueError("CVAT source object exceeds its byte limit")

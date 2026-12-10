@@ -33,6 +33,16 @@ class Client:
 
 
 @pytest.mark.parametrize(
+    ("version", "stored"),
+    [(VERSION, True), ("null", False), ("", False), (None, False), (1, False)],
+)
+def test_stored_version_excludes_empty_and_null(version: object, stored: bool) -> None:
+    """S3 gives "null" to an object written while versioning was off."""
+
+    assert exact.is_stored_version(version) is stored
+
+
+@pytest.mark.parametrize(
     ("actual", "message"),
     [
         (b"expected contenX", "differs from the expected bytes"),
