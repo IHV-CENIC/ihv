@@ -16,7 +16,7 @@ COPY --from=ui /src/ui/build /src/ui/build
 RUN --mount=type=cache,id=ihv-chirpstack-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=ihv-chirpstack-git,target=/usr/local/cargo/git \
     --mount=type=cache,id=ihv-chirpstack-target-${TARGETARCH},target=/src/target \
-    cp -r /usr/include/google/protobuf /src/api/proto/google/ \
+    cp -R /usr/include/google/protobuf /src/api/proto/google/ \
     && cargo test --locked -p lrwn --features crypto --test ihv_dev_status \
     && cargo test --locked -p chirpstack ihv_mqtt_sessions -- --test-threads=1 \
     && cargo test --locked -p chirpstack ihv_gateway_mqtt_sessions -- --test-threads=1 \

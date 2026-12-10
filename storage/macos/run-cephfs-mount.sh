@@ -63,7 +63,8 @@ mkdir -p "${MOUNT_POINT}"
 # zombie mounts where the FUSE daemon has already died.  Never use
 # 'launchctl kickstart -k' to restart this agent - use 'launchctl stop' first
 # to let rclone exit cleanly, then 'launchctl start'.
-if mount | grep -qF " ${MOUNT_POINT} "; then
+# Read the whole mount table first. With pipefail, an early grep -q exit can fail mount.
+if grep -qF " ${MOUNT_POINT} " <<<"$(mount)"; then
     echo "Unmounting stale mount at ${MOUNT_POINT}" >&2
     if ! umount -f "${MOUNT_POINT}" 2>/dev/null; then
         sudo umount -f "${MOUNT_POINT}" 2>/dev/null || true

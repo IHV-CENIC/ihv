@@ -57,7 +57,8 @@ gateway_pod=$(
     jq -er '[.items[] | select(.metadata.deletionTimestamp == null) |
       select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))][0].metadata.name'
 )
-kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO- http://127.0.0.1:8080/gateway-health | grep -qx ok
+# Read the whole reply first. With pipefail, an early grep -q exit can fail the producer.
+grep -qx ok <<<"$(kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO- http://127.0.0.1:8080/gateway-health)"
 kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO /dev/null http://127.0.0.1:8080/
 
 pod_json=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/part-of=thingsboard-native -o json)

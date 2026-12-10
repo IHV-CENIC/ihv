@@ -76,7 +76,7 @@ main() {
 
 		local have_any_images="0"
 		if [[ -d "$images_dir" ]]; then
-			if find "$images_dir" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) -print -quit | grep -q .; then
+			if [[ -n "$(find "$images_dir" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) -print -quit)" ]]; then
 				have_any_images="1"
 			fi
 		fi

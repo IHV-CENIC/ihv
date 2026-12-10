@@ -90,13 +90,19 @@ fi
 #
 # NOTE: 'diskutil unmount force' resolves paths through FUSE mounts to the
 # underlying APFS volume - wrong for FUSE cleanup.  Use 'umount -f' directly.
-if mount | grep -qF " ${MOUNT_POINT} "; then
+# mount_point_listed reads the whole mount table first. With pipefail, an early grep -q
+# exit can fail mount.
+mount_point_listed() {
+    grep -qF " ${MOUNT_POINT} " <<<"$(mount)"
+}
+
+if mount_point_listed; then
     echo "Unmounting stale mount at ${MOUNT_POINT}" >&2
     if ! umount -f "${MOUNT_POINT}" 2>/dev/null; then
         sudo umount -f "${MOUNT_POINT}" 2>/dev/null || true
     fi
     sleep 2
-    if mount | grep -qF " ${MOUNT_POINT} "; then
+    if mount_point_listed; then
         echo "ERROR: Stale mount is still present at ${MOUNT_POINT}; refusing to layer another rclone mount over it." >&2
         exit 1
     fi
@@ -127,7 +133,7 @@ rclone mount \
 status=$?
 set -e
 
-if mount | grep -qF " ${MOUNT_POINT} "; then
+if mount_point_listed; then
     echo "Cleaning up mount entry after rclone exit at ${MOUNT_POINT}" >&2
     if ! umount -f "${MOUNT_POINT}" 2>/dev/null; then
         sudo umount -f "${MOUNT_POINT}" 2>/dev/null || true

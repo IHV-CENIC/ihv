@@ -26,15 +26,19 @@ log_count="$(find /readback/logs -type f | wc -l | tr -d ' ')"
 }
 rclone lsf "${archives}" --files-only > /tmp/archive-names
 archive_count=0
+reject_archive_name() {
+  echo "Unexpected approval archive name." >&2
+  exit 1
+}
 while IFS= read -r name; do
   case "${name}" in
     *.tar) expected="${name%.tar}" ;;
-    *) echo "Unexpected approval archive name." >&2; exit 1 ;;
+    *) reject_archive_name ;;
   esac
-  printf '%s' "${expected}" | grep -Eq '^[0-9a-f]{64}$' || {
-    echo "Unexpected approval archive name." >&2
-    exit 1
-  }
+  case "${expected}" in
+    *[!0-9a-f]*) reject_archive_name ;;
+  esac
+  [ "${#expected}" -eq 64 ] || reject_archive_name
   actual="$(rclone cat "${archives}/${name}" | sha256sum | cut -d ' ' -f 1)"
   [ "${actual}" = "${expected}" ] || {
     echo "Approval archive hash mismatch." >&2

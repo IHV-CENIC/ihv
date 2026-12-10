@@ -58,6 +58,14 @@
 
 ## 2026-12-09
 
+- `make lint` passes again after the December 9 Homebrew upgrade of shellcheck and hadolint.
+  Rule SC2337 found seven `cmd | grep -q` checks under `pipefail`. There, grep can exit at the
+  first match, and the first command can then fail with SIGPIPE. So a passing check can fail.
+  The ThingsBoard native-stack validator, the Mac S3 and CephFS mount scripts, and the COLMAP
+  runner now read the whole output before the match. The regional S3 readback runs in BusyBox
+  ash, so it uses a POSIX `case` and a length check. The ChirpStack server patch Dockerfile
+  uses `cp -R`, as rule SC2336 asks. The Mac mount scripts change only after a reinstall, and
+  the image scripts only after a rebuild.
 - `make lint` passes again. Rule MD036 rejected the bold `DON'T WORK ON TASKS PAST THIS POINT`
   line in `map/TODO.md` because the line looked like a heading. An MD036 `disable` comment
   above the line and an `enable` comment below it now stop that check for this line only. The
