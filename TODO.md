@@ -482,6 +482,9 @@ done.
   10, and `b078e4d8` narrowed the Dagster and sorter lists. Build one image for each push, and
   pin each image's consumers before the next build. Restart Dagster only outside its writer
   runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md)
+  - [x] Pin the CVAT semantic launcher `e16af528` from pipeline 97094, and remove its
+        `SEMANTIC_WORKER_SOURCE` setting. Live from 17:25 UTC on December 10, and `/healthz`
+        answers 200.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check

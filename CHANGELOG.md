@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- The CVAT semantic launcher runs `cvat-semantic-launcher@sha256:e16af528…`, built by pipeline
+  97094 with the simplify-pass code. The manifest no longer sets `SEMANTIC_WORKER_SOURCE`,
+  because this image takes its GPU worker only from itself. The Pod was replaced at 17:25 UTC,
+  and `/healthz` answers 200.
+  [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#1-cvat-semantic-launcher)
 - The regional S3 repair now uses the shared stored-version and owner-only ACL checks from
   `storage/recovery/s3_exact_version.py`. The s3-mirror image stages both modules under
   `/opt/ihv/storage/recovery/`, and the copy script runs the repair as a module. Four new tests
