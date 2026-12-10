@@ -156,11 +156,12 @@ done.
   on December 9 `ihv-alert-audit-backup-west` uses it, and from 08:23 UTC
   `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. The alert-audit West
   run passed at 09:11 UTC, and at 09:14 UTC the Central and East alert-audit backups moved.
-  Their runs passed at 09:21 and 09:31 UTC. Apply the Central and East CVAT backend backups
-  after the West run at 06:07 UTC on December 10 passes. Do not run these backups by hand,
-  because they prune older copies.
+  Their runs passed at 09:21 and 09:31 UTC. On December 10 the CVAT backend West run passed at
+  06:07 UTC and the coordinated run at 06:59 UTC. At 07:20 UTC the Central and East CVAT
+  backend backups moved, and the server diff changed only their images. Do not run these
+  backups by hand, because they prune older copies.
   [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c) Wait: the
-  CVAT backend West run at 06:07 UTC and the coordinated run at 06:47 UTC on December 10.
+  CVAT backend Central run at 06:17 UTC and the East run at 06:27 UTC on December 11.
 
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx

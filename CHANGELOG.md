@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Move the live Central and East CVAT backend backups to build `2e09ce4c` at 07:20 UTC, after
+  the West backend run passed at 06:07 UTC and the coordinated run at 06:59 UTC on this build.
+  The server diff changed only the two images. All daily CVAT and alert-audit backups now use
+  `2e09ce4c`.
+  [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c)
 - Switch the East writer to image `9841c3d2`, as the user chose. At 07:15 UTC guarded JSON
   patches suspended the manual run `ihv-data-mirror-east-manual-1209` after batch 6 saved its
   proofs, moved the CronJob `ihv-data-mirror-east` to the new image, and held its schedule. The
