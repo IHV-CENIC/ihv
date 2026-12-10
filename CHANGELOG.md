@@ -2,6 +2,15 @@
 
 ## 2026-12-09
 
+- Removed code from the live `ihv-cenic` ConfigMaps of the semantic launcher and the July 24
+  SAM3 trials at 17:38 PST. Nine ConfigMaps that held worker, refine, pilot, or derive code are
+  gone. The saved run profile `semantic-profile-333b4e505dd61d3881f4` now holds only its
+  prompts and labels. Each removed parameter file matches `semantic-launcher-data` or a file in
+  git. Three trial script versions were missing from git, so
+  `yolo/trials/sam3-i360-p-20260724/` now keeps them as exact records that lint skips.
+  `yolo/TRIALS.md` notes that the retained trial manifests cannot run again without a worker
+  image. The local backup of all eleven ConfigMaps is in
+  `tmp/tasks/yolo/configmap-code-removal-1209/`.
 - Made the semantic launcher take its GPU worker only from its digest-pinned image. ConfigMaps
   now carry only parameters, as the Kubernetes ConfigMap guidance describes. The launcher, the
   GPU Job builder, and `yolo/scripts/deploy_cvat_semantic_launcher.sh` no longer have a

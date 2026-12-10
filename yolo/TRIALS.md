@@ -1060,6 +1060,12 @@ option reports an incomplete run. The review importer is
 [scripts/import_sam3_i360_p_review_masks.py](scripts/import_sam3_i360_p_review_masks.py). Its
 task and stream arguments select destinations within this specific trial's S3 layout.
 
+The retained manifests of both passes mount their scripts from `sam3-semantic-i360-p-*`
+ConfigMaps. Those ConfigMaps were removed on December 9, because ConfigMaps carry only
+parameters. The manifests are records and cannot run again without a worker image. Git holds
+each script that the Jobs ran. Three exact versions that git did not hold are in
+[trials/sam3-i360-p-20260724](trials/sam3-i360-p-20260724/README.md).
+
 ### Revised 11-label pass, completed September 26
 
 The second pass reused all 64 sealed proxy segments and wrote candidates under

@@ -47,6 +47,7 @@ exclude = [
   "sensors/dragino-gateway/reference-pages",
   "sensors/dragino-gateway/source",
   "yolo/cvat/database_scripts",
+  "yolo/trials",
 ]
 
 [tool.ruff.lint]
