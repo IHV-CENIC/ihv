@@ -14,7 +14,13 @@ from collections.abc import Mapping
 from typing import Any
 
 from common.values.text_values import identifier_slug
-from ingestion.media.media_storage_paths import published_set_prefix
+from ingestion.media.media_storage_paths import (
+    ODM_ORTHOPHOTO_PATH,
+    ODM_STATS_PATH,
+    odm_checkpoint_key,
+    odm_output_key,
+    published_set_prefix,
+)
 from ingestion.odm.direct_odm_batch_process_job import build_direct_odm_job
 from ingestion.odm.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from ingestion.odm.direct_odm_metadata_job import (
@@ -337,8 +343,8 @@ def _upload_script(workdir: str, prefix: str, job_name: str) -> str:
     prefix = published_set_prefix(prefix)
     return _upload_result_script(
         workdir,
-        f"s3:ihv-cenic/{prefix}/derivatives/odm/",
-        f"s3:ihv-cenic/{prefix}/derivatives/odm-checkpoints/{job_name}/",
+        f"s3:ihv-cenic/{odm_output_key(prefix)}/",
+        f"s3:ihv-cenic/{odm_checkpoint_key(prefix, job_name)}/",
     )
 
 
@@ -383,14 +389,14 @@ def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
     )
     copy_options = options + " --retries 3 --retries-sleep 15s"
     priority_paths = (
-        "odm_orthophoto/odm_orthophoto.tif",
-        "odm_report/stats.json",
+        ODM_ORTHOPHOTO_PATH,
+        ODM_STATS_PATH,
         "odm_geometry_guard.json",
-        "odm-selected-source-review.json",
+        SOURCE_SELECTION_REPORT,
         "odm-input-family-review.json",
         "odm-orientation-review.json",
-        "odm-source-rtk-summary.json",
-        "odm-metadata-source-sha256.json",
+        RTK_SUMMARY_NAME,
+        SOURCE_MANIFEST_NAME,
         "local-process.exit",
     )
     priority_args = " ".join(shlex.quote(path) for path in priority_paths)
@@ -404,7 +410,7 @@ def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
         + f"destination={output}\n"
         + f'if [ "$result" -ne 0 ]; then destination={checkpoint}; fi\n'
         + 'if [ "$result" -eq 0 ]; then\n'
-        + f"  test -s {shlex.quote(workdir + '/odm_orthophoto/odm_orthophoto.tif')}\n"
+        + f"  test -s {shlex.quote(workdir + '/' + ODM_ORTHOPHOTO_PATH)}\n"
         + f"  (cd {source}\n"
         + f"    for file in {priority_args}; do\n"
         + '      if [ -f "$file" ]; then printf \'%s\\n\' "$file"; fi\n'

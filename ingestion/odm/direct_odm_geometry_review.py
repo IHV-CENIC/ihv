@@ -17,7 +17,11 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from common.io.json_helpers import write_json_object_atomically
 from storage.s3.s3_client import is_missing_object_error
-from ingestion.media.media_storage_paths import published_set_prefix
+from ingestion.media.media_storage_paths import (
+    ODM_STATS_PATH,
+    odm_output_key,
+    published_set_prefix,
+)
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 
 _BUCKET = "ihv-cenic"
@@ -36,7 +40,7 @@ def review_odm_geometry(entry: Mapping[str, Any]) -> dict[str, Any]:
     """
 
     prefix = published_set_prefix(str(entry["set_prefix"]).strip("/"))
-    key = f"{prefix}/derivatives/odm/odm_report/stats.json"
+    key = odm_output_key(prefix, ODM_STATS_PATH)
     source_uri = f"s3://{_BUCKET}/{key}"
     result: dict[str, Any] = {
         "source_uri": source_uri,

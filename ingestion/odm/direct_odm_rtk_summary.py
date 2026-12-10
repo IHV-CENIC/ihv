@@ -15,6 +15,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from ingestion.media.media_storage_paths import odm_output_key, published_prefix_of_cog
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from storage.s3.s3_uri import parse_s3_uri
 
@@ -138,11 +139,13 @@ def bind_published_rtk_summary(
         raise SourceRtkSummaryError("ODM plan must contain one orthomosaic product")
     product = products[0]
     storage_uri = product.get("storage_uri")
-    if not isinstance(storage_uri, str) or not storage_uri.endswith("/odm_orthophoto.cog.tif"):
+    published_prefix = (
+        published_prefix_of_cog(storage_uri) if isinstance(storage_uri, str) else None
+    )
+    if published_prefix is None:
         raise SourceRtkSummaryError("ODM product has no expected published COG URI")
-    prefix = storage_uri.removesuffix("/odm_orthophoto.cog.tif") + "/derivatives/odm/"
-    summary_uri = prefix + RTK_SUMMARY_NAME
-    manifest_uri = prefix + SOURCE_MANIFEST_NAME
+    summary_uri = odm_output_key(published_prefix, RTK_SUMMARY_NAME)
+    manifest_uri = odm_output_key(published_prefix, SOURCE_MANIFEST_NAME)
     load = bytes_loader or _load_published_artifact
     try:
         summary_raw = load(summary_uri)

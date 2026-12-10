@@ -1,4 +1,10 @@
-"""Keep raw media and processing outputs in matching, canonical set trees."""
+"""Keep raw media and processing outputs in matching, canonical set trees.
+
+A sorted raw set under ``IHV/SORTED`` has one published set prefix under ``IHV/PUBLISHED``.
+This module also owns the ODM layout inside that published set. The full ODM project goes
+below ``derivatives/odm``. A failed processor's project goes below
+``derivatives/odm-checkpoints/<job>``. The published COG sits in the set prefix itself.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +12,10 @@ from ingestion.spatial.spatial_boundary_labels import (
     block_directory_name,
     route_directory_name,
 )
+
+PUBLISHED_COG_NAME = "odm_orthophoto.cog.tif"
+ODM_STATS_PATH = "odm_report/stats.json"
+ODM_ORTHOPHOTO_PATH = "odm_orthophoto/odm_orthophoto.tif"
 
 
 def canonical_set_path(value: str) -> str:
@@ -50,3 +60,56 @@ def published_set_prefix(source_prefix: str) -> str:
     if relative.split("/", 1)[0] == "MISSIONS":
         raise ValueError("Processing output requires a reviewed boundary assignment")
     return "IHV/PUBLISHED/" + relative
+
+
+def odm_output_key(published_prefix: str, *paths: str) -> str:
+    """Place the ODM project folder, or a path inside it, in one published set.
+
+    The helper joins plain path text, so the prefix can be an object key or an ``s3://`` URI.
+
+    Args:
+        published_prefix: Published set prefix from :func:`published_set_prefix`.
+        *paths: Optional paths inside the ODM project, such as :data:`ODM_STATS_PATH`.
+
+    Returns:
+        The project folder, or the given path inside it, with no trailing slash.
+    """
+    return "/".join([published_prefix.rstrip("/"), "derivatives/odm", *paths])
+
+
+def odm_checkpoint_key(published_prefix: str, job_name: str) -> str:
+    """Place the kept project of one failed ODM processor Job.
+
+    Args:
+        published_prefix: Published set prefix from :func:`published_set_prefix`.
+        job_name: Kubernetes Job name of the failed processor.
+
+    Returns:
+        The checkpoint folder for that Job, with no trailing slash.
+    """
+    return f"{published_prefix.rstrip('/')}/derivatives/odm-checkpoints/{job_name}"
+
+
+def published_cog_key(published_prefix: str) -> str:
+    """Place the published orthophoto COG directly in its published set.
+
+    Args:
+        published_prefix: Published set prefix from :func:`published_set_prefix`.
+
+    Returns:
+        The COG object key.
+    """
+    return f"{published_prefix.rstrip('/')}/{PUBLISHED_COG_NAME}"
+
+
+def published_prefix_of_cog(cog_key: str) -> str | None:
+    """Find the published set that holds a published orthophoto COG.
+
+    Args:
+        cog_key: Object key or ``s3://`` URI from :func:`published_cog_key`.
+
+    Returns:
+        The published set prefix, or ``None`` when the location does not name a published COG.
+    """
+    prefix, separator, name = cog_key.rpartition("/")
+    return prefix if separator and name == PUBLISHED_COG_NAME else None

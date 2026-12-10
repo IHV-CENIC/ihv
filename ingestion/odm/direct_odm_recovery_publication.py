@@ -14,6 +14,7 @@ from typing import Any
 from botocore.exceptions import BotoCoreError, ClientError
 
 from common.io.json_helpers import load_json_object, write_json_object_atomically
+from ingestion.media.media_storage_paths import ODM_STATS_PATH, odm_output_key
 from ingestion.odm.direct_odm_batch_context import ExecutionContext
 from ingestion.workflows.publication_readback import published_map_readback
 from ingestion.odm.direct_odm_batch_registration import register_publication as _register
@@ -156,12 +157,11 @@ def advance_recovery_publications(context: ExecutionContext) -> list[dict[str, s
                 if execution.get("phase") not in {"promoted", "registered"}:
                     client = s3_client(DEFAULT_PROFILE)
                     bucket, cog_key = parse_s3_uri(str(product["storage_uri"]))
-                    prefix = str(product["ihv_storage_prefix"]).rstrip("/")
+                    stats_key = odm_output_key(
+                        str(product["ihv_storage_prefix"]), ODM_STATS_PATH
+                    )
                     for name, target in [
-                        (
-                            "stats",
-                            f"s3://{bucket}/{prefix}/derivatives/odm/odm_report/stats.json",
-                        ),
+                        ("stats", f"s3://{bucket}/{stats_key}"),
                         ("cog", f"s3://{bucket}/{cog_key}"),
                     ]:
                         _promote(

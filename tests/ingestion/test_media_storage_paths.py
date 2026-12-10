@@ -2,7 +2,16 @@
 
 import pytest
 
-from ingestion.media.media_storage_paths import canonical_set_path, published_set_prefix
+from ingestion.media.media_storage_paths import (
+    ODM_ORTHOPHOTO_PATH,
+    ODM_STATS_PATH,
+    canonical_set_path,
+    odm_checkpoint_key,
+    odm_output_key,
+    published_cog_key,
+    published_prefix_of_cog,
+    published_set_prefix,
+)
 
 
 @pytest.mark.parametrize(
@@ -35,6 +44,43 @@ def test_path_rejects_unsafe_components(path):
     """Reject paths that could escape the selected output tree."""
     with pytest.raises(ValueError):
         canonical_set_path(path)
+
+
+def test_odm_layout_stays_inside_the_published_set():
+    """ODM projects, checkpoints, and the COG share one published set folder."""
+    published = published_set_prefix("IHV/SORTED/BLOCKS/B North/2026-07-01/m3m/set/")
+    root = "IHV/PUBLISHED/BLOCKS/B-North/2026-07-01/m3m/set"
+    assert published == root
+    assert odm_output_key(published) == f"{root}/derivatives/odm"
+    assert odm_output_key(published + "/", ODM_STATS_PATH) == (
+        f"{root}/derivatives/odm/odm_report/stats.json"
+    )
+    assert odm_output_key(published, ODM_ORTHOPHOTO_PATH) == (
+        f"{root}/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+    )
+    assert odm_checkpoint_key(published + "/", "odm-job-1") == (
+        f"{root}/derivatives/odm-checkpoints/odm-job-1"
+    )
+    assert published_cog_key(published + "/") == f"{root}/odm_orthophoto.cog.tif"
+    assert published_prefix_of_cog(published_cog_key(published)) == root
+
+
+def test_odm_layout_accepts_an_s3_uri_prefix():
+    """Readers that start from a published COG URI get URIs in the same layout."""
+    assert odm_output_key("s3://ihv-cenic/IHV/PUBLISHED/UGCS/Big-2/set", "summary.json") == (
+        "s3://ihv-cenic/IHV/PUBLISHED/UGCS/Big-2/set/derivatives/odm/summary.json"
+    )
+    cog_uri = "s3://ihv-cenic/IHV/PUBLISHED/UGCS/Big-2/set/odm_orthophoto.cog.tif"
+    assert published_prefix_of_cog(cog_uri) == "s3://ihv-cenic/IHV/PUBLISHED/UGCS/Big-2/set"
+
+
+@pytest.mark.parametrize(
+    "location",
+    ["odm_orthophoto.cog.tif", "IHV/PUBLISHED/set/odm_orthophoto.tif", "IHV/PUBLISHED/set/"],
+)
+def test_published_prefix_of_cog_rejects_other_objects(location):
+    """Only the published COG name identifies a published set."""
+    assert published_prefix_of_cog(location) is None
 
 
 def test_unsorted_source_needs_a_sorted_assignment():

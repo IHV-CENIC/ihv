@@ -18,7 +18,7 @@ from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Literal
 
-from ingestion.media.media_storage_paths import published_set_prefix
+from ingestion.media.media_storage_paths import odm_output_key, published_set_prefix
 from ingestion.odm.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_scratch_workspace_volume,
@@ -365,11 +365,11 @@ def _source_download_resources() -> dict[str, dict[str, str]]:
     )
 
 
-def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, Any]:
+def _workspace_upload_container(published_prefix: str, workdir: str) -> dict[str, Any]:
     """Build the rclone container that publishes and removes a completed workspace.
 
     Args:
-        source_prefix: Canonical S3 prefix that owns the derivative output.
+        published_prefix: Published set prefix that owns the ODM project output.
         workdir: Completed CephFS workspace to publish and remove.
 
     Returns:
@@ -381,7 +381,7 @@ def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, A
         script=(
             f"test -d '{workdir}'\n"
             + f"rm -rf '{workdir}/images'\n"
-            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude '/images/**'\n"
+            + f"rclone copy '{workdir}' 's3:ihv-cenic/{odm_output_key(published_prefix)}/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude '/images/**'\n"
             + f"rm -rf '{workdir}'\n"
         ),
         volume_mounts=volume_mounts("workspace", "/workspace"),

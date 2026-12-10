@@ -478,8 +478,11 @@ This follows the
 Raw capture sets belong under `IHV/SORTED/<set path>`. Processing products belong under
 `IHV/PUBLISHED/<set path>`. Both trees use the same boundary directory aliases, date, camera,
 and set names. For example, use `BLOCKS/B-North` for storage and `B North` for display. ODM
-workspaces use `derivatives/odm` beneath the published set. The web COG uses
+workspaces use `derivatives/odm` beneath the published set. A failed processor keeps its
+workspace under `derivatives/odm-checkpoints/<job>` in that set. The web COG uses
 `odm_orthophoto.cog.tif` beneath that same set.
+[ingestion/media/media_storage_paths.py](../ingestion/media/media_storage_paths.py) owns this
+layout.
 
 The September 21 migration completed. The catalog and pipeline use the matching raw and
 published set paths. The Studio has 60 raw sets in matching folders on each volume and 44

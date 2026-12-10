@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Gave the ODM output layout one owner. `ingestion/media/media_storage_paths.py` now defines
+  the ODM project folder, the checkpoint folder, the stats and orthophoto paths, and the
+  published COG key with its inverse. Six ODM and sorting modules read these keys from it.
+  Every key and URI stays the same. `map/ODM_QUALITY.md` names the checkpoint folder and the
+  owner.
 - Remove the unused sorter KMZ source helper, `ingestion/sorter/kmz_source.py`, with its tests
   and README lines. The sorter reads live PostGIS boundaries. No script, manifest, or module
   ran the helper after the July launch rewrite.

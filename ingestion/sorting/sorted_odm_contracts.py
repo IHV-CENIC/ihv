@@ -12,7 +12,12 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote as _url_quote
 
-from ingestion.media.media_storage_paths import published_set_prefix
+from ingestion.media.media_storage_paths import (
+    ODM_ORTHOPHOTO_PATH,
+    odm_output_key,
+    published_cog_key,
+    published_set_prefix,
+)
 from ingestion.spatial.spatial_boundary_labels import canonical_route_boundary_id
 from storage.s3.s3_uri import s3_uri
 from common.values.text_values import identifier_slug as _identifier_slug
@@ -178,7 +183,7 @@ def build_orthomosaic_product(
     candidate = dict(prepared_set["sorting_candidate"])
     canonical_prefix = _stripped_text(candidate["destination_prefix"])
     output_prefix = published_set_prefix(canonical_prefix)
-    published_key = output_prefix + "/odm_orthophoto.cog.tif"
+    published_key = published_cog_key(output_prefix)
     asset_class = _stripped_text(prepared_set["asset_class"])
     modality = (
         "multispectral_orthomosaic"
@@ -187,9 +192,7 @@ def build_orthomosaic_product(
     )
     extracted = dict(prepared_set.get("extracted_metadata") or {})
     geometry = dict(extracted.get("capture_geometry") or {})
-    orthophoto_uri = s3_uri(
-        bucket, output_prefix + "/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
-    )
+    orthophoto_uri = s3_uri(bucket, odm_output_key(output_prefix, ODM_ORTHOPHOTO_PATH))
     return {
         "asset_class": "derived_raster",
         "bbox": geometry.get("bbox"),
