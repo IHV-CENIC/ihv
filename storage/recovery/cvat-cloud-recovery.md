@@ -107,9 +107,9 @@ existing complete file and metadata checks.
 
 Before publication, the database state must match its first state. Backend hashes, metadata,
 inodes, and change times must remain unchanged. Every current cloud version must still match. A
-change fails the run. The schedule does not pause writers or retry a busy capture. Operators
-can select a quiet window after a failure. This protects committed task state. It does not
-retain queued jobs, Redis state, or ClickHouse analytics.
+change fails the run. The schedule does not pause writers or retry a busy capture. We can
+select a quiet window after a failure. This protects committed task state. It does not retain
+queued jobs, Redis state, or ClickHouse analytics.
 
 The East copy verifies every cloud version through the existing bounded copier. Its complete
 receipt must match the captured inventory hash. Only then can the module publish the encrypted

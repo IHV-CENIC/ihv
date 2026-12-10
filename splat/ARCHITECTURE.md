@@ -26,9 +26,9 @@ truncation is required.
 [Scene submission](scripts/submit_scene.sh) composes configuration and rendered manifests.
 Local submission and delegated server execution use the same child Job templates. Local mode
 creates the workspace claim and waits for a required COLMAP stage before submitting training,
-including when the operator skips the final completion wait. Server mode receives encoded
-manifests and honors the same stage selection. Render-only mode produces manifests without
-synchronizing Secrets or applying resources.
+including when we skip the final completion wait. Server mode receives encoded manifests and
+honors the same stage selection. Render-only mode produces manifests without synchronizing
+Secrets or applying resources.
 
 ## Stage flow and resources
 

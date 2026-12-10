@@ -17,15 +17,15 @@ another deployment namespace. The script requires exactly one matching account. 
 administrator privileges without changing the password or personal organizations. The project
 owner uses `ordingj@sonoma.edu`.
 
-For a new installation without an account, use Django's interactive initializer. Run from an
-operator terminal with authorized access to namespace `ihv-cenic`:
+For a new installation without an account, use Django's interactive initializer. Run from a
+terminal with authorized access to namespace `ihv-cenic`:
 
 ```bash
 kubectl -n ihv-cenic exec -it deployment/cvat-backend-server -c cvat-backend -- python manage.py createsuperuser
 ```
 
 The command prompts for username, email, and password. Use a unique administrator username and
-keep the password in your password manager. Do not supply the password in an environment
+keep the password in our password manager. Do not supply the password in an environment
 assignment or command argument. The command rejects an existing username. It does not replace
 an existing account.
 

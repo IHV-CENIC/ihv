@@ -306,5 +306,6 @@ Influx read token. Approved device names, IDs and locations are available anonym
 `include_metadata=true`, across all inventory devices and supported measurement types. The
 Python client uses `include_metadata=True`. Missing inventory values and unmatched devices
 return null metadata. PurpleAir also returns null inventory metadata. The separate
-authenticated exploration notebooks and raw exports require an operator-approved personal read
-token. The former shared notebook token is inactive and its public raw-query route is blocked.
+authenticated exploration notebooks and raw exports require a personal read token that we
+approve. The former shared notebook token is inactive and its public raw-query route is
+blocked.

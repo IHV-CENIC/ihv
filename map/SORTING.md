@@ -178,8 +178,8 @@ The intake selects the destination date from these sources, in order:
 5. The date portion of the latest S3 `LastModified` value.
 
 If none is available, the candidate uses `_unknown_date` and receives a review reason. A date
-inferred from S3 modification time is recorded as such in `extracted_metadata` so an operator
-can distinguish it from capture metadata.
+inferred from S3 modification time is recorded as such in `extracted_metadata` so we can
+distinguish it from capture metadata.
 
 ### Match glasses captures to I360 GPS
 
@@ -422,7 +422,7 @@ The ordered field-section rules are:
 I360, iPhone, phone, and glasses sources are rejected before sectioning, and the review-table
 renderer repeats the single-block-source, route-best-fit, and maximum-three-section guards so
 stale cached payloads cannot leak old split rows into the operator table. A split row is still
-a review row: it requires an operator `split` decision naming the target blocks. A mixed
+a review row: it requires a `split` decision from us that names the target blocks. A mixed
 combination/split marker also remains review-only and keeps the linked combination block
 visible in the JSON/CSV evidence.
 
@@ -441,8 +441,8 @@ per ordered section. Review categories include:
 - `tiny_capture`
 - `unknown_source_type`
 
-An operator can approve one block, reject a set, set a reviewed block, or choose `split` with a
-comma- or newline-separated list of blocks. The action job then builds an approval manifest and
+We can approve one block, reject a set, set a reviewed block, or choose `split` with a comma-
+or newline-separated list of blocks. The action job then builds an approval manifest and
 rollback manifest. Focused tests keep form and editable-sheet parsing plus retired-vocabulary
 rejection separate from candidate mutation, safe splitting, artifact writing, and workflow
 recursion guards. Copy/tagging requires:

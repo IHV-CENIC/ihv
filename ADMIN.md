@@ -1,6 +1,6 @@
 # Project administration
 
-This guide is for project operators and namespace administrators. Public and ordinary
+We use this guide as project operators and namespace administrators. Public and ordinary
 application access must not expose administrator passwords, Kubernetes tokens, storage writer
 credentials, or private project files. Keep existing approved application administrators.
 
@@ -40,7 +40,7 @@ That is a separate infrastructure change, not part of ordinary account setup.
 
 ## Audit effective access
 
-Run from the repository root with the operator's current Kubernetes context:
+Run from the repository root with our current Kubernetes context:
 
 ```bash
 ./.venv/bin/python -m security.admin_access_audit \
@@ -71,11 +71,11 @@ refuse an existing identity or credential unless an explicit rotation procedure 
 not publish an uninitialized first-owner or first-user endpoint to the Internet. Bootstrap
 behind restricted ingress or through an authorized in-cluster operation first.
 
-Store passwords in the operator's password manager. Keep runtime values in Kubernetes Secrets.
-Do not put real values in Markdown, YAML examples, ConfigMaps, shell history, process
-arguments, notebooks, job logs, shared media, or chat. Base64 encoding does not make a Secret
-public-safe. Protect ignored local operator files with mode `0600`. Do not commit generated
-manifests that contain Secret data.
+Store passwords in our password manager. Keep runtime values in Kubernetes Secrets. Do not put
+real values in Markdown, YAML examples, ConfigMaps, shell history, process arguments,
+notebooks, job logs, shared media, or chat. Base64 encoding does not make a Secret public-safe.
+Protect ignored local operator files with mode `0600`. Do not commit generated manifests that
+contain Secret data.
 
 For an externally issued one-value credential, this Bash example prompts without echo and
 passes the value through standard input. Replace the namespace, Secret name, and key. It
@@ -97,7 +97,7 @@ while handling credentials.
 
 | Component                       | Initialization and private credential owner                                                                                                                                                                                                                | Ordinary access                                                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| CVAT                            | [CVAT ADMIN](yolo/ADMIN.md). The operator creates the first server administrator interactively. Deployment creates missing database/cache Secrets and preserves existing values.                                                                           | Public registration, personal organizations, and approved membership in `IHVCENIC`.                                  |
+| CVAT                            | [CVAT ADMIN](yolo/ADMIN.md). We create the first server administrator interactively. Deployment creates missing database/cache Secrets and preserves existing values.                                                                                      | Public registration, personal organizations, and approved membership in `IHVCENIC`.                                  |
 | JupyterHub                      | [Notebook ADMIN](notebooks/ADMIN.md). The CILogon registration owns the OAuth secret in `cilogon-oauth`. The Hub generates its proxy token. The sole admin identity is explicit in config and persisted role assignment.                                   | Approved institutional CILogon sign-in with no production Kubernetes token.                                          |
 | Map sign-in and private records | [Map auth setup](map/README.md). `map-better-auth-runtime` owns application settings; the exact Secret references are in `map/k8s/better-auth.yaml`. CILogon uses `cilogon-oauth`. Review existing account roles through an authorized backend connection. | Verified ordinary accounts and owner-scoped records. Do not promote a signup or the first public user automatically. |
 | PostGIS/pgSTAC                  | [Database setup](map/README.md). Preserve `map-postgis-credentials`, regional ownership and TLS. The read-role Job creates missing QGIS and pgSTAC credentials inside Kubernetes.                                                                          | Scoped read roles; never database owner credentials.                                                                 |

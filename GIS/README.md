@@ -62,7 +62,7 @@ supply fallbacks for `Slope`, `Fix Quality`, and `EUID`.
 Rebuild the `Block Labels` folder of the archived snapshot inside `IHV-2026-06-24.kmz` with
 `python3 -m GIS.kmz.add_block_labels_to_kmz`. The helper recomputes label placemarks from the
 block polygons and preserves the dedicated block-label styles. It consumes any temporary
-`<Block> Label Here` point placemarks that operators used as one-off manual anchors.
+`<Block> Label Here` point placemarks that we used as one-off manual anchors.
 
 Normalization owns its private container, device-name, style, description, and presence
 mutations. `kmz_placemark_roles` classifies device inclusion and style eligibility once before

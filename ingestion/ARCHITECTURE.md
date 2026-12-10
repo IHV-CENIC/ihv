@@ -133,7 +133,7 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    does not replace the direct-ODM Job route. Historical ScaleODM deployment manifests remain
    as operational evidence. Map ingestion owns no API client, CLI, or Dagster submission stage
    for that service. CPU direct-ODM processors pin their GDAL-capable image and preflight the
-   renderer's GDAL executables before expensive work. An operator-selected retry receives a
+   renderer's GDAL executables before expensive work. A retry that we select receives a
    distinct Job name and retains both the failed-job evidence and the CephFS workspace.
 8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register
    source and derived items plus spatial geometry in the live catalog.

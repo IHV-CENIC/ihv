@@ -82,8 +82,8 @@ Redis and two broker files. Its terminal Job, Pod, and log are in the evidence d
 On September 29, a separate read-only East Pod supplied the same three encrypted files to a
 recovery workstation. Their complete ciphertext hashes matched the table above. A direct
 `kubectl exec -- cat` of the 514,991,082-byte primary broker file exited zero after only
-262,733,824 bytes. The operator instead read that file in bounded chunks and verified its full
-byte count and SHA-256 before decryption. The maintained
+262,733,824 bytes. We instead read that file in bounded chunks and verified its full byte count
+and SHA-256 before decryption. The maintained
 [`stream_k8s_file_verified.py`](../scripts/stream_k8s_file_verified.py) helper now performs
 that check for a named Pod file. Supply the expected size and hash from a trusted backup
 receipt:

@@ -34,8 +34,8 @@ local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they talk to th
 Notebook users do not receive a production Kubernetes service-account token or permission to
 read Secrets or submit arbitrary Jobs. The Nerfstudio profile retains its service-account name
 with token mounting disabled and no namespace permissions. Its direct Job submission helper
-therefore fails its permission preflight. Use an operator-controlled launcher or a separate
-research namespace for that work. Do not restore the former broad Role.
+therefore fails its permission preflight. Use a launcher that we control or a separate research
+namespace for that work. Do not restore the former broad Role.
 
 See [ADMIN.md](ADMIN.md) for the operator policy and credential initialization. The retained
 [k8s/rbac/nerfstudio-notebook-access.yaml](../k8s/rbac/nerfstudio-notebook-access.yaml) revokes
@@ -50,8 +50,8 @@ remains available. The notebook still prefers a mounted checkout. It honors
 The shared `ihv-cenic` JupyterHub is the fastest way to get a browser-based notebook running on
 the Nautilus cluster.
 
-The operator initializes CILogon and Hub credentials through [ADMIN.md](ADMIN.md). Users need
-only their institutional sign-in:
+We initialize CILogon and Hub credentials through [ADMIN.md](ADMIN.md). Users need only their
+institutional sign-in:
 
 1. Open <https://ihv-cenic.nrp-nautilus.io/> in our browser.
 1. Click the CILogon sign-in button.
@@ -195,8 +195,8 @@ The SAM3 profile uses the immutable `sam3-jupyterhub` digest recorded in
 notebook snapshot dated December 7, 2026 (`cuda13-2026-12-07`), the base of the YOLO profile.
 It inherits the Jupyter and PyTorch stack of that snapshot. It pins Transformers 5.26.0,
 Hugging Face Hub 2.6.0, and supporting model packages. It requests one GPU and inherits only
-the public IHV data subpaths. It does not mount the operator's `huggingface-token` Secret. Use
-personal model files or your own provider token for gated `facebook/sam3` access.
+the public IHV data subpaths. It does not mount our `huggingface-token` Secret. Use personal
+model files or your own provider token for gated `facebook/sam3` access.
 
 The tracked workflow notebook is
 [sam3_training_inference_workflow.ipynb](workflows/sam3_training_inference_workflow.ipynb).
@@ -259,8 +259,8 @@ FIELD_CAPTURE_COMPONENT=sam3-notebook TAG=<release-tag> \
   bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
-The operator can validate the published SAM3 image and private mirror paths with this isolated
-check. Before running it, provision a newly scoped operator read credential in the named
+We can validate the published SAM3 image and private mirror paths with this isolated check.
+Before running it, provision a newly scoped operator read credential in the named
 `huggingface-token` Secret. The former shared write token is revoked and must not be restored.
 Without that Secret, the check runs all image and mount checks, then stops at its last step,
 the token file. The check Pod has operator-only credentials and PVCs; it is not an ordinary

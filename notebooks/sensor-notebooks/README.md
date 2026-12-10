@@ -122,8 +122,8 @@ The old shared notebook token is inactive. The former `/public/api/v2/query` rou
 ## Explore named devices or export raw observations
 
 The named-device notebooks and `influx-private-sensor-export.ipynb` require an explicitly
-provided personal read token. Request the minimum required bucket access from an operator.
-Enter it through the notebook's hidden prompt, or set `INFLUXDB_TOKEN` in your private kernel
+provided personal read token. Request the minimum required bucket access from us. Enter it
+through the notebook's hidden prompt, or set `INFLUXDB_TOKEN` in your private kernel
 environment. Never save a token in a notebook cell, output, or Git. Do not source the
 repository `.env` into a notebook. These workflows do not use a shared public credential.
 

@@ -21,7 +21,7 @@ Run repository commands from the checkout root. Shell examples use Bash syntax. 
 continues a command on the next line. `NAME=value command` sets a variable for that command.
 `"${NAME}"` inserts a variable value and preserves spaces in that value.
 
-Replace each `YOUR_...` value with your own input before running a sample command. Numeric
+Replace each `YOUR_...` value with a real value before running a sample command. Numeric
 placeholders require positive integers. Keep quotes around paths and names. CVAT task and
 cloud-storage IDs belong to one CVAT installation. Find storage IDs in **Cloud storages** and
 task IDs in the task list or task URL. Do not copy IDs from a trial record.
@@ -92,7 +92,7 @@ The script reuses the namespace `s3-credentials` Secret, uses `CVAT_STORAGE_ORG=
 default, and writes `_cvat/.keep` so the output prefix exists. CVAT does not expose a
 per-cloud-storage read-only flag. The source records are therefore read-only by operational
 convention. Replace the backing S3 credentials with prefix-scoped read-only keys to enforce it.
-Use the ID of the matching storage record in your installation. To register other prefixes, set
+Use the ID of the matching storage record in our installation. To register other prefixes, set
 `CVAT_S3_BUCKET`, `CVAT_S3_SOURCE_PREFIX`, `CVAT_S3_SORTED_PREFIX`, and `CVAT_S3_OUTPUT_PREFIX`
 before running the configuration script. `CVAT_STORAGE_ORG` selects the organization. The seed
 creators below retain the project sorted and output prefix contracts.
@@ -206,7 +206,7 @@ contract.
 
 The output storage must expose the same bucket and `_cvat/` prefix as the supplied keys. Remove
 `--dry-run` from the same command to submit. The creator retains historical defaults, so always
-set the task, frame prefix, count, storage, and labels for your own set.
+set the task, frame prefix, count, storage, and labels for our own set.
 
 ### Check image imports
 
@@ -496,7 +496,7 @@ model location requires updating both owners. Use **YOLO models** to start the a
 
 ## Manually scale YOLO26 detectors
 
-If the model page is unavailable, an operator can start an already approved, staged detector:
+If the model page is unavailable, we can start an already approved, staged detector:
 
 ```bash
 yolo/scripts/activate_cvat_yolo26_model.sh semantic
@@ -682,8 +682,8 @@ The same shared JupyterHub also includes a `SAM3` profile for notebook-side SAM3
 The profile uses the image built from
 [../notebooks/images/Dockerfile.sam3-jupyterhub](../notebooks/images/Dockerfile.sam3-jupyterhub).
 It requests one GPU and inherits the public data subpaths described above. The CVAT backend
-volume is excluded. It does not expose the operator's Hugging Face token. Use personal model
-files or your own provider credentials for gated `facebook/sam3` access.
+volume is excluded. It does not expose our Hugging Face token. Use personal model files or your
+own provider credentials for gated `facebook/sam3` access.
 
 Spawn the `SAM3` profile and open
 [../notebooks/workflows/sam3_training_inference_workflow.ipynb](../notebooks/workflows/sam3_training_inference_workflow.ipynb).
@@ -697,8 +697,8 @@ FIELD_CAPTURE_COMPONENT=sam3-notebook TAG=<release-tag> \
   bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
-The operator can validate the image, data mounts, and runtime mirror credential with this
-isolated diagnostic Pod. Its token mount is not part of an ordinary notebook profile:
+We can validate the image, data mounts, and runtime mirror credential with this isolated
+diagnostic Pod. Its token mount is not part of an ordinary notebook profile:
 
 ```bash
 kubectl -n ihv-cenic delete pod sam3-jh-env-check --ignore-not-found

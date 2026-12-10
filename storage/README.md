@@ -239,7 +239,7 @@ instead of pointing the command at a private binary path.
 
 ### S3 bucket management
 
-Keep the operator identities in the ignored repository-root `.env` as
+Keep our identities in the ignored repository-root `.env` as
 `S3_READ_{USERNAME,ACCESS_KEY,SECRET_KEY}` and `S3_READWRITE_{USERNAME,ACCESS_KEY,SECRET_KEY}`.
 Synchronize them into distinct runtime-only Secrets without sourcing the dotenv file:
 
@@ -708,8 +708,8 @@ local-volume S3 backup agent.
 | `volume_guards.sh`                 | Shared `diskutil` identity check both destructive volume workflows source before touching a disk               |
 
 The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract, and failure
-modes inline. Operators can therefore debug LaunchAgent issues from the script headers without
-chasing the installed plist templates first.
+modes inline. We can therefore debug LaunchAgent issues from the script headers without chasing
+the installed plist templates first.
 
 The nightly uploader and `IHV-UPLOAD` bisync agent share one installed
 `storage.scripts.local_operation_lock` runtime. Both wrappers expose the installed payload root
@@ -811,8 +811,8 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 ```
 
 The installer preserves an existing `~/.config/ihv/upload.env`. If we later add the CephFS
-mount with `storage/macos/install.sh --only-cephfs-mount --install-rclone`, add the
-`WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS` keys to the existing env file yourself. When the
+mount with `storage/macos/install.sh --only-cephfs-mount --install-rclone`, we must add the
+`WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS` keys to the existing env file by hand. When the
 env file already exists, the installer reports that it retained the configuration and omits the
 fresh-setup `Next steps` block. It only prints those credential-edit instructions after
 creating a new scaffold.
@@ -832,8 +832,8 @@ installs only `com.ihv.cephfs-mount`, and does not install the S3 mount or night
 agents.
 
 The installer preserves an existing `~/.config/ihv/upload.env`. If we later add the S3 mount
-with `storage/macos/install.sh --only-s3-mount --install-rclone`, add the S3 keys to the
-existing env file yourself.
+with `storage/macos/install.sh --only-s3-mount --install-rclone`, we must add the S3 keys to
+the existing env file by hand.
 
 ### Install all three macOS agents
 

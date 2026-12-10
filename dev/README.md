@@ -179,7 +179,7 @@ https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git
 
 `VERIFY_ONLY=1` runs a push dry run for `BRANCH`, which defaults to the local `main` branch.
 The dry run opens GitLab's push endpoint, skips local pre-push hooks, and sends no ref updates.
-GitLab checks protected branch rules and server hooks when you send an actual update.
+GitLab checks protected branch rules and server hooks when we send an actual update.
 
 The helper and VS Code use separate credentials. The helper reads the token from `.env`. If
 plain Git or VS Code reports a missing project, refresh the saved macOS Keychain credential for

@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- Guides and records now say "we" where they called us "the operator" or "you". Kubernetes
+  operators, the InfluxDB operator token, the operator CLI, the operator review table,
+  namespace operator roles, and the camera operator in YOLO photos keep the word. Guides for
+  notebook users and map visitors still address the reader as "you".
 - TODO entries, changelog bullets, incident records, and guides now say "we", "us", and "our"
   where they said "the user". Mentions of other people and system accounts keep the word: map
   web app users, the JupyterHub user server, macOS user agents, CVAT accounts, and the Django
@@ -443,8 +447,8 @@
   receipt that does not name redis, mosquitto, and mosquitto_archive in that order. The stubbed
   Studio test harness moved to `tests/support/chirpstack_studio_test_support.py`. New tests run
   the service-state runner and pin both of its receipts. The archive and service-state runbooks
-  tell the operator to install the writer next to the runners. Copy the writer and both runners
-  to `~/Library/Scripts/ihv` to deploy this change.
+  tell us to install the writer next to the runners. Copy the writer and both runners to
+  `~/Library/Scripts/ihv` to deploy this change.
 - Let the ThingsBoard telemetry module own the device write path. `write_device_batch` in
   `sensors/thingsboard/thingsboard_telemetry_writes.py` now takes a device ID, builds the
   `timeseries/ANY` path, and has the shared policy of 3 attempts with a 1 second base delay as
@@ -11513,8 +11517,8 @@
   pending overlapping source imagery.
 - Record selected-source RTK solution and correction-age counts during direct-ODM preflight.
   Bind the uploaded summary to its source-byte manifest before future catalog registration.
-  Hold flagged products until an operator reviews their position evidence for visual use.
-  Deploy the Dagster runtime and verify both modality paths in the live daemon.
+  Hold flagged products until we review their position evidence for visual use. Deploy the
+  Dagster runtime and verify both modality paths in the live daemon.
 - Gate the standalone sorted-ODM registration path on the same uploaded source summary and a
   matching operator review for flagged sources before it opens the catalog. Deploy the runtime
   and verify the fixed RGB and flagged multispectral paths in the live daemon.
@@ -11772,7 +11776,7 @@
   orientation evidence before an explicit processor retry.
 
 - Add an explicit low-resource orientation preflight for failed CephFS ODM entries. Keep the
-  failed processor state and audit intact until an operator reviews the new metadata Job.
+  failed processor state and audit intact until we review the new metadata Job.
 
 - Give orientation-aware ODM metadata Jobs a versioned identity. Refuse processor admission and
   explicit retries when an older metadata Job lacks that proof.
@@ -13807,9 +13811,9 @@
   one, which is where the repository's documentation boundary puts them. `EMBEDDING_MODEL` was
   the one gap that tracked code reads: `mcp/README.md` listed four `EMBEDDING_*` variables and
   omitted the one that selects the model, so it now lists it with its `BAAI/bge-base-en-v1.5`
-  default. No tracked source reads the remaining eight keys; an operator holds them to create
-  Secrets by hand. `NEXTCLOUD_SHARE` left the template, because no tracked source reads it
-  either; the live archive watchdog reads `IHV_NEXTCLOUD_*` instead.
+  default. No tracked source reads the remaining eight keys; we hold them to create Secrets by
+  hand. `NEXTCLOUD_SHARE` left the template, because no tracked source reads it either; the
+  live archive watchdog reads `IHV_NEXTCLOUD_*` instead.
 
 - Checked the remaining mechanical claims across the documentation. Every Kubernetes object
   named through a `kubectl` resource path, every container image tag, every `make` target, and
@@ -13916,14 +13920,14 @@
   shellcheck.
 
 - Gave all 13 `dashboard/` shell scripts the repository's structured header. Each carried a
-  single-line purpose comment, so an operator could not tell which environment variables,
-  arguments, or exit codes a deploy script uses without reading it. Each now records its
-  purpose, how to run it, the variables it reads, what it changes, and what each non-zero exit
-  means. The remote deploy scripts name their SSH and credential variables, and
-  `stage_from_backup.sh` records that `--replace` belongs only to an approved refresh. Header
-  coverage across first-party shell scripts rises from 67 to 80 of 139. No executable line
-  changed, proved by comparing both revisions with comments and blank lines removed, and every
-  script still passes `bash -n` and shellcheck.
+  single-line purpose comment, so we could not tell which environment variables, arguments, or
+  exit codes a deploy script uses without reading it. Each now records its purpose, how to run
+  it, the variables it reads, what it changes, and what each non-zero exit means. The remote
+  deploy scripts name their SSH and credential variables, and `stage_from_backup.sh` records
+  that `--replace` belongs only to an approved refresh. Header coverage across first-party
+  shell scripts rises from 67 to 80 of 139. No executable line changed, proved by comparing
+  both revisions with comments and blank lines removed, and every script still passes `bash -n`
+  and shellcheck.
 
 - Documented the shared test fixtures. Eighty-two module-level helpers across 46 test files now
   state what they build or record: the fake cursors and connections, the report and payload
@@ -14059,8 +14063,8 @@
   standby that disagree about which rows exist. It also records why the stop bound moves one
   millisecond past the window end, which is that the delete range excludes its end while the
   rebuilt window does not. The new `_delete_from_replica` records why it prints on both sides
-  of the request. An operator watching a long destructive run can then tell a slow delete from
-  a stalled one. Results and request order stay identical on 32 generated applies.
+  of the request. While we watch a long destructive run, we can then tell a slow delete from a
+  stalled one. Results and request order stay identical on 32 generated applies.
 
 - Decomposed `parse_topic_descriptions`, the longest first-party function body left. It drops
   from 71 code lines to 11. The new `_scanned_descriptions` records why one pass collects both
@@ -14267,9 +14271,9 @@
 - Decomposed `main` in the block GDD backfill, the longest first-party function left. It drops
   from 108 lines at three levels of nesting to 62 at one. The triad that records a failure
   reason, persists the report, and raises appeared four times and is now the single `_fail`,
-  which records why the order matters. The report is written before the error propagates, so an
-  operator reading the report file learns the reason without recovering the command output. The
-  new `_parse_args`, `_write_plan_records`, and `_verify_written_plan` own the remaining three
+  which records why the order matters. The report is written before the error propagates, so we
+  learn the reason from the report file without recovering the command output. The new
+  `_parse_args`, `_write_plan_records`, and `_verify_written_plan` own the remaining three
   jobs. No test reached the command before, so `tests/sensors/test_block_gdd_command.py` adds
   six for failure persistence, a plan-only failure with no report path, per-device write
   progress, a stopped write, an exact readback, and a bounded mismatch report.

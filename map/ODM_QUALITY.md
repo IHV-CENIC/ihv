@@ -31,13 +31,13 @@ execution. The updated batch controller refuses to admit a processor from an old
 metadata Job. An explicit retry also requires the matching versioned Job to have succeeded.
 Older failed CephFS entries can request a new low-resource metadata preflight with
 `ingestion.odm.retry_direct_odm_batch --preflight-only --retry-token TOKEN`. The entry stays
-failed until an operator reviews the successful metadata Job and submits an explicit processor
-retry with the same token. The preflight uses the retained CephFS source images or downloads
-node-local sources into a temporary disk workspace. Node-local reviews and cache files persist
-under a token-specific path on the shared scratch claim; the later processor downloads the
-sources again and checks their bytes. A past metadata Job success cannot be treated as pitch
-evidence. The running September batch controller still uses the older image until its active
-February 8 Job is reconciled.
+failed until we review the successful metadata Job and submit an explicit processor retry with
+the same token. The preflight uses the retained CephFS source images or downloads node-local
+sources into a temporary disk workspace. Node-local reviews and cache files persist under a
+token-specific path on the shared scratch claim; the later processor downloads the sources
+again and checks their bytes. A past metadata Job success cannot be treated as pitch evidence.
+The running September batch controller still uses the older image until its active February 8
+Job is reconciled.
 
 A failed metadata stage can use the same two-step retry command before any processor exists.
 The entry must record its current versioned metadata Job and a metadata-failed or

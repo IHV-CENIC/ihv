@@ -379,7 +379,7 @@ or frequency metadata is now omitted instead of blocking an otherwise valid deco
 [local-archive-sink-parity.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-sink-parity.json)
 retains exact proof.
 
-Rollback is an operator-controlled emergency path. Stop ChirpStack and the replay worker.
+Rollback is an emergency path that we control. Stop ChirpStack and the replay worker.
 Temporarily grant the archive role only the required DML on `public.application_integration`.
 Invoke `local_archive.cutover --database-only --rollback` with the recorded cutover UUID. Set
 replay false. Revoke that temporary DML. Restart ChirpStack. Reread all 33 restored rows. Never

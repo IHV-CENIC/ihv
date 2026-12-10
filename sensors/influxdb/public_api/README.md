@@ -344,7 +344,7 @@ The provisioner obtains the operator token from Kubernetes without printing it. 
 exactly one bucket-read permission and preserves the existing alias key on reruns. Keep that
 key stable to preserve aliases. A key rotation changes every public sensor alias. Build the
 `influx-public-api` image after a source or inventory change. Update the digest in
-`deployment.yaml` before you run the deploy module.
+`deployment.yaml` before we run the deploy module.
 
 The shared monitoring reconcile script also applies these alert rules. Run focused validation
 with:

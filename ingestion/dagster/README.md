@@ -21,7 +21,7 @@ Initialize the runtime role before applying the service manifest:
 bash ingestion/dagster/scripts/configure_runtime_database.sh
 ```
 
-`DAGSTER_NAMESPACE` selects another project namespace. `IHV_PYTHON` selects an operator Python
+`DAGSTER_NAMESPACE` selects another project namespace. `IHV_PYTHON` selects our Python
 environment with PyYAML. The default uses the repository's `.venv`. The bounded Job generates
 or preserves its password inside Kubernetes. It owns Dagster storage and map catalog objects,
 and uses the pgSTAC ingestion role. It cannot read authentication or private field-capture
@@ -29,11 +29,10 @@ tables. Future database migrations must preserve that separation. See
 [ADMIN.md](../../ADMIN.md).
 
 The upload watcher reads only `worker_jobs` and `stt_jobs` through
-`ihv_runtime_api.media_queue_counts()`. The operator installs this fixed aggregate under a
-dedicated owner without login rights and with access to only the four required queue columns.
-It lives in a schema that the runtime cannot change. Public execution is denied. Private
-field-capture table access remains denied. The function uses a fixed search path and qualified
-table names.
+`ihv_runtime_api.media_queue_counts()`. We install this fixed aggregate under a dedicated owner
+without login rights and with access to only the four required queue columns. It lives in a
+schema that the runtime cannot change. Public execution is denied. Private field-capture table
+access remains denied. The function uses a fixed search path and qualified table names.
 
 The pinned operations image provides the database bootstrap and queue-count code. The webserver
 and daemon copy the queue-count module at startup. Publish a new operations image and update

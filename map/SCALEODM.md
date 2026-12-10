@@ -89,11 +89,11 @@ Review the terminal Job, its shared log, and its private output before choosing 
 ordinary processor failure uploads a private checkpoint; abrupt Pod loss can leave only the
 shared log. Keep the reviewed approval snapshot and submission audit with the result.
 
-After an operator establishes a concrete processor-only remedy, use the durable targeted retry
-owner. Do not clone a Job by hand. The retry owner requires the exact failed dataset, a unique
-retry token, and the observed cause. It creates a distinct Job and retains the logs from the
-failed Job. It reuses the existing CephFS workspace. It records both the replacement and audit
-in the approval manifest/report directory:
+After we establish a concrete processor-only remedy, use the durable targeted retry owner. Do
+not clone a Job by hand. The retry owner requires the exact failed dataset, a unique retry
+token, and the observed cause. It creates a distinct Job and retains the logs from the failed
+Job. It reuses the existing CephFS workspace. It records both the replacement and audit in the
+approval manifest/report directory:
 
 ```bash
 ./.venv/bin/python -m ingestion.odm.retry_direct_odm_batch \
@@ -104,9 +104,9 @@ in the approval manifest/report directory:
   --reason <observed-cause-and-remedy>
 ```
 
-This is intentionally not an automatic direct-ODM retry: expensive processors must have an
-operator-selected root cause and remedy. The normal batch tick observes the replacement Job and
-then advances it to workspace upload, COG publication, and registration after success.
+This is intentionally not an automatic direct-ODM retry: expensive processors must have a root
+cause and remedy that we select. The normal batch tick observes the replacement Job and then
+advances it to workspace upload, COG publication, and registration after success.
 `direct_odm_batch_entry` owns terminal-state handling plus deterministic plan persistence.
 `direct_odm_batch_context` owns the shared read-only context fields. Retry and registration
 retain narrow views; ordinary and publication states use their combined execution view.

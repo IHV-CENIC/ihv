@@ -27,7 +27,7 @@ the `cilogon-oauth` Secret under key `client-secret`. Use the hidden-input proce
 into a shell command, notebook, YAML file, or this guide.
 
 The chart generates the Hub proxy token. Preserve existing Hub storage and Secrets during
-upgrades. The operator applies reviewed values with the command in
+upgrades. We apply reviewed values with the command in
 [the operations guide](README.md#jupyterhub-operations).
 
 ## Notebook credentials and Job submission
@@ -40,7 +40,7 @@ those former grants revoked.
 
 Direct arbitrary Job submission from an ordinary notebook is disabled. A user who can create
 Jobs in production can mount its Secrets, even without Secret read permission. Run that work
-through an operator-controlled launcher or a separate research namespace without production
+through a launcher that we control or a separate research namespace without production
 credentials. Do not restore the old Role to make a submission helper pass its preflight.
 
 SAM3 notebooks do not receive the shared `huggingface-token` Secret. Use mirrored model files

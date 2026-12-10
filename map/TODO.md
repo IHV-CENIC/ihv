@@ -473,7 +473,7 @@ done.
   suspended Jobs from October 14 and 15 remain, and none of them started a container. The ODM
   metadata and processor Jobs of November 29 passed. The `ihv-failed-job-archive` sweeper now
   saves each failed Job with its Pods, logs, and events. A suspended Job does not fail, so save
-  its events before you suspend it. Wait: the next metadata eviction or scratch mount failure.
+  its events before we suspend it. Wait: the next metadata eviction or scratch mount failure.
 
 - [SKIP] Resolve the July 24 F multispectral quality hold before another full reconstruction.
   Blocker: the field review and new F capture below.

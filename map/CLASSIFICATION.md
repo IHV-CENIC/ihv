@@ -61,8 +61,8 @@ cases carry review reasons forward for routing into the review queue.
 - `ingestion.intake.unsorted_intake.build_unsorted_media_intake_report` returns those
   candidates in the unsorted intake report.
 
-The intake report helps operators decide what to copy into the canonical sorted layout before
-any destructive action happens.
+The intake report helps us decide what to copy into the canonical sorted layout before any
+destructive action happens.
 
 ## Approval gate before copy/tagging
 
@@ -84,10 +84,10 @@ size-only reuse for duplicate-source moves. The review-actions Dagster job can a
 rollback manifest as an explicit rollback request. Rollback verifies the original source object
 and ETag. It verifies that the destination copy exists and deletes destination copies only.
 
-For mixed-block captures, operators can keep the set together by assigning one reviewed block,
-or use a split review action with multiple block IDs. Split actions generate one ready
-candidate per reviewed block and duplicate the same source objects, including sidecars, into
-each block-specific destination.
+For mixed-block captures, we can keep the set together by assigning one reviewed block, or use
+a split review action with multiple block IDs. Split actions generate one ready candidate per
+reviewed block and duplicate the same source objects, including sidecars, into each
+block-specific destination.
 
 ## Review queue records
 

@@ -6,10 +6,10 @@ account for tenant access.
 
 This runbook records the `nrp-thingsboard` deployment's move from ThingsBoard CE 4.2.1 to
 4.3.1.3. The earlier cloned-database rehearsal did not upgrade production. The production
-cutover completed on 2026-08-21. The operator paused the unchanged 4.2.1 application. Its
-PostgreSQL and Kafka data stayed intact for the operator-controlled rollback window. After that
-window closed, the operator retired the legacy Deployment. Its dated backup and data PVCs
-remain bound only for the normal backup-retention period.
+cutover completed on 2026-08-21. We paused the unchanged 4.2.1 application. Its PostgreSQL and
+Kafka data stayed intact for the rollback window that we controlled. After that window closed,
+we retired the legacy Deployment. Its dated backup and data PVCs remain bound only for the
+normal backup-retention period.
 
 The target and transition follow the official
 [ThingsBoard Docker 4.3.x instructions](https://thingsboard.io/docs/installation/upgrade-instructions/docker/v4-3-x/).
@@ -119,12 +119,11 @@ Do not start the production maintenance until all of the following are true:
 - a fresh backup and cloned migration drill exit successfully.
 - the backup PVC has at least twice the live database allocation free.
 - the current 4.2.1 image remains locally available by its recorded digest.
-- an operator has validated all 14 tenant dashboards on a 4.3.1.3 staging clone, including both
-  tenant widget types, browser console output, date/time controls, aliases, and current
-  telemetry rendering.
-- the operator has named a maintenance window and rollback owner.
-- the operator expects ChirpStack/HTTP writers to tolerate the short service outage, or has
-  paused them.
+- we have validated all 14 tenant dashboards on a 4.3.1.3 staging clone, including both tenant
+  widget types, browser console output, date/time controls, aliases, and current telemetry
+  rendering.
+- we have named a maintenance window and rollback owner.
+- we expect ChirpStack/HTTP writers to tolerate the short service outage, or have paused them.
 - no unrelated nested Docker or Kubernetes rollout is active.
 - the operator record contains a copy of the rollback bundle path and `SHA256SUMS`.
 
@@ -299,10 +298,9 @@ counts before and after the one-time 4.3.1.3 migration.
 
 Two bounded workers use session-only asynchronous commit during the reproducible load. Ordinary
 synchronous production settings are unchanged. The helper then starts the independently
-scalable services and runs the live validation. It refuses a nonempty target unless the
-operator explicitly supplies `--replace`. Use `stage_from_backup.sh <bundle> --verify-only` to
-mount and validate a retained source bundle without restoring or migrating the current
-database.
+scalable services and runs the live validation. It refuses a nonempty target unless we
+explicitly supply `--replace`. Use `stage_from_backup.sh <bundle> --verify-only` to mount and
+validate a retained source bundle without restoring or migrating the current database.
 
 The daily logical backup connects to the CloudNativePG read-write Service deliberately. A long
 `pg_dump` through a hot standby can be canceled when recovery removes row versions required by

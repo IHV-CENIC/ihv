@@ -52,7 +52,7 @@ The saved host keys on this workstation and the Mac Studio agree. Use the vineya
 existing IHV Teleport route for future authorized access. Read the current Teleport source
 address before connecting. The last successful source was `192.168.2.6`.
 
-Read the [local Studio access guide](../../STUDIO.md) before you use the Teleport route. Keep
+Read the [local Studio access guide](../../STUDIO.md) before we use the Teleport route. Keep
 the guide outside Git. Copy it to each workstation before access. Preserve other active VPN
 connections. The successful Kona session used source binding and `HostKeyAlgorithms=+ssh-rsa`
 for this host. It retained strict saved-host-key checking.

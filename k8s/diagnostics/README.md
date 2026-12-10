@@ -1,7 +1,7 @@
 # Kubernetes diagnostics
 
 Run each command from the repository root. Each Prometheus command writes one JSON report to
-the path that you give. It checks for an API success response before it writes the report. Help
+the path that we give. It checks for an API success response before it writes the report. Help
 and option errors do not contact Prometheus.
 
 ## Prometheus queries

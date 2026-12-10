@@ -8,7 +8,7 @@ as the CI job Pod hostname list inside the runner's Helm values. `make lint` rej
 
 Each node has a reason, evidence references, a review deadline, and a last-review date. The
 initial records preserve existing exclusions. They do not claim a new health check. Their first
-review is due on September 14, 2026. The owner is the IHV cluster operators.
+review is due on September 14, 2026. We own these records as the IHV cluster operators.
 
 ## Change an exclusion
 

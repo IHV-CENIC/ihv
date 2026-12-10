@@ -817,11 +817,11 @@ not change catalog records or the full mosaic.
 raster. It requires caller-supplied full-source identity and boundary snapshot hash, consistent
 native-pixel counts, an HTTPS URL for the same S3 object, and a unique asset key for that
 boundary. It does not compare the identity or hash with live storage or boundary records.
-Before calling it, the operator must confirm that the uploaded COG is public and still matches
-the source and boundary used for generation, then add that identity and hash to the writer's
-report. The function saves the clip as a related asset and refreshes the existing STAC item. A
-failed STAC refresh can leave the related asset saved; retrying the same asset and report
-refreshes the item without changing the full mosaic.
+Before calling it, we must confirm that the uploaded COG is public and still matches the source
+and boundary used for generation, then add that identity and hash to the writer's report. The
+function saves the clip as a related asset and refreshes the existing STAC item. A failed STAC
+refresh can leave the related asset saved; retrying the same asset and report refreshes the
+item without changing the full mosaic.
 
 The imagery toolbar sits beside the all/none/invert actions. It can show no groups or group
 layers by type, boundary, or date. It can independently sort the catalog controls by type,
@@ -1359,13 +1359,13 @@ reservation and 8-GiB GDAL cache. Its download and publication adapters reuse
 `storage.s3.s3_uri` for scheme, bucket, and key normalization, then enforce the map-specific
 `ihv-cenic` bucket policy before rendering rclone paths. The runner automatically replaces a
 failed or missing workspace-upload or COG Job up to twice. Expensive direct-ODM Jobs remain
-terminal after a failure so an operator must explicitly reapprove their retry within the
-durable manifest.
+terminal after a failure so we must explicitly reapprove their retry within the durable
+manifest.
 
-An operator may record `odm_resource_profile: high-memory` on a previously approved entry only
-after a confirmed orthophoto OOM with its normal tier. That recovery profile uses 16 CPU/192
-GiB, 16-way concurrency, and the same 8-GiB GDAL cache cap. It adds only the memory the
-renderer needs, without restoring host-sized caching or the previous 32-way parallelism.
+We may record `odm_resource_profile: high-memory` on a previously approved entry only after a
+confirmed orthophoto OOM with its normal tier. That recovery profile uses 16 CPU/192 GiB,
+16-way concurrency, and the same 8-GiB GDAL cache cap. It adds only the memory the renderer
+needs, without restoring host-sized caching or the previous 32-way parallelism.
 
 The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
 `store_kind=live`, and an explicit `approved_by` value only for the initial approved launch.
@@ -1382,7 +1382,7 @@ source reports keep their original bytes and hashes. Registration applies the cu
 policy after it verifies those reports. See
 [ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md) for the review record and
 visual-publication decision. Pause the schedule while editing the durable approval manifest so
-its next tick does not overwrite the operator's review.
+its next tick does not overwrite our review.
 
 The separate `map_sorted_odm_pipeline_job` also checks the uploaded source summary before its
 registration stage opens the catalog. Set `position_review_path` on that stage to a JSON file
@@ -1701,8 +1701,8 @@ retain `IHV/SORTED/BLOCKS/<block>/YYYY-MM-DD/source/set/`. In the review-action 
 `approve_set_ids` before executing the guarded copy workflow. Route overrides are limited to
 M3M and Mini. Conflicting block and route overrides fail before copy planning. Route identity
 stays in `route_boundary_id`, with `block_id` unset. Containment or route overlap alone does
-not authorize a move. Partial routes and weak matches remain in review until an operator
-selects their destination.
+not authorize a move. Partial routes and weak matches remain in review until we select their
+destination.
 
 OFFICE captures belong in `IHV/SORTED/OFFICE/`, alongside `BLOCKS` and `UGCS`. The pipeline
 accepts legacy `BLOCKS/OFFICE` input but writes the top-level OFFICE path.
@@ -1741,9 +1741,8 @@ approval workflow is intentionally separate from the scanner:
      --rollback-output /var/lib/map-ingestion/reports/sorting-rollback-manifest.json
    ```
 
-4. Leave candidates as `pending` until an operator explicitly approves the set ID. Narrow
-   approvals can be generated with repeated `--approve-set-id <set_id>` flags and
-   `--approved-by <operator>`.
+4. Leave candidates as `pending` until we explicitly approve the set ID. Narrow approvals can
+   be generated with repeated `--approve-set-id <set_id>` flags and `--approved-by <operator>`.
 5. A future copy/tagging command must reject any candidate whose `approval.status` is not
    `approved`, verify the recorded source key and ETag, and keep the original unsorted object.
 6. If a copied destination needs rollback, use the generated rollback manifest to delete only
@@ -2414,7 +2413,7 @@ unsorted-intake metadata sets.
 Unsorted review-table extraction independently uses `MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY`,
 `MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT`, `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`, and
 `MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS`. The live manifest declares the same
-values for both jobs, but operators can tune either job without an inherited configuration.
+values for both jobs, but we can tune either job without an inherited configuration.
 
 The `dagster_parallel_report_sets.py` owner shares only dynamic set mapping, run-isolated
 partial artifact paths, persistence, and lifecycle logging. The sorted and unsorted adapters
