@@ -311,7 +311,6 @@ def test_manifest_keeps_source_readonly_and_credentials_projected():
     job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
     assert job["spec"]["suspend"]
     template = job["spec"]["jobTemplate"]["spec"]
-    assert template["activeDeadlineSeconds"] == 3600 and template["backoffLimit"] == 0
     pod = template["template"]["spec"]
     assert not pod["automountServiceAccountToken"]
     source = next(v for v in pod["volumes"] if v["name"] == "source")
@@ -327,8 +326,8 @@ def test_manifest_keeps_source_readonly_and_credentials_projected():
 def test_manifest_persists_command_logs_without_kubernetes_credentials():
     """Retain failure output, the original backup command, and the token policy.
 
-    The process timeout follows the Job deadline and leaves 10 minutes for Pod start and the
-    failure-log upload.
+    The Job deadline holds every attempt. Each attempt gets an equal part of it, less 10
+    minutes for Pod start and the failure-log upload.
     """
     root = Path(__file__).resolve().parents[2]
     job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
@@ -336,7 +335,9 @@ def test_manifest_persists_command_logs_without_kubernetes_credentials():
     pod = template["template"]["spec"]
     container = pod["containers"][0]
     command = container["command"]
-    process_timeout = str(template["activeDeadlineSeconds"] - 600)
+    attempts = template["backoffLimit"] + 1
+    process_timeout = str(template["activeDeadlineSeconds"] // attempts - 600)
+    assert process_timeout == "3000"
     assert command[:5] == [
         "python3",
         "-u",

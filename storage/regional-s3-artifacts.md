@@ -18,7 +18,9 @@ destination-only readback passed on October 1.
 The Central compute-log copy can repair missing objects after a failed S3 PUT reports a
 signature error. It uses the run's West inventory and creates only absent keys. Each attempted
 write requires byte and privacy checks on the exact destination version. The scheduled Job
-still requires the full rclone comparison of both prefixes.
+still requires the full rclone comparison of both prefixes. The Job retries a failed Pod up to
+six times within the 12-hour deadline. The copy skips the objects that already match and
+deletes nothing.
 
 The [CronJob reliability rules](../k8s/monitoring/ihv-cronjob-alerts.yaml) include both copy
 schedules. After they are enabled, the rules alert on a terminal failure, a run near its

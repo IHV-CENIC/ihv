@@ -5,7 +5,9 @@ The [daily copy](k8s/qdrant-snapshot-east.yaml) stores full Qdrant snapshots on 
 RBD claim. The source can keep accepting writes if the East copy fails. The Job checks the
 Qdrant SHA-256 digest and byte count before it publishes a receipt and `latest-success`. It
 keeps seven verified East snapshots. It removes its temporary source snapshot after each
-attempt. A killed Job can leave a source snapshot, which an operator must inspect.
+attempt. The Job retries a failed Pod up to two times, and each attempt takes a snapshot with a
+new name. A failure after the prune can push out one older snapshot. A killed Pod can leave a
+source snapshot, which an operator must inspect.
 
 The September 30 first Job, `qdrant-snapshot-east-first-20260930`, completed. It copied
 `full-snapshot-2026-09-30-18-15-20.snapshot` (204,856,320 bytes). The verified SHA-256 was

@@ -704,8 +704,8 @@ def test_east_writer_and_reader_replace_a_failed_pod_within_the_deadline():
     evicted Pod DisruptionTarget=True. That Pod does not count as a failure. A command that
     exits nonzero counts as one failure, and the Job starts a replacement Pod up to 6 times
     within its deadline. A new writer loads the saved proofs and continues with the next
-    unproven batch. The backoff of 10 seconds that doubles to 6 minutes also covers a CephFS
-    session of a lost Pod that still holds the destination lock.
+    unproven batch. The waits between retries start at 10 seconds and double, about 10 minutes
+    in all, so they also cover a CephFS session of a lost Pod that still holds the lock.
     """
     writer = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
     reader = yaml.safe_load(

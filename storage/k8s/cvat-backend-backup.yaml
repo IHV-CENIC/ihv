@@ -17,8 +17,10 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
-      # A node that fails during the backup evicts the Pod. Start a replacement Pod.
+      # The backup prunes older copies only after it verifies the new one. A failure after the
+      # prune adds one more archive pair for that day, so the Job retries a failed Pod once.
+      backoffLimit: 1
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
       podFailurePolicy:
         rules:
           - action: Ignore
@@ -223,8 +225,10 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
-      # A node that fails during the backup evicts the Pod. Start a replacement Pod.
+      # The backup prunes older copies only after it verifies the new one. A failure after the
+      # prune adds one more archive pair for that day, so the Job retries a failed Pod once.
+      backoffLimit: 1
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
       podFailurePolicy:
         rules:
           - action: Ignore
@@ -429,8 +433,10 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
-      # A node that fails during the backup evicts the Pod. Start a replacement Pod.
+      # The backup prunes older copies only after it verifies the new one. A failure after the
+      # prune adds one more archive pair for that day, so the Job retries a failed Pod once.
+      backoffLimit: 1
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
       podFailurePolicy:
         rules:
           - action: Ignore

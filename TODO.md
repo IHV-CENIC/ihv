@@ -32,10 +32,18 @@ done.
         each 12 MB, from the measured batches. The source hashes of an unfinished batch are not
         saved, because that saves at most about 20 minutes for each failure.
         [Batch size](tmp/tasks/dev/backup-retries-1210/README.md#batch-size-by-read-time)
-  - [ ] Retry the other daily backups that are safe to rerun. Every prune runs only after the
-        new copy is verified. Give CVAT backend and Qdrant 1 to 2 retries, because a failure
-        after the prune adds a second copy for that day. Give the Dagster East copy about 6,
-        for its CephFS lock. Give the coordinated CVAT backup a deadline that holds a retry.
+  - [x] Retry the other daily backups that are safe to rerun. The Dagster East and regional S3
+        copies retry 6 times, Qdrant and the coordinated CVAT backup 2 times, and the CVAT
+        backend backups once. The coordinated deadline is now 3 hours. Live from 03:05 UTC on
+        December 10. The data-protection check reports a Job that passed on a retry.
+        [Other backup retries](tmp/tasks/dev/backup-retries-1210/README.md#other-backup-retries)
+  - [WAIT] Confirm the first retry of a daily backup other than the East mirror. Save the log
+    of the failed Pod from the `retried` finding of the data-protection check. Wait: the first
+    daily backup Pod that fails.
+  - [ ] Cut the repeated full reads in the Dagster East copy. Each run reads every file on both
+        sides with `--checksum`, and then reads them again for its receipt. The December 9 run
+        took 7 hours 42 minutes, and a retry repeats it. Check whether size and modification
+        time can select the changed files, so only those get hashed.
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced

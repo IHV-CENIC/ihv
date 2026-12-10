@@ -2,6 +2,16 @@
 
 ## 2026-12-10
 
+- Retry the other daily backups that are safe to run again. The Dagster East and regional S3
+  copies retry a failed Pod 6 times, because they skip what already matches and delete nothing.
+  Qdrant retries twice, because a failure after its prune can push out one older snapshot. The
+  CVAT backend backups retry once, because a failure after the prune adds one archive pair. The
+  coordinated CVAT backup deletes nothing. It retries twice, and its deadline goes from 1 to 3
+  hours to hold three full attempts. Each CronJob ignores a Pod that node remediation evicts.
+  Guarded patches changed the live CronJobs at 03:05 UTC. The data-protection check now reports
+  a Job that passed on a retry, so that the log of the failed Pod can be saved before NRP
+  removes it.
+  [Other backup retries](tmp/tasks/dev/backup-retries-1210/README.md#other-backup-retries)
 - Size each East mirror proof batch by its estimated read time, not by its bytes. A batch ends
   before a file that would pass 30 minutes, or at 100,000 files. The estimate is 10
   milliseconds for each file plus 1 second for each 12 MB. A probe of the proof store gave the

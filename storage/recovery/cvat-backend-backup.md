@@ -8,7 +8,9 @@ CephFS. The object destinations use separate regional endpoints and versioned bu
 The [CronJobs](../k8s/cvat-backend-backup.yaml) use the pinned recovery image and existing S3
 credential references. They run as UID/GID 1000 with one CPU, 2 GiB RAM, and 1 GiB temporary
 storage. They have no Kubernetes token, privileged container, or taint toleration. Maintained
-node exclusions apply. Each run has a fifteen-minute deadline and no automatic retry.
+node exclusions apply. Each run has a fifteen-minute deadline and one retry. The backup prunes
+only after it verifies the new copy, so a failure after the prune can add one more archive pair
+for that day.
 
 ## Capture and publication
 

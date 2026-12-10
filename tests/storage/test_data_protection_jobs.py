@@ -27,8 +27,10 @@ def _job(
     started: datetime | None = None,
     deadline: int | None = 259200,
     suspend: bool = False,
+    failed_pods: int = 0,
+    completed: datetime | None = None,
 ) -> dict[str, Any]:
-    """Return a Job with the given controller, terminal conditions, and timing."""
+    """Return a Job with the given controller, terminal conditions, Pod counts, and timing."""
     metadata: dict[str, Any] = {"name": name, "uid": f"{name}-uid"}
     if owner is not None:
         metadata["ownerReferences"] = [{"kind": owner, "name": "parent", "controller": True}]
@@ -47,6 +49,10 @@ def _job(
         status["active"] = active
     if started is not None:
         status["startTime"] = started.isoformat()
+    if failed_pods:
+        status["failed"] = failed_pods
+    if completed is not None:
+        status["completionTime"] = completed.isoformat()
     spec: dict[str, Any] = {"suspend": suspend}
     if deadline is not None:
         spec["activeDeadlineSeconds"] = deadline
@@ -81,8 +87,44 @@ def test_failed_and_late_jobs_are_findings_and_others_are_not() -> None:
             "owner": "none",
             "state": "near-deadline",
             "deadlineUsed": 0.833,
+            "failedPods": 0,
             "at": "2026-12-02T20:30:00+00:00",
         },
+    ]
+
+
+def test_a_job_that_needed_a_retry_is_a_finding() -> None:
+    """A retry hides a failed Pod, and NRP removes that Pod within hours.
+
+    The check reports it so that a reviewer saves its log. A Job near its deadline reports
+    that state first.
+    """
+    start = NOW - timedelta(hours=2)
+    jobs = [
+        _job(
+            "qdrant-snapshot-east-1",
+            owner="CronJob",
+            conditions=(("Complete", ""),),
+            started=start,
+            failed_pods=1,
+            completed=NOW - timedelta(hours=1),
+        ),
+        _job("copy-on-second-pod", active=1, started=start, failed_pods=2),
+        _job("late-retried-copy", active=1, started=NOW - timedelta(hours=60), failed_pods=1),
+        _job(
+            "failed-after-retries",
+            conditions=(("Failed", "BackoffLimitExceeded"),),
+            failed_pods=7,
+        ),
+    ]
+    assert [
+        (row["name"], row["state"], row.get("failedPods"), row["at"])
+        for row in check.findings(jobs, now=NOW, near_deadline=0.8)
+    ] == [
+        ("copy-on-second-pod", "retried", 2, start.isoformat()),
+        ("failed-after-retries", "failed", None, "2026-12-02T01:41:09Z"),
+        ("late-retried-copy", "near-deadline", 1, "2026-12-02T20:30:00+00:00"),
+        ("qdrant-snapshot-east-1", "retried", 1, (NOW - timedelta(hours=1)).isoformat()),
     ]
 
 

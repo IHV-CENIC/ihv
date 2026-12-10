@@ -15,7 +15,16 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
+      # A failed Pod gets a replacement. The copy skips the objects that already match and
+      # deletes nothing.
+      backoffLimit: 6
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 43200
       ttlSecondsAfterFinished: 86400
       template:
@@ -137,7 +146,16 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
+      # A failed Pod gets a replacement. The copy skips the objects that already match and
+      # deletes nothing.
+      backoffLimit: 6
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 43200
       ttlSecondsAfterFinished: 86400
       template:

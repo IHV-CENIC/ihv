@@ -32,7 +32,16 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
+      # Each attempt takes a snapshot with a new name. A failure after the prune can push out
+      # one older snapshot, so the Job retries a failed Pod at most twice.
+      backoffLimit: 2
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 1800
       ttlSecondsAfterFinished: 86400
       template:

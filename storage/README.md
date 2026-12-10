@@ -26,10 +26,11 @@ storage/
 See [regional recovery paths](ARCHITECTURE.md#regional-recovery-paths) for the East copy,
 version retention, checksum receipts, and its source-change limits.
 
-The manifest is [dagster-artifacts-east.yaml](k8s/dagster-artifacts-east.yaml). Recover an
-unpublished receipt only after full destination verification. Preserve any mismatched file
-before copying a source file whose hash matches the receipt. Keep storage identities and backup
-freshness thresholds intact.
+The manifest is [dagster-artifacts-east.yaml](k8s/dagster-artifacts-east.yaml). The Job retries
+a failed Pod up to six times within the 18-hour deadline. Each attempt skips the files that
+already match and deletes nothing. Recover an unpublished receipt only after full destination
+verification. Preserve any mismatched file before copying a source file whose hash matches the
+receipt. Keep storage identities and backup freshness thresholds intact.
 
 ## Regional storage direction
 
@@ -135,10 +136,11 @@ python -m storage.diagnostics.data_protection_jobs \
 
 The check lists the Jobs labeled `app.kubernetes.io/part-of=ihv-data-protection`, from CronJobs
 and from standalone runs. A CronJob label does not reach its Jobs, so each labeled CronJob also
-puts the label on its Pod template. A test requires this. It reports each failed Job and each
-active Job that used at least 80% of its deadline. The `--log-dir` option saves the last 200
-log lines of their remaining Pods. NRP removes finished Pods within hours, so run the check at
-least daily. The command exits with status 1 when it finds a Job to review.
+puts the label on its Pod template. A test requires this. It reports each failed Job, each
+active Job that used at least 80% of its deadline, and each Job that needed a retry, so that
+the log of the failed Pod can be saved. The `--log-dir` option saves the last 200 log lines of
+their remaining Pods. NRP removes finished Pods within hours, so run the check at least daily.
+The command exits with status 1 when it finds a Job to review.
 
 ### One-time cluster setup
 

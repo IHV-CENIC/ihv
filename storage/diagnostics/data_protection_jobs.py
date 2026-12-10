@@ -34,7 +34,11 @@ def _now() -> datetime:
 def classify(
     job: dict[str, Any], *, now: datetime, near_deadline: float
 ) -> dict[str, Any] | None:
-    """Return a finding for a failed Job or an active Job near its deadline, else None."""
+    """Return a finding for a failed, late, or retried Job, else None.
+
+    The ``at`` field gives the time to look at: the failure, the deadline of a late Job, or the
+    end or start of a retried Job. A late Job also gives the count of its failed Pods.
+    """
     metadata, spec, status = job["metadata"], job.get("spec", {}), job.get("status", {})
     owner = next(
         (ref["kind"] for ref in metadata.get("ownerReferences", []) if ref.get("controller")),
@@ -61,16 +65,25 @@ def classify(
         }
     deadline = spec.get("activeDeadlineSeconds")
     started = status.get("startTime")
-    if not status.get("active") or spec.get("suspend") or not deadline or not started:
-        return None
-    used = (now - parse_aware_rfc3339_utc(started)).total_seconds() / deadline
-    if used < near_deadline:
-        return None
-    return finding | {
-        "state": "near-deadline",
-        "deadlineUsed": round(used, 3),
-        "at": (parse_aware_rfc3339_utc(started) + timedelta(seconds=deadline)).isoformat(),
-    }
+    failed_pods = status.get("failed", 0)
+    if status.get("active") and not spec.get("suspend") and deadline and started:
+        start = parse_aware_rfc3339_utc(started)
+        used = (now - start).total_seconds() / deadline
+        if used >= near_deadline:
+            return finding | {
+                "state": "near-deadline",
+                "deadlineUsed": round(used, 3),
+                "failedPods": failed_pods,
+                "at": (start + timedelta(seconds=deadline)).isoformat(),
+            }
+    # A replacement Pod hides the failed one, and NRP removes that Pod within hours.
+    if failed_pods:
+        return finding | {
+            "state": "retried",
+            "failedPods": failed_pods,
+            "at": status.get("completionTime") or started or "",
+        }
+    return None
 
 
 def findings(

@@ -32,7 +32,17 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
+      # A failed Pod gets a replacement. The copy skips the files that already match and
+      # deletes nothing. The waits between retries start at 10 seconds and double, about 10
+      # minutes in all, so a replacement also waits out a lock that a lost Pod still holds.
+      backoffLimit: 6
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 64800
       ttlSecondsAfterFinished: 86400
       template:

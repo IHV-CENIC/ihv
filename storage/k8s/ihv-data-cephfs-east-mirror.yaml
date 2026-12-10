@@ -32,8 +32,9 @@ spec:
   jobTemplate:
     spec:
       # A failed Pod gets a replacement, which loads the saved proofs and continues with the
-      # next unproven batch. The backoff starts at 10 seconds and doubles to 6 minutes, so a
-      # replacement also waits out a lost Pod's CephFS session that still holds the lock.
+      # next unproven batch. The waits between retries start at 10 seconds and double, about 10
+      # minutes in all, so a replacement also waits out a lost Pod's CephFS session that still
+      # holds the lock.
       backoffLimit: 6
       # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
       podFailurePolicy:
