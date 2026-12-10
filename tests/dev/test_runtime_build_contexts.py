@@ -184,6 +184,14 @@ def _assert_copy_sources_staged(
             "k8s/images/Dockerfile.failure-runtime",
             "k8s/failure_logging/run_with_python_failure_logging.py",
         ),
+        pytest.param(
+            "failure-runtime",
+            "k8s/images/Dockerfile.failure-runtime",
+            "sensors/chirpstack/chirpstack_archive_deadman.py",
+            id="failure-runtime-extras",
+        ),
+        ("api", "map/k8s/Dockerfile.field-capture", "map/field_capture/api.py"),
+        ("stt", "map/k8s/Dockerfile.field-capture-stt", "map/field_capture/api.py"),
         (
             "sensor-reconciliation",
             "sensors/chirpstack/Dockerfile.reconciliation",
@@ -433,3 +441,23 @@ def test_cvat_context_stages_every_copy_source(tmp_path, entry):
         member = bundle.extractfile("./" + entry.dockerfile)
         assert member is not None
         _assert_copy_sources_staged(entry.dockerfile, member.read().decode(), names)
+
+
+def test_a_component_without_a_source_list_stages_only_its_dockerfile(tmp_path):
+    """The alert-audit Postgres image copies no checkout file, so its context has none."""
+    entry = next(
+        entry
+        for entry in load_native_image_catalog()
+        if (entry.family, entry.component) == ("runtime", "alert-audit-postgres")
+    )
+    assert entry.sources_file is None
+    archive, _ = _export_context(
+        tmp_path,
+        "k8s/images/build_runtime_image_in_k8s.sh",
+        FIELD_CAPTURE_COMPONENT="alert-audit-postgres",
+    )
+    with tarfile.open(archive) as bundle:
+        files = {
+            member.name.removeprefix("./") for member in bundle.getmembers() if member.isfile()
+        }
+    assert files == {entry.dockerfile}

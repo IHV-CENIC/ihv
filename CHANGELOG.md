@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- Moved the sensor, field-capture, and failure-runtime staging of the runtime image builder
+  onto catalog source lists. A component without a list now stages only its Dockerfile. Before
+  this change, the alert-audit Postgres context received 39 field-capture files that its
+  Dockerfile never copies. A new test pins its Dockerfile-only context.
 - Staged the six CVAT image contexts from source lists. Each CVAT row of
   `native-image-catalog.tsv` now names its list in the `sources` column, which the CVAT builder
   used to ignore. One list call replaces the per-component `case` and `if` blocks. A new test

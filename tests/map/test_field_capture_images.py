@@ -88,22 +88,13 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     """Keep native builds on the established Kaniko-to-tar publisher path."""
 
     builder = Path("k8s/images/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/envi'
-        'ronment.py"'
-    ) in builder
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postg'
-        'res_json.py"'
-    ) in builder
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postg'
-        'res_runtime.py"'
-    ) in builder
-    assert (
-        'k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"'
-        in builder
-    )
+    sources = Path("map/k8s/field-capture-sources.list").read_text(encoding="utf-8")
+    assert {
+        "common/config/environment.py",
+        "map/postgres/postgres_json.py",
+        "map/postgres/postgres_runtime.py",
+        "storage/s3/s3_client.py",
+    } <= set(sources.splitlines())
     assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
     renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")

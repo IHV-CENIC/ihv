@@ -16,7 +16,7 @@ import pytest
 
 from k8s.failure_logging.failure_logging_runtime import ASSET_LISTS, ROOT, asset_inventory
 
-BUILD_SCRIPT = ROOT / "k8s/images/build_runtime_image_in_k8s.sh"
+FAILURE_RUNTIME_SOURCES = ROOT / "k8s/images/failure-runtime-sources.list"
 FIRST_PARTY = frozenset({"common", "k8s"})
 MODULE_NAME = re.compile(r"^(?:common|k8s)(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
 SHELL_MODULE = re.compile(r"-m\s+((?:common|k8s)(?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
@@ -31,16 +31,10 @@ LAZY_THIRD_PARTY = {
 
 
 def _image_extra_files() -> list[str]:
-    """Return the files that the runtime image build stages beside the full list."""
+    """Return the files that the failure-runtime image stages beside the asset list."""
 
-    text = BUILD_SCRIPT.read_text(encoding="utf-8")
-    block = text.split('if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then', 1)[
-        1
-    ]
-    files = re.findall(
-        r'"([A-Za-z0-9_/]+\.py)"', block.split("failure_logging_runtime.py", 1)[0]
-    )
-    assert files, "The runtime image build stages no extra file"
+    files = FAILURE_RUNTIME_SOURCES.read_text(encoding="utf-8").splitlines()
+    assert files, "The failure-runtime image stages no extra file"
     return files
 
 

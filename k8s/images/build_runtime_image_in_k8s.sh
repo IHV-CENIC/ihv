@@ -43,6 +43,13 @@ set -euo pipefail
 #   cvat-postgres  yolo/k8s/Dockerfile.postgres-replica.
 #   sensor-reconciliation
 #                  sensors/chirpstack/Dockerfile.reconciliation.
+#
+# Build inputs: the context holds the Dockerfile plus each file and folder in the source list of
+# the component. The sources column of k8s/images/native-image-catalog.tsv gives that list.
+# A component without a list stages only its Dockerfile. The auth and sensor-reconciliation
+# components keep their own staging. The failure-runtime, alert-audit-backup, and s3-mirror
+# components also get the failure-logging assets that
+# k8s/failure_logging/failure_logging_asset_paths.sh lists.
 
 # Bash reads long-running scripts incrementally. Freeze this invocation before waiting on Jobs.
 if [[ "${IHV_IMAGE_BUILD_SNAPSHOT:-}" != "${BASH_SOURCE[0]}" ]]; then
@@ -124,57 +131,12 @@ if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
     k8s_image_require_build_context_input
     archive_path="${BUILD_CONTEXT_INPUT}"
 else
-    mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")" \
-        "${tmpdir}/context/map"
+    mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")"
     cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
     if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
+        mkdir -p "${tmpdir}/context/map"
         cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
         rm -rf "${tmpdir}/context/map/better_auth/node_modules"
-    elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || -n "${sources_file:-}" ]]; then
-        source_list="${tmpdir}/sources.txt"
-        runtime_context="${tmpdir}/context"
-        : >"${source_list}"
-        if [[ " failure-runtime alert-audit-backup s3-mirror " == *" ${FIELD_CAPTURE_COMPONENT} "* ]]; then
-            # shellcheck source=failure_logging_asset_paths.sh
-            source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
-            failure_logging_asset_paths >"${tmpdir}/failure-logging-assets.txt"
-            cat "${tmpdir}/failure-logging-assets.txt" >>"${source_list}"
-        fi
-        if [[ -n "${sources_file:-}" ]]; then
-            cat "${root}/${sources_file}" >>"${source_list}"
-        fi
-        if [[ "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
-            runtime_context="${runtime_context}/runtime"
-        fi
-        k8s_image_stage_source_list "${root}" "${runtime_context}" "${source_list}"
-        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
-            k8s_image_stage_source_file "${root}" "${runtime_context}" \
-                "sensors/chirpstack/chirpstack_archive_deadman.py"
-            k8s_image_stage_source_file "${root}" "${runtime_context}" \
-                "k8s/failure_logging/archive_failed_jobs.py"
-        fi
-        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || "${FIELD_CAPTURE_COMPONENT}" == "s3-mirror" ]]; then
-            python3 "${root}/k8s/failure_logging/failure_logging_runtime.py" \
-                --source-root "${runtime_context}" \
-                --asset-list "${tmpdir}/failure-logging-assets.txt" \
-                "${runtime_context}/failure-logging.pyz"
-        fi
-    elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
-        mkdir -p "${tmpdir}/context/sensors/influxdb" "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/transport/http_transport.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/influxdb/query_transport.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/influxdb/sensor_notebook.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "sensors/influxdb/sensor_notebook_sources.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postgres_json.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postgres_runtime.py"
-        cp -R "${root}/ingestion/sensors/." "${tmpdir}/context/ingestion/sensors/"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/environment.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/io/json_helpers.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/numeric_values.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/values/time_helpers.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "k8s/runtime/incluster_runtime.py"
     elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
         mkdir -p "${tmpdir}/context/ingestion"
         k8s_image_stage_source_file "${root}" "${tmpdir}/context" "ingestion/config/boundary_aliases.json"
@@ -195,15 +157,28 @@ else
         chmod 0644 \
             "${tmpdir}/context/sensors/chirpstack/reconciliation/sensor-store-parity.json"
     else
-        mkdir -p "${tmpdir}/context/common" "${tmpdir}/context/k8s" "${tmpdir}/context/ingestion" "${tmpdir}/context/storage"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postgres_json.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "map/postgres/postgres_runtime.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "storage/s3/s3_client.py"
-        cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/__init__.py"
-        k8s_image_stage_source_file "${root}" "${tmpdir}/context" "common/config/environment.py"
+        source_list="${tmpdir}/sources.txt"
+        runtime_context="${tmpdir}/context"
+        : >"${source_list}"
+        if [[ " failure-runtime alert-audit-backup s3-mirror " == *" ${FIELD_CAPTURE_COMPONENT} "* ]]; then
+            # shellcheck source=failure_logging_asset_paths.sh
+            source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
+            failure_logging_asset_paths >"${tmpdir}/failure-logging-assets.txt"
+            cat "${tmpdir}/failure-logging-assets.txt" >>"${source_list}"
+        fi
+        if [[ -n "${sources_file:-}" ]]; then
+            cat "${root}/${sources_file}" >>"${source_list}"
+        fi
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "alert-audit-backup" ]]; then
+            runtime_context="${runtime_context}/runtime"
+        fi
+        k8s_image_stage_source_list "${root}" "${runtime_context}" "${source_list}"
+        if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || "${FIELD_CAPTURE_COMPONENT}" == "s3-mirror" ]]; then
+            python3 "${root}/k8s/failure_logging/failure_logging_runtime.py" \
+                --source-root "${runtime_context}" \
+                --asset-list "${tmpdir}/failure-logging-assets.txt" \
+                "${runtime_context}/failure-logging.pyz"
+        fi
     fi
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 

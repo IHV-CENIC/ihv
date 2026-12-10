@@ -338,8 +338,10 @@ def test_reconciler_copies_only_heartbeat_token_and_uses_deadman_image() -> None
         encoding="utf-8"
     )
 
-    builder = (ROOT / "k8s/images/build_runtime_image_in_k8s.sh").read_text()
-    assert "chirpstack_archive_deadman.py" in builder
+    image_sources = (ROOT / "k8s/images/failure-runtime-sources.list").read_text(
+        encoding="utf-8"
+    )
+    assert "sensors/chirpstack/chirpstack_archive_deadman.py" in image_sources.splitlines()
     assert "chirpstack_archive_deadman.py" not in source
     assert "common/config/environment.py" in asset_owner
     assert "chirpstack-archive-deadman.yaml" in source

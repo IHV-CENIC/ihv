@@ -80,6 +80,8 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert sensor.dockerfile == "ingestion/sensors/k8s/Dockerfile.sensor-ingestion"
     assert sensor.export_name == "MAP_SENSOR_INGESTION_IMAGE"
     assert "k8s_image_component_spec" in build_script
+    assert sensor.sources_file is not None
+    sensor_sources = (REPO_ROOT / sensor.sources_file).read_text(encoding="utf-8").splitlines()
     for dependency in (
         "sensors/transport/http_transport.py",
         "sensors/influxdb/query_transport.py",
@@ -92,7 +94,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "common/values/time_helpers.py",
     ):
         assert dependency in dockerfile
-        assert dependency in build_script
+        assert dependency in sensor_sources
     assert "MAP_SENSOR_INGESTION_IMAGE" in deploy_script
     assert "sensor-ingestion.yaml" in deploy_script
 
