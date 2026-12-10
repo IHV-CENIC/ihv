@@ -29,10 +29,11 @@ directory, an unsafe path, a link, or a special file stops the copy.
 
 The worker first copies new or changed files. It then captures the complete current source
 inventory. It reuses each stored proof whose source file and destination file keep the same
-identity: size, modification time, change time, and inode. For every other file, it calculates
-the SHA-256 checksum of the source file, reads the destination file, and compares the checksum.
-It repairs missing or different files through a separate retained version directory for each
-pass, then verifies those files again.
+identity: size, modification time, change time, and inode. It reads the East identities with 32
+workers, because each uncached read waits for one round trip across the country. For every
+other file, it calculates the SHA-256 checksum of the source file, reads the destination file,
+and compares the checksum. It repairs missing or different files through a separate retained
+version directory for each pass, then verifies those files again.
 
 If West changes during verification, the worker keeps proofs for the unchanged files. It checks
 additions and replacements in the next pass. Without a verification relay, a batch reads the

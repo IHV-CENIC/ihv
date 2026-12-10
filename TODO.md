@@ -30,6 +30,15 @@ done.
         the manual run after batch 6 saved its proofs, and held the CronJob schedule. The new
         manual run `ihv-data-mirror-east-manual-1210` started at 07:16 UTC.
         [Switch](tmp/tasks/dev/backup-retries-1210/README.md#east-switch)
+  - [x] Read East file identities with 32 workers, not 8, in the proof load, the proof record
+        after each batch, and the East reader. The proof load took 26.8 of the 48 minutes
+        before the first batch of each writer attempt. A probe read 120 East identities each
+        second with 8 workers and 390 to 510 with 32.
+        [Identity reads](tmp/tasks/dev/backup-retries-1210/README.md#east-identity-reads)
+  - [ ] Build the mirror image with the 32 identity workers and pin it on the East writer and
+        reader with a guarded CronJob patch. Change the image test in `resume-cron.json` in the
+        same step, so the watcher can still unsuspend the CronJob. Then record the proof load
+        time of the next run.
   - [WAIT] Record the startup time, the batch times, and the gaps between batches of
     `ihv-data-mirror-east-manual-1210`. Expect the walk in about 4 minutes and batches of at
     most about 30 minutes. A watcher unsuspends the CronJob with a guarded patch when the run

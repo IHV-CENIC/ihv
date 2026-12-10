@@ -33,7 +33,6 @@ else:
 STORE = f"{verification.CONTROL}/proofs.jsonl"
 _HEADER = b'{"schema":1}\n'
 _MAX_LINE_BYTES = 65536
-_METADATA_WORKERS = 8
 
 type _Proof = tuple[str, str, verification.Fingerprint, bytes]
 
@@ -90,8 +89,10 @@ def _current(
     def keep(proof: _Proof) -> _Proof | None:
         return proof if _destination_identity(destination, proof[0]) == proof[2] else None
 
-    with ThreadPoolExecutor(max_workers=_METADATA_WORKERS) as workers:
-        checked = workers.map(keep, _stored(store, files), buffersize=_METADATA_WORKERS * 8)
+    with ThreadPoolExecutor(max_workers=verification.EAST_METADATA_WORKERS) as workers:
+        checked = workers.map(
+            keep, _stored(store, files), buffersize=verification.EAST_METADATA_WORKERS * 8
+        )
         yield from (proof for proof in checked if proof is not None)
 
 
@@ -148,11 +149,14 @@ def record_proofs(
     """
     names = sorted(proofs)
     fd = os.open(destination / STORE, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
-    with os.fdopen(fd, "ab") as output, ThreadPoolExecutor(_METADATA_WORKERS) as workers:
+    with (
+        os.fdopen(fd, "ab") as output,
+        ThreadPoolExecutor(verification.EAST_METADATA_WORKERS) as workers,
+    ):
         identities = workers.map(
             lambda name: _destination_identity(destination, name),
             names,
-            buffersize=_METADATA_WORKERS * 8,
+            buffersize=verification.EAST_METADATA_WORKERS * 8,
         )
         for name, identity in zip(names, identities, strict=True):
             # A file that changed after its comparison gets no proof.

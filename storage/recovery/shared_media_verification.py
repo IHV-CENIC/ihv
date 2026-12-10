@@ -68,7 +68,10 @@ type PairedProof = tuple[InventoryRow, ProofRow, ProofRow]
 
 # A supported filesystem path is bounded. This leaves room for JSON escapes.
 _MAX_RECORD_BYTES = 65536
-_EAST_METADATA_WORKERS = 8
+# A West Pod waits one round trip across the country for each East file identity that its
+# client does not cache. On December 10 a probe read 120 identities each second with 8
+# workers and 390 to 510 with 32. With 64 workers the rate varied from 460 to 800.
+EAST_METADATA_WORKERS = 32
 
 
 @dataclass(frozen=True)
@@ -265,7 +268,7 @@ def merge_proofs(
     try:
         with (
             ExitStack() as stack,
-            ThreadPoolExecutor(max_workers=_EAST_METADATA_WORKERS) as workers,
+            ThreadPoolExecutor(max_workers=EAST_METADATA_WORKERS) as workers,
             NamedTemporaryFile(
                 mode="w",
                 encoding="utf-8",
@@ -301,7 +304,7 @@ def merge_proofs(
             checked = workers.map(
                 partial(_check_destination, destination_root),
                 paired,
-                buffersize=_EAST_METADATA_WORKERS,
+                buffersize=EAST_METADATA_WORKERS,
             )
             current_rows = _inventory(_lines(stack.enter_context(_read(current))))
             for row in _actions(checked, current_rows):
@@ -537,9 +540,9 @@ def _reader_fingerprints(
             yield name, _identity(root, name)
         return
 
-    with ThreadPoolExecutor(max_workers=_EAST_METADATA_WORKERS) as workers:
+    with ThreadPoolExecutor(max_workers=EAST_METADATA_WORKERS) as workers:
         checks = workers.map(
-            partial(_identity, root), expected, buffersize=_EAST_METADATA_WORKERS
+            partial(_identity, root), expected, buffersize=EAST_METADATA_WORKERS
         )
         yield from zip(expected, checks, strict=True)
 

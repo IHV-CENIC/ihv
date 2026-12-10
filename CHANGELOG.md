@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- Read East file identities with 32 workers, not 8. The West writer waits one round trip across
+  the country for each uncached East identity, so its proof load took 26.8 of the 48 minutes
+  before the first batch. A read-only probe read 120 identities each second with 8 workers and
+  390 to 510 with 32. One setting, `EAST_METADATA_WORKERS`, now serves the proof load, the
+  proof record after each batch, and the East reader.
+  [Identity reads](tmp/tasks/dev/backup-retries-1210/README.md#east-identity-reads)
 - Give Milesight downlink exchanges one owner in `sensors/chirpstack/downlink_exchange.py`. It
   refuses a device with queued downlinks and opens the event stream before the enqueue. It
   feeds the stream to a capture until the capture is done. Before, the EM500 status probe, the
