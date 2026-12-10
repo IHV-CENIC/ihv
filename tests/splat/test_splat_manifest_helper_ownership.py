@@ -25,7 +25,6 @@ def test_manifest_helpers_have_disjoint_rendering_and_cluster_ownership() -> Non
         "apply_staged_k8s_manifest",
         "apply_rendered_k8s_manifest",
         "apply_file_configmap",
-        "create_immutable_file_configmap",
         "create_rendered_k8s_manifest",
         "delete_k8s_job_if_present",
         "run_staged_k8s_job",

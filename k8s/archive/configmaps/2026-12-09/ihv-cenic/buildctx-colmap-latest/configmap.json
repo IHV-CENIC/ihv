@@ -1,0 +1,21 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-04-04T17:52:47Z",
+  "immutable": false,
+  "keys": [
+    {
+      "bytes": 12014,
+      "field": "binaryData",
+      "file": "files/context.tgz",
+      "git_blob": "e1833ed7d3e75d8f967f5c15852e38fba8204e4b",
+      "key": "context.tgz",
+      "kind": "code",
+      "sha256": "df4db5640a7a6ebfeee382f5ec0f808fce7982e869d1dbf1110fcde5a0e06bb3"
+    }
+  ],
+  "labels": {},
+  "name": "buildctx-colmap-latest",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

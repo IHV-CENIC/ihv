@@ -1,16 +1,22 @@
 # Build-context upload Job: stages a build tarball into S3 for in-cluster Kaniko builds.
+# splat/scripts/upload_buildctx_from_archive.sh attaches to the container and sends the tarball
+# on stdin. The container uploads the tarball only when its SHA-256 checksum matches.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: __BUILD_CONTEXT_JOB_NAME__
 spec:
   backoffLimit: 0
+  # Stop a Pod that never receives its tarball.
+  activeDeadlineSeconds: 900
   template:
     spec:
       restartPolicy: Never
       containers:
         - name: upload
           image: __BUILD_CONTEXT_UPLOAD_IMAGE__
+          stdin: true
+          stdinOnce: true
           resources:
             requests:
               cpu: "__BUILD_CONTEXT_UPLOAD_CPU__"
@@ -26,26 +32,24 @@ spec:
               value: __S3_CONTEXT_BUCKET__
             - name: S3_CONTEXT_KEY
               value: __S3_CONTEXT_KEY__
-            - name: BUILD_CONTEXT_ARCHIVE_PATH
-              value: "__BUILD_CONTEXT_MOUNT_PATH__/__BUILD_CONTEXT_ARCHIVE_KEY__"
+            - name: BUILD_CONTEXT_SHA256
+              value: __BUILD_CONTEXT_SHA256__
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
           command: ["sh", "-c"]
           args:
             - >-
               set -eu;
+              cat >/context/context.tgz;
+              echo "${BUILD_CONTEXT_SHA256}  /context/context.tgz" | sha256sum -c -;
               endpoint_args="";
               if [ -n "${S3_ENDPOINT_URL:-}" ]; then endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"; fi;
-              aws ${endpoint_args} s3 cp "${BUILD_CONTEXT_ARCHIVE_PATH}" "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}";
+              aws ${endpoint_args} s3 cp /context/context.tgz "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}";
               echo OK >&2
           volumeMounts:
             - name: context
-              mountPath: __BUILD_CONTEXT_MOUNT_PATH__
-              readOnly: true
+              mountPath: /context
       volumes:
         - name: context
-          configMap:
-            name: __BUILD_CONTEXT_CONFIGMAP_NAME__
-            items:
-              - key: __BUILD_CONTEXT_ARCHIVE_KEY__
-                path: __BUILD_CONTEXT_ARCHIVE_KEY__
+          emptyDir:
+            sizeLimit: 1Gi

@@ -42,7 +42,7 @@ def uploader(tmp_path: Path) -> tuple[list[str], dict[str, str], Path]:
     write_executable(
         bin_dir / "kubectl",
         f"#!{sys.executable}\n"
-        + """import base64, json, os, sys, time
+        + """import hashlib, json, os, sys, time
 from pathlib import Path
 import yaml
 args = sys.argv[1:]
@@ -50,52 +50,44 @@ state = Path(os.environ['STATE'])
 with (state / ('calls-' + str(os.getpid()))).open('w') as log:
     json.dump(args, log)
 args = args[2:]
-if args[:2] == ['create', 'configmap']:
-    source = next(a.split('=', 1)[1] for a in args if a.startswith('--from-file='))
-    key, filename = source.split('=', 1)
-    obj = {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {'name': args[2]},
-           'binaryData': {key: base64.b64encode(Path(filename).read_bytes()).decode()}}
-    if '--dry-run=client' in args:
-        print(yaml.safe_dump(obj))
-        sys.exit(0)
-elif args[0] in ('create', 'apply'):
-    filename = args[args.index('-f') + 1]
-    obj = yaml.safe_load(sys.stdin.read() if filename == '-' else Path(filename).read_text())
-elif args[0] == 'delete':
-    assert args[1] == 'configmap'
-    (state / ('ConfigMap-' + args[2])).unlink(missing_ok=True)
-    sys.exit(0)
-elif args[0] == 'wait':
+if args[0] == 'create':
+    obj = yaml.safe_load(sys.stdin.read())
+    path = state / (obj['kind'] + '-' + obj['metadata']['name'])
+    try:
+        with path.open('x') as output:
+            json.dump(obj, output)
+    except FileExistsError:
+        raise SystemExit('AlreadyExists')
+elif args[0] == 'wait' and 'ready' in args[1]:
     (state / ('waiting-' + os.environ['RUN'])).touch()
     end = time.monotonic() + 5
     while len(list(state.glob('waiting-*'))) < int(os.environ.get('CONCURRENT', '1')):
         if time.monotonic() > end:
             sys.exit(8)
         time.sleep(.01)
-    job = json.loads((state / ('Job-' + args[-1].split('/')[-1])).read_text())
-    name = job['spec']['template']['spec']['volumes'][0]['configMap']['name']
-    cm = json.loads((state / ('ConfigMap-' + name)).read_text())
-    actual = base64.b64decode(next(iter(cm['binaryData'].values())))
-    if actual != Path(os.environ['ARCHIVE_PATH']).read_bytes():
+elif args[0] == 'attach':
+    assert args[1] == '-i' and args[3:] == ['-c', 'upload'], args
+    name = args[2].split('/')[-1]
+    job = json.loads((state / ('Job-' + name)).read_text())
+    (container,) = job['spec']['template']['spec']['containers']
+    env = {item['name']: item['value'] for item in container['env']}
+    data = sys.stdin.buffer.read()
+    if hashlib.sha256(data).hexdigest() != env['BUILD_CONTEXT_SHA256']:
         sys.exit(9)
-    sys.exit(0)
+    (state / ('Attached-' + name)).write_bytes(data)
+elif args[0] == 'wait':
+    if not (state / ('Attached-' + args[-1].split('/')[-1])).exists():
+        sys.exit(10)
 elif args[0] == 'logs':
     print('upload complete')
-    sys.exit(0)
 else:
     raise SystemExit('unsupported kubectl command')
-path = state / (obj['kind'] + '-' + obj['metadata']['name'])
-try:
-    with path.open('w' if args[0] == 'apply' else 'x') as output:
-        json.dump(obj, output)
-except FileExistsError:
-    raise SystemExit('AlreadyExists')
 """,
     )
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith("BUILD_CONTEXT_") and key not in ("JOB_NAME", "CONFIGMAP_NAME")
+        if not key.startswith("BUILD_CONTEXT_") and key != "JOB_NAME"
     }
     env.update(
         PATH=f"{bin_dir}:{env['PATH']}",
@@ -114,15 +106,16 @@ except FileExistsError:
 def test_default_uploads_keep_each_archive_during_overlap(
     uploader: tuple[list[str], dict[str, str], Path], tmp_path: Path
 ) -> None:
-    """Retain old resources and isolate different archives and repeated archives."""
+    """Retain an old Job and stream each overlapping archive to its own new Job."""
     command, env, state = uploader
     prior = b'{"retained": true}'
-    for kind, name in (("Job", "upload-buildctx"), ("ConfigMap", "buildctx-latest")):
-        (state / f"{kind}-{name}").write_bytes(prior)
+    (state / "Job-upload-buildctx").write_bytes(prior)
+    archives = []
     processes = []
     for index in range(4):
         archive = tmp_path / f"archive-{index}.tgz"
         archive.write_bytes(b"first archive\x00" if index < 2 else b"second archive\xff")
+        archives.append(archive)
         processes.append(
             subprocess.Popen(
                 command,
@@ -134,42 +127,29 @@ def test_default_uploads_keep_each_archive_during_overlap(
         )
     results = [(p.communicate(timeout=15), p.returncode) for p in processes]
     assert all(code == 0 for _, code in results), results
-    jobs = [json.loads(p.read_text()) for p in state.glob("Job-*") if p.read_bytes() != prior]
+    jobs = [p for p in state.glob("Job-*") if p.read_bytes() != prior]
     assert len(jobs) == 4
-    names = [
-        job["spec"]["template"]["spec"]["volumes"][0]["configMap"]["name"] for job in jobs
-    ]
-    assert len(set(names)) == 4
-    assert all(not (state / f"ConfigMap-{name}").exists() for name in names)
-    for kind, name in (("Job", "upload-buildctx"), ("ConfigMap", "buildctx-latest")):
-        assert (state / f"{kind}-{name}").read_bytes() == prior
+    assert (state / "Job-upload-buildctx").read_bytes() == prior
+    received = sorted(p.read_bytes() for p in state.glob("Attached-*"))
+    assert received == sorted(archive.read_bytes() for archive in archives)
     calls = [json.loads(p.read_text()) for p in state.glob("calls-*")]
-    assert sorted(call[4] for call in calls if call[2:4] == ["delete", "configmap"]) == sorted(
-        names
-    )
-    assert not any("apply" in call for call in calls)
+    assert not any("configmap" in call or "apply" in call for call in calls)
 
 
-@pytest.mark.parametrize("conflict", ["ConfigMap", "Job"])
 @pytest.mark.parametrize("legacy", [False, True])
 def test_custom_name_conflict_preserves_existing_resource(
     uploader: tuple[list[str], dict[str, str], Path],
     tmp_path: Path,
-    conflict: str,
     legacy: bool,
 ) -> None:
-    """Reject a conflicting caller-selected name without replacing it or waiting."""
+    """Reject a conflicting caller-selected Job name without replacing it or attaching."""
     command, env, state = uploader
     archive = tmp_path / "archive.tgz"
     archive.write_bytes(b"new context")
     prior = b'{"retained": true}'
-    existing = state / f"{conflict}-chosen"
+    existing = state / "Job-chosen"
     existing.write_bytes(prior)
-    names = (
-        {"JOB_NAME": "chosen", "CONFIGMAP_NAME": "chosen"}
-        if legacy
-        else {"BUILD_CONTEXT_JOB_NAME": "chosen", "BUILD_CONTEXT_CONFIGMAP_NAME": "chosen"}
-    )
+    names = {"JOB_NAME": "chosen"} if legacy else {"BUILD_CONTEXT_JOB_NAME": "chosen"}
     proc = subprocess.run(
         command,
         env=env | names | {"ARCHIVE_PATH": str(archive)},
@@ -180,4 +160,4 @@ def test_custom_name_conflict_preserves_existing_resource(
     assert proc.returncode != 0
     assert "AlreadyExists" in proc.stderr
     assert existing.read_bytes() == prior
-    assert not list(state.glob("waiting-*"))
+    assert not list(state.glob("waiting-*")) and not list(state.glob("Attached-*"))

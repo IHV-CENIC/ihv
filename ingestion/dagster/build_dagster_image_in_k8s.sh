@@ -26,7 +26,7 @@ set -euo pipefail
 #   4. Upload that tarball to s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY_PREFIX}/...
 #      with splat/scripts/upload_buildctx_from_archive.sh. The upload helper defaults to
 #      BUILD_CONTEXT_UPLOAD_MODE=auto, which first tries local aws CLI credentials loaded from
-#      the Kubernetes S3 Secret, then falls back to the historical upload-buildctx Job.
+#      the Kubernetes S3 Secret, then streams the archive to the upload-buildctx Job.
 #   5. Render splat/k8s/jobs/build-train-image.job.yaml as a Kaniko build plus archive-publisher
 #      Job. Kaniko writes an image tarball to an emptyDir, and the shared publisher pushes it to
 #      GitLab using the registry dockerconfig Secret.

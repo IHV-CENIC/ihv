@@ -129,7 +129,6 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         STORAGE_LOAD_K8S_SECRET="0",
         SECRET_SOURCE_NAMESPACE="scene-resource-test",
         GPU_PREFLIGHT_ENABLED="0",
-        SUBMIT_BUILDCTX_UPLOAD_JOB="0",
         SCENE_CAPTURE_DIRECTORY=str(captured),
     )
     env.update(overrides or {})

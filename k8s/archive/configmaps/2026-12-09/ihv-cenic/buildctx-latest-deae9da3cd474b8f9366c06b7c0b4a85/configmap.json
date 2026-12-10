@@ -1,0 +1,21 @@
+{
+  "annotations": {},
+  "category": "unmounted",
+  "created": "2026-12-07T03:34:54Z",
+  "immutable": true,
+  "keys": [
+    {
+      "bytes": 12382,
+      "field": "binaryData",
+      "file": "files/context.tgz",
+      "git_blob": "34880b9230ec89a765a0dc3e9cb45335291c75b9",
+      "key": "context.tgz",
+      "kind": "code",
+      "sha256": "9e723c9d63c294c0e387a8bf33496ea70a4f951a34c83cac58376e688b190abb"
+    }
+  ],
+  "labels": {},
+  "name": "buildctx-latest-deae9da3cd474b8f9366c06b7c0b4a85",
+  "namespace": "ihv-cenic",
+  "users_at_archive": []
+}

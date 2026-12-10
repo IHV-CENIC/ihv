@@ -46,8 +46,6 @@ source "${here}/scene_gpu_preflight_manifest.sh"
 source "${here}/scene_gpu_preflight_execution.sh"
 # shellcheck source=./submit_scene_rendering.sh
 source "${here}/submit_scene_rendering.sh"
-# shellcheck source=./submit_scene_build_context.sh
-source "${here}/submit_scene_build_context.sh"
 # shellcheck source=./submit_scene_local_execution.sh
 source "${here}/submit_scene_local_execution.sh"
 # shellcheck source=./submit_scene_server_execution.sh
@@ -59,10 +57,6 @@ else
 fi
 load_scene_config
 load_storage_config
-if [[ -n "${BUILD_CONTEXT_CONFIG_PATH:-}" ]]; then
-	load_yaml_env "$BUILD_CONTEXT_CONFIG_PATH"
-fi
-load_yaml_env "${root}/configs/build_context.yaml"
 
 MODE="local"
 if [[ "${1:-}" == "--server" ]]; then
@@ -125,12 +119,6 @@ if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
 	image_pull_secrets_block=$'      imagePullSecrets:\n        - name: '"${IMAGE_PULL_SECRET_NAME}"$'\n'
 fi
 
-# Optional jobs:
-# - SUBMIT_BUILDCTX_UPLOAD_JOB=1: upload build context tarball to S3
-SUBMIT_BUILDCTX_UPLOAD_JOB="${SUBMIT_BUILDCTX_UPLOAD_JOB:-0}"
-if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" == "1" ]]; then
-    require_buildctx_upload_inputs
-fi
 if [[ -n "${COLMAP_CONFIG_SOURCE:-}" && ! -f "$COLMAP_CONFIG_SOURCE" ]]; then
     echo "COLMAP config source not found: $COLMAP_CONFIG_SOURCE" >&2
     exit 2

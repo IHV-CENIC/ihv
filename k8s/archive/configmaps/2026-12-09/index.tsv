@@ -56,3 +56,7 @@ unmounted	nrp-thingsboard	thingsboard-native-zookeeper	start-node.sh	zoo.cfg
 unmounted	nrp-thingsboard	timescaledb-patroni-tls-startup	run	-
 unmounted	ihv-cenic	sam3-jupyterhub-build-context	Dockerfile	-
 unmounted	ihv-cenic	nerfstudio-jupyterhub-build-context	Dockerfile	-
+unmounted	ihv-cenic	buildctx-colmap-latest	context.tgz	-
+unmounted	ihv-cenic	buildctx-latest	context.tgz	-
+unmounted	ihv-cenic	buildctx-latest-deae9da3cd474b8f9366c06b7c0b4a85	context.tgz	-
+unmounted	ihv-cenic	buildctx-trainer-cu118	context.tgz	-

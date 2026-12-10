@@ -10,7 +10,6 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
   checked-in scene YAML values over stale exported shell defaults unless we set
   `SCENE_CONFIG_OVERRIDE=0` explicitly
 - `submit_scene_rendering.sh`: own common and mode-specific manifest placeholder rendering
-- `submit_scene_build_context.sh`: validate and submit the optional build-context upload Job
 - `submit_scene_local_execution.sh`: own render-only and direct local stage-Job execution
 - `submit_scene_server_execution.sh`: own delegated scene-runner preflight, apply, and tracking
 
@@ -103,36 +102,33 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
   under the top-level `splat/` path that S3 build-context mode requires
 - `stage_colmap_context.sh`: own source staging for both local archives and native COLMAP
   builds. Require an empty destination and preserve unrelated staging files
-- `upload_buildctx_from_archive.sh`: upload a caller-supplied tarball with the checked-in
-  `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball. After a
-  successful upload Job, the script removes its temporary default ConfigMap. Custom names and
-  failed uploads retain their ConfigMaps
+- `upload_buildctx_from_archive.sh`: upload a caller-supplied tarball with the local AWS CLI or
+  the checked-in `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball.
+  The Job receives the tarball on stdin through `kubectl attach` and uploads it only when its
+  SHA-256 checksum matches. No ConfigMap holds the tarball
 
-Archive uploads and scene submission share defaults from `../configs/build_context.yaml`. Set
+Archive uploads read defaults from `../configs/build_context.yaml`. Set
 `BUILD_CONTEXT_CONFIG_PATH` to a partial YAML profile with an `env` mapping. Exported values
 take precedence over that profile and the checked-in defaults. The archive uploader also reads
-`../configs/build_context_archive.yaml` for its historical namespace and S3 defaults. Scene
-submission keeps its existing scene and storage selection. A missing scene destination still
-fails before upload.
+`../configs/build_context_archive.yaml` for its historical namespace and S3 defaults.
 
 | Settings                                                                                | Effect                                                          |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `BUILD_CONTEXT_JOB_NAME`, `BUILD_CONTEXT_CONFIGMAP_NAME`                                | Select the upload Job and archive ConfigMap.                    |
+| `BUILD_CONTEXT_JOB_NAME`                                                                | Select the upload Job.                                          |
 | `BUILD_CONTEXT_UPLOAD_IMAGE`, `BUILD_CONTEXT_UPLOAD_CPU`, `BUILD_CONTEXT_UPLOAD_MEMORY` | Select the upload image and equal resource requests and limits. |
-| `BUILD_CONTEXT_ARCHIVE_KEY`, `BUILD_CONTEXT_MOUNT_PATH`                                 | Select the mounted archive name and directory.                  |
 | `BUILD_CONTEXT_UPLOAD_TIMEOUT`                                                          | Set the archive uploader's Kubernetes wait deadline.            |
 | `LOCAL_S3_ENDPOINT_URL`, `AWS_DEFAULT_REGION`                                           | Set local AWS endpoint fallback and region.                     |
 | `BUILD_CONTEXT_MULTIPART_THRESHOLD`, `BUILD_CONTEXT_MULTIPART_CHUNKSIZE`                | Set local AWS multipart sizes.                                  |
 
-The archive uploader adds a unique suffix to the shared defaults `upload-buildctx` and
-`buildctx-latest` for each Kubernetes upload. Each archive ConfigMap is immutable. The uploader
-creates both resources and retains them after success or failure. It never replaces an existing
-resource. Concurrent callers must select distinct S3 object keys if their archives differ.
+The archive uploader adds a unique suffix to the default Job name `upload-buildctx` for each
+Kubernetes upload. It creates the Job and keeps it after a completed upload. When the Job does
+not start or the stream fails, the uploader deletes the Job, because a Job without its tarball
+can only fail at its deadline. The uploader never replaces an existing Job. Concurrent callers
+must select distinct S3 object keys if their archives differ.
 
-Custom `BUILD_CONTEXT_JOB_NAME` and `BUILD_CONTEXT_CONFIGMAP_NAME` values select exact names.
-The archive uploader also retains `JOB_NAME` and `CONFIGMAP_NAME` as exact resource-name
-overrides. An existing custom name causes an error. Scene submission uses the shared
-`BUILD_CONTEXT_*` names in both local and server modes and keeps its existing lifecycle.
+A custom `BUILD_CONTEXT_JOB_NAME` value selects an exact name. The archive uploader also
+retains `JOB_NAME` as an exact name override. An existing custom name causes an error. Scene
+submission does not upload build contexts. Run the archive uploader first.
 
 ## Image build helpers
 
@@ -257,9 +253,9 @@ server runner keeps its existing upload behavior.
 - `k8s/jobs/push-image-from-pod.job.yaml`: relay an existing `/workspace/image.tar` from a
   source pod into a separate in-cluster skopeo push job, paired with
   `k8s/rbac/push-image-from-pod.rbac.yaml`
-- `k8s/jobs/upload-buildctx.job.yaml`: upload the build context tarball to S3 for the S3
-  in-cluster build mode. Use it when repo-clone auth is unavailable or when we select
-  `BUILD_CONTEXT_SOURCE=s3`
+- `k8s/jobs/upload-buildctx.job.yaml`: upload the build context tarball that
+  `upload_buildctx_from_archive.sh` streams on stdin to S3 for the S3 in-cluster build mode.
+  Use it when repo-clone auth is unavailable or when we select `BUILD_CONTEXT_SOURCE=s3`
 
 ## GPU smoke tests
 

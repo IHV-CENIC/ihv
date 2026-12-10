@@ -104,15 +104,6 @@ build_scene_render_placeholder_pairs_common() {
 		EXPORT_POINT_CLOUD "${EXPORT_POINT_CLOUD:-1}"
 		EXPORT_GAUSSIAN_SPLAT "${EXPORT_GAUSSIAN_SPLAT:-1}"
 		EXPORT_VIDEO "${EXPORT_VIDEO:-0}"
-		BUILD_CONTEXT_JOB_NAME "${BUILD_CONTEXT_JOB_NAME}"
-		BUILD_CONTEXT_CONFIGMAP_NAME "${BUILD_CONTEXT_CONFIGMAP_NAME}"
-		BUILD_CONTEXT_UPLOAD_IMAGE "${BUILD_CONTEXT_UPLOAD_IMAGE}"
-		BUILD_CONTEXT_UPLOAD_CPU "${BUILD_CONTEXT_UPLOAD_CPU}"
-		BUILD_CONTEXT_UPLOAD_MEMORY "${BUILD_CONTEXT_UPLOAD_MEMORY}"
-		BUILD_CONTEXT_ARCHIVE_KEY "${BUILD_CONTEXT_ARCHIVE_KEY}"
-		BUILD_CONTEXT_MOUNT_PATH "${BUILD_CONTEXT_MOUNT_PATH}"
-		S3_CONTEXT_BUCKET "${S3_CONTEXT_BUCKET:-}"
-		S3_CONTEXT_KEY "${S3_CONTEXT_KEY:-}"
 	)
 }
 
@@ -242,7 +233,6 @@ stage_submit_scene_manifests_for_mode() {
 			"${root}/k8s/jobs/colmap-sfm.job.yaml" "colmap-sfm.job.yaml"
 			"${root}/k8s/jobs/train-3dgs.job.yaml" "train-3dgs.job.yaml"
 			"${root}/k8s/jobs/upload.job.yaml" "upload.job.yaml"
-			"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
 		)
 		;;
 	server)
@@ -251,7 +241,6 @@ stage_submit_scene_manifests_for_mode() {
 		manifest_pairs=(
 			"${root}/k8s/rbac/scene-runner.rbac.yaml" "rbac.yaml"
 			"${root}/k8s/jobs/scene-runner.job.yaml" "runner.yaml"
-			"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
 		)
 		;;
 	*)

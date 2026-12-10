@@ -73,10 +73,6 @@ prepare_local_scene_job_state() {
 	SCENE_LOCAL_COLMAP_JOB="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
 	SCENE_LOCAL_TRAIN_JOB="train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
 	SCENE_LOCAL_UPLOAD_JOB="upload-${SCENE_ID_K8S}-${RUN_ID_K8S}"
-	SCENE_LOCAL_BUILDCTX_JOB=""
-	if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" == "1" ]]; then
-		SCENE_LOCAL_BUILDCTX_JOB="$(_buildctx_upload_job_name)" || return $?
-	fi
 }
 
 # submit_local_scene_pipeline_jobs applies storage and submits every enabled local stage.
@@ -109,12 +105,6 @@ submit_local_scene_pipeline_jobs() {
 		"${tmpdir}/train-3dgs.job.yaml" \
 		"$namespace" \
 		"$SCENE_LOCAL_TRAIN_JOB" \
-		"$SCENE_LOCAL_JOB_WAIT_MODE"
-
-	submit_optional_buildctx_upload_job \
-		"local" \
-		"$namespace" \
-		"$SCENE_LOCAL_BUILDCTX_JOB" \
 		"$SCENE_LOCAL_JOB_WAIT_MODE"
 }
 

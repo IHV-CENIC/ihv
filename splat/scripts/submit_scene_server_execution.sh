@@ -79,8 +79,6 @@ submit_server_scene_runner() {
     fi
     apply_server_scene_manifests "$namespace"
 
-	submit_optional_buildctx_upload_job "server" "$namespace"
-
 	echo "Submitted scene runner job (server-side)." >&2
 	print_scene_runner_tracking_instructions "$namespace" "$job_name"
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -182,7 +183,7 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
 def test_upload_buildctx_job_uses_isolated_configuration(
     tmp_path: Path, tenant: str, upload_mode: str, scenario: str
 ) -> None:
-    """Apply, wait, and log the selected Job and mount its selected archive ConfigMap."""
+    """Create the selected Job, stream the archive to it, then wait for and log the Job."""
     temp_repo = tmp_path / "repo"
     scripts_dir = temp_repo / "splat/scripts"
     scripts_dir.mkdir(parents=True)
@@ -206,6 +207,7 @@ def test_upload_buildctx_job_uses_isolated_configuration(
     archive.write_bytes(b"synthetic build context")
     log = tmp_path / "kubectl.jsonl"
     manifest = tmp_path / "manifest.yaml"
+    attached = tmp_path / "attached.tgz"
     profile = tmp_path / "profile.yaml"
     profile.write_text(
         yaml.safe_dump(
@@ -216,13 +218,10 @@ def test_upload_buildctx_job_uses_isolated_configuration(
                     "S3_CONTEXT_KEY": f"contexts/{tenant}.tgz",
                     "S3_SECRET_NAME": f"{tenant}-s3",
                     "BUILD_CONTEXT_JOB_NAME": f"{tenant}-upload",
-                    "BUILD_CONTEXT_CONFIGMAP_NAME": f"{tenant}-archive",
                     "BUILD_CONTEXT_UPLOAD_IMAGE": f"example.invalid/{tenant}/aws:review",
                     "BUILD_CONTEXT_UPLOAD_CPU": "100m",
                     "BUILD_CONTEXT_UPLOAD_MEMORY": "128Mi",
                     "BUILD_CONTEXT_UPLOAD_TIMEOUT": "47s",
-                    "BUILD_CONTEXT_ARCHIVE_KEY": "bundle.tgz",
-                    "BUILD_CONTEXT_MOUNT_PATH": "/input",
                 }
             }
         )
@@ -237,16 +236,10 @@ def test_upload_buildctx_job_uses_isolated_configuration(
         "args=sys.argv[1:]\n"
         "with Path(os.environ['KUBECTL_LOG']).open('a') as log:\n"
         "    log.write(json.dumps(args)+'\\n')\n"
-        "if 'configmap' in args:\n"
-        "    print('apiVersion: v1\\nkind: ConfigMap')\n"
-        "elif 'create' in args:\n"
-        "    path=args[args.index('-f')+1]\n"
-        "    if path=='-':\n"
-        "        content = sys.stdin.read()\n"
-        "        if 'kind: Job' in content:\n"
-        "            Path(os.environ['MANIFEST']).write_text(content)\n"
-        "    else:\n"
-        "        Path(os.environ['MANIFEST']).write_text(Path(path).read_text())\n"
+        "if 'create' in args:\n"
+        "    Path(os.environ['MANIFEST']).write_text(sys.stdin.read())\n"
+        "elif 'attach' in args:\n"
+        "    Path(os.environ['ATTACHED']).write_bytes(sys.stdin.buffer.read())\n"
         "elif 'wait' in args:\n"
         "    raise SystemExit(int(os.environ.get('WAIT_EXIT', '0')))\n"
         "elif 'logs' in args:\n"
@@ -261,7 +254,6 @@ def test_upload_buildctx_job_uses_isolated_configuration(
         "S3_SECRET_NAME",
         "S3_CONTEXT_BUCKET",
         "S3_CONTEXT_KEY",
-        "CONFIGMAP_NAME",
         "JOB_NAME",
     ):
         env.pop(key, None)
@@ -273,16 +265,15 @@ def test_upload_buildctx_job_uses_isolated_configuration(
         PATH=f"{bin_dir}:{env['PATH']}",
         KUBECTL_LOG=str(log),
         MANIFEST=str(manifest),
+        ATTACHED=str(attached),
         AWS_ACCESS_KEY_ID="synthetic-key",
         AWS_SECRET_ACCESS_KEY="synthetic-secret",
         S3_ENDPOINT_URL="https://example.invalid",
     )
     job_name = f"{tenant}-upload"
-    configmap_name = f"{tenant}-archive"
     if scenario == "legacy":
         job_name = f"{tenant}-legacy-upload"
-        configmap_name = f"{tenant}-legacy-archive"
-        env.update(JOB_NAME=job_name, CONFIGMAP_NAME=configmap_name)
+        env.update(JOB_NAME=job_name)
     if scenario == "wait-failure":
         env["WAIT_EXIT"] = "7"
     proc = subprocess.run(
@@ -298,10 +289,8 @@ def test_upload_buildctx_job_uses_isolated_configuration(
     pod = job["spec"]["template"]["spec"]
     container = pod["containers"][0]
     assert job["metadata"]["name"] == job_name
-    assert pod["volumes"][0]["configMap"] == {
-        "name": configmap_name,
-        "items": [{"key": "bundle.tgz", "path": "bundle.tgz"}],
-    }
+    assert pod["volumes"] == [{"name": "context", "emptyDir": {"sizeLimit": "1Gi"}}]
+    assert container["stdin"] is True and container["stdinOnce"] is True
     assert container["image"] == f"example.invalid/{tenant}/aws:review"
     assert container["resources"] == {
         "requests": {"cpu": "100m", "memory": "128Mi"},
@@ -311,25 +300,34 @@ def test_upload_buildctx_job_uses_isolated_configuration(
     values = {item["name"]: item["value"] for item in container["env"]}
     assert values["S3_CONTEXT_BUCKET"] == f"{tenant}-bucket"
     assert values["S3_CONTEXT_KEY"] == f"contexts/{tenant}.tgz"
-    assert values["BUILD_CONTEXT_ARCHIVE_PATH"] == "/input/bundle.tgz"
+    assert values["BUILD_CONTEXT_SHA256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+    namespace = ["-n", f"{tenant}-namespace"]
     calls = [json.loads(line) for line in log.read_text().splitlines()]
-    assert all(call[:2] == ["-n", f"{tenant}-namespace"] for call in calls)
-    assert not any("delete" in call or "apply" in call for call in calls)
-    assert [call for call in calls if "wait" in call] == [
-        [
-            "-n",
-            f"{tenant}-namespace",
-            "wait",
-            "--for=condition=complete",
-            "--timeout=47s",
-            f"job/{job_name}",
-        ]
-    ]
-    assert [call for call in calls if "logs" in call] == (
-        []
-        if scenario == "wait-failure"
-        else [["-n", f"{tenant}-namespace", "logs", f"job/{job_name}", "--tail=50"]]
-    )
-    assert ("Uploaded " in proc.stdout) == (scenario != "wait-failure")
-    assert any(f"--from-file=bundle.tgz={archive}" in call for call in calls)
+    assert all(call[:2] == namespace for call in calls)
+    assert not any("apply" in call or "configmap" in call for call in calls)
+    issued = {
+        verb: [call for call in calls if verb in call]
+        for verb in ("delete", "wait", "attach", "logs")
+    }
+    ready = [*namespace, "wait", "--for=jsonpath={.status.ready}=1", "--timeout=47s"]
+    complete = [*namespace, "wait", "--for=condition=complete", "--timeout=47s"]
+    if scenario == "wait-failure":
+        # A Job that never received its archive is removed before it reaches its deadline.
+        assert issued == {
+            "delete": [[*namespace, "delete", "job", job_name, "--wait=false"]],
+            "wait": [[*ready, f"job/{job_name}"]],
+            "attach": [],
+            "logs": [],
+        }
+        assert not attached.exists()
+        assert "Uploaded " not in proc.stdout
+    else:
+        assert issued == {
+            "delete": [],
+            "wait": [[*ready, f"job/{job_name}"], [*complete, f"job/{job_name}"]],
+            "attach": [[*namespace, "attach", "-i", f"job/{job_name}", "-c", "upload"]],
+            "logs": [[*namespace, "logs", f"job/{job_name}", "--tail=50"]],
+        }
+        assert attached.read_bytes() == archive.read_bytes()
+        assert "Uploaded " in proc.stdout
     assert ("Falling back" in proc.stderr) == (upload_mode == "auto")

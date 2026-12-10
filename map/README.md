@@ -2205,8 +2205,8 @@ Prerequisites for that command:
 - Local `python3` is required. Local `aws` is optional in the default
   `BUILD_CONTEXT_UPLOAD_MODE=auto` path. When available, the upload helper reads S3 credentials
   from the Kubernetes Secret and uploads the context archive directly to the public NRP S3
-  endpoint. Set `BUILD_CONTEXT_UPLOAD_MODE=k8s` to force the historical in-cluster
-  `upload-buildctx` Job instead.
+  endpoint. Set `BUILD_CONTEXT_UPLOAD_MODE=k8s` to force the in-cluster `upload-buildctx` Job
+  instead. That Job receives the archive on stdin through `kubectl attach`.
 
 The image is built from [Dockerfile.dagster](../ingestion/dagster/k8s/Dockerfile.dagster) and
 carries ExifTool, ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s,

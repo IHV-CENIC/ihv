@@ -848,8 +848,10 @@ These templates are kept for manual runs and are **not** required for the main p
   - Optional placeholder: `__IMAGE_PULL_SECRET_NAME__` if using a private registry.
 
 - `splat/k8s/jobs/upload-buildctx.job.yaml`
-  - Purpose: upload a build context tarball to S3 for in-cluster Kaniko builds.
-  - Required placeholders: `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`.
+  - Purpose: upload a build context tarball to S3 for in-cluster Kaniko builds. The archive
+    uploader sends the tarball on stdin, and the Job checks its SHA-256 checksum first.
+  - Required placeholders: `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`,
+    `__BUILD_CONTEXT_SHA256__`.
 
 - `splat/k8s/jobs/push-image-from-pod.job.yaml`
   - Purpose: recover a completed `/workspace/image.tar` from a source pod into a separate

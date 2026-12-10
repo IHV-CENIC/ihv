@@ -339,12 +339,13 @@ done.
 
 ### Maintenance
 
-- [/] Move code out of the remaining live ConfigMaps. ConfigMaps carry only parameters, as the
-  Kubernetes ConfigMap guidance describes. The December 9 survey found 55 code ConfigMaps, and
-  two notebook build contexts held only a Dockerfile. All 57 are archived in
-  [k8s/archive/configmaps/2026-12-09/](k8s/archive/configmaps/2026-12-09/README.md). The 52
-  ConfigMaps outside Helm now hold only parameters or are gone.
-  [Inventory](tmp/tasks/dev/configmap-code-inventory-1209/README.md)
+- [x] Move code out of the remaining live ConfigMaps. ConfigMaps carry only parameters, as the
+      Kubernetes ConfigMap guidance describes. The December 9 survey found 55 code ConfigMaps.
+      Six more held build contexts: two notebook Dockerfiles and four `buildctx-*` archives.
+      All 61 are archived in
+      [k8s/archive/configmaps/2026-12-09/](k8s/archive/configmaps/2026-12-09/README.md). The 56
+      ConfigMaps outside Helm now hold only parameters or are gone.
+      [Inventory](tmp/tasks/dev/configmap-code-inventory-1209/README.md)
   - [x] Stop the CVAT chart from rendering its three Redis and ClickHouse script ConfigMaps,
         and remove the `CVAT_DATABASE_SCRIPTS_IMAGE` rollback.
   - [x] Stop the JupyterHub chart from rendering `jupyterhub_config.py` and `z2jh.py` into the
@@ -354,7 +355,7 @@ done.
   - [x] Build the code of the four repo sources into images: the Nerfstudio submit script, the
         regional S3 copy Job and its commands, the PostGIS writer guard, and the notebook build
         context sync.
-  - [ ] Stop the `k8s` upload mode of `splat/scripts/upload_buildctx_from_archive.sh` from
+  - [x] Stop the `k8s` upload mode of `splat/scripts/upload_buildctx_from_archive.sh` from
         putting a build-context archive into a ConfigMap. Archive and remove the four
         `buildctx-*` ConfigMaps that earlier uploads left in `ihv-cenic`.
 

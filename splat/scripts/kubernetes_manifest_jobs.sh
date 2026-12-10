@@ -90,19 +90,6 @@ apply_file_configmap() {
 		kubectl -n "$namespace" apply --server-side --force-conflicts -f - >/dev/null
 }
 
-# create_immutable_file_configmap creates an archive ConfigMap and rejects existing names.
-# Args: namespace, ConfigMap name, then kubectl create configmap file flags.
-create_immutable_file_configmap() {
-	local namespace="$1"
-	local configmap_name="$2"
-	shift 2
-
-	kubectl -n "$namespace" create configmap "$configmap_name" "$@" --dry-run=client -o yaml | {
-		cat
-		printf '\nimmutable: true\n'
-	} | kubectl -n "$namespace" create -f - >/dev/null
-}
-
 # create_rendered_k8s_manifest creates a rendered resource and rejects existing names.
 # Args: template path, namespace, then alternating placeholder names and values.
 create_rendered_k8s_manifest() {

@@ -27,6 +27,14 @@
 
 ## 2026-12-09
 
+- The `k8s` mode of `splat/scripts/upload_buildctx_from_archive.sh` no longer puts the
+  build-context archive into a ConfigMap. The uploader creates the upload Job with the SHA-256
+  checksum of the archive. Then it sends the archive to the container on stdin through
+  `kubectl attach`. The container uploads the archive to S3 only when the checksum matches. If
+  the attach fails, the uploader deletes its Job. The scene submitter loses its
+  `SUBMIT_BUILDCTX_UPLOAD_JOB` option, and `k8s/images/upload_buildctx_latest.yaml` is gone.
+  The four `buildctx-*` ConfigMaps in `ihv-cenic` are archived with the December 9 ConfigMaps
+  and removed. All 61 code ConfigMaps from December 9 are now archived.
 - Moved the YOLO, SAM3, and Nerfstudio notebook image builds onto the shared runtime builder as
   `yolo-notebook`, `sam3-notebook`, and `nerfstudio-notebook`. Each image has a source list in
   `notebooks/images/`, and the YOLO Dockerfile copies its notebooks by repository path. The

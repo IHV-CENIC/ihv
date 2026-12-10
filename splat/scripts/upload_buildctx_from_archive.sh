@@ -11,8 +11,9 @@
 #            default and is the preferred path for normal operator use.
 #   - local: Upload directly with the local aws CLI. Credentials are read from the Kubernetes
 #            S3 Secret when AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are not already set.
-#   - k8s:   Put the archive into an immutable ConfigMap and run
-#            splat/k8s/jobs/upload-buildctx.job.yaml inside the target namespace.
+#   - k8s:   Run splat/k8s/jobs/upload-buildctx.job.yaml inside the target namespace and send
+#            the archive to it on stdin through kubectl attach. The Job checks the SHA-256
+#            checksum of the archive before the upload.
 #
 # The local path rewrites in-cluster RGW endpoints such as rook service names to the public NRP
 # endpoint because laptop shells cannot reach cluster-internal service DNS. The Kubernetes path
@@ -29,20 +30,18 @@
 #                     Partial YAML env profile. Exported values win over this profile.
 #                     Shared defaults come from configs/build_context.yaml. Archive-only
 #                     destination defaults come from configs/build_context_archive.yaml.
-#   K8S_NAMESPACE     Target namespace for the Secret lookup, ConfigMap, and upload Job
+#   K8S_NAMESPACE     Target namespace for the Secret lookup and upload Job
 #                     (default: ihv-cenic).
 #   S3_SECRET_NAME    Secret providing S3 credentials (default: s3-credentials).
 #   S3_CONTEXT_BUCKET Bucket that will receive the uploaded tarball (default: ihv-cenic).
 #   S3_CONTEXT_KEY    Object key for the uploaded tarball
 #                     (default: buildctx/splat-buildctx-latest.tgz).
-#   CONFIGMAP_NAME    Legacy override for BUILD_CONTEXT_CONFIGMAP_NAME in Kubernetes mode.
 #   JOB_NAME          Legacy override for BUILD_CONTEXT_JOB_NAME in Kubernetes mode.
 #                     Custom names are exact. Existing resources cause an error.
 #                     Default names receive a unique suffix for each invocation.
-#                     The uploader removes its default ConfigMap after a successful Job.
 #   BUILD_CONTEXT_UPLOAD_MODE
 #                     auto, local, or k8s (default: auto). The local path uses aws CLI and the
-#                     repo storage config; k8s preserves the historical upload Job path.
+#                     repo storage config. k8s streams the archive to the upload Job.
 #   LOCAL_S3_ENDPOINT_URL
 #                     Endpoint for local aws CLI uploads when the Secret points at an in-cluster
 #                     RGW service (default: https://s3-west.nrp-nautilus.io).
@@ -75,7 +74,6 @@ s3_secret_name="${S3_SECRET_NAME:?set S3_SECRET_NAME}"
 s3_context_bucket="${S3_CONTEXT_BUCKET:?set S3_CONTEXT_BUCKET}"
 s3_context_key="${S3_CONTEXT_KEY:?set S3_CONTEXT_KEY}"
 archive_path="${ARCHIVE_PATH:?set ARCHIVE_PATH}"
-configmap_name="${CONFIGMAP_NAME:-${BUILD_CONTEXT_CONFIGMAP_NAME:?set BUILD_CONTEXT_CONFIGMAP_NAME}}"
 job_name="${JOB_NAME:-${BUILD_CONTEXT_JOB_NAME:?set BUILD_CONTEXT_JOB_NAME}}"
 upload_mode="${BUILD_CONTEXT_UPLOAD_MODE:?set BUILD_CONTEXT_UPLOAD_MODE}"
 
@@ -158,35 +156,37 @@ upload_buildctx_with_local_aws() {
 }
 
 upload_buildctx_with_k8s_job() {
-	local attempt
-	attempt="$("${PYTHON_BIN:-${PYTHON:-python3}}" -c 'import uuid; print(uuid.uuid4().hex)')"
+	local python="${PYTHON_BIN:-${PYTHON:-python3}}" attempt archive_sha256
+	attempt="$("$python" -c 'import uuid; print(uuid.uuid4().hex)')"
 	if [[ -z "${JOB_NAME:-}" && "$job_name" == "upload-buildctx" ]]; then
 		job_name="${job_name}-${attempt}"
 	fi
-	if [[ -z "${CONFIGMAP_NAME:-}" && "$configmap_name" == "buildctx-latest" ]]; then
-		configmap_name="${configmap_name}-${attempt}"
-	fi
-	echo "Build-context upload: job/$job_name configmap/$configmap_name" >&2
-	create_immutable_file_configmap "$namespace" "$configmap_name" --from-file="${BUILD_CONTEXT_ARCHIVE_KEY}=$archive_path"
+	archive_sha256="$("$python" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$archive_path")"
+	echo "Build-context upload: job/$job_name" >&2
 
 	create_rendered_k8s_manifest \
 		"$repo_root/splat/k8s/jobs/upload-buildctx.job.yaml" \
 		"$namespace" \
 		BUILD_CONTEXT_JOB_NAME "$job_name" \
-		BUILD_CONTEXT_CONFIGMAP_NAME "$configmap_name" \
 		BUILD_CONTEXT_UPLOAD_IMAGE "$BUILD_CONTEXT_UPLOAD_IMAGE" \
 		BUILD_CONTEXT_UPLOAD_CPU "$BUILD_CONTEXT_UPLOAD_CPU" \
 		BUILD_CONTEXT_UPLOAD_MEMORY "$BUILD_CONTEXT_UPLOAD_MEMORY" \
-		BUILD_CONTEXT_ARCHIVE_KEY "$BUILD_CONTEXT_ARCHIVE_KEY" \
-		BUILD_CONTEXT_MOUNT_PATH "$BUILD_CONTEXT_MOUNT_PATH" \
+		BUILD_CONTEXT_SHA256 "$archive_sha256" \
 		S3_SECRET_NAME "$s3_secret_name" \
 		S3_CONTEXT_BUCKET "$s3_context_bucket" \
 		S3_CONTEXT_KEY "$s3_context_key" >/dev/null
-	kubectl -n "$namespace" wait --for=condition=complete --timeout="$BUILD_CONTEXT_UPLOAD_TIMEOUT" "job/$job_name" >/dev/null
-	if [[ "$configmap_name" == "buildctx-latest-$attempt" ]]; then
-		kubectl -n "$namespace" delete configmap "$configmap_name" --ignore-not-found --wait=false --request-timeout=10s >/dev/null ||
-			printf 'Could not remove ConfigMap %s after upload.\n' "$configmap_name" >&2
+	# Attach only to a running container. An early attach fails before it sends any bytes.
+	local status=0
+	kubectl -n "$namespace" wait --for=jsonpath='{.status.ready}'=1 --timeout="$BUILD_CONTEXT_UPLOAD_TIMEOUT" "job/$job_name" >/dev/null &&
+		kubectl -n "$namespace" attach -i "job/$job_name" -c upload <"$archive_path" >/dev/null ||
+		status=$?
+	if [[ "$status" -ne 0 ]]; then
+		# This run created the Job. Without its archive, the Job can only fail at its deadline.
+		kubectl -n "$namespace" delete job "$job_name" --wait=false >/dev/null ||
+			printf 'Could not remove Job %s after the failed upload.\n' "$job_name" >&2
+		return "$status"
 	fi
+	kubectl -n "$namespace" wait --for=condition=complete --timeout="$BUILD_CONTEXT_UPLOAD_TIMEOUT" "job/$job_name" >/dev/null
 	kubectl -n "$namespace" logs "job/$job_name" --tail=50
 }
 
