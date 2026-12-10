@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- Replaced retired ConfigMap text in two guides. `notebooks/k8s/README.failure-logging.md` now
+  shows the `ihv-failure-runtime` init container, the `/scripts` mount, and
+  `PYTHONPATH=/scripts` for every wrapper option. Its troubleshooting steps check that runtime
+  instead of a ConfigMap. `common/README.md` now names the `ihv-environmental-collectors` image
+  for PurpleAir and Weather.gov.
 - Gave the ODM output layout one owner. `ingestion/media/media_storage_paths.py` now defines
   the ODM project folder, the checkpoint folder, the stats and orthophoto paths, and the
   published COG key with its inverse. Six ODM and sorting modules read these keys from it.

@@ -34,8 +34,8 @@ overlays.
 It calculates unit-selected WGS84 Haversine distances. Consumers are Weather.gov station
 ranking, sorter nearest-block and seam analysis, and map footprint segmentation. It preserves
 the established mean-Earth kilometre and sorter metre radius conventions. Every caller supplies
-latitude before longitude explicitly. The mounted Weather.gov collector stages this dependency
-directly.
+latitude before longitude explicitly. The `ihv-environmental-collectors` image stages this
+dependency directly for the Weather.gov collector.
 
 ## `common.values.numeric_values`
 
@@ -52,9 +52,9 @@ direct-ODM inventory. Split and spatial reports, MCP indexers, and Dagster set l
 them too. Each consumer retains source conversion, physical bounds, resource tiers,
 parser/config schemas, report shapes, and diagnostics.
 
-Several images stage this direct dependency under the same package path. They are the PurpleAir
-and Weather.gov ConfigMaps plus the local-archive, MCP, Dagster, sorter, and sensor-ingestion
-images.
+Several images stage this direct dependency under the same package path. They are the
+`ihv-environmental-collectors` image for PurpleAir and Weather.gov, plus the local-archive,
+MCP, Dagster, sorter, and sensor-ingestion images.
 
 ## `common.values.summary_values`
 
@@ -172,8 +172,8 @@ packaging stage this dependency under the same package path.
 The `utc_now_iso` helper directly supplies full-precision reports and caller-selected
 whole-second catalog, retry, and alert events. The `utc_now_compact` helper supplies
 filename-safe failure-log, map-alignment, archive, ThingsBoard-backup, and pre-upload
-reconciliation identities. Standalone ConfigMap commands retain colocated rendering when the
-shared package is not staged. Multi-format SigV4 signing remains with its direct owner.
+reconciliation identities. Standalone scripts that run without the shared package keep their
+own rendering. Multi-format SigV4 signing remains with its direct owner.
 
 ## `common.io.subprocess_helpers`
 

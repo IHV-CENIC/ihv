@@ -1,7 +1,7 @@
 # Kubernetes Failure Logging Infrastructure
 
-This directory contains image-based workload manifests and a development ConfigMap for
-capturing and uploading Kubernetes job/pod/deployment/statefulset failure logs to S3.
+This directory contains image-based workload manifests for capturing and uploading Kubernetes
+job/pod/deployment/statefulset failure logs to S3.
 
 ## Overview
 
@@ -48,9 +48,14 @@ capture.
 
 ## Components
 
-### Development ConfigMap: `k8s-failure-logging-scripts`
+### Runtime image: `ihv-failure-runtime`
 
-Contains the scripts needed for failure log capture:
+The image holds the failure-logging scripts and modules below `/opt/ihv-runtime`. An
+`install-runtime-scripts` init container copies them into an `emptyDir` volume. The workload
+containers mount that volume read-only at `/scripts` and set `PYTHONPATH=/scripts`.
+[failure_logging_asset_paths.sh](../../k8s/failure_logging/failure_logging_asset_paths.sh)
+lists the repo-relative assets that make up the shared failure-logging package. The package
+contains these files:
 
 - `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command
   check
@@ -112,15 +117,30 @@ A wrapper that can be used as the container entrypoint for restart jobs. It:
 
 ## Usage
 
+Every option needs `install-runtime-scripts` as the first init container and the
+`scripts-volume` `emptyDir` volume. Mount that volume read-only at `/scripts` and set
+`PYTHONPATH=/scripts` in the workload container. Option 1 shows this Pod wiring.
+
 ### Option 1: Restart Jobs on the `alpine/k8s` Image
 
-Add this to the command of our CronJob container:
+Add the `install-runtime-scripts` init container and the wrapper command to our CronJob Pod.
+Copy the init container from a current manifest, such as
+`ingestion/dagster/k8s/dagster-restart.yaml`. That copy keeps the image digest, security
+context, and resources.
 
 ```yaml
+initContainers:
+  - name: install-runtime-scripts
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:<digest>
+    command: ["/bin/sh", "-ec"]
+    args: ["cp -R /opt/ihv-runtime/. /runtime/"]
+    volumeMounts:
+      - name: scripts-volume
+        mountPath: /runtime
 containers:
   - name: my-job
     image: my-image
-    command: ["/k8s/failure_logging/wrap_k8s_job_with_logging.sh", "sh", "-lc"]
+    command: ["/scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh", "sh", "-lc"]
     args:
       - |
         # Your actual job command here
@@ -130,6 +150,8 @@ containers:
         mountPath: /scripts
         readOnly: true
     env:
+      - name: PYTHONPATH
+        value: "/scripts"
       - name: PERSIST_FAILURE_LOGS
         value: "1"
       - name: LOG_S3_BUCKET
@@ -168,14 +190,12 @@ containers:
         memory: "512Mi"
 volumes:
   - name: scripts-volume
-    configMap:
-      name: k8s-failure-logging-scripts
-      defaultMode: 493 # 0755 in decimal
+    emptyDir: {}
 ```
 
 ### Option 2: Python Jobs via the Python Wrapper
 
-Use the Python wrapper in images like `python:3.14.7-alpine3.24` that can talk to the
+Use the Python wrapper in images like `python:3.14.7-alpine3.24`. These images can talk to the
 Kubernetes API directly but do not carry `kubectl` or the AWS CLI:
 
 ```yaml
@@ -219,7 +239,7 @@ Use the rclone wrapper in shell-driven sync/sorter jobs that already carry `sh` 
 containers:
   - name: sync
     image: rclone/rclone:1.75.0
-    command: ["/k8s/failure_logging/run_with_rclone_failure_logging.sh", "sh", "-lc"]
+    command: ["/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh", "sh", "-lc"]
 ```
 
 ### Option 4: Call the Persist Script Directly
@@ -227,7 +247,7 @@ containers:
 In our job error handler:
 
 ```bash
-/k8s/failure_logging/persist_k8s_failure_logs.sh statefulset my-statefulset ihv-cenic --reason "Processing failed" --tail 2000
+/scripts/k8s/failure_logging/persist_k8s_failure_logs.sh statefulset my-statefulset ihv-cenic --reason "Processing failed" --tail 2000
 ```
 
 ## Environment Variables
@@ -375,14 +395,17 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 3. Check the job stderr output for upload errors
 4. Run `k8s/failure_logging/check_failure_logs_s3.sh` to verify S3 connectivity
 
-### Development ConfigMap not found
+### Runtime scripts not found
 
-Check that the ConfigMap is in the correct namespace:
+Check that the `install-runtime-scripts` init container completed and that the workload
+container mounts `scripts-volume` at `/scripts`:
 
 ```bash
-kubectl -n ihv-cenic get configmap k8s-failure-logging-scripts
+kubectl -n ihv-cenic describe pod <pod-name>
 ```
 
 ### Permission denied on script execution
 
-The ConfigMap volume must have `defaultMode: 493` (0755 in octal) to make scripts executable.
+The image build makes every `k8s/**/*.sh` file executable. The `install-runtime-scripts` init
+container keeps those modes when it copies the files. A script without an executable bit came
+from an older image. Pin the current `ihv-failure-runtime` digest.
