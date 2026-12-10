@@ -495,8 +495,8 @@ done.
         `sensors/config/runtime-images.env`. Its two Job templates run only on demand.
   - [x] Pin the collectors image `e9980625` from pipeline 97099 on the PurpleAir Deployment and
         the weather.gov CronJob. Live from 17:50 UTC on December 10.
-  - [WAIT] Record the first weather.gov run on `e9980625`. Wait: the 18:15 UTC run on
-    December 10.
+  - [x] Record the first weather.gov run on `e9980625`. The 18:15 UTC run wrote 108 of 109
+        observations, the same pattern as the old image.
   - [x] Pin the sorter image `0310908c` from pipeline 97100 as the `SORTER_IMAGE` default, and
         install it on `ihv-sort-unsorted-nightly` at 17:59 UTC on December 10.
   - [WAIT] Record the first nightly sorter run on `0310908c`. Wait: the 09:00 UTC run on
@@ -506,6 +506,11 @@ done.
         user's approval.
   - [WAIT] Record the first watchdog runs on `29f39360`. Wait: the 18:37 UTC runs on
     December 10.
+  - [x] Pin the operations image `e6df87c7` from pipeline 97104 on the consumers whose files
+        changed: the three regional S3 report Jobs, the standalone Nerfstudio Job, and the
+        `ihv-cluster-node-review` CronJob, live from 18:25 UTC on December 10.
+  - [WAIT] Record the first node review run on `e6df87c7`. Wait: the 16:00 UTC run on
+    December 14.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. The December 10 check

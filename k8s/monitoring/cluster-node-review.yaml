@@ -62,7 +62,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: unpack-registry
-              image: &review-image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:05fc05821dcd1afd8a5eaddaf81bbcf8227478d2addd6b05c4d81dcd81f8335d
+              image: &review-image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:e6df87c7f6bd39f9d37c24e4cd58a22ee0730d2dc57f301b09247ba90c6151ea
               command: [sh, -ec]
               args:
                 - gzip -dc /packed/cluster-node-exclusions.json.gz > /review/cluster-node-exclusions.json

@@ -16,6 +16,11 @@
   repeats its check.
 - `regional-s3-artifacts-central` now runs the s3-mirror build from `398ca247`, so its repair
   uses the shared exact-version checks. The live CronJob took the same pin on December 10.
+- The regional S3 report Jobs, the standalone Nerfstudio Job, and the weekly node review pin
+  `ihv-operations@sha256:e6df87c7…`, built by pipeline 97104. The older digest did not hold the
+  regional S3 and Nerfstudio scripts. Other consumers of this image keep their digests, because
+  none of the files they copy changed. Thus no database or Dagster Pod restarted.
+  [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#6-operations)
 - The InfluxDB watchdog and the Central and West snapshot checks run
   `ihv-influx-runtime@sha256:29f39360…`, built by pipeline 97102 with the simplify-pass code. A
   smoke Job imported all 12 runtime modules. The bridge Deployment stays on its digest, because

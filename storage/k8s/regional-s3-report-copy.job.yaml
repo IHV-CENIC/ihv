@@ -29,7 +29,7 @@ spec:
       initContainers:
         # Pin an operations image that holds /opt/ihv/regional-s3/ before applying this Job.
         - name: install-copy-scripts
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78810d20af04edb9ddf7c00a83523b5f57eacaa01018bcdd43ec3ec4c44afe3a
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:e6df87c7f6bd39f9d37c24e4cd58a22ee0730d2dc57f301b09247ba90c6151ea
           imagePullPolicy: IfNotPresent
           command: [cp, /opt/ihv/regional-s3/copy.sh, /scripts/]
           resources:
@@ -129,7 +129,7 @@ spec:
       initContainers:
         # Pin an operations image that holds /opt/ihv/regional-s3/ before applying this Job.
         - name: install-copy-scripts
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78810d20af04edb9ddf7c00a83523b5f57eacaa01018bcdd43ec3ec4c44afe3a
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:e6df87c7f6bd39f9d37c24e4cd58a22ee0730d2dc57f301b09247ba90c6151ea
           imagePullPolicy: IfNotPresent
           command: [cp, /opt/ihv/regional-s3/copy.sh, /scripts/]
           resources:
