@@ -9,12 +9,14 @@ archives nothing, so both times stay old together and the check passes without a
 The CronJob gives the archives in ``WAL_ARCHIVES`` as a JSON list. Each entry names the
 cluster, the ``destinationPath`` and ``endpointURL`` of its ``barmanObjectStore``, and the
 namespace and metrics Service of its pods. The run prints one JSON line for each archive and
-exits 1 when an archive has a problem.
+exits 1 when an archive has a problem. The Job deadline deletes the Pod and its log, so the run
+stops itself after ``RUN_SECONDS`` with one more line and exits 1.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+import contextlib
 from dataclasses import dataclass, fields
 from datetime import UTC, datetime
 import functools
@@ -23,6 +25,7 @@ import json
 import math
 import os
 import re
+import signal
 import sys
 import time
 from typing import Any, TextIO
@@ -30,6 +33,7 @@ import urllib.request
 from urllib.parse import urlencode
 
 import boto3
+from botocore.config import Config
 
 PROMETHEUS_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
 _DNS_LABEL = re.compile(r"[a-z0-9]([-a-z0-9]*[a-z0-9])?")
@@ -38,6 +42,12 @@ _RETRY_SECONDS = 10.0
 # A switchover or restart can hide the primary from Prometheus for about one scrape.
 _RECHECK_SECONDS = 60.0
 _TIMEOUT_SECONDS = 30.0
+# Longest run. The Job deadline is 5 minutes longer, so a Pod that starts slowly keeps its log.
+RUN_SECONDS = 240
+# One S3 request ends in about 70 seconds, so its error line comes before the run limit.
+_S3_CONFIG = Config(
+    connect_timeout=5, read_timeout=30, retries={"total_max_attempts": 2, "mode": "standard"}
+)
 
 PrometheusQuery = Callable[[str], list[float]]
 
@@ -309,6 +319,35 @@ def run(
     return 1 if failed else 0
 
 
+@contextlib.contextmanager
+def time_limit(seconds: float, out: TextIO = sys.stdout) -> Iterator[None]:
+    """Stop the run with status 1 when the block takes longer than ``seconds``.
+
+    Kubernetes deletes the Pod and its log at the Job deadline. This limit comes first, so the
+    log keeps the result lines and one line that names the limit.
+
+    Args:
+        seconds: Longest time for the block.
+        out: Stream for the line of the limit.
+
+    Yields:
+        None, while the timer runs.
+    """
+
+    def stop(signum: int, frame: object) -> None:
+        problem = "the run did not end in %g seconds" % seconds
+        print(json.dumps({"archive": None, "problem": problem}), file=out, flush=True)
+        raise SystemExit(1)
+
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
 def _newest_wal_object(s3: Any, archive: WalArchive) -> tuple[str, float] | None:
     """Return the key and time of the newest WAL object, or None for an empty path.
 
@@ -354,20 +393,22 @@ def main() -> int:
         raise ValueError("WAL_RECEIPT_TOLERANCE_SECONDS must be a finite number of seconds")
     archives = parse_archives(os.environ["WAL_ARCHIVES"])
     clients = functools.cache(
-        lambda endpoint_url: boto3.client("s3", endpoint_url=endpoint_url)
+        lambda endpoint_url: boto3.client("s3", endpoint_url=endpoint_url, config=_S3_CONFIG)
     )
-    return run(
-        archives,
-        prometheus=prometheus_query(
-            os.environ.get("PROMETHEUS_QUERY_URL", PROMETHEUS_QUERY_URL)
-        ),
-        s3_for=clients,
-        tolerance_seconds=tolerance_seconds,
-    )
+    with time_limit(RUN_SECONDS):
+        return run(
+            archives,
+            prometheus=prometheus_query(
+                os.environ.get("PROMETHEUS_QUERY_URL", PROMETHEUS_QUERY_URL)
+            ),
+            s3_for=clients,
+            tolerance_seconds=tolerance_seconds,
+        )
 
 
 __all__ = [
     "PROMETHEUS_QUERY_URL",
+    "RUN_SECONDS",
     "Receipt",
     "WalArchive",
     "check_archive",
@@ -375,6 +416,7 @@ __all__ = [
     "primary_archive_query",
     "prometheus_query",
     "run",
+    "time_limit",
 ]
 
 

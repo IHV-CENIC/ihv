@@ -154,6 +154,18 @@ done.
 
 ### Priority
 
+- [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
+  December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
+  deleted the Pods, so no log stayed, and each failure paged.
+  [Time limit](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md) Wait: the end of the
+  rollout of build `2e09ce4c` at 06:27 UTC on December 11.
+  - [x] Stop the run after 240 seconds with a result line, and limit each S3 request to 2
+        attempts of at most 35 seconds. The live Job deadline is 600 seconds from 09:25 UTC on
+        December 10, so a slow Pod start still leaves time for the run.
+  - [WAIT] Build `ihv-alert-audit-backup` with the time limit and pin it on
+    `ihv-wal-archive-receipt-check` only. Wait: the end of the rollout of build `2e09ce4c` at
+    06:27 UTC on December 11.
+
 - [x] Repair the markdownlint failure at `map/TODO.md:710`. Rule MD036 rejected the bold line
       `**DON'T WORK ON TASKS PAST THIS POINT**`, so `make lint` stopped there. The user chose a
       disable comment. Prettier puts a blank line after an HTML comment, so a
@@ -408,10 +420,10 @@ done.
       `ihv-alert-audit-backup` only after the rollout of build `2e09ce4c` ends.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
-  late Job in its task, with the saved logs. The check sends no message. The December 9 check
-  at 09:44 UTC found 12 failed Jobs and no late Job. Their tasks or records hold each one. One
-  WAL receipt check Pod did not start in 300 seconds, and the next runs passed.
-  [Check](tmp/tasks/dev/data-protection-check-1209/README.md) Wait: the December 10 run, after
+  late Job in its task, with the saved logs. The check sends no message. The December 10 check
+  at 09:20 UTC found 6 failed Jobs and no late Job. Their tasks or records hold each one. Two
+  WAL receipt check runs reached their deadline without a log, and a task now limits the run.
+  [Check](tmp/tasks/dev/data-protection-check-1210/README.md) Wait: the December 11 run, after
   the Mac Studio backup at 09:20 UTC.
 
 ## Deferred

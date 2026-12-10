@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- Stopped the WAL receipt check before its Job deadline. On December 9 two runs reached the
+  300-second deadline, and Kubernetes deleted their Pods with the logs. The check now stops
+  after 240 seconds with a result line and exits 1. Each S3 request has 2 attempts of at most
+  35 seconds. The Job deadline is 600 seconds, live from 09:25 UTC. The image that holds the
+  code is built after the CVAT backend rollout ends.
+  [Time limit](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md)
+
 - Gave the Dagster image one list of shared files. `ingestion/dagster/k8s/dagster-sources.list`
   names them, and the new `k8s_image_stage_source_list` helper stages them.
   `Dockerfile.dagster` copies the staged trees whole in place of 30 per-file `COPY` lines. A

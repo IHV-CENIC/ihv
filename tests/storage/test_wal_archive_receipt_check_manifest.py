@@ -73,3 +73,11 @@ def test_cronjob_checks_each_archived_cluster_with_its_own_settings():
     assert template["metadata"]["labels"]["app.kubernetes.io/part-of"] == "ihv-data-protection"
     assert cronjob["metadata"]["labels"]["app.kubernetes.io/part-of"] == "ihv-data-protection"
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+
+
+def test_job_deadline_leaves_the_pod_time_to_start():
+    """The run limit must end a slow run, because the Job deadline deletes the Pod log."""
+    cronjob = yaml.safe_load((ROOT / "storage/k8s/wal-archive-receipt-check.yaml").read_text())
+    deadline = cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"]
+    # A Pod waited 4 minutes to start on December 9. The next run starts 15 minutes later.
+    assert receipt.RUN_SECONDS + 300 <= deadline < 900

@@ -8,6 +8,8 @@ import http.client
 import io
 import json
 from pathlib import Path
+import signal
+import time
 from typing import Any
 import urllib.error
 
@@ -365,6 +367,53 @@ def test_tolerance_must_be_a_finite_number_of_seconds(monkeypatch):
     monkeypatch.setenv("WAL_RECEIPT_TOLERANCE_SECONDS", "nan")
     with pytest.raises(ValueError, match="WAL_RECEIPT_TOLERANCE_SECONDS"):
         receipt.main()
+
+
+def test_time_limit_ends_a_slow_run_with_a_result_line():
+    """The Job deadline deletes the Pod and its log, so the run must stop itself first."""
+    out = io.StringIO()
+    with pytest.raises(SystemExit) as stopped, receipt.time_limit(0.05, out):
+        time.sleep(5)
+    assert stopped.value.code == 1
+    assert json.loads(out.getvalue()) == {
+        "archive": None,
+        "problem": "the run did not end in 0.05 seconds",
+    }
+
+
+def test_time_limit_clears_its_timer_after_a_fast_run():
+    handler = signal.getsignal(signal.SIGALRM)
+    out = io.StringIO()
+    with receipt.time_limit(5, out):
+        pass
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+    assert signal.getsignal(signal.SIGALRM) is handler
+    assert out.getvalue() == ""
+
+
+def test_main_limits_the_run_and_each_s3_request(monkeypatch):
+    """A slow S3 request gets its own error line before the run limit stops the run."""
+    monkeypatch.setenv("WAL_ARCHIVES", json.dumps([ENTRY]))
+    configs: list[Any] = []
+    monkeypatch.setattr(
+        receipt.boto3, "client", lambda name, **kwargs: configs.append(kwargs["config"])
+    )
+
+    def run(archives: Any, *, s3_for: Any, **kwargs: Any) -> int:
+        s3_for(MAP.endpoint_url)
+        assert 0 < signal.getitimer(signal.ITIMER_REAL)[0] <= receipt.RUN_SECONDS
+        return 0
+
+    monkeypatch.setattr(receipt, "run", run)
+    assert receipt.main() == 0
+    (config,) = configs
+    attempts = config.retries["total_max_attempts"]
+    s3_seconds = attempts * (config.connect_timeout + config.read_timeout)
+    prometheus_seconds = (
+        receipt._ATTEMPTS * receipt._TIMEOUT_SECONDS
+        + (receipt._ATTEMPTS - 1) * receipt._RETRY_SECONDS
+    )
+    assert prometheus_seconds + s3_seconds < receipt.RUN_SECONDS
 
 
 def _query() -> receipt.PrometheusQuery:

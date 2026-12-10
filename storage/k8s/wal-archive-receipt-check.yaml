@@ -19,7 +19,8 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 300
+      # The check stops itself after 240 seconds. The rest lets a slow Pod start.
+      activeDeadlineSeconds: 600
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
