@@ -20,7 +20,7 @@ from sensors.chirpstack import em500_status_resume as status_resume
 from sensors.chirpstack import em500_status_stream as status_stream
 from sensors.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from sensors.chirpstack.concurrent_targets import collect_target_results
-from sensors.chirpstack.downlink_exchange import start_downlink_exchange
+from sensors.chirpstack.downlink_exchange import open_downlink_exchange
 from sensors.chirpstack.history_recovery import DownlinkQuery
 from sensors.chirpstack.milesight_reliability_policy import (
     EM500_CO2_TARGETS,
@@ -59,33 +59,33 @@ def probe_device_status(
     """
 
     client = ChirpStackClient(settings)
-    exchange = start_downlink_exchange(
+    with open_downlink_exchange(
         client,
         target.dev_eui,
         STATUS_QUERY,
         confirmed=True,
         capture_timeout=capture_timeout,
         label=target.name,
-    )
-    report: dict[str, Any] = {
-        "name": target.name,
-        "dev_eui": target.dev_eui,
-        "capture_started_at": format_aware_rfc3339(exchange.started_at),
-        "queue_item_id": exchange.queue_item_id,
-        "f_port": STATUS_QUERY.f_port,
-        "payload": STATUS_QUERY.payload.hex(),
-        "confirmed": True,
-        "delivery_events": [],
-        "status_uplinks": [],
-        "decoded_status": {},
-        "status": "waiting",
-    }
-    return status_stream.capture_status_stream(
-        client=client,
-        events=exchange.events,
-        report=report,
-        capture_started_at=exchange.started_at,
-    )
+    ) as exchange:
+        report: dict[str, Any] = {
+            "name": target.name,
+            "dev_eui": target.dev_eui,
+            "capture_started_at": format_aware_rfc3339(exchange.started_at),
+            "queue_item_id": exchange.queue_item_id,
+            "f_port": STATUS_QUERY.f_port,
+            "payload": STATUS_QUERY.payload.hex(),
+            "confirmed": True,
+            "delivery_events": [],
+            "status_uplinks": [],
+            "decoded_status": {},
+            "status": "waiting",
+        }
+        return status_stream.capture_status_stream(
+            client=client,
+            events=exchange.events,
+            report=report,
+            capture_started_at=exchange.started_at,
+        )
 
 
 def probe_fleet_status(

@@ -131,6 +131,28 @@ def test_confirmed_probe_correlates_delivery_and_waits_for_device_ack() -> None:
     assert client.events.cancelled is True
 
 
+def test_probe_cancels_the_stream_when_the_tenant_lookup_fails() -> None:
+    """A failure after the enqueue ends the stream at once, not at its deadline."""
+
+    class FailingTenantClient(FakeChirpStackClient):
+        def tenant_name(self) -> str:
+            raise RuntimeError("tenant lookup failed")
+
+    client = FailingTenantClient()
+
+    with pytest.raises(RuntimeError, match="tenant lookup failed"):
+        probe_milesight_history(
+            client=client,  # type: ignore[arg-type]
+            dev_eui="24e124126f015410",
+            family=MilesightFamily.EM500_CO2,
+            timestamp=1785801957,
+            capture_timeout=30,
+            confirmed=True,
+        )
+
+    assert client.events.cancelled is True
+
+
 def test_probe_rejects_retained_uplinks_that_predate_its_queue_item() -> None:
     """Do not combine a fresh queue ACK with an old application response."""
     started = datetime(2026, 8, 4, 1, 0, tzinfo=timezone.utc)

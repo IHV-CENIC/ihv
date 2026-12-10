@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- `open_downlink_exchange` in `sensors/chirpstack/downlink_exchange.py` is now a context
+  manager that cancels the device event stream when its block ends. Before, the stream stayed
+  open to its deadline when a caller failed after the enqueue and before the capture, for
+  example on the tenant lookup in the history probe. The EM500 status probe, the Milesight
+  history probe, and the reliability rollout use the block. A probe test pins the tenant-lookup
+  case, which failed on the old code.
 - The sensor-reconciliation image now stages one catalog source list,
   `sensors/chirpstack/reconciliation-sources.list`, in place of every Python file of five
   packages. The list holds the modules that the reconciliation Job and the history backfill

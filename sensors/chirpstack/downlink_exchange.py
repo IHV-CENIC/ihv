@@ -2,16 +2,18 @@
 
 A downlink exchange refuses a device that already has queued downlinks. It opens the device
 event stream before it enqueues the query, so no response or delivery event can arrive
-before the capture listens. ``consume_device_events`` then feeds the stream to a capture
-until the capture has its evidence, and it always cancels the stream. The EM500 status
-probe, the Milesight history probe, and the reliability rollout start exchanges here. Each
-caller keeps its own capture state machine and its policy for a stream that ends with an
-error.
+before the capture listens. ``open_downlink_exchange`` is a context manager, so the stream is
+cancelled when its block ends, also after a failure before the capture reads it.
+``consume_device_events`` feeds the stream to a capture until the capture has its evidence,
+and it cancels the stream as soon as it stops. The EM500 status probe, the Milesight history
+probe, and the reliability rollout open exchanges here. Each caller keeps its own capture
+state machine and its policy for a stream that ends with an error.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -38,7 +40,8 @@ class DownlinkExchange:
     queue_item_id: str
 
 
-def start_downlink_exchange(
+@contextmanager
+def open_downlink_exchange(
     client: ChirpStackClient,
     dev_eui: str,
     query: DownlinkQuery,
@@ -46,8 +49,8 @@ def start_downlink_exchange(
     confirmed: bool,
     capture_timeout: float,
     label: str,
-) -> DownlinkExchange:
-    """Refuse a busy device, open its event stream, and then enqueue one query.
+) -> Iterator[DownlinkExchange]:
+    """Refuse a busy device, open its event stream, enqueue one query, and own the stream.
 
     Args:
         client: Authenticated ChirpStack client.
@@ -57,8 +60,9 @@ def start_downlink_exchange(
         capture_timeout: Maximum event-stream duration in seconds.
         label: Device name used in the refusal message.
 
-    Returns:
-        The open stream, the capture start, and the queue item.
+    Yields:
+        The open stream, the capture start, and the queue item. The stream is cancelled when
+        the block ends, whether it returns or raises.
 
     Raises:
         ValueError: If the device already has queued downlinks.
@@ -69,13 +73,14 @@ def start_downlink_exchange(
     if queued:
         raise ValueError(f"{label} queue is not empty: {queued}")
     events = client.stream_device_events(dev_eui, timeout=capture_timeout)
-    started_at = datetime.now(timezone.utc)
     try:
+        started_at = datetime.now(timezone.utc)
         queue_item_id = client.enqueue(dev_eui, query, confirmed=confirmed)
-    except BaseException:
+        yield DownlinkExchange(
+            events=events, started_at=started_at, queue_item_id=queue_item_id
+        )
+    finally:
         events.cancel()
-        raise
-    return DownlinkExchange(events=events, started_at=started_at, queue_item_id=queue_item_id)
 
 
 def consume_device_events(
@@ -105,4 +110,4 @@ def consume_device_events(
     return None
 
 
-__all__ = ["DownlinkExchange", "consume_device_events", "start_downlink_exchange"]
+__all__ = ["DownlinkExchange", "consume_device_events", "open_downlink_exchange"]

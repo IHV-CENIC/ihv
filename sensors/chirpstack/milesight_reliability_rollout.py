@@ -22,7 +22,7 @@ from sensors.chirpstack.client import (
 from sensors.chirpstack.concurrent_targets import collect_target_results
 from sensors.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
 from sensors.chirpstack.device_management import ChirpStackDeviceManager
-from sensors.chirpstack.downlink_exchange import consume_device_events, start_downlink_exchange
+from sensors.chirpstack.downlink_exchange import consume_device_events, open_downlink_exchange
 from sensors.chirpstack.milesight_reliability_policy import (
     FEATURE_RESPONSES,
     TARGETS,
@@ -85,20 +85,20 @@ def apply_feature_to_device(
     """
 
     query = milesight_feature_downlink(feature)
-    exchange = start_downlink_exchange(
+    with open_downlink_exchange(
         ChirpStackClient(settings),
         target.dev_eui,
         query,
         confirmed=True,
         capture_timeout=capture_timeout,
         label=target.name,
-    )
-    state, status = _capture_receipt(
-        exchange.events,
-        queue_item_id=exchange.queue_item_id,
-        feature=feature,
-        started_at=exchange.started_at,
-    )
+    ) as exchange:
+        state, status = _capture_receipt(
+            exchange.events,
+            queue_item_id=exchange.queue_item_id,
+            feature=feature,
+            started_at=exchange.started_at,
+        )
 
     return {
         "name": target.name,

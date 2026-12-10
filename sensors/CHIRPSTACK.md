@@ -994,10 +994,11 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   shared strict aware-UTC parser, and timestamp-idempotent ThingsBoard planning.
 - `sensors/chirpstack/downlink_exchange.py` owns the guarded downlink exchange. It refuses a
   device with queued downlinks, opens the device event stream before the enqueue, and cancels
-  the stream when the enqueue fails. Its `consume_device_events` feeds a capture until the
-  capture is done, always cancels the stream, and returns any gRPC error from that loop. Each
-  caller keeps its own policy for that error. A test stops any other sensor module from
-  enqueueing a downlink.
+  the stream when the `open_downlink_exchange` block ends, also after a failed enqueue or a
+  failure before the capture reads the stream. Its `consume_device_events` feeds a capture
+  until the capture is done, always cancels the stream, and returns any gRPC error from that
+  loop. Each caller keeps its own policy for that error. A test stops any other sensor module
+  from enqueueing a downlink.
 - `sensors/chirpstack/milesight_history_probe_capture.py` owns retained-uplink rejection,
   history-response decoding, terminal capture state, and the history stream-error status on top
   of the shared event boundary.

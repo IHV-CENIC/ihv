@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import AbstractContextManager
 from pathlib import Path
 import re
 
@@ -76,10 +77,10 @@ class _Client:
         return "queue-item"
 
 
-def _start(client: _Client) -> exchange.DownlinkExchange:
-    """Start one confirmed status exchange against the fake client."""
+def _open(client: _Client) -> AbstractContextManager[exchange.DownlinkExchange]:
+    """Open one confirmed status exchange against the fake client."""
 
-    return exchange.start_downlink_exchange(
+    return exchange.open_downlink_exchange(
         client,  # type: ignore[arg-type]
         "a1",
         QUERY,
@@ -89,38 +90,50 @@ def _start(client: _Client) -> exchange.DownlinkExchange:
     )
 
 
-def test_start_opens_the_stream_before_it_enqueues() -> None:
+def test_open_listens_before_it_enqueues_and_cancels_at_the_end() -> None:
     """Listen before the downlink exists, so no response can arrive unseen."""
 
     client = _Client()
 
-    started = _start(client)
+    with _open(client) as exchange:
+        assert client.calls == ["queue_count a1", "stream a1 30.0", "enqueue a1 ff28ff True"]
+        assert exchange.events is client.stream
+        assert exchange.queue_item_id == "queue-item"
+        assert exchange.started_at.tzinfo is not None
+        assert not client.stream.cancelled
 
-    assert client.calls == ["queue_count a1", "stream a1 30.0", "enqueue a1 ff28ff True"]
-    assert started.events is client.stream
-    assert started.queue_item_id == "queue-item"
-    assert started.started_at.tzinfo is not None
-    assert not client.stream.cancelled
+    assert client.stream.cancelled
 
 
-def test_start_refuses_a_device_with_queued_downlinks() -> None:
+def test_open_refuses_a_device_with_queued_downlinks() -> None:
     """Name the device and its queue size, and open no stream."""
 
     client = _Client(queued=2)
 
-    with pytest.raises(ValueError, match="^CO2-1 queue is not empty: 2$"):
-        _start(client)
+    with pytest.raises(ValueError, match="^CO2-1 queue is not empty: 2$"), _open(client):
+        pass
 
     assert client.calls == ["queue_count a1"]
 
 
-def test_start_cancels_the_stream_when_the_enqueue_fails() -> None:
+def test_open_cancels_the_stream_when_the_enqueue_fails() -> None:
     """Leave no open subscription behind a failed enqueue."""
 
     client = _Client(enqueue_error=_StreamError(grpc.StatusCode.UNAVAILABLE))
 
-    with pytest.raises(grpc.RpcError):
-        _start(client)
+    with pytest.raises(grpc.RpcError), _open(client):
+        pass
+
+    assert client.stream.cancelled
+
+
+def test_open_cancels_the_stream_when_the_caller_fails_before_the_capture() -> None:
+    """A failure between the enqueue and the capture ends the stream before its deadline."""
+
+    client = _Client()
+
+    with pytest.raises(RuntimeError, match="tenant lookup failed"), _open(client):
+        raise RuntimeError("tenant lookup failed")
 
     assert client.stream.cancelled
 

@@ -11,7 +11,7 @@ from typing import Any
 import grpc
 
 from sensors.chirpstack.client import ChirpStackClient, load_settings
-from sensors.chirpstack.downlink_exchange import start_downlink_exchange
+from sensors.chirpstack.downlink_exchange import open_downlink_exchange
 from sensors.chirpstack.history_recovery import (
     DownlinkQuery,
     MilesightFamily,
@@ -39,38 +39,38 @@ def _probe_query(
 ) -> dict[str, Any]:
     """Enqueue one bounded query and capture correlated response evidence."""
 
-    exchange = start_downlink_exchange(
+    with open_downlink_exchange(
         client,
         dev_eui,
         query,
         confirmed=confirmed,
         capture_timeout=capture_timeout,
         label="Device",
-    )
-    report: dict[str, Any] = {
-        "tenant": client.tenant_name(),
-        "dev_eui": dev_eui,
-        "family": family.value,
-        **query_fields,
-        "queue_item_id": exchange.queue_item_id,
-        "query_payload": query.payload.hex(),
-        "confirmed": confirmed,
-        "confirmed_acknowledged": None,
-        "delivery_events": [],
-        "uplinks": [],
-        "decoded_records": [],
-        "stream_status": "waiting",
-    }
-    capture = MilesightHistoryProbeCapture(
-        family=family,
-        response_type=response_type,
-        expected_records=expected_records,
-        queue_item_id=exchange.queue_item_id,
-        capture_started_at=exchange.started_at,
-        confirmed=confirmed,
-        report=report,
-    )
-    capture.consume_stream(exchange.events)
+    ) as exchange:
+        report: dict[str, Any] = {
+            "tenant": client.tenant_name(),
+            "dev_eui": dev_eui,
+            "family": family.value,
+            **query_fields,
+            "queue_item_id": exchange.queue_item_id,
+            "query_payload": query.payload.hex(),
+            "confirmed": confirmed,
+            "confirmed_acknowledged": None,
+            "delivery_events": [],
+            "uplinks": [],
+            "decoded_records": [],
+            "stream_status": "waiting",
+        }
+        capture = MilesightHistoryProbeCapture(
+            family=family,
+            response_type=response_type,
+            expected_records=expected_records,
+            queue_item_id=exchange.queue_item_id,
+            capture_started_at=exchange.started_at,
+            confirmed=confirmed,
+            report=report,
+        )
+        capture.consume_stream(exchange.events)
     report["queue_items_after_capture"] = client.queue_count(dev_eui)
     return report
 
