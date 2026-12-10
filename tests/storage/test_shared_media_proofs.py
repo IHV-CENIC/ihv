@@ -158,7 +158,7 @@ def test_failed_run_keeps_the_proofs_of_finished_batches(source, tmp_path, monke
     destination = tmp_path / "east"
     calls = record_reads(monkeypatch, fail_hashsum=3)
     with pytest.raises(subprocess.CalledProcessError):
-        copy(source, destination, proof_batch_bytes=1)
+        copy(source, destination, proof_batch_files=1)
     finished = set().union(*[names for kind, names in calls if kind == "hashsum"][:2])
     assert finished and finished < ALL_FILES
     assert not (destination / mirror.CONTROL / "latest-success.json").exists()
@@ -168,7 +168,40 @@ def test_failed_run_keeps_the_proofs_of_finished_batches(source, tmp_path, monke
     assert verified_files(destination, result) == 5
 
 
-def test_a_batch_ends_at_the_file_limit_below_the_byte_limit(source, tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("seconds_per_file", "bytes_per_second", "limit", "sizes"),
+    [(10, float("inf"), 30, [3, 2]), (0, 1, 30, [3, 2]), (0, 1, 8, [1, 1, 1, 1, 1])],
+    ids=["each-file", "each-byte", "files-over-the-limit"],
+)
+def test_a_batch_ends_before_a_file_that_would_pass_the_read_time_limit(
+    source, tmp_path, monkeypatch, seconds_per_file, bytes_per_second, limit, sizes
+):
+    """A failure loses at most one batch, so the estimated read time sets the batch size.
+
+    In path order the source files hold 14, 6, 9, 14, and 0 bytes. A file whose estimate
+    alone passes the limit is a batch by itself.
+    """
+    monkeypatch.setattr(mirror, "_SECONDS_PER_FILE", seconds_per_file)
+    monkeypatch.setattr(mirror, "_BYTES_PER_SECOND", bytes_per_second)
+    calls = record_reads(monkeypatch)
+    result = copy(source, tmp_path / "east", proof_batch_seconds=limit)
+    batches = [names for kind, names in calls if kind == "hashsum"]
+    assert [len(names) for names in batches] == sizes
+    assert set().union(*batches) == ALL_FILES
+    assert verified_files(tmp_path / "east", result) == 5
+
+
+def test_each_batch_logs_its_files_and_bytes(source, tmp_path, capsys):
+    """The batch sizes and stage times in the Job log give the read rates for the estimate."""
+    copy(source, tmp_path / "east", proof_batch_files=2)
+    records = [
+        json.loads(line) for line in capsys.readouterr().out.splitlines() if line[:1] == "{"
+    ]
+    starts = [row for row in records if row.get("stage") == "source-checksums"]
+    assert [(row["files"], row["bytes"]) for row in starts] == [(2, 20), (2, 23), (1, 0)]
+
+
+def test_a_batch_ends_at_the_file_limit_below_the_time_limit(source, tmp_path, monkeypatch):
     """The comparison memory grows with the file count, so small files also close a batch."""
     destination = tmp_path / "east"
     calls = record_reads(monkeypatch)
@@ -243,10 +276,18 @@ def test_a_mismatch_with_an_unchanged_source_fails_without_a_proof(
     assert not (destination / mirror.CONTROL / "latest-success.json").exists()
 
 
-@pytest.mark.parametrize("limit", ["proof_batch_bytes", "proof_batch_files"])
-def test_a_batch_limit_below_one_is_rejected(source, tmp_path, limit):
+@pytest.mark.parametrize(
+    ("limit", "value"),
+    [
+        ("proof_batch_seconds", 0),
+        ("proof_batch_seconds", float("nan")),
+        ("proof_batch_files", 0),
+    ],
+)
+def test_an_invalid_batch_limit_is_rejected(source, tmp_path, limit, value):
+    """Every comparison with NaN is false, so NaN would turn off the time limit."""
     with pytest.raises(ValueError, match="proof batch"):
-        copy(source, tmp_path / "east", **{limit: 0})
+        copy(source, tmp_path / "east", **{limit: value})
 
 
 def test_cut_off_last_line_keeps_the_earlier_proofs(source, tmp_path, monkeypatch):
@@ -317,7 +358,7 @@ def test_batches_create_only_missing_destination_directories(source, tmp_path, m
 
     monkeypatch.setattr(Path, "mkdir", record)
     calls = record_reads(monkeypatch)
-    result = copy(source, destination, proof_batch_bytes=1)
+    result = copy(source, destination, proof_batch_files=1)
     assert sum(kind == "hashsum" for kind, _ in calls) > 1
     assert created == ["IHV_UPLOAD/new", "IHV_UPLOAD/new/empty"]
     assert (destination / "IHV_UPLOAD/new/empty").is_dir()

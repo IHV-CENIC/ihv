@@ -2,6 +2,15 @@
 
 ## 2026-12-10
 
+- Size each East mirror proof batch by its estimated read time, not by its bytes. A batch ends
+  before a file that would pass 30 minutes, or at 100,000 files. The estimate is 10
+  milliseconds for each file plus 1 second for each 12 MB. A probe of the proof store gave the
+  bytes of the manual run's batches: 81 to 91 GB took more than 2 hours, and 309 GB took 2
+  hours 50 minutes. Under the 512 GiB limit a failure lost up to 3 hours of reads. Now it loses
+  about 30 minutes or less, or the reads of one file larger than about 21 GB. The flag
+  `--proof-batch-bytes` is now `--proof-batch-seconds`. Each batch start line in the log now
+  gives its bytes.
+  [Batch size](tmp/tasks/dev/backup-retries-1210/README.md#batch-size-by-read-time)
 - Walk the East destination with 16 workers at each writer start, and read each entry type from
   its directory listing. The writer used the sequential source scan for East, which read 42,281
   directories one at a time from West and called `lstat` for 1.02 million files, only to learn

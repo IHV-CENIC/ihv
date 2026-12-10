@@ -23,13 +23,15 @@ done.
         walks East with 16 workers and reads each entry type from its listing. A probe read the
         whole East claim this way in 206 seconds.
         [Walk probe](tmp/tasks/dev/backup-retries-1210/README.md#east-startup-walk)
-  - [WAIT] Pin the mirror image with the new walk on the East writer and reader, and record the
-    startup time of the first run. Wait: the end of the manual run
-    `ihv-data-mirror-east-manual-1209`, so the change does not touch a running writer.
-  - [ ] Limit the work that a failure or a deadline loses. A batch of 512 GiB or 100,000 files
-        took up to 2 hours 54 minutes, and a failure loses all of it. Size batches to about 30
-        minutes from the measured rates. Save the source hashes as soon as they exist, so a
-        replacement Pod does not read the same West files again.
+  - [WAIT] Pin the mirror image with the new walk and the 30-minute batches on the East writer
+    and reader. Record the startup time and the batch times of the first run. Wait: the end of
+    the manual run `ihv-data-mirror-east-manual-1209`, so the change does not touch a running
+    writer.
+  - [x] Limit the work that a failure or a deadline loses. A batch now ends before its
+        estimated read time passes 30 minutes: 10 milliseconds for each file plus 1 second for
+        each 12 MB, from the measured batches. The source hashes of an unfinished batch are not
+        saved, because that saves at most about 20 minutes for each failure.
+        [Batch size](tmp/tasks/dev/backup-retries-1210/README.md#batch-size-by-read-time)
   - [ ] Retry the other daily backups that are safe to rerun. Every prune runs only after the
         new copy is verified. Give CVAT backend and Qdrant 1 to 2 retries, because a failure
         after the prune adds a second copy for that day. Give the Dagster East copy about 6,
