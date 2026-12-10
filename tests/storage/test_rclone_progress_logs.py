@@ -6,8 +6,6 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[2]
-# The resume Job pins the SHA-256 of this copy script, so the October 9 copy stays unchanged.
-_FROZEN = {"storage/k8s/regional-s3-report-copy.job.yaml"}
 _STATS = re.compile(r"--stats[ =](?!0(?:\s|$))\S")
 _VISIBLE = re.compile(
     r"--stats-log-level[ =]NOTICE|--log-level[ =](?:INFO|DEBUG)"
@@ -16,7 +14,11 @@ _VISIBLE = re.compile(
 
 
 def _rclone_command_lines() -> list[tuple[str, str]]:
-    """Return each tracked rclone command line, with its continuation lines joined."""
+    """Return each tracked rclone command line, with its continuation lines joined.
+
+    Files marked ``ihv-lint-exclude`` are frozen records, such as the October 9 copy script
+    whose SHA-256 the resume Job pins, so the scan skips them.
+    """
 
     names = subprocess.check_output(
         [
@@ -25,6 +27,8 @@ def _rclone_command_lines() -> list[tuple[str, str]]:
             "--cached",
             "--others",
             "--exclude-standard",
+            "--",
+            ":(exclude,attr:ihv-lint-exclude)**",
             "*.yaml",
             "*.yml",
             "*.sh",
@@ -59,12 +63,9 @@ def test_rclone_commands_that_ask_for_stats_show_them() -> None:
     """
 
     commands = [(name, line) for name, line in _rclone_command_lines() if _STATS.search(line)]
-    hidden = [
-        f"{name}: {line[:120]}"
-        for name, line in commands
-        if name not in _FROZEN and not _VISIBLE.search(line)
-    ]
+    hidden = [f"{name}: {line[:120]}" for name, line in commands if not _VISIBLE.search(line)]
 
     scanned = {name for name, _ in commands}
-    assert {"storage/k8s/dagster-artifacts-east.yaml", *_FROZEN} <= scanned
+    assert "storage/k8s/dagster-artifacts-east.yaml" in scanned
+    assert not any(name.startswith("k8s/archive/") for name in scanned)
     assert hidden == []

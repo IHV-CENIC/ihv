@@ -18,11 +18,8 @@ def test_report_completion_requires_every_selected_byte_comparison(
 ) -> None:
     """Exercise the real shell with transfer failures and an omitted comparison."""
     root = Path(__file__).resolve().parents[2]
-    document = next(
-        yaml.safe_load_all((root / "storage/k8s/regional-s3-report-copy.job.yaml").read_text())
-    )
     script = tmp_path / "copy.sh"
-    script.write_text(document["data"]["copy.sh"])
+    script.write_bytes((root / "storage/scripts/copy_regional_s3_reports.sh").read_bytes())
     fake = tmp_path / "rclone"
     fake.write_text(
         f"#!{sys.executable}\n"
@@ -82,3 +79,37 @@ elif args[0]!='copyto':raise AssertionError(args)
     assert all(
         c[2].startswith("dest:ihv-cenic/") for c in commands if c[0] in {"copy", "copyto"}
     )
+
+
+@pytest.mark.parametrize(
+    ("manifest", "scripts"),
+    [
+        ("regional-s3-report-copy.job.yaml", {"/scripts": "copy.sh"}),
+        (
+            "regional-s3-report-resume.job.yaml",
+            {"/original": "copy.sh", "/resume": "resume.sh"},
+        ),
+        ("regional-s3-report-batches.job.yaml", {"/batch": "batch.sh"}),
+    ],
+)
+def test_report_jobs_take_their_scripts_from_the_operations_image(
+    manifest: str, scripts: dict[str, str]
+) -> None:
+    """Each Job copies image-owned scripts into scratch volumes and mounts no ConfigMap."""
+    root = Path(__file__).resolve().parents[2]
+    dockerfile = (root / "k8s/images/Dockerfile.operations").read_text()
+    jobs = list(yaml.safe_load_all((root / "storage/k8s" / manifest).read_text()))
+    assert all(job["kind"] == "Job" for job in jobs)
+    for job in jobs:
+        pod = job["spec"]["template"]["spec"]
+        assert all("configMap" not in volume for volume in pod["volumes"])
+        (installer,) = pod["initContainers"]
+        assert "/ihv-operations@sha256:" in installer["image"]
+        command = " ".join(installer["command"] + installer.get("args", []))
+        mounts = {m["mountPath"]: m["name"] for m in installer["volumeMounts"]}
+        assert mounts.keys() == scripts.keys()
+        for path, name in scripts.items():
+            assert f"/opt/ihv/regional-s3/{name} {path}/" in command
+            assert f" /opt/ihv/regional-s3/{name}\n" in dockerfile
+            volume = next(v for v in pod["volumes"] if v["name"] == mounts[path])
+            assert volume["emptyDir"] == {"sizeLimit": "1Mi"}

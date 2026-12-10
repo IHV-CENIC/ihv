@@ -27,6 +27,14 @@
 
 ## 2026-12-09
 
+- Moved the regional S3 report copy, resume, and batch scripts into the operations image under
+  `/opt/ihv/regional-s3/`. The three `storage/k8s/regional-s3-report-*.job.yaml` manifests now
+  fill scratch volumes from an init container instead of mounting script ConfigMaps. The
+  October 9 copy script moved byte for byte to `storage/scripts/copy_regional_s3_reports.sh`,
+  because the resume Job pins its SHA-256. Lint skips that frozen file. The runbook no longer
+  creates script ConfigMaps. These Jobs stay on hold, and their init containers need a rebuilt
+  operations digest before any run. The rclone progress-log check now skips archived and frozen
+  files.
 - Removed `map/k8s/postgis-writer-guard.yaml`, the kept ConfigMap copy of the PostGIS writer
   guard scripts. The writer runs the guard from the operations image, and no workload mounted
   the ConfigMap. The live ConfigMap went away with the other unmounted code ConfigMaps. The

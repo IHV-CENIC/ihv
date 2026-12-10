@@ -10,6 +10,9 @@ import sys
 import pytest
 import yaml
 
+# The resume Job pins the SHA-256 of this October 9 copy script.
+ORIGINAL_SCRIPT = "storage/scripts/copy_regional_s3_reports.sh"
+
 
 @pytest.mark.parametrize(
     "scenario",
@@ -35,11 +38,8 @@ def test_resume_guards_selection_before_writes_and_retains_full_check(
 ) -> None:
     """Wrong retained inputs stop writes; valid resumes still need every byte comparison."""
     root = Path(__file__).resolve().parents[2]
-    original = next(
-        yaml.safe_load_all((root / "storage/k8s/regional-s3-report-copy.job.yaml").read_text())
-    )["data"]["copy.sh"]
     original_path = tmp_path / "original.sh"
-    original_path.write_text(original)
+    original_path.write_bytes((root / ORIGINAL_SCRIPT).read_bytes())
     wrapper = (root / "storage/scripts/resume_regional_s3_report_copy.sh").read_text()
     script = tmp_path / "resume.sh"
     script.write_text(wrapper.replace("/original/copy.sh", str(original_path)))
@@ -99,7 +99,7 @@ else:raise AssertionError(args)
             "EXPECTED_ORIGINAL_SCRIPT_SHA256": (
                 "0" * 64
                 if scenario == "script-hash"
-                else hashlib.sha256(original.encode()).hexdigest()
+                else hashlib.sha256(original_path.read_bytes()).hexdigest()
             ),
             "RESUME_PREFLIGHT_ONLY": (
                 "true"
@@ -178,7 +178,7 @@ def test_resume_manifest_pins_prior_selection_and_original_workflow() -> None:
     resume = yaml.safe_load(
         (root / "storage/k8s/regional-s3-report-resume.job.yaml").read_text()
     )
-    original = base[1]
+    original = base[0]
     pod = resume["spec"]["template"]["spec"]
     container = pod["containers"][0]
     expected = {x["name"]: x.get("value") for x in container["env"]}
@@ -192,7 +192,8 @@ def test_resume_manifest_pins_prior_selection_and_original_workflow() -> None:
     assert expected["EXPECTED_SOURCE_BYTES"] == "194249053121"
     assert (
         expected["EXPECTED_ORIGINAL_SCRIPT_SHA256"]
-        == hashlib.sha256(base[0]["data"]["copy.sh"].encode()).hexdigest()
+        == hashlib.sha256((root / ORIGINAL_SCRIPT).read_bytes()).hexdigest()
+        == "bf535f8c4e3bdbe86fb0e7a8907df7cf6bdf0ed6e1398078459ee21330d9adff"
     )
     assert "RESUME_PREFLIGHT_ONLY" not in expected
     assert container["image"] == original["spec"]["template"]["spec"]["containers"][0]["image"]
@@ -205,7 +206,3 @@ def test_resume_manifest_pins_prior_selection_and_original_workflow() -> None:
     assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-central"
     assert pod["automountServiceAccountToken"] is False
     assert all("persistentVolumeClaim" not in v for v in pod["volumes"])
-    assert (
-        next(v for v in pod["volumes"] if v["name"] == "code")["configMap"]["name"]
-        == base[0]["metadata"]["name"]
-    )

@@ -31,3 +31,6 @@ notebooks/hub_chart_scripts/jupyterhub_config
 notebooks/hub_chart_scripts/z2jh
 notebooks/hub_chart_scripts/LICENSE
 notebooks/hub_chart_scripts/NOTICE
+storage/scripts/copy_regional_s3_reports.sh
+storage/scripts/resume_regional_s3_report_copy.sh
+storage/scripts/copy_regional_s3_report_batch.sh

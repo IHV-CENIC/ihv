@@ -26,12 +26,30 @@ spec:
         fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # Pin an operations image that holds /opt/ihv/regional-s3/ before applying this Job.
+        - name: install-copy-scripts
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78810d20af04edb9ddf7c00a83523b5f57eacaa01018bcdd43ec3ec4c44afe3a
+          imagePullPolicy: IfNotPresent
+          command: [cp, /opt/ihv/regional-s3/batch.sh, /batch/]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi }
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: batch
+              mountPath: /batch
       containers:
         - name: copy
           image: docker.io/rclone/rclone@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
           command:
             - /bin/ash
-            - /batch/copy.sh
+            - /batch/batch.sh
           env:
             - name: DEST_REGION
               value: east
@@ -89,9 +107,8 @@ spec:
           emptyDir:
             sizeLimit: 128Mi
         - name: batch
-          configMap:
-            name: regional-s3-report-batches-20261010
-            defaultMode: 365
+          emptyDir:
+            sizeLimit: 1Mi
       activeDeadlineSeconds: 10800
   completionMode: Indexed
   completions: 71

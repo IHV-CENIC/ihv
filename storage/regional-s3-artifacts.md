@@ -29,8 +29,8 @@ enabled, the stale alert can fire until its first successful owned Job. Check th
 loaded in Prometheus: its live rules API listed both regional names in the failure recording
 rule, stale-success alert, and near-deadline alert.
 
-The ConfigMap and both CronJobs were applied in the namespace on September 30. Both schedules
-were enabled on October 1. Reapply the maintained manifest after changes:
+Both CronJobs were applied in the namespace on September 30. Both schedules were enabled on
+October 1. Reapply the maintained manifest after changes:
 
 ```bash
 kubectl apply -f storage/k8s/regional-s3-artifacts.yaml
@@ -240,17 +240,12 @@ finds both the original East Job and Central resume failed. Check the preflight 
 resume. Check that the selected destination has no active report copy. Keep further Central
 copies on hold for a concrete correction or actionable evidence.
 
-The wrapper ConfigMap is a new immutable generation. Its creation uses the maintained source:
-
-```bash
-kubectl -n ihv-cenic create configmap regional-s3-report-resume-20261010 \
-  --from-file=resume.sh=storage/scripts/resume_regional_s3_report_copy.sh \
-  --dry-run=client -o json | jq '.immutable = true' | kubectl create -f -
-```
-
-A name collision stops creation. The original `regional-s3-report-copy-20261009` ConfigMap
-remains intact for East and the failed Central Job. The full resume manifest references both
-immutable generations. Apply no change to the original ConfigMap.
+The operations image ships the [resume wrapper](scripts/resume_regional_s3_report_copy.sh) and
+the [original copy script](scripts/copy_regional_s3_reports.sh). The resume Job's init
+container copies them from `/opt/ihv/regional-s3/` into two scratch volumes. The wrapper checks
+the original script against its pinned SHA-256, so the original script must stay byte for byte
+as it ran on October 9. Lint skips that file. Before a new resume, pin an operations image that
+holds `/opt/ihv/regional-s3/` in the init container.
 
 ## East report batches
 
@@ -273,14 +268,9 @@ cannot publish a receipt. Private receipts use
 retain the raw batch list and comparison record. A failed copy leaves destination data and
 versions intact. Current bucket versioning must pass its read-only check before writes.
 
-Create a new immutable ConfigMap from the maintained worker. A name collision stops creation.
-
-```bash
-set -o pipefail
-kubectl --request-timeout=15s -n ihv-cenic create configmap regional-s3-report-batches-20261010 \
-  --from-file=copy.sh=storage/scripts/copy_regional_s3_report_batch.sh \
-  --dry-run=client -o json | jq '.immutable = true' | kubectl --request-timeout=15s create -f -
-```
+The operations image ships the batch worker as `/opt/ihv/regional-s3/batch.sh`. The Job's init
+container copies it into a scratch volume. Pin an operations image that holds the worker before
+the Job runs.
 
 Before the full launch, run one index as a preflight with `BATCH_PREFLIGHT_ONLY=true`. Limit
 that Job to five minutes and one completion. Save its native identities and input hashes.

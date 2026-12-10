@@ -14,6 +14,9 @@ COPY ingestion/odm/direct_odm_big_sets_tick.py /opt/ihv/direct-odm/tick.py
 COPY sensors/thingsboard/k8s/native/zookeeper/start-node.sh /opt/ihv/zookeeper/start-node.sh
 COPY yolo/cvat/database_scripts/ /opt/ihv/cvat-database/
 COPY notebooks/hub_chart_scripts/ /opt/ihv/jupyterhub/
+COPY storage/scripts/copy_regional_s3_reports.sh /opt/ihv/regional-s3/copy.sh
+COPY storage/scripts/resume_regional_s3_report_copy.sh /opt/ihv/regional-s3/resume.sh
+COPY storage/scripts/copy_regional_s3_report_batch.sh /opt/ihv/regional-s3/batch.sh
 RUN chmod 755 /map-health/check_dagster_run_pods.sh \
     && python3 -c "import runpy; runpy.run_path('/opt/ihv/autoscaler.py', run_name='image_check')" \
     && python3 /map-health/dagster_run_pod_health_cli.py --help >/dev/null \
@@ -23,4 +26,7 @@ RUN chmod 755 /map-health/check_dagster_run_pods.sh \
     && sh -n /opt/ihv/postgis-writer-guard/probe.sh \
     && sh -n /opt/ihv/postgis-writer-guard/start.sh \
     && sh -n /opt/ihv/zookeeper/start-node.sh \
+    && sh -n /opt/ihv/regional-s3/copy.sh \
+    && sh -n /opt/ihv/regional-s3/resume.sh \
+    && sh -n /opt/ihv/regional-s3/batch.sh \
     && python3 -m compileall -q /opt/ihv/tiler /opt/ihv/dagster /opt/ihv/pgstac /opt/ihv/direct-odm
