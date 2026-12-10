@@ -40,6 +40,10 @@
   December 10. Dagster stopped from 19:06 to 19:17 UTC and from 19:21 to 19:26 UTC.
   [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster) and
   [run failures](tmp/tasks/dev/dagster-odm-batch-fail-1210/README.md)
+- The Central alert-audit Cluster manifest excludes the `core-services` nodes. Its primary ran
+  on `k8s-haosu-09` when that node was not Ready from 18:55 to 19:06 UTC on December 10, and
+  two WAL receipt checks failed. The live Cluster takes the exclusion at its next coordinated
+  restart. [Failures](tmp/tasks/dev/wal-receipt-time-limit-1210/fail-1851-1906/README.md)
 - The Mac nightly pre-upload reconciler plans its sorted-prefix moves in one module,
   `storage/scripts/preupload_reconcile_sorted_plan.py`. It replaces the five
   `align_local_sorted_to_s3_*` modules. A plan is always a move, so `MovePlan` lost the other

@@ -196,6 +196,15 @@ done.
   - [WAIT] Build `ihv-alert-audit-backup` with the time limit and pin it on
     `ihv-wal-archive-receipt-check` only. Wait: the end of the rollout of build `2e09ce4c` at
     06:27 UTC on December 11.
+  - [x] Record the failed checks at 18:51 and 19:06 UTC on December 10. The Central alert-audit
+        primary ran on `k8s-haosu-09`, which was not Ready from 18:55 to 19:06 UTC. The first
+        run reached its Job deadline without a log, and the second found no archiver
+        statistics. The primary started on another node at 19:17 UTC, and later checks passed.
+        [Failures](tmp/tasks/dev/wal-receipt-time-limit-1210/fail-1851-1906/README.md)
+  - [WAIT] Apply the `core-services` node exclusion to the Central alert-audit Cluster
+    `ihv-alert-audit-postgres`. The manifest holds it from December 10, and `kubectl diff`
+    shows only the new affinity. An affinity change restarts the single instance. Wait: the
+    next coordinated restart of `ihv-alert-audit-postgres`.
 
 - [x] Repair the markdownlint failure at `map/TODO.md:710`. Rule MD036 rejected the bold line
       `**DON'T WORK ON TASKS PAST THIS POINT**`, so `make lint` stopped there. We chose a
