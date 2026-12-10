@@ -40,14 +40,15 @@ done.
         Job read 32 workers in the image. At 12:26 UTC on December 10 a guarded patch pinned it
         on the suspended CronJob, and `resume-cron.json` now tests the new image.
         [Image](tmp/tasks/dev/backup-retries-1210/README.md#image-with-32-identity-workers)
-  - [WAIT] Record the proof load time of the first run on `12e1e709`. Expect about 7 to 9
-    minutes, against 26.8 minutes with 8 workers. Wait: the CronJob run at 10:13 UTC on
-    December 11.
+  - [WAIT] Record the proof load time of the first CronJob run with 32 identity workers, now on
+    `c0086a56`. Expect about 7 to 9 minutes, against 26.8 minutes with 8 workers. Wait: the
+    first CronJob run after the sharded reader Job passes, about December 12 or 13.
   - [WAIT] Record the startup time, the batch times, and the gaps between batches of
     `ihv-data-mirror-east-manual-1210`. By 15:38 UTC on December 10 it checked 29 batches of
     about 21 GB, at 22 MB each second on average. The East reads set the rate. The 679 GB left
     can end at about 22:00 UTC on December 10 to 00:15 UTC on December 11, before the deadline
-    at 03:16 UTC. A watcher unsuspends the CronJob with a guarded patch when the run ends.
+    at 03:16 UTC. If the run completes, a watcher starts the sharded reader and unsuspends the
+    CronJob only after the reader Job completes. If the run fails, it unsuspends at once.
     [First batches](tmp/tasks/dev/backup-retries-1210/README.md#first-batches-of-manual-1210)
     and [batches to 15:38 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-1538-utc)
     Wait: the end of the run.
@@ -95,9 +96,17 @@ done.
           index, and a failed Pod repeats only its share, up to 3 times. Four Pods run at a
           time with 8 checkers each, and the Job deadline is 48 hours.
           [Shards](tmp/tasks/dev/east-readback-shards-1210/README.md)
-    - [ ] Build the s3-mirror image with the shards and pin it on the East writer and reader.
-    - [ ] Start the reader when the manual run publishes its receipt. Unsuspend the writer
-          schedule only after the reader Job completes.
+    - [x] Build the s3-mirror image with the shards and pin it on the East writer and reader.
+          Pipeline 97091 built `ihv-s3-mirror@sha256:c0086a56…` from `302199b8`. A smoke Job in
+          the image copied 40 files and read them in 4 shards. At 17:13 UTC on December 10 a
+          guarded patch pinned it on the suspended CronJob, and `resume-cron.json` tests it.
+          [Pin](tmp/tasks/dev/east-readback-shards-1210/README.md#image-and-pin)
+    - [x] Start the reader from a watcher when the manual run completes, with the digest of its
+          receipt. The watcher unsuspends the writer schedule only after the reader Job
+          completes, and it saves each shard Pod's log. From 17:15 UTC on December 10.
+    - [WAIT] Record the reader result: each shard's time and bytes, the failed indexes, and
+      peak memory. Then confirm that the watcher unsuspended the CronJob. Wait: the end of the
+      manual run and then of the reader Job, about December 12.
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
@@ -170,7 +179,7 @@ done.
     the first independent readback of a full East receipt, after the reader decision.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
-    natural East reader now pins `12e1e709`, which is built from later code with this change.
+    natural East reader now pins `c0086a56`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
     Wait: the first independent readback of a full East receipt, after the reader decision.
 

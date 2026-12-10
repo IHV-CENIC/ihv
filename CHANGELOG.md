@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- The East writer and reader pin `ihv-s3-mirror@sha256:c0086a56…`, built by pipeline 97091 from
+  `302199b8`. A smoke Job in the image copied 40 files and read them in 4 shards. A guarded
+  patch pinned it on the suspended `ihv-data-mirror-east` CronJob at 17:13 UTC. A watcher
+  starts the sharded reader when the manual run completes and unsuspends the CronJob only after
+  the reader Job completes.
+  [Pin](tmp/tasks/dev/east-readback-shards-1210/README.md#image-and-pin)
 - The sorter image list now names only the import closure of its entrypoint and Dockerfile
   checks. Its context drops from 603 to 131 files. The Dagster list leaves out
   `ingestion/sensors/` and six ThingsBoard GIS scripts, which could not import there. Its
