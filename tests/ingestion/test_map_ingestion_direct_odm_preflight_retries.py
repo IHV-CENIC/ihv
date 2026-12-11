@@ -17,6 +17,7 @@ from tests.support.k8s_manifest_support import pod_spec_of
 def test_failed_ceph_entry_can_request_orientation_preflight_without_processor(
     tmp_path: Path,
 ) -> None:
+    """A failed entry gets an orientation metadata Job and an audit, but no manifest edit."""
     dataset_id = "legacy-rgb"
     manifest_path = tmp_path / "approval.json"
     manifest = {
@@ -67,6 +68,7 @@ def test_failed_ceph_entry_can_request_orientation_preflight_without_processor(
 
 
 def test_preflight_rejects_an_active_processor(tmp_path: Path) -> None:
+    """Preflight refuses an entry whose processor Job still runs, with no writes."""
     manifest_path = tmp_path / "approval.json"
     entry = {
         "asset_class": "drone_rgb_image",
@@ -99,6 +101,7 @@ def test_preflight_rejects_an_active_processor(tmp_path: Path) -> None:
 def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
     tmp_path: Path,
 ) -> None:
+    """A node-local preflight downloads root images first and audits the excluded node."""
     dataset_id = "local-rgb"
     token = "orientation-review-one"
     metadata_name = odm_retry_metadata_job_name(dataset_id, token)
@@ -158,6 +161,7 @@ def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
 def test_preflight_records_an_existing_versioned_job_without_manifest_write(
     tmp_path: Path,
 ) -> None:
+    """An existing successful preflight Job for the token is audited, not created again."""
     dataset_id = "legacy-rgb"
     manifest_path = tmp_path / "approval.json"
     manifest = {
@@ -202,6 +206,7 @@ def test_preflight_records_an_existing_versioned_job_without_manifest_write(
 def test_preflight_writes_audit_intent_before_submitting_job(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A failed audit write stops preflight before the Job is submitted."""
     dataset_id = "legacy-rgb"
     manifest_path = tmp_path / "approval.json"
     manifest_path.write_text(
@@ -242,6 +247,7 @@ def test_preflight_writes_audit_intent_before_submitting_job(
 
 
 def test_preflight_rejects_a_token_used_by_an_earlier_processor(tmp_path: Path) -> None:
+    """Preflight refuses a token that an earlier retry already used."""
     manifest_path = tmp_path / "approval.json"
     manifest_path.write_text(
         json.dumps(

@@ -149,6 +149,7 @@ def postgres_server(cert_file, key_file, *, response=b"S"):
 
 
 def test_valid_certificate_and_no_database_startup(tmp_path):
+    """Return the leaf fingerprint and lifetime, and send no database startup message."""
     ca, cert, key, fingerprint = certificates(tmp_path)
     with postgres_server(cert, key) as (port, record):
         result = check_certificate("localhost", ca, port=port)
@@ -158,6 +159,7 @@ def test_valid_certificate_and_no_database_startup(tmp_path):
 
 
 def test_local_connection_verifies_service_identity(tmp_path):
+    """Verify the certificate's service name while the socket connects to a local address."""
     hostname = "map-postgis.ihv-cenic.svc"
     ca, cert, key, fingerprint = certificates(tmp_path, hostname=hostname)
     with postgres_server(cert, key) as (port, record):
@@ -167,6 +169,7 @@ def test_local_connection_verifies_service_identity(tmp_path):
 
 
 def test_local_connection_rejects_wrong_service_identity(tmp_path):
+    """Reject a certificate for another service even when the local address answers."""
     ca, cert, key, _ = certificates(tmp_path, hostname="other.ihv-cenic.svc")
     with postgres_server(cert, key) as (port, _):
         with pytest.raises(ssl.SSLCertVerificationError):
@@ -183,6 +186,7 @@ def test_local_connection_rejects_wrong_service_identity(tmp_path):
     ],
 )
 def test_rejects_wrong_hostname_or_expired_certificate(tmp_path, hostname, lifetime):
+    """Reject a certificate for the wrong host name or one that has expired."""
     ca, cert, key, _ = certificates(tmp_path, hostname=hostname, lifetime=lifetime)
     with postgres_server(cert, key) as (port, _):
         with pytest.raises(ssl.SSLCertVerificationError):
@@ -190,6 +194,7 @@ def test_rejects_wrong_hostname_or_expired_certificate(tmp_path, hostname, lifet
 
 
 def test_rejects_an_untrusted_authority(tmp_path):
+    """Reject a leaf that the trusted CA file did not sign."""
     _, cert, key, _ = certificates(tmp_path / "server")
     other_ca, _, _, _ = certificates(tmp_path / "other")
     with postgres_server(cert, key) as (port, _):
@@ -198,6 +203,7 @@ def test_rejects_an_untrusted_authority(tmp_path):
 
 
 def test_rejects_approaching_expiry(tmp_path):
+    """Fail when the certificate expires inside the minimum validity window."""
     ca, cert, key, _ = certificates(tmp_path, lifetime=timedelta(hours=2))
     with postgres_server(cert, key) as (port, _):
         with pytest.raises(RuntimeError, match="validity window"):
@@ -206,6 +212,7 @@ def test_rejects_approaching_expiry(tmp_path):
 
 @pytest.mark.parametrize("response", [b"N", b"X", b""])
 def test_never_falls_back_to_plaintext(tmp_path, response):
+    """Fail on a refused, unknown, or empty TLS answer, and never fall back to plaintext."""
     ca, cert, key, _ = certificates(tmp_path)
     with postgres_server(cert, key, response=response) as (port, _):
         with pytest.raises(RuntimeError, match="did not accept TLS"):
@@ -223,11 +230,13 @@ def test_never_falls_back_to_plaintext(tmp_path, response):
     ],
 )
 def test_rejects_invalid_limits_without_connecting(limits):
+    """Reject a zero, NaN, or negative limit and an out-of-range port before connecting."""
     with pytest.raises(ValueError):
         check_certificate("localhost", Path("/unused"), **limits)
 
 
 def test_reload_retries_until_the_new_leaf_is_served(tmp_path):
+    """Request a reload on each check until the current leaf is served, then stop."""
     ca, cert, key, fingerprint = certificates(tmp_path / "current")
     _, old_cert, old_key, _ = certificates(tmp_path / "old")
     attempts = []
@@ -255,6 +264,7 @@ def test_reload_retries_until_the_new_leaf_is_served(tmp_path):
 
 
 def test_reload_rejects_mismatched_key_before_request(tmp_path):
+    """Reject a key that does not match the certificate before any reload request."""
     ca, cert, _, _ = certificates(tmp_path / "current")
     _, _, wrong_key, _ = certificates(tmp_path / "other")
     attempts = []
@@ -267,6 +277,7 @@ def test_reload_rejects_mismatched_key_before_request(tmp_path):
 
 
 def test_reload_rejects_database_refusal(tmp_path):
+    """Fail when the database refuses the reload request."""
     ca, cert, key, _ = certificates(tmp_path)
     reloader = CertificateReloader(CertificateFiles(cert, key, ca), "localhost", lambda: False)
     with pytest.raises(RuntimeError, match="reload request"):
@@ -274,6 +285,7 @@ def test_reload_rejects_database_refusal(tmp_path):
 
 
 def test_reload_detects_projected_file_change_during_request(tmp_path):
+    """Fail when a projected certificate file changes while the reload request runs."""
     ca, cert, key, _ = certificates(tmp_path)
 
     def reload_database():

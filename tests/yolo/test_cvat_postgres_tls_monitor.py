@@ -7,6 +7,7 @@ from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 def test_cvat_monitor_checks_certificate_without_database_private_credentials():
+    """Check the CVAT certificate with no database secrets and a reloader with no probes."""
     monitor = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
     assert monitor["spec"]["suspend"] is False
     job = monitor["spec"]["jobTemplate"]["spec"]
@@ -65,6 +66,7 @@ def test_cvat_tls_check_and_reloader_share_the_postgis_tls_image():
 
 
 def test_cvat_source_defaults_to_nautilus_west():
+    """Schedule the CVAT database primary in the us-west region by default."""
     values = yaml.safe_load(Path("yolo/k8s/cvat-values.yaml").read_text())
     assert values["postgresql"]["primary"]["nodeSelector"] == {
         "topology.kubernetes.io/region": "us-west"

@@ -119,12 +119,14 @@ def test_terminal_run_requires_worker_termination_before_release():
 
 
 def test_unrelated_jobs_do_not_enter_inventory_queue():
+    """A job outside the report queue gets no inventory wait tag."""
     with DagsterInstance.ephemeral() as instance:
         _, run = submit(instance, "unrelated_job")
         assert queue.WAIT_TAG not in run.tags
 
 
 def test_admitted_step_uses_ticket_without_waiting(monkeypatch):
+    """An admitted step uses its run's ticket at once and rejects a ticket of another run."""
     from ingestion.dagster import dagster_report_coordination as coordination
 
     store = Store()
@@ -291,6 +293,7 @@ def test_admitted_started_run_is_not_failed_by_slot_timeout():
 
 @pytest.mark.parametrize("missing", ["job-status", "pod-status", "pod-phase"])
 def test_recovery_keeps_ticket_when_observation_is_missing(monkeypatch, missing):
+    """A Job or Pod with no status or phase does not count as stopped."""
     from kubernetes import client, config
 
     monkeypatch.setattr(config, "load_incluster_config", lambda: None)

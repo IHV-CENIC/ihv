@@ -38,6 +38,7 @@ def resources():
 
 
 def test_fresh_install_and_existing_tls_have_distinct_values():
+    """Pick bootstrap for a fresh or legacy source and regional for a complete TLS source."""
     assert deployment_mode({}, {}, {}, {}) == "bootstrap"
     assert deployment_mode(*resources()) == "regional"
     legacy = resources()
@@ -59,6 +60,7 @@ def test_fresh_install_and_existing_tls_have_distinct_values():
     ],
 )
 def test_incomplete_tls_or_retired_writer_fails_closed(change):
+    """Stop on partial TLS, an unready source or volume, or a Service on another writer."""
     objects = copy.deepcopy(resources())
     if change == "scaled_down":
         objects[0]["spec"]["replicas"] = 0
@@ -80,6 +82,7 @@ def test_incomplete_tls_or_retired_writer_fails_closed(change):
 
 
 def test_legacy_source_cannot_ignore_redirected_writer():
+    """Stop on a legacy source when the Service points at another writer."""
     objects = resources()
     pod_spec_of(objects[0])["containers"].pop()
     objects[1] = {}
@@ -89,6 +92,7 @@ def test_legacy_source_cannot_ignore_redirected_writer():
 
 
 def test_retained_tls_volume_prevents_silent_bootstrap_downgrade():
+    """Stop instead of bootstrapping when a source without a reloader keeps its TLS volume."""
     objects = resources()
     pod_spec_of(objects[0])["containers"].pop()
     objects[1] = {}
@@ -100,6 +104,7 @@ def test_retained_tls_volume_prevents_silent_bootstrap_downgrade():
 @pytest.mark.parametrize("mode", ["bootstrap", "regional"])
 @pytest.mark.parametrize("index", range(4))
 def test_deleting_input_is_rejected_in_both_modes(mode, index):
+    """Stop in either mode when any input resource is being deleted."""
     objects = resources()
     if mode == "bootstrap":
         pod_spec_of(objects[0])["containers"].pop()
@@ -110,6 +115,7 @@ def test_deleting_input_is_rejected_in_both_modes(mode, index):
 
 
 def test_deletion_check_precedes_legacy_writer_and_tls_selection():
+    """Report a deleting source before any writer or TLS check."""
     source = {"metadata": {"deletionTimestamp": "2026-10-10T00:00:00Z"}}
     with pytest.raises(RuntimeError, match="source StatefulSet is deleting"):
         deployment_mode(source, {}, {}, {})
@@ -117,6 +123,7 @@ def test_deletion_check_precedes_legacy_writer_and_tls_selection():
 
 @pytest.mark.parametrize("index", range(4))
 def test_deployment_script_stops_before_secret_or_helm_writes(tmp_path, index):
+    """Stop the deploy script on a deleting input before any Secret or Helm write."""
     import json
     import os
     from pathlib import Path

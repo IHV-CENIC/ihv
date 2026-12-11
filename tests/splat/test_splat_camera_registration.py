@@ -40,6 +40,7 @@ def expected_images():
 
 
 def test_high_total_coverage_cannot_hide_one_poorly_registered_recording(tmp_path):
+    """Hold training when one recording registers too few captures, whatever the total."""
     expected = expected_images()
     names = [r["name"] for r in expected if r["source_id"] != "flight-0007"]
     names += [r["name"] for r in expected if r["source_id"] == "flight-0007"][:7]
@@ -51,6 +52,7 @@ def test_high_total_coverage_cannot_hide_one_poorly_registered_recording(tmp_pat
 
 
 def test_evaluation_coverage_is_required_even_with_enough_training_cameras(tmp_path):
+    """Hold a source that registers no evaluation captures, even with full training."""
     expected = expected_images()[:100]
     names = [r["name"] for r in expected if r["split"] == "train"]
     write_model(tmp_path / "model", names)
@@ -61,6 +63,7 @@ def test_evaluation_coverage_is_required_even_with_enough_training_cameras(tmp_p
 
 
 def test_panorama_rotations_at_one_center_do_not_establish_translation(tmp_path):
+    """Hold a model whose cameras only rotate about one center with no translation."""
     expected = expected_images()[:10]
     write_model(tmp_path / "model", [r["name"] for r in expected], stationary=True)
     result = assess_camera_registration(expected, tmp_path / "model", min_points=3)
@@ -70,6 +73,7 @@ def test_panorama_rotations_at_one_center_do_not_establish_translation(tmp_path)
 def test_registered_sources_pass_the_screen_without_claiming_geometry_or_splat_quality(
     tmp_path,
 ):
+    """Pass full registration but leave geometry unverified and splat quality unevaluated."""
     expected = expected_images()
     write_model(tmp_path / "model", [r["name"] for r in expected])
     result = assess_camera_registration(expected, tmp_path / "model", min_points=3)
@@ -80,6 +84,7 @@ def test_registered_sources_pass_the_screen_without_claiming_geometry_or_splat_q
 
 
 def test_one_registered_panorama_view_cannot_hide_other_missing_view_directions(tmp_path):
+    """Hold a source when one view direction registers but the other directions do not."""
     expected = [
         {
             "name": f"view-{view}/frame-{i}.jpg",
@@ -99,6 +104,7 @@ def test_one_registered_panorama_view_cannot_hide_other_missing_view_directions(
 
 
 def test_virtual_views_cannot_cross_the_train_eval_boundary(tmp_path):
+    """Reject views of one physical capture that are split across train and evaluation."""
     expected = [
         {
             "name": f"view-{i}/frame.jpg",
@@ -218,6 +224,7 @@ def test_registration_policy_uses_selected_geometry_against_full_direction_plan(
 
 
 def test_large_reprojection_error_holds_training_even_with_full_camera_coverage(tmp_path):
+    """Hold training on a high median reprojection error, even with full coverage."""
     expected = expected_images()
     write_model(tmp_path / "model", [r["name"] for r in expected], error=4)
     result = assess_camera_registration(expected, tmp_path / "model", min_points=3)
@@ -225,6 +232,7 @@ def test_large_reprojection_error_holds_training_even_with_full_camera_coverage(
 
 
 def test_a_few_eval_poses_cannot_hide_a_mostly_missing_evaluation_split(tmp_path):
+    """Hold a source whose evaluation split is mostly unregistered, even with some poses."""
     expected = expected_images()[:100]
     names = [r["name"] for r in expected if r["split"] == "train"]
     names += [r["name"] for r in expected if r["split"] == "eval"][:1]
@@ -241,6 +249,7 @@ def test_a_few_eval_poses_cannot_hide_a_mostly_missing_evaluation_split(tmp_path
 def test_camera_screen_cli_writes_evidence_and_blocks_failed_training_gate(
     tmp_path, error, exit_code
 ):
+    """Make the CLI write its report each time and exit 2 when the screen holds."""
     import json
     import subprocess
     import sys
@@ -274,6 +283,7 @@ def test_camera_screen_cli_writes_evidence_and_blocks_failed_training_gate(
 
 
 def test_moving_drone_cannot_hide_a_frozen_ground_recording(tmp_path):
+    """Hold a recording whose camera centers do not move, even when other sources move."""
     expected = expected_images()
     write_model(
         tmp_path / "model",

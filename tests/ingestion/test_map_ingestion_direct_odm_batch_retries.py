@@ -369,6 +369,7 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
 def test_targeted_retry_refuses_legacy_metadata_without_orientation_proof(
     tmp_path: Path,
 ) -> None:
+    """A legacy metadata Job without orientation proof blocks the retry with no writes."""
     dataset_id = "legacy-rgb"
     manifest_path = tmp_path / "approval.json"
     manifest = {
@@ -402,6 +403,7 @@ def test_targeted_retry_refuses_legacy_metadata_without_orientation_proof(
 
 
 def test_legacy_retry_requires_the_matching_preflight_token(tmp_path: Path) -> None:
+    """A preflight Job for another token cannot unlock a legacy retry."""
     dataset_id = "legacy-rgb"
     manifest_path = tmp_path / "approval.json"
     manifest = {
@@ -437,6 +439,7 @@ def test_legacy_retry_requires_the_matching_preflight_token(tmp_path: Path) -> N
 
 
 def test_failed_processor_cannot_reuse_an_earlier_retry_token(tmp_path: Path) -> None:
+    """A retry token that an earlier retry used cannot start another retry."""
     dataset_id = "legacy-rgb"
     manifest_path = tmp_path / "approval.json"
     manifest = {

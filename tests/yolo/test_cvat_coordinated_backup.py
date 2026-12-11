@@ -66,6 +66,7 @@ def test_connection_failure_records_safe_context_and_preserves_error(
     "fault", ["LLEN", "rq:wip:", "rq:scheduled:", "rq:deferred:", "registry", "name"]
 )
 def test_idle_gate_rejects_pending_work_and_changed_queue_registry(monkeypatch, fault):
+    """Pending queue work or a changed queue registry fails the idle gate."""
     connection = SimpleNamespace(
         settimeout=lambda seconds: None, makefile=lambda mode: nullcontext(object())
     )
@@ -106,6 +107,7 @@ class Source:
 
 @pytest.mark.parametrize("fault", ["version", "short", "long"])
 def test_pin_versions_rejects_wrong_or_incomplete_bodies(fault):
+    """A body with another version or a length other than the listed size is rejected."""
     with pytest.raises(ValueError):
         backup.pin_versions(Source(fault), ["_cvat/frame.png"])
 
@@ -307,6 +309,7 @@ def test_failure_record_bounds_each_stderr_line():
 
 
 def test_manifest_keeps_source_readonly_and_credentials_projected():
+    """The backup Pod mounts the source read-only, verifies TLS, and holds no identity key."""
     root = Path(__file__).resolve().parents[2]
     job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
     assert job["spec"]["suspend"]

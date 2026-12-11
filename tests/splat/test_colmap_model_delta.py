@@ -27,6 +27,7 @@ def write_model(directory: Path, files: dict[str, bytes]) -> None:
 
 
 def test_create_and_restore_preserve_archived_bytes_and_receipt(tmp_path):
+    """Write the archived patch format and restore the model byte for byte, base unchanged."""
     base, model, package, restored = (
         tmp_path / name for name in ("base", "model", "pkg", "out")
     )
@@ -66,6 +67,7 @@ def test_create_and_restore_preserve_archived_bytes_and_receipt(tmp_path):
     "corrupt", ["base", "patch", "structure", "missing-model", "growth", "sparse-growth"]
 )
 def test_restore_holds_unverified_checkpoint(tmp_path, corrupt):
+    """Publish no restored model when the base, a patch, or the receipt fails to verify."""
     base, model, package, destination = (tmp_path / name for name in ("a", "b", "pkg", "out"))
     write_model(base, MODELS)
     write_model(model, {**MODELS, "images.bin": b"changed"})
@@ -104,6 +106,7 @@ def test_restore_holds_unverified_checkpoint(tmp_path, corrupt):
 
 
 def test_create_requires_regular_inputs_and_preserves_existing_destination(tmp_path):
+    """Reject a symlinked model file and never replace an existing delta destination."""
     base, model, package = (tmp_path / name for name in ("a", "b", "pkg"))
     write_model(base, MODELS)
     write_model(model, MODELS)
@@ -122,6 +125,7 @@ def test_create_requires_regular_inputs_and_preserves_existing_destination(tmp_p
 
 
 def test_interrupted_publish_retries_at_same_destination(tmp_path, monkeypatch):
+    """Leave no package after an interrupted publish so a retry can use the same path."""
     base, model, package = (tmp_path / name for name in ("a", "b", "pkg"))
     write_model(base, MODELS)
     write_model(model, MODELS)
@@ -138,6 +142,7 @@ def test_interrupted_publish_retries_at_same_destination(tmp_path, monkeypatch):
 
 
 def test_publish_loses_race_without_replacing_an_empty_destination(tmp_path, monkeypatch):
+    """Fail and keep a directory that another writer creates first, even if it is empty."""
     base, model, package = (tmp_path / name for name in ("a", "b", "pkg"))
     write_model(base, MODELS)
     write_model(model, MODELS)
@@ -154,6 +159,7 @@ def test_publish_loses_race_without_replacing_an_empty_destination(tmp_path, mon
 
 
 def test_publish_rejects_a_nul_path_without_creating_its_prefix(tmp_path):
+    """Reject a destination with a NUL byte before creating any part of its path."""
     base, model, prefix = (tmp_path / name for name in ("a", "b", "pkg"))
     write_model(base, MODELS)
     write_model(model, MODELS)

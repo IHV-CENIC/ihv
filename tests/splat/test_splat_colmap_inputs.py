@@ -9,6 +9,7 @@ from ingestion.workflows.splat_colmap_inputs import image_poses
 
 
 def test_native_pose_reader_preserves_rotation_and_camera_center(tmp_path):
+    """Read each native pose with its image name, rotation, and camera center -R^T t."""
     # A 90-degree Z rotation and t=(2,3,4) imply C=-R^T t=(-3,2,-4).
     (tmp_path / "images.bin").write_bytes(
         struct.pack("<QIdddddddI", 1, 7, math.sqrt(0.5), 0, 0, math.sqrt(0.5), 2, 3, 4, 1)

@@ -18,6 +18,7 @@ from tests.support.http_server_support import serving
 
 @pytest.mark.parametrize("fails", [False, True])
 def test_database_connection_closes_after_reload(monkeypatch, fails):
+    """Close the local reload connection once, whether the reload query succeeds or fails."""
     connection = MagicMock()
     cursor = connection.cursor.return_value.__enter__.return_value
     cursor.fetchone.return_value = (True,)
@@ -36,6 +37,7 @@ def test_database_connection_closes_after_reload(monkeypatch, fails):
 
 
 def test_health_fails_until_verified_and_after_stall(monkeypatch):
+    """Report unhealthy before the first verified check and after results go stale."""
     clock = [100.0]
     monkeypatch.setattr("map.postgres.postgres_tls_service.time.monotonic", lambda: clock[0])
     health = ReloadHealth()
@@ -50,6 +52,7 @@ def test_health_fails_until_verified_and_after_stall(monkeypatch):
 
 
 def test_failed_check_removes_success_and_next_check_recovers():
+    """Fail health on a failed check, hide its message, and recover on the next success."""
     health = ReloadHealth()
     status = CertificateStatus("2026-12-01", 1000, "public-fingerprint")
     reloader = Mock()

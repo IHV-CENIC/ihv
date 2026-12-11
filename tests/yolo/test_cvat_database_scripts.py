@@ -50,6 +50,7 @@ def chart(tmp_path: Path) -> Path:
 
 
 def test_image_install_preserves_chart_guard_and_existing_mount_names(chart):
+    """Install checksummed image scripts into the chart's volume names under a chart guard."""
     values = prepare_database_scripts(chart, IMAGE)
     expected = {
         "redis": (
@@ -71,6 +72,7 @@ def test_image_install_preserves_chart_guard_and_existing_mount_names(chart):
 
 
 def test_script_configmaps_render_only_through_include(chart):
+    """Rename the script ConfigMaps to partials so they render only through the include."""
     prepare_database_scripts(chart, IMAGE)
     for name in SCRIPT_CONFIGMAPS:
         original = chart / name
@@ -86,6 +88,7 @@ def test_script_configmaps_render_only_through_include(chart):
 
 
 def test_missing_script_configmap_is_rejected_before_any_change(chart):
+    """A missing script ConfigMap stops the migration before any chart file changes."""
     redis = chart / REDIS
     original = redis.read_bytes()
     (chart / SCRIPT_CONFIGMAPS[2]).unlink()
@@ -96,6 +99,7 @@ def test_missing_script_configmap_is_rejected_before_any_change(chart):
 
 
 def test_source_drift_is_rejected_before_either_template_changes(chart):
+    """An unexpected chart template stops the migration before either template changes."""
     redis = chart / REDIS
     original = redis.read_bytes()
     (chart / CLICKHOUSE).write_text("unexpected chart")
@@ -105,5 +109,6 @@ def test_source_drift_is_rejected_before_either_template_changes(chart):
 
 
 def test_mutable_installer_pin_is_rejected(chart):
+    """Reject an installer image that is not pinned by digest."""
     with pytest.raises(ValueError, match="digest"):
         prepare_database_scripts(chart, IMAGE.split("@", 1)[0] + ":latest")

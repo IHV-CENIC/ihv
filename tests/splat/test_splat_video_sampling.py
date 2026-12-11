@@ -6,6 +6,7 @@ from ingestion.workflows.splat_video_frames import sample_frame_indices
 
 
 def test_sampling_budget_covers_both_ends_and_preserves_source_indices():
+    """Spread a capped budget from the first to the last source frame with no large gap."""
     indices = sample_frame_indices(frame_count=30000, fps=30, sample_fps=2, max_frames=500)
     assert len(indices) == 500
     assert indices[0] == 0
@@ -17,6 +18,7 @@ def test_sampling_budget_covers_both_ends_and_preserves_source_indices():
     "frames,end,count", [(9759, None, 652), (9763, None, 652), (6414, 183, 366)]
 )
 def test_uncapped_two_fps_sampling_preserves_the_reviewed_p_intervals(frames, end, count):
+    """Keep the reviewed uncapped two fps frame counts, ends, and gaps for each interval."""
     indices = sample_frame_indices(
         frame_count=frames, fps=30000 / 1001, sample_fps=2, end_seconds=end
     )
@@ -27,6 +29,7 @@ def test_uncapped_two_fps_sampling_preserves_the_reviewed_p_intervals(frames, en
 
 
 def test_sampling_can_isolate_a_variant_and_omit_return_footage():
+    """Sample only inside the start and end seconds so return footage stays out."""
     indices = sample_frame_indices(
         frame_count=6414,
         fps=30000 / 1001,
@@ -50,6 +53,7 @@ def test_sampling_can_isolate_a_variant_and_omit_return_footage():
     ],
 )
 def test_invalid_sampling_fails_without_starting_media_processes(override):
+    """Reject a zero rate or budget, a NaN fps, or an inverted time window."""
     with pytest.raises(ValueError):
         sample_frame_indices(
             **{**dict(frame_count=30000, fps=30, sample_fps=2, max_frames=500), **override}
@@ -60,6 +64,7 @@ def test_invalid_sampling_fails_without_starting_media_processes(override):
 def test_cached_panorama_finalization_records_terminal_omission_without_restitching(
     tmp_path, monkeypatch, yaws
 ):
+    """Reuse cached panoramas and mark a missing last frame omitted, with both identities."""
     import json
     import shutil
     from PIL import Image

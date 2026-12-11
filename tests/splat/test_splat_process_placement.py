@@ -24,6 +24,7 @@ FAULTY = REGISTRY["process_policies"]["video-splat-gpu"]["exclusions"][0]["hostn
 def test_scene_placement_keeps_gpu_faults_out_of_cpu_and_build_policies(
     stage, gpus, declared_gpus
 ):
+    """Exclude GPU-fault nodes only from Jobs that request a GPU, not CPU or build Jobs."""
     payload = {
         "kind": "Job",
         "spec": {

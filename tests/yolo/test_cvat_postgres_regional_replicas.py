@@ -10,6 +10,7 @@ def documents(name):
 
 
 def test_regions_keep_source_as_only_writer_with_independent_storage():
+    """Each regional replica follows the one source writer on its own regional storage."""
     clusters = documents("cvat-postgres-regional-replicas.yaml")
     assert len(clusters) == 2
     seen = set()
@@ -52,6 +53,7 @@ def test_regions_keep_source_as_only_writer_with_independent_storage():
 
 
 def test_replication_routes_and_server_certificates_share_trust():
+    """Replicas verify the source through the shared CA, and certificates name each route."""
     certificates = {
         c["metadata"]["name"]: c["spec"]
         for c in documents("cvat-postgres-regional-server-certificates.yaml")

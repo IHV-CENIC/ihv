@@ -12,6 +12,7 @@ from tests.support.k8s_manifest_support import (
 
 
 def test_reload_failure_does_not_gate_primary_or_mount_private_ca():
+    """The reload sidecar has no probes or data mount, and the CA volume holds only tls.crt."""
     documents = manifest_documents(Path("map/k8s/postgis-pgstac.yaml"))
     source = manifest_resource(documents, "StatefulSet")
     spec = pod_spec_of(source)
@@ -35,6 +36,7 @@ def test_reload_failure_does_not_gate_primary_or_mount_private_ca():
 
 
 def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_dependency():
+    """The certificate monitor checks the Service host and does not depend on reload health."""
     monitor, native = manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
     spec = pod_spec_of(monitor)
     assert spec["automountServiceAccountToken"] is False
@@ -73,6 +75,7 @@ def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_de
 
 
 def test_native_reload_monitor_is_independent_and_has_no_credentials():
+    """The native reload check runs once with no token, volumes, or environment."""
     _, monitor = manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
     job = monitor["spec"]["jobTemplate"]["spec"]
     assert job["backoffLimit"] == 0

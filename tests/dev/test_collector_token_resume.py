@@ -255,6 +255,7 @@ def assert_complete(module, backend, root, plan):
 )
 @pytest.mark.parametrize("lost_reply", [False, True])
 def test_resume_after_interruption_without_duplicate_mutations(rotation, point, lost_reply):
+    """Complete an interrupted rotation on rerun and repeat no token write after it ends."""
     module, backend, root, plan = rotation
     backend.fail = point
     backend.lost_reply = lost_reply
@@ -275,6 +276,7 @@ def test_resume_after_interruption_without_duplicate_mutations(rotation, point, 
     "server_new,secret_new", [(False, False), (True, False), (False, True), (True, True)]
 )
 def test_reconcile_all_known_token_states(rotation, server_new, secret_new):
+    """Write only the token copies, server or Secret, that do not hold the new token yet."""
     module, backend, root, plan = rotation
     for d in plan["devices"]:
         if server_new:
@@ -303,6 +305,7 @@ def test_reconcile_all_known_token_states(rotation, server_new, secret_new):
     ],
 )
 def test_incomplete_rotation_stays_suspended(rotation, case):
+    """Keep the CronJob suspended and run no Job when a rotation check fails."""
     module, backend, root, plan = rotation
     d = plan["devices"][0]
     secret = d["references"][0]["name"]
@@ -333,6 +336,7 @@ def test_incomplete_rotation_stays_suspended(rotation, case):
 
 
 def test_previously_suspended_schedule_is_preserved(rotation):
+    """Leave a CronJob that was suspended before rotation suspended, and record it."""
     module, backend, root, _ = rotation
     ((_, cron),) = producers(module, "cronjob")
     backend.resources["cronjob", cron]["spec"]["suspend"] = True
@@ -344,6 +348,7 @@ def test_previously_suspended_schedule_is_preserved(rotation):
 
 @pytest.mark.parametrize("phase", ["Failed", "Succeeded"])
 def test_finished_pods_do_not_hold_the_rotation(rotation, phase):
+    """Ignore Failed or Succeeded Pods while waiting for the old collector Pod to stop."""
     module, backend, root, plan = rotation
     backend.evicted = [{"metadata": {"name": "evicted"}, "status": {"phase": phase}}]
     module.main(root)
@@ -352,6 +357,7 @@ def test_finished_pods_do_not_hold_the_rotation(rotation, phase):
 
 
 def test_deployment_token_changes_only_after_its_pod_ends(rotation):
+    """Change the Deployment token only after its old Pod is gone, then scale it up."""
     module, backend, root, plan = rotation
     backend.linger = 3
     module.main(root)
@@ -371,6 +377,7 @@ def test_deployment_token_changes_only_after_its_pod_ends(rotation):
 
 @pytest.mark.parametrize("point,skips", [("server", 1), ("secret", 1), ("auth", 2)])
 def test_deployment_stays_scaled_down_after_token_interruption(rotation, point, skips):
+    """Keep the Deployment at 0 replicas after a token step fails, until a rerun completes."""
     module, backend, root, plan = rotation
     ((_, name),) = producers(module, "deployment")
     # The CronJob collector comes first and passes each point before the Deployment.
@@ -387,6 +394,7 @@ def test_deployment_stays_scaled_down_after_token_interruption(rotation, point, 
     "case", ["unknown-server", "unknown-secret", "active-pod", "deployment-replaced"]
 )
 def test_incomplete_deployment_rotation_stays_scaled_down(rotation, case):
+    """Keep the Deployment at 0 replicas and the new token off the server if a check fails."""
     module, backend, root, plan = rotation
     d = plan["devices"][1]
     secret = d["references"][0]["name"]
@@ -417,6 +425,7 @@ def test_incomplete_deployment_rotation_stays_scaled_down(rotation, case):
 
 @pytest.mark.parametrize("case", ["cronjob-journal", "selector-expressions"])
 def test_deployment_is_not_scaled_down_without_a_safe_identity(rotation, case):
+    """Refuse to scale down a Deployment that its journal or selector cannot identify."""
     module, backend, root, _ = rotation
     ((secret, name),) = producers(module, "deployment")
     deployment = backend.resources["deployment", name]
@@ -442,6 +451,7 @@ def test_deployment_is_not_scaled_down_without_a_safe_identity(rotation, case):
 
 
 def test_previously_scaled_down_deployment_is_preserved(rotation):
+    """Leave a Deployment that was at 0 replicas at 0, and record 0 replicas."""
     module, backend, root, _ = rotation
     ((_, name),) = producers(module, "deployment")
     backend.resources["deployment", name]["spec"]["replicas"] = 0
@@ -453,6 +463,7 @@ def test_previously_scaled_down_deployment_is_preserved(rotation):
 
 
 def test_changed_plan_is_rejected_before_live_mutations(rotation):
+    """Reject a plan that differs from the journal before any live call."""
     module, backend, root, plan = rotation
     backend.fail = "server"
     with pytest.raises(RuntimeError):
@@ -466,6 +477,7 @@ def test_changed_plan_is_rejected_before_live_mutations(rotation):
 
 
 def test_lock_prevents_parallel_reuse(rotation):
+    """Stop with no live calls while another rotation holds the lock."""
     module, backend, root, _ = rotation
     with (root / "collector-token-rotation.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -475,6 +487,7 @@ def test_lock_prevents_parallel_reuse(rotation):
 
 
 def test_result_write_interruption_can_resume(rotation, monkeypatch):
+    """Complete the rotation on rerun after the results file write fails."""
     module, backend, root, plan = rotation
     original = module.write_private
     once = True
@@ -494,6 +507,7 @@ def test_result_write_interruption_can_resume(rotation, monkeypatch):
 
 
 def test_import_does_not_load_secrets_or_start_rotation(tmp_path, monkeypatch):
+    """Import the script without reading the plan or writing files."""
     monkeypatch.chdir(tmp_path)
     spec = importlib.util.spec_from_file_location("collector_no_effects", SCRIPT)
     module = importlib.util.module_from_spec(spec)
@@ -503,6 +517,7 @@ def test_import_does_not_load_secrets_or_start_rotation(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["namespace", "empty-token", "same-token", "credential-id"])
 def test_entire_plan_is_checked_before_first_collector_changes(rotation, case):
+    """Validate every device in the plan before the first live call."""
     module, backend, root, plan = rotation
     device = plan["devices"][1]
     if case == "namespace":
@@ -520,6 +535,7 @@ def test_entire_plan_is_checked_before_first_collector_changes(rotation, case):
 
 
 def test_stale_secret_resource_version_stops_with_producer_suspended(rotation, monkeypatch):
+    """Keep the producer suspended and the old token if the Secret changes before the patch."""
     module, backend, root, plan = rotation
     original = backend.kubectl
     secret = plan["devices"][0]["references"][0]["name"]
@@ -541,6 +557,7 @@ def test_stale_secret_resource_version_stops_with_producer_suspended(rotation, m
 
 
 def test_journal_failure_before_suspension_changes_no_live_state(rotation, monkeypatch):
+    """Change no live state when the first journal write fails."""
     module, backend, root, _ = rotation
 
     def fail_write(path, value):
@@ -553,6 +570,7 @@ def test_journal_failure_before_suspension_changes_no_live_state(rotation, monke
 
 
 def test_transport_failures_do_not_expose_token_urls(rotation, monkeypatch):
+    """Hide the token URL and the cause chain in transport failure errors."""
     import urllib.error
 
     module, _, _, plan = rotation

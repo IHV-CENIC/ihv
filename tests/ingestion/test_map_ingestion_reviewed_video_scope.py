@@ -47,6 +47,7 @@ def _video(kind: str) -> dict:
 
 @pytest.mark.parametrize("kind", ["mixed_route", "outside_blocks"])
 def test_evidenced_video_route_needs_no_single_block(kind: str) -> None:
+    """An accepted, evidenced video route scope clears block review and reaches STAC."""
     record = validate_dataset_record(_video(kind))
 
     assert dataset_review_reasons(record) == []
@@ -59,6 +60,7 @@ def test_evidenced_video_route_needs_no_single_block(kind: str) -> None:
 
 
 def test_missing_or_inconsistent_review_stays_in_queue() -> None:
+    """Unverified, single-area, non-video, or pending records stay in the review queue."""
     base = _video("mixed_route")
     variants = []
     no_evidence = deepcopy(base)

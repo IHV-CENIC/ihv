@@ -186,6 +186,7 @@ def test_failed_extraction_continues_later_sources_and_reports_partial_success(
 
 
 def test_explicit_frame_selection_can_isolate_a_variant_without_reprobing(extraction):
+    """Extract exactly the listed frame indices at the size cap without running ffprobe."""
     source, output, calls, _ = extraction
     assert (
         command.main(
@@ -213,6 +214,7 @@ def test_explicit_frame_selection_can_isolate_a_variant_without_reprobing(extrac
 
 @pytest.mark.parametrize("indices", ["", "-1,1", "1,0", "0,0", "missing"])
 def test_invalid_explicit_frame_selection_does_not_run_media(extraction, indices):
+    """Reject empty, negative, unsorted, repeated, or non-numeric indices before media runs."""
     source, output, calls, _ = extraction
     assert (
         command.main(

@@ -27,6 +27,11 @@
 
 ## 2026-12-10
 
+- Every test that pytest collects now has a contract docstring. 264 tests in 50 files under
+  `tests/splat`, `tests/ingestion`, `tests/yolo`, `tests/map`, and `tests/dev` get one, and an
+  AST comparison shows that only docstrings changed. `tests/dev/test_suite_contracts.py` keeps
+  the rule: it fails when a top-level test function or a test method of a `Test` class has no
+  docstring, and when its scan finds no tests at all.
 - 316 tests in 45 files under `tests/k8s`, `tests/sensors`, and `tests/storage` now state their
   contract in a one-line docstring, as `tests/README.md` asks. An AST comparison with the
   parent commit shows that only docstrings changed. One export test had its docstring below its

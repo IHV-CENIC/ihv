@@ -22,6 +22,7 @@ TABLES = ("images", "keypoints", "descriptors", "two_view_geometries")
 def test_linux_rename_uses_kernel_when_libc_has_no_wrapper(
     tmp_path, monkeypatch, machine, number
 ):
+    """Call the renameat2 syscall by number with no-replace when libc lacks a wrapper."""
     source, destination = tmp_path / "stage", tmp_path / "output"
     calls = []
 
@@ -50,6 +51,7 @@ def write_features(database: sqlite3.Connection) -> None:
 
 
 def test_snapshot_uses_committed_wal_rows(tmp_path):
+    """Snapshot only committed WAL rows and leave the writer's open transaction intact."""
     source, destination = tmp_path / "source.db", tmp_path / "checkpoints" / "snapshot.db"
     with closing(sqlite3.connect(source)) as writer:
         assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
@@ -66,6 +68,7 @@ def test_snapshot_uses_committed_wal_rows(tmp_path):
 
 
 def test_snapshot_rejects_incomplete_features_without_publishing(tmp_path):
+    """Reject a database with unequal feature rows and leave no snapshot or scratch file."""
     source, destination = tmp_path / "source.db", tmp_path / "incomplete.db"
     with closing(sqlite3.connect(source)) as writer, writer:
         write_features(writer)
@@ -79,6 +82,7 @@ def test_snapshot_rejects_incomplete_features_without_publishing(tmp_path):
 
 @pytest.mark.parametrize("source_alias", [None, "alias.db", "alias.bin"])
 def test_copy_rejects_database_with_uncheckpointed_source_wal(tmp_path, source_alias):
+    """Refuse to copy a database, or a link to one, while its source WAL file exists."""
     source, destination = tmp_path / "source.db", tmp_path / "destination.db"
     with closing(sqlite3.connect(source)) as writer:
         assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
@@ -94,6 +98,7 @@ def test_copy_rejects_database_with_uncheckpointed_source_wal(tmp_path, source_a
 
 @pytest.mark.parametrize("suffix", ["-wal", "-shm", "-journal"])
 def test_database_destination_sidecar_prevents_publication(tmp_path, suffix):
+    """Publish no database while a WAL, SHM, or journal file sits beside the destination."""
     source, destination = tmp_path / "source.db", tmp_path / "destination.db"
     with closing(sqlite3.connect(source)) as writer:
         write_features(writer)
@@ -108,6 +113,7 @@ def test_database_destination_sidecar_prevents_publication(tmp_path, suffix):
 
 
 def test_failed_copy_preserves_previous_destination_and_other_scratch_file(tmp_path):
+    """Keep the previous destination and other files when a copy fails its hash check."""
     source, destination = tmp_path / "source.bin", tmp_path / "cameras.bin"
     source.write_bytes(b"new")
     destination.write_bytes(b"previous")
@@ -122,6 +128,7 @@ def test_failed_copy_preserves_previous_destination_and_other_scratch_file(tmp_p
 
 
 def test_stage_cli_preserves_archive_receipt_and_file_bytes(tmp_path):
+    """Make the stage command copy exact bytes and print the archived receipt fields."""
     source, destination = tmp_path / "source.bin", tmp_path / "staged" / "points3D.bin"
     payload = bytes(range(256)) * 35_000 + b"last bytes"
     source.write_bytes(payload)
@@ -140,6 +147,7 @@ def test_stage_cli_preserves_archive_receipt_and_file_bytes(tmp_path):
 
 @pytest.mark.parametrize("release_cache", ["0", "1"])
 def test_publish_cli_preserves_page_cache_receipt_control(tmp_path, release_cache):
+    """Add the page cache release result to the publish receipt only when it is enabled."""
     source, destination = tmp_path / "source.bin", tmp_path / "published.bin"
     source.write_bytes(b"checkpoint")
     command = [sys.executable, "-m", "splat.scripts.colmap_checkpoint_files", "publish"]

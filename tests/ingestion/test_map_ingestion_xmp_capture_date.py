@@ -42,6 +42,7 @@ def test_glasses_xmp_capture_date_precedes_upload_date() -> None:
     ],
 )
 def test_invalid_xmp_keeps_upload_fallback(content: str) -> None:
+    """Broken or dateless XMP sidecars leave the S3 upload time as the capture date source."""
     stem = "IHV_UPLOAD/_unsorted/glasses/photo"
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(parse_sidecar_content=True),

@@ -45,6 +45,7 @@ def test_real_source_without_senders_reports_both_missing(monkeypatch, postgres_
     ],
 )
 def test_sender_values_and_closed_readonly_connection(monkeypatch, rows, connected, lag):
+    """Report a lone streaming sender and its known lag, and close the read-only connection."""
     connection = MagicMock()
     cursor = connection.cursor.return_value.__enter__.return_value
     cursor.fetchone.return_value = (False, 4096)
@@ -69,6 +70,7 @@ def test_sender_values_and_closed_readonly_connection(monkeypatch, rows, connect
 
 
 def test_http_stale_failure_recovery_does_not_change_certificate_health(monkeypatch):
+    """Serve metrics only while fresh, hide errors, and leave certificate health unchanged."""
     clock = [100.0]
     monkeypatch.setattr(
         "map.postgres.postgres_source_metrics.time.monotonic", lambda: clock[0]

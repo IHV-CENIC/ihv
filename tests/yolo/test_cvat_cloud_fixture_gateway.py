@@ -10,6 +10,7 @@ from tests.support.http_server_support import serving
 
 
 def test_fixture_gateway_contains_reads_and_rejects_mutations(tmp_path):
+    """Serve reads and byte ranges from the fixture root, and reject writes and escapes."""
     root = tmp_path / "cloud"
     root.mkdir()
     frame = root / "_cvat" / "frame.png"

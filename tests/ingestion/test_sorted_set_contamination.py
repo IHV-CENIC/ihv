@@ -10,6 +10,7 @@ def _media(key: str) -> dict[str, str]:
 
 
 def test_nested_capture_and_foreign_date_are_reported() -> None:
+    """A capture set nested in another set and media from another date are both flagged."""
     parent = "UGCS/Big-3+Big-4/2026-08-04/m3m/DJI_202608041242_006"
     child = "DJI_202608071139_001"
     findings = sorted_set_contamination_findings(
@@ -23,6 +24,7 @@ def test_nested_capture_and_foreign_date_are_reported() -> None:
 
 
 def test_sorted_validation_exposes_contamination_findings() -> None:
+    """Sorted set validation counts contamination findings and marks the set for review."""
     parent = "UGCS/Big-3+Big-4/2026-08-04/m3m/DJI_202608041242_006"
     child = "DJI_202608071139_001"
     path = f"{parent}/{child}"
@@ -48,6 +50,7 @@ def test_sorted_validation_exposes_contamination_findings() -> None:
 
 
 def test_same_day_media_before_set_start_is_reported() -> None:
+    """Same-day media that predate the named set start are flagged."""
     parent = "BLOCKS/Cd/2025-12-13/m3m/DJI_202512131614_003 Cd"
     findings = sorted_set_contamination_findings(
         parent,
@@ -57,6 +60,7 @@ def test_same_day_media_before_set_start_is_reported() -> None:
 
 
 def test_later_media_in_set_and_sidecars_do_not_raise_findings() -> None:
+    """Media after the set start and sidecar files raise no findings."""
     parent = "BLOCKS/Cd/2025-12-13/m3m/DJI_202512131614_003 Cd"
     findings = sorted_set_contamination_findings(
         parent,
@@ -69,6 +73,7 @@ def test_later_media_in_set_and_sidecars_do_not_raise_findings() -> None:
 
 
 def test_i360_and_mini_capture_identity_conflicts() -> None:
+    """Mini and I360 media whose capture identity differs from the set name are flagged."""
     mini = "BLOCKS/B-North/2026-06-01/mini/DJI_20260601122348_0001"
     i360 = "BLOCKS/B-North/2026-06-02/i360/20260602_132301_004"
     assert (
@@ -86,6 +91,7 @@ def test_i360_and_mini_capture_identity_conflicts() -> None:
 
 
 def test_cross_set_identical_media_are_reported_even_with_different_folder_names() -> None:
+    """Identical media in two sets are flagged for review even when folder names differ."""
     first = "BLOCKS/E/2025-12-13/m3m/DJI_202512131502_002"
     second = "BLOCKS/E/2025-12-13/m3m/DJI_202512131502_002 E"
     name = "DJI_20251213150300_0001_D_point1.JPG"

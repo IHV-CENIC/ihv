@@ -39,6 +39,7 @@ def _catalog_entry() -> NativeImage:
 
 
 def test_archive_image_starts_from_the_postgis_image_that_the_replicas_run():
+    """Build the archive image on the pinned Alpine PostGIS image that the replicas run."""
     # The database collation en_US.utf8 sorts by bytes on musl. A glibc image sorts by
     # language rules, so the existing text indexes would be in the wrong order.
     (base,) = re.findall(r"^FROM (\S+)$", DOCKERFILE.read_text(), re.MULTILINE)
@@ -47,6 +48,7 @@ def test_archive_image_starts_from_the_postgis_image_that_the_replicas_run():
 
 
 def test_archive_image_installs_barman_by_hash_and_checks_each_tool():
+    """Install hashed, pinned Barman packages from the staged file and check each tool."""
     lines = [
         line
         for line in REQUIREMENTS.read_text().splitlines()
@@ -69,6 +71,7 @@ def test_archive_image_installs_barman_by_hash_and_checks_each_tool():
 
 
 def test_archive_image_runs_as_the_account_that_owns_the_map_data():
+    """Run the archive image as the UID and GID that own the West writer data."""
     (writer,) = _clusters(WRITER)
     uid, gid = writer["spec"]["postgresUID"], writer["spec"]["postgresGID"]
     text = DOCKERFILE.read_text()
@@ -77,6 +80,7 @@ def test_archive_image_runs_as_the_account_that_owns_the_map_data():
 
 
 def test_west_writer_runs_the_published_archive_image_with_its_version_tag():
+    """Run the West writer on the published archive image with a PostgreSQL version tag."""
     # CloudNativePG reads the PostgreSQL version from the tag and rejects an inputs- tag.
     image = _catalog_entry().name
     (version,) = re.findall(r"'postgres \(PostgreSQL\) ([0-9.]+)'", DOCKERFILE.read_text())
@@ -89,6 +93,7 @@ def test_west_writer_runs_the_published_archive_image_with_its_version_tag():
 
 
 def test_west_writer_archives_wal_to_east_and_never_deletes_archived_objects():
+    """Archive West writer WAL to East with no retention policy, and only from the writer."""
     (writer,) = _clusters(WRITER)
     backup = writer["spec"]["backup"]
     # A retention policy lets CloudNativePG delete archived objects without approval.

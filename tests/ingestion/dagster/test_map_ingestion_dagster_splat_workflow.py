@@ -10,6 +10,7 @@ from tests.splat.test_splat_video_workflow import report, video_set
 
 
 def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path):
+    """The splat job writes combined requests that wait for verification."""
     path = tmp_path / "input.json"
     path.write_text(json.dumps(report(video_set(), video_set("i360"))))
     definitions = load_definitions()
@@ -33,6 +34,7 @@ def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path
 
 
 def test_new_splat_sensors_watch_both_incoming_and_sorted_materializations():
+    """The definitions register both the incoming and the sorted splat sensors."""
     definitions = load_definitions()
     repo = definitions.get_repository_def()
     sensors = {s.name: s for s in repo.sensor_defs}
@@ -41,6 +43,7 @@ def test_new_splat_sensors_watch_both_incoming_and_sorted_materializations():
 
 
 def test_sorted_sensor_uses_published_report_and_consumes_each_event_once(tmp_path):
+    """The sorted sensor prefers the S3 report path and requests one run per event."""
     definitions = load_definitions()
     sensor = definitions.resolve_sensor_def("map_splat_sorted_sensor")
     with DagsterInstance.local_temp(str(tmp_path)) as instance:
@@ -76,6 +79,7 @@ def test_sorted_sensor_uses_published_report_and_consumes_each_event_once(tmp_pa
 
 
 def test_incoming_sensor_includes_history_and_skips_missing_path(tmp_path, monkeypatch):
+    """The incoming sensor adds the history report and skips an event with no report path."""
     monkeypatch.setenv("MAP_SPLAT_HISTORY_REPORT_PATH", "s3://bucket/history.json")
     sensor = load_definitions().resolve_sensor_def("map_splat_incoming_sensor")
     with DagsterInstance.local_temp(str(tmp_path)) as instance:
@@ -99,6 +103,7 @@ def test_incoming_sensor_includes_history_and_skips_missing_path(tmp_path, monke
 
 
 def test_dagster_drone_variants_stay_separate_unless_grouping_evidence_passes(tmp_path):
+    """Drone variants stay separate combinations unless grouping evidence joins them."""
     from tests.splat.test_splat_video_workflow import complementary_evidence, variant_plan
 
     input_path = tmp_path / "input.json"

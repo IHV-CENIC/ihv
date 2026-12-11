@@ -17,6 +17,7 @@ ROOT = Path(__file__).parents[2]
 def test_colmap_runner_uses_native_option_family_and_balanced_video_preset(
     tmp_path, modern, calibrated, fix_intrinsics
 ):
+    """Use the installed COLMAP flag names and preset values, and fix intrinsics by policy."""
     python = tmp_path / "python3"
     python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
     python.chmod(0o755)

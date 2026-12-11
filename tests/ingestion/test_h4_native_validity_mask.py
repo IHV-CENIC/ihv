@@ -33,6 +33,7 @@ def _source(path: Path, data: np.ndarray) -> None:
 
 
 def test_windowed_mask_preserves_all_four_float_bands(tmp_path: Path) -> None:
+    """Mask zero and sentinel pixels in place and keep all four float bands unchanged."""
     source = tmp_path / "source.tif"
     report_path = tmp_path / "report.json"
     original = np.full((4, 256, 256), 0.2, dtype="float32")
@@ -65,6 +66,7 @@ def test_windowed_mask_preserves_all_four_float_bands(tmp_path: Path) -> None:
 
 
 def test_unexpected_native_range_stops_recovery_with_coordinates(tmp_path: Path) -> None:
+    """Stop on band values outside the reviewed range and report their pixel coordinates."""
     source = tmp_path / "source.tif"
     report_path = tmp_path / "report.json"
     data = np.full((4, 256, 256), 0.2, dtype="float32")
@@ -86,6 +88,7 @@ def test_unexpected_native_range_stops_recovery_with_coordinates(tmp_path: Path)
 def test_reviewed_range_patch_masks_exact_anomalies_without_changing_bands(
     tmp_path: Path,
 ) -> None:
+    """Mask the expected out-of-range pixels in a reviewed patch and keep band values."""
     source = tmp_path / "source.tif"
     report_path = tmp_path / "report.json"
     data = np.full((4, 256, 256), 0.2, dtype="float32")
@@ -111,6 +114,7 @@ def test_reviewed_range_patch_masks_exact_anomalies_without_changing_bands(
 
 
 def test_reviewed_range_patch_rejects_anomaly_outside_its_bounds(tmp_path: Path) -> None:
+    """Reject an out-of-range pixel that lies outside the reviewed patch."""
     source = tmp_path / "source.tif"
     report_path = tmp_path / "report.json"
     data = np.full((4, 256, 256), 0.2, dtype="float32")

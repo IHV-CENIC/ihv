@@ -8,6 +8,7 @@ MANIFEST = Path("map/k8s/postgis-source-monitoring.yaml")
 
 
 def test_source_discovery_uses_cached_sidecar_endpoint():
+    """The monitor scrapes the map-postgis metrics sidecar on port 8081 in ihv-cenic only."""
     service, monitor, alerts = manifest_documents(MANIFEST)
     assert service["spec"]["selector"] == {"app": "map-postgis"}
     assert service["spec"]["ports"] == [{"name": "metrics", "port": 8081, "targetPort": 8081}]

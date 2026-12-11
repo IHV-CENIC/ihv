@@ -38,6 +38,7 @@ def source_database(path: Path) -> None:
 
 
 def test_compact_preserves_mapping_rows_schema_and_source(tmp_path):
+    """Copy the mapping rows and schema exactly, empty omitted tables, and keep the source."""
     source, compact = tmp_path / "matched.db", tmp_path / "mapping.db"
     source_database(source)
     original = source.read_bytes()
@@ -68,6 +69,7 @@ def test_compact_preserves_mapping_rows_schema_and_source(tmp_path):
 
 @pytest.mark.parametrize("sidecar", ["-wal", "-journal"])
 def test_compact_rejects_uncheckpointed_input(tmp_path, sidecar):
+    """Reject a source with a nonempty WAL or journal file and publish no output."""
     source, compact = tmp_path / "matched.db", tmp_path / "mapping.db"
     source_database(source)
     source.with_name(source.name + sidecar).write_bytes(b"active journal")
@@ -78,6 +80,7 @@ def test_compact_rejects_uncheckpointed_input(tmp_path, sidecar):
 
 @pytest.mark.parametrize("suffix", ["-journal", "-wal", "-shm"])
 def test_destination_sidecar_is_preserved_when_output_is_absent(tmp_path, suffix):
+    """Refuse to publish beside an existing SQLite sidecar file and keep that file."""
     source, compact = tmp_path / "matched.db", tmp_path / "mapping.db"
     source_database(source)
     sidecar = compact.with_name(compact.name + suffix)
@@ -89,6 +92,7 @@ def test_destination_sidecar_is_preserved_when_output_is_absent(tmp_path, suffix
 
 
 def test_failed_validation_and_name_collision_preserve_existing_data(tmp_path):
+    """Leave no output when mapping rows are missing, and never replace an existing output."""
     source, compact = tmp_path / "matched.db", tmp_path / "mapping.db"
     source_database(source)
     with closing(sqlite3.connect(source)) as connection, connection:

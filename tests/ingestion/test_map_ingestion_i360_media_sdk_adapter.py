@@ -236,6 +236,7 @@ def test_adapter_uses_model_parent_without_overriding_explicit_root(monkeypatch)
 
 
 def test_adapter_exports_selected_stabilized_panorama_frames(monkeypatch, tmp_path):
+    """Frame export asks the SDK for the chosen JPEG frames with FlowState and no video."""
     commands = []
 
     def export(command, *, check):
@@ -279,6 +280,7 @@ def test_adapter_exports_selected_stabilized_panorama_frames(monkeypatch, tmp_pa
 
 @pytest.mark.parametrize("indices", ["", "-1,30", "30,0", "0,0", "zero"])
 def test_frame_exports_reject_invalid_selection_before_sdk(monkeypatch, indices):
+    """Invalid frame index lists fail at admission, before the SDK runs."""
     monkeypatch.setattr(
         subprocess,
         "run",
@@ -302,6 +304,7 @@ def test_frame_exports_reject_invalid_selection_before_sdk(monkeypatch, indices)
 
 
 def test_frame_exports_reject_zero_exit_without_output(monkeypatch, tmp_path):
+    """A frame export that exits zero but writes no frames fails."""
     monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: None)
     with pytest.raises(RuntimeError, match="frame export"):
         adapter.run_adapter(
@@ -321,6 +324,7 @@ def test_frame_exports_reject_zero_exit_without_output(monkeypatch, tmp_path):
 
 
 def test_frame_exports_reject_blank_images_despite_successful_sdk_exit(monkeypatch, tmp_path):
+    """A frame export that writes blank images fails even when the SDK exits zero."""
     directory = tmp_path / "blank"
 
     def export(command, *, check):
@@ -349,6 +353,7 @@ def test_frame_exports_reject_blank_images_despite_successful_sdk_exit(monkeypat
 def test_only_the_native_terminal_frame_can_be_omitted_when_explicitly_allowed(
     monkeypatch, tmp_path, missing
 ):
+    """With explicit permission, only the last native frame may be missing from the export."""
     directory = tmp_path / "panoramas"
 
     def export(command, *, check):

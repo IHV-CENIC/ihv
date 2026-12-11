@@ -6,6 +6,7 @@ from ingestion.workflows.splat_patch_planning import build_patch_grid
 
 
 def test_admission_replaces_with_supported_bank_and_preserves_split():
+    """Replace an unsupported view with the first eligible, unrejected view of its split."""
     from ingestion.workflows.splat_patch_planning import revise_patch_views
 
     result = revise_patch_views(
@@ -24,6 +25,7 @@ def test_admission_replaces_with_supported_bank_and_preserves_split():
 
 
 def test_admission_can_remove_unsupported_extra_view_without_lowering_support_rules():
+    """Drop an unsupported view with no replacement only while its split is above the floor."""
     from ingestion.workflows.splat_patch_planning import revise_patch_views
 
     names = ["train_" + str(i) + ".jpg" for i in range(33)] + [
@@ -42,6 +44,7 @@ def test_admission_can_remove_unsupported_extra_view_without_lowering_support_ru
 
 
 def test_boundary_admission_can_keep_one_supported_heldout_without_changing_training():
+    """Drop held-out views down to a floor of one and keep every training view."""
     from ingestion.workflows.splat_patch_planning import revise_patch_views
 
     training = ["train_" + str(i) + ".jpg" for i in range(32)]
@@ -63,6 +66,7 @@ def test_boundary_admission_can_keep_one_supported_heldout_without_changing_trai
     "allow_reduction,split", [(False, "train"), (True, "train"), (True, "eval")]
 )
 def test_admission_holds_when_replacement_would_violate_cohort_policy(allow_reduction, split):
+    """Fail when no replacement exists and removal is off or would breach the split floor."""
     from ingestion.workflows.splat_patch_planning import revise_patch_views
 
     names = ["train_" + str(i) + ".jpg" for i in range(32)] + [
@@ -80,6 +84,7 @@ def test_admission_holds_when_replacement_would_violate_cohort_policy(allow_redu
 
 
 def test_complete_extent_has_no_gaps_or_double_owned_seams():
+    """Give each domain point to exactly one tile, each with the full training extent."""
     plan = build_patch_grid([0, 0, 40, 20], training_extent=[20, 20], overlap=0.5)
     assert len(plan["tiles"]) == 8
     assert plan["training_extent"] == [20, 20]
@@ -102,11 +107,13 @@ def test_complete_extent_has_no_gaps_or_double_owned_seams():
 
 @pytest.mark.parametrize("extent,overlap", [([0, 20], 0.5), ([20, 20], 1), ([20, 20], -0.1)])
 def test_invalid_grid_is_rejected_before_allocating_workers(extent, overlap):
+    """Reject a nonpositive training extent or an overlap that is negative or not below one."""
     with pytest.raises(ValueError):
         build_patch_grid([0, 0, 40, 20], training_extent=extent, overlap=overlap)
 
 
 def test_decimal_grid_has_no_roundoff_sliver_or_gap():
+    """Plan no extra sliver tile and no gap when decimal bounds carry float roundoff."""
     plan = build_patch_grid([0, 0, 0.30000000000000004, 0.1], training_extent=[0.2, 0.2])
     assert len(plan["tiles"]) == 3
     assert all(t["bounds"][2] > t["bounds"][0] for t in plan["tiles"])
@@ -117,6 +124,7 @@ def test_decimal_grid_has_no_roundoff_sliver_or_gap():
 
 
 def test_training_selection_preserves_sparse_region_geometry_beside_dense_features(tmp_path):
+    """Choose training views that keep sparse regions supported, and report coverage loss."""
     import struct
     from collections import Counter
     import numpy as np
@@ -230,6 +238,7 @@ def test_training_selection_preserves_sparse_region_geometry_beside_dense_featur
     ],
 )
 def test_invalid_selection_settings_fail_before_reading_native_files(tmp_path, settings):
+    """Reject a nonpositive or non-integer view setting before reading the native model."""
     from ingestion.workflows.splat_patch_planning import select_patch_views
 
     with pytest.raises(ValueError, match="Positive integer"):

@@ -11,6 +11,7 @@ from ingestion.workflows.splat_video_projection import prepare_equirectangular_v
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg is required")
 def test_projection_preserves_frame_groups_and_pinhole_geometry(tmp_path):
+    """Map each panorama to rig views whose pixels match the declared yaw and pinhole model."""
     panoramas = tmp_path / "panoramas"
     panoramas.mkdir()
     # Equirectangular longitude is a red ramp; latitude is a green ramp.
@@ -53,6 +54,7 @@ def test_projection_preserves_frame_groups_and_pinhole_geometry(tmp_path):
 
 
 def test_projection_rejects_missing_frames_before_creating_output(tmp_path):
+    """Reject a missing panorama frame before creating the output directory."""
     with pytest.raises(ValueError, match="panorama"):
         prepare_equirectangular_views(tmp_path, tmp_path / "out", frame_indices=[0])
     assert not (tmp_path / "out").exists()
@@ -60,6 +62,7 @@ def test_projection_rejects_missing_frames_before_creating_output(tmp_path):
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg is required")
 def test_tilted_rig_matches_native_projected_rays(tmp_path):
+    """Make the rig rotation of a pitched view match the ray that FFmpeg projects."""
     panoramas = tmp_path / "panoramas"
     panoramas.mkdir()
     image = Image.new("RGB", (512, 256))

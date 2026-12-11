@@ -157,6 +157,7 @@ GPS Longitude : -122.6"""
 
 
 def test_real_i360_dump_preserves_utc_sample_endpoints():
+    """The parser reads a real I360 dump into UTC samples with exact first and last times."""
     path = Path(
         "GIS/field_capture/metadata_dumps/VID_20260107_120100_00_023.exiftool.embedded.txt"
     )

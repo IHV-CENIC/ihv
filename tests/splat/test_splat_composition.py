@@ -56,6 +56,7 @@ def manifest(tmp_path, rows):
 
 
 def test_half_open_ownership_keeps_one_copy_at_seam_and_preserves_sources(tmp_path):
+    """Give each seam point to one half-open tile so it appears once, sources unchanged."""
     left = tmp_path / "left.ply"
     right = tmp_path / "right.ply"
     ply(left, [[-1, 0, 0], [0, 0, 0], [1, 0, 0]])
@@ -91,6 +92,7 @@ def test_half_open_ownership_keeps_one_copy_at_seam_and_preserves_sources(tmp_pa
 
 
 def test_similarity_transforms_means_sizes_and_gaussian_orientation(tmp_path):
+    """Apply a similarity to each Gaussian mean, log scale, and orientation quaternion."""
     source = tmp_path / "source.ply"
     ply(source, [[1, 0, 0]])
     transform = [[0, -2, 0, 10], [2, 0, 0, 20], [0, 0, 2, 30], [0, 0, 0, 1]]
@@ -121,6 +123,7 @@ def test_similarity_transforms_means_sizes_and_gaussian_orientation(tmp_path):
     "transform", [np.diag([-1, 1, 1, 1]), np.diag([1, 2, 1, 1]), np.diag([0, 0, 0, 1])]
 )
 def test_invalid_similarity_never_publishes_or_modifies_source(tmp_path, transform):
+    """Reject a reflected, anisotropic, or singular transform with no output, source intact."""
     source = tmp_path / "a.ply"
     ply(source, [[1, 0, 0]])
     original = source.read_bytes()
@@ -143,6 +146,7 @@ def test_invalid_similarity_never_publishes_or_modifies_source(tmp_path, transfo
 
 
 def test_native_nonunit_quaternions_are_valid_inputs_but_zero_is_rejected(tmp_path):
+    """Accept a nonunit orientation quaternion as native input but reject a zero one."""
     from ingestion.workflows.splat_ply import audit_gaussian_ply
 
     source = tmp_path / "native.ply"
@@ -187,6 +191,7 @@ def sh3_basis(directions):
 
 
 def test_transform_preserves_sh3_radiance_and_nonunit_quaternion_covariance(tmp_path):
+    """Rotate SH3 radiance and covariance with the transform, even for nonunit quaternions."""
     from ingestion.workflows.splat_geometry import rotation
 
     source = tmp_path / "native.ply"
@@ -261,6 +266,7 @@ def test_transform_preserves_sh3_radiance_and_nonunit_quaternion_covariance(tmp_
 
 @pytest.mark.parametrize("right_bounds", [[-0.5, -1, 2, 1], [0.5, -1, 2, 1]])
 def test_overlap_or_gap_in_output_ownership_is_rejected(tmp_path, right_bounds):
+    """Reject tile bounds that overlap or leave a gap, and publish no output."""
     source = tmp_path / "a.ply"
     ply(source, [[0, 0, 0]])
     rows = [
@@ -287,6 +293,7 @@ def test_overlap_or_gap_in_output_ownership_is_rejected(tmp_path, right_bounds):
 
 
 def test_late_publication_never_overwrites_another_result(tmp_path, monkeypatch):
+    """Fail rather than replace an output that another writer publishes first."""
     import ingestion.workflows.splat_composition as composition
 
     source = tmp_path / "a.ply"
@@ -320,6 +327,7 @@ def test_late_publication_never_overwrites_another_result(tmp_path, monkeypatch)
 
 @pytest.mark.parametrize("suffix", ["partial", "request.json"])
 def test_source_cannot_collide_with_owned_scratch_paths(tmp_path, suffix):
+    """Keep a source unchanged when its name matches a compositor scratch file name."""
     out = tmp_path / "out.ply"
     source = tmp_path / f"out.ply.{os.getpid()}.{suffix}"
     ply(source, [[0, 0, 0]])
@@ -342,6 +350,7 @@ def test_source_cannot_collide_with_owned_scratch_paths(tmp_path, suffix):
 
 
 def test_opacity_endpoint_conversion_is_finite_bounded_and_keeps_rows(tmp_path):
+    """Keep every row and make extreme opacity logits finite with alpha within 2**-24."""
     source = tmp_path / "a.ply"
     ply(source, [[-0.5, 0, 0], [0, 0, 0], [0.5, 0, 0]])
     before = load(source).copy()
@@ -377,6 +386,7 @@ def test_opacity_endpoint_conversion_is_finite_bounded_and_keeps_rows(tmp_path):
 
 
 def test_empty_owned_tile_leaves_no_output_or_scratch_and_preserves_source(tmp_path):
+    """Fail a tile with no Gaussians in its core and leave no output or scratch files."""
     import subprocess
 
     source = tmp_path / "a.ply"
@@ -403,6 +413,7 @@ def test_empty_owned_tile_leaves_no_output_or_scratch_and_preserves_source(tmp_p
 
 
 def test_native_float32_similarity_roundoff_is_bounded_and_reported(tmp_path):
+    """Correct float32 roundoff in a similarity and report the size of the correction."""
     source = tmp_path / "a.ply"
     ply(source, [[1, 2, 3]])
     matrix = np.eye(4)
@@ -427,6 +438,7 @@ def test_native_float32_similarity_roundoff_is_bounded_and_reported(tmp_path):
 
 
 def test_anisotropy_beyond_float32_roundoff_remains_a_hold(tmp_path):
+    """Reject anisotropy larger than float32 roundoff as a nonuniform similarity."""
     source = tmp_path / "a.ply"
     ply(source, [[1, 2, 3]])
     matrix = np.eye(4)
@@ -449,6 +461,7 @@ def test_anisotropy_beyond_float32_roundoff_remains_a_hold(tmp_path):
 
 
 def test_explicit_coverage_hold_allows_an_irregular_capture_without_invented_data(tmp_path):
+    """Let a named coverage hold fill a gap and report it without adding Gaussians."""
     source = tmp_path / "a.ply"
     ply(source, [[-2, 0, 0], [2, 0, 0]])
     rows = [
@@ -492,6 +505,7 @@ def test_explicit_coverage_hold_allows_an_irregular_capture_without_invented_dat
 
 
 def test_coverage_holds_cannot_overlap_a_trained_owner(tmp_path):
+    """Reject a coverage hold that overlaps a trained tile and publish no output."""
     source = tmp_path / "a.ply"
     ply(source, [[0, 0, 0]])
     request = manifest(

@@ -21,6 +21,7 @@ def test_mrk_photo_first_exposure_calibrates_one_hour_camera_offset() -> None:
 
 
 def test_nonmatching_photo_clock_cannot_calibrate_grouping() -> None:
+    """A photo time far from a whole-hour offset of the MRK time cannot calibrate the clock."""
     with pytest.raises(ValueError, match="whole-hour offset"):
         calibrate_mrk_photo_clock(
             "1\t321486.079603\t[2427]",

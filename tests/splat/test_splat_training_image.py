@@ -67,6 +67,7 @@ def legacy_job():
 
 
 def test_image_worker_needs_no_configmap_and_preserves_the_run_contract(legacy_job):
+    """Run the pinned image without a code ConfigMap and keep the run's resources and env."""
     before = copy.deepcopy(legacy_job)
     result = use_training_runtime_image(legacy_job, image=IMAGE, input_model_hashes=HASHES)
     assert legacy_job == before
@@ -88,11 +89,13 @@ def test_image_worker_needs_no_configmap_and_preserves_the_run_contract(legacy_j
 
 @pytest.mark.parametrize("image", ["registry.example/worker:latest", "worker@sha256:bad"])
 def test_mutable_or_invalid_image_is_rejected(legacy_job, image):
+    """Reject a training image that lacks a valid SHA-256 digest pin."""
     with pytest.raises(ValueError, match="digest"):
         use_training_runtime_image(legacy_job, image=image, input_model_hashes=HASHES)
 
 
 def test_model_hash_config_cannot_escape_the_native_model(legacy_job):
+    """Reject input model hash names that point outside the native model directory."""
     with pytest.raises(ValueError, match="model"):
         use_training_runtime_image(
             legacy_job, image=IMAGE, input_model_hashes={"../other.bin": HASHES["images.bin"]}
@@ -100,6 +103,7 @@ def test_model_hash_config_cannot_escape_the_native_model(legacy_job):
 
 
 def test_shared_code_volume_is_not_removed_from_an_unqualified_sidecar(legacy_job):
+    """Refuse to rewrite a Job whose code volume is shared with another container."""
     pod_spec_of(legacy_job)["containers"].append(
         {"name": "other", "volumeMounts": [{"name": "code", "mountPath": "/other"}]}
     )
@@ -108,6 +112,7 @@ def test_shared_code_volume_is_not_removed_from_an_unqualified_sidecar(legacy_jo
 
 
 def test_image_guard_enforces_the_shared_gpu_idle_hard_limit_before_start(tmp_path):
+    """Reject a guard policy whose GPU idle hard limit is above 900 seconds."""
     path = (
         Path(__file__).resolve().parents[2]
         / "splat/images/splat-trainer/runtime/gpu_idle_guard.py"

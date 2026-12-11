@@ -32,6 +32,7 @@ def write_fixture(root, profile="pose_prior"):
 
 @pytest.mark.parametrize("profile", ["pinhole", "simple_radial", "pose_prior"])
 def test_stage_keeps_approved_model_bytes_and_archived_receipt(tmp_path, profile):
+    """Stage exact approved model bytes with receipts, and a pose prior only for pose_prior."""
     source, destination = tmp_path / "source", tmp_path / "work" / "input"
     write_fixture(source, profile)
 
@@ -52,6 +53,7 @@ def test_stage_keeps_approved_model_bytes_and_archived_receipt(tmp_path, profile
 
 @pytest.mark.parametrize("damaged", ["model", "priors", "manifest"])
 def test_stage_does_not_publish_incomplete_or_unverified_input(tmp_path, damaged):
+    """Publish no model or prior when a file hash or the approved file set does not match."""
     source, destination = tmp_path / "source", tmp_path / "work" / "input"
     write_fixture(source)
     if damaged == "model":
@@ -71,6 +73,7 @@ def test_stage_does_not_publish_incomplete_or_unverified_input(tmp_path, damaged
 
 
 def test_stage_can_retry_after_publishing_verified_prior(tmp_path, monkeypatch):
+    """Let a retry reuse the published prior after an interrupt before the model rename."""
     source, destination = tmp_path / "source", tmp_path / "work" / "input"
     write_fixture(source)
 
@@ -91,6 +94,7 @@ def test_stage_can_retry_after_publishing_verified_prior(tmp_path, monkeypatch):
 
 
 def test_stage_preserves_conflicting_prior_and_existing_model(tmp_path):
+    """Never replace a different pose prior or an existing model directory."""
     source, destination = tmp_path / "source", tmp_path / "work" / "input"
     write_fixture(source)
     destination.parent.mkdir()
@@ -110,6 +114,7 @@ def test_stage_preserves_conflicting_prior_and_existing_model(tmp_path):
 
 @pytest.mark.parametrize("basename", ["model\0ignored", "x" * 300])
 def test_stage_invalid_destination_does_not_publish_prior(tmp_path, basename):
+    """Publish no prior or model when the destination name is invalid."""
     source, parent = tmp_path / "source", tmp_path / "work"
     write_fixture(source)
 
@@ -121,6 +126,7 @@ def test_stage_invalid_destination_does_not_publish_prior(tmp_path, basename):
 
 
 def test_detach_preserves_solver_summary_bytes(tmp_path):
+    """Move the solver summary to the sidecar with exact bytes and return its object."""
     root, sidecar = tmp_path / "prepared", tmp_path / "prior-summary.json"
     write_fixture(root)
     source = root / "model" / "prior-summary.json"
@@ -137,6 +143,7 @@ def test_detach_preserves_solver_summary_bytes(tmp_path):
 
 @pytest.mark.parametrize("invalid", ["extra-file", "existing-sidecar"])
 def test_detach_preserves_source_on_invalid_model_or_occupied_sidecar(tmp_path, invalid):
+    """Keep the summary in place when the model has extra files or the sidecar exists."""
     root, sidecar = tmp_path / "prepared", tmp_path / "prior-summary.json"
     write_fixture(root)
     source = root / "model" / "prior-summary.json"

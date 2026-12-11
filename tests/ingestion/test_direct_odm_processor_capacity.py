@@ -13,6 +13,7 @@ from ingestion.odm.direct_odm_local_job import local_odm_job_name
 
 
 def test_processor_capacity_defers_then_advances_without_changing_inputs() -> None:
+    """A ready entry waits for a free processor slot, then submits with its entry unchanged."""
     entry = {
         "dataset_id": "capacity-control",
         "set_prefix": "IHV/SORTED/control",
@@ -47,6 +48,8 @@ def test_processor_capacity_defers_then_advances_without_changing_inputs() -> No
 def test_processor_reservations_count_pending_and_terminating_until_released(
     model: bool,
 ) -> None:
+    """A processor Job reserves a slot until it ends or is suspended with no Pod ending."""
+
     def item(name, *, status=None, suspend=False):
         row = {
             "metadata": {"name": name},
@@ -92,6 +95,7 @@ def test_processor_reservations_count_pending_and_terminating_until_released(
 
 
 def test_processor_reservations_include_every_page_and_fail_closed_on_api_error() -> None:
+    """Reservations read every page of processor Jobs and raise on an API error."""
     calls = []
 
     def listing(**kwargs):

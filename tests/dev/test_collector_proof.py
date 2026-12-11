@@ -76,6 +76,7 @@ def proof(tmp_path, monkeypatch):
 
 
 def test_proof_reads_the_job_and_the_first_cycle_of_the_restored_pod(proof):
+    """Prove a Job by its report and the live Pod by its first cycle, as exact records."""
     module, _, root = proof
     module.main(root)
     job, pod = json.loads((root / "collector-proof.json").read_text())
@@ -92,6 +93,7 @@ def test_proof_reads_the_job_and_the_first_cycle_of_the_restored_pod(proof):
 
 
 def test_proof_skips_lines_that_are_not_json(proof):
+    """Skip Pod log lines that are not JSON and still find the first cycle report."""
     module, cluster, root = proof
     cluster["logs", "pod/ihv-purpleair-sync-abc"] = _cycle_log(noise="warning: slow DNS {x")
     module.main(root)
@@ -111,6 +113,7 @@ def test_proof_skips_lines_that_are_not_json(proof):
     ],
 )
 def test_proof_rejects_a_pod_without_one_successful_first_cycle(proof, case, message):
+    """Write no proof unless one live Pod ran a first cycle that wrote to ThingsBoard."""
     module, cluster, root = proof
     if case == "failed-cycle":
         cluster["logs", "pod/ihv-purpleair-sync-abc"] = _cycle_log(result="failure")
@@ -134,6 +137,7 @@ def test_proof_rejects_a_pod_without_one_successful_first_cycle(proof, case, mes
 
 
 def test_import_reads_no_results(tmp_path, monkeypatch):
+    """Import the script without reading results or writing files."""
     monkeypatch.chdir(tmp_path)
     spec = importlib.util.spec_from_file_location("collector_proof_no_effects", SCRIPT)
     module = importlib.util.module_from_spec(spec)

@@ -77,6 +77,7 @@ def plan():
 
 
 def test_colmap_retry_resumes_matching_without_repeating_features():
+    """Retry an evicted match stage once without new feature work, and reuse finished Jobs."""
     cluster = FakeCluster()
     receipts = []
     result = recovery.run_colmap_phases(plan(), cluster, receipts.append)
@@ -106,6 +107,7 @@ def test_colmap_retry_resumes_matching_without_repeating_features():
 
 
 def test_colmap_validation_failure_preserves_receipt_and_stops():
+    """Stop on a stage failure that is not an interruption and record it as not retryable."""
     cluster = FakeCluster(failure_reason="Error")
     receipts = []
     with pytest.raises(RuntimeError, match="matches"):
@@ -115,6 +117,7 @@ def test_colmap_validation_failure_preserves_receipt_and_stops():
 
 
 def test_colmap_rejects_unpinned_runtime_before_submitting():
+    """Reject a COLMAP image without a digest pin before any Job is submitted."""
     cluster = FakeCluster()
     invalid = {**plan(), "image": "registry.example/colmap:latest"}
     with pytest.raises(ValueError, match="digest"):

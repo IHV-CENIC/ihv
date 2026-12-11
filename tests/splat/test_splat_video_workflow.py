@@ -55,12 +55,14 @@ def report(*sets):
 
 
 def test_incoming_derivative_report_includes_same_day_splat_discovery():
+    """Add same-day splat candidate discovery to the incoming derivative plan."""
     result = plan_derivatives_for_report(report(video_set(), video_set("i360")))
     assert result["splat_workflow"]["summary"]["candidate_count"] == 1
     assert result["splat_workflow"]["policy"]["max_timing_delta_days"] == 0
 
 
 def test_sorted_and_incoming_report_shapes_select_the_same_objects():
+    """Plan the same sources from either report shape, and merge them when both are given."""
     incoming = report(video_set(), video_set("i360"))
     sorted_report = {"source": incoming["source"], "set_validation": {"sets": []}, "files": []}
     for source in deepcopy(incoming["sets"]):
@@ -78,6 +80,7 @@ def test_sorted_and_incoming_report_shapes_select_the_same_objects():
     "change", ["next_day", "disjoint", "high_altitude", "absolute_altitude"]
 )
 def test_no_automatic_cross_day_or_ineligible_pair(change):
+    """Never pair across days, label disjoint extents, and hold ineligible drone altitudes."""
     drone = video_set()
     i360 = video_set("i360", day="2026-06-02" if change == "next_day" else "2026-06-01")
     if change == "disjoint":
@@ -105,6 +108,7 @@ def test_no_automatic_cross_day_or_ineligible_pair(change):
 
 
 def test_missing_geometry_uses_shared_block_only_as_a_candidate():
+    """Treat a source with no geometry as a same-block candidate awaiting visual alignment."""
     drone, ground = video_set(), video_set("i360")
     ground["extracted_metadata"].pop("capture_geometry")
     plan = build_splat_capture_plan([report(drone, ground)])
@@ -113,6 +117,7 @@ def test_missing_geometry_uses_shared_block_only_as_a_candidate():
 
 
 def test_identity_is_stable_for_reordering_and_changes_with_video_replacement():
+    """Keep the plan ID across set order and change it when a video's bytes change."""
     a, b = video_set(), video_set("i360")
     first = build_splat_capture_plan([report(a, b)])
     assert build_splat_capture_plan([report(b, a)]) == first
@@ -121,6 +126,7 @@ def test_identity_is_stable_for_reordering_and_changes_with_video_replacement():
 
 
 def test_conflicting_same_source_inventories_fail_instead_of_choosing_stale_input():
+    """Fail on two inventories of one source that disagree instead of picking one."""
     a = report(video_set())
     b = deepcopy(a)
     b["sets"][0]["files"][0]["etag"] = "replacement"
@@ -129,6 +135,7 @@ def test_conflicting_same_source_inventories_fail_instead_of_choosing_stale_inpu
 
 
 def test_source_date_conflict_and_stills_are_not_admitted():
+    """Admit no video with conflicting capture days and no multispectral stills set."""
     a = video_set()
     a["extracted_metadata"]["capture_date"] = "2026-06-02"
     b = video_set(name="stills")
@@ -140,6 +147,7 @@ def test_source_date_conflict_and_stills_are_not_admitted():
 
 @pytest.mark.parametrize("backend", ["splatfacto", "odm_opensplat", "infinisplat_v3"])
 def test_worker_requests_keep_baselines_joint_trial_and_merge_gates(backend):
+    """Plan two withheld baselines and one joint trial per pair, and merge nothing yet."""
     plan = build_splat_capture_plan([report(video_set(), video_set("i360"))])
     reconstruction = build_splat_reconstruction_requests(plan, backend=backend)
     assert [r["mode"] for r in reconstruction["requests"]] == ["baseline", "baseline", "joint"]
@@ -156,6 +164,7 @@ def test_worker_requests_keep_baselines_joint_trial_and_merge_gates(backend):
 
 
 def test_frame_cap_override_keeps_the_two_fps_target_and_changes_request_identity():
+    """Keep the two fps target under a frame cap and give the capped request a new identity."""
     plan = build_splat_capture_plan([report(video_set())])
     uncapped = build_splat_reconstruction_requests(plan)["requests"][0]
     capped = build_splat_reconstruction_requests(plan, max_frames_per_video=500)["requests"][0]
@@ -166,6 +175,7 @@ def test_frame_cap_override_keeps_the_two_fps_target_and_changes_request_identit
 
 
 def test_backend_and_stale_plan_cannot_pass_combination():
+    """Reject an unknown backend and reconstruction requests built from another plan."""
     plan = build_splat_capture_plan([report(video_set())])
     with pytest.raises(ValueError, match="Unknown"):
         build_splat_reconstruction_requests(plan, backend="invented")
@@ -176,6 +186,7 @@ def test_backend_and_stale_plan_cannot_pass_combination():
 
 
 def test_backups_are_excluded_and_negative_takeoff_relative_heights_are_retained():
+    """Skip correction backups and keep drone sources with negative takeoff-relative height."""
     backup = video_set(name="backup")
     backup["set_prefix"] = "IHV/SORTED/_correction_backups/old/"
     backup["sorting_candidate"]["destination_prefix"] = backup["set_prefix"]
@@ -188,6 +199,7 @@ def test_backups_are_excluded_and_negative_takeoff_relative_heights_are_retained
 
 
 def test_incoming_upload_keys_require_sorted_object_readback():
+    """Map an upload key under the sorted prefix and hold it until the sorted copy is read."""
     drone = video_set()
     drone["files"][0]["key"] = "IHV_UPLOAD/_unsorted/mini/a.mp4"
     plan = build_splat_capture_plan([report(drone)])
@@ -197,6 +209,7 @@ def test_incoming_upload_keys_require_sorted_object_readback():
 
 
 def test_one_block_day_candidate_includes_all_recording_breaks():
+    """Make one candidate per block and day that holds every recording in that block."""
     plan = build_splat_capture_plan(
         [
             report(
@@ -214,6 +227,7 @@ def test_one_block_day_candidate_includes_all_recording_breaks():
 
 
 def test_i360_lens_pairs_and_nearby_breaks_form_one_proposed_continuation():
+    """Merge i360 lens pairs into clips and propose a join across a short nearby break."""
     walk = video_set("i360")
     prefix = walk["set_prefix"]
     walk["files"] = []
@@ -250,6 +264,7 @@ def test_i360_lens_pairs_and_nearby_breaks_form_one_proposed_continuation():
 
 
 def test_route_flight_uses_observed_field_membership_without_claiming_whole_block():
+    """Place a route flight in field blocks by observed track points, not the route area."""
     drone = video_set()
     drone["path_metadata"]["block_id"] = None
     drone["sorting_candidate"]["block_id"] = None
@@ -268,6 +283,7 @@ def test_route_flight_uses_observed_field_membership_without_claiming_whole_bloc
 
 
 def test_real_upload_and_sorted_views_reconcile_identical_bytes_in_either_order():
+    """Reconcile upload and sorted views of the same bytes to the sorted plan in any order."""
     sorted_report = report(video_set())
     incoming = deepcopy(sorted_report)
     incoming["sets"][0]["files"][0]["key"] = "IHV_UPLOAD/_unsorted/mini/a.mp4"
@@ -277,6 +293,7 @@ def test_real_upload_and_sorted_views_reconcile_identical_bytes_in_either_order(
 
 
 def test_rejected_set_order_and_repeated_reports_do_not_change_plan_identity():
+    """Keep the plan the same when rejected sets come in another order or repeat."""
     a, b = video_set(name="a"), video_set(name="b")
     a["extracted_metadata"]["capture_date"] = "wrong"
     b["extracted_metadata"]["capture_date"] = "wrong"
@@ -286,6 +303,7 @@ def test_rejected_set_order_and_repeated_reports_do_not_change_plan_identity():
 
 
 def test_held_archives_do_not_block_an_eligible_low_altitude_dual_trial():
+    """Leave a held archive out of the joint trial so the eligible pair runs without holds."""
     high = video_set(name="high-archive")
     high["extracted_metadata"]["altitude_summary"]["max_altitude_m"] = 100
     plan = build_splat_capture_plan([report(high, video_set(), video_set("i360"))])
@@ -300,6 +318,7 @@ def test_held_archives_do_not_block_an_eligible_low_altitude_dual_trial():
 
 
 def test_repeated_sorted_views_preserve_conservative_incoming_review_holds():
+    """Keep a review hold from an incoming view even when sorted views repeat after it."""
     sorted_report = report(video_set())
     incoming = deepcopy(sorted_report)
     incoming["sets"][0]["files"][0]["key"] = "IHV_UPLOAD/_unsorted/mini/a.mp4"
@@ -310,6 +329,7 @@ def test_repeated_sorted_views_preserve_conservative_incoming_review_holds():
 
 
 def test_report_reconciliation_preserves_gates_for_all_view_orders():
+    """Give the same plan and holds for every order and repeat of the report views."""
     sorted_report = report(video_set())
     pending = deepcopy(sorted_report)
     pending["sets"][0]["files"][0]["key"] = "IHV_UPLOAD/_unsorted/mini/a.mp4"
@@ -337,6 +357,7 @@ def variant_plan():
 
 
 def test_same_day_drone_variants_get_separate_joint_and_combination_requests():
+    """Give each same-day drone variant its own joint and combination request."""
     plan = variant_plan()
     reconstruction = build_splat_reconstruction_requests(plan)
     joints = [r for r in reconstruction["requests"] if r["mode"] == "joint"]
@@ -387,6 +408,7 @@ def complementary_evidence(plan):
     ],
 )
 def test_drone_grouping_requires_matching_settings_and_complementary_coverage(change):
+    """Group drone variants only on current proof of equal settings and complementary cover."""
     plan = variant_plan()
     evidence = complementary_evidence(plan)
     if change == "parameters":
@@ -415,6 +437,7 @@ def test_drone_grouping_requires_matching_settings_and_complementary_coverage(ch
 
 
 def test_multiple_drone_files_in_one_set_require_variant_review():
+    """Hold every drone request when one drone set holds more than one video file."""
     drone = video_set()
     drone["files"].append({**drone["files"][0], "key": drone["set_prefix"] + "variant.mp4"})
     plan = build_splat_capture_plan([report(drone, video_set("i360"))])
@@ -427,6 +450,7 @@ def test_multiple_drone_files_in_one_set_require_variant_review():
 
 
 def test_rgb_selection_excludes_concurrent_m3m_false_color_video():
+    """Use only the RGB file of an M3M set and list its false-color twin as excluded."""
     drone = video_set()
     drone["path_metadata"]["source"] = "m3m"
     drone["sorting_candidate"]["source"] = "m3m"
@@ -468,6 +492,7 @@ def continuation_evidence(plan):
 
 @pytest.mark.parametrize("change", ["none", "gap", "distance", "camera", "missing_link"])
 def test_recording_continuation_can_group_cross_grid_legs_but_requires_continuity(change):
+    """Join cross-grid legs only through a link with a short gap, near ends, and one camera."""
     plan = variant_plan()
     evidence = continuation_evidence(plan)
     if change == "gap":
@@ -488,6 +513,7 @@ def test_recording_continuation_can_group_cross_grid_legs_but_requires_continuit
 
 
 def test_a_continuous_flight_has_one_drone_baseline_for_all_its_recordings():
+    """Give a continuous flight one drone baseline over all its recordings."""
     plan = variant_plan()
     result = build_splat_reconstruction_requests(
         plan, drone_groupings=[continuation_evidence(plan)]
@@ -502,6 +528,7 @@ def test_a_continuous_flight_has_one_drone_baseline_for_all_its_recordings():
 
 
 def test_false_color_only_set_is_excluded_from_rgb_splat_candidates():
+    """Skip a drone set that has only false-color video, so it forms no RGB candidate."""
     drone = video_set()
     drone["path_metadata"]["source"] = "m3m"
     drone["sorting_candidate"]["source"] = "m3m"
@@ -548,6 +575,7 @@ def reviewed_flight_registry(plan):
 
 
 def test_reviewed_flights_bind_current_versions_and_block_replaced_rgb_bytes():
+    """Bind a reviewed flight to current objects and hold drone requests when bytes change."""
     from ingestion.workflows.splat_drone_grouping import resolve_reviewed_drone_groupings
 
     plan = variant_plan()
@@ -570,6 +598,7 @@ def test_reviewed_flights_bind_current_versions_and_block_replaced_rgb_bytes():
 
 
 def test_excluded_ms_object_does_not_require_rgb_source_readback():
+    """Add no readback hold for an unsorted false-color file that the RGB plan excludes."""
     drone = video_set()
     drone["path_metadata"]["source"] = "m3m"
     drone["sorting_candidate"]["source"] = "m3m"

@@ -89,6 +89,7 @@ def fake_converter(monkeypatch, *, camera=CAMERA, points=100):
 
 
 def test_restore_publishes_archived_outputs_and_full_result(tmp_path, monkeypatch):
+    """Publish the restored model, receipts, and full result, and return the same on rerun."""
     source, compute, solved, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
 
@@ -118,6 +119,7 @@ def test_restore_publishes_archived_outputs_and_full_result(tmp_path, monkeypatc
     ],
 )
 def test_restore_holds_unverified_output(tmp_path, monkeypatch, failure, match):
+    """Publish no output when calibration, registration, source, or patch checks fail."""
     source, compute, _, expected = inputs(tmp_path)
     if failure == "source":
         (source / "model" / "images.bin").write_bytes(b"changed")
@@ -136,6 +138,7 @@ def test_restore_holds_unverified_output(tmp_path, monkeypatch, failure, match):
 def test_interrupted_publication_reuses_exact_files_without_replacing_them(
     tmp_path, monkeypatch
 ):
+    """Resume an interrupted publication by reusing the files already linked."""
     source, compute, _, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     link = colmap_ba_restore.os.link
@@ -159,6 +162,7 @@ def test_interrupted_publication_reuses_exact_files_without_replacing_them(
 def test_retry_completes_a_partially_published_model_without_replacing_bytes(
     tmp_path, monkeypatch
 ):
+    """Complete a partly published model on retry and keep the files already linked."""
     source, compute, solved, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     target = compute / "restored-model"
@@ -189,6 +193,7 @@ def test_retry_completes_a_partially_published_model_without_replacing_bytes(
 
 
 def test_identical_restores_reuse_concurrently_created_model(tmp_path, monkeypatch):
+    """Let two identical restores share a model directory that both try to create."""
     source, compute, solved, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     target = compute / "restored-model"
@@ -210,6 +215,7 @@ def test_identical_restores_reuse_concurrently_created_model(tmp_path, monkeypat
 
 
 def test_retry_handles_other_publisher_unlinking_its_staging_file(tmp_path, monkeypatch):
+    """Accept a matching published file when another publisher unlinks its staging link."""
     source, compute, solved, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     summary = restore_and_publish(source, compute, expected, tmp_path)
@@ -234,6 +240,7 @@ def test_retry_handles_other_publisher_unlinking_its_staging_file(tmp_path, monk
 
 @pytest.mark.parametrize("name", ["restored-model", "camera-centers.json"])
 def test_retry_rejects_missing_output_after_completion(tmp_path, monkeypatch, name):
+    """Fail a rerun when a completed output is missing, and keep the archived result."""
     source, compute, _, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     restore_and_publish(source, compute, expected, tmp_path)
@@ -254,6 +261,7 @@ def test_retry_rejects_missing_output_after_completion(tmp_path, monkeypatch, na
 
 @pytest.mark.parametrize("bound", [False, True])
 def test_retry_preserves_model_that_cannot_be_reused(tmp_path, monkeypatch, bound):
+    """Keep an existing model that is unbound or holds other bytes, and publish no result."""
     source, compute, _, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     model = compute / "restored-model"
@@ -275,6 +283,7 @@ def test_retry_preserves_model_that_cannot_be_reused(tmp_path, monkeypatch, boun
 def test_conflicting_existing_receipt_is_preserved_before_other_publication(
     tmp_path, monkeypatch
 ):
+    """Stop before any publication when a different checkpoint receipt already exists."""
     source, compute, _, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     existing = compute / "checkpoint-receipt.json"
@@ -288,6 +297,7 @@ def test_conflicting_existing_receipt_is_preserved_before_other_publication(
 
 
 def test_restore_syncs_compute_directory_before_and_after_result(tmp_path, monkeypatch):
+    """Sync each published output to disk before linking the result, then sync after it."""
     source, compute, _, expected = inputs(tmp_path)
     fake_converter(monkeypatch)
     link = colmap_ba_restore.os.link

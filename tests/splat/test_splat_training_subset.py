@@ -66,6 +66,7 @@ def make_model(root, *, repeated_capture=False):
 
 
 def test_native_subset_excludes_wrong_scope_and_underconstrained_seeds(tmp_path):
+    """Drop out-of-context and weak points, keep the source, and write a mask per image."""
     source = tmp_path / "source"
     splits = make_model(source)
     before = {p.name: p.read_bytes() for p in source.iterdir()}
@@ -112,6 +113,7 @@ def test_native_subset_excludes_wrong_scope_and_underconstrained_seeds(tmp_path)
 
 
 def test_no_partial_publication_when_a_view_has_no_usable_support(tmp_path):
+    """Publish no subset when any view keeps too few supported points, and name each view."""
     source = tmp_path / "source"
     splits = make_model(source)
     target = tmp_path / "qualified"
@@ -131,6 +133,7 @@ def test_no_partial_publication_when_a_view_has_no_usable_support(tmp_path):
 
 
 def test_native_subset_requires_three_physical_training_captures(tmp_path):
+    """Count support by physical capture and reject a capture shared across splits."""
     source = tmp_path / "source"
     splits = make_model(source, repeated_capture=True)
     captures = {name: Path(name).stem.rsplit("_", 1)[1] for name in splits}
@@ -168,6 +171,7 @@ def test_native_subset_requires_three_physical_training_captures(tmp_path):
     ],
 )
 def test_invalid_geometry_policy_is_rejected_before_writing(tmp_path, changes):
+    """Reject a weak, empty, or nonfinite geometry policy before writing any output."""
     source = tmp_path / "source"
     splits = make_model(source)
     target = tmp_path / "qualified"
@@ -194,6 +198,7 @@ def test_invalid_geometry_policy_is_rejected_before_writing(tmp_path, changes):
     ],
 )
 def test_context_frame_requires_positive_uniform_similarity(tmp_path, linear):
+    """Reject a context frame that reflects, stretches, or collapses the model."""
     source = tmp_path / "source"
     splits = make_model(source)
     matrix = np.eye(4)

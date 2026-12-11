@@ -14,6 +14,7 @@ def put(root: Path, name: str, content: bytes = b"abc") -> Path:
 
 
 def test_cache_recovery_preserves_file_identity_and_retains_fragments(tmp_path: Path) -> None:
+    """Recovery renames cache files into their member folders and retains fragments once."""
     work = tmp_path / "work"
     path = put(work, "images/one.TIF")
     before = path.stat()
@@ -37,6 +38,7 @@ def test_cache_recovery_preserves_file_identity_and_retains_fragments(tmp_path: 
 
 
 def test_conflicting_cache_copies_fail_before_the_first_move(tmp_path: Path) -> None:
+    """Differing copies of one cache file stop recovery before any file moves."""
     work = tmp_path / "work"
     original = put(work, "images/one.TIF")
     put(work, "images/two.TIF", b"right")
@@ -48,6 +50,7 @@ def test_conflicting_cache_copies_fail_before_the_first_move(tmp_path: Path) -> 
 
 
 def test_identical_copies_are_retained_outside_the_product(tmp_path: Path) -> None:
+    """An identical extra copy moves to the retained duplicates folder."""
     work = tmp_path / "work"
     put(work, "images/one.TIF")
     put(work, "member-0/images/one.TIF")
@@ -59,6 +62,7 @@ def test_identical_copies_are_retained_outside_the_product(tmp_path: Path) -> No
 
 @pytest.mark.parametrize("case", ["unknown", "symlink", "wrong_member", "retained_fragment"])
 def test_invalid_cache_layout_does_not_move_valid_files(tmp_path: Path, case: str) -> None:
+    """An invalid cache layout stops recovery before any valid file moves."""
     work = tmp_path / "work"
     original = put(work, "images/one.TIF")
     retained = tmp_path / "retained"

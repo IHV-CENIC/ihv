@@ -19,6 +19,7 @@ import yaml
     ],
 )
 def test_replica_alerts_detect_actual_failure_scenarios(tmp_path, scenario, alert):
+    """Each replica fault fires only its own alert, and healthy metrics fire none."""
     doc = yaml.safe_load(Path("yolo/k8s/cvat-postgres-regional-alerts.yaml").read_text())
     rule_file = tmp_path / "rules.yaml"
     rule_file.write_text(yaml.safe_dump({"groups": doc["spec"]["groups"]}))

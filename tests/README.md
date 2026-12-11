@@ -86,8 +86,9 @@ owners. Each uses the same fresh reviewed family fixture. Real rclone and native
 checks keep their original cases, assertions and deadlines.
 
 Every test function here carries a docstring that states the contract it protects, so a failure
-names the rule that broke instead of leaving the reader to read its assertions. Keep that when
-we add a test.
+names the rule that broke instead of leaving the reader to read its assertions.
+`tests/dev/test_suite_contracts.py` fails when a top-level test function or a test method of a
+`Test` class has no docstring.
 
 `test_yolo_semantic_jobs.py` checks stage submission, pinned images, original serialized run
 specifications, GPU shard order, pause and failure holds, independent manifests, and executable

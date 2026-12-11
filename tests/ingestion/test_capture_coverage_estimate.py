@@ -98,6 +98,7 @@ def test_pitch_selection_splits_disjoint_oblique_video_runs() -> None:
 
 
 def test_empty_sidecar_stays_unknown_and_does_not_shift_other_indexes() -> None:
+    """An empty sidecar gives no footprint, zero input points, and no excluded ranges."""
     content = b"1\n00:00:00,000 --> 00:00:00,033\n"
     footprint, details = reviewed_scan_footprint(
         content,
@@ -115,6 +116,7 @@ def test_empty_sidecar_stays_unknown_and_does_not_shift_other_indexes() -> None:
 
 
 def test_changed_sidecar_or_invalid_review_range_fails_closed() -> None:
+    """A changed sidecar hash or an out-of-bounds review range raises an error."""
     content = _srt([(1.0, 1.0, -35.0)])
     with pytest.raises(ValueError, match="SHA-256"):
         reviewed_scan_footprint(content + b"\n", ".srt", _selection(content, [[0, 0]]))
@@ -123,6 +125,8 @@ def test_changed_sidecar_or_invalid_review_range_fails_closed() -> None:
 
 
 def test_area_measure_uses_union_and_keeps_missing_evidence_unknown() -> None:
+    """Area comes from a PostGIS union of all footprints, and no footprints give no area."""
+
     class Cursor:
         def __init__(self) -> None:
             self.parameters: tuple[str, str] | None = None
@@ -148,6 +152,7 @@ def test_area_measure_uses_union_and_keeps_missing_evidence_unknown() -> None:
 
 
 def test_reviewed_manifest_preserves_return_and_empty_sidecar_evidence() -> None:
+    """The reviewed scan manifest keeps its block scopes, return cuts, and empty sidecars."""
     manifest = json.loads(Path("ingestion/config/reviewed_capture_scans.json").read_text())
     sets = {row["set_id"]: row for row in manifest["sets"]}
 
@@ -295,6 +300,7 @@ def test_reviewed_same_day_group_unions_only_shared_date_and_boundary(
 
 
 def test_coverage_threshold_keeps_group_exception_strict() -> None:
+    """A set meets a threshold it equals, a group must exceed it, and no area is unknown."""
     area = {"ratio": 0.85}
     assert coverage_review._coverage_decision(area, 0.85, group=False) == "complete"
     assert coverage_review._coverage_decision(area, 0.85, group=True) == "incomplete"
