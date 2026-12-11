@@ -219,13 +219,14 @@ done.
 
 ### Priority
 
-- [ ] Fix the Map PostGIS archive image test that fails since `742c027e`. That commit moved the
-      active East replica in `map/k8s/postgis-regional-recovery-20261116.yaml` to the archive
-      image `ihv-map-postgis:18.6-ihv.1`.
-      `test_archive_image_starts_from_the_postgis_image_that_the_replicas_run` still expects
-      every replica on the base `postgis/postgis:18-3.6-alpine` image. Next: decide which
-      images a replica may run, then check each replica against the base or the published
-      archive digest. Do not change the live manifest for this test.
+- [ ] Fix the two Map PostGIS tests that fail since `742c027e`. That commit moved the active
+      East replica in `map/k8s/postgis-regional-recovery-20261116.yaml` to the archive image
+      `ihv-map-postgis:18.6-ihv.1`. Both
+      `test_archive_image_starts_from_the_postgis_image_that_the_replicas_run` and
+      `test_recovery_uses_independent_claims_and_the_current_writer` still expect the base
+      `postgis/postgis:18-3.6-alpine` image. Next: decide which images a replica may run, then
+      check each replica against the base or the published archive digest. Do not change the
+      live manifest for these tests.
       [Failure](tmp/tasks/dev/simplify-pass-1211/postgis-archive-test.log)
 
 - [x] Retain Pod status and log-read errors in data-protection reports. The December 11
