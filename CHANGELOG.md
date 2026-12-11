@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- The public CVAT frontend, its workers, Nuclio, and the import autoscaler run on West. The
+  frontend replaces its single replica with one extra Pod and keeps a ready endpoint. The CVAT
+  manifests require West for subsequent service and worker rollouts.
+  [Placement check](tmp/tasks/dev/west-service-placement-20261211/ready-service-endpoints.tsv)
 - The South-East InfluxDB claim now receives a daily full backup from West. Backups use a
   separate directory on the former standby claim. The first isolated restore read all 98
   archived shards and matched 979 source rows.

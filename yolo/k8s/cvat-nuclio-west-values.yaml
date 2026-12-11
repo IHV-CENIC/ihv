@@ -1,0 +1,6 @@
+controller:
+  nodeSelector:
+    topology.kubernetes.io/region: us-west
+dashboard:
+  nodeSelector:
+    topology.kubernetes.io/region: us-west

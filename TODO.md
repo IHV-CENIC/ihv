@@ -474,6 +474,16 @@ done.
   - [WAIT] Verify the first natural `influxdb-backup-south-east` run at 04:17 UTC. The manual
     run from the same CronJob passed. The failure and backup age alerts include the schedule.
 
+- [x] Keep the CVAT frontend, workers, Nuclio, gateway, and import autoscaler on West. The
+      public frontend and API checks passed. All public Ingress backends in both namespaces
+      have ready West endpoints. Keep recovery and monitoring independent of West.
+      [Ingress audit](tmp/tasks/dev/west-service-placement-20261211/ingress-placements.tsv)
+
+- [WAIT] Move the GitLab runner manager to West and verify the next CI Pod. The Helm dry run
+  passed for the runner manager and CI Pod selectors. The move waits for image-publish job
+  `208655` to finish.
+  [Runner move](tmp/tasks/dev/west-service-placement-20261211/runner-cutover.log)
+
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT

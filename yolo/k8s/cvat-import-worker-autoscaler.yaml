@@ -54,6 +54,8 @@ spec:
         spec:
           serviceAccountName: cvat-import-worker-autoscaler
           restartPolicy: Never
+          nodeSelector:
+            topology.kubernetes.io/region: us-west
           affinity:
             nodeAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:

@@ -38,6 +38,9 @@ vineyard image labels.
 
 - URL: <https://cvat-ihv-cenic.nrp-nautilus.io/>
 - Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.84.0`.
+  CVAT services and their workers require West compute. Use
+  [the West placement values](k8s/cvat-nuclio-west-values.yaml) when updating the separate
+  `cvat-nuclio` Helm release. Keep its existing values and chart version.
 - Deploy/update: `yolo/scripts/deploy_cvat.sh`
 - Configure S3 cloud storages: `yolo/scripts/configure_cvat_s3_cloudstorages.sh`
 - Configure the operator CLI token Secret: `yolo/scripts/configure_cvat_cli.sh`

@@ -4,11 +4,10 @@ Accepted direction, September 14, 2026. West-primary service recovery is verifie
 [September 15 checkpoint](../tmp/tasks/storage/operational-status-2026-09-15.md). Placement and
 replication work continues, and regional failover tests remain pending.
 
-US West is the default for normal compute and all active primary storage. Other Ceph pools hold
-independent mirrors and backups for redundancy. A temporary recovery primary outside West
-requires verified failover and an explicit return plan. Existing non-West primary claims are
-migration gaps, not permanent exceptions. Mirror mechanisms, capacity, and replication limits
-must be verified before choosing each workload's replica layout.
+US West hosts normal services, their workers, and active primary storage. Other regions run
+backups, recovery copies and drills, and monitoring. A temporary recovery primary outside West
+requires verified failover and an explicit return plan. Verify mirror mechanisms, capacity, and
+replication limits before choosing each workload's replica layout.
 
 ## Permission scope
 
@@ -34,11 +33,11 @@ An S3 client region used for request signing does not establish physical storage
 Confirm each destination against [NRP documentation](https://nrp.ai/documentation/) and live
 resources before configuring placement or replication.
 
-| Purpose            | West setting                            |
-| ------------------ | --------------------------------------- |
-| Compute preference | `topology.kubernetes.io/region=us-west` |
-| Shared filesystem  | `rook-cephfs`                           |
-| Block storage      | `rook-ceph-block`                       |
+| Purpose           | West setting                            |
+| ----------------- | --------------------------------------- |
+| Service placement | `topology.kubernetes.io/region=us-west` |
+| Shared filesystem | `rook-cephfs`                           |
+| Block storage     | `rook-ceph-block`                       |
 
 The storage classes exist in the live cluster. Node labels include `us-west`, `us-central`,
 `us-east`, and `pacific`. Storage regions and compute labels are separate mappings. For
@@ -48,8 +47,8 @@ unsuffixed classes as US West. Extra copies within West do not meet regional rec
 
 ## Workload rules
 
-- Prefer West for normal application placement. Preserve hardware constraints and node
-  exclusions. Keep replica placement independent so a West outage does not remove every copy.
+- Require West for normal services and their workers. Preserve hardware constraints and node
+  exclusions. Keep recovery replicas and monitoring independent of West.
 - Use database-native replication for databases, with independent storage for regional
   replicas.
 - Replicate durable media, reports, logs, and backups with our own transfer jobs and bucket

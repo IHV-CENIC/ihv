@@ -33,6 +33,8 @@ spec:
       labels:
         app.kubernetes.io/name: cvat-serverless-gateway
     spec:
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
       imagePullSecrets:
         - name: gitlab-registry-push
       containers:

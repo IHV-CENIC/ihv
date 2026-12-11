@@ -14,6 +14,14 @@ cvat:
     image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:f4cd5d345afe7684384b43729a8bc3654b7e9b7989a8ccb36cd4e861e3be8ff6
     tag: ""
     imagePullPolicy: IfNotPresent
+    affinity: &westRequired
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: topology.kubernetes.io/region
+                  operator: In
+                  values: [us-west]
     additionalEnv:
       - name: SMOKESCREEN_ENABLED
         value: "false"
@@ -159,16 +167,6 @@ cvat:
         initialDelaySeconds: 30
         timeoutSeconds: 60
       annotation:
-        # These Pods read West storage, so prefer West nodes over cross-region reads.
-        affinity: &westPreference
-          nodeAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 100
-                preference:
-                  matchExpressions:
-                    - key: topology.kubernetes.io/region
-                      operator: In
-                      values: [us-west]
         resources:
           requests:
             cpu: "1"
@@ -195,7 +193,6 @@ cvat:
             memory: 2Gi
       export:
         replicas: 1
-        affinity: *westPreference
         resources:
           requests:
             cpu: "1"
@@ -251,6 +248,7 @@ cvat:
     image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-frontend@sha256:f3fdf4bc95d0fa4519a73ae15709d8f3dea8f05ac50464c7fa48d6a8f61c9916
     tag: ""
     imagePullPolicy: IfNotPresent
+    affinity: *westRequired
     resources:
       requests:
         cpu: 500m
@@ -265,7 +263,7 @@ cvat:
     defaultStorage:
       storageClassName: rook-ceph-block
       size: 20Gi
-    affinity: *westPreference
+    affinity: *westRequired
     resources:
       requests:
         cpu: "1"
@@ -274,6 +272,7 @@ cvat:
         cpu: "1"
         memory: 2Gi
   opa:
+    affinity: *westRequired
     resources:
       requests:
         cpu: 500m
@@ -315,21 +314,15 @@ clickhouse:
   persistence:
     storageClass: rook-ceph-block
     size: 8Gi
-  # The soft preset gives only weight 1, so set the same West preference as the workers. With
-  # one shard, the preset's replica anti-affinity that this replaces has no effect. The required
-  # rule keeps ClickHouse off hosts that restarted it.
+  # Keep the single West shard off hosts that restarted it.
   affinity:
     nodeAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          preference:
-            matchExpressions:
-              - key: topology.kubernetes.io/region
-                operator: In
-                values: [us-west]
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values: [us-west]
               - key: kubernetes.io/hostname
                 operator: NotIn
                 values: # node-exclusions: core-services
@@ -378,6 +371,8 @@ redis:
   secret:
     create: false
   master:
+    nodeSelector:
+      topology.kubernetes.io/region: us-west
     affinity:
       nodeAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:

@@ -64,6 +64,8 @@ spec:
         app.kubernetes.io/name: cvat-semantic-launcher
     spec:
       serviceAccountName: cvat-semantic-launcher
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
       imagePullSecrets:
         - name: gitlab-registry-push
       containers:

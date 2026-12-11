@@ -111,8 +111,8 @@ if replacement_count != 11:
     raise SystemExit(f"expected 11 CVAT backend image references, found {replacement_count}")
 PY
 
-# The IHV frontend adds a CVAT-native user-menu entry. Its immutable image
-# reference needs the same digest-only chart patch as the backend image.
+# Keep the public frontend available while replacing its single replica.
+# Apply the digest-only image reference here as well.
 python3 - "${CHART_WORKDIR}/cvat/templates/cvat_frontend/deployment.yml" <<'PY'
 from pathlib import Path
 import sys
@@ -123,7 +123,17 @@ new = "{{ .Values.cvat.frontend.image }}"
 text = path.read_text()
 if text.count(old) != 1:
     raise SystemExit(f"expected one CVAT frontend image reference, found {text.count(old)}")
-path.write_text(text.replace(old, new))
+strategy = "  strategy:\n    type: Recreate\n"
+rolling = (
+    "  strategy:\n"
+    "    type: RollingUpdate\n"
+    "    rollingUpdate:\n"
+    "      maxSurge: 1\n"
+    "      maxUnavailable: 0\n"
+)
+if text.count(strategy) != 1:
+    raise SystemExit("expected one CVAT frontend update strategy")
+path.write_text(text.replace(old, new).replace(strategy, rolling))
 PY
 
 if [[ "${CVAT_ENABLE_SERVERLESS_GATEWAY}" == "1" ]]; then
