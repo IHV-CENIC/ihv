@@ -518,8 +518,14 @@ done.
       owner for each concept across modules, and package boundaries that match ownership.
       Commit each slice after its focused tests pass. Run the full suite at the end. The
       candidates ran out after 17 slices. The full gate passed at `969e145b`: 8363 main tests,
-      175 Dagster tests, and the npm and Mac shell checks. The slices are not pushed yet.
+      175 Dagster tests, and the npm and Mac shell checks. All 17 slices are pushed.
       [Plan](tmp/tasks/dev/simplify-pass-1210/README.md)
+
+- [/] Run a fourth simplify/docs pass of up to 25 slices. Prefer refactors at module scale.
+  Start from the December 10 review of the four retirement groups: move the live and reusable
+  scripts out of the `diagnostics/` folders to their owners. Delete code only with our
+  approval. Commit each slice after its focused tests pass. Run the full suite at the end.
+  [Plan](tmp/tasks/dev/simplify-pass-1211/README.md)
 
 - [WAIT] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved
   the Kubernetes shell libraries to `k8s/`. In the same commit, change
