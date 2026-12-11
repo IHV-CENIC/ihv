@@ -1162,7 +1162,7 @@ resource, and normalized 3D placemark features. Normal operations read
 `gis_reference_archive.py` owns complete archive retention, ZIP manifests and embedded-resource
 joins. `gis_reference_kml.py` projects retained KML into feature hierarchy, identity,
 normalized geometry and embedded references. Intermediate projections stay within archive
-construction. `GIS.scripts.xml_namespaces` supplies local names shared with GPX parsing,
+construction. `GIS.common.xml_namespaces` supplies local names shared with GPX parsing,
 `gis_reference_kml_queries.py` owns document queries, and `gis_reference_geometry.py` owns
 recursive geometry conversion and coordinate counts. Catalog persistence consumes the complete
 archive result.
@@ -2142,15 +2142,15 @@ duplicate-lineage reconciliation pipeline. It also owns the final versioned sour
 private aggregate file/set summaries. Full and per-set workflows share complete reconciliation.
 One-shot partial iterables retain their set records through file admission and validation.
 
-`ingestion.contracts.report_sets` owns stable report source, set, path, and filename projection.
-Combination and duplicate-lineage owners share its explicit or path-derived filename contract
-while retaining their marker and inventory policy. Relative-parent normalization used by sorted
-report files, inventories, scanners, and unsorted capture grouping comes directly from
-`ingestion.media.path_helpers`. Focused tests mirror that boundary: fanout discovery, per-set
-assembly, wrapper deduplication, and daily i360 grouping stay separate from direct
-reconciliation and final payload-summary coverage. Fixture-free owner tests separately guard
-the report module surfaces and configured S3 text transport. Builder integration tests retain
-report assembly, extraction, CLI output, and preview behavior.
+`ingestion.contracts.report_sets` owns stable report source, set, path, and filename
+projection. Combination and duplicate-lineage owners share its explicit or path-derived
+filename contract while retaining their marker and inventory policy. Relative-parent
+normalization used by sorted report files, inventories, scanners, and unsorted capture grouping
+comes directly from `ingestion.media.path_helpers`. Focused tests mirror that boundary: fanout
+discovery, per-set assembly, wrapper deduplication, and daily i360 grouping stay separate from
+direct reconciliation and final payload-summary coverage. Fixture-free owner tests separately
+guard the report module surfaces and configured S3 text transport. Builder integration tests
+retain report assembly, extraction, CLI output, and preview behavior.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block. The job ships with defaults for every config field, and the run page

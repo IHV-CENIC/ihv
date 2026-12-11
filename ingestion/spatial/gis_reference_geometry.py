@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 import xml.etree.ElementTree as ET
 
-from GIS.scripts.xml_namespaces import local_name as _local_name
+from GIS.common.xml_namespaces import local_name as _local_name
 
 
 _GEOMETRY_TAGS = {"Point", "LineString", "Polygon", "MultiGeometry"}

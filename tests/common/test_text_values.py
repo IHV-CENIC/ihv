@@ -67,7 +67,7 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.kmz.kmz_placemark_roles",
     "GIS.kmz.normalize_ihv_kmz",
     "GIS.kmz.kmz_sensor_description",
-    "GIS.scripts.coordinate_parsing",
+    "GIS.common.coordinate_parsing",
     "GIS.scripts.enrich_sensor_sheet",
     "GIS.scripts.enrich_sensor_sheet_blocks",
     "GIS.scripts.enrich_sensor_sheet_inventory",
@@ -75,10 +75,10 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.scripts.enrich_sensor_sheet_reference",
     "GIS.scripts.enrich_sensor_sheet_rows",
     "GIS.scripts.generate_device_block_map",
-    "GIS.scripts.se0x_names",
-    "GIS.scripts.sensor_altitude_policy",
+    "GIS.kmz.se0x_names",
+    "sensors.inventory.sensor_altitude_policy",
     "sensors.inventory.sensor_inventory_policy",
-    "GIS.scripts.text_normalization",
+    "GIS.common.text_normalization",
     "GIS.scripts.ugcs_route_boundaries",
     "GIS.scripts.ugcs_route_outputs",
     "GIS.scripts.ugcs_route_sources",
@@ -323,7 +323,7 @@ def test_collapsed_text_consumers_use_the_repository_owner() -> None:
         owner = import_module(module_name)
         assert owner._collapsed_text is text_values.collapsed_text
 
-    text_normalization = import_module("GIS.scripts.text_normalization")
+    text_normalization = import_module("GIS.common.text_normalization")
     assert not hasattr(text_normalization, "normalize_text")
     assert not hasattr(text_normalization, "normalize_block")
 

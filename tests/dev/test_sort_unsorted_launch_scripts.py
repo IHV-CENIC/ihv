@@ -94,7 +94,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "COPY k8s/ /work/repo/k8s/" in dockerfile
     assert "COPY storage/s3/ /work/repo/storage/s3/" in dockerfile
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
-    assert "import GIS.scripts.xml_namespaces" in dockerfile
+    assert "import GIS.common.xml_namespaces" in dockerfile
     assert "import common.values.numeric_values" in dockerfile
     assert "import common.values.text_values" in dockerfile
     assert "import common.values.time_helpers" in dockerfile

@@ -7,8 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.se0x_names import normalize_kmz_name
-from GIS.scripts.text_normalization import clean_fix_value
+from GIS.kmz.se0x_names import normalize_kmz_name
+from GIS.common.text_normalization import clean_fix_value
 
 from GIS.kmz.kml_text_helpers import (
     description_lines,

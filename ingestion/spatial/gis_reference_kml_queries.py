@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-from GIS.scripts.xml_namespaces import local_name as _local_name
+from GIS.common.xml_namespaces import local_name as _local_name
 
 
 def direct_text(element: ET.Element, tag: str) -> str | None:

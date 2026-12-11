@@ -291,6 +291,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_extract_ugcs_route_sources.py`                      | UgCS source loading and shared S3 transport boundary                              |
 | `test_extract_ugcs_route_summaries.py`                    | segment values, aggregation, and CSV export flow                                  |
 | `test_ugcs_route_module_boundaries.py`                    | route, CLI, and shared KML mutation ownership                                     |
+| `test_gis_common_import_direction.py`                     | `GIS/common/` imports no GIS command, KMZ, ingestion, or sensor package           |
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment                                     |
 | `test_map_frontend_field_capture.py`                      | workspace, Scout lifecycle, API owner, auth bounds                                |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries                                 |

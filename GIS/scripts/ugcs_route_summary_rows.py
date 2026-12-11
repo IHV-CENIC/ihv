@@ -32,7 +32,7 @@ from ingestion.spatial.spatial_kml import BlockPolygons
 from common.values.text_values import stripped_text as _stripped_text
 from collections import Counter
 from dataclasses import dataclass
-from GIS.scripts.coordinate_parsing import format_decimal
+from GIS.common.coordinate_parsing import format_decimal
 
 
 ROUTE_PARAMETER_FIELDS = (

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from GIS.kmz.kml_tree_queries import KML_NS, visible_name
-from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
+from GIS.common.coordinate_parsing import parse_kml_coordinate_points
 from GIS.scripts.extract_ugcs_route_boundaries import export_route_boundaries
 from GIS.scripts.ugcs_route_boundaries import extract_route_boundaries
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows

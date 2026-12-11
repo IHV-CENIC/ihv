@@ -21,7 +21,7 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
     merge_rows_with_postgis,
 )
 from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
-from GIS.scripts.gis_files import DEVICE_INVENTORY_XLSX
+from GIS.common.gis_files import DEVICE_INVENTORY_XLSX
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.sensor_sheet_command import (
     DEFAULT_SENSOR_CSV,

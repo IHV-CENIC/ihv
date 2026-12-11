@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
+from GIS.common.coordinate_parsing import parse_first_canonical_coordinate_pair
 
 
 _Location = tuple[float | None, float | None]

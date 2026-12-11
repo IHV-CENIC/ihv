@@ -8,14 +8,14 @@ import pytest
 
 from sensors.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
 from sensors.thingsboard.thingsboard_device_queries import DeviceSnapshot
-from GIS.scripts.coordinate_parsing import (
+from GIS.common.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
 )
 from GIS.scripts.enrich_sensor_sheet import (
     load_thingsboard_devices as enrich_load_thingsboard_devices,
 )
-from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
+from GIS.common.text_normalization import normalize_eui_hint, normalize_optional_text
 from common.values.text_values import collapsed_text
 from tests.support.thingsboard_test_support import patch_function_globals, probe_session
 

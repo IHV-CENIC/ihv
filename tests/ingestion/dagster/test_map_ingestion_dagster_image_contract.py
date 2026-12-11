@@ -154,10 +154,10 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     } <= set(sources)
     assert '"${root}/ingestion/dagster/k8s/dagster-sources.list"' in build_script
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
-    assert "import GIS.scripts.xml_namespaces" in dockerfile
+    assert "import GIS.common.xml_namespaces" in dockerfile
     assert (
         'PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.scripts.ugcs_route_points; '
-        "import GIS.scripts.xml_namespaces; import ingestion.spatial.spatial_boundary_fit;"
+        "import GIS.common.xml_namespaces; import ingestion.spatial.spatial_boundary_fit;"
         in dockerfile
     )
     assert "import common.values.numeric_values" in dockerfile

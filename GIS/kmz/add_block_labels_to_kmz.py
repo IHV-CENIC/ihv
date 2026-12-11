@@ -42,8 +42,8 @@ from GIS.kmz.kmz_label_geometry import (
     major_axis_unit,
 )
 from GIS.kmz.polygon_interior_search import nearest_inside_to_target
-from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
-from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ
+from GIS.common.coordinate_parsing import parse_kml_coordinate_points
+from GIS.common.gis_files import ARCHIVED_SNAPSHOT_KMZ
 
 DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ
 DEFAULT_OUTPUT = ARCHIVED_SNAPSHOT_KMZ

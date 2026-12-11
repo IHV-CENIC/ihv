@@ -13,7 +13,7 @@ from GIS.scripts.xlsx_workbook import iter_xlsx_rows, xlsx_shared_strings, xlsx_
 from common.values.text_values import collapsed_text as _collapsed_text
 from collections import Counter
 from GIS.scripts.sensor_inventory_names import family_key, inventory_base_name
-from GIS.scripts.text_normalization import normalize_eui_hint
+from GIS.common.text_normalization import normalize_eui_hint
 
 
 def _build_inventory_record(

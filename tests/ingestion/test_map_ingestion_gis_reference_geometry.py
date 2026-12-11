@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from GIS.scripts.xml_namespaces import local_name
+from GIS.common.xml_namespaces import local_name
 from ingestion.spatial import gis_reference_geometry
 from ingestion.spatial import gis_reference_archive
 from ingestion.spatial import gis_reference_kml

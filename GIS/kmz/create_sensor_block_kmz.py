@@ -26,7 +26,7 @@ from GIS.kmz.kml_tree_queries import (
     require_document,
     visible_name,
 )
-from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ, GIS_ROOT
+from GIS.common.gis_files import ARCHIVED_SNAPSHOT_KMZ, GIS_ROOT
 
 DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ
 DEFAULT_OUTPUT = GIS_ROOT / "IHV-2026-06-24 sensors-blocks.kmz"

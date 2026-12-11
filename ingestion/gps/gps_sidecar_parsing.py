@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from GIS.scripts.xml_namespaces import local_name as _local_name
+from GIS.common.xml_namespaces import local_name as _local_name
 from .gps_coordinates import coerce_nonzero_gps_point
 from common.values.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
 

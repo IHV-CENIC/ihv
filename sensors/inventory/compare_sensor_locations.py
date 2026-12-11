@@ -12,7 +12,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from GIS.scripts.gis_files import SENSOR_INVENTORY_CSV
+from GIS.common.gis_files import SENSOR_INVENTORY_CSV
 import sensors.inventory.sensor_location_comparison as _sensor_location_comparison
 from common.io.json_helpers import load_json_object
 

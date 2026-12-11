@@ -33,7 +33,7 @@ from GIS.kmz.kml_tree_queries import (
 )
 from GIS.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
-from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ
+from GIS.common.gis_files import ARCHIVED_SNAPSHOT_KMZ
 
 DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ
 PHOTO_FOLDER_NAME = "Photos"

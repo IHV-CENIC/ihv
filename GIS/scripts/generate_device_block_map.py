@@ -9,14 +9,14 @@ import csv
 from argparse import Namespace
 from pathlib import Path
 from typing import Any
-from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
+from GIS.common.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.enrich_sensor_sheet_rows import parse_float
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.sensor_sheet_command import (
     REPO_ROOT,
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )
-from GIS.scripts import text_normalization
+from GIS.common import text_normalization
 from common.io.json_helpers import write_json
 from common.values.text_values import collapsed_text as _collapsed_text
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item

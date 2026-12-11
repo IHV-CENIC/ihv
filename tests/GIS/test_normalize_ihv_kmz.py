@@ -22,7 +22,7 @@ from GIS.kmz.kml_tree_queries import (
     require_document,
     visible_name,
 )
-from GIS.scripts.se0x_names import (
+from GIS.kmz.se0x_names import (
     normalize_kmz_name,
     se0x_parent_name,
     se0x_sensor_number,

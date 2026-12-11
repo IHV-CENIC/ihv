@@ -6,7 +6,7 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
 
 ### Files
 
-`scripts/gis_files.py` names the archived snapshot and both inventories. The GIS commands,
+`common/gis_files.py` names the archived snapshot and both inventories. The GIS commands,
 field-capture planning, and the sensor inventory tools import these names. The ingestion
 catalog commands keep their own repository-relative source names, because the catalog stores
 them. A file move needs an edit in both places.
@@ -97,7 +97,7 @@ serialization policy.
 
 Generic ElementTree operations also have direct owners:
 
-- `GIS.scripts.xml_namespaces` owns namespace-independent local tag names shared by KML
+- `GIS.common.xml_namespaces` owns namespace-independent local tag names shared by KML
   reference parsing and GPX sidecars.
 - `GIS.kmz.kml_tree_queries` exposes KML namespaces, normalized names, structural traversal,
   geometry-presence checks, style references, and archive references without mutation.
@@ -223,7 +223,8 @@ For CSV summaries:
 
 Shared repository owners support both route commands:
 
-- `coordinate_parsing.py` owns compact decimal formatting for coordinates and summary cells.
+- `GIS.common.coordinate_parsing` owns compact decimal formatting for coordinates and summary
+  cells.
 
 - `storage.s3.s3_cli` owns AWS command construction, response validation, and paginated
   raw-object listing.
@@ -287,7 +288,7 @@ failures, and exit status. Their enrichment, mapping, and output policies remain
 
 Generic surrounding and internal whitespace collapse belongs to `common.values.text_values`.
 Inventory, KMZ, UgCS, dashboard-attribute, and map-reference code consume it directly. The
-focused `GIS.scripts.text_normalization` owner applies one blank-and-dash placeholder contract
+focused `GIS.common.text_normalization` owner applies one blank-and-dash placeholder contract
 directly to block and other optional GIS fields. It also owns distinct EUI-hint and fix-label
 policy. It no longer exposes a block-named forwarding alias or re-exports the repository
 primitive.
@@ -320,6 +321,19 @@ over device-info names; unusable and non-IHV identities are excluded before matc
 Intermediate matching, selection, and payload helpers are private. Authenticated queries,
 coordinate parsing, text policy, and the shared sensor-sheet command parser retain their
 owners.
+
+### common/
+
+Shared GIS helpers. The GIS commands, KMZ tools, field-capture planning, map ingestion, and the
+sensor inventory tools import them. These modules import only the repository `common` package,
+and `tests/GIS/test_gis_common_import_direction.py` guards that rule. `scripts/` keeps the
+commands and the helpers that only those commands use.
+
+- `gis_files.py`: names the checked-in GIS files.
+- `coordinate_parsing.py`: parses canonical `lat=..., lon=...` hints and KML coordinate text,
+  and formats coordinates.
+- `text_normalization.py`: placeholder, EUI-hint, and fix-label text policy.
+- `xml_namespaces.py`: namespace-independent XML tag names for KML and GPX.
 
 ### field_capture/
 

@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 from typing import Protocol
 
-from GIS.scripts.gis_files import SENSOR_INVENTORY_CSV
+from GIS.common.gis_files import SENSOR_INVENTORY_CSV
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 

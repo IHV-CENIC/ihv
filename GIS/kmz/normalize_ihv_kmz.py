@@ -25,8 +25,8 @@ from GIS.kmz.kml_tree_queries import (
     placemark_style_url,
     visible_name,
 )
-from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ, SENSOR_INVENTORY_CSV
-from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name
+from GIS.common.gis_files import ARCHIVED_SNAPSHOT_KMZ, SENSOR_INVENTORY_CSV
+from GIS.kmz.se0x_names import normalize_kmz_name, se0x_parent_name
 from common.values.text_values import collapsed_text as _collapsed_text
 from GIS.kmz.kmz_sensor_description import (
     description_fields,

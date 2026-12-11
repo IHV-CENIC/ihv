@@ -2,6 +2,16 @@
 
 ## 2026-12-11
 
+- Six shared modules left `GIS/scripts/`, which now holds only the GIS commands and their own
+  helpers. `coordinate_parsing`, `gis_files`, `text_normalization`, and `xml_namespaces` moved
+  to the new `GIS/common/` package, `se0x_names` moved to `GIS/kmz/`, its only user, and
+  `sensor_altitude_policy` moved to `sensors/inventory/`. File contents are unchanged. This
+  removes the two-way imports between `GIS/scripts/` and `GIS/kmz/`, `ingestion/spatial/`,
+  `ingestion/catalog/`, and `sensors/inventory/`. The Dagster and sorter Dockerfiles copy
+  `GIS/common/`, and both source lists name the new paths. Exported build contexts pass each
+  Dockerfile's import checks, and the Dagster definitions load from the context.
+  `tests/GIS/test_gis_common_import_direction.py` keeps `GIS/common/` below its users. The
+  `map/README.md` reflow that the report-contract move missed is included.
 - The three serialized report contracts moved to `ingestion/contracts/`: `report_sets` from
   `ingestion/media/`, and `sorting_candidates` and `sorted_media_scan_contracts` from
   `ingestion/sorting/`. They import no ingestion code, and 5 to 10 ingestion folders use each

@@ -41,6 +41,7 @@ Paths below are relative to `sensors/`.
 | `inventory/generate_dragino_device_list.py`                                        | Creates a credential-free Dragino desktop selection file from the GIS inventory. See [FIRMWARE.md](FIRMWARE.md).                                                                                    |
 | `inventory/compare_sensor_locations.py`, `inventory/sensor_location_comparison.py` | Compare dashboard device coordinates with the canonical GIS sensor sheet.                                                                                                                           |
 | `inventory/sensor_inventory_policy.py`                                             | Excludes devices without an IHV deployment, by name or DevEUI, from GIS, catalog, dashboard, and sync outputs.                                                                                      |
+| `inventory/sensor_altitude_policy.py`                                              | Names the sensors whose altitude comes from a co-mounted or shared reference device, with the provenance that the sensor catalog records.                                                           |
 | `transport/http_transport.py`, `inventory/inventory_command.py`                    | Shared sensor HTTP and inventory-command helpers. The repository module `common.io.kubectl` runs kubectl for the collector deployments.                                                             |
 
 Local vendor downloads under `reference/` are ignored. They are unavailable in a fresh

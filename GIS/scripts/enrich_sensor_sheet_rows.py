@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from GIS.scripts.coordinate_parsing import format_coordinate_pair, format_decimal
+from GIS.common.coordinate_parsing import format_coordinate_pair, format_decimal
 from GIS.scripts.enrich_sensor_sheet_blocks import (
     infer_block_from_coords,
     nearest_block_for_field,
@@ -17,7 +17,7 @@ from GIS.scripts.enrich_sensor_sheet_reference import (
     SensorSheetEnrichmentReference,
     SensorSheetRowEvidence,
 )
-from GIS.scripts.text_normalization import clean_fix_value
+from GIS.common.text_normalization import clean_fix_value
 from common.values.text_values import collapsed_text as _collapsed_text
 
 

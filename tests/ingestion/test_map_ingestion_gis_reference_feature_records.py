@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from GIS.scripts.xml_namespaces import local_name
+from GIS.common.xml_namespaces import local_name
 from ingestion.spatial import gis_reference_kml
 from ingestion.spatial import gis_reference_kml_queries
 from ingestion.spatial.gis_reference_kml import (
