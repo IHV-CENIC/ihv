@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- The hub requests only the CILogon scopes `openid`, `email`, and `org.cilogon.userinfo`.
+  OAuthenticator 17.6.0 in chart 4.5.0 added `profile` to its default scopes. Our CILogon
+  client lacks it, so each sign-in failed from 05:49 to 17:05 UTC on December 11.
+  [Fix](tmp/tasks/dev/jhub-cilogon-scope-1211/README.md)
 - Python import reading now has one owner, `imported_names` in
   `dev/tools/python_source_facts.py`. It resolves relative imports and also gives each name
   imported from a module, because that name can be a submodule. The maintainability report, the

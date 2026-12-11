@@ -209,6 +209,13 @@ done.
 
 ### Priority
 
+- [x] Pin the CILogon scopes of the hub. Chart 4.5.0 moved OAuthenticator to 17.6.0, which adds
+      `profile` to the default scopes. Our CILogon client lacks it, so from 05:49 UTC on
+      December 11 each sign-in failed with `Unrecognized scope "profile"`. Helm revision 62
+      requests `openid`, `email`, and `org.cilogon.userinfo` only, from 17:05 UTC on
+      December 11. The CILogon authorize page now answers 200.
+      [Fix](tmp/tasks/dev/jhub-cilogon-scope-1211/README.md)
+
 - [x] Repeat a lost registry digest lookup after an image build, so a short network fault does
       not fail a build whose image is already published. In pipeline 97200 on December 11, six
       of the seven failed builds published their image, and then their one digest lookup failed
@@ -709,8 +716,10 @@ done.
   in `notebooks/hub_chart_scripts/` and their `NOTICE`, rebuild the operations image, and pin
   its new digest. Remove the schema overlay when the new hub image ships the string version.
   Wait: a stable chart with JupyterHub 6. On December 7 the chart repository lists only 5.0.0
-  development builds with JupyterHub 6.2.0. Check the repository once a week. On December 11 it
-  still listed only 5.0.0 development builds, and the stable 4.5.0 with JupyterHub 5.5.5.
+  development builds with JupyterHub 6.2.0. Check the repository once a week. At 17:05 UTC on
+  December 11 it still listed only 5.0.0 development builds, the newest
+  `5.0.0-0.dev.git.7653.h13bce12d`. The newest stable chart is 4.5.0 with JupyterHub 5.5.5,
+  which the hub runs.
 
 - [WAIT] Confirm the owner's admin access at the first sign-in after Helm revision 57. Since
   that revision, only the CILogon `sonoma.edu` domain rule admits the owner. Check the hub log

@@ -16,6 +16,12 @@ hub:
     CILogonOAuthenticator:
       client_id: cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb
       oauth_callback_url: https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback
+      # Request only the scopes that our CILogon client allows. OAuthenticator 17.6.0 adds
+      # "profile" to its default, and CILogon refuses a scope that the client lacks.
+      scope:
+        - openid
+        - email
+        - org.cilogon.userinfo
       # IDP Lookup: https://cilogon.org/idplist/ (use the IdP EntityID as the key)
       idps:
         https://login.sonoma.edu/shibboleth:

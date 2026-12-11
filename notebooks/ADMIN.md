@@ -21,8 +21,10 @@ Do not add a whole institution to the administrator role.
 
 ## OAuth initialization
 
-Create a CILogon client registration for the configured callback URL. Keep the client secret in
-the `cilogon-oauth` Secret under key `client-secret`. Use the hidden-input procedure in
+Create a CILogon client registration for the configured callback URL, with the `openid`,
+`email`, and `org.cilogon.userinfo` scopes. The hub requests exactly these scopes, so a new
+OAuthenticator default cannot ask for one that the client lacks. Keep the client secret in the
+`cilogon-oauth` Secret under key `client-secret`. Use the hidden-input procedure in
 [ADMIN.md](../ADMIN.md#initialize-credentials-without-exposing-them). Do not paste the value
 into a shell command, notebook, YAML file, or this guide.
 

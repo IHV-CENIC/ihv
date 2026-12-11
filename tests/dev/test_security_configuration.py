@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,6 +32,18 @@ def test_jupyterhub_uses_current_cilogon_idp_configuration() -> None:
     assert "      idps:" in contents
     assert "allowed_idps" not in contents
     assert "      any_allow_config: true" in contents
+
+
+def test_jupyterhub_requests_only_the_cilogon_scopes_that_our_client_allows() -> None:
+    """Pin the CILogon scopes, so an OAuthenticator default cannot add one our client lacks.
+
+    OAuthenticator 17.6.0 in chart 4.5.0 added ``profile`` to the default scopes. CILogon then
+    refused each sign-in on December 11 with ``Unrecognized scope "profile"``.
+    """
+
+    config = yaml.safe_load(read_repo_file("notebooks/k8s/config.yaml"))
+    cilogon = config["hub"]["config"]["CILogonOAuthenticator"]
+    assert cilogon["scope"] == ["openid", "email", "org.cilogon.userinfo"]
 
 
 def test_local_map_compose_ports_bind_to_loopback() -> None:

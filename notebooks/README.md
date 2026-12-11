@@ -283,7 +283,9 @@ If login fails, first make sure we selected the right institution in CILogon. Th
 open to arbitrary IdPs. It currently admits only the Sonoma, UCSD, and UC Riverside EntityIDs.
 The CILogonOAuthenticator `idps` setting in [config.yaml](k8s/config.yaml) configures them. The
 accompanying `Authenticator.any_allow_config` acknowledgement tells JupyterHub that this
-authenticator-specific domain policy is the intentional allow rule.
+authenticator-specific domain policy is the intentional allow rule. If CILogon reports
+`Unrecognized scope`, compare the `scope` list in [config.yaml](k8s/config.yaml) with the
+scopes of the CILogon client registration.
 
 ## JupyterHub operations
 
