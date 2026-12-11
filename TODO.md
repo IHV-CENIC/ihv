@@ -92,11 +92,12 @@ done.
   which save file proofs in each batch. The manual run reached its deadline at 03:16 UTC on
   December 11, so the CronJob run at 10:13 UTC can publish the first receipt.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
-  - [/] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
+  - [WAIT] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
     schedule suspended until the reader Job ends, as we chose on December 10. Probes on an East
     node read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer also
     read East. One read of the 8.9 TB receipt thus takes about 25 to 37 hours.
     [Read rate](tmp/tasks/dev/backup-retries-1210/README.md#east-read-rate-for-the-readback)
+    Wait: the reader result in the last subtask.
     - [x] Add `--shard-count` to the reader. Each Pod reads the receipt paths of its completion
           index, and a failed Pod repeats only its share, up to 3 times. Four Pods run at a
           time with 8 checkers each, and the Job deadline is 48 hours.
@@ -212,6 +213,14 @@ done.
       `--force-conflicts` once, because a November 20 `kubectl patch` still owned the hub's
       required node affinity.
       [Hub move](tmp/tasks/dev/jhub-proxy-west-1211/README.md#hub-off-the-core-services-nodes)
+
+- [x] Move the JupyterHub chart to the stable 4.5.0 release of December 9. It keeps JupyterHub
+      5.5.5 and changes only the five image tags. The hub image updates kubespawner from 7.1.0
+      to 7.2.1 and OAuthenticator from 17.4.0 to 17.6.0, which fixes advisory
+      GHSA-6rxj-xhrq-cww6. That advisory affects only the OIDC, Google, and Auth0
+      authenticators with `allow_all`, so our CILogon hub was not exposed. Helm revision 61 at
+      05:49 UTC on December 11 restarted only the hub, which was out for about 50 seconds.
+      [Upgrade](tmp/tasks/dev/jhub-chart-450-1211/README.md)
 
 - [x] Fix the two Mypy errors in `storage/recovery/shared_media_mirror.py`, so `make lint`
       passes again. `ReadbackShard` is now a frozen dataclass with the same fields, so the
@@ -626,7 +635,8 @@ done.
   sequential writer. Each check below needs a full production relay run and an independent
   readback. Wait: an East writer that uses `--verification-session`.
   - Check relay passes in batches. A relay run now checks each pass as one batch, so a deadline
-    loses that pass's proofs. The sequential East writer saves proofs after each 512 GiB batch.
+    loses that pass's proofs. The sequential East writer saves proofs after each batch of about
+    30 minutes of reads.
   - Measure the bounded writer metadata checks during a full proof merge. Preserve proof order
     and atomic output.
     [Writer validation](tmp/tasks/dev/priority-waits-0146-20261127-bR8LiJ/README.md)
@@ -671,7 +681,8 @@ done.
   in `notebooks/hub_chart_scripts/` and their `NOTICE`, rebuild the operations image, and pin
   its new digest. Remove the schema overlay when the new hub image ships the string version.
   Wait: a stable chart with JupyterHub 6. On December 7 the chart repository lists only 5.0.0
-  development builds with JupyterHub 6.2.0. Check the repository once a week.
+  development builds with JupyterHub 6.2.0. Check the repository once a week. On December 11 it
+  still listed only 5.0.0 development builds, and the stable 4.5.0 with JupyterHub 5.5.5.
 
 - [WAIT] Confirm the owner's admin access at the first sign-in after Helm revision 57. Since
   that revision, only the CILogon `sonoma.edu` domain rule admits the owner. Check the hub log

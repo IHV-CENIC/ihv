@@ -2,6 +2,11 @@
 
 ## 2026-12-11
 
+- The JupyterHub chart is now the stable 4.5.0 release. It keeps JupyterHub 5.5.5. The hub
+  image updates kubespawner to 7.2.1 and OAuthenticator to 17.6.0, which fixes advisory
+  GHSA-6rxj-xhrq-cww6 for the OIDC, Google, and Auth0 authenticators. Our CILogon hub was not
+  exposed. Helm revision 61 restarted only the hub, which was out for about 50 seconds.
+  [Upgrade](tmp/tasks/dev/jhub-chart-450-1211/README.md)
 - `ReadbackShard` in `storage/recovery/shared_media_mirror.py` is now a frozen dataclass. As a
   NamedTuple, its fields `index` and `count` hid the tuple methods and gave two Mypy errors, so
   `make lint` failed. The fields, the `holds` method, and the behavior stay the same. The full

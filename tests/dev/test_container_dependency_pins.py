@@ -77,7 +77,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
         ("splat/scripts/submit_scene_rendering.sh", ("alpine/k8s:1.34.9",)),
         (
             "notebooks/scripts/deploy_jupyterhub.sh",
-            ('CHART_VERSION="4.4.5"', '--version "${CHART_VERSION}"'),
+            ('CHART_VERSION="4.5.0"', '--version "${CHART_VERSION}"'),
         ),
         (
             "k8s/jobs/build-support-image.job.yaml",
