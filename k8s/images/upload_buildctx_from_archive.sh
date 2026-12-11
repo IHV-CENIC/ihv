@@ -11,7 +11,7 @@
 #            default and is the preferred path for normal operator use.
 #   - local: Upload directly with the local aws CLI. Credentials are read from the Kubernetes
 #            S3 Secret when AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are not already set.
-#   - k8s:   Run splat/k8s/jobs/upload-buildctx.job.yaml inside the target namespace and send
+#   - k8s:   Run k8s/jobs/upload-buildctx.job.yaml inside the target namespace and send
 #            the archive to it on stdin through kubectl attach. The Job checks the SHA-256
 #            checksum of the archive before the upload.
 #
@@ -20,7 +20,7 @@
 # keeps the Secret endpoint unchanged because the upload pod runs inside the cluster.
 #
 # Usage:
-#   ARCHIVE_PATH=/path/to/buildctx.tgz bash splat/scripts/upload_buildctx_from_archive.sh
+#   ARCHIVE_PATH=/path/to/buildctx.tgz bash k8s/images/upload_buildctx_from_archive.sh
 #
 # Required environment:
 #   ARCHIVE_PATH      Local tarball path to upload.
@@ -28,8 +28,8 @@
 # Optional environment:
 #   BUILD_CONTEXT_CONFIG_PATH
 #                     Partial YAML env profile. Exported values win over this profile.
-#                     Shared defaults come from configs/build_context.yaml. Archive-only
-#                     destination defaults come from configs/build_context_archive.yaml.
+#                     Shared defaults come from splat/configs/build_context.yaml. Archive-only
+#                     destination defaults come from splat/configs/build_context_archive.yaml.
 #   K8S_NAMESPACE     Target namespace for the Secret lookup and upload Job
 #                     (default: ihv-cenic).
 #   S3_SECRET_NAME    Secret providing S3 credentials (default: s3-credentials).
@@ -54,16 +54,16 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 
-# shellcheck source=./kubectl_runtime.sh
-source "${repo_root}/splat/scripts/kubectl_runtime.sh"
-# shellcheck source=./manifest_rendering.sh
-source "${repo_root}/splat/scripts/manifest_rendering.sh"
-# shellcheck source=./kubernetes_manifest_jobs.sh
-source "${repo_root}/splat/scripts/kubernetes_manifest_jobs.sh"
+# shellcheck source=../runtime/kubectl_runtime.sh
+source "${repo_root}/k8s/runtime/kubectl_runtime.sh"
+# shellcheck source=../jobs/manifest_rendering.sh
+source "${repo_root}/k8s/jobs/manifest_rendering.sh"
+# shellcheck source=../jobs/kubernetes_manifest_jobs.sh
+source "${repo_root}/k8s/jobs/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
-# shellcheck source=./load_yaml_env.sh
+# shellcheck source=../../splat/scripts/load_yaml_env.sh
 source "${repo_root}/splat/scripts/load_yaml_env.sh"
-# shellcheck source=k8s/runtime/k8s_secret_values.sh
+# shellcheck source=../runtime/k8s_secret_values.sh
 source "${repo_root}/k8s/runtime/k8s_secret_values.sh"
 if [[ -n "${BUILD_CONTEXT_CONFIG_PATH:-}" ]]; then
 	load_yaml_env "$BUILD_CONTEXT_CONFIG_PATH"
@@ -140,7 +140,7 @@ upload_buildctx_with_k8s_job() {
 	echo "Build-context upload: job/$job_name" >&2
 
 	create_rendered_k8s_manifest \
-		"$repo_root/splat/k8s/jobs/upload-buildctx.job.yaml" \
+		"$repo_root/k8s/jobs/upload-buildctx.job.yaml" \
 		"$namespace" \
 		BUILD_CONTEXT_JOB_NAME "$job_name" \
 		BUILD_CONTEXT_UPLOAD_IMAGE "$BUILD_CONTEXT_UPLOAD_IMAGE" \

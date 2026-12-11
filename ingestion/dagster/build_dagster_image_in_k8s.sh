@@ -24,7 +24,7 @@ set -euo pipefail
 #   2. Sanitize TAG for registry use and derive a Kubernetes-safe build Job name.
 #   3. Create a temporary tarball containing the minimal Docker build context.
 #   4. Upload that tarball to s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY_PREFIX}/...
-#      with splat/scripts/upload_buildctx_from_archive.sh. The upload helper defaults to
+#      with k8s/images/upload_buildctx_from_archive.sh. The upload helper defaults to
 #      BUILD_CONTEXT_UPLOAD_MODE=auto, which first tries local aws CLI credentials loaded from
 #      the Kubernetes S3 Secret, then streams the archive to the upload-buildctx Job.
 #   5. Render splat/k8s/jobs/build-train-image.job.yaml as a Kaniko build plus archive-publisher
@@ -102,7 +102,7 @@ root="$(cd "${here}/../.." && pwd)"
 
 dockerfile_path="${root}/ingestion/dagster/k8s/Dockerfile.dagster"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
-manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
+manifest_rendering_sh="${root}/k8s/jobs/manifest_rendering.sh"
 image_build_common_sh="${root}/k8s/images/k8s_image_build_common.sh"
 
 if [[ ! -f "${manifest_rendering_sh}" ]]; then
@@ -114,7 +114,7 @@ if [[ ! -f "${image_build_common_sh}" ]]; then
     exit 2
 fi
 
-# shellcheck source=../../splat/scripts/manifest_rendering.sh
+# shellcheck source=../../k8s/jobs/manifest_rendering.sh
 source "${manifest_rendering_sh}"
 # shellcheck source=../../k8s/images/k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
@@ -127,8 +127,8 @@ k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing job template: ${template_path}" >&2; exit 2; }
-[[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
-    echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
+[[ -f "${root}/k8s/images/upload_buildctx_from_archive.sh" ]] || {
+    echo "Missing upload helper: ${root}/k8s/images/upload_buildctx_from_archive.sh" >&2
     exit 2
 }
 [[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {

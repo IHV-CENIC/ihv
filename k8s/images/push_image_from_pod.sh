@@ -25,18 +25,18 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../splat/scripts/scene_identity.sh
+# shellcheck source=../../splat/scripts/scene_identity.sh
 source "${root}/splat/scripts/scene_identity.sh"
-# shellcheck source=../splat/scripts/kubectl_runtime.sh
-source "${root}/splat/scripts/kubectl_runtime.sh"
-# shellcheck source=../splat/scripts/kubernetes_secret_sync.sh
-source "${root}/splat/scripts/kubernetes_secret_sync.sh"
-# shellcheck source=../splat/scripts/manifest_rendering.sh
-source "${root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=../runtime/kubectl_runtime.sh
+source "${root}/k8s/runtime/kubectl_runtime.sh"
+# shellcheck source=../runtime/kubernetes_secret_sync.sh
+source "${root}/k8s/runtime/kubernetes_secret_sync.sh"
+# shellcheck source=../jobs/manifest_rendering.sh
+source "${root}/k8s/jobs/manifest_rendering.sh"
 # shellcheck source=k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
-# shellcheck source=../splat/scripts/kubernetes_manifest_jobs.sh
-source "${root}/splat/scripts/kubernetes_manifest_jobs.sh"
+# shellcheck source=../jobs/kubernetes_manifest_jobs.sh
+source "${root}/k8s/jobs/kubernetes_manifest_jobs.sh"
 
 [[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {
 	echo "Missing canonical Job wait helper: ${root}/k8s/jobs/wait_job.sh" >&2

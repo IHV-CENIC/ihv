@@ -198,7 +198,7 @@ k8s_image_run_archive_build() {
     S3_SECRET_NAME="${S3_SECRET_NAME}" \
     S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
     S3_CONTEXT_KEY="${context_key}" \
-        bash "${root}/splat/scripts/upload_buildctx_from_archive.sh" || return $?
+        bash "${root}/k8s/images/upload_buildctx_from_archive.sh" || return $?
     # Render the whole manifest before kubectl reads it. The assignment stays a plain command,
     # because a || list would turn off errexit for every step of the render.
     manifest="$(

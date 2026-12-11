@@ -16,8 +16,8 @@ outside this directory.
   selected repository files, runs archive builds, and resolves published registry digests. The
   runtime, Dagster, frontend, I360, and CVAT builders share one run that uploads the context,
   applies the Kaniko Job, and waits for it. Each builder keeps its own wait timeout and image
-  exports. The MCP support builder keeps its own Job template. All six builders share the
-  package-based probe, digest validation, and failure handling.
+  exports. The MCP support builder keeps its own Job template. All six builders get the
+  manifest digest from the `k8s.images.gitlab_registry` command and stop when it fails.
 
 - `runtime/k8s_secret_values.sh`: the sourced Bash reader of Kubernetes Secret values.
   `k8s_secret_value` prints one value. kubectl decodes it, so the host needs no `base64` tool.
@@ -26,6 +26,31 @@ outside this directory.
   build-context upload, and the two CVAT scripts use it. A test stops other tracked shell
   scripts from reading Secret data with a `jsonpath={.data...}` template or calling
   `base64decode`.
+
+- `runtime/kubectl_runtime.sh`: kubectl installation, namespace discovery, and projected
+  in-cluster kubeconfig bootstrap. The CI image jobs, storage scripts, image relay,
+  build-context upload, and Splat submitters source it.
+
+- `runtime/kubernetes_secret_sync.sh`: cross-namespace Secret validation and metadata-safe
+  synchronization.
+
+- `jobs/manifest_rendering.sh`: side-effect-free placeholder and Kaniko Job template rendering.
+  Every image builder and the sorter launcher source it.
+
+- `jobs/kubernetes_manifest_jobs.sh`: staged and rendered apply, ConfigMap, delete, and
+  Job-wait lifecycle. Rendered paths source `jobs/manifest_rendering.sh` first. The library
+  finds `wait_job.sh` beside itself and the failure archive wrapper in its own checkout, so a
+  caller needs no Splat setup. A test keeps these four shared libraries free of `splat/` paths.
+
+- `images/upload_buildctx_from_archive.sh`: uploads a caller-supplied tarball with the local
+  AWS CLI or the `jobs/upload-buildctx.job.yaml` Job. Set `ARCHIVE_PATH` to that tarball. The
+  Job receives the tarball on stdin through `kubectl attach` and uploads it only when its
+  SHA-256 checksum matches. No ConfigMap holds the tarball. Defaults come from
+  `splat/configs/build_context.yaml` and `splat/configs/build_context_archive.yaml`. Set
+  `BUILD_CONTEXT_CONFIG_PATH` to a partial YAML profile with an `env` mapping. Exported values
+  take precedence over that profile and the checked-in defaults. The Job template needs
+  `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`, and
+  `__BUILD_CONTEXT_SHA256__`.
 
 - `k8s_image_build_resources.sh`: owns CPU and memory defaults for the shared COLMAP and
   trainer build templates. The manifest renderer loads the defaults locally when a selected

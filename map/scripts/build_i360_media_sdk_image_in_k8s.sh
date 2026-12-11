@@ -41,11 +41,11 @@ root="$(cd "${here}/../.." && pwd)"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.i360-media-sdk"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
-manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
+manifest_rendering_sh="${root}/k8s/jobs/manifest_rendering.sh"
 image_build_common_sh="${root}/k8s/images/k8s_image_build_common.sh"
-upload_helper="${root}/splat/scripts/upload_buildctx_from_archive.sh"
+upload_helper="${root}/k8s/images/upload_buildctx_from_archive.sh"
 
-# shellcheck source=../../splat/scripts/manifest_rendering.sh
+# shellcheck source=../../k8s/jobs/manifest_rendering.sh
 source "${manifest_rendering_sh}"
 # shellcheck source=../../k8s/images/k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"

@@ -22,12 +22,12 @@ root="$(cd "${here}/.." && pwd)"
 
 # shellcheck source=./scene_identity.sh
 source "${here}/scene_identity.sh"
-# shellcheck source=./kubectl_runtime.sh
-source "${here}/kubectl_runtime.sh"
-# shellcheck source=./manifest_rendering.sh
-source "${here}/manifest_rendering.sh"
-# shellcheck source=./kubernetes_manifest_jobs.sh
-source "${here}/kubernetes_manifest_jobs.sh"
+# shellcheck source=../../k8s/runtime/kubectl_runtime.sh
+source "${here}/../../k8s/runtime/kubectl_runtime.sh"
+# shellcheck source=../../k8s/jobs/manifest_rendering.sh
+source "${here}/../../k8s/jobs/manifest_rendering.sh"
+# shellcheck source=../../k8s/jobs/kubernetes_manifest_jobs.sh
+source "${here}/../../k8s/jobs/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
 # shellcheck source=./load_yaml_env.sh
 source "${here}/load_yaml_env.sh"

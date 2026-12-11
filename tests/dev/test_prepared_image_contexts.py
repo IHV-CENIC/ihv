@@ -27,7 +27,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
         "k8s/images/k8s_image_build_common.sh",
         "k8s/images/k8s_runtime_images.sh",
         "k8s/images/native-image-catalog.tsv",
-        "splat/scripts/manifest_rendering.sh",
+        "k8s/jobs/manifest_rendering.sh",
     ):
         destination = root / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -52,7 +52,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
     wait = root / "k8s/jobs/wait_job.sh"
     wait.write_text("#!/bin/sh\nexit 99\n")
     wait.chmod(0o755)
-    upload = root / "splat/scripts/upload_buildctx_from_archive.sh"
+    upload = root / "k8s/images/upload_buildctx_from_archive.sh"
     upload.write_text('#!/bin/sh\nprintf "%s" "$ARCHIVE_PATH" > "$UPLOAD_RECORD"\nexit 97\n')
     archive = tmp_path / "prepared context.tgz"
     with tarfile.open(archive, "w:gz") as bundle:

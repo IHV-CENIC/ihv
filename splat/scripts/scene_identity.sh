@@ -3,12 +3,9 @@
 # Purpose: Provide scene identity, configuration, and storage-prefix helpers for splat entrypoints.
 # Usage: Source after resolving the caller's splat/scripts directory.
 # Environment: SCENE_CONFIG_PATH and STORAGE_CONFIG_PATH select optional configuration files.
-# Notes: Kubernetes bootstrap and manifest Job rendering live in their direct sibling helpers.
+# Notes: Kubernetes bootstrap lives in k8s/runtime/ and manifest Job helpers in k8s/jobs/.
 
 SPLAT_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# This sourced-library contract is consumed by kubernetes_manifest_jobs.sh in the caller's shell.
-# shellcheck disable=SC2034
-SPLAT_ROOT="$(cd "${SPLAT_SCRIPTS_DIR}/.." && pwd)"
 
 # sanitize_k8s_name converts an arbitrary string into a Kubernetes-compatible-ish token.
 # It lowercases and replaces invalid characters with '-'.

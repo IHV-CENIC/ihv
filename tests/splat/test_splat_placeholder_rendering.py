@@ -11,7 +11,7 @@ import subprocess
 import pytest
 
 
-RENDERER = Path(__file__).resolve().parents[2] / "splat/scripts/manifest_rendering.sh"
+RENDERER = Path(__file__).resolve().parents[2] / "k8s/jobs/manifest_rendering.sh"
 
 
 @pytest.mark.parametrize("shell", ["/bin/bash", "bash"])

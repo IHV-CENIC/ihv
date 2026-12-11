@@ -1,14 +1,32 @@
-"""Guard direct Splat manifest-rendering and Kubernetes-lifecycle ownership."""
+"""Guard manifest-rendering and Job-lifecycle ownership in the shared shell libraries."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPLAT_SCRIPTS = REPO_ROOT / "splat" / "scripts"
-MANIFEST_RENDERING = SPLAT_SCRIPTS / "manifest_rendering.sh"
-KUBERNETES_MANIFEST_JOBS = SPLAT_SCRIPTS / "kubernetes_manifest_jobs.sh"
+MANIFEST_RENDERING = REPO_ROOT / "k8s" / "jobs" / "manifest_rendering.sh"
+KUBERNETES_MANIFEST_JOBS = REPO_ROOT / "k8s" / "jobs" / "kubernetes_manifest_jobs.sh"
+SHARED_KUBERNETES_LIBRARIES = (
+    "k8s/runtime/kubectl_runtime.sh",
+    "k8s/runtime/kubernetes_secret_sync.sh",
+    "k8s/jobs/manifest_rendering.sh",
+    "k8s/jobs/kubernetes_manifest_jobs.sh",
+)
+
+
+@pytest.mark.parametrize("relative_path", SHARED_KUBERNETES_LIBRARIES)
+def test_shared_kubernetes_libraries_do_not_reach_into_splat(relative_path: str) -> None:
+    """Name no ``splat/`` path or ``SPLAT_`` variable, and keep no copy in splat/scripts."""
+
+    source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
+    assert "splat/" not in source
+    assert "SPLAT_" not in source
+    assert not (SPLAT_SCRIPTS / Path(relative_path).name).exists()
 
 
 def test_manifest_helpers_have_disjoint_rendering_and_cluster_ownership() -> None:
@@ -58,7 +76,7 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
         "splat/scripts/submit_nerfstudio_job.sh",
         "splat/scripts/submit_nerfstudio_viewer_job.sh",
         "splat/scripts/submit_scene.sh",
-        "splat/scripts/upload_buildctx_from_archive.sh",
+        "k8s/images/upload_buildctx_from_archive.sh",
         "storage/scripts/common.sh",
     )
 

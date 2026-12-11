@@ -2,6 +2,15 @@
 
 ## 2026-12-10
 
+- The shared Kubernetes shell libraries moved out of `splat/scripts/`. `kubectl_runtime.sh` and
+  `kubernetes_secret_sync.sh` are now in `k8s/runtime/`, `manifest_rendering.sh` and
+  `kubernetes_manifest_jobs.sh` in `k8s/jobs/`, and `upload_buildctx_from_archive.sh` in
+  `k8s/images/` with its Job template in `k8s/jobs/`. CI, storage, image builders, and the
+  sorter launcher now source these libraries from `k8s/`. The Job library now finds
+  `wait_job.sh` and its checkout from its own location, so callers no longer need
+  `scene_identity.sh` to set `SPLAT_ROOT` first. A test keeps the four libraries free of
+  `splat/` paths. The k8s README now says that builders get digests from the
+  `k8s.images.gitlab_registry` command.
 - The GitLab registry client moved from `k8s/dev/` to `k8s/images/gitlab_registry.py`. It reads
   the push Secret, exchanges the token, and fetches manifests for image publishing, the
   in-cluster builders, and the registry probe and diagnosis commands.

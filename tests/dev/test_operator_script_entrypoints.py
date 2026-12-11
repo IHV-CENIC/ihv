@@ -87,7 +87,7 @@ def test_image_build_scripts_use_checked_in_upload_and_wait_owners() -> None:
     )
     for relative_path in owners:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert 'bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"' in source
+        assert 'bash "${root}/k8s/images/upload_buildctx_from_archive.sh"' in source
         assert '"${root}/k8s/jobs/wait_job.sh"' in source
     for relative_path in dict.fromkeys((*IMAGE_BUILD_SCRIPTS, *ARCHIVE_BUILD_SCRIPTS)):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
@@ -96,5 +96,5 @@ def test_image_build_scripts_use_checked_in_upload_and_wait_owners() -> None:
     for relative_path in ARCHIVE_BUILD_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in source
-        assert 'bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"' not in source
+        assert 'bash "${root}/k8s/images/upload_buildctx_from_archive.sh"' not in source
         assert '"${root}/k8s/jobs/wait_job.sh" "${job_name}"' not in source

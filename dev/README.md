@@ -136,9 +136,10 @@ filter for the full catalog. Content tags still determine which images need a bu
 The pipeline selects the project-owned `ihv-review-images` runner. See
 [the runner configuration](../k8s/ci/README.md) for its two namespace identities and
 installation steps. CI job Pods use the `ihv-image-builder` service account and mounted
-credentials. Both CI shells initialize kubectl with the existing `kubectl_runtime.sh` helper.
-The main script and cleanup run in separate shells. Each shell uses the mounted service-account
-token and CA to create its own runtime configuration. No stored CI kubeconfig is required.
+credentials. Both CI shells initialize kubectl with the `k8s/runtime/kubectl_runtime.sh`
+helper. The main script and cleanup run in separate shells. Each shell uses the mounted
+service-account token and CA to create its own runtime configuration. No stored CI kubeconfig
+is required.
 
 The runner must reach the Kubernetes API, registry, and public S3 endpoint. The pinned job
 image supplies Python, Bash, Git, kubectl, tar, and the AWS CLI. The registration accepts

@@ -109,7 +109,7 @@ def _render_build_template(path: Path) -> str:
         [
             "bash",
             "-c",
-            'source "$1/splat/scripts/manifest_rendering.sh"\n'
+            'source "$1/k8s/jobs/manifest_rendering.sh"\n'
             'render_kaniko_job_template "$2" guard result:tag Dockerfile',
             "render",
             str(root),

@@ -405,7 +405,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_sort_unsorted_launch_scripts.py`                    | sort-unsorted CronJob launcher regressions                                        |
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions                                      |
 | `test_common_sh_helpers.py`                               | direct kubectl, Secret, storage, and RBAC owners                                  |
-| `test_splat_manifest_helper_ownership.py`                 | render-only and cluster-lifecycle owner boundaries                                |
+| `test_kubernetes_shell_library_ownership.py`              | render and Job-lifecycle owners, and shared libraries without `splat/` paths      |
 | `test_splat_run_verification.py`                          | direct run transport/stage policy and log snapshots                               |
 | `test_colmap_helper_ownership.py`                         | COLMAP acquisition/preflight/reconstruction/output                                |
 | `test_colmap_reconstruction_helpers.py`                   | preset decoding and reconstruction phase order                                    |

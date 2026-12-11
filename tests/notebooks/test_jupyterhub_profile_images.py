@@ -252,15 +252,14 @@ def test_nerfstudio_builder_records_replaced_package_metadata_deletions(
         "k8s/images/k8s_image_build_resources.sh",
         "k8s/images/k8s_runtime_images.sh",
         "k8s/images/native-image-catalog.tsv",
-        "splat/scripts/manifest_rendering.sh",
+        "k8s/jobs/manifest_rendering.sh",
         "splat/k8s/jobs/build-train-image.job.yaml",
         f"notebooks/images/Dockerfile.{component.removesuffix('-notebook')}-jupyterhub",
     ):
         (root / relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO_ROOT / relative, root / relative)
-    for directory in (root / "k8s/jobs", tmp_path / "bin"):
-        directory.mkdir()
-    write_executable(root / "splat/scripts/upload_buildctx_from_archive.sh", "#!/bin/sh\n")
+    (tmp_path / "bin").mkdir()
+    write_executable(root / "k8s/images/upload_buildctx_from_archive.sh", "#!/bin/sh\n")
     write_executable(root / "k8s/jobs/wait_job.sh", "#!/bin/sh\nexit 99\n")
     write_executable(tmp_path / "bin/kubectl", '#!/bin/sh\ncat >"$MANIFEST"\n')
     archive = tmp_path / "context.tgz"

@@ -10,8 +10,8 @@ from tests.support.shell_script_test_support import run_shell, write_executable
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
-KUBECTL_RUNTIME_SH = REPO_ROOT / "splat" / "scripts" / "kubectl_runtime.sh"
-KUBERNETES_SECRET_SYNC_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_secret_sync.sh"
+KUBECTL_RUNTIME_SH = REPO_ROOT / "k8s" / "runtime" / "kubectl_runtime.sh"
+KUBERNETES_SECRET_SYNC_SH = REPO_ROOT / "k8s" / "runtime" / "kubernetes_secret_sync.sh"
 INCLUSTER_STORAGE_JOB_SH = REPO_ROOT / "splat" / "scripts" / "incluster_storage_job.sh"
 NERFSTUDIO_SUBMIT_PERMISSIONS_SH = (
     REPO_ROOT / "splat" / "scripts" / "nerfstudio_submit_permissions.sh"
@@ -104,7 +104,7 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
         "splat/scripts/cleanup_scene.sh": {"kubectl_runtime.sh"},
         "splat/scripts/verify_run.sh": {"kubectl_runtime.sh", "verify_run_stages.sh"},
         "splat/scripts/verify_run_stages.sh": {"verify_run_kubernetes.sh"},
-        "splat/scripts/upload_buildctx_from_archive.sh": {
+        "k8s/images/upload_buildctx_from_archive.sh": {
             "kubectl_runtime.sh",
             "manifest_rendering.sh",
             "kubernetes_manifest_jobs.sh",
@@ -118,7 +118,7 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
             assert helper_name in source
 
 
-def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
+def test_push_image_from_pod_uses_shared_k8s_helpers_and_splat_templates() -> None:
     """Keep relay recovery on direct helpers, templates, and the canonical Job waiter."""
 
     script = PUSH_IMAGE_FROM_POD_SH.read_text(encoding="utf-8")
@@ -127,10 +127,10 @@ def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
     )
 
     assert 'source "${root}/splat/scripts/scene_identity.sh"' in script
-    assert 'source "${root}/splat/scripts/kubectl_runtime.sh"' in script
-    assert 'source "${root}/splat/scripts/kubernetes_secret_sync.sh"' in script
-    assert 'source "${root}/splat/scripts/manifest_rendering.sh"' in script
-    assert 'source "${root}/splat/scripts/kubernetes_manifest_jobs.sh"' in script
+    assert 'source "${root}/k8s/runtime/kubectl_runtime.sh"' in script
+    assert 'source "${root}/k8s/runtime/kubernetes_secret_sync.sh"' in script
+    assert 'source "${root}/k8s/jobs/manifest_rendering.sh"' in script
+    assert 'source "${root}/k8s/jobs/kubernetes_manifest_jobs.sh"' in script
     assert "common_manifest_jobs.sh" not in script
     assert '"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml"' in script
     assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script

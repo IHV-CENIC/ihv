@@ -121,13 +121,15 @@ def test_splat_submitter_retains_rejection_before_job_exists(
 ):
     """Keep the original apply result and archive only owned admission failures."""
     root = Path(__file__).resolve().parents[2]
-    owner = root / "splat/scripts/kubernetes_manifest_jobs.sh"
+    owner = root / "k8s/jobs/kubernetes_manifest_jobs.sh"
     manifest = tmp_path / "staged job.yaml"
     manifest.touch()
-    splat_root = root / "splat"
     if not runtime_ready:
-        splat_root = tmp_path / "splat"
-        splat_root.mkdir()
+        # A copy in another checkout finds that checkout's interpreter, which cannot archive.
+        copied_owner = tmp_path / "k8s/jobs/kubernetes_manifest_jobs.sh"
+        copied_owner.parent.mkdir(parents=True)
+        copied_owner.write_bytes(owner.read_bytes())
+        owner = copied_owner
         python = tmp_path / ".venv/bin/python"
         python.parent.mkdir(parents=True)
         python.write_text("#!/bin/sh\nexit 8\n")
@@ -157,14 +159,12 @@ printf '%s\\n' 'job created'
                 """
 set -euo pipefail
 source "$1"
-SPLAT_ROOT="$2"
-shift 2
+shift
 wait_for_k8s_job_completion() { printf 'wait %s %s %s\\n' "$1" "$2" "$3"; }
 run_staged_k8s_job "$@"
 """,
                 "fixture",
                 str(owner),
-                str(splat_root),
                 str(manifest),
                 namespace,
                 job_name,

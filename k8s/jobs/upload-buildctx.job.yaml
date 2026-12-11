@@ -1,5 +1,5 @@
 # Build-context upload Job: stages a build tarball into S3 for in-cluster Kaniko builds.
-# splat/scripts/upload_buildctx_from_archive.sh attaches to the container and sends the tarball
+# k8s/images/upload_buildctx_from_archive.sh attaches to the container and sends the tarball
 # on stdin. The container uploads the tarball only when its SHA-256 checksum matches.
 apiVersion: batch/v1
 kind: Job

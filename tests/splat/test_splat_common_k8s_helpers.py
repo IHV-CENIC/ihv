@@ -20,8 +20,8 @@ from tests.support.shell_script_test_support import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
-MANIFEST_RENDERING_SH = REPO_ROOT / "splat" / "scripts" / "manifest_rendering.sh"
-KUBERNETES_MANIFEST_JOBS_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_manifest_jobs.sh"
+MANIFEST_RENDERING_SH = REPO_ROOT / "k8s" / "jobs" / "manifest_rendering.sh"
+KUBERNETES_MANIFEST_JOBS_SH = REPO_ROOT / "k8s" / "jobs" / "kubernetes_manifest_jobs.sh"
 RUNTIME_IMAGES_SH = REPO_ROOT / "k8s/images/k8s_runtime_images.sh"
 
 

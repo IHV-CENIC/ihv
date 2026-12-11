@@ -72,7 +72,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 wait_job_helper="${root}/../k8s/jobs/wait_job.sh"
-manifest_rendering_sh="${root}/scripts/manifest_rendering.sh"
+manifest_rendering_sh="${root}/../k8s/jobs/manifest_rendering.sh"
 image_build_common_sh="${root}/../k8s/images/k8s_image_build_common.sh"
 k8s_runtime_images_sh="${root}/../k8s/images/k8s_runtime_images.sh"
 build_context_sh="${here}/splat_image_build_context.sh"
@@ -105,7 +105,7 @@ if [[ ! -f "${config_loader_sh}" ]]; then
 	exit 2
 fi
 
-# shellcheck source=../scripts/manifest_rendering.sh
+# shellcheck source=../../k8s/jobs/manifest_rendering.sh
 source "${manifest_rendering_sh}"
 # shellcheck source=../../k8s/images/k8s_image_build_common.sh
 source "${image_build_common_sh}"
@@ -241,7 +241,7 @@ if [[ "${BUILD_COLMAP}" == "1" ]]; then
 		ARCHIVE_PATH="${BUILD_CONTEXT_INPUT}" K8S_NAMESPACE="${K8S_NAMESPACE}" \
 			S3_SECRET_NAME="${S3_SECRET_NAME}" S3_CONTEXT_BUCKET="${active_s3_context_bucket}" \
 			S3_CONTEXT_KEY="${active_colmap_s3_context_key}" \
-			bash "${root}/scripts/upload_buildctx_from_archive.sh"
+			bash "${root}/../k8s/images/upload_buildctx_from_archive.sh"
 	fi
 	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-colmap.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then

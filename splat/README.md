@@ -72,7 +72,7 @@ canonical archive owner directly:
 ```bash
 mkdir -p tmp
 tar -C . -czf tmp/splat-buildctx.tgz splat
-ARCHIVE_PATH=tmp/splat-buildctx.tgz bash splat/scripts/upload_buildctx_from_archive.sh
+ARCHIVE_PATH=tmp/splat-buildctx.tgz bash k8s/images/upload_buildctx_from_archive.sh
 ```
 
 2. Point the scene at our data and load the scene defaults.
@@ -846,12 +846,6 @@ These templates are kept for manual runs and are **not** required for the main p
   - Required placeholders: `__TRAIN_IMAGE__`, `__S3_SECRET_NAME__`, `__S3_BUCKET__`,
     `__S3_PREFIX_OUT__`, `__PVC_NAME__`, `__SCENE_ID__`, `__RUN_ID__`.
   - Optional placeholder: `__IMAGE_PULL_SECRET_NAME__` if using a private registry.
-
-- `splat/k8s/jobs/upload-buildctx.job.yaml`
-  - Purpose: upload a build context tarball to S3 for in-cluster Kaniko builds. The archive
-    uploader sends the tarball on stdin, and the Job checks its SHA-256 checksum first.
-  - Required placeholders: `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`,
-    `__BUILD_CONTEXT_SHA256__`.
 
 - `splat/k8s/jobs/push-image-from-pod.job.yaml`
   - Purpose: recover a completed `/workspace/image.tar` from a source pod into a separate

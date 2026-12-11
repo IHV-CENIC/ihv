@@ -473,6 +473,13 @@ done.
   owner for each concept across modules, and package boundaries that match ownership. Commit
   each slice after its focused tests pass. Run the full suite at the end.
   [Plan](tmp/tasks/dev/simplify-pass-1210/README.md)
+  - [WAIT] Update the sibling `mcp` repo when its `IHV_REF` moves past the slice that moved the
+    Kubernetes shell libraries to `k8s/`. In the same commit, change
+    `splat/scripts/kubectl_runtime.sh` to `k8s/runtime/kubectl_runtime.sh` in `.gitlab-ci.yml`
+    (two lines), and `splat/scripts/manifest_rendering.sh` to `k8s/jobs/manifest_rendering.sh`
+    in `scripts/image_pipeline.py` and `tests/test_image_pipeline.py`. Until then, local `mcp`
+    image runs against the live `../ihv` checkout cannot find those two files. Wait: the next
+    `mcp` pin bump.
 
 - [x] Decide where the older changelog history lives. We decided on December 10 to keep it in
       the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to

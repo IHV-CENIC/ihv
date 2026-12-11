@@ -48,7 +48,7 @@ def test_build_helper_defaults_and_tenant_choices(kind, tenant):
             "bash",
             "-c",
             'set -euo pipefail\nsource "$1/k8s/images/k8s_runtime_images.sh"\n'
-            'source "$1/splat/scripts/manifest_rendering.sh"\n'
+            'source "$1/k8s/jobs/manifest_rendering.sh"\n'
             'export IMAGE_ARCHIVE_PUBLISHER_IMAGE="$(image_archive_publisher_default_image)"\n'
             'render_kaniko_job_template "$1/splat/k8s/jobs/build-$2-image.job.yaml" '
             "helper-proof result:tag Dockerfile\n",

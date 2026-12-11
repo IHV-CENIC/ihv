@@ -65,7 +65,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
                 "sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00",
             ),
         ),
-        ("splat/scripts/kubectl_runtime.sh", ("v1.34.10",)),
+        ("k8s/runtime/kubectl_runtime.sh", ("v1.34.10",)),
         ("splat/configs/scene.yaml", ("alpine/k8s:1.34.9",)),
         (
             "k8s/images/Dockerfile.image-archive-publisher",

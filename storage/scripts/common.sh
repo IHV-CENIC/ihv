@@ -11,16 +11,16 @@ storage_repo_root="$(cd "${storage_scripts_dir}/../.." && pwd)"
 
 # shellcheck source=../../splat/scripts/scene_identity.sh
 source "${storage_repo_root}/splat/scripts/scene_identity.sh"
-# shellcheck source=../../splat/scripts/kubectl_runtime.sh
-source "${storage_repo_root}/splat/scripts/kubectl_runtime.sh"
-# shellcheck source=../../splat/scripts/kubernetes_secret_sync.sh
-source "${storage_repo_root}/splat/scripts/kubernetes_secret_sync.sh"
+# shellcheck source=../../k8s/runtime/kubectl_runtime.sh
+source "${storage_repo_root}/k8s/runtime/kubectl_runtime.sh"
+# shellcheck source=../../k8s/runtime/kubernetes_secret_sync.sh
+source "${storage_repo_root}/k8s/runtime/kubernetes_secret_sync.sh"
 # shellcheck source=../../splat/scripts/incluster_storage_job.sh
 source "${storage_repo_root}/splat/scripts/incluster_storage_job.sh"
-# shellcheck source=../../splat/scripts/manifest_rendering.sh
-source "${storage_repo_root}/splat/scripts/manifest_rendering.sh"
-# shellcheck source=../../splat/scripts/kubernetes_manifest_jobs.sh
-source "${storage_repo_root}/splat/scripts/kubernetes_manifest_jobs.sh"
+# shellcheck source=../../k8s/jobs/manifest_rendering.sh
+source "${storage_repo_root}/k8s/jobs/manifest_rendering.sh"
+# shellcheck source=../../k8s/jobs/kubernetes_manifest_jobs.sh
+source "${storage_repo_root}/k8s/jobs/kubernetes_manifest_jobs.sh"
 load_storage_config
 
 # run_incluster_storage_job renders and submits one storage maintenance Job with the shared S3

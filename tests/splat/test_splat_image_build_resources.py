@@ -13,7 +13,7 @@ from k8s.dev.k8s_resource_ratio import find_ratio_violations
 
 
 ROOT = Path(__file__).resolve().parents[2]
-RENDERER = ROOT / "splat/scripts/manifest_rendering.sh"
+RENDERER = ROOT / "k8s/jobs/manifest_rendering.sh"
 DEFAULTS = json.loads((ROOT / "tests/fixtures/splat-image-build-resources.json").read_text())
 ROLES = {
     "fetch-context": "FETCH_CONTEXT",
@@ -99,7 +99,7 @@ def test_renderer_resource_defaults_do_not_leak_between_calls(tmp_path):
 @pytest.mark.parametrize("uses_resources", [False, True])
 def test_renderer_requires_policy_only_for_resource_templates(tmp_path, uses_resources):
     """A copied legacy renderer stays usable without the optional resource owner."""
-    renderer = tmp_path / "splat/scripts/manifest_rendering.sh"
+    renderer = tmp_path / "k8s/jobs/manifest_rendering.sh"
     renderer.parent.mkdir(parents=True)
     shutil.copyfile(RENDERER, renderer)
     template = tmp_path / "template.yaml"

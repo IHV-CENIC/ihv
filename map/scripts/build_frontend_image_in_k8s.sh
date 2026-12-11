@@ -31,8 +31,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../../splat/scripts/manifest_rendering.sh
-source "${root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=../../k8s/jobs/manifest_rendering.sh
+source "${root}/k8s/jobs/manifest_rendering.sh"
 # shellcheck source=../../k8s/images/k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck source=../../k8s/images/k8s_image_build_common.sh
@@ -65,8 +65,8 @@ k8s_image_require_cmd tar
 }
 [[ -f "${frontend_path}/nginx.conf" ]] || { echo "Missing frontend Nginx config" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing build template: ${template_path}" >&2; exit 2; }
-[[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
-	echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
+[[ -f "${root}/k8s/images/upload_buildctx_from_archive.sh" ]] || {
+	echo "Missing upload helper: ${root}/k8s/images/upload_buildctx_from_archive.sh" >&2
 	exit 2
 }
 [[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {

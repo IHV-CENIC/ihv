@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 
 # Purpose: Apply staged or rendered Kubernetes manifests and manage ConfigMap and Job lifecycles.
-# Usage: Source after scene_identity.sh; source manifest_rendering.sh first for rendered paths.
-# Environment: SPLAT_ROOT selects the checked-out splat directory used by the canonical Job
-#   waiter and failure archive wrapper. PERSIST_FAILURE_LOGS=0 disables submission capture.
+# Usage: Source from any checkout script. Source manifest_rendering.sh first for rendered paths.
+# Environment: PERSIST_FAILURE_LOGS=0 disables submission capture.
 # Inputs/outputs: Reads manifest/template paths and writes Kubernetes resources through kubectl.
 # Side effects: Creates or updates ConfigMaps/resources, deletes prior Jobs, and may wait for Job
 #   completion.
 # Exit behavior: Propagates rendering, kubectl, and required-wait failures; explicit skip waits
 #   return successfully.
-# Notes: Placeholder and Kaniko text generation belongs to manifest_rendering.sh.
+# Notes: Placeholder and Kaniko text generation belongs to manifest_rendering.sh. The library
+#   finds wait_job.sh beside itself and the failure archive wrapper in its own checkout.
+
+_IHV_KUBERNETES_MANIFEST_JOBS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # wait_for_k8s_job_completion waits for a Job via the shared helper.
 # Args:
@@ -20,7 +22,7 @@ wait_for_k8s_job_completion() {
 	local job_name="$1"
 	local namespace="$2"
 	local wait_mode="${3:-required}"
-	local wait_helper="${SPLAT_ROOT}/../k8s/jobs/wait_job.sh"
+	local wait_helper="${_IHV_KUBERNETES_MANIFEST_JOBS_DIR}/wait_job.sh"
 
 	case "$wait_mode" in
 		required)
@@ -122,7 +124,7 @@ run_staged_k8s_job() {
 	local namespace="$2"
 	local job_name="$3"
 	local wait_mode="${4:-required}"
-	local repo_root="${SPLAT_ROOT}/.." archive_python=""
+	local repo_root="${_IHV_KUBERNETES_MANIFEST_JOBS_DIR}/../.." archive_python=""
 	local archive_pythonpath="${repo_root}${PYTHONPATH:+:${PYTHONPATH}}"
 
 	if [[ "$namespace" == "ihv-cenic" &&

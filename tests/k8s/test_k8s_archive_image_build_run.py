@@ -38,9 +38,9 @@ def _checkout(tmp_path: Path, *, upload_exit: int = 0) -> Path:
     root = tmp_path / "checkout"
     (root / TEMPLATE).parent.mkdir(parents=True)
     shutil.copyfile(ROOT / TEMPLATE, root / TEMPLATE)
-    (root / "splat/scripts").mkdir(parents=True)
+    (root / "k8s/images").mkdir(parents=True)
     write_executable(
-        root / "splat/scripts/upload_buildctx_from_archive.sh",
+        root / "k8s/images/upload_buildctx_from_archive.sh",
         "#!/bin/sh\n"
         'echo "upload $ARCHIVE_PATH $S3_CONTEXT_KEY $K8S_NAMESPACE $S3_SECRET_NAME'
         ' $S3_CONTEXT_BUCKET" >>"$CALLS"\n'
@@ -84,7 +84,7 @@ def _run(
         f"export CALLS={shlex.quote(str(calls))} MANIFEST={shlex.quote(str(manifest))}\n"
         "unset IMAGE_PUBLISH_PARALLEL_COPIES WAIT_TIMEOUT\n"
         f"source {shlex.quote(str(ROOT / 'k8s/images/k8s_runtime_images.sh'))}\n"
-        f"source {shlex.quote(str(ROOT / 'splat/scripts/manifest_rendering.sh'))}\n"
+        f"source {shlex.quote(str(ROOT / 'k8s/jobs/manifest_rendering.sh'))}\n"
         f"source {shlex.quote(str(ROOT / 'k8s/images/k8s_image_build_common.sh'))}\n"
         + SETTINGS
         + setup

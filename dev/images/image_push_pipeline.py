@@ -163,7 +163,7 @@ def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
     recipes = [
         image.builder,
         template,
-        "splat/scripts/manifest_rendering.sh",
+        "k8s/jobs/manifest_rendering.sh",
         "k8s/images/k8s_runtime_images.sh",
         "k8s/images/k8s_image_build_common.sh",
     ]

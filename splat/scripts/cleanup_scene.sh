@@ -12,8 +12,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./scene_identity.sh
 source "${here}/scene_identity.sh"
-# shellcheck source=./kubectl_runtime.sh
-source "${here}/kubectl_runtime.sh"
+# shellcheck source=../../k8s/runtime/kubectl_runtime.sh
+source "${here}/../../k8s/runtime/kubectl_runtime.sh"
 # Load scene defaults before resolving args so config-driven invocations can omit explicit CLI
 # parameters and still inherit SCENE_ID/RUN_ID from SCENE_CONFIG_PATH.
 load_scene_config

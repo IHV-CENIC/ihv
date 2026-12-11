@@ -187,7 +187,7 @@ def test_recipe_and_builder_override_changes_change_the_input_tag(tmp_path, monk
     paths = [
         image.builder,
         "splat/k8s/jobs/build-train-image.job.yaml",
-        "splat/scripts/manifest_rendering.sh",
+        "k8s/jobs/manifest_rendering.sh",
         "k8s/images/k8s_runtime_images.sh",
         "k8s/images/k8s_image_build_common.sh",
         "k8s/images/native-image-catalog.tsv",
@@ -232,7 +232,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
     for name in [
         image.builder,
         template,
-        "splat/scripts/manifest_rendering.sh",
+        "k8s/jobs/manifest_rendering.sh",
         "k8s/images/k8s_runtime_images.sh",
         "k8s/images/k8s_image_build_common.sh",
         "k8s/images/native-image-catalog.tsv",
@@ -478,7 +478,7 @@ def test_pipeline_covers_catalog_and_only_publishes_on_default_branch_pushes():
     assert job["variables"]["RUNNER_SCRIPT_TIMEOUT"] == "2h50m"
     assert job["variables"]["RUNNER_AFTER_SCRIPT_TIMEOUT"] == "2m"
     assert job["before_script"] == [
-        "source splat/scripts/kubectl_runtime.sh",
+        "source k8s/runtime/kubectl_runtime.sh",
         "ensure_kubectl_incluster_config",
     ]
     assert job["after_script"][:2] == job["before_script"]

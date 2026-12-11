@@ -40,8 +40,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../splat/scripts/manifest_rendering.sh
-source "${root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=../jobs/manifest_rendering.sh
+source "${root}/k8s/jobs/manifest_rendering.sh"
 # shellcheck source=./k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck source=./k8s_image_build_common.sh
@@ -80,8 +80,8 @@ fi
 	echo "Missing Kaniko Job template" >&2
 	exit 2
 }
-[[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
-	echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
+[[ -f "${root}/k8s/images/upload_buildctx_from_archive.sh" ]] || {
+	echo "Missing upload helper: ${root}/k8s/images/upload_buildctx_from_archive.sh" >&2
 	exit 2
 }
 
@@ -130,7 +130,7 @@ if [[ "${SKIP_CONTEXT_UPLOAD}" != "1" ]]; then
 		S3_SECRET_NAME="${S3_SECRET_NAME}" \
 		S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
 		S3_CONTEXT_KEY="${s3_context_key}" \
-		bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"
+		bash "${root}/k8s/images/upload_buildctx_from_archive.sh"
 else
 	echo "Reusing existing S3 build context: s3://${S3_CONTEXT_BUCKET}/${s3_context_key}" >&2
 fi

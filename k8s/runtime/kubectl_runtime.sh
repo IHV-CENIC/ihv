@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Purpose: Provide kubectl installation, namespace discovery, and in-cluster authentication.
-# Usage: Source before Kubernetes-facing splat or storage helpers.
+# Usage: Source before any Kubernetes-facing helper from a checkout script.
 # Environment: KUBECTL_VERSION, KUBECTL_INSTALL_DIR, KUBERNETES_SERVICE*,
 #   KUBERNETES_SERVICEACCOUNT_DIR, XDG_CACHE_HOME, HOME, and KUBECONFIG select runtime state.
 # Inputs/outputs: Reads the active context or projected service-account bundle and exports PATH

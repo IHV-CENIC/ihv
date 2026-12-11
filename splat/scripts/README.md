@@ -80,10 +80,10 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 
 ## Cluster runtime owners
 
-- `kubectl_runtime.sh`: kubectl installation, namespace discovery, and projected in-cluster
-  kubeconfig bootstrap
-- `kubernetes_secret_sync.sh`: cross-namespace Secret validation and metadata-safe
-  synchronization
+The shared kubectl, Secret-sync, manifest-rendering, and Job-lifecycle libraries live in
+`k8s/runtime/` and `k8s/jobs/` at the repository root. The Splat submitters source them from
+there. See the [k8s helper list](../../k8s/README.md#main-entry-points).
+
 - `incluster_storage_job.sh`: required storage settings, S3 Secret preparation, and stable
   run-ID allocation
 
@@ -91,9 +91,6 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 
 - `nerfstudio_submit_permissions.sh`: read-only Nerfstudio submit and cross-namespace Secret
   RBAC validation
-- `manifest_rendering.sh`: side-effect-free placeholder and Kaniko Job template rendering
-- `kubernetes_manifest_jobs.sh`: staged/rendered apply, ConfigMap, delete, and Job-wait
-  lifecycle. Rendered paths consume `manifest_rendering.sh` directly in their entrypoint
 
 ## S3 build-context helpers
 
@@ -103,15 +100,9 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
   under the top-level `splat/` path that S3 build-context mode requires
 - `stage_colmap_context.sh`: own source staging for both local archives and native COLMAP
   builds. Require an empty destination and preserve unrelated staging files
-- `upload_buildctx_from_archive.sh`: upload a caller-supplied tarball with the local AWS CLI or
-  the checked-in `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball.
-  The Job receives the tarball on stdin through `kubectl attach` and uploads it only when its
-  SHA-256 checksum matches. No ConfigMap holds the tarball
 
-Archive uploads read defaults from `../configs/build_context.yaml`. Set
-`BUILD_CONTEXT_CONFIG_PATH` to a partial YAML profile with an `env` mapping. Exported values
-take precedence over that profile and the checked-in defaults. The archive uploader also reads
-`../configs/build_context_archive.yaml` for its historical namespace and S3 defaults.
+The repository-level `k8s/images/upload_buildctx_from_archive.sh` uploads these archives. Its
+defaults stay in `../configs/build_context.yaml` and `../configs/build_context_archive.yaml`.
 
 | Settings                                                                                | Effect                                                          |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -254,9 +245,6 @@ server runner keeps its existing upload behavior.
 - `k8s/jobs/push-image-from-pod.job.yaml`: relay an existing `/workspace/image.tar` from a
   source pod into a separate in-cluster skopeo push job, paired with
   `k8s/rbac/push-image-from-pod.rbac.yaml`
-- `k8s/jobs/upload-buildctx.job.yaml`: upload the build context tarball that
-  `upload_buildctx_from_archive.sh` streams on stdin to S3 for the S3 in-cluster build mode.
-  Use it when repo-clone auth is unavailable or when we select `BUILD_CONTEXT_SOURCE=s3`
 
 ## GPU smoke tests
 

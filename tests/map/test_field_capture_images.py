@@ -97,7 +97,7 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     } <= set(sources.splitlines())
     assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
-    renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")
+    renderer = Path("k8s/jobs/manifest_rendering.sh").read_text(encoding="utf-8")
 
     assert "KANIKO_OUTPUT_ARGS_BLOCK" not in builder
     assert "--skip-push-permission-check" not in builder

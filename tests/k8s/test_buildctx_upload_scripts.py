@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.support.buildctx_upload_support import stage_uploader
 from tests.support.shell_script_test_support import (
-    copy_executable,
     write_executable,
     write_kubectl_secret_fake,
 )
@@ -21,15 +21,6 @@ from tests.support.shell_script_test_support import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RETIRED_UPLOAD_SPLAT_BUILDCTX = REPO_ROOT / "splat" / "scripts" / "upload_splat_buildctx.sh"
-UPLOAD_BUILDCTX_FROM_ARCHIVE = (
-    REPO_ROOT / "splat" / "scripts" / "upload_buildctx_from_archive.sh"
-)
-SPLAT_SCENE_IDENTITY = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
-SPLAT_KUBECTL_RUNTIME = REPO_ROOT / "splat" / "scripts" / "kubectl_runtime.sh"
-SPLAT_MANIFEST_RENDERING = REPO_ROOT / "splat" / "scripts" / "manifest_rendering.sh"
-SPLAT_KUBERNETES_MANIFEST_JOBS = (
-    REPO_ROOT / "splat" / "scripts" / "kubernetes_manifest_jobs.sh"
-)
 
 
 def test_upload_splat_buildctx_facade_stays_absent() -> None:
@@ -48,34 +39,7 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     kubectl decodes the Secret values, so the failing ``base64`` stub is never called.
     """
     temp_repo = tmp_path / "repo"
-    scripts_dir = temp_repo / "splat" / "scripts"
-    scripts_dir.mkdir(parents=True)
-
-    copy_executable(
-        UPLOAD_BUILDCTX_FROM_ARCHIVE,
-        scripts_dir / "upload_buildctx_from_archive.sh",
-    )
-    copy_executable(SPLAT_SCENE_IDENTITY, scripts_dir / "scene_identity.sh")
-    copy_executable(SPLAT_KUBECTL_RUNTIME, scripts_dir / "kubectl_runtime.sh")
-    copy_executable(SPLAT_MANIFEST_RENDERING, scripts_dir / "manifest_rendering.sh")
-    copy_executable(
-        SPLAT_KUBERNETES_MANIFEST_JOBS,
-        scripts_dir / "kubernetes_manifest_jobs.sh",
-    )
-
-    copy_executable(
-        REPO_ROOT / "splat/scripts/load_yaml_env.sh", scripts_dir / "load_yaml_env.sh"
-    )
-    copy_executable(
-        REPO_ROOT / "k8s/runtime/k8s_secret_values.sh",
-        temp_repo / "k8s/runtime/k8s_secret_values.sh",
-    )
-    config_dir = temp_repo / "splat/configs"
-    config_dir.mkdir()
-    for filename in ("build_context.yaml", "build_context_archive.yaml"):
-        (config_dir / filename).write_bytes(
-            (REPO_ROOT / "splat/configs" / filename).read_bytes()
-        )
+    uploader = stage_uploader(temp_repo)
 
     archive_path = tmp_path / "context.tgz"
     archive_path.write_bytes(b"demo")
@@ -146,7 +110,7 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
         env["BUILD_CONTEXT_CONFIG_PATH"] = str(profile)
 
     proc = subprocess.run(
-        ["/bin/bash", str(scripts_dir / "upload_buildctx_from_archive.sh")],
+        ["/bin/bash", str(uploader)],
         check=False,
         capture_output=True,
         text=True,
@@ -186,28 +150,7 @@ def test_upload_buildctx_job_uses_isolated_configuration(
 ) -> None:
     """Create the selected Job, stream the archive to it, then wait for and log the Job."""
     temp_repo = tmp_path / "repo"
-    scripts_dir = temp_repo / "splat/scripts"
-    scripts_dir.mkdir(parents=True)
-    for name in (
-        "upload_buildctx_from_archive.sh",
-        "kubectl_runtime.sh",
-        "manifest_rendering.sh",
-        "kubernetes_manifest_jobs.sh",
-        "load_yaml_env.sh",
-    ):
-        copy_executable(REPO_ROOT / "splat/scripts" / name, scripts_dir / name)
-    copy_executable(
-        REPO_ROOT / "k8s/runtime/k8s_secret_values.sh",
-        temp_repo / "k8s/runtime/k8s_secret_values.sh",
-    )
-    for name in (
-        "configs/build_context.yaml",
-        "configs/build_context_archive.yaml",
-        "k8s/jobs/upload-buildctx.job.yaml",
-    ):
-        target = temp_repo / "splat" / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes((REPO_ROOT / "splat" / name).read_bytes())
+    uploader = stage_uploader(temp_repo)
     archive = tmp_path / "payload.tgz"
     archive.write_bytes(b"synthetic build context")
     log = tmp_path / "kubectl.jsonl"
@@ -282,7 +225,7 @@ def test_upload_buildctx_job_uses_isolated_configuration(
     if scenario == "wait-failure":
         env["WAIT_EXIT"] = "7"
     proc = subprocess.run(
-        ["bash", str(scripts_dir / "upload_buildctx_from_archive.sh")],
+        ["bash", str(uploader)],
         cwd=temp_repo,
         env=env,
         capture_output=True,

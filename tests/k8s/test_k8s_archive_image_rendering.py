@@ -28,7 +28,7 @@ def test_archive_job_preserves_context_credentials_resources_and_publisher(copie
     script = (
         "set -euo pipefail\n"
         f"source {shlex.quote(str(ROOT / 'k8s/images/k8s_runtime_images.sh'))}\n"
-        f"source {shlex.quote(str(ROOT / 'splat/scripts/manifest_rendering.sh'))}\n"
+        f"source {shlex.quote(str(ROOT / 'k8s/jobs/manifest_rendering.sh'))}\n"
         f"source {shlex.quote(str(COMMON))}\n"
         + SETTINGS
         + "export GIT_CLONE_URL=https://unused.invalid/source GIT_CLONE_REF=unused\n"

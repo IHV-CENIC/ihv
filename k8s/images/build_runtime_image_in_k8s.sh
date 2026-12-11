@@ -77,8 +77,8 @@ root="${IHV_IMAGE_BUILD_ROOT:-$(cd "${here}/../.." && pwd)}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 # shellcheck disable=SC1091
-# shellcheck source=../splat/scripts/manifest_rendering.sh
-source "${root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=../jobs/manifest_rendering.sh
+source "${root}/k8s/jobs/manifest_rendering.sh"
 # shellcheck source=k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck disable=SC1091
@@ -104,8 +104,8 @@ dockerfile_path="${root}/${dockerfile_relative_path}"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 [[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }
-[[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
-    echo "Missing ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
+[[ -f "${root}/k8s/images/upload_buildctx_from_archive.sh" ]] || {
+    echo "Missing ${root}/k8s/images/upload_buildctx_from_archive.sh" >&2
     exit 2
 }
 [[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {

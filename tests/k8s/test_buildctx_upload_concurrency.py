@@ -10,35 +10,14 @@ import sys
 
 import pytest
 
-from tests.support.shell_script_test_support import copy_executable, write_executable
-
-
-ROOT = Path(__file__).resolve().parents[2]
+from tests.support.buildctx_upload_support import stage_uploader
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.fixture
 def uploader(tmp_path: Path) -> tuple[list[str], dict[str, str], Path]:
     """Stage the real uploader with a create-only file-backed Kubernetes boundary."""
-    for name in (
-        "upload_buildctx_from_archive.sh",
-        "kubectl_runtime.sh",
-        "manifest_rendering.sh",
-        "kubernetes_manifest_jobs.sh",
-        "load_yaml_env.sh",
-    ):
-        copy_executable(ROOT / "splat/scripts" / name, tmp_path / "splat/scripts" / name)
-    copy_executable(
-        ROOT / "k8s/runtime/k8s_secret_values.sh",
-        tmp_path / "k8s/runtime/k8s_secret_values.sh",
-    )
-    for name in (
-        "configs/build_context.yaml",
-        "configs/build_context_archive.yaml",
-        "k8s/jobs/upload-buildctx.job.yaml",
-    ):
-        target = tmp_path / "splat" / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes((ROOT / "splat" / name).read_bytes())
+    uploader_path = stage_uploader(tmp_path)
     state = tmp_path / "state"
     state.mkdir()
     bin_dir = tmp_path / "bin"
@@ -101,7 +80,7 @@ else:
         RUN="single",
     )
     return (
-        ["bash", str(tmp_path / "splat/scripts/upload_buildctx_from_archive.sh")],
+        ["bash", str(uploader_path)],
         env,
         state,
     )
