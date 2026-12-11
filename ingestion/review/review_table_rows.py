@@ -9,7 +9,7 @@ from typing import Any as _Any, Mapping as _Mapping
 from ingestion.media.report_set_duplicates import (
     duplicate_set_contexts as _duplicate_set_contexts,
 )
-from ingestion.media.report_sets import (
+from ingestion.contracts.report_sets import (
     report_relative_set_path as _report_relative_set_path,
     report_set_id as _report_set_id,
 )

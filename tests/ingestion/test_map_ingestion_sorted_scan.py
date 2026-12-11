@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from ingestion.storage import s3_scanner
-from ingestion.sorting import sorted_media_scan_contracts
+from ingestion.contracts import sorted_media_scan_contracts
 from ingestion.storage.s3_scanner import scan_sorted_media
-from ingestion.sorting.sorted_media_scan_contracts import (
+from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI,
 )
 from ingestion.sorting.sorted_paths import parse_sorted_set_path

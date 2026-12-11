@@ -10,13 +10,13 @@ from ingestion.media.report_set_duplicates import (
     duplicate_copy_tags,
     duplicate_set_contexts,
 )
-from ingestion.media.report_sets import (
+from ingestion.contracts.report_sets import (
     report_relative_set_path,
     report_set_id,
     report_set_identity,
     report_sorted_copy_suffix,
 )
-from ingestion.sorting.sorting_candidates import (
+from ingestion.contracts.sorting_candidates import (
     is_ready_sorting_candidate,
     sorting_candidate,
     sorting_candidate_reasons,

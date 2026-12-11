@@ -14,7 +14,7 @@ from typing import Any
 from common.values.numeric_values import finite_float
 from ingestion.media.altitude_summaries import has_only_relative_altitude_reference
 from ingestion.media.filename_metadata import parse_filename_metadata
-from ingestion.media.report_sets import report_capture_source, report_set_reference
+from ingestion.contracts.report_sets import report_capture_source, report_set_reference
 from ingestion.spatial.spatial_boundary_labels import canonical_block_id, is_big_route_boundary
 from ingestion.workflows.splat_i360_continuity import build_i360_continuity, i360_clips
 

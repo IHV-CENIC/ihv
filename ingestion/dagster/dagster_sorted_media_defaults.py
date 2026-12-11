@@ -14,7 +14,7 @@ from ingestion.dagster.dagster_media_environment import (
     DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES as _DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES,
     embedded_gps_defaults as _embedded_gps_defaults,
 )
-from ingestion.sorting.sorted_media_scan_contracts import (
+from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
 )
 from common.config.environment import bool_env as _bool_env, int_env as _int_env

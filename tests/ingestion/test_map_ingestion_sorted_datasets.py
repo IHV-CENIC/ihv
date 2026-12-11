@@ -10,7 +10,7 @@ import pytest
 from ingestion.intake.classifier import classify_sorted_media_set
 from ingestion.catalog.dataset_contracts import validate_dataset_record
 from ingestion.workflows import pipeline as ingestion_pipeline
-from ingestion.sorting.sorted_media_scan_contracts import SortedMediaSet
+from ingestion.contracts.sorted_media_scan_contracts import SortedMediaSet
 from ingestion.sorting.sorted_paths import dataset_metadata_from_sorted_set
 from ingestion.sorting.sorted_media_registration import register_sorted_media_scan
 from ingestion.catalog.store import CatalogStore

@@ -11,14 +11,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from ingestion.media.report_sets import (
+from ingestion.contracts.report_sets import (
     report_relative_set_path,
     report_set_id,
     report_sorted_copy_suffix,
     report_source_bucket,
     skipped_report_set,
 )
-from ingestion.sorting.sorting_candidates import (
+from ingestion.contracts.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     is_ready_sorting_candidate,
     sorting_candidate,

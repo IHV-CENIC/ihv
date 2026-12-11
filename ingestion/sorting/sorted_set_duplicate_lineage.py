@@ -8,7 +8,7 @@ from copy import deepcopy
 from pathlib import PurePosixPath
 from typing import Any
 
-from ingestion.media.report_sets import report_file_name as _report_file_name
+from ingestion.contracts.report_sets import report_file_name as _report_file_name
 from common.io.json_helpers import mapping_or_empty as _mapping
 from common.values.text_values import report_text as _text
 

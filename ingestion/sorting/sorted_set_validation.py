@@ -23,7 +23,7 @@ from ingestion.sorting.set_quality_flags import (
 from ingestion.sorting.sorted_set_contamination import (
     sorted_set_contamination_findings as _sorted_set_contamination_findings,
 )
-from ingestion.sorting.sorted_media_scan_contracts import SortedMediaSet as _SortedMediaSet
+from ingestion.contracts.sorted_media_scan_contracts import SortedMediaSet as _SortedMediaSet
 from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 from common.values.text_values import optional_stripped_text as _optional_stripped_text
 

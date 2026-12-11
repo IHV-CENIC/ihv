@@ -1205,7 +1205,7 @@ python -m ingestion.commands.cli scan-s3 \
   --set-limit 25
 ```
 
-`ingestion.sorting.sorted_media_scan_contracts` owns the canonical source URI and immutable
+`ingestion.contracts.sorted_media_scan_contracts` owns the canonical source URI and immutable
 scan records consumed by configuration, classification, path parsing, and validation.
 
 `ingestion.storage.s3_scanner` alone owns S3 listing, object filtering, grouping, and
@@ -2142,7 +2142,7 @@ duplicate-lineage reconciliation pipeline. It also owns the final versioned sour
 private aggregate file/set summaries. Full and per-set workflows share complete reconciliation.
 One-shot partial iterables retain their set records through file admission and validation.
 
-`ingestion.media.report_sets` owns stable report source, set, path, and filename projection.
+`ingestion.contracts.report_sets` owns stable report source, set, path, and filename projection.
 Combination and duplicate-lineage owners share its explicit or path-derived filename contract
 while retaining their marker and inventory policy. Relative-parent normalization used by sorted
 report files, inventories, scanners, and unsorted capture grouping comes directly from

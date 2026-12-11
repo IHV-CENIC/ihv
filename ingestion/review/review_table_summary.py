@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from typing import Any, Mapping, Sequence
 
-from ingestion.media.report_sets import report_relative_set_path, report_set_id
+from ingestion.contracts.report_sets import report_relative_set_path, report_set_id
 from ingestion.spatial.spatial_boundary_labels import is_big_route_boundary
 from ingestion.spatial.spatial_kml import UGCS_ROUTE_BOUNDARY_TYPE
 

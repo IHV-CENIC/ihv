@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
-from ingestion.media.report_sets import report_source as _report_source
-from ingestion.sorting.sorting_candidates import (
+from ingestion.contracts.report_sets import report_source as _report_source
+from ingestion.contracts.sorting_candidates import (
     sorting_candidate as _sorting_candidate,
     sorting_candidate_reasons as _sorting_candidate_reasons,
     sorting_candidate_status as _sorting_candidate_status,

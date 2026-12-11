@@ -334,6 +334,12 @@ removed.
 The [architecture guide](ARCHITECTURE.md) describes the workflow. These details locate its
 implementation contracts. They do not establish deployment or source qualification.
 
+`contracts/` is the lowest ingestion layer. It holds the serialized report contracts
+(`report_sets.py`, `sorting_candidates.py`, and `sorted_media_scan_contracts.py`) and the
+record validation contracts. Every other ingestion package can import it, and it imports no
+other ingestion package. `tests/ingestion/test_contracts_import_direction.py` guards that
+direction.
+
 ### Configuration and orchestration
 
 `common.config.environment` is the direct owner for generic process-environment normalization

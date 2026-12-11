@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ingestion.intake.source_normalization import normalize_source
-from ingestion.sorting.sorted_media_scan_contracts import SortedMediaSet
+from ingestion.contracts.sorted_media_scan_contracts import SortedMediaSet
 from ingestion.sorting.sorted_paths import parse_sorted_set_path
 
 I360_EXTENSIONS = {".insv", ".lrv"}

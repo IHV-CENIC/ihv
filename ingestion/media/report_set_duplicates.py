@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from ingestion.media.report_sets import report_relative_set_path, report_set_id
-from ingestion.sorting.sorting_candidates import sorting_candidate
+from ingestion.contracts.report_sets import report_relative_set_path, report_set_id
+from ingestion.contracts.sorting_candidates import sorting_candidate
 
 
 def duplicate_set_contexts(

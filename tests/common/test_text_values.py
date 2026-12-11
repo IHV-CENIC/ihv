@@ -29,7 +29,7 @@ from ingestion.media import i360_stitch_job_support
 from ingestion.kubernetes import kubernetes_job_identity
 from ingestion.sorting import sorted_set_validation
 from ingestion.workflows import publish_service
-from ingestion.media import report_sets
+from ingestion.contracts import report_sets
 from ingestion.review import review_queue
 from ingestion.storage import s3_media_objects
 from ingestion.catalog import sensor_catalog as sensors

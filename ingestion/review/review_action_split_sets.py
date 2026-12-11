@@ -11,9 +11,9 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from ingestion.review import review_action_candidate_updates as _candidate_updates
-from ingestion.media.report_sets import report_relative_set_path, report_set_id
+from ingestion.contracts.report_sets import report_relative_set_path, report_set_id
 from ingestion.review.review_decisions import split_review_set_id
-from ingestion.sorting.sorting_candidates import mutable_sorting_candidate
+from ingestion.contracts.sorting_candidates import mutable_sorting_candidate
 from ingestion.sorting.sorted_split_candidate_plan import build_split_candidate_plan
 from common.io.json_helpers import clone_json_object, mapping_or_empty as _mapping
 

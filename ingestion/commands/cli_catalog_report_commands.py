@@ -14,7 +14,7 @@ from ingestion.commands.cli_report_parser import (
 from ingestion.workflows.publish_service import (
     apply_publish_report_from_path as _apply_publish_report_from_path,
 )
-from ingestion.sorting.sorted_media_scan_contracts import (
+from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
 )
 from ingestion.catalog.stac_registrar import (

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass as _dataclass
 
-from ingestion.sorting.sorted_media_scan_contracts import (
+from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
 )
 from ingestion.media.media_inspection_options import (

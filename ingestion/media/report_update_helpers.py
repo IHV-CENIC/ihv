@@ -12,7 +12,7 @@ import copy
 from typing import Any
 
 from ingestion.review.review_queue import build_unsorted_review_queue, review_queue_summary
-from ingestion.sorting.sorting_candidates import sorting_candidate_status
+from ingestion.contracts.sorting_candidates import sorting_candidate_status
 from common.values.summary_values import sorted_string_counts
 
 

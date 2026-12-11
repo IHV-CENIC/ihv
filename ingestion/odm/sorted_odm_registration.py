@@ -21,7 +21,7 @@ from ingestion.odm.sorted_odm_publication import (
     public_cog_spatial_metadata as _public_cog_spatial_metadata,
 )
 from ingestion.catalog.stac_registrar import register_report_stac_items
-from ingestion.media.report_sets import report_source_bucket
+from ingestion.contracts.report_sets import report_source_bucket
 from common.values.summary_values import sorted_string_counts
 from common.io.json_helpers import load_json_object
 from common.values.text_values import stripped_text as _stripped_text

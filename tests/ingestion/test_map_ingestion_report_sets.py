@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ingestion.media.report_sets import (
+from ingestion.contracts.report_sets import (
     report_capture_source,
     report_review_id,
     report_set_reference,

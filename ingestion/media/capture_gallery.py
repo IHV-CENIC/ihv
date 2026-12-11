@@ -23,7 +23,7 @@ from ingestion.media.capture_date_scope import (
     capture_date_from_prefix,
     same_date_capture_files,
 )
-from ingestion.media.report_sets import report_capture_source
+from ingestion.contracts.report_sets import report_capture_source
 from ingestion.sorting.sorted_paths import parse_sorted_set_path
 from ingestion.catalog.live_catalog import LiveCatalogStore
 from storage.s3.s3_client import is_missing_object_error

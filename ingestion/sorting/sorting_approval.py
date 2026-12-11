@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from ingestion.media.report_sets import report_source, report_source_bucket
+from ingestion.contracts.report_sets import report_source, report_source_bucket
 from ingestion.sorting.sorting_approval_candidates import (
     approved_candidates as _approved_candidates,
     build_approval_candidates,

@@ -18,14 +18,14 @@ from ingestion.workflows.derived_product_links import (
 from storage.s3.s3_uri import parse_s3_uri, s3_uri
 from common.values.text_values import identifier_slug as _identifier_slug
 from common.values.text_values import stripped_text as _stripped_text
-from ingestion.media.report_sets import (
+from ingestion.contracts.report_sets import (
     report_relative_set_path,
     report_set_id,
     report_set_name,
     report_source_bucket,
     skipped_report_set,
 )
-from ingestion.sorting.sorting_candidates import (
+from ingestion.contracts.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate,
 )

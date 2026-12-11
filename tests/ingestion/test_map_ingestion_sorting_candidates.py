@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.sorting.sorting_candidates import (
+from ingestion.contracts.sorting_candidates import (
     SORTING_STATUS_NEEDS_REVIEW,
     require_sorting_review,
 )

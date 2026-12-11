@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from ingestion.media.report_sets import report_source
+from ingestion.contracts.report_sets import report_source
 from ingestion.review.review_table_rows import (
     REVIEW_TABLE_COLUMNS,
     build_review_rows,

@@ -7,9 +7,9 @@ from typing import Any, Mapping
 
 import ingestion.dagster.dagster_cluster_smoke_payloads as _smoke_payloads
 import ingestion.dagster.dagster_outputs as _dagster_outputs
-import ingestion.media.report_sets as _report_sets
+import ingestion.contracts.report_sets as _report_sets
 import ingestion.review.review_actions as _review_actions
-import ingestion.sorting.sorting_candidates as _sorting_candidates
+import ingestion.contracts.sorting_candidates as _sorting_candidates
 from common.io.json_helpers import load_json_object
 
 

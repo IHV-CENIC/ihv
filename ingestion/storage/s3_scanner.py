@@ -1,7 +1,7 @@
 """Execute sorted-media S3 inventory filtering, grouping, and scan construction.
 
 Source defaults and immutable result records live in
-:mod:`ingestion.sorting.sorted_media_scan_contracts` so contract-only consumers avoid this
+:mod:`ingestion.contracts.sorted_media_scan_contracts` so contract-only consumers avoid this
 transport owner.
 """
 
@@ -16,7 +16,7 @@ from ingestion.media.grouping_helpers import (
 from ingestion.media.path_helpers import relative_parent_path as _relative_parent_path
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.storage.s3_media_objects import S3ObjectLister as _S3ObjectLister
-from ingestion.sorting.sorted_media_scan_contracts import (
+from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
     SortedMediaScan as _SortedMediaScan,
     SortedMediaSet as _SortedMediaSet,

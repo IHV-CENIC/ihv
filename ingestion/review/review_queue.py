@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ingestion.media.report_sets import (
+from ingestion.contracts.report_sets import (
     report_relative_set_path,
     report_review_id,
     report_set_id,
 )
-from ingestion.sorting.sorting_candidates import (
+from ingestion.contracts.sorting_candidates import (
     sorting_candidate,
     sorting_candidate_review_payload,
 )

@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- The three serialized report contracts moved to `ingestion/contracts/`: `report_sets` from
+  `ingestion/media/`, and `sorting_candidates` and `sorted_media_scan_contracts` from
+  `ingestion/sorting/`. They import no ingestion code, and 5 to 10 ingestion folders use each
+  one. The move removes 4 of the 15 two-way imports between ingestion folders (catalog and
+  media, catalog and sorting, sorting and storage, sorting and workflows). File contents are
+  unchanged. `tests/ingestion/test_contracts_import_direction.py` keeps `ingestion/contracts/`
+  from importing any other ingestion package.
 - The public CVAT frontend, its workers, Nuclio, and the import autoscaler run on West. The
   frontend replaces its single replica with one extra Pod and keeps a ready endpoint. The CVAT
   manifests require West for subsequent service and worker rollouts.

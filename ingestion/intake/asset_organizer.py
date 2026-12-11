@@ -18,12 +18,12 @@ from ingestion.storage.prefixes import sorted_set_prefix as _sorted_set_prefix
 from ingestion.media.report_update_helpers import (
     updated_review_queue_report_payload as _updated_review_queue_report_payload,
 )
-from ingestion.media.report_sets import (
+from ingestion.contracts.report_sets import (
     report_set_id as _report_set_id,
     report_set_name as _report_set_name,
     report_source_bucket as _report_source_bucket,
 )
-from ingestion.sorting.sorting_candidates import (
+from ingestion.contracts.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON as _SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate as _ready_sorting_candidate,
     sorting_candidate as _sorting_candidate,

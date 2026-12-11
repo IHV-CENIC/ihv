@@ -11,8 +11,8 @@ from typing import Any, Mapping, Sequence
 
 from ingestion.review import review_action_candidate_updates as _candidate_updates
 from ingestion.review import review_action_split_sets as _split_sets
-from ingestion.media.report_sets import report_relative_set_path, report_set_id
-from ingestion.sorting.sorting_candidates import mutable_sorting_candidate
+from ingestion.contracts.report_sets import report_relative_set_path, report_set_id
+from ingestion.contracts.sorting_candidates import mutable_sorting_candidate
 from common.io.json_helpers import clone_json_object
 
 

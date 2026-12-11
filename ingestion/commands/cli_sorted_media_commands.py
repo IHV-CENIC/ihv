@@ -18,7 +18,7 @@ from ingestion.media.media_inspection_options import (
     add_media_inspection_arguments as _add_media_inspection_arguments,
 )
 from ingestion.storage.s3_scanner import scan_sorted_media as _scan_sorted_media
-from ingestion.sorting.sorted_media_scan_contracts import (
+from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
 )
 

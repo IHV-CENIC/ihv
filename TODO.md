@@ -219,6 +219,15 @@ done.
 
 ### Priority
 
+- [ ] Fix the Map PostGIS archive image test that fails since `742c027e`. That commit moved the
+      active East replica in `map/k8s/postgis-regional-recovery-20261116.yaml` to the archive
+      image `ihv-map-postgis:18.6-ihv.1`.
+      `test_archive_image_starts_from_the_postgis_image_that_the_replicas_run` still expects
+      every replica on the base `postgis/postgis:18-3.6-alpine` image. Next: decide which
+      images a replica may run, then check each replica against the base or the published
+      archive digest. Do not change the live manifest for this test.
+      [Failure](tmp/tasks/dev/simplify-pass-1211/postgis-archive-test.log)
+
 - [x] Retain Pod status and log-read errors in data-protection reports. The December 11
       follow-up saved logs and status for four Pods. Five Jobs had no Pods left to read.
       [Live check](tmp/tasks/dev/data-protection-check-1211/followup/report.json)
@@ -594,6 +603,10 @@ done.
       shared GPS parsers, ThingsBoard dashboard commands, and planar polygon functions to their
       owners. The full gate passed on December 11 with 8,363 main tests and 167 Dagster tests.
       [Plan and results](tmp/tasks/dev/simplify-pass-1211/README.md)
+
+- [/] Continue the fourth simplify/docs pass from slice 16 to at most slice 25. Slice 16 moves
+  the three report contracts to `ingestion/contracts/` with an import guard.
+  [Plan](tmp/tasks/dev/simplify-pass-1211/README.md)
 
 - [WAIT] Build and pin the sorter, Dagster, and sensor-reconciliation images for the fourth
   simplify/docs pass. Both sorter and Dagster build contexts passed import checks. The

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from ingestion.media import report_sets
+from ingestion.contracts import report_sets
 from ingestion.sorting import sorted_combination_lineage
 from ingestion.sorting import sorted_set_duplicate_lineage
-from ingestion.media.report_sets import report_file_name
+from ingestion.contracts.report_sets import report_file_name
 from ingestion.sorting.sorted_set_duplicate_lineage import annotate_sorted_set_duplicates
 
 
