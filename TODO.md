@@ -121,8 +121,10 @@ done.
     - [WAIT] Record the reader result: each shard's time and bytes, the failed indexes, and
       peak memory. Then confirm that the watcher unsuspended the CronJob. The reader Job
       `ihv-data-mirror-east-readback-1212` started at 12:10 UTC on December 11 with the receipt
-      digest, and the watcher holds the schedule. Wait: the end of the reader Job, about
-      December 13.
+      digest, and the watcher holds the schedule. At 16:10 UTC its four shards read 70 MB/s
+      together, as the probe with 32 readers did.
+      [Run](tmp/tasks/dev/east-readback-shards-1210/README.md#run-of-december-11) Wait: the end
+      of the reader Job, about 23:40 UTC on December 12.
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
@@ -219,8 +221,10 @@ done.
       stdout was empty. The copy now names each file before and after its copy. Live from 15:51
       UTC on December 11.
       [Progress lines](tmp/tasks/dev/chirpstack-east-progress-1211/README.md)
-  - [WAIT] Read the progress lines in the first run log. Wait: the run at 16:30 UTC on
-    December 11.
+  - [x] Read the progress lines in the first run log. The 16:30 UTC run on December 11 printed
+        the name count of each database and passed in 4.5 minutes. It found no new files, so it
+        printed no per-file lines.
+        [First run](tmp/tasks/dev/chirpstack-east-progress-1211/README.md#first-run)
 
 - [x] Keep the JupyterHub proxy on West nodes, away from the `core-services` excluded nodes.
       The proxy had no node rule. From November 27 to December 11 it ran on known-West nodes
@@ -624,9 +628,13 @@ done.
         [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
   - [WAIT] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups,
     the sorter, and the restart senders. Wait: their runs on December 12 and 13.
-  - [ ] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
-        `35edb33c` one region at a time, as with `2e09ce4c`. Start with the hourly alert-audit
-        backups. Do not run the backups by hand, because they prune older copies.
+  - [/] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
+    `35edb33c` one region at a time, as with `2e09ce4c`. Start with the hourly alert-audit
+    backups. Do not run the backups by hand, because they prune older copies. On December 11
+    guarded patches moved the West alert-audit backup at 16:00 UTC, and its 16:11 UTC run
+    passed with the same result fields. The Central and East alert-audit backups moved at 16:26
+    UTC. The CVAT backend and coordinated backups follow on December 12.
+    [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md)
   - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
         the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable
         node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The
