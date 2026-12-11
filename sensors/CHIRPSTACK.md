@@ -22,22 +22,21 @@ repository does not impose extra lower bounds on its generated-stub runtime depe
 
 ## Server Deployment
 
-The live server runs ChirpStack Docker Compose on the Mac Studio under account `ihv`. The main
-image is `ihv/chirpstack:4.19.2-ihv.3`. The
-[running image record](chirpstack/server-patches/README.md#running-image) gives its image ID.
-It includes the signed-margin parser repair, persistent MQTT 5 sessions and ordered processing
-of queued gateway uplinks. Both enabled US915 regions use QoS 1, fixed client IDs and the
-persistent `ihv-local-gateway` shared group. The server excludes receptions explicitly marked
-BAD_CRC from application processing. The independent gateway archive can retain those
-receptions for diagnosis.
+The live server runs ChirpStack Docker Compose on the Mac Studio under account `ihv`. The
+[running image record](chirpstack/server-patches/README.md#running-image) gives the active tag
+and image ID. The image includes the signed-margin parser repair, persistent MQTT 5 sessions,
+and ordered processing of queued gateway uplinks. Both enabled US915 regions use QoS 1, fixed
+client IDs and the persistent `ihv-local-gateway` shared group. The server excludes receptions
+explicitly marked BAD_CRC from application processing. The independent gateway archive can
+retain those receptions for diagnosis.
 
 See [build and rollback](chirpstack/server-patches/README.md) and the
-[activation evidence](../tmp/tasks/sensors/atmos-gap-fix-20261117/README.md). The main-service
-handoff preserved the other nine container identities. The Compose checkout, bind mounts and
-Docker runtime remain under `ihv`. The full archive deployer also refreshes the complete shared
-failure-alert package used by the bundled watchdog. This keeps `watchdog.py` and its transition
-API in one deployment closure. Deploying new archive code cannot leave an older alert sender
-behind for the minute LaunchAgent.
+[activation evidence](../tmp/tasks/sensors/chirpstack-fresh-build-20261209/README.md). The
+rollout preserved the other ten Compose containers, including one stopped container. The
+Compose checkout, bind mounts and Docker runtime remain under `ihv`. The full archive deployer
+also refreshes the complete shared failure-alert package used by the bundled watchdog. This
+keeps `watchdog.py` and its transition API in one deployment closure. Deploying new archive
+code cannot leave an older alert sender behind for the minute LaunchAgent.
 
 Docker Desktop has `AutoStart=true`, the Compose services retain `unless-stopped`, and macOS
 automatic login is configured for `ihv`. FileVault is off, as macOS requires for automatic
