@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- The two Map PostGIS manifest tests accept the archive image on a regional replica. Each
+  replica may run the pinned Alpine PostGIS image or the West writer's archive image, which is
+  built on it. The active East replica moved to the archive image in `742c027e`, and Pacific
+  follows at its next restart. A third image still fails both tests.
 - `stac_registrar` moved from `ingestion/catalog/` to `ingestion/workflows/`. It calls the
   workflow `register_dataset` step and the derived product links, and its users are the catalog
   report command, the Dagster production payloads, and ODM registration. The file is unchanged.

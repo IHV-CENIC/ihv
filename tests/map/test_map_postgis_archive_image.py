@@ -39,12 +39,15 @@ def _catalog_entry() -> NativeImage:
 
 
 def test_archive_image_starts_from_the_postgis_image_that_the_replicas_run():
-    """Build the archive image on the pinned Alpine PostGIS image that the replicas run."""
+    """Run each replica on the pinned Alpine PostGIS image or the archive image built on it."""
     # The database collation en_US.utf8 sorts by bytes on musl. A glibc image sorts by
     # language rules, so the existing text indexes would be in the wrong order.
     (base,) = re.findall(r"^FROM (\S+)$", DOCKERFILE.read_text(), re.MULTILINE)
     assert re.fullmatch(r"postgis/postgis:[0-9.-]+-alpine@sha256:[0-9a-f]{64}", base)
-    assert {cluster["spec"]["imageName"] for cluster in _clusters(REPLICAS)} == {base}
+    # Replicas move from the base image to the writer's archive image one restart at a time.
+    (writer,) = _clusters(WRITER)
+    replica_images = {cluster["spec"]["imageName"] for cluster in _clusters(REPLICAS)}
+    assert replica_images <= {base, writer["spec"]["imageName"]}
 
 
 def test_archive_image_installs_barman_by_hash_and_checks_each_tool():

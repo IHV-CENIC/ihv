@@ -12,6 +12,9 @@ def test_recovery_uses_independent_claims_and_the_current_writer():
     """A replacement follows the current writer without reusing a divergent claim."""
     old = manifest_documents(ROOT / "postgis-regional-recovery-20261012.yaml")
     new = manifest_documents(ROOT / "postgis-regional-recovery-20261116.yaml")
+    writer = manifest_resource(
+        manifest_documents(ROOT / "postgis-west-recovery-20261002.yaml"), "Cluster"
+    )
     assert len(new) == 2
     for retained, replacement in zip(old, new):
         region = retained["metadata"]["labels"]["ihv-storage-region"]
@@ -37,9 +40,13 @@ def test_recovery_uses_independent_claims_and_the_current_writer():
             "walStorage",
             "affinity",
             "postgresql",
-            "imageName",
         ):
             assert spec[field] == retained["spec"][field]
+        # A replacement keeps the retained image until it moves to the writer's archive image.
+        assert spec["imageName"] in {
+            retained["spec"]["imageName"],
+            writer["spec"]["imageName"],
+        }
         assert spec["instances"] == 1
         assert spec["enablePDB"] is True
         aliases = spec["managed"]["services"]["additional"]
