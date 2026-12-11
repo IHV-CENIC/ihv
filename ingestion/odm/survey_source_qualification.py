@@ -14,8 +14,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from common.values.geographic_distance import haversine_distance
-from ingestion.workflows.survey_source_inventory import native_objects
-from ingestion.workflows.survey_source_headers import (
+from ingestion.odm.survey_source_inventory import native_objects
+from ingestion.odm.survey_source_headers import (
     validate_native_survey_headers,
     native_tag_number,
 )

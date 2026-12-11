@@ -180,7 +180,7 @@ def test_existing_scheduled_batch_automatically_consumes_the_handoff(tmp_path, m
     from ingestion.odm.direct_odm_batch_runner import advance_direct_odm_batch
 
     monkeypatch.setattr(
-        "ingestion.sorting.sorted_odm_publication.urlopen",
+        "ingestion.odm.sorted_odm_publication.urlopen",
         lambda *args, **kwargs: pytest.fail("Offline scheduler control attempted HTTP"),
     )
     monkeypatch.setattr(

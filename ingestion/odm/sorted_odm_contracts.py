@@ -2,7 +2,7 @@
 
 This module owns the stable source and derived dataset identities plus the
 prepared-set and COG-publication payloads. Selection and report assembly live
-in :mod:`ingestion.sorting.sorted_odm_planning`.
+in :mod:`ingestion.odm.sorted_odm_planning`.
 """
 
 from __future__ import annotations

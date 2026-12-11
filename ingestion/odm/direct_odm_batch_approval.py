@@ -10,10 +10,10 @@ import re
 from collections import Counter
 from typing import Any, Callable, Mapping, Sequence
 
-from ingestion.sorting.sorted_odm_contracts import (
+from ingestion.odm.sorted_odm_contracts import (
     SUPPORTED_ASSET_CLASSES as _SUPPORTED_ASSET_CLASSES,
 )
-from ingestion.sorting.sorted_odm_contracts import source_dataset_id as _source_dataset_id
+from ingestion.odm.sorted_odm_contracts import source_dataset_id as _source_dataset_id
 from common.values.text_values import stripped_text as _stripped_text
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 from ingestion.odm.direct_odm_source_selection import selected_source_inventory

@@ -3,8 +3,8 @@
 import json
 from types import SimpleNamespace
 
-import ingestion.workflows.survey_area_pipeline as pipeline
-import ingestion.workflows.survey_source_collection as collection
+import ingestion.odm.survey_area_pipeline as pipeline
+import ingestion.odm.survey_source_collection as collection
 from ingestion.odm.direct_odm_batch_entry import DirectOdmBatchEntryContext
 from ingestion.odm.direct_odm_batch_transitions import advance_execution_state
 from ingestion.odm.prepared_metadata_retry import (

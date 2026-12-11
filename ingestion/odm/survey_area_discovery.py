@@ -17,7 +17,7 @@ from ingestion.media.capture_area_partitions import (
     CaptureSource,
     plan_capture_area_partitions,
 )
-from ingestion.workflows.survey_group_evaluation import (
+from ingestion.odm.survey_group_evaluation import (
     AreaMeasure,
     SurveyContribution,
     select_survey_group,
@@ -26,7 +26,7 @@ from ingestion.spatial.spatial_footprint_geometry import (
     build_convex_footprint_segments,
     footprint_geojson,
 )
-from ingestion.workflows.survey_review_records import BIG_AREA_NAME, survey_area_routes
+from ingestion.odm.survey_review_records import BIG_AREA_NAME, survey_area_routes
 
 
 def _exclude_launch_families(

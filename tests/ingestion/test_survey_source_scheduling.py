@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import ingestion.workflows.survey_source_collection as collection
+import ingestion.odm.survey_source_collection as collection
 
 
 @pytest.fixture

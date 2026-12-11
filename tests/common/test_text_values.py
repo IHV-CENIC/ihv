@@ -43,10 +43,10 @@ from ingestion.sorting import sorted_media_set_relations
 from ingestion.sorting import sorted_media_tag_mismatch_values
 from ingestion.sorting import sorted_media_tag_mismatches
 from ingestion.sorting import sorted_metadata_report_merge
-from ingestion.sorting import sorted_odm_contracts
-from ingestion.sorting import sorted_odm_planning
-from ingestion.sorting import sorted_odm_publication
-from ingestion.sorting import sorted_odm_registration
+from ingestion.odm import sorted_odm_contracts
+from ingestion.odm import sorted_odm_planning
+from ingestion.odm import sorted_odm_publication
+from ingestion.odm import sorted_odm_registration
 from ingestion.sorting import sorted_paths
 from ingestion.sorting import sorted_set_duplicate_lineage
 from ingestion.sorting import sorted_split_candidate_plan

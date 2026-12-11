@@ -7,14 +7,14 @@ import time
 from typing import Any
 
 from common.io.json_helpers import load_json_object, write_json_object_atomically
-from ingestion.workflows.survey_area_sources import advance_survey_source_review
-from ingestion.workflows.survey_source_inventory import (
+from ingestion.odm.survey_area_sources import advance_survey_source_review
+from ingestion.odm.survey_source_inventory import (
     SURVEY_ROOTS,
     CAPTURE_PATTERN,
     source_inventory,
     native_objects,
 )
-from ingestion.workflows.survey_source_scheduling import source_review_turns
+from ingestion.odm.survey_source_scheduling import source_review_turns
 
 
 def _crawl(client: Any, policy: Mapping[str, Any], state: dict[str, Any]) -> None:

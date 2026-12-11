@@ -16,7 +16,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from common.io.json_helpers import load_json_object, write_json_object_atomically
 from ingestion.media.media_storage_paths import ODM_STATS_PATH, odm_output_key
 from ingestion.odm.direct_odm_batch_context import ExecutionContext
-from ingestion.workflows.publication_readback import published_map_readback
+from ingestion.odm.publication_readback import published_map_readback
 from ingestion.odm.direct_odm_batch_registration import register_publication as _register
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from storage.s3.s3_uri import parse_s3_uri

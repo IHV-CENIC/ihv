@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from ingestion.workflows.pipeline import register_dataset
-from ingestion.sorting.sorted_odm_planning import build_sorted_odm_pipeline_report
-from ingestion.sorting.sorted_odm_registration import register_published_sorted_odm_products
+from ingestion.odm.sorted_odm_planning import build_sorted_odm_pipeline_report
+from ingestion.odm.sorted_odm_registration import register_published_sorted_odm_products
 from ingestion.catalog.store import CatalogStore
 
 from tests.support.sorted_odm_pipeline_test_support import (

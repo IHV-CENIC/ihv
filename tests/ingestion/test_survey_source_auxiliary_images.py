@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.workflows.survey_source_qualification import qualify_survey_source
+from ingestion.odm.survey_source_qualification import qualify_survey_source
 from tests.support.survey_source_support import native_source
 
 

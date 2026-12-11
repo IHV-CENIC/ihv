@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.odm import direct_odm_batch_transitions as _transitions
-from ingestion.sorting.sorted_odm_planning import (
+from ingestion.odm.sorted_odm_planning import (
     build_sorted_odm_pipeline_report as _build_plan,
 )
 from common.io.json_helpers import (

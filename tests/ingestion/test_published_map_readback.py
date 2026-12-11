@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image
 import pytest
 
-from ingestion.workflows import publication_readback as readback
+from ingestion.odm import publication_readback as readback
 
 
 class Reply(BytesIO):

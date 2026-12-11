@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ingestion.workflows.survey_source_inventory import (
+from ingestion.odm.survey_source_inventory import (
     is_physical_source_prefix,
     native_objects,
     source_inventory,

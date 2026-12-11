@@ -15,9 +15,9 @@ import time
 from typing import Any
 
 from common.io.json_helpers import write_json_object_atomically
-from ingestion.workflows.survey_source_qualification import qualify_survey_source
-from ingestion.workflows.survey_source_inventory import native_objects
-from ingestion.workflows.survey_source_headers import NATIVE_HEADER_TAGS
+from ingestion.odm.survey_source_qualification import qualify_survey_source
+from ingestion.odm.survey_source_inventory import native_objects
+from ingestion.odm.survey_source_headers import NATIVE_HEADER_TAGS
 
 
 def _read_object(client: Any, bucket: str, obj: Mapping[str, Any], *, header: bool) -> bytes:

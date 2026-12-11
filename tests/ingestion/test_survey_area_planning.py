@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.workflows.survey_area_planning import build_survey_area_plan
+from ingestion.odm.survey_area_planning import build_survey_area_plan
 from ingestion.odm.direct_odm_batch_approval import build_direct_odm_batch_approval_manifest
 from tests.support.survey_area_planning_support import planning_inputs
 
@@ -171,7 +171,7 @@ def test_native_review_survives_exact_disk_persistence(tmp_path: Path) -> None:
 
 def test_ordinary_replanning_retains_survey_version():
     """Scheduled ticks rebuild the same versioned publication contract."""
-    from ingestion.sorting.sorted_odm_planning import build_sorted_odm_pipeline_report
+    from ingestion.odm.sorted_odm_planning import build_sorted_odm_pipeline_report
 
     planned = build_survey_area_plan(**planning_inputs())
     rebuilt = build_sorted_odm_pipeline_report(

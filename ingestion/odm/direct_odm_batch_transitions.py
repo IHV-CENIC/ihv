@@ -26,7 +26,7 @@ from ingestion.odm.direct_odm_batch_transfer_jobs import (
 from ingestion.odm.direct_odm_batch_transfer_jobs import (
     direct_odm_transfer_job_name as _transfer_job_name,
 )
-from ingestion.sorting.sorted_odm_publication import (
+from ingestion.odm.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
 from ingestion.odm.direct_odm_local_job import build_local_odm_job, local_odm_job_name

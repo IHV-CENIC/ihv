@@ -6,7 +6,7 @@ from datetime import date
 import re
 from typing import Any
 
-from ingestion.workflows.survey_source_inventory import is_physical_source_prefix
+from ingestion.odm.survey_source_inventory import is_physical_source_prefix
 
 BIG_AREA_NAME = re.compile(r"Big [1-4]/Still boundary")
 

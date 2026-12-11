@@ -2,8 +2,8 @@
 
 import pytest
 
-import ingestion.workflows.survey_area_pipeline as pipeline
-import ingestion.workflows.survey_source_collection as collection
+import ingestion.odm.survey_area_pipeline as pipeline
+import ingestion.odm.survey_source_collection as collection
 from ingestion.catalog.store import CatalogStore
 from tests.support.survey_area_pipeline_support import context, policy
 

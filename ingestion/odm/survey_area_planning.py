@@ -17,9 +17,9 @@ from typing import Any
 from common.io.json_helpers import canonical_json_bytes
 from ingestion.odm.direct_odm_batch_approval import build_direct_odm_batch_approval_manifest
 from ingestion.odm.direct_odm_source_selection import selected_source_inventory
-from ingestion.sorting.sorted_odm_planning import build_sorted_odm_pipeline_report
+from ingestion.odm.sorted_odm_planning import build_sorted_odm_pipeline_report
 from ingestion.spatial.spatial_boundary_labels import route_directory_name
-from ingestion.workflows.survey_review_records import survey_area_routes
+from ingestion.odm.survey_review_records import survey_area_routes
 
 
 def build_survey_area_plan(

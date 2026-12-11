@@ -20,7 +20,7 @@ from ingestion.odm.direct_odm_metadata_job import ORIENTATION_PREFLIGHT_VERSION
 from ingestion.odm.direct_odm_rtk_summary import SourceRtkSummaryError
 import ingestion.odm.direct_odm_batch_runner as direct_odm_batch_runner
 import ingestion.odm.direct_odm_batch_transitions as direct_odm_batch_transitions
-import ingestion.sorting.sorted_odm_publication as sorted_odm_publication
+import ingestion.odm.sorted_odm_publication as sorted_odm_publication
 from ingestion.odm.direct_odm_batch_job_support import DIRECT_ODM_JOB_NAMESPACE
 
 

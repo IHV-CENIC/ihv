@@ -1,8 +1,11 @@
 # Ingestion
 
 Keep media intake, classification, sorting, spatial assignment, and review workflows here.
-Dagster orchestration lives in `dagster/`. Sensor HTTP intake lives in `sensors/`. The map
-application and its frontend remain in `map/` at the repository root.
+Dagster orchestration lives in `dagster/`. The ODM pipeline lives in `odm/`: survey-area
+discovery, sorted-set ODM planning and publication, and direct ODM batches. It uses the shared
+registration and planning code in `workflows/`. Neither `workflows/` nor `sorting/` imports it.
+Sensor HTTP intake lives in `sensors/`. The map application and its frontend remain in `map/`
+at the repository root.
 
 See [the ingestion architecture](ARCHITECTURE.md) for processing stages, durable state,
 orchestration, and the boundary with Map catalog and serving services.

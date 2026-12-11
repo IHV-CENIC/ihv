@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from ingestion.sorting.sorted_odm_planning import build_sorted_odm_pipeline_report
-import ingestion.sorting.sorted_odm_publication as sorted_odm_publication
-from ingestion.sorting.sorted_odm_registration import register_published_sorted_odm_products
+from ingestion.odm.sorted_odm_planning import build_sorted_odm_pipeline_report
+import ingestion.odm.sorted_odm_publication as sorted_odm_publication
+from ingestion.odm.sorted_odm_registration import register_published_sorted_odm_products
 from ingestion.catalog.stac_items import dataset_to_stac_item
 from ingestion.catalog.store import CatalogStore
 

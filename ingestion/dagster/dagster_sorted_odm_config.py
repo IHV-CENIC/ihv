@@ -11,7 +11,7 @@ from ingestion.dagster.dagster_artifact_config import (
 from ingestion.dagster.dagster_run_config_helpers import (
     ops_run_config as _ops_run_config,
 )
-from ingestion.sorting.sorted_odm_contracts import PUBLIC_S3_BASE_URL as _PUBLIC_S3_BASE_URL
+from ingestion.odm.sorted_odm_contracts import PUBLIC_S3_BASE_URL as _PUBLIC_S3_BASE_URL
 
 
 def sorted_odm_pipeline_defaults() -> dict[str, _Any]:

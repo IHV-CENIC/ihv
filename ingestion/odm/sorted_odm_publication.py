@@ -2,8 +2,8 @@
 
 Sorted ODM registration uses these helpers after an explicit COG-publication contract exists.
 They keep network and GDAL concerns separate from report planning in
-:mod:`ingestion.sorting.sorted_odm_planning` and catalog registration in
-:mod:`ingestion.sorting.sorted_odm_registration`.
+:mod:`ingestion.odm.sorted_odm_planning` and catalog registration in
+:mod:`ingestion.odm.sorted_odm_registration`.
 """
 
 from __future__ import annotations

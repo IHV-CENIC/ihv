@@ -11,8 +11,8 @@ import subprocess
 
 import pytest
 
-from ingestion.workflows.survey_area_sources import advance_survey_source_review
-from ingestion.workflows.survey_source_qualification import qualify_survey_source
+from ingestion.odm.survey_area_sources import advance_survey_source_review
+from ingestion.odm.survey_source_qualification import qualify_survey_source
 from tests.support.survey_source_support import native_source
 
 
@@ -105,7 +105,7 @@ def test_native_collection_resumes_only_unfinished_headers(
         ]
         return subprocess.CompletedProcess(command, 0, json.dumps(tags), "")
 
-    monkeypatch.setattr("ingestion.workflows.survey_area_sources.subprocess.run", parse)
+    monkeypatch.setattr("ingestion.odm.survey_area_sources.subprocess.run", parse)
     first = advance_survey_source_review(Client(), inv, tmp_path, max_headers=2)
     assert first["status"] == "pending" and len(calls) == 2
     second = advance_survey_source_review(Client(), inv, tmp_path, max_headers=3)
@@ -138,7 +138,7 @@ def test_nonfinite_native_geometry_is_rejected(tag: str) -> None:
 def test_cached_native_source_binds_conditional_multipart_layout(tmp_path, bad_metadata):
     """Historical multipart files retain a pinned layout for strict full-byte preflight."""
     from types import SimpleNamespace
-    from ingestion.workflows.survey_area_sources import persist_qualified_survey_source
+    from ingestion.odm.survey_area_sources import persist_qualified_survey_source
 
     inv, rows, mrk = native_source()
     inv["bucket"] = "ihv-cenic"
@@ -179,7 +179,7 @@ def test_cached_native_source_binds_conditional_multipart_layout(tmp_path, bad_m
 def test_multipart_metadata_budget_resumes_only_unfinished_layouts(tmp_path):
     """A bounded tick checkpoints part metadata rather than repeating completed requests."""
     from types import SimpleNamespace
-    from ingestion.workflows.survey_area_sources import persist_qualified_survey_source
+    from ingestion.odm.survey_area_sources import persist_qualified_survey_source
 
     inv, rows, mrk = native_source()
     inv["bucket"] = "ihv-cenic"
@@ -222,7 +222,7 @@ def test_multipart_metadata_budget_resumes_only_unfinished_layouts(tmp_path):
 def test_equal_size_objects_keep_their_individual_upload_layouts(tmp_path):
     """Equal byte counts and part counts cannot replace each object's part metadata."""
     from types import SimpleNamespace
-    from ingestion.workflows.survey_area_sources import persist_qualified_survey_source
+    from ingestion.odm.survey_area_sources import persist_qualified_survey_source
 
     inv, rows, mrk = native_source()
     inv["bucket"] = "ihv-cenic"
@@ -254,7 +254,7 @@ def test_equal_size_objects_keep_their_individual_upload_layouts(tmp_path):
 def test_larger_multipart_layout_stays_for_review_before_submission(tmp_path):
     """Unsupported multi-boundary layouts cannot enter processing with guessed part sizes."""
     from types import SimpleNamespace
-    from ingestion.workflows.survey_area_sources import persist_qualified_survey_source
+    from ingestion.odm.survey_area_sources import persist_qualified_survey_source
 
     inv, rows, mrk = native_source()
     inv["bucket"] = "ihv-cenic"

@@ -24,7 +24,7 @@ from ingestion.odm.direct_odm_batch_entry import (
     advance_direct_odm_batch_entry as _advance_direct_odm_batch_entry,
 )
 from ingestion.odm.direct_odm_recovery_publication import advance_recovery_publications
-from ingestion.workflows.survey_area_pipeline import advance_survey_areas
+from ingestion.odm.survey_area_pipeline import advance_survey_areas
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from common.io.json_helpers import load_json_object as _load_json_object
 from common.io.json_helpers import (

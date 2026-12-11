@@ -24,11 +24,11 @@ from ingestion.odm.direct_odm_rtk_summary import (
     bind_published_rtk_summary,
     position_review_hold_reason,
 )
-from ingestion.sorting.sorted_odm_publication import (
+from ingestion.odm.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
-from ingestion.sorting.sorted_odm_publication import verify_public_cog as _verify_public_cog
-from ingestion.sorting.sorted_odm_registration import (
+from ingestion.odm.sorted_odm_publication import verify_public_cog as _verify_public_cog
+from ingestion.odm.sorted_odm_registration import (
     register_published_sorted_odm_products as _register_products,
 )
 from common.io.json_helpers import (

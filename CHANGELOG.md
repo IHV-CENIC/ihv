@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- The ODM pipeline now lives in one package, `ingestion/odm/`. It took the five `sorted_odm_*`
+  modules from `ingestion/sorting/`, the twelve `survey_*` modules from `ingestion/workflows/`,
+  and `publication_readback.py`. Before, those folders and ODM imported each other. Now ODM
+  uses only the shared code in `workflows/`. A new test keeps `sorting/` and `workflows/` free
+  of `ingestion.odm` imports. It shares its import reader with the ThingsBoard guard in
+  `tests/support/python_import_support.py`. The Dagster image check imports the new path.
+  Behavior stays the same.
 - The two public S3 boundary checks are now storage tools in `storage/scripts/`.
   `audit_public_s3_prefix.sh` failed before the move. Its repository root resolved to
   `storage/`, so it sourced a missing `storage_env.sh`. It now finds the checkout root. A new

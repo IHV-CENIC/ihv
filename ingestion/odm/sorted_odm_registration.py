@@ -2,7 +2,7 @@
 
 This module owns public-COG validation, spatial metadata hydration, and catalog
 registration for a planned report. Planning lives in
-:mod:`ingestion.sorting.sorted_odm_planning`.
+:mod:`ingestion.odm.sorted_odm_planning`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.workflows.pipeline import register_dataset
-from ingestion.sorting.sorted_odm_publication import (
+from ingestion.odm.sorted_odm_publication import (
     PublicAssetProbe as _PublicAssetProbe,
     PublicSpatialMetadataResolver as _PublicSpatialMetadataResolver,
     hydrate_missing_spatial_metadata as _hydrate_missing_spatial_metadata,

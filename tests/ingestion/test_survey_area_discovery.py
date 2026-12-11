@@ -6,7 +6,7 @@ from copy import deepcopy
 
 import pytest
 
-from ingestion.workflows.survey_area_discovery import discover_survey_area_candidates
+from ingestion.odm.survey_area_discovery import discover_survey_area_candidates
 from tests.support.survey_area_discovery_support import (
     boundaries,
     box,

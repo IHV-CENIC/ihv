@@ -8,7 +8,7 @@ import json
 import pytest
 
 from ingestion.odm.direct_odm_rtk_summary import SourceRtkSummaryError
-from ingestion.sorting.sorted_odm_rtk_gate import prepare_verified_sorted_odm_plan
+from ingestion.odm.sorted_odm_rtk_gate import prepare_verified_sorted_odm_plan
 
 
 def _planned_product(

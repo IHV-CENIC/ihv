@@ -1,8 +1,8 @@
 """Build sorted M3M ODM and public-COG reports for one selected set.
 
 This module owns selected-set validation and report planning. Public COG
-verification lives in :mod:`ingestion.sorting.sorted_odm_publication`; catalog
-registration lives in :mod:`ingestion.sorting.sorted_odm_registration`.
+verification lives in :mod:`ingestion.odm.sorted_odm_publication`; catalog
+registration lives in :mod:`ingestion.odm.sorted_odm_registration`.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.workflows.derivative_planning import plan_derivatives_for_report
-from ingestion.sorting import sorted_odm_contracts as _contracts
+from ingestion.odm import sorted_odm_contracts as _contracts
 from common.io.json_helpers import load_json_object
 from common.values.text_values import stripped_text as _stripped_text
 

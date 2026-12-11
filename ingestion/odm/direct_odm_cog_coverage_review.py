@@ -18,7 +18,7 @@ from ingestion.spatial.spatial_boundary_labels import (
     canonical_block_id,
     canonical_route_boundary_id,
 )
-from ingestion.workflows.survey_review_records import survey_area_routes
+from ingestion.odm.survey_review_records import survey_area_routes
 
 _GRID_SIZE = 2048
 _MIN_VALID_FRACTION = 0.99
