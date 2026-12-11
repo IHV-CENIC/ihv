@@ -605,9 +605,9 @@ done.
       imports between ingestion folders fell from 15 to 3.
       `tests/ingestion/test_ingestion_package_direction.py` and the leaf guard keep the new
       directions. The full gate at `72c39728` passed lint, 8,373 main tests, and 167 Dagster
-      tests. The only failures are the two PostGIS tests in the priority task. Three cycles
-      remain for a later pass: intake and sorting, catalog and spatial (the live PostGIS
-      boundary reader), and media and sorting (the capture gallery).
+      tests. The only failures were the two PostGIS tests, which `4a5a089e` fixed. Then
+      `6cc20a3e`, `8ce17b97`, and `17336e4c` removed the last three cycles: media and sorting,
+      catalog and spatial, and intake and sorting.
       [Plan and results](tmp/tasks/dev/simplify-pass-1211/README.md)
 
 - [WAIT] Build and pin the sorter, Dagster, and sensor-reconciliation images for the fourth
