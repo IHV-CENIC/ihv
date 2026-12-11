@@ -182,7 +182,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_dashboard_probe_thingsboard_commands.py`            | ownership boundaries, command lifecycle, credential paths                         |
 | `test_dashboard_variable_inventory_command.py`            | shared JSON, summary, and Markdown inventory output                               |
 | `test_dashboard_thingsboard_inventory_reporting.py`       | redacted variable summaries and Markdown rendering                                |
-| `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners                                   |
+| `test_thingsboard_grouped_dashboard_helpers.py`           | grouped layout positions, template payloads, and soil widget groups               |
+| `test_thingsboard_dashboard_import_direction.py`          | no ThingsBoard module imports a dashboard module                                  |
 | `test_dashboard_http_transport.py`                        | shared GET/POST opening, decoding, and response evidence                          |
 | `test_numeric_values.py`                                  | finite/count/percentage values, limits, and direct owners                         |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                                       |
@@ -237,7 +238,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_growing_degree_days_dashboard.py`                   | direct GDD widget, layout, and artifact parity                                    |
 | `test_block_gdd.py`                                       | block GDD math, plan, reporting, and materialization                              |
 | `test_block_gdd_dashboard.py`                             | direct block GDD overview/detail and artifact parity                              |
-| `test_generate_soil_sensors_by_block_dashboard.py`        | direct soil widget/layout owners and artifact parity                              |
+| `test_generate_soil_sensors_by_block_dashboard.py`        | soil widget/layout owners and artifact parity                                     |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output                                        |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers                                        |
 | `test_device_block_map_wrappers.py`                       | device-block-map direct text-owner alignment                                      |

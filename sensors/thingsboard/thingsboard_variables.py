@@ -22,10 +22,10 @@ from sensors.thingsboard.thingsboard_auth import (
 from sensors.thingsboard.thingsboard_entities import (
     entity_id_from_item as _entity_id_from_item,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     fetch_all_dashboards as _fetch_all_dashboards,
 )
 from sensors.thingsboard.thingsboard_variable_markdown import render_markdown

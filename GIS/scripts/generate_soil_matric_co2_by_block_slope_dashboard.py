@@ -21,17 +21,9 @@ from sensors.dashboard.thingsboard.thingsboard_generated_dashboard_export import
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
     run_generated_dashboard_main as _run_generated_dashboard_main,
 )
-from sensors.thingsboard.thingsboard_grouped_layout_defaults import (
-    default_layout_positions,
-)
-from sensors.thingsboard.thingsboard_grouped_layout_exact import (
-    exact_layout_positions,
-)
-from sensors.thingsboard.thingsboard_grouped_layout_order import (
-    ordered_group_keys,
-)
-from sensors.thingsboard.thingsboard_grouped_layout_source import (
+from sensors.dashboard.thingsboard.thingsboard_grouped_layout import (
     GROUPED_WIDGET_SIZE,
+    grouped_layout_positions,
 )
 from sensors.dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
 from sensors.dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
@@ -200,29 +192,13 @@ def generate_dashboard(
 
     widget_map: dict[str, Any] = {}
     layout_map: dict[str, Any] = {}
-    ordered_keys = ordered_group_keys(
+    ordered_keys, positions = grouped_layout_positions(
         mapping,
         grouped,
         source_cells,
         group_by_slope=spec.group_by_slope,
+        widget_size=widget_size,
     )
-    positions = exact_layout_positions(
-        ordered_keys,
-        source_cells,
-        group_by_slope=spec.group_by_slope,
-    )
-    if len(positions) < len(ordered_keys):
-        positions.update(
-            default_layout_positions(
-                mapping,
-                grouped,
-                source_cells,
-                ordered_keys,
-                group_by_slope=spec.group_by_slope,
-                widget_size=widget_size,
-                occupied_positions=positions,
-            )
-        )
 
     for group_key in ordered_keys:
         group_name, slope = group_key_parts(

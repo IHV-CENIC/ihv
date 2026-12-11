@@ -23,11 +23,11 @@ from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_existing imp
 from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
     generated_widget_maps as _generated_widget_maps,
 )
-from sensors.thingsboard.thingsboard_soil_block_entry_discovery import (
+from sensors.dashboard.thingsboard.thingsboard_soil_block_entries import (
     is_supported_soil_entry,
     widget_entries,
 )
-from sensors.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
+from sensors.dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
 from common.io.json_helpers import load_json_object, load_json_object_if_exists
 
 

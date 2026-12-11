@@ -16,7 +16,7 @@ from sensors.dashboard.thingsboard.thingsboard_dashboard_helpers import (
 from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
     widget_id_for_block as _widget_id_for_block,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.thingsboard.thingsboard_block_groups import (
     member_blocks_for_widget_group as _member_blocks_for_widget_group,
 )
 

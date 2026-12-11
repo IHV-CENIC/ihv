@@ -21,10 +21,10 @@ from sensors.dashboard.thingsboard.thingsboard_dashboard_payloads import (
 from sensors.thingsboard.thingsboard_entities import (
     entity_id_from_item as _entity_id_from_item,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     save_dashboard as _save_dashboard,
 )
 from sensors.thingsboard.thingsboard_transport import (

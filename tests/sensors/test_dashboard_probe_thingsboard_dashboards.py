@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from sensors.dashboard.thingsboard import thingsboard_dashboards
+from sensors.thingsboard import thingsboard_dashboards
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.support.thingsboard_test_support import (
     RecordingThingsBoardSessionRequest,

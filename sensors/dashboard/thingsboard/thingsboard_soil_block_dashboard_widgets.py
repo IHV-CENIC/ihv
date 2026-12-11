@@ -12,7 +12,7 @@ from typing import Any as _Any
 from sensors.dashboard.thingsboard.thingsboard_dashboard_helpers import (
     widget_size_from_payload as _widget_size_from_payload,
 )
-from sensors.thingsboard.thingsboard_template_payloads import (
+from sensors.dashboard.thingsboard.thingsboard_template_payloads import (
     widget_datasources as _widget_datasources,
 )
 from sensors.thingsboard.thingsboard_datasource_payloads import (
@@ -24,10 +24,8 @@ from sensors.dashboard.thingsboard.thingsboard_widget_shells import (
 from sensors.dashboard.thingsboard.thingsboard_widget_shells import (
     stable_widget_id as _stable_widget_id,
 )
-from sensors.thingsboard.thingsboard_soil_block_entry_contract import (
+from sensors.dashboard.thingsboard.thingsboard_soil_block_entries import (
     WidgetEntry as _WidgetEntry,
-)
-from sensors.thingsboard.thingsboard_soil_block_entry_discovery import (
     legend_prefix as _legend_prefix,
 )
 from common.io.json_helpers import required_json_container as _required_json_container

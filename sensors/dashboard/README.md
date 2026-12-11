@@ -53,9 +53,9 @@ credentials.
   projection of optional existing-dashboard widgets, layout cells, titles, indexes, and
   dimensions used to preserve layouts
 
-- `sensors/thingsboard/thingsboard_template_payloads.py`: strict traversal of required template
-  widgets, layout cells, datasources, and data keys used by generated dashboard builders over
-  the repository decoded-container validator
+- `sensors/dashboard/thingsboard/thingsboard_template_payloads.py`: strict traversal of
+  required template widgets, layout cells, datasources, and data keys used by generated
+  dashboard builders over the repository decoded-container validator
 
 - `sensors/dashboard/thingsboard/thingsboard_dashboard_templates.py`: exact composite
   chart-template selection for builders that consume a widget, layout, datasource, and data key
@@ -659,8 +659,9 @@ credentials.
   sanitizer script selection/loading plus the shared tenant JavaScript test-engine request and
   object-result validation used by both rule-chain synchronizers
 
-- `sensors/dashboard/thingsboard/thingsboard_dashboards.py`: direct dashboard endpoint
-  operations for summary/definition reads, exact-title lookup, and create/update saves
+- `sensors/thingsboard/thingsboard_dashboards.py`: direct dashboard endpoint operations for
+  summary/definition reads, exact-title lookup, and create/update saves. The ThingsBoard
+  inventory commands and the dashboard tools share it
 
 - `sensors/inventory/inventory_command.py`: shared service-configuration arguments, expected
   collection failures, canonical JSON writes, and summary/Markdown output dispatch for InfluxDB
@@ -927,12 +928,10 @@ capabilities:
 - preserve the existing checked-in/live layout on regeneration instead of flattening it back to
   the default stacked layout
 
-Internally, seven modules split the generation:
+Internally, six modules split the generation:
 
-- `thingsboard_soil_block_entry_contract` owns the immutable record that each generation stage
-  exchanges.
-- `thingsboard_soil_block_entry_discovery` owns template-widget resolution, block grouping, and
-  soil eligibility.
+- `thingsboard_soil_block_entries` owns the immutable record that each generation stage
+  exchanges, template-widget resolution, block grouping, and soil eligibility.
 - `thingsboard_soil_block_quad_entries` owns cloning the standard soil datasource and expanding
   live numbered quad telemetry keys.
 - `thingsboard_dashboard_helpers.dashboard_layout_source` decodes the existing main layout once
@@ -963,20 +962,17 @@ currently instrumented block set `B North`, `F`, `Ca-Cc`, and `P`.
 `sensors/dashboard/thingsboard/co2_by_block.json` reuses that same block-grouped layout and
 emits only CO2 sensor datasources for the current block set `B North`, `F`, `Ca-Cc`, and `P`.
 
-The metric generator keeps reusable-layout responsibilities separate. The shared typed
-dashboard layout source reads optional export titles, cells, and widget dimensions once. Four
-modules then split the layout:
+The shared typed dashboard layout source reads optional export titles, cells, and widget
+dimensions once. `thingsboard_grouped_layout.grouped_layout_positions` then returns the render
+order and the grid position of each widget group. Groups keep the cell of the same title in the
+existing dashboard. The other groups go below the placed widgets of a reused or synthetic
+column. Focused tests cover the layout, shared template payload extraction, and soil widget
+grouping. Those tests stay separate from the full metric-dashboard generation contract.
 
-- `thingsboard_grouped_layout_source.py` interprets cell coordinates.
-- `thingsboard_grouped_layout_order.py` derives render order from the projected title-to-cell
-  index.
-- `thingsboard_grouped_layout_exact.py` preserves matching source positions.
-- `thingsboard_grouped_layout_defaults.py` assigns the remaining groups to reused or synthetic
-  grid columns.
-
-The generator imports each owner directly. Focused helper tests cover those surfaces, shared
-template payload extraction, and soil widget grouping. Those tests stay separate from the full
-metric-dashboard generation contract.
+The dashboard-only modules live in `sensors/dashboard/thingsboard/`. They import shared code
+from `sensors/thingsboard/`, for example the transport, the datasource payloads, and the block
+groups in `thingsboard_block_groups.py`, which the GDD calculations also use. No
+`sensors/thingsboard` module imports a dashboard module, and a test keeps that direction.
 
 Those dashboards are now live in the current ThingsBoard tenant as:
 

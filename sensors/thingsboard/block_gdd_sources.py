@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from sensors.thingsboard.thingsboard_metric_entries import device_entries
-from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.thingsboard.thingsboard_block_groups import (
     widget_group_for_block,
 )
 

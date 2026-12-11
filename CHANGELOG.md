@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- Ten dashboard-only modules moved from `sensors/thingsboard/` to
+  `sensors/dashboard/thingsboard/`. The five grouped-layout modules are now
+  `thingsboard_grouped_layout.py`, and its `grouped_layout_positions` returns the render order
+  and the cell of each widget group. The soil-block entry record joined its discovery module in
+  `thingsboard_soil_block_entries.py`. The block groups and the dashboard REST client moved
+  into `sensors/thingsboard/`, so no ThingsBoard module imports a dashboard module, and a test
+  keeps that direction. The generated dashboards are unchanged.
 - Guides and records now say "we" where they called us "the operator" or "you". Kubernetes
   operators, the InfluxDB operator token, the operator CLI, the operator review table,
   namespace operator roles, and the camera operator in YOLO photos keep the word. Guides for

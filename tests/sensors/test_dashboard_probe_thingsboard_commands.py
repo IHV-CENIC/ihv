@@ -17,7 +17,7 @@ from sensors.thingsboard import (
     thingsboard_telemetry_keys,
     thingsboard_transport,
 )
-from sensors.dashboard.thingsboard import thingsboard_dashboards
+from sensors.thingsboard import thingsboard_dashboards
 
 
 def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:

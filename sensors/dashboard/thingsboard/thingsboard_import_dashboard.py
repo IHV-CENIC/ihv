@@ -27,7 +27,7 @@ from sensors.dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
 from sensors.dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
     save_dashboard_export as _save_dashboard_export,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     find_dashboard_id_by_title as _find_dashboard_id_by_title,
 )
 

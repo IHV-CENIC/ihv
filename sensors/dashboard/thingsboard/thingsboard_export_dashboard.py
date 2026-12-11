@@ -12,7 +12,7 @@ from common.io.json_helpers import write_json
 from sensors.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
 )
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH

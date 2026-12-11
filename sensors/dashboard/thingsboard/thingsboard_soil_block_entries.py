@@ -1,22 +1,21 @@
 """Discover and classify template entries for soil-by-block dashboards.
 
-The shared entry record lives in ``thingsboard_soil_block_entry_contract``;
-this module owns only template resolution, block ordering, and soil policy.
-Quad-device enrichment lives in ``thingsboard_soil_block_quad_entries``.
+Template discovery, quad-device enrichment, datasource generation, and layout composition
+exchange immutable :class:`WidgetEntry` records. This module owns that record, template
+resolution, block ordering, and soil policy. Quad-device enrichment lives in
+``thingsboard_soil_block_quad_entries``.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
-from sensors.thingsboard.thingsboard_template_payloads import (
+from sensors.dashboard.thingsboard.thingsboard_template_payloads import (
     first_datasource,
     widget_datasources,
 )
-from sensors.thingsboard.thingsboard_soil_block_entry_contract import (
-    WidgetEntry as _WidgetEntry,
-)
-from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.thingsboard.thingsboard_block_groups import (
     label_without_block,
     widget_group_for_block,
 )
@@ -29,11 +28,32 @@ SOIL_DEVICE_PREFIX = "SE01-LS-"
 QUAD_DEVICE_PREFIX = "SE0X-LS-"
 
 
+@dataclass(frozen=True)
+class WidgetEntry:
+    """Represent one soil widget and its resolved live device metadata.
+
+    Attributes:
+        widget_id: Source or generated widget identifier.
+        widget: ThingsBoard widget payload.
+        device_name: Resolved ThingsBoard device name.
+        block: Canonical block or ``UNASSIGNED`` when no mapping exists.
+        label: Optional mapped device label.
+        current_title: Existing widget title, falling back to ``device_name``.
+    """
+
+    widget_id: str
+    widget: dict[str, Any]
+    device_name: str
+    block: str
+    label: str | None
+    current_title: str
+
+
 def widget_entries(
     template: dict[str, Any],
     telemetry_inventory: dict[str, Any],
     mapping: dict[str, Any],
-) -> list[_WidgetEntry]:
+) -> list[WidgetEntry]:
     """Resolve template widgets into device/block entry records.
 
     Args:
@@ -61,7 +81,7 @@ def widget_entries(
         raise ValueError("Device block map is missing by_device_name")
 
     names_by_id = telemetry_device_names_by_id(telemetry_inventory)
-    entries: list[_WidgetEntry] = []
+    entries: list[WidgetEntry] = []
     for widget_id, widget in widgets.items():
         if not isinstance(widget_id, str) or not isinstance(widget, dict):
             continue
@@ -82,7 +102,7 @@ def _template_widget_entry(
     *,
     names_by_id: dict[str, str],
     by_device_name: dict[str, Any],
-) -> _WidgetEntry:
+) -> WidgetEntry:
     """Resolve one validated template widget into the shared entry contract."""
     config = _required_json_container(
         widget.get("config"),
@@ -101,7 +121,7 @@ def _template_widget_entry(
 
     block, label = _mapped_device_fields(device_name, by_device_name)
     title = config.get("title")
-    return _WidgetEntry(
+    return WidgetEntry(
         widget_id=widget_id,
         widget=widget,
         device_name=device_name,
@@ -126,7 +146,7 @@ def _mapped_device_fields(
     return block, label
 
 
-def ordered_blocks(mapping: dict[str, Any], entries: list[_WidgetEntry]) -> list[str]:
+def ordered_blocks(mapping: dict[str, Any], entries: list[WidgetEntry]) -> list[str]:
     """Return represented blocks in device-map order, then stable fallback order.
 
     Args:
@@ -148,7 +168,7 @@ def ordered_blocks(mapping: dict[str, Any], entries: list[_WidgetEntry]) -> list
 
 def ordered_widget_groups(
     mapping: dict[str, Any],
-    entries: list[_WidgetEntry],
+    entries: list[WidgetEntry],
 ) -> list[str]:
     """Return unique rendered block groups in canonical order.
 
@@ -167,7 +187,7 @@ def ordered_widget_groups(
     return groups
 
 
-def legend_prefix(entry: _WidgetEntry) -> str:
+def legend_prefix(entry: WidgetEntry) -> str:
     """Build a sensor legend prefix without repeating the resolved block.
 
     Args:
@@ -212,7 +232,7 @@ def widget_key_names(widget: dict[str, Any]) -> set[str]:
     return key_names
 
 
-def is_quad_entry(entry: _WidgetEntry) -> bool:
+def is_quad_entry(entry: WidgetEntry) -> bool:
     """Return whether an entry already represents a quad soil device.
 
     Args:
@@ -227,7 +247,7 @@ def is_quad_entry(entry: _WidgetEntry) -> bool:
     )
 
 
-def is_supported_soil_entry(entry: _WidgetEntry) -> bool:
+def is_supported_soil_entry(entry: WidgetEntry) -> bool:
     """Return whether a template widget should contribute to the soil dashboard.
 
     Args:
@@ -251,6 +271,7 @@ def is_supported_soil_entry(entry: _WidgetEntry) -> bool:
 __all__ = [
     "QUAD_DEVICE_PREFIX",
     "SOIL_DEVICE_PREFIX",
+    "WidgetEntry",
     "is_quad_entry",
     "is_supported_soil_entry",
     "legend_prefix",

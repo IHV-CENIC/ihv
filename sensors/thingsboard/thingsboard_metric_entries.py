@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.thingsboard.thingsboard_block_groups import (
     label_without_block,
     widget_group_for_block,
 )

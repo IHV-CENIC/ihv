@@ -20,7 +20,8 @@ from sensors.purpleair import (
     source as purpleair_source,
 )
 from sensors.dashboard.thingsboard import thingsboard_dashboard_payloads
-from sensors.thingsboard import thingsboard_template_payloads, thingsboard_transport
+from sensors.dashboard.thingsboard import thingsboard_template_payloads
+from sensors.thingsboard import thingsboard_transport
 from common.io import json_helpers
 from common.io.json_helpers import required_json_container, required_json_text
 

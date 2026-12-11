@@ -19,7 +19,7 @@ from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from sensors.dashboard.thingsboard.thingsboard_dashboard_payloads import (
     prepare_dashboard_payload,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     find_dashboard_id_by_title,
     save_dashboard,
 )

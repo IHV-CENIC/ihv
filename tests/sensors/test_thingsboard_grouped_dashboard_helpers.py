@@ -1,20 +1,18 @@
-"""Direct grouped ThingsBoard dashboard helper-owner regressions."""
+"""Grouped ThingsBoard dashboard layout and shared template-helper regressions."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from sensors.dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
-from sensors.thingsboard import thingsboard_grouped_layout_defaults as layout_defaults
-from sensors.thingsboard import thingsboard_grouped_layout_exact as layout_exact
-from sensors.thingsboard import thingsboard_grouped_layout_order as layout_order
-from sensors.thingsboard import thingsboard_grouped_layout_source as layout_source
-from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.dashboard.thingsboard.thingsboard_grouped_layout import (
+    GROUPED_WIDGET_SIZE,
+    grouped_layout_positions,
+)
+from sensors.thingsboard.thingsboard_block_groups import (
     label_without_block,
     member_blocks_for_widget_group,
     widget_group_for_block,
 )
-from sensors.thingsboard.thingsboard_template_payloads import (
+from sensors.dashboard.thingsboard.thingsboard_template_payloads import (
     first_datakey,
     first_datasource,
     first_layout_payload,
@@ -22,37 +20,8 @@ from sensors.thingsboard.thingsboard_template_payloads import (
 )
 
 
-def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> None:
-    """Keep grouped-dashboard layout reuse on focused direct modules without a facade."""
-
-    assert set(layout_source.__all__) == {
-        "GROUPED_WIDGET_SIZE",
-        "layout_cell_column",
-        "layout_cell_position",
-        "sorted_layout_cells",
-    }
-    assert layout_order.__all__ == ["SLOPE_ORDER", "ordered_group_keys"]
-    assert layout_exact.__all__ == ["exact_layout_positions"]
-    assert layout_defaults.__all__ == ["default_layout_positions"]
-    for name in (
-        "default_layout_positions",
-        "exact_layout_positions",
-        "ordered_group_keys",
-    ):
-        assert name not in layout_source.__dict__
-    for name in (
-        "default_layout_positions",
-        "exact_layout_positions",
-        "dashboard_layout_source",
-    ):
-        assert name not in layout_order.__dict__
-    assert "default_layout_positions" not in layout_exact.__dict__
-    assert "exact_layout_positions" not in layout_defaults.__dict__
-    for owner in (layout_exact, layout_defaults):
-        for name in ("dashboard_layout_source", "ordered_group_keys"):
-            assert name not in owner.__dict__
-    assert not Path("sensors/thingsboard/thingsboard_grouped_layout_placement.py").exists()
-    assert not Path("sensors/thingsboard/thingsboard_grouped_layout_positions.py").exists()
+def test_grouped_layout_keeps_existing_cells_in_source_order() -> None:
+    """Keep each slope widget at its existing cell and order groups by that layout."""
 
     layout_dashboard = {
         "configuration": {
@@ -84,14 +53,15 @@ def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> No
     mapping = {"by_block": {"P": {}, "B": {}}}
     source = dashboard_readers.dashboard_layout_source(
         layout_dashboard,
-        default_size=layout_source.GROUPED_WIDGET_SIZE,
+        default_size=GROUPED_WIDGET_SIZE,
     )
-    source_cells = source.layout_cells_by_title
-    ordered_keys = layout_order.ordered_group_keys(
+
+    ordered_keys, positions = grouped_layout_positions(
         mapping,
         grouped,
-        source_cells,
+        source.layout_cells_by_title,
         group_by_slope=True,
+        widget_size=source.widget_size,
     )
 
     assert source.widget_size == (8, 5)
@@ -100,24 +70,26 @@ def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> No
         ("B", "downslope"),
         ("P", "upslope"),
     ]
-    assert layout_exact.exact_layout_positions(
-        ordered_keys,
-        source_cells,
-        group_by_slope=True,
-    ) == {
+    assert positions == {
         ("B", "upslope"): (0, 0),
         ("B", "downslope"): (5, 0),
         ("P", "upslope"): (0, 8),
     }
-    assert layout_defaults.default_layout_positions(
+
+
+def test_grouped_layout_stacks_unplaced_groups_below_the_existing_column() -> None:
+    """Place groups without an existing cell below the placed widgets of the reused column."""
+
+    ordered_keys, positions = grouped_layout_positions(
         {"by_block": {"B": {}, "P": {}, "F": {}}},
         {"B": [], "P": [], "F": []},
         {"B": {"row": 0, "col": 14}},
-        ["B", "P", "F"],
         group_by_slope=False,
         widget_size=(14, 10),
-        occupied_positions={"B": (0, 14)},
-    ) == {"P": (10, 14), "F": (20, 14)}
+    )
+
+    assert ordered_keys == ["B", "P", "F"]
+    assert positions == {"B": (0, 14), "P": (10, 14), "F": (20, 14)}
 
 
 def test_shared_dashboard_template_helpers_keep_generators_aligned() -> None:

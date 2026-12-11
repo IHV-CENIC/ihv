@@ -22,13 +22,11 @@ from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets impo
 from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
     widget_id_for_block as _widget_id_for_block,
 )
-from sensors.thingsboard.thingsboard_soil_block_entry_contract import (
+from sensors.dashboard.thingsboard.thingsboard_soil_block_entries import (
     WidgetEntry as _WidgetEntry,
-)
-from sensors.thingsboard.thingsboard_soil_block_entry_discovery import (
     ordered_widget_groups as _ordered_widget_groups,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.thingsboard.thingsboard_block_groups import (
     widget_group_for_block as _widget_group_for_block,
 )
 

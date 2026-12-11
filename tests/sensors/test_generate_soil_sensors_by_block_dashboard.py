@@ -23,9 +23,6 @@ from sensors.dashboard.thingsboard import (
 from sensors.dashboard.thingsboard import (
     thingsboard_soil_block_dashboard_widgets as widget_owner,
 )
-from sensors.thingsboard import thingsboard_soil_block_entry_contract as entry_contract
-from sensors.thingsboard import thingsboard_soil_block_entry_discovery as entry_discovery
-from sensors.thingsboard import thingsboard_soil_block_quad_entries as quad_entries
 from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
     widget_id_for_block,
 )
@@ -413,14 +410,6 @@ def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
     }
     assert widget_id_for_block("Cc") not in layout
     assert widget_id_for_block("Ca") not in layout
-
-
-def test_soil_dashboard_entries_have_direct_contract_and_policy_owners() -> None:
-    """Keep the shared entry record separate from discovery and quad policy."""
-    assert entry_contract.__all__ == ["WidgetEntry"]
-    assert "WidgetEntry" not in entry_discovery.__dict__
-    assert "WidgetEntry" not in quad_entries.__dict__
-    assert find_spec("sensors.thingsboard.thingsboard_soil_block_entries") is None
 
 
 def test_soil_dashboard_layout_uses_direct_existing_and_widget_owners() -> None:

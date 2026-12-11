@@ -189,6 +189,12 @@ done.
 
 ### Priority
 
+- [ ] Fix the two Mypy errors in `storage/recovery/shared_media_mirror.py`, so `make lint`
+      passes again. Since `302199b8`, the `ReadbackShard` NamedTuple fields `index` and `count`
+      replace the `tuple.index` and `tuple.count` methods. The East mirror work owns the module
+      and its pinned image, so make the fix with the next change to that module.
+      [Mypy output](tmp/tasks/dev/readback-shard-mypy-1210/README.md)
+
 - [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
   December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
   deleted the Pods, so no log stayed, and each failure paged.
@@ -462,6 +468,11 @@ done.
       concept one owner across modules. Commit each slice after its focused tests pass. Run the
       full suite at the end. All 25 slices are pushed, and the full gate passed at `281bfea8`.
       [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
+
+- [/] Run a third simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
+  owner for each concept across modules, and package boundaries that match ownership. Commit
+  each slice after its focused tests pass. Run the full suite at the end.
+  [Plan](tmp/tasks/dev/simplify-pass-1210/README.md)
 
 - [x] Decide where the older changelog history lives. We decided on December 10 to keep it in
       the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to

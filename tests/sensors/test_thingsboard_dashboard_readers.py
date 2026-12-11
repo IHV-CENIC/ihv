@@ -13,7 +13,7 @@ from sensors.dashboard.thingsboard import (
     thingsboard_dashboard_templates as dashboard_templates,
 )
 from sensors.thingsboard import thingsboard_datasource_payloads as datasource_payloads
-from sensors.thingsboard import thingsboard_template_payloads as template_payloads
+from sensors.dashboard.thingsboard import thingsboard_template_payloads as template_payloads
 from sensors.dashboard.thingsboard import thingsboard_widget_shells as widget_shells
 from sensors.dashboard.thingsboard import (
     thingsboard_generated_dashboard_export as generated_exports,

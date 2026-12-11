@@ -24,7 +24,7 @@ from sensors.thingsboard.thingsboard_auth import fetch_current_user as _fetch_cu
 from sensors.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
-from sensors.dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.thingsboard.thingsboard_dashboards import (
     fetch_all_dashboards as _fetch_all_dashboards,
 )
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH

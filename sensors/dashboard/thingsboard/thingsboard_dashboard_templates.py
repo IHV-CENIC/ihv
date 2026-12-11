@@ -3,7 +3,7 @@
 Generated dashboard builders use this owner when a widget, layout cell,
 datasource, and telemetry data key must be selected as one chart template.
 Strict traversal of individual required payload sections lives in
-:mod:`sensors.thingsboard.thingsboard_template_payloads`.
+:mod:`sensors.dashboard.thingsboard.thingsboard_template_payloads`.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sensors.thingsboard import thingsboard_template_payloads as template_payloads
+from sensors.dashboard.thingsboard import thingsboard_template_payloads as template_payloads
 from common.io.json_helpers import required_json_container as _required_json_container
 
 

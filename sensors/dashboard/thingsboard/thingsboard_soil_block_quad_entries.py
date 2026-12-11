@@ -1,7 +1,7 @@
 """Build missing quad-device entries for soil-by-block dashboard generation.
 
 This module clones a standard soil datasource, expands numbered quad telemetry
-keys, and returns records from the direct soil-block entry contract.
+keys, and returns ``WidgetEntry`` records from ``thingsboard_soil_block_entries``.
 """
 
 from __future__ import annotations
@@ -9,22 +9,20 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from sensors.thingsboard.thingsboard_template_payloads import (
+from sensors.dashboard.thingsboard.thingsboard_template_payloads import (
     first_datasource,
 )
 from sensors.thingsboard.thingsboard_datasource_payloads import (
     data_key_label,
     retarget_datasource,
 )
-from sensors.thingsboard.thingsboard_soil_block_entry_contract import (
-    WidgetEntry as _WidgetEntry,
-)
-from sensors.thingsboard.thingsboard_soil_block_entry_discovery import (
+from sensors.dashboard.thingsboard.thingsboard_soil_block_entries import (
     QUAD_DEVICE_PREFIX as _QUAD_DEVICE_PREFIX,
     SOIL_DEVICE_PREFIX as _SOIL_DEVICE_PREFIX,
+    WidgetEntry as _WidgetEntry,
     is_quad_entry as _is_quad_entry,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.thingsboard.thingsboard_block_groups import (
     label_without_block,
 )
 from sensors.thingsboard.thingsboard_telemetry_helpers import (
