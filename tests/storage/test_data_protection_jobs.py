@@ -160,7 +160,12 @@ def test_check_writes_the_report_saves_logs_and_exits_one(tmp_path, monkeypatch)
             return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"items": jobs}))
         if args[3:5] == ["get", "pods"]:
             uid = args[6].split("=", 1)[1]
-            items = [{"metadata": {"name": "pod-a"}}] if uid == "failed-with-pod-uid" else []
+            pod = {
+                "metadata": {"name": "pod-a", "uid": "pod-a-uid"},
+                "spec": {"nodeName": "fixture-node", "containers": [{"env": ["omit"]}]},
+                "status": {"phase": "Failed", "reason": "Evicted"},
+            }
+            items = [pod] if uid == "failed-with-pod-uid" else []
             return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"items": items}))
         return subprocess.CompletedProcess(args, 0, stdout="last line\n")
 
@@ -175,6 +180,15 @@ def test_check_writes_the_report_saves_logs_and_exits_one(tmp_path, monkeypatch)
     assert with_pod["logs"] == [str(logs / "failed-with-pod-uid" / "pod-a.log")]
     assert (logs / "failed-with-pod-uid" / "pod-a.log").read_text() == "last line\n"
     assert without_pod["logs"] == []
+    assert with_pod["pods"] == [
+        {
+            "name": "pod-a",
+            "uid": "pod-a-uid",
+            "node": "fixture-node",
+            "status": {"phase": "Failed", "reason": "Evicted"},
+        }
+    ]
+    assert without_pod["pods"] == []
     assert [
         "kubectl",
         "-n",
@@ -201,8 +215,33 @@ def test_a_failed_log_read_keeps_the_text_kubectl_printed(tmp_path, monkeypatch)
     monkeypatch.setattr(check.kubectl, "run_text_command", runner)
     monkeypatch.setattr(check, "_now", lambda: NOW)
     logs = tmp_path / "logs"
-    assert check.main(["--output", str(tmp_path / "r.json"), "--log-dir", str(logs)]) == 1
+    report = tmp_path / "r.json"
+    assert check.main(["--output", str(report), "--log-dir", str(logs)]) == 1
     assert (logs / "failed-with-pod-uid" / "pod-a.log").read_text() == "partial\n"
+    (finding,) = json.loads(report.read_text())["findings"]
+    assert finding["pods"][0]["logError"] == "no container"
+
+
+def test_a_failed_pod_list_keeps_the_findings_and_error(tmp_path, monkeypatch) -> None:
+    """Record a failed Pod query and continue to the other Jobs."""
+    jobs = [
+        _job("first", conditions=(("Failed", "DeadlineExceeded"),)),
+        _job("second", conditions=(("Failed", "DeadlineExceeded"),)),
+    ]
+    runner = SequencedTextCommandRunner(
+        results=[
+            TextCommandResult(stdout=json.dumps({"items": jobs})),
+            TextCommandResult(returncode=1, stderr="error listing Pods"),
+            TextCommandResult(stdout='{"items": []}'),
+        ]
+    )
+    monkeypatch.setattr(check.kubectl, "run_text_command", runner)
+    report = tmp_path / "report.json"
+    assert check.main(["--output", str(report), "--log-dir", str(tmp_path / "logs")]) == 1
+    first, second = json.loads(report.read_text())["findings"]
+    assert first["logs"] == []
+    assert first["podListError"] == "error listing Pods"
+    assert second["pods"] == []
 
 
 def test_check_exits_zero_without_findings(tmp_path, monkeypatch) -> None:

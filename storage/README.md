@@ -146,8 +146,10 @@ and from standalone runs. A CronJob label does not reach its Jobs, so each label
 puts the label on its Pod template. A test requires this. It reports each failed Job, each
 active Job that used at least 80% of its deadline, and each Job that needed a retry, so that
 the log of the failed Pod can be saved. The `--log-dir` option saves the last 200 log lines of
-their remaining Pods. NRP removes finished Pods within hours, so run the check at least daily.
-The command exits with status 1 when it finds a Job to review.
+their remaining Pods. The report also retains the Pod UID, node, status, and any errors from
+the Pod or log reads. This evidence remains available if Kubernetes removes the Pod after the
+check. NRP removes finished Pods within hours, so run the check at least daily. The command
+exits with status 1 when it finds a Job to review.
 
 ### One-time cluster setup
 

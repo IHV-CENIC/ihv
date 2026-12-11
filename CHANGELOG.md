@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- The data-protection Job check now keeps Pod status and log-read errors with the Job findings.
+  It saves partial logs and continues when a Pod list fails. The December 11 follow-up saved
+  four Pod logs and showed which five Jobs had lost their Pods.
+  [Report](tmp/tasks/dev/data-protection-check-1211/followup/report.json)
 - The report artifact modules moved from `ingestion/dagster/` to `ingestion/storage/`.
   `dagster_artifact_io` is now `report_artifacts` and `dagster_artifact_s3` is now
   `s3_report_artifacts`. Neither module imports Dagster, and the intake and sorting set-report

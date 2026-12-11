@@ -222,6 +222,10 @@ done.
 
 ### Priority
 
+- [x] Retain Pod status and log-read errors in data-protection reports. The December 11
+      follow-up saved logs and status for four Pods. Five Jobs had no Pods left to read.
+      [Live check](tmp/tasks/dev/data-protection-check-1211/followup/report.json)
+
 - [x] Pin the CILogon scopes of the hub. Chart 4.5.0 moved OAuthenticator to 17.6.0, which adds
       `profile` to the default scopes. Our CILogon client lacks it, so from 05:49 UTC on
       December 11 each sign-in failed with `Unrecognized scope "profile"`. Helm revision 62

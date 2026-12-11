@@ -4,8 +4,9 @@ The task workflow runs this read-only check. It lists the Jobs labeled
 ``app.kubernetes.io/part-of=ihv-data-protection`` through the Kubernetes API, which keeps the
 labels that the cluster metrics do not export. The report names each failed Job and each active
 Job that used most of its deadline, from a CronJob or a standalone run. With ``--log-dir``, the
-check also saves the last log lines of their remaining Pods, because NRP removes finished Pods
-within hours. It exits with status 1 when it finds a Job to review.
+check also saves the last log lines and status of the remaining Pods. It records errors from
+the Pod and log reads, because NRP removes finished Pods within hours. It exits with status 1
+when it finds a Job to review.
 """
 
 from __future__ import annotations
@@ -93,15 +94,29 @@ def findings(
     return sorted((result for result in results if result), key=lambda result: result["name"])
 
 
-def _save_logs(namespace: str, finding: dict[str, Any], log_dir: Path) -> list[str]:
-    """Save the last log lines of each remaining Pod of one Job, and return the file paths."""
+def _save_pod_evidence(
+    namespace: str, finding: dict[str, Any], log_dir: Path
+) -> dict[str, Any]:
+    """Keep Pod status and the log tails available when this Job was checked."""
     selector = f"batch.kubernetes.io/controller-uid={finding['uid']}"
-    pods = kubectl.run_json("get", "pods", "-l", selector, "-o", "json", namespace=namespace)[
-        "items"
-    ]
-    saved = []
+    try:
+        pods = kubectl.run_json(
+            "get", "pods", "-l", selector, "-o", "json", namespace=namespace
+        )["items"]
+    except kubectl.KubectlError as error:
+        return {"logs": [], "podListError": (error.stderr or "").strip() or str(error)}
+    saved: list[str] = []
+    statuses: list[dict[str, Any]] = []
     for pod in pods:
-        name = pod["metadata"]["name"]
+        metadata = pod["metadata"]
+        name = metadata["name"]
+        status = {
+            "name": name,
+            "uid": metadata.get("uid"),
+            "node": pod.get("spec", {}).get("nodeName"),
+            "status": pod.get("status", {}),
+        }
+        statuses.append(status)
         try:
             text = kubectl.run(
                 "logs",
@@ -112,13 +127,15 @@ def _save_logs(namespace: str, finding: dict[str, Any], log_dir: Path) -> list[s
                 namespace=namespace,
             )
         except kubectl.KubectlError as error:
-            # Save whatever kubectl printed, even when the log read fails.
             text = error.stdout or ""
+            status["logError"] = (error.stderr or "").strip() or str(error)
+        if not text:
+            continue
         path = log_dir / finding["uid"] / f"{name}.log"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         saved.append(str(path))
-    return saved
+    return {"logs": saved, "pods": statuses}
 
 
 def _fraction(value: str) -> float:
@@ -134,7 +151,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--namespace", default="ihv-cenic")
     parser.add_argument("--near-deadline", type=_fraction, default=NEAR_DEADLINE)
     parser.add_argument("--output", type=Path, required=True, help="JSON report path")
-    parser.add_argument("--log-dir", type=Path, help="Save Pod log tails below this folder")
+    parser.add_argument(
+        "--log-dir", type=Path, help="Save Pod logs and add Pod status to the report"
+    )
     args = parser.parse_args(argv)
     jobs = kubectl.run_json(
         "get", "jobs", "-l", LABEL, "-o", "json", namespace=args.namespace
@@ -143,7 +162,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     results = findings(jobs, now=now, near_deadline=args.near_deadline)
     if args.log_dir is not None:
         for finding in results:
-            finding["logs"] = _save_logs(args.namespace, finding, args.log_dir)
+            finding.update(_save_pod_evidence(args.namespace, finding, args.log_dir))
     report = {
         "checkedAt": now.isoformat(),
         "namespace": args.namespace,
