@@ -275,6 +275,33 @@ proxy:
       requests:
         cpu: "1"
         memory: 1Gi
+    # The proxy is the public front door, so it uses the core-services placement. Like the hub,
+    # it sets affinity through extraPodSpec, because corePods.nodeAffinity below is ignore.
+    extraPodSpec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: core-services
+                      - bak-hpc2.csub.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - fiona8-1.calit2.uci.edu
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
+                      - suncave-14
+                      - k8s-haosu-06.sdsc.optiputer.net
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values: [us-west]
 singleuser:
   uid: 0
   fsGid: 100

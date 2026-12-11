@@ -189,6 +189,16 @@ done.
 
 ### Priority
 
+- [x] Keep the JupyterHub proxy on West nodes, away from the `core-services` excluded nodes.
+      The proxy had no node rule. From November 27 to December 11 it ran on known-West nodes
+      for 25 of 71 hours. From 22:24 to 22:55 UTC on December 10 the hub could not reach it: a
+      Missouri node went out for an upgrade, `ucm-fiona01` became unreachable, and the next
+      Missouri node needed 25 minutes to start the container.
+      [Outage](tmp/tasks/dev/jhub-culler-role-1203/README.md#log-before-the-december-11-restart),
+      [regions](tmp/tasks/dev/jhub-proxy-west-1211/proxy-region-hours-14d.json) Revision 58 at
+      04:45 UTC on December 11 started the proxy on the West node `cph-dgx-node6`.
+      [Deploy](tmp/tasks/dev/jhub-proxy-west-1211/README.md)
+
 - [ ] Fix the two Mypy errors in `storage/recovery/shared_media_mirror.py`, so `make lint`
       passes again. Since `302199b8`, the `ReadbackShard` NamedTuple fields `index` and `count`
       replace the `tuple.index` and `tuple.count` methods. The East mirror work owns the module

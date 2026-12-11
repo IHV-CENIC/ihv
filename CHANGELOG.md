@@ -6,10 +6,11 @@
   the map frontend does. Before, it had no node rule. From November 27 to December 11 it ran on
   known-West nodes for 25 of 71 hours. From 22:24 to 22:55 UTC on December 10 the hub could not
   reach the proxy API, while the proxy moved from a Missouri node in an upgrade to the excluded
-  node `ucm-fiona01` and then to a second Missouri node. Revision 58 at 04:45 UTC started the
-  proxy on a West node. The same deploy took the December 9 change that keeps the Python files
-  out of the hub ConfigMap, so the hub restarted once. Two tests cover the placement.
-  [Outage](tmp/tasks/dev/jhub-culler-role-1203/README.md#log-before-the-december-11-restart)
+  node `ucm-fiona01` and then to a second Missouri node. Revision 58 at 04:45 UTC on December
+  11 started the proxy on a West node. The same deploy took the December 9 change that keeps
+  the Python files out of the hub ConfigMap, so the hub restarted once. Its new node pulled
+  both hub images, and JupyterHub was down from 04:45 to 04:52 UTC with no user server. Two
+  tests cover the placement. [Deploy](tmp/tasks/dev/jhub-proxy-west-1211/README.md)
 
 ## 2026-12-10
 
