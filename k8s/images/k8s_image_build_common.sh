@@ -101,7 +101,8 @@ k8s_image_sanitize_tag() {
 # Outputs:
 #   The sha256 digest on stdout. The reason goes to stderr when the lookup fails.
 # Returns:
-#   0 with a digest, or 1 when the manifest is absent or the lookup fails.
+#   0 with a digest, or 1 when the manifest is absent or the lookup fails. A lost request
+#   repeats after 5, 10, and 20 seconds, because a build runs this after it publishes.
 k8s_image_registry_digest() {
 	local root="$1" destination_image="$2" namespace="$3" secret_name="$4"
 	PYTHONPATH="${root}${PYTHONPATH:+:${PYTHONPATH}}" python3 -m k8s.images.gitlab_registry \

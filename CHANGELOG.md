@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- An in-cluster image build now repeats a lost registry digest lookup after 5, 10, and 20
+  seconds. In pipeline 97200 six builds published their image and then failed on one DNS fault
+  in that lookup. `gitlab_registry.repeated_manifest_digest` now owns the retry for the
+  builders and the push pipeline. [Failures](tmp/tasks/dev/pipeline-97200-failures/README.md)
 - Test doubles that write a script and then set its mode now call `write_executable` from
   `tests/support/shell_script_test_support.py`. The change replaces 69 pairs of `write_text`
   and `chmod(0o755)` calls in 42 test and support files, so one helper owns the UTF-8 encoding

@@ -207,6 +207,13 @@ done.
 
 ### Priority
 
+- [x] Repeat a lost registry digest lookup after an image build, so a short network fault does
+      not fail a build whose image is already published. In pipeline 97200 on December 11, six
+      of the seven failed builds published their image, and then their one digest lookup failed
+      on a DNS fault or an unreachable network. `gitlab_registry.repeated_manifest_digest` now
+      owns the retry that the push pipeline had, and the builders' CLI uses it too.
+      [Failures](tmp/tasks/dev/pipeline-97200-failures/README.md)
+
 - [x] Make the ChirpStack East copy print each file it copies, so a deadline stop leaves a
       trace. At 10:00 UTC on December 11 a 30-minute deadline stopped a run, and its saved
       stdout was empty. The copy now names each file before and after its copy. Live from 15:51

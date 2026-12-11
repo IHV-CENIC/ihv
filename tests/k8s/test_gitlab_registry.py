@@ -254,31 +254,81 @@ def test_cli_reports_an_absent_manifest(
     )
 
 
-@pytest.mark.parametrize(
-    "error",
-    [
+def test_cli_repeats_a_lost_lookup_and_prints_the_digest(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Repeat a lookup that lost its request, so a short DNS fault does not fail a build.
+
+    On December 11 six builds of pipeline 97200 published their image, and then one lookup
+    failed with ``[Errno -3] Try again`` or ``Network unreachable``.
+    """
+    _secret(monkeypatch, {"registry.example": {"username": "u", "password": "p"}})
+    answers: list[object] = [
         urllib.error.URLError(OSError(-3, "Try again")),
-        _http_error(MANIFEST_URL, 500),
-        RuntimeError("Expected 401 challenge, got 403"),
+        urllib.error.URLError(OSError(101, "Network unreachable")),
+        "sha256:" + "b" * 64,
+    ]
+
+    def _digest(*args: object) -> str:
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return str(answer)
+
+    delays: list[float] = []
+    monkeypatch.setattr(registry, "manifest_digest", _digest)
+    monkeypatch.setattr(registry.time, "sleep", delays.append)
+
+    assert registry.main(["registry.example/group/image:tag"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "sha256:" + "b" * 64 + "\n"
+    assert delays == [5, 10]
+    assert captured.err.splitlines() == [
+        "Registry digest lookup for registry.example/group/image:tag failed: "
+        "<urlopen error [Errno -3] Try again>. Next try in 5 seconds.",
+        "Registry digest lookup for registry.example/group/image:tag failed: "
+        "<urlopen error [Errno 101] Network unreachable>. Next try in 10 seconds.",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("error", "delays"),
+    [
+        (urllib.error.URLError(OSError(-3, "Try again")), [5, 10, 20]),
+        (_http_error(MANIFEST_URL, 500), []),
+        (RuntimeError("Expected 401 challenge, got 403"), []),
     ],
     ids=["lost", "http", "challenge"],
 )
 def test_cli_reports_a_failed_lookup_without_a_traceback(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], error: Exception
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+    delays: list[float],
 ) -> None:
-    """Exit 1 with the image and the error when the lookup fails."""
+    """Exit 1 with the image and the last error after the lookup gives up.
+
+    A lost request gets four tries. An HTTP status or a bad challenge stops at once, because
+    it is an answer from the registry.
+    """
     _secret(monkeypatch, {"registry.example": {"username": "u", "password": "p"}})
+    calls: list[object] = []
 
     def _fail(*args: object) -> str:
+        calls.append(args)
         raise error
 
+    slept: list[float] = []
     monkeypatch.setattr(registry, "manifest_digest", _fail)
+    monkeypatch.setattr(registry.time, "sleep", slept.append)
 
     assert registry.main(["registry.example/group/image:tag"]) == 1
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err == (
-        f"Registry digest lookup failed for registry.example/group/image:tag: {error}\n"
+    assert slept == delays
+    assert len(calls) == len(delays) + 1
+    assert captured.err.splitlines()[-1] == (
+        f"Registry digest lookup failed for registry.example/group/image:tag: {error}"
     )
 
 

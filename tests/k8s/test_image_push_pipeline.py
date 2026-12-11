@@ -433,7 +433,7 @@ def _registry_calls(monkeypatch, token_errors, manifest_errors):
     monkeypatch.setattr(
         registry, "fetch_manifest", lambda *args: answer("manifest", manifest_errors, manifest)
     )
-    monkeypatch.setattr(pipeline.time, "sleep", calls["sleep"].append)
+    monkeypatch.setattr(registry.time, "sleep", calls["sleep"].append)
     return calls
 
 

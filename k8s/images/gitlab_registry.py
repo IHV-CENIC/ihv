@@ -4,8 +4,9 @@
 This module owns the Docker Registry HTTP API v2 requests that image publishing depends on:
 the credential lookup in a Kubernetes Docker config Secret, the unauthenticated challenge, the
 Bearer-token exchange, and the authenticated manifest fetch. The image push pipeline and the
-in-cluster image builders get immutable digests from :func:`manifest_digest`. The ``k8s.dev``
-registry probe and diagnosis commands build their operator reports on the same requests.
+in-cluster image builders get immutable digests from :func:`repeated_manifest_digest`, which
+repeats a lost request. The ``k8s.dev`` registry probe and diagnosis commands build their
+operator reports on the same requests.
 
 Examples:
     python3 -m k8s.images.gitlab_registry \
@@ -20,6 +21,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,6 +32,9 @@ from common.io import kubectl
 
 DEFAULT_SECRET_NAMESPACE = "ihv-cenic"
 DEFAULT_SECRET_NAME = "gitlab-registry-push"
+# Waits before a repeat of a lost manifest lookup, such as one that hit a DNS fault. Builds
+# look up the digest after they publish the image, so a lost lookup would fail a done build.
+LOOKUP_RETRY_SECONDS = (5, 10, 20)
 _AUTH_PARAM_RE = re.compile(r'(\w+)="([^"]*)"')
 
 
@@ -229,7 +234,7 @@ def fetch_manifest(
 def manifest_digest(reference: str, credentials: tuple[str, str]) -> str | None:
     """Return the digest of one tagged image manifest, or ``None`` when the image is absent.
 
-    One call makes one attempt. A caller that wants to repeat lost requests owns that policy.
+    One call makes one attempt. :func:`repeated_manifest_digest` repeats a lost request.
 
     Args:
         reference: Tagged image reference, ``host/repository/path:tag``.
@@ -258,6 +263,41 @@ def manifest_digest(reference: str, credentials: tuple[str, str]) -> str | None:
             return None
 
 
+def repeated_manifest_digest(reference: str, credentials: tuple[str, str]) -> str | None:
+    """Return :func:`manifest_digest`, and repeat a lost request after each retry wait.
+
+    An HTTP status is an answer from the registry, so only a lost request repeats. Each
+    repeat writes one line to standard error. The waits are :data:`LOOKUP_RETRY_SECONDS`.
+
+    Args:
+        reference: Tagged image reference, ``host/repository/path:tag``.
+        credentials: ``(username, password)`` for the reference's host.
+
+    Returns:
+        The value of :func:`manifest_digest` from the first attempt that gets an answer.
+
+    Raises:
+        urllib.error.HTTPError: For any HTTP status other than the manifest 404, at once.
+        urllib.error.URLError: If the last attempt gets no answer. ``ConnectionError`` and
+            ``TimeoutError`` escape the same way.
+        RuntimeError: If the registry sends no usable Bearer challenge.
+    """
+
+    waits = iter(LOOKUP_RETRY_SECONDS)
+    while True:
+        try:
+            return manifest_digest(reference, credentials)
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+            wait = next(waits, None)
+            if isinstance(exc, urllib.error.HTTPError) or wait is None:
+                raise
+            sys.stderr.write(
+                f"Registry digest lookup for {reference} failed: {exc}. "
+                f"Next try in {wait} seconds.\n"
+            )
+            time.sleep(wait)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the manifest digest of one tagged image.
 
@@ -266,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
 
     Returns:
         ``0`` after printing the digest. ``1`` when the manifest is absent or the lookup
-        fails. The reason goes to standard error.
+        fails after its repeats. The reason goes to standard error.
     """
 
     parser = argparse.ArgumentParser(description="Print the manifest digest of one image.")
@@ -289,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
             namespace=args.secret_namespace,
             secret_name=args.secret_name,
         )
-        digest = manifest_digest(args.reference, credentials)
+        digest = repeated_manifest_digest(args.reference, credentials)
     except (KeyError, OSError, RuntimeError, ValueError, kubectl.KubectlError) as exc:
         sys.stderr.write(f"Registry digest lookup failed for {args.reference}: {exc}\n")
         return 1
