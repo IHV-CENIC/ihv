@@ -100,6 +100,7 @@ def test_acquire_creates_the_lease_when_none_exists() -> None:
     assert api.lease is not None
     assert api.lease["spec"]["holderIdentity"] == "sync-retry"
     assert api.lease["spec"]["leaseDurationSeconds"] == 90000
+    assert api.lease["spec"]["acquireTime"] == "2026-12-11T02:00:35.000000Z"
 
 
 def test_acquire_keeps_out_while_the_holder_pod_runs() -> None:
@@ -135,7 +136,7 @@ def test_acquire_takes_over_the_lease_of_a_pod_that_ended(pods, reason) -> None:
     assert message == f"Lease taken over from sync-first: {reason}."
     assert api.lease is not None
     assert api.lease["spec"]["holderIdentity"] == "sync-retry"
-    assert api.lease["spec"]["renewTime"] == "2026-12-11T02:00:35Z"
+    assert api.lease["spec"]["renewTime"] == "2026-12-11T02:00:35.000000Z"
 
 
 def test_acquire_keeps_out_when_the_holder_pod_cannot_be_read() -> None:

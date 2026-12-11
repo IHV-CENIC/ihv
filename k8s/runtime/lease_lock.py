@@ -84,7 +84,7 @@ class LeaseLockError(RuntimeError):
 
 
 def _iso(value: dt.datetime) -> str:
-    return value.isoformat().replace("+00:00", "Z")
+    return value.isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
 @dataclass(frozen=True)
