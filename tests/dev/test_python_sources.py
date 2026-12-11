@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from dev.tools.python_sources import tracked_python_paths
+from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
 
 
 def test_source_discovery_preserves_filters_order_and_missing_policy(
@@ -31,6 +31,8 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         "metadata/skip.py",
         "tmp/skip.py",
         "not-python.txt",
+        "tools/run.sh",
+        "tmp/skip.sh",
     ]
     for name in names:
         path = tmp_path / name
@@ -57,6 +59,7 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         tmp_path / "pkg/adapter.py",
         tmp_path / "tests/test_app.py",
     ]
+    assert tracked_source_paths(tmp_path, "*.sh") == [tmp_path / "tools/run.sh"]
 
 
 def test_source_discovery_propagates_git_failure(

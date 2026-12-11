@@ -2,16 +2,16 @@
 
 import ast
 import re
-import subprocess
+import sys
 from pathlib import Path
 
-paths = subprocess.check_output(["git", "ls-files", "*.py"], text=True).splitlines()
-for name in paths:
-    if name.startswith(("tests/", "reference/", "metadata/", "splat/_vendor/")):
-        continue
-    p = Path(name)
-    if not p.is_file():
-        continue
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from dev.tools.python_sources import tracked_python_paths  # noqa: E402
+
+for p in tracked_python_paths(ROOT):
+    name = p.relative_to(ROOT)
     tree = ast.parse(p.read_text())
     used = {
         node.id

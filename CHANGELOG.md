@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- Tracked-source discovery and the pytest collection rule now each have one owner in
+  `dev/tools/`. `tracked_source_paths` lists tracked files for any Git pathspec, and
+  `tracked_python_paths` uses it. `collected_tests` in `python_source_facts.py` replaces the
+  private copy in the suite contract test. The source documentation audit now uses both, so it
+  skips files marked `ihv-lint-exclude` and counts methods of `Test` classes. A new test covers
+  the audit, and its guide line uses `python -m`. Two analysis scripts and two shell tests use
+  the shared lister.
 - The policy that excludes devices without an IHV deployment moved from `GIS/scripts/` to
   `sensors/inventory/sensor_inventory_policy.py`. The ThingsBoard sync, the device health
   dashboard, the Dragino list, the catalog, and four GIS scripts import it from there. The

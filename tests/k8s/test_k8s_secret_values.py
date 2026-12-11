@@ -6,6 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from dev.tools.python_sources import tracked_source_paths
 from tests.support.shell_script_test_support import (
     write_executable,
     write_kubectl_secret_fake,
@@ -111,20 +112,11 @@ def test_fill_unset_env_exports_empty_values_when_the_secret_is_unreadable(
 def test_only_the_shared_library_decodes_secret_values_in_shell() -> None:
     """Keep each Bash Secret read on the one kubectl-decoded template."""
 
-    tracked = subprocess.run(
-        ["git", "ls-files", "*.sh"],
-        cwd=REPO_ROOT,
-        text=True,
-        capture_output=True,
-        check=True,
-    ).stdout.split()
     pattern = re.compile(r"""jsonpath=["']?\{\.data[.\[]|base64decode""")
     offenders = [
-        path
-        for path in tracked
-        if path != "k8s/runtime/k8s_secret_values.sh"
-        and (REPO_ROOT / path).is_file()
-        and pattern.search((REPO_ROOT / path).read_text(encoding="utf-8"))
+        str(path.relative_to(REPO_ROOT))
+        for path in tracked_source_paths(REPO_ROOT, "*.sh", include_tests=True)
+        if path != LIBRARY and pattern.search(path.read_text(encoding="utf-8"))
     ]
 
     assert offenders == []

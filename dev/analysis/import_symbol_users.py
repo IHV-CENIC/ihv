@@ -1,11 +1,20 @@
-"""List tracked Python files importing one symbol from one module."""
+"""List first-party tracked Python files importing one symbol from one module.
+
+The file set is ``tracked_python_paths`` with tests, so archived copies and lint-excluded files
+are left out.
+"""
 
 from __future__ import annotations
 
 import argparse
 import ast
 from pathlib import Path
-import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from dev.tools.python_sources import tracked_python_paths  # noqa: E402
 
 
 def main() -> int:
@@ -15,14 +24,8 @@ def main() -> int:
     parser.add_argument("symbol")
     args = parser.parse_args()
 
-    paths = subprocess.run(
-        ["git", "ls-files", "*.py"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.splitlines()
-    for raw_path in paths:
-        path = Path(raw_path)
+    for path in tracked_python_paths(ROOT, include_tests=True):
+        raw_path = str(path.relative_to(ROOT))
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=raw_path)
         except (OSError, SyntaxError):

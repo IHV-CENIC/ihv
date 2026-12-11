@@ -1,5 +1,6 @@
 """Preserve analysis facts, lexical scope, path rules and strict versus collected errors."""
 
+import ast
 from dataclasses import asdict
 from pathlib import Path
 import subprocess
@@ -8,7 +9,7 @@ import pytest
 
 from dev.tools import python_maintainability as maintainability
 from dev.analysis import forwarding_families as families
-from dev.tools.python_source_facts import parse_module, parse_modules
+from dev.tools.python_source_facts import collected_tests, parse_module, parse_modules
 
 
 SOURCE = '''import external.worker
@@ -163,3 +164,17 @@ def test_direct_forwarders_preserve_lexical_symlink_paths(source_repo, tmp_path)
     ]
     with pytest.raises(ValueError):
         parse_module(root, alias)
+
+
+def test_collected_tests_ignore_helpers_and_non_test_classes() -> None:
+    """Count top-level tests and ``Test`` class methods, not helpers or other classes."""
+
+    tree = ast.parse(
+        "def test_a(): pass\n"
+        "def helper(): pass\n"
+        "class TestB:\n    def test_b(self): pass\n    def setup_method(self): pass\n"
+        "class Builder:\n    def test_c(self): pass\n"
+        "def outer():\n    def test_d(): pass\n"
+    )
+
+    assert [node.name for node in collected_tests(tree)] == ["test_a", "test_b"]

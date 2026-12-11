@@ -1,4 +1,4 @@
-"""Read immutable Python source facts for maintainability and analysis consumers.
+"""Read immutable Python source facts for maintainability, analysis, and test-suite consumers.
 
 Source selection, scoring and output policy stay with callers. Strict module facts
 use canonical paths; direct forwarders retain lexical paths and immediate scope.
@@ -148,6 +148,25 @@ def direct_forwarders(root: Path, path: Path) -> tuple[Forwarder, ...]:
     return tuple(records)
 
 
+def collected_tests(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
+    """Return the tests that pytest collects by default from one parsed test module.
+
+    Args:
+        tree: A parsed test module.
+
+    Returns:
+        Top-level ``test*`` functions, then ``test*`` methods of top-level ``Test*`` classes,
+        each in source order. Helpers, nested functions and methods of other classes are left
+        out.
+    """
+    functions = (ast.FunctionDef, ast.AsyncFunctionDef)
+    tests = [node for node in tree.body if isinstance(node, functions)]
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+            tests.extend(item for item in node.body if isinstance(item, functions))
+    return [node for node in tests if node.name.startswith("test")]
+
+
 def _read_tree(path: Path) -> tuple[str, ast.Module]:
     """Read UTF-8 source and retain its original path in parser diagnostics."""
     source = path.read_text(encoding="utf-8")
@@ -251,6 +270,7 @@ __all__ = [
     "Forwarder",
     "FunctionRecord",
     "ParsedModule",
+    "collected_tests",
     "direct_forwarders",
     "parse_module",
     "parse_modules",

@@ -1,11 +1,20 @@
-"""Recheck tracked source size and documentation coverage for the TODO audit."""
+"""Recheck tracked source size and documentation coverage for the TODO audit.
+
+Run ``python -m dev.tools.audit_source_documentation --root CHECKOUT``. The audit reads tracked
+Python and shell files through ``tracked_source_paths``, so it skips files marked
+``ihv-lint-exclude`` and vendor, metadata, reference, and scratch folders. In test files,
+undocumented tests come from ``collected_tests``, which ``tests/dev/test_suite_contracts.py``
+also uses.
+"""
 
 from typing import TypedDict
 import argparse
 import ast
 import json
 from pathlib import Path
-import subprocess
+
+from dev.tools.python_source_facts import collected_tests
+from dev.tools.python_sources import tracked_source_paths
 
 
 class CoverageReport(TypedDict):
@@ -17,6 +26,19 @@ class CoverageReport(TypedDict):
     undocumented_tests: list[list[str | int]]
     undocumented_module_helpers: list[list[str | int]]
     undocumented_definitions: int
+
+
+def _undocumented(
+    path: Path, nodes: list[ast.FunctionDef | ast.AsyncFunctionDef]
+) -> list[list[str | int]]:
+    """Return path, name, first line, and line count for each node without a docstring."""
+    entries: list[list[str | int]] = []
+    for node in nodes:
+        if ast.get_docstring(node):
+            continue
+        assert node.end_lineno is not None
+        entries.append([str(path), node.name, node.lineno, node.end_lineno - node.lineno + 1])
+    return entries
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,11 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     if min(args.max_lines, args.shell_min_lines, args.shell_min_comments) < 1:
         parser.error("Thresholds must be positive")
     paths = [
-        Path(path)
-        for path in subprocess.check_output(
-            ["git", "-C", str(args.root), "ls-files", "-z"], text=True
-        ).split("\0")
-        if path
+        path.relative_to(args.root)
+        for pathspec in ("*.py", "*.sh")
+        for path in tracked_source_paths(args.root, pathspec, include_tests=True)
     ]
     result: CoverageReport = {
         "large_production": [],
@@ -46,13 +66,6 @@ def main(argv: list[str] | None = None) -> int:
         "undocumented_definitions": 0,
     }
     for path in paths:
-        if (
-            any(part in {"_vendor", "metadata", "reference", "tmp"} for part in path.parts)
-            or not (args.root / path).is_file()
-        ):
-            continue
-        if path.suffix not in {".py", ".sh"}:
-            continue
         source = (args.root / path).read_text()
         lines = source.splitlines()
         if path.suffix == ".sh":
@@ -74,23 +87,14 @@ def main(argv: list[str] | None = None) -> int:
                 node, (ast.FunctionDef, ast.AsyncFunctionDef)
             ) and not ast.get_docstring(node):
                 result["undocumented_definitions"] += 1
-        for node in tree.body:
-            if not isinstance(
-                node, (ast.FunctionDef, ast.AsyncFunctionDef)
-            ) or ast.get_docstring(node):
-                continue
-            assert node.end_lineno is not None
-            entry: list[str | int] = [
-                str(path),
-                node.name,
-                node.lineno,
-                node.end_lineno - node.lineno + 1,
-            ]
-            result[
-                "undocumented_tests"
-                if node.name.startswith("test_")
-                else "undocumented_module_helpers"
-            ].append(entry)
+        tests = collected_tests(tree) if is_test else []
+        helpers = [
+            node
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node not in tests
+        ]
+        result["undocumented_tests"].extend(_undocumented(path, tests))
+        result["undocumented_module_helpers"].extend(_undocumented(path, helpers))
     print(json.dumps(result, indent=2))
     return 0
 

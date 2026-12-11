@@ -49,6 +49,6 @@ flow or the rest of the module.
 ## Development audit reports
 
 Use `python dev/tools/summarize_mypy.py LOG --depth 2` to group a Mypy log by subsystem and
-error code. Use `python dev/tools/audit_source_documentation.py --root CHECKOUT` to report
+error code. Use `python -m dev.tools.audit_source_documentation --root CHECKOUT` to report
 source lengths and missing documentation. Set `--max-lines`, `--shell-min-lines`, or
 `--shell-min-comments` to change the audit thresholds. Both tools leave source unchanged.

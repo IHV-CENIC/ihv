@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
+
+from dev.tools.python_sources import tracked_source_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # Variable names that hold "root" or "repo" name the checkout root. Other names, such as
@@ -17,20 +18,10 @@ ROOT_ASSIGNMENT = re.compile(
 
 
 def _root_assignments() -> list[tuple[str, str]]:
-    tracked = subprocess.run(
-        ["git", "ls-files", "-z", "--", "*.sh"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        check=True,
-        text=True,
-    ).stdout.split("\0")
     found = []
-    for name in filter(None, tracked):
-        path = REPO_ROOT / name
-        if not path.exists():
-            continue
+    for path in tracked_source_paths(REPO_ROOT, "*.sh", include_tests=True):
         for match in ROOT_ASSIGNMENT.finditer(path.read_text()):
-            found.append((name, match["relative"]))
+            found.append((str(path.relative_to(REPO_ROOT)), match["relative"]))
     return found
 
 
